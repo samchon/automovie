@@ -2,6 +2,7 @@ import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMovi
 import type { IClearancePart } from "./IClearancePart";
 import { placePoint } from "./placePoint";
 import { readLever } from "./readLever";
+import { turnsInItself } from "./turnsInItself";
 
 /**
  * Bound the way of every point of a part, seen from a link that carries it.
@@ -9,7 +10,9 @@ import { readLever } from "./readLever";
  * Seen from a joint, the centre of the part moves only by the joints further out. A
  * distance that changes by at most `inner` stays below half of the sum of its two ends
  * and `inner`. A turn moves a point by its lever times the angle at most, and a point
- * beside the centre by its distance from it times all angles.
+ * beside the centre by its distance from it times all angles. The first turn is left out
+ * of these when the part {@link turnsInItself}: a shape that covers the same points is no
+ * nearer to anything.
  *
  * @param common The link from which it is seen, or -1.
  * @param first All places at one end of the span.
@@ -20,13 +23,14 @@ import { readLever } from "./readLever";
  */
 export function boundPartTravel(
   links: readonly AutoMoviePhysicsClearancePreparing.ILink[],
-  { link: outer, ball }: IClearancePart,
+  part: IClearancePart,
   common: number,
   first: Float64Array,
   last: Float64Array,
   moves: Float64Array,
   scratch: Float64Array,
 ): number {
+  const { link: outer, ball } = part;
   placePoint(first, 7 * outer, ball, 0, scratch);
   const x0: number = scratch[0]!, y0: number = scratch[1]!, z0: number = scratch[2]!;
   placePoint(last, 7 * outer, ball, 0, scratch);
@@ -45,8 +49,9 @@ export function boundPartTravel(
     const lever: number =
       (readLever(links[link]!, link, first, x0, y0, z0, scratch) + readLever(links[link]!, link, last, x1, y1, z1, scratch)) / 2 +
       share * inner + offset;
+    // Up to here nothing has moved the part against this link, so its shape may stay.
+    if (inner > 0 || turns > 0 || !turnsInItself(links, link, part, first, scratch)) turns += turn;
     inner += slide + lever * turn;
-    turns += turn;
   }
   // A ground has no end and never turns.
   return turns === 0 ? inner : inner + ball[3]! * turns;

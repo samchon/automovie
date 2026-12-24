@@ -99,7 +99,7 @@ export function proveClearance(
   }
 
   function around(link: number, { centre: { x, y, z }, radius }: AutoMoviePhysicsClearanceProof.IBall): IClearancePart {
-    return { link, solids: [], ball: Float64Array.of(x, y, z, radius), hull: null, span: 0 };
+    return { link, solids: [], ball: Float64Array.of(x, y, z, radius), hull: null, span: 0, axes: null };
   }
 
   function conclude(number: number, index: number, whole: boolean): AutoMoviePhysicsClearanceProof.IAnswer {

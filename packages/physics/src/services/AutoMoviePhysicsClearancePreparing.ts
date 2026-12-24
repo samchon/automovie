@@ -43,7 +43,8 @@ export namespace AutoMoviePhysicsClearancePreparing {
 
     /**
      * Search trees of the surfaces that are no simple solids, by link and then in
-     * the order of its solids. `null` where a solid needs none.
+     * the order of its solids. That of a ground that is no plane stands in world metres.
+     * `null` where a solid needs none.
      */
     readonly trees: readonly (readonly (Float64Array | null)[])[];
 
@@ -62,8 +63,8 @@ export namespace AutoMoviePhysicsClearancePreparing {
    * preparation serves every second and every rig question of the same bodies. A
    * link without a solid has a radius of 0 and is never near anything.
    *
-   * It refuses a carrier that stands behind what it carries and a surface that is
-   * no surface. The cost grows with the triangles and is paid once.
+   * It refuses a carrier that stands behind what it carries, a surface that is no
+   * surface and a ground whose height rule does not cover its boundary. The cost grows with the triangles and is paid once.
    */
   export function prepare(props: IProps): IAutoMovieStagingResult<IPrepared> {
     return prepareClearance(props);

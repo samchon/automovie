@@ -52,6 +52,22 @@ describe("Solids that are asked for distances", (): void => {
     assert.ok(cores?.[0] && cores[1] === null && trees?.[0] === null && trees[1]);
   });
 
+  test("a ground that is no plane becomes triangles, and one that its rule does not cover is refused", (): void => {
+    const graded = (width: number): readonly AutoMoviePhysicsClearancePreparing.ILink[] => [{ parent: -1, line: null, solids: [{
+      kind: "terrain", id: "field", material: "earth", ground: {
+        kind: "ground", spaceId: "field", surfaceId: "field", key: "field", holes: [], boundary: [{ x: 0, z: 0 }, { x: 2, z: 0 }, { x: 2, z: 2 }, { x: 0, z: 2 }],
+        rule: { kind: "graded", extent: { x: 0, z: 0, width, depth: 2 }, relief: { kind: "plane", originHeight: 0, slopeX: 0, slopeZ: 0 }, beds: [], tolerance: 0.01 },
+      },
+    }] }];
+    const whole = prepare(graded(2));
+    assert.ok(whole.success);
+    assert.ok(whole.value.trees[0]?.[0] && whole.value.cores[0]?.[0] === null);
+    assert.equal(whole.value.balls[3], Infinity);
+    const half = prepare(graded(1));
+    assert.ok(!half.success);
+    assert.match(half.errors[0]?.reason ?? "", /field/);
+  });
+
   test("a carrier behind what it carries is refused", (): void => {
     assert.equal(prepare([{ parent: 1, line: null, solids: [] }, { parent: -1, line: null, solids: [] }]).success, false);
   });

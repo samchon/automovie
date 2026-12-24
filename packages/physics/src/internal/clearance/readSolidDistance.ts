@@ -4,6 +4,7 @@ import type { IClearanceSolid } from "./IClearanceSolid";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { copyReadout } from "./copyReadout";
 import { readGroundDistance } from "./readGroundDistance";
+import { readReliefDistance } from "./readReliefDistance";
 import { readSurfaceDistance } from "./readSurfaceDistance";
 import { readWithinConvex } from "./readWithinConvex";
 import { turnReadout } from "./turnReadout";
@@ -39,6 +40,8 @@ export function readSolidDistance(
     readWithinConvex(a.corners, a.type === "convex" ? a.spread : 0, atA, b, atB, places, work, trial);
     return trial.near < within;
   }
+  if (a.type !== "ground" && b.type === "surface" && b.floor !== null) return readReliefDistance(a, atA, b, places, within, work, trial);
+  if (a.type === "surface" && a.floor !== null && b.type !== "ground") return turned(readReliefDistance(b, atB, a, places, within, work, trial));
   if (a.type !== "ground" && b.type === "surface") return readSurfaceDistance(type, a, atA, b, atB, places, within, work, trial);
   if (a.type === "surface" && b.type === "convex") return turned(readSurfaceDistance(type, b, atB, a, atA, places, within, work, trial));
   if (a.type !== "ground" && b.type === "ground")

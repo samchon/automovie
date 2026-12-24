@@ -11,9 +11,6 @@ export function clearanceFault(
   a: readonly IAutoMovieRigSolid[],
   b: readonly IAutoMovieRigSolid[],
 ): string | null {
-  for (const solid of [...a, ...b])
-    if (solid.kind === "terrain" && solid.ground.rule.kind !== "constant" && solid.ground.rule.kind !== "plane")
-      return `Solid ${solid.id} is a ground with a height rule "${solid.ground.rule.kind}", and only a constant and a plane are read.`;
   for (const first of a)
     for (const second of b) {
       if (first.kind === "terrain" && second.kind === "terrain") return `Solids ${first.id} and ${second.id} are both a ground.`;

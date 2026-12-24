@@ -3,6 +3,7 @@ import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry, IAutoMovi
 
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import { CYLINDER_SIDES } from "./CYLINDER_SIDES";
+import { buildGroundTree } from "./buildGroundTree";
 import { buildSurfaceTree } from "./buildSurfaceTree";
 import { clearanceFinding } from "./clearanceFinding";
 import { encloseCylinder } from "./encloseCylinder";
@@ -16,6 +17,7 @@ export function prepareClearance({
 }: AutoMoviePhysicsClearancePreparing.IProps): IAutoMovieStagingResult<AutoMoviePhysicsClearancePreparing.IPrepared> {
   const producer: string = "AutoMoviePhysicsClearancePreparing.prepare";
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
+  const trees: (Float64Array | null)[][] = links.map(() => []);
   for (const [link, { parent, solids }] of links.entries()) {
     if (parent >= link || parent < -1)
       errors.push(clearanceFinding(producer, {
@@ -37,14 +39,32 @@ export function prepareClearance({
           reason: `Solid ${solid.id} ${fault}`,
           fix: "Repair the triangles, or state that the surface is open.",
         }));
+      const relief: boolean = solid.kind === "terrain" && solid.ground.rule.kind !== "constant" && solid.ground.rule.kind !== "plane";
+      const tree: Float64Array | null = solid.kind === "mesh" && fault === null
+        ? buildSurfaceTree(placeSurfaceCorners(solid))
+        : solid.kind === "terrain" && relief ? buildGroundTree(solid.ground) : null;
+      trees[link]!.push(tree);
+      if (relief && tree === null)
+        errors.push(clearanceFinding(producer, {
+          kind: "range",
+          segments: ["links", link, "solids", number],
+          value: solid.id,
+          expected: "A ground whose height rule covers a boundary with an area",
+          reason: `Solid ${solid.id} is a ground, and its height rule gives no face over the whole boundary.`,
+          fix: "Give a boundary that lies within the extent of the rule.",
+        }));
     }
   }
   if (errors.length > 0) return { success: false, value: null, errors };
   const cores: (Separation.ISeparationCore | null)[][] = links.map(({ solids }) => solids.map(core));
-  const trees: (Float64Array | null)[][] = links.map(({ solids }) =>
-    solids.map((solid) => solid.kind === "mesh" ? buildSurfaceTree(placeSurfaceCorners(solid)) : null));
   const balls: Float64Array = new Float64Array(4 * links.length);
-  for (const link of links.keys()) encloseLink(cores[link]!, trees[link]!, balls.subarray(4 * link, 4 * link + 4));
+  for (const [link, { solids }] of links.entries())
+    encloseLink(
+      cores[link]!,
+      // The triangles of a ground end below, and the ground does not.
+      trees[link]!.map((tree, number) => solids[number]!.kind === "terrain" ? null : tree),
+      balls.subarray(4 * link, 4 * link + 4),
+    );
   return { success: true, value: { links, balls, trees, cores } };
 
   function core(solid: IAutoMovieRigSolid): Separation.ISeparationCore | null {

@@ -102,7 +102,6 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   ): boolean {
     const finding: IClearanceFinding = findings[index]!;
     if (finding.done) return true;
-    finding.admitted = true;
     const travel: number = travelOf(index, span.from, span.to);
     if (travel === Infinity) {
       finding.unbound ||= fine;
@@ -126,6 +125,8 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         finding.done = true;
       }
     }
+    // A span that is halved says nothing yet, because both halves may be dropped.
+    finding.admitted = true;
     finding.least = Math.min(finding.least, low);
     return true;
   }

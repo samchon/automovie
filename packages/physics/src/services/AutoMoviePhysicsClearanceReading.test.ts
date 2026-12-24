@@ -1,4 +1,4 @@
-import type { IAutoMovieQuaternion, IAutoMovieRigSolid, IAutoMovieRigSolidMesh, IAutoMovieRigidTransform, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieHeightRule, IAutoMovieQuaternion,IAutoMovieRigSolid, IAutoMovieRigSolidMesh, IAutoMovieRigidTransform, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -24,13 +24,18 @@ describe("The distance of solids at one pose", (): void => {
     indices: Uint32Array.from([[0, 4, 6, 2], [1, 3, 7, 5], [0, 1, 5, 4], [2, 6, 7, 3], [0, 2, 3, 1], [4, 5, 7, 6]].flatMap(([a = 0, b = 0, c = 0, d = 0]) => [a, b, c, a, c, d])),
   });
   /** Ground 4 metres wide with a slope along x and a square hole of 1 metre around the origin. */
-  const ground = (slopeX: number): IAutoMovieRigSolid => {
+  const ground = (slopeX: number, rule: IAutoMovieHeightRule = { kind: "plane", originHeight: 0, slopeX, slopeZ: 0 }): IAutoMovieRigSolid => {
     const square = (half: number): readonly { x: number; z: number }[] => [{ x: -half, z: -half }, { x: half, z: -half }, { x: half, z: half }, { x: -half, z: half }];
     return {
       kind: "terrain", id: "ground", material: "earth",
-      ground: { kind: "ground", spaceId: "field", surfaceId: "field", key: "field", rule: { kind: "plane", originHeight: 0, slopeX, slopeZ: 0 }, boundary: square(2), holes: [square(0.5)] },
+      ground: { kind: "ground", spaceId: "field", surfaceId: "field", key: "field", rule, boundary: square(2), holes: [square(0.5)] },
     };
   };
+  /** Heights at every metre from -2 to 2 along both sides. */
+  const grid = (height: (x: number, z: number) => number): IAutoMovieHeightRule => ({
+    kind: "heightfield", originX: -2, originZ: -2, spacingX: 1, spacingZ: 1, columns: 5, rows: 5,
+    samples: Array.from({ length: 25 }, (_, index) => height((index % 5) - 2, Math.floor(index / 5) - 2)),
+  });
   const place = ({ position, rotation }: IAutoMovieRigidTransform): readonly number[] =>
     [position.x, position.y, position.z, rotation.x, rotation.y, rotation.z, rotation.w];
   const ask = (
@@ -137,12 +142,16 @@ describe("The distance of solids at one pose", (): void => {
     }
   });
 
-  test("a surface that is cut deeper than its corners tell gives a depth that is there", (): void => {
-    // A box that pokes 0.05 into the side: its corners there are 0.05 deep.
+  test("a surface that is cut by a flat solid tells its depth", (): void => {
+    // A box that pokes 0.05 into the side: its corners there are 0.05 deep, and by 0.05 it is out.
     const reading = read("apart", [box(0.1, 0.1, 0.1)], [shell(0.2, 0.2, 0.2)], at(0.25, 0, 0));
     close(reading.distance, -0.05);
-    assert.equal(reading.exact, false);
+    assert.ok(reading.exact);
     close(reading.normal.x, -1);
+    // The same against the wall around it.
+    const within = read("inside", [box(0.1, 0.1, 0.1)], [shell(0.2, 0.2, 0.2)], at(0.13, 0, 0));
+    close(within.distance, -0.03);
+    assert.ok(within.exact);
     // A small shell within a large one, whichever is asked first.
     for (const [a, b] of [[0.05, 0.2], [0.2, 0.05]] as const)
       assert.ok(read("apart", [shell(a, a, a)], [shell(b, b, b)], at(0.02, 0, 0)).distance < -0.1);
@@ -173,6 +182,47 @@ describe("The distance of solids at one pose", (): void => {
     const turned = read("apart", [ground(0)], [ball(0.1)], at(0, 0, 0), at(1, 1, 0));
     close(turned.distance, 0.9);
     close(turned.normal.y, 1);
+  });
+
+  test("heights that lie on a plane give the same ground as the plane", (): void => {
+    const slope: number = 0.75;
+    const [plane, heights] = [ground(slope), ground(slope, grid((x) => slope * x))];
+    for (const solid of [ball(0.1), box(0.1, 0.1, 0.1)])
+      for (const where of [at(1, 1.75, 0), at(1, 0.74, 0.2), at(0.1, -1, 0), at(2.5, -1, 0), at(0.1, 0.3, 0)]) {
+        const [flat, relief] = [read("apart", [solid], [plane], where), read("apart", [solid], [heights], where)];
+        close(relief.distance, flat.distance);
+        assert.ok(relief.exact);
+      }
+    const back = read("apart", [heights], [ball(0.1)], at(0, 0, 0), at(1, 1.75, 0));
+    close(back.distance, 1 / Math.hypot(slope, 1) - 0.1);
+    assert.ok(back.normal.y > 0);
+  });
+
+  test("a ground goes on below as far as anything lies", (): void => {
+    const heights = ground(0, grid(() => 0));
+    // In the hole and beside the outer wall, then within the ground, where the wall of the hole is nearest.
+    close(read("apart", [ball(0.1)], [heights], at(0.1, -30, 0)).distance, 0.3);
+    close(read("apart", [ball(0.1)], [heights], at(2.5, -3000, 0)).distance, 0.4);
+    close(read("apart", [ball(0.1)], [heights], at(1, -30, 0)).distance, -0.6);
+  });
+
+  test("a flat solid that rests in the ground by a millimetre is told so, wherever the link of the ground is", (): void => {
+    const reading = read("apart", [box(0.3, 0.1, 0.3)], [ground(0, grid(() => 0))], at(1.2, 0.099, 0.4), at(7, 8, 9, QUARTER));
+    close(reading.distance, -0.001);
+    assert.ok(reading.exact);
+    close(reading.normal.y, -1);
+  });
+
+  test("a ground whose triangles leave its rule does not claim to be exact", (): void => {
+    // One corner of a cell stands 0.04 higher, so the triangles are off by up to 0.01.
+    const bent = read("apart", [ball(0.1)], [ground(0, grid((x, z) => x === 1 && z === 1 ? 0.04 : 0))], at(1.5, 5, 1.5));
+    assert.equal(bent.exact, false);
+    assert.ok(bent.distance <= 4.9 && bent.distance >= 4.86);
+    const graded = read("apart", [ball(0.1)], [ground(0.5, {
+      kind: "graded", extent: { x: -2, z: -2, width: 4, depth: 4 }, relief: { kind: "plane", originHeight: 0, slopeX: 0.5, slopeZ: 0 }, beds: [], tolerance: 0.01,
+    })], at(1, 1.5, 0));
+    assert.equal(graded.exact, false);
+    close(graded.distance, 1 / Math.hypot(0.5, 1) - 0.1, 0.01);
   });
 
   test("moving along the direction adds to the distance one for one", (): void => {

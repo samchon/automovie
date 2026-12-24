@@ -214,8 +214,10 @@ export namespace AutoMoviePhysicsClearanceProof {
    * body that moves as a whole cost nothing. One rule serves a film, where the
    * parameter is time, and a mechanism, where the parameters are its joints.
    *
-   * Where the corners of a solid lie within a surface of triangles, no lower bound of
-   * their depth is known, so a gap that admits such a depth ends undecided.
+   * How deep a solid lies in a surface of triangles at most is read from the way that
+   * leads it out. Where a shorter way exists than the one its deepest corner tells, or
+   * where a ground leaves its triangles by more than the slack, a gap that admits just
+   * this depth may end undecided.
    *
    * It moves nothing. Answers stand in the order of the pairs. The cost grows with
    * the pairs that are near each other and with the logarithm of the slack, and

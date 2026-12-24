@@ -2,6 +2,7 @@ import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMovi
 import type { IClearancePart } from "./IClearancePart";
 import { placePoint } from "./placePoint";
 import { readLever } from "./readLever";
+import { turnsInItself } from "./turnsInItself";
 
 /**
  * Bound the acceleration of every point of a part's hull, seen from a link that carries
@@ -9,7 +10,9 @@ import { readLever } from "./readLever";
  *
  * From the part outward to the carrier the speed and the acceleration of a point seen
  * from a joint gain those of its slide, the acceleration `2 o v` of a point that moves
- * in a turning frame, and `(o' + o²) lever` of the turn itself.
+ * in a turning frame, and `(o' + o²) lever` of the turn itself. When the part
+ * {@link turnsInItself} by the first turn, it is taken as one that does not turn there, so
+ * only its centre has a lever.
  *
  * @param moves The ways of all links over the span, as for {@link boundPartTravel}.
  * @param rates Four numbers for each link: greatest speed and acceleration of its
@@ -17,7 +20,7 @@ import { readLever } from "./readLever";
  */
 export function boundPartBend(
   links: readonly AutoMoviePhysicsClearancePreparing.ILink[],
-  { link: outer, ball, span }: IClearancePart,
+  part: IClearancePart,
   common: number,
   first: Float64Array,
   last: Float64Array,
@@ -25,6 +28,7 @@ export function boundPartBend(
   rates: Float64Array,
   scratch: Float64Array,
 ): number {
+  const { link: outer, ball } = part;
   placePoint(first, 7 * outer, ball, 0, scratch);
   const x0: number = scratch[0]!, y0: number = scratch[1]!, z0: number = scratch[2]!;
   placePoint(last, 7 * outer, ball, 0, scratch);
@@ -32,6 +36,7 @@ export function boundPartBend(
   let inner: number = 0;
   let speed: number = 0;
   let bend: number = 0;
+  let turned: boolean = false;
   for (let link: number = outer; link !== common; link = links[link]!.parent) {
     const slide: number = moves[3 * link]!, turn: number = moves[3 * link + 1]!, offset: number = moves[3 * link + 2]!;
     const slideSpeed: number = rates[4 * link]!, slideBend: number = rates[4 * link + 1]!, turnSpeed: number = rates[4 * link + 2]!, turnBend: number = rates[4 * link + 3]!;
@@ -42,6 +47,8 @@ export function boundPartBend(
       bend += slideBend;
     }
     if (turnSpeed > 0 || turnBend > 0) {
+      const span: number = !turned && inner === 0 && turnsInItself(links, link, part, first, scratch) ? 0 : part.span;
+      turned = true;
       const near: number =
         (readLever(links[link]!, link, first, x0, y0, z0, scratch) + readLever(links[link]!, link, last, x1, y1, z1, scratch) + inner) / 2 + offset;
       bend += 2 * turnSpeed * speed + (turnBend + turnSpeed * turnSpeed) * (near + span);

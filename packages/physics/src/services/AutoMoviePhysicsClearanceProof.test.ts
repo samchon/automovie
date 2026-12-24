@@ -50,13 +50,13 @@ describe("The distance of solids over time", (): void => {
   });
 
   test("a pose that is not admitted neither breaks a gap nor proves one", (): void => {
-    const ask = (admitted: number): AutoMoviePhysicsClearanceProof.IAnswer | undefined => {
+    const ask = (admitted: number, narrow: number = 0): AutoMoviePhysicsClearanceProof.IAnswer | undefined => {
       const answer = AutoMoviePhysicsClearanceProof.prove({
         bodies: prepare([ball(0.1), ball(0.2)]), pairs: [{ type: "apart", a: 0, b: 1, gap: 0.25 }],
         domain: [{ from: 0, to: 2 }], slack: 0.001, resolution: Float64Array.of(0.001), until: "whole", most: 10000,
         place: (at, out) => out.set([4 * ((at[0] ?? 0) - 1), 0, 0, 0, 0, 0, 1, 0, 0.5, 0, 0, 0, 0, 1]),
         vary: (from, to, out) => out.set([4 * ((to[0] ?? 0) - (from[0] ?? 0)), 0, 0, 0, 0, 0]),
-        empty: (from) => (from[0] ?? 0) >= admitted,
+        empty: (from, to) => (from[0] ?? 0) >= admitted || (to[0] ?? 0) - (from[0] ?? 0) < narrow,
       });
       assert.ok(answer.success);
       return answer.value[0];
@@ -65,6 +65,9 @@ describe("The distance of solids over time", (): void => {
     assert.equal(ask(2)?.type, "below");
     assert.equal(ask(0.5)?.type, "clear");
     assert.equal(ask(0)?.type, "undecided");
+    // Only the halves show that nothing is admitted. The whole has said nothing until then.
+    assert.equal(ask(3, 2)?.type, "undecided");
+    assert.deepEqual(ask(3, 2)?.spans, []);
   });
 
   test("a motion without a bound is not tested", (): void => {
@@ -318,8 +321,61 @@ describe("The distance of solids over time", (): void => {
     for (const solid of [block(0.5, 0.5, 0.5), shell(true)])
       for (const side of [1, -1]) {
         assert.equal(sink(solid, side, -0.01).type, "below");
+        assert.equal(sink(solid, side, -0.05).type, "clear");
         assert.ok(sink(solid, side, -0.05).least <= -0.03 + 1e-9);
       }
+  });
+
+  test("a round solid that turns in its own axis is as near as at rest", (): void => {
+    // A drum of radius 0.1 turns 1000 radians in a second beside a wall at 0.12.
+    const drum: IAutoMovieRigSolid = {
+      kind: "cylinder", id: "drum", material: "stone", radius: 0.1, halfLength: 0.05,
+      transform: at(0, 0, { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 }),
+    };
+    const spin = (gap: number, along: number): ReturnType<typeof film> => film(
+      [link([drum], -1, Z), link([block(0.1, 3, 1)])], gap, 1, (time) => [[0, along * time, 1000 * time], [0.22, 0, 0]], (time) => [along * time, 1000 * time, 0, 0, 0, 0],
+      { bend: (_from, _to, out) => out.set([along, 0, 1000, 0, 0, 0, 0, 0]) },
+    );
+    for (const along of [0, 1]) {
+      assert.equal(spin(0.015, along).answer.type, "clear");
+      assert.equal(spin(0.015, along).poses, 2);
+      assert.equal(spin(0.025, along).answer.type, "below");
+    }
+  });
+
+  /** Heights over a square of 4 metres, with this many samples along x and along z. */
+  const relief = (columns: number, rows: number, height: (x: number, z: number) => number): IAutoMovieRigSolid => {
+    const [spacingX, spacingZ]: readonly [number, number] = [4 / (columns - 1), 4 / (rows - 1)];
+    return {
+      kind: "terrain", id: "ground", material: "earth",
+      ground: {
+        kind: "ground", spaceId: "field", surfaceId: "field", key: "field", holes: [], boundary: [{ x: -2, z: -2 }, { x: 2, z: -2 }, { x: 2, z: 2 }, { x: -2, z: 2 }],
+        rule: {
+          kind: "heightfield", originX: -2, originZ: -2, spacingX, spacingZ, columns, rows,
+          samples: Array.from({ length: columns * rows }, (_, index) => height((index % columns) * spacingX - 2, Math.floor(index / columns) * spacingZ - 2)),
+        },
+      },
+    };
+  };
+
+  test("a ball along a slope of heights keeps its distance", (): void => {
+    const steep: number = Math.hypot(0.5, 1);
+    for (const [gap, type] of [[0.047, "clear"], [0.053, "below"]] as const) {
+      const { answer } = film(
+        [link([sphere(0.1)]), link([relief(5, 5, (x) => 0.5 * x)])], gap, 1,
+        (time) => [[2 * time - 1, 0.5 * (2 * time - 1) + 0.15 * steep, 0], [0, 0, 0]], (time) => [2 * steep * time, 0, 0, 0, 0, 0],
+      );
+      assert.equal(answer.type, type);
+    }
+  });
+
+  test("a block that rests on a ridge is no deeper than the ridge stands out", (): void => {
+    // The ridge runs along z at the height 0.5 and has no corner under the block. It stands 0.01 into it.
+    const rest = (gap: number): AutoMoviePhysicsClearanceProof.IAnswer => film(
+      [link([block(0.2, 0.1, 0.2)]), link([relief(3, 2, (x) => 0.5 - 0.25 * Math.abs(x))])], gap, 1, () => [[0, 0.59, 0], [0, 0, 0]], () => [0, 0, 0, 0, 0, 0],
+    ).answer;
+    assert.equal(rest(-0.02).type, "clear");
+    assert.notEqual(rest(-0.005).type, "clear");
   });
 
   /** An arm of two parts of 1 metre each. A ball of 0.05 is at its tip. */
@@ -353,9 +409,9 @@ describe("The distance of solids over time", (): void => {
 
   test("a closed loop leaves only the poses that it can have", (): void => {
     // A slider follows the x of a pin on a crank of 1 metre whose angle runs from 0.5 to 1.5.
-    const away = (closed: boolean): AutoMoviePhysicsClearanceProof.IAnswer => one({
+    const away = (closed: boolean, from: number = 0): AutoMoviePhysicsClearanceProof.IAnswer => one({
       bodies: prepare([link([], -1, Z), link([sphere(0.05)]), link([sphere(0.05)])]), pairs: [{ type: "apart", a: 1, b: 2, gap: 0.3 }],
-      domain: [{ from: 0.5, to: 1.5 }, { from: 0, to: 1.2 }], slack: 0.001, resolution: Float64Array.of(0.0001, 0.0001), until: "whole", most: 200000,
+      domain: [{ from: 0.5, to: 1.5 }, { from, to: 1.2 }], slack: 0.001, resolution: Float64Array.of(0.0001, 0.0001), until: "whole", most: 200000,
       place: (q, out) => lay(out, [[0, 0, q[0] ?? 0], [q[1] ?? 0, 0, 0], [1.4, 0, 0]]),
       vary: (from, to, out) => out.set([0, (to[0] ?? 0) - (from[0] ?? 0), 0, (to[1] ?? 0) - (from[1] ?? 0), 0, 0, 0, 0, 0]),
       ...(closed ? { closed: [{
@@ -366,6 +422,9 @@ describe("The distance of solids over time", (): void => {
     // The pin comes to cos 0.5 = 0.878 at most, and there 0.422 are left.
     assert.equal(away(false).type, "below");
     assert.equal(away(true).type, "clear");
+    // A slider that begins at 1 never meets the pin. The first box is too large to show it, and no answer may call that clear.
+    assert.equal(away(true, 1).type, "undecided");
+    assert.deepEqual(away(true, 1).spans, []);
   });
 
   test("what is no request is refused with its place", (): void => {

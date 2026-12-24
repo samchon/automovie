@@ -4,7 +4,7 @@ import type { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhy
 export interface IClearanceFinding {
   /** Proven least excess over all that is closed, metres. */
   least: number;
-  /** Whether any part of the domain counted. */
+  /** Whether any part of the domain was closed or left open, and not dropped. */
   admitted: boolean;
   /** Whether nothing more is asked of the pair. */
   done: boolean;

@@ -1,6 +1,7 @@
 import { AutoMovieGeometrySpatialSearchOperations } from "@automovie/geometry";
 
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
+import { encloseSurfaceTree } from "./encloseSurfaceTree";
 
 /** Triangles that one leaf holds at most. */
 const LEAF: number = 4;
@@ -24,13 +25,8 @@ export function buildSurfaceTree(corners: Float64Array): Float64Array {
   split(0, triangles);
   const tree: Float64Array = new Float64Array(SURFACE_TREE_HEADER + nodes.length + corners.length);
   tree[0] = nodes.length / 8;
-  let square: number = 0;
-  for (let axis: number = 0; axis < 3; ++axis) {
-    tree[1 + axis] = (nodes[axis]! + nodes[3 + axis]!) / 2;
-    square += ((nodes[3 + axis]! - nodes[axis]!) / 2) ** 2;
-  }
-  tree[4] = Math.sqrt(square);
   tree.set(nodes, SURFACE_TREE_HEADER);
+  encloseSurfaceTree(tree);
   for (const [place, triangle] of order.entries())
     tree.set(corners.subarray(9 * triangle, 9 * triangle + 9), SURFACE_TREE_HEADER + nodes.length + 9 * place);
   return tree;

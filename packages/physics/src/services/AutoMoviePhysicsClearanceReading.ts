@@ -34,7 +34,8 @@ export namespace AutoMoviePhysicsClearanceReading {
     /**
      * Whether it is the distance itself. Else it is a bound: below it because the pair is
      * far or because several solids of a wall hold `a` together, or a depth that is there
-     * where `a` cuts a surface of triangles and may lie deeper.
+     * where `a` cuts a surface of triangles and may lie deeper. Over a ground that is drawn
+     * in triangles it is off by the height between them and the rule at most.
      */
     readonly exact: boolean;
 
@@ -61,8 +62,8 @@ export namespace AutoMoviePhysicsClearanceReading {
    * within its boundary.
    *
    * A pair whose link has no solid is refused as `missing`, and one without a distance as
-   * `unsupported`: a ground that is no plane, or an open surface around something. The
-   * cost grows with the pairs that are nearer than `near`.
+   * `unsupported`: two grounds, or a ground or an open surface around something. The cost
+   * grows with the pairs that are nearer than `near`.
    */
   export function read(props: IProps): IAutoMovieStagingResult<readonly IReading[]> {
     return readClearances(props);

@@ -2,13 +2,15 @@ import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMovi
 import type { IClearancePart } from "./IClearancePart";
 import type { IClearanceSolid } from "./IClearanceSolid";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
+import { findOwnAxes } from "./findOwnAxes";
 import { gatherClearanceSolids } from "./gatherClearanceSolids";
 
 /**
  * Take the solids of one link for a proof.
  *
  * A surface of triangles gives the corners of the box around it, because its own ones
- * would be too many to go through at every step.
+ * would be too many to go through at every step. A ground has no such points, since it
+ * ends nowhere below.
  *
  * @param slack Metres of the proof. A prism stands out of its cylinder by an eighth of
  *   it at most, so two of them take a quarter.
@@ -22,7 +24,7 @@ export function prepareClearancePart(
   const ball: Float64Array = bodies.balls.slice(4 * link, 4 * link + 4);
   const hull: number[] = [];
   for (const solid of solids) {
-    if (solid.type === "ground") return { link, solids, ball, hull: null, span: 0 };
+    if (solid.type === "ground" || (solid.type === "surface" && solid.floor !== null)) return { link, solids, ball, hull: null, span: 0, axes: null };
     if (solid.type === "surface")
       for (let corner: number = 0; corner < 8; ++corner) {
         for (let axis: number = 0; axis < 3; ++axis)
@@ -36,7 +38,7 @@ export function prepareClearancePart(
       if (solid.spread > 0) ball[3] = Math.max(ball[3]!, furthest(hull.length - (4 * vertices.length) / 3));
     }
   }
-  return { link, solids, ball, hull: Float64Array.from(hull), span: furthest(0) };
+  return { link, solids, ball, hull: Float64Array.from(hull), span: furthest(0), axes: findOwnAxes(solids) };
 
   /** Greatest distance of the points from a place in the list on. */
   function furthest(from: number): number {

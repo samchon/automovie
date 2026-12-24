@@ -80,7 +80,6 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
   function settles(index: number, { from, to }: IBox, pose: IClearancePose, fine: boolean): boolean {
     const finding: IClearanceFinding = findings[index]!;
     if (finding.done) return true;
-    finding.admitted = true;
     const travel: number = travelOf(pairs[index]!, pose, 0);
     if (travel === Infinity) {
       finding.unbound ||= fine;
@@ -92,6 +91,8 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     const low: number = reading.near - travel;
     // Once a breach is known, only a deeper one is looked for.
     if (low < -slack && !fine && !(finding.deepest < 0 && low >= finding.deepest - slack)) return false;
+    // A box that is halved says nothing yet, because both halves may be dropped.
+    finding.admitted = true;
     finding.least = Math.min(finding.least, low);
     if (low < -slack) finding.spans.push({ from, to, worst: reading.breach });
     return true;

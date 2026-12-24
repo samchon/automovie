@@ -16,4 +16,9 @@ export interface IClearancePart {
   readonly hull: Float64Array | null;
   /** Greatest distance of these points from the centre of the ball. */
   readonly span: number;
+  /**
+   * Ends of the axes about which its solids turn without a change of their shape, three
+   * numbers each. `null` when one of them has none.
+   */
+  readonly axes: Float64Array | null;
 }
