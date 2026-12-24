@@ -95,6 +95,29 @@ describe("A limp part of a model", (): void => {
     for (const [axis, value] of [0.1, 0.7, 0].entries()) assert.ok(nclose(place[axis]!, value, 0.001));
   });
 
+  test("carries the parts that lie on it with their weight, and says how much of it is open", (): void => {
+    const { cloth } = banner.yields;
+    assert.ok(cloth?.type === "sheet");
+    const { rig, warnings } = rigOf({
+      ...banner,
+      fixedParts: ["rod", "cloth", "badge"],
+      masses: { ...banner.masses, badge: 0.012 },
+      moments: { ...banner.moments, badge: moment(0.012, 0.8) },
+      solids: { ...banner.solids, badge: [box("badge", 0.8, 0.02, 0.002)] },
+      yields: { cloth: { ...cloth, carries: ["badge"], open: 0.4 } },
+    });
+    assert.deepEqual(warnings, ["cloth"]);
+    assert.deepEqual(rig.links[0]!.solids.map((solid) => solid.id), ["rod"]);
+    assert.ok(nclose(rig.links[0]!.mass!.mass, 0.3, 0.001));
+    const sheet = sheetOf(rig);
+    assert.equal(sheet.open, 0.4);
+    assert.ok(nclose(areaOf(sheet) * sheet.density, 0.048, 0.00005));
+    const [badge, ...others] = sheet.carries!;
+    assert.ok(badge?.part === "badge" && others.length === 0);
+    for (const [axis, value] of [0.1, 0.8].entries())
+      assert.ok(nclose(badge.points.reduce((sum, { index, weight }) => sum + weight * sheet.rest[3 * index + axis]!, 0), value, 0.001));
+  });
+
   test("is free and carries all sites when it is the whole model", (): void => {
     const { cloth: mass } = banner.masses;
     const { rig } = rigOf({

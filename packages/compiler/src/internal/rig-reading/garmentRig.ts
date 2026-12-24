@@ -9,7 +9,9 @@ import type { IGarmentCloth } from "./IGarmentCloth";
 import type { ILaidPieces } from "./ILaidPieces";
 import type { IMadeRig } from "./IMadeRig";
 import type { IRigFinding } from "./IRigFinding";
+import { OTHER_CLOTH } from "./OTHER_CLOTH";
 import { assumedCloth } from "./assumedCloth";
+import { clothMaterials } from "./clothMaterials";
 import { garmentSheet } from "./garmentSheet";
 import { garmentSites } from "./garmentSites";
 import { layPieces } from "./layPieces";
@@ -35,7 +37,7 @@ export function garmentRig(
   id: string,
   cut: IAutoMovieGarmentCut,
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> {
-  const { density, topology } = cut;
+  const { density, fabric, topology } = cut;
   if (topology === null || density === null)
     return { success: false, value: null, errors: [rigFinding({
       kind: "missing",
@@ -45,7 +47,7 @@ export function garmentRig(
       reason: `The garment "${id}" states no density, so its pieces are not sewn and have no mass.`,
       fix: "State the density of the garment.",
     })] };
-  const cloth: IGarmentCloth = assumedCloth(density);
+  const cloth: IGarmentCloth = fabric ?? assumedCloth(density);
   const laid: ILaidPieces = layPieces(topology, cloth.thickness);
   const points: readonly number[] = sewnPoints(topology, []);
   const sheet: IAutoMovieRigLooseSheet = garmentSheet(
@@ -68,8 +70,10 @@ export function garmentRig(
     losses.push([id, "A pressed fold has no angle of its own, so it opens until the cloth is flat."]);
   if (sites.length < (topology.sites ?? []).length)
     losses.push([id, "A site whose cloth is folded to nothing has no frame and is left out."]);
+  if (sheet.panels?.some((run) => run.material !== undefined))
+    losses.push([id, OTHER_CLOTH]);
   const warnings: IRigFinding[] = [
-    rigFinding({
+    ...(fabric !== undefined ? [] : [rigFinding({
       kind: "missing",
       severity: "warning",
       segments: ["density"],
@@ -77,8 +81,8 @@ export function garmentRig(
       expected: "The thickness and the stiffness of the cloth",
       reason: `The garment "${id}" states only how heavy its cloth is. It is taken as a plain woven one that does not stretch, ` +
         `${(1000 * cloth.thickness).toFixed(2)} mm thick, and that bends under its own weight over 2 cm.`,
-      fix: "Name a dressing with a fabric, or state the sheet in a rig, where the cloth matters.",
-    }),
+      fix: "State the fabric of the garment, or name a dressing with one, where the cloth matters.",
+    })]),
     ...rigLosses(losses),
   ];
   // Pieces that lie on each other are apart by the thickness anyway.
@@ -98,7 +102,7 @@ export function garmentRig(
     id,
     links: [{ id: ROOT, mass: linkMass([]), solids: [] }],
     sites,
-    materials: [{ id: cloth.id }],
+    materials: clothMaterials([sheet]),
     loose: [sheet],
   };
   return rigAnswer(rig, [], warnings);

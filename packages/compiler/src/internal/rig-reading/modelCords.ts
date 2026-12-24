@@ -1,6 +1,4 @@
 import {
-  AutoMovieGeometryGravity,
-  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
@@ -23,15 +21,13 @@ import type { IRigFinding } from "./IRigFinding";
 import { contactLink } from "./contactLink";
 import { cordCurvature } from "./cordCurvature";
 import { cordError } from "./cordError";
+import { cordLength } from "./cordLength";
 import { cordPiece } from "./cordPiece";
 import { linkParts } from "./linkParts";
 import { looseId } from "./looseId";
 import { rigFinding } from "./rigFinding";
 import { rigLosses } from "./rigLosses";
 import { rigidFrame } from "./rigidFrame";
-
-/** The least share of a cord that is one piece where no deviation is stated. */
-const LEAST_SHARE: number = 1 / 32;
 
 /** The share of a length that counts as rounding. */
 const ROUNDING: number = 1e-9;
@@ -141,7 +137,7 @@ export function modelCords(
     const density: number = mass / whole;
     const curvature: number = cordCurvature(from.at, to.at, free);
     const piece: number = Math.min(
-      Math.max(cellOf(matter, density), whole * LEAST_SHARE),
+      cordLength(matter, density, whole),
       deviation === undefined ? Infinity : cordPiece(curvature, deviation),
     );
     const before: number = Math.ceil(from.beyond / piece);
@@ -289,15 +285,6 @@ interface ICordEnd {
 
   /** How far the line runs on beyond it, metres. */
   readonly beyond: number;
-}
-
-/** Half of the length at which a cord bends under its own weight. */
-function cellOf(
-  { bend }: IAutoMovieModelLine.IMatter,
-  density: number,
-): number {
-  return AutoMovieGeometryMath.pow(bend / (density * AutoMovieGeometryGravity.STANDARD), 1 / 3) /
-    2;
 }
 
 /** A length in equal steps. */

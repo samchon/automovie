@@ -41,9 +41,10 @@ export function readDrawn(
   if (scene.value === null) return rigAnswer({}, errors, []);
   // A part that moves by itself is not drawn with its link.
   const loose: ReadonlySet<string> = new Set(
-    (rig.loose ?? []).filter((part) => part.type !== "joints").map(
-      (part) => part.id,
-    ),
+    (rig.loose ?? []).flatMap((part): readonly string[] =>
+      part.type === "joints"
+        ? []
+        : [part.id, ...(part.parts ?? []), ...(part.carries ?? []).map((one) => one.part)]),
   );
   const drawing = scene.value.parts.filter(
     ({ id }) => !loose.has(id) && !loose.has(looseId(id, new Set([id]))),

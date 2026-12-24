@@ -1,0 +1,161 @@
+import { nclose } from "@automovie/config";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieModelYieldCord,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigLooseCord,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { modelSource } from "../test/modelSource";
+import type { IMadeRig } from "./IMadeRig";
+import type { IModelSource } from "./IModelSource";
+import { cordCourse } from "./cordCourse";
+import { cordWay } from "./cordWay";
+import { modelRig } from "./modelRig";
+
+const upright = { x: 0, y: 0, z: 0, w: 1 };
+const still = { position: { x: 0, y: 0, z: 0 }, rotation: upright };
+const frame = (x: number, y: number, z: number) => ({ translation: { x, y, z }, rotation: upright, scale: { x: 1, y: 1, z: 1 } });
+
+/** A round bar between two places. */
+function bar(id: string, from: IAutoMovieVector3, to: IAutoMovieVector3, radius: number): IAutoMoviePhysicalShape {
+  const along: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(to, from);
+  const length: number = AutoMovieGeometryVector3.length(along);
+  const { x, y, z } = AutoMovieGeometryVector3.scale(along, 1 / length);
+  // The least turn from +Y, about y × along.
+  const size: number = Math.sqrt(2 * (1 + y));
+  return {
+    kind: "capsule", id, material: "hemp", radius, halfLength: length / 2,
+    transform: {
+      position: AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(from, to), 0.5),
+      rotation: y < -0.999 ? { x: 1, y: 0, z: 0, w: 0 } : { x: z / size, y: 0, z: -x / size, w: size / 2 },
+    },
+  };
+}
+
+const contact = (id: string, x: number, y: number): IAutoMovieAffordance => ({
+  id, kind: "surface", extent: null, surface: { type: "point" }, frame: frame(x, y, 0),
+});
+
+const give: IAutoMovieModelYieldCord = {
+  type: "cord", held: ["knot"], carries: ["bob"],
+  matter: { stretch: 8000, bend: 1e-4, twist: 1e-4, damping: 0.1, source: "test" },
+};
+
+/** A rope of two bars, 1 m down and 0.5 m aside, that hangs from a hook and has a weight at its free end. */
+const line: IModelSource = modelSource({
+  affordances: [contact("knot", 0, 2), contact("mark", 0.02, 1.5)],
+  contacts: [
+    { id: "knot", part: "hook", point: { x: 0, y: 2, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
+    { id: "mark", part: "#0", point: { x: 0, y: 1.5, z: 0 }, normal: { x: 1, y: 0, z: 0 } },
+  ],
+  features: [
+    { partId: "#0", source: { path: ["rope"], feature: 0 }, cells: [], frame: frame(0, 1.5, 0) },
+    { partId: "#1", source: { path: ["rope"], feature: 1 }, cells: [], frame: frame(0.25, 1, 0) },
+    { partId: "bob", source: { path: ["bob"] }, cells: [], frame: frame(0.5, 0.9, 0) },
+  ],
+  fixedParts: ["hook", "#0", "#1", "bob"],
+  masses: { "hook": 1, "#0": 0.2, "#1": 0.1, "bob": 0.3 },
+  solids: {
+    "#0": [bar("#0", { x: 0, y: 2, z: 0 }, { x: 0, y: 1, z: 0 }, 0.01)],
+    "#1": [bar("#1", { x: 0, y: 1, z: 0 }, { x: 0.5, y: 1, z: 0 }, 0.01)],
+  },
+  yields: { "#1": give, "#0": give },
+});
+
+function read(source: IModelSource): { readonly rig: IMadeRig; readonly cord: IAutoMovieRigLooseCord } {
+  const { value: rig } = modelRig(source);
+  const [cord] = rig.loose ?? [];
+  assert.ok(cord?.type === "cord" && rig.loose!.length === 1);
+  return { rig, cord };
+}
+
+const pointsOf = ({ rest }: IAutoMovieRigLooseCord): readonly IAutoMovieVector3[] =>
+  Array.from({ length: rest.length / 3 }, (_, index) => ({ x: rest[3 * index]!, y: rest[3 * index + 1]!, z: rest[3 * index + 2]! }));
+
+describe("A long limp part of a model", (): void => {
+  test("is one cord along all of its bars, held where its site lies and free at the other end", (): void => {
+    const { cord } = read(line);
+    assert.deepEqual([cord.id, cord.parts, cord.closed], ["rope", ["#0", "#1"], false]);
+    const points = pointsOf(cord);
+    const [first, last] = [points[0]!, points[points.length - 1]!];
+    assert.ok(AutoMovieGeometryVector3.distance(first, { x: 0, y: 2, z: 0 }) < 1e-9);
+    assert.ok(AutoMovieGeometryVector3.distance(last, { x: 0.5, y: 1, z: 0 }) < 1e-9);
+    assert.deepEqual(cord.fixed.map(({ link, points: own }) => [link, [...own]]), [["root", [0]]]);
+    // Rope and weight are 0.6 kg together, and no part of it is left on the link.
+    const whole: number = points.slice(1).reduce((sum, point, index) => sum + AutoMovieGeometryVector3.distance(points[index]!, point), 0);
+    assert.ok(nclose(whole * cord.density, 0.6, 1e-9));
+    assert.ok(nclose(cord.radius, 0.01, 1e-9));
+  });
+
+  test("carries what lies on it and every site that does not hold it", (): void => {
+    const { rig, cord } = read(line);
+    const points = pointsOf(cord);
+    const mean = (own: readonly { readonly index: number; readonly weight: number }[]): IAutoMovieVector3 =>
+      own.reduce((sum, { index, weight }) => AutoMovieGeometryVector3.addScaled(sum, points[index]!, weight), { x: 0, y: 0, z: 0 });
+    assert.deepEqual(cord.carries!.map(({ part }) => part), ["bob"]);
+    assert.ok(AutoMovieGeometryVector3.distance(mean(cord.carries![0]!.points), { x: 0.5, y: 1, z: 0 }) < 1e-9);
+    const [knot, mark] = ["knot", "mark"].map((id) => rig.sites!.find((site) => site.id === id)!.on);
+    assert.equal(knot!.type, "link");
+    assert.ok(mark!.type === "loose" && mark!.id === "rope");
+    assert.ok(AutoMovieGeometryVector3.distance(mean(mark!.points), { x: 0, y: 1.5, z: 0 }) < 1e-9);
+  });
+
+  test("lies loose where nothing holds it, and is a ring where its bars close", (): void => {
+    const corners: readonly IAutoMovieVector3[] = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, z]) => ({ x: x!, y: 0, z: z! }));
+    const names: readonly string[] = corners.map((_, index) => `#${index}`);
+    const loop: IAutoMovieModelYieldCord = { type: "cord", held: [], matter: give.matter };
+    const { cord } = read(modelSource({
+      features: names.map((partId, feature) => ({ partId, source: { path: ["loop"], feature }, cells: [], frame: frame(0, 0, 0) })),
+      fixedParts: names,
+      masses: Object.fromEntries(names.map((name) => [name, 0.1])),
+      solids: Object.fromEntries(names.map((name, index) => [name, [bar(name, corners[index]!, corners[(index + 1) % 4]!, 0.01)]])),
+      yields: Object.fromEntries(names.map((name) => [name, loop])),
+    }));
+    assert.deepEqual([cord.closed, cord.fixed], [true, []]);
+    assert.equal(new Set(pointsOf(cord).map((point) => JSON.stringify(point))).size, cord.rest.length / 3);
+  });
+
+  test("stays rigid with a warning where its solids follow no line or it has no mass", (): void => {
+    for (const given of [
+      { solids: { "#0": [{ kind: "sphere", id: "#0", material: "hemp", radius: 0.1, transform: still }] } },
+      { masses: { hook: 1 } },
+    ] as const) {
+      const { value, warnings } = modelRig({ ...line, ...given });
+      assert.equal(value.loose, undefined);
+      assert.ok(warnings!.some((finding) => finding.value === "rope"));
+    }
+  });
+});
+
+describe("The centreline of a long part", (): void => {
+  test("goes through the faces that the sectors of a ring share", (): void => {
+    const count: number = 12;
+    const ring = (index: number): readonly IAutoMovieVector3[] => {
+      const angle: number = (2 * Math.PI * (index % count)) / count;
+      return [[0.9, 0], [1, 0.1], [1.1, 0], [1, -0.1]].map(([far, y]) => ({ x: far! * Math.cos(angle), y: y!, z: far! * Math.sin(angle) }));
+    };
+    const sector = (index: number): IAutoMoviePhysicalShape => ({
+      kind: "hull", id: `${index}`, material: "hemp", transform: still,
+      points: [...ring(index), ...ring(index + 1)],
+    });
+    const whole = cordCourse(Array.from({ length: count }, (_, index) => sector(index)))!;
+    assert.deepEqual([whole.closed, whole.corners.length], [true, count]);
+    assert.ok(whole.corners.every(({ x, y, z }) => nclose(Math.hypot(x, z), 1, 1e-9) && Math.abs(y) < 1e-9));
+    assert.ok(nclose(whole.radius, 0.1, 1e-9));
+    const part = cordCourse([sector(0), sector(1), sector(2)])!;
+    assert.deepEqual([part.closed, part.corners.length], [false, 4]);
+    // The bend of a regular polygon is that of the circle inside of it.
+    assert.ok(nclose(cordWay(whole).bend, 1 / Math.cos(Math.PI / count), 1e-9));
+  });
+
+  test("is read by the way along it, there and back", (): void => {
+    const way = cordWay({ closed: false, corners: [{ x: 0, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }, { x: 2, y: 1, z: 0 }] });
+    assert.equal(way.length, 3);
+    for (const at of [0, 0.5, 2, 2.4, 3]) assert.ok(nclose(way.nearest(way.at(at)), at, 1e-9));
+  });
+});

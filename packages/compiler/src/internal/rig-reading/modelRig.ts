@@ -29,6 +29,7 @@ import { modelStrengths } from "./modelStrengths";
 import { modelTree } from "./modelTree";
 import { modelWheels } from "./modelWheels";
 import { ownSurface } from "./ownSurface";
+import { partCords } from "./partCords";
 import { placeEnds } from "./placeEnds";
 import { rigAnswer } from "./rigAnswer";
 import { withoutParts } from "./withoutParts";
@@ -56,16 +57,18 @@ export function modelRig(
     ...(whole.entity?.effectors ?? []).map((effector) => effector.id),
   ]);
   const sheets = modelSheets(whole, tree, contacts, taken, report);
+  const ropes = partCords(whole, tree, sheets.sites, taken, report);
+  const limp: ReadonlySet<string> = new Set([...sheets.parts, ...ropes.parts]);
   const cords: readonly IAutoMovieRigLooseCord[] = modelCords(
     whole,
     tree,
-    sheets.sites,
-    sheets.parts,
+    ropes.sites,
+    limp,
     taken,
     report,
   );
   // From here on a link has only the parts that are rigid with it.
-  const source: IModelSource = withoutParts(whole, tree, sheets.parts);
+  const source: IModelSource = withoutParts(whole, tree, limp);
   const bare: readonly IAutoMovieRigLink[] = modelFlow(
     source,
     modelLinks(source, tree),
@@ -82,13 +85,14 @@ export function modelRig(
   const wheels = modelWheels(source, tree, bare, report);
   const springs = modelSprings(source, tree, bare, report);
   const sites: readonly IAutoMovieRigSite[] = [
-    ...sheets.sites,
+    ...ropes.sites,
     ...reach.sites,
     ...wheels.sites,
   ];
   const loose: readonly IAutoMovieRigLoose[] = [
     ...springs.loose,
     ...sheets.loose,
+    ...ropes.loose,
     ...cords,
   ];
   const rig = chartSymmetries(

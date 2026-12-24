@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ILaidSheet } from "./ILaidSheet";
+import type { ILimpParts } from "./ILimpParts";
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
@@ -23,9 +24,11 @@ import type { ISheetForm } from "./ISheetForm";
 import { carryingPoints } from "./carryingPoints";
 import { linkParts } from "./linkParts";
 import { looseId } from "./looseId";
+import { partPlace } from "./partPlace";
 import { rigLosses } from "./rigLosses";
 import { sheetForm } from "./sheetForm";
 import { sheetMesh } from "./sheetMesh";
+import { siteId } from "./siteId";
 import { touchedPoints } from "./touchedPoints";
 
 /** The frame of a link in itself. */
@@ -48,6 +51,9 @@ const STILL: IAutoMovieRigidTransform = {
  * nothing else has no rigid rest to be fast to, so nothing is fixed and all its sites
  * follow the sheet.
  *
+ * A part that lies on a sheet follows its nearest place with all its sites, and its weight is
+ * spread over the sheet.
+ *
  * @param sites The sites of the model, each on its link.
  * @param taken Ids of the links and the sites.
  */
@@ -57,7 +63,7 @@ export function modelSheets(
   sites: readonly IAutoMovieRigSite[],
   taken: ReadonlySet<string>,
   report: IRigFinding[],
-): ISheets {
+): ILimpParts<IAutoMovieRigLooseSheet> {
   const losses: [name: string, reason: string][] = [];
   const stated: ReadonlySet<string> = new Set(
     (source.statedRig?.loose ?? []).map((part) => part.id),
@@ -65,18 +71,25 @@ export function modelSheets(
   const toRoot = AutoMovieGeometryRigidTransform.prepareRelative(
     tree.frames.get(tree.root)!,
   );
+  const pointToRoot = AutoMovieGeometryRigidTransform.prepareLocalPoint(
+    tree.frames.get(tree.root)!,
+  );
   const sheets: readonly ILaidSheet[] = Object.entries(source.yields).flatMap(
     ([part, give]): readonly ILaidSheet[] => {
       if (give.type !== "sheet" || stated.has(part)) return [];
       const laid: ILaidSheet | string = lay(part, give);
-      if (typeof laid !== "string") return [laid];
-      losses.push([part, laid]);
-      return [];
+      if (typeof laid === "string") {
+        losses.push([part, laid]);
+        return [];
+      }
+      if (give.carries?.length)
+        losses.push([part, "What lies on it follows its nearest place, touches nothing by itself, and its weight is spread over the whole."]);
+      return [laid];
     },
   );
   report.push(...rigLosses(losses));
   const parts: ReadonlySet<string> = new Set([
-    ...sheets.map((sheet) => sheet.part),
+    ...sheets.flatMap(({ give, part }) => [part, ...(give.carries ?? [])]),
     ...stated,
   ]);
   const firm: boolean = tree.joints.length > 0 || sheets.length !== 1 || [...linkParts(source, tree).values()].flat().some(
@@ -90,9 +103,10 @@ export function modelSheets(
     sites: sites.map((site): IAutoMovieRigSite => {
       const lies = (sheet: ILaidSheet): boolean => {
         const holds: boolean = sheet.give.held.some(
-          (id) => named(id) === site.id,
+          (id) => siteId(tree, id) === site.id,
         );
-        return !firm || (!holds && [...carriers].some(([id, part]) => part === sheet.part && named(id) === site.id));
+        return !firm || (!holds && [...carriers].some(([id, part]) =>
+          (part === sheet.part || sheet.give.carries?.includes(part)) && siteId(tree, id) === site.id));
       };
       const sheet: ILaidSheet | undefined = sheets.find(lies);
       if (sheet === undefined || site.on.type !== "link") return site;
@@ -112,7 +126,7 @@ export function modelSheets(
       };
     }),
     loose: sheets.map((sheet): IAutoMovieRigLooseSheet => {
-      const { fabric } = sheet.give;
+      const { fabric, open, carries = [] } = sheet.give;
       const { along } = sheet.form;
       const count: number = sheet.triangles.length / 3;
       return {
@@ -126,6 +140,13 @@ export function modelSheets(
         fixed: firm ? fixedBy(sheet) : [],
         material: sheet.material,
         ...(fabric.damping === undefined ? {} : { retardation: fabric.damping }),
+        ...(open === undefined ? {} : { open }),
+        ...(carries.length === 0 ? {} : { carries: carries.flatMap((part): readonly IAutoMovieRigLooseMatter.ICarried[] => {
+          const place: IAutoMovieVector3 | null = partPlace(source, part);
+          return place === null
+            ? []
+            : [{ part, points: carryingPoints(sheet.points, sheet.triangles, flat(sheet.form, pointToRoot(place))) }];
+        }) }),
         triangles: sheet.triangles,
         thickness: sheet.form.thickness,
         density: sheet.mass / areaOf(sheet),
@@ -146,11 +167,15 @@ export function modelSheets(
     give: IAutoMovieModelYieldSheet,
   ): ILaidSheet | string {
     const solids: readonly IAutoMovieRigSolid[] = source.solids[part] ?? [];
-    const mass: number = source.masses[part] ?? 0;
+    const own: number = source.masses[part] ?? 0;
     const [solid] = source.solids[part] ?? [];
     if (solid === undefined || solids.length !== 1)
       return "A limp part that is not one convex solid stays rigid.";
-    if (mass <= 0) return "A limp part without a mass stays rigid.";
+    if (own <= 0) return "A limp part without a mass stays rigid.";
+    const mass: number = (give.carries ?? []).reduce(
+      (sum, one) => sum + (source.masses[one] ?? 0),
+      own,
+    );
     const transform: IAutoMovieRigidTransform = toRoot(solid.transform);
     const thread: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
       transform.rotation,
@@ -189,7 +214,7 @@ export function modelSheets(
     const fixed: Map<string, number[]> = new Map();
     for (const id of give.held) {
       const site: IAutoMovieRigSite | undefined = sites.find(
-        (one) => one.id === named(id),
+        (one) => one.id === siteId(tree, id),
       );
       // A joint whose contact is a bare point has no site. Its link is the same frame.
       const link: string = site?.on.type === "link" ? site.on.id : id;
@@ -214,11 +239,6 @@ export function modelSheets(
     }));
   }
 
-  /** The id of the site that a contact became. */
-  function named(contact: string): string {
-    return tree.frames.has(contact) ? `${contact}#contact` : contact;
-  }
-
   /** A frame of a link in the root. */
   function placeOf(
     link: string,
@@ -228,18 +248,6 @@ export function modelSheets(
       frame,
     );
   }
-}
-
-/** The limp parts of a model and the sites that follow them. */
-interface ISheets {
-  /** Ids of the parts that are matter of their own and leave their links. */
-  readonly parts: ReadonlySet<string>;
-
-  /** All sites, each on what carries it now. */
-  readonly sites: readonly IAutoMovieRigSite[];
-
-  /** The sheets. */
-  readonly loose: readonly IAutoMovieRigLooseSheet[];
 }
 
 /** The corners of the surface of a site in its frame. */

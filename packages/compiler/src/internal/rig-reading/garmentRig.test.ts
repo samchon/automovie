@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieGarmentCut, IAutoMovieGarmentDeclaration, IAutoMovieGarmentTopology } from "@automovie/interface";
+import type { IAutoMovieGarmentCut, IAutoMovieGarmentDeclaration, IAutoMovieGarmentFabric, IAutoMovieGarmentTopology } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
@@ -40,13 +40,22 @@ function squares(count: number, sewn: Partial<Record<number, number>>, overlays?
 }
 
 describe("The rig of a garment that nobody wears", (): void => {
+  const hide: IAutoMovieGarmentFabric = { id: "hide", density: 0.8, thickness: 0.001, warp: 20000, weft: 15000, shear: 5000, bending: 0.001, damping: 0.05 };
   let cut: IAutoMovieGarmentCut;
+  let mixed: IAutoMovieGarmentCut;
   beforeAll((): void => {
     const compiler = new AutoMovieCompiler();
-    try {
-      const made = compiler.model.product(bag, { type: "cut" });
+    const cutOf = (garment: IAutoMovieGarmentDeclaration): IAutoMovieGarmentCut => {
+      const made = compiler.model.product(garment, { type: "cut" });
       if (!made.success) assert.fail(JSON.stringify(made.errors));
-      cut = made.value;
+      return made.value;
+    };
+    try {
+      cut = cutOf(bag);
+      mixed = cutOf({
+        ...bag, id: "mixed",
+        pieces: bag.pieces.map((piece) => (piece.id === "back" ? { ...piece, fabric: hide } : piece)),
+      });
     } finally {
       compiler.close();
     }
@@ -65,6 +74,30 @@ describe("The rig of a garment that nobody wears", (): void => {
     assert.ok(nclose(sheet.density, 0.3, 0.000001));
     // Only the cloth is assumed. No seam is open.
     assert.deepEqual(warnings!.map(({ kind }) => kind), ["missing"]);
+  });
+
+  test("gives a piece of another cloth the weight and the stiffness of that", (): void => {
+    const { value: rig } = garmentRig("mixed", mixed);
+    const [sheet] = rig!.loose!;
+    assert.ok(sheet?.type === "sheet");
+    assert.ok(nclose(sheet.density, 0.3, 0.000001));
+    assert.deepEqual(rig!.materials!.map(({ id }) => id), [sheet.material, "hide"]);
+    const [run, ...others] = sheet.panels!;
+    assert.ok(run !== undefined && others.length === 0);
+    // Both panels are alike, so each is half of the triangles.
+    assert.equal(run.count, sheet.triangles.length / 6);
+    assert.deepEqual(
+      [run.material, run.density, run.thickness, run.stretch, run.across, run.shear, run.bend, run.retardation],
+      ["hide", 0.8, 0.001, 20000, 15000, 5000, 0.001, 0.05],
+    );
+  });
+
+  test("assumes nothing of a cloth that the garment states", (): void => {
+    const { value: rig, warnings } = garmentRig("bag", { ...cut, fabric: hide });
+    const [sheet] = rig!.loose!;
+    assert.ok(sheet?.type === "sheet");
+    assert.deepEqual([sheet.material, sheet.stretch, sheet.bend], ["hide", 20000, 0.001]);
+    assert.deepEqual((warnings ?? []).filter(({ kind }) => kind === "missing"), []);
   });
 
   test("is refused where its pieces are not sewn", (): void => {

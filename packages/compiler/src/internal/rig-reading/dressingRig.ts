@@ -8,6 +8,8 @@ import type {
 
 import type { IMadeRig } from "./IMadeRig";
 import type { IRigFinding } from "./IRigFinding";
+import { OTHER_CLOTH } from "./OTHER_CLOTH";
+import { clothMaterials } from "./clothMaterials";
 import { garmentSheet } from "./garmentSheet";
 import { garmentSites } from "./garmentSites";
 import { linkMass } from "./linkMass";
@@ -75,6 +77,8 @@ export function dressingRig(
     );
     if (placed.length < drawn.length)
       losses.push([layer.id, "A site whose cloth is folded to nothing has no frame and is left out."]);
+    if (sheet.panels?.some((run) => run.material !== undefined))
+      losses.push([layer.id, OTHER_CLOTH]);
     loose.push(sheet);
     sites.push(...placed);
   }
@@ -83,9 +87,7 @@ export function dressingRig(
     id,
     links: [{ id: ROOT, mass: linkMass([]), solids: [] }],
     sites,
-    materials: [...new Set(loose.map((sheet) => sheet.material))].map(
-      (material) => ({ id: material }),
-    ),
+    materials: clothMaterials(loose),
     ...(loose.length === 0 ? {} : { loose }),
   };
   return rigAnswer(rig, errors, rigLosses(losses));
