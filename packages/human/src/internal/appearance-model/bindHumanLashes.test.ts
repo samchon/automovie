@@ -150,13 +150,13 @@ test("every point of a lash moves with its root, and only a still shape is left 
       0.088 + dx * Math.cos(turn) - dy * Math.sin(turn), 1 + dx * Math.sin(turn) + dy * Math.cos(turn), z,
     ];
   }
-  const driver: NonNullable<IAutoMovieMeshMorphTarget["driver"]> =
-    { factors: [{ type: "joint", bone: "jaw", axis: "flexion", curve: { points: [{ source: 0, output: 0 }, { source: 20, output: 1 }] } }] };
+  const weight: NonNullable<IAutoMovieMeshMorphTarget["weight"]> =
+    { factors: [{ coordinate: { of: "jaw", axis: "flexion" }, curve: { points: [{ source: 0, output: 0 }, { source: 20, output: 1 }] } }] };
   const part: IHumanAttachmentPart =bindHumanLashes(body(rigid(), [
     shape("still", (point) => point, null),
     shape("elsewhere", () => [0.5, 0, 0], [8]),
     shape("lateral", ([x, y, z]) => [x, y, z + 0.00025], null),
-    { ...shape("eyeBlinkLeft", roll, lid), driver },
+    { ...shape("eyeBlinkLeft", roll, lid), weight },
   ]), lashes());
   const targets: readonly IAutoMovieMeshMorphTarget[] = part.mesh.targets!;
   assert.deepEqual(targets.map(({ name }) => name), ["lateral", "eyeBlinkLeft"]);
@@ -171,8 +171,8 @@ test("every point of a lash moves with its root, and only a still shape is left 
   }
 
   // A rolled lid rolls its lashes: the same rigid turn at every vertex.
-  assert.equal(blink!.driver, driver);
-  assert.equal("driver" in lateral!, false);
+  assert.equal(blink!.weight, weight);
+  assert.equal("weight" in lateral!, false);
   const rolled: number[] = posed(part, blink!);
   for (let vertex: number = 0; vertex < vertices; ++vertex)
     assert.ok(

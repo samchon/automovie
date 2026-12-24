@@ -1,10 +1,9 @@
 import type {
-  IAutoMovieBone,
-  IAutoMovieHelperBone,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMeshSkin,
-  IAutoMovieSkinRollHelper,
 } from "@automovie/interface";
+
+import { listLinkParents } from "../skin-rig/listLinkParents";
 
 /**
  * Read which share of each vertex of a skin moves with a bone.
@@ -16,16 +15,12 @@ import type {
  * @returns Share by vertex, zero to one. A mesh without weights moves with every bone.
  */
 export function rideHumanBone(
-  { bodyMesh, skeleton }: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "skeleton">,
+  { bodyMesh, model }: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "model">,
   bone: string,
 ): (vertex: number) => number {
   const skin: IAutoMovieMeshSkin | null | undefined = bodyMesh.skin;
   if (!skin) return (): number => 1;
-  const parents: Map<string, string | null> = new Map([
-    ...skeleton.bones.map(({ bone: name, parent }: IAutoMovieBone) => [name, parent] as const),
-    ...(skeleton.helpers ?? []).map(({ bone: name, parent }: IAutoMovieHelperBone) => [name, parent] as const),
-    ...(skin.rollHelpers ?? []).map(({ name, parent }: IAutoMovieSkinRollHelper) => [name, parent] as const),
-  ]);
+  const parents: ReadonlyMap<string, string | null> = listLinkParents(model.rig!.rig);
   const rides: boolean[] = skin.joints.map((joint: string): boolean => {
     let at: string | null | undefined = joint;
     while (at && at !== bone) at = parents.get(at);

@@ -41,14 +41,14 @@ export function poseHumanAttachment(
       lost.push(JSON.stringify(pose));
       continue;
     }
-    const weights: readonly (number | undefined)[] = instance.morphWeights();
+    const weights: readonly number[] = instance.morphWeights();
     const last: number = targets.reduce(
       (
         found: number,
         target: IAutoMovieMeshMorphTarget,
         index: number,
       ): number =>
-        (target.driver ?? null) !== null && (weights[index] ?? 0) !== 0
+        target.weight !== undefined && weights[index] !== 0
           ? index
           : found,
       -1,
@@ -65,11 +65,11 @@ export function poseHumanAttachment(
     }
     sampled.set(name, (): IHumanAttachmentPose => {
       take(pose);
-      const active: readonly (number | undefined)[] = instance.morphWeights();
+      const active: readonly number[] = instance.morphWeights();
       return {
         weights: new Map(targets.map((
           target: IAutoMovieMeshMorphTarget, index: number,
-        ): [string, number] => [target.name, active[index] ?? 0])),
+        ): [string, number] => [target.name, active[index]!])),
         body: instance.positions(),
         probe: instance.partPositions(PROBE),
       };

@@ -6,6 +6,7 @@ import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanScalpHair,
   IAutoMovieHumanSkinInstance,
+  IAutoMovieHumanSkinInstancePatch,
   IAutoMovieMesh,
   IAutoMovieModelPart,
 } from "@automovie/interface";
@@ -161,12 +162,12 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
       { eyeBlinkLeft: 1 },
     ] satisfies Record<string, number>[]) {
       const label: string = `${name} ${JSON.stringify(weights)}`;
-      const expressionWeights: Record<string, number> = {
+      const patch: IAutoMovieHumanSkinInstancePatch = patchOf({
         eyeBlinkLeft: 0, eyeBlinkRight: 0, eyeWideLeft: 0, eyeWideRight: 0,
         eyeSquintLeft: 0, eyeSquintRight: 0, ...weights,
-      };
-      assert.ok(instance.patch({ expressionWeights }).success, label);
-      assert.ok(replay.patch({ expressionWeights }).success, label);
+      });
+      assert.ok(instance.patch(patch).success, label);
+      assert.ok(replay.patch(patch).success, label);
       const positions: Float64Array = instance.positions();
       for (const [index, set] of sets.entries()) {
         const { side }: IHumanLashSet = set;
@@ -230,11 +231,11 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
     ] satisfies Record<string, number>[]) {
       const label: string = `${name} ${JSON.stringify(weights)}`;
       const keyed: boolean = KEYED.some((entry) => JSON.stringify(entry) === JSON.stringify(weights));
-      assert.ok(instance.patch({ expressionWeights: {
+      assert.ok(instance.patch(patchOf({
         eyeBlinkLeft: 0, eyeBlinkRight: 0, eyeWideLeft: 0, eyeWideRight: 0,
         eyeSquintLeft: 0, eyeSquintRight: 0, browInnerUp: 0, browOuterUpLeft: 0,
         browDownLeft: 0, browDownRight: 0, ...weights,
-      } }).success, label);
+      })).success, label);
       for (const brow of prepared) {
         const live: Float32Array = brow.cards.sample(instance.positions()).positions;
         instance.partPositions(`brow.${brow.side}`).forEach((value: number, i: number): void => {
@@ -302,6 +303,11 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
     assert.equal(AutoMovieHumanPreparedSkin.dress(decoded, {}).model, decoded.model);
   }, 600_000);
 });
+
+/** State the channels of the face with their shares. */
+function patchOf(shares: Readonly<Record<string, number>>): IAutoMovieHumanSkinInstancePatch {
+  return { values: Object.entries(shares).map(([of, value]) => ({ coordinate: { of }, value })) };
+}
 
 function meshOf(part: IAutoMovieModelPart): IAutoMovieMesh {
   assert.equal(part.geometry.type, "mesh");

@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_EAR_OWNERS } from "../hair-surface/HUMAN_EAR_OWNERS";
+import { listLinkParents } from "../skin-rig/listLinkParents";
 import { HUMAN_DEFAULT_HAIRLINES } from "./HUMAN_DEFAULT_HAIRLINES";
 import type { IHumanHairline } from "./IHumanHairline";
 import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
@@ -124,9 +125,7 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
   const binding: IAutoMovieMeshSkin | null = skin.bodyMesh.skin;
   if (binding === null) throw new Error("A hairline needs a skinned head.");
   const stride: number = binding.influences ?? 4;
-  const parents: ReadonlyMap<string, string | null> = new Map(
-    [...skin.skeleton.bones, ...(skin.skeleton.helpers ?? [])].map(({ bone, parent }) => [bone, parent]),
-  );
+  const parents: ReadonlyMap<string, string | null> = listLinkParents(skin.model.rig!.rig);
   /** Whether a joint is the head or one that it carries. */
   function hangs(joint: string): boolean {
     const parent: string | null | undefined = parents.get(joint);

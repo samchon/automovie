@@ -44,7 +44,14 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
     return {
       mouth: { menton: [0, 1000 * (CENTRE[1] - HALF[1])] },
       owners: ["head.mass", "auricle.left", "auricle.right"],
-      skeleton: { bones: [{ bone: "neck", parent: null }, { bone: "head", parent: "neck" }, { bone: "jaw", parent: "head" }] },
+      model: {
+        rig: {
+          rig: {
+            links: [{ id: "neck" }, { id: "head" }, { id: "jaw" }],
+            joints: [{ parent: "neck", child: "head" }, { parent: "head", child: "jaw" }],
+          },
+        },
+      },
       coordinates: Float64Array.from(coordinates),
       bodyMesh: {
         positions: points.flatMap((point: AutoMovieVector3Tuple): number[] =>

@@ -21,7 +21,7 @@ import { poseHumanAttachment } from "./poseHumanAttachment";
  * the difference is stored as a displacement from rest. A shape is left out only if
  * every vertex stays where it was.
  *
- * A shape keeps the body's driver, so corrective, expression and bone motion
+ * A shape keeps the body's own weight, so corrective, expression and bone motion
  * reach skin and hair through the same weights.
  *
  * A shape that a key pose samples takes pose space deformation instead, the method that
@@ -36,7 +36,7 @@ import { poseHumanAttachment } from "./poseHumanAttachment";
  *
  * @param body Prepared skinned body the geometry is bound to.
  * @param attachment Geometry of one side. Its buffers are overwritten.
- * @param keys Key poses of the body's driven shapes. None by default.
+ * @param keys Key poses of the shapes that the body weighs by its pose. None by default.
  * @throws {Error} If the body has no skin.
  */
 export function bindHumanAttachment(
@@ -91,7 +91,6 @@ export function bindHumanAttachment(
   const bound: IAutoMovieMeshSkin = {
     ...(skin.influences === undefined ? {} : { influences: skin.influences }),
     joints: skin.joints,
-    ...(skin.rollHelpers === undefined ? {} : { rollHelpers: skin.rollHelpers }),
     boneIndices,
     weights,
     ...(skin.method === undefined ? {} : { method: skin.method }),
@@ -178,7 +177,7 @@ export function bindHumanAttachment(
       indices: movedCount === vertices ? null : Uint32Array.from(moved),
       positions: outPos,
       normals: outNorm,
-      ...(target.driver === undefined ? {} : { driver: target.driver }),
+      ...(target.weight === undefined ? {} : { weight: target.weight }),
     });
   }
 
