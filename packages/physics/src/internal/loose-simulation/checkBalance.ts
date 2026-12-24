@@ -24,8 +24,6 @@ const LONG: number = 64;
  */
 export function checkBalance(one: ILooseCase, state: ILooseState, second: number, budget: { left: number }): boolean {
   const still: ILooseCase = standStill(one, second);
-  const read: ILooseStep | number = stepLoose(still, prepareSpan(still, second, second + LONG, state), state, second, second + LONG, false);
-  if (typeof read === "number") return false;
-  budget.left -= read.work;
-  return measureApart(one, read.state, state) <= MOVES * one.distance;
+  const read: ILooseStep | number = stepLoose(still, prepareSpan(still, second, second + LONG, state), state, second, second + LONG, false, budget);
+  return typeof read !== "number" && measureApart(one, read.state, state) <= MOVES * one.distance;
 }

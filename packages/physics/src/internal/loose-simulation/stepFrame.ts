@@ -91,8 +91,7 @@ export function stepFrame(
     let begin: number = start;
     for (let turn: number = 0; turn < count && !fault;) {
       const stop: number = turn + 1 === count ? end : start + ((end - start) * (turn + 1)) / count;
-      const long: ILooseStep | number = stepLoose(one, span, state, begin, stop, false, lasts);
-      if (typeof long !== "number") budget.left -= long.work;
+      const long: ILooseStep | number = stepLoose(one, span, state, begin, stop, false, budget, lasts);
       const strikes: boolean = !settles && typeof long !== "number" && long.hits.some((hit) => hit.strikes);
       let read: ILooseStep | number = strikes ? findStrike(one, span, state, begin, stop, budget, lasts) : long;
       if (budget.left < 0) return null;

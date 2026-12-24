@@ -53,7 +53,7 @@ export function runLoose(
     if (!ended && (number > 0 || begins || isKnownSecond(one, start))) {
       if (begins && number === 0)
         // The holds have to know which turn they keep. What touches is read where everything then lies.
-        state = layLengths(one, { ...state, bonds: turnMarks({ ...one, report: one.report.open() }, span, state, start, true).bonds }, start);
+        state = layLengths(one, { ...state, bonds: turnMarks({ ...one, report: one.report.open() }, span, state, start, true).bonds }, start, budget);
       const marks = turnMarks(one, span, state, start, begins && number === 0);
       // A law or a hold that begins makes the forces jump, so nothing before counts. A fluid
       // that begins to move along gets its momentum here and takes none from the body.
@@ -84,7 +84,7 @@ export function runLoose(
       const read: ILooseFrame | null = stepFrame(one, span, { ...state, lengths: wide }, from, to, false, budget);
       if (!read) {
         ended = true;
-        one.report.tell("undecided", from, `at most ${one.props.most} operations`, `The operations were used up at second ${from}. Everything that is loose stands from there on.`, "Allow more of them, or ask for a shorter time.");
+        one.report.tell("undecided", from, `at most ${one.props.most} operations`, `The operations were used up at second ${from}, and the next round alone lacks ${-budget.left}. Everything that is loose stands from there on.`, "Allow more of them, or ask for a shorter time.");
         state = stopState(one, state, from);
         frames.push(standFrame(one, span, state, from, to));
         continue;

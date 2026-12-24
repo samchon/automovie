@@ -535,6 +535,14 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     near(deep[1], -0.1, 0.002, "it stays where it was laid");
     told({ bodies: [body(low, [], { damping: 1 })], start: lay(low) }, ["range"]);
     assert.deepEqual(last(told({ bodies: [body(low, [])], start: lay(low), most: 10 }, ["undecided"], "too few operations")), last(simulate({ bodies: [body(low, [])], start: lay(low), gravity: zero })), "it stands");
+    // The first round is not begun, and the finding names how many operations it lacks.
+    const few = ask({ bodies: [body(low, [])], start: lay(low), most: 10 });
+    assert.ok(!few.success);
+    const lacks: number = Number(/lacks ([0-9.]+)/.exec(few.errors.find(({ kind }) => kind === "undecided")!.reason)![1]);
+    assert.ok(lacks > 0);
+    const less = ask({ bodies: [body(low, [])], start: lay(low), most: 9 });
+    assert.ok(!less.success);
+    assert.ok(less.errors.some(({ reason }) => reason.includes(`lacks ${lacks + 1}.`)));
     const falls = last(told({ bodies: [body(low, [])] }, ["undecided"], "nothing on which it can rest"));
     near(falls[1], 0.01 - (G * 0.25 * 0.25) / 2, 0.001, "it falls from where it was laid");
 

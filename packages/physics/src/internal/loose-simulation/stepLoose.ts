@@ -72,8 +72,13 @@ const CALM: number = 5;
  * step. So this step is made anew with a look back over one, and so are the two behind it: the
  * first of them takes the rest of the speed, and only the second looks back on a speed that it left.
  *
+ * Each round costs what the order of elimination and the pairs tell before it is made. One that
+ * costs more than what is left is not begun.
+ *
  * @param opens Whether solids that would strike each other push nothing yet, which finds the
  *   state in which they meet.
+ * @param budget Operations that are left. They are counted down, also by rounds that do not settle.
+ *   Below 0 they are used up, and the number is what the next round lacks.
  * @param lasts Rounds after which the places count as they are, or `null` to go on until they settle.
  *   With such an end each round whose change grows halves the changes behind it, so that rounds that
  *   swing about an answer draw nearer to it.
@@ -92,6 +97,7 @@ export function stepLoose(
   second: number,
   end: number,
   opens: boolean,
+  budget: { left: number },
   lasts: number | null = null,
 ): ILooseStep | number {
   const { cords, masses, pieces, movers, carriers, solids, rigids, holds, gives, distance, angle } = one;
@@ -155,9 +161,19 @@ export function stepLoose(
     attitudes = turnPieces(one, base, from.attitudes, places, twisted, readClamps(one, states, end, "left"));
   }
   follow();
+  /** Operations of the next round. The first one has listed the pairs too. */
+  let cost: number = 100 * (span.pairs.length + span.meets.length);
+  const each: number = elimination.work + 100 * masses.length + 2000 * rigids.length + 400 * pairs.length + 4000 * meets.length;
   while (change > SETTLED * distance) {
     if (round === lasts) break;
     if (lasts === null && (round === ROUNDS || grown === 3)) return change;
+    cost += each;
+    if (cost > budget.left) {
+      if (budget.left >= 0) budget.left -= cost;
+      return change;
+    }
+    budget.left -= cost;
+    cost = 0;
     ++round;
     system.values.fill(0);
     system.right.fill(0);
@@ -212,12 +228,8 @@ export function stepLoose(
     follow();
   }
 
-  const work: number = round * (elimination.work + 100 * masses.length + 2000 * rigids.length + 400 * pairs.length + 4000 * meets.length) + 100 * (span.pairs.length + span.meets.length);
   const jumps: boolean = touches.some(({ strikes }) => strikes);
-  if (jumps && ratio > 0) {
-    const again: ILooseStep | number = stepLoose(one, span, { ...from, step: 0 }, second, end, opens, lasts);
-    return typeof again === "number" ? again : { ...again, work: again.work + work };
-  }
+  if (jumps && ratio > 0) return stepLoose(one, span, { ...from, step: 0 }, second, end, opens, budget, lasts);
 
   const led: readonly boolean[] = points.map((node) => node < 0);
   for (const [point, free] of led.entries())
@@ -326,7 +338,6 @@ export function stepLoose(
   return {
     second: end, length, touches, hits, strikes: [], loads, pushes: [], changed, error, depth, parted, snapped, loosened, freed,
     way: measureWay(one, listed, from, { places, rigids: states }, frames),
-    work,
     state: {
       ...from, places, speeds, lengths: lasting, attitudes, attitudesBefore: from.attitudes, pulls, marks, anchors, sunk, rates, calm, step: caught ? 0 : length, parted: gone, gone: [...from.gone, ...snapped.map(({ statement }) => statement)],
       before: from.places, past: from.speeds, rigids: states, rigidsBefore: from.rigids, gains, turns, turnsBefore: from.turns, grips, spots, loosed,

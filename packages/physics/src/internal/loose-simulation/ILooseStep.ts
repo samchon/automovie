@@ -57,7 +57,4 @@ export interface ILooseStep {
 
   /** Pairs of solids that stuck and let go. */
   readonly freed: readonly ILooseMeet[];
-
-  /** Counted operations. */
-  readonly work: number;
 }

@@ -31,6 +31,8 @@ const ROUNDS: number = 32;
  * it is given, because that is a strain and no fault. What moved by more than the tolerance is told.
  *
  * @param given The state at the begin, with the turns that its holds keep.
+ * @param budget Operations that are left. They are counted down. Without enough of them the given state
+ *   stays, and the first step behind it names what is missing.
  * @returns The state, which is the given one when it met everything.
  * @reference Baumgarte, Stabilization of constraints and integrals of motion in dynamical systems,
  *   1972: a begin that does not meet its conditions carries the fault on.
@@ -38,7 +40,7 @@ const ROUNDS: number = 32;
  *   cloth, ACM TOG 26(3), 2007, section 4: the nearest place on the conditions, weighed by the masses,
  *   and the fast projection, which starts each round from the last places.
  */
-export function layLengths(moving: ILooseCase, given: ILooseState, second: number): ILooseState {
+export function layLengths(moving: ILooseCase, given: ILooseState, second: number, budget: { left: number }): ILooseState {
   const { report } = moving;
   const still: ILooseCase = standStill(moving, second);
   const one: ILooseCase = {
@@ -58,11 +60,12 @@ export function layLengths(moving: ILooseCase, given: ILooseState, second: numbe
   let found: ILooseState = from;
   let left: number = Infinity;
   for (let round: number = 0; round < ROUNDS && left > SETTLED * one.distance; ++round) {
-    const read: ILooseStep | number = stepLoose(one, span, found, second, second + 1, false, 1);
+    const read: ILooseStep | number = stepLoose(one, span, found, second, second + 1, false, budget, 1);
     if (typeof read === "number") break;
     left = measureApart(one, read.state, found);
     found = { ...stopState(one, read.state, second), lengths: from.lengths, pulls: new Float64Array(from.pulls.length) };
   }
+  if (budget.left < 0) return given;
   if (!(left <= SETTLED * one.distance)) {
     report.tell("undecided", [second, left], "places that keep every length", `At second ${second} no places were found near the given ones that keep the lengths of all cords, holds and joints. The last round still moved them by ${left} metres. It begins at the given places, and the first step corrects them.`, "Give a begin that is as long as the cords are.");
     return given;

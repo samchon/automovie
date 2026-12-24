@@ -27,6 +27,8 @@ const ASIDE: number = 0.6180339887498949;
  *
  * @param span What holds at the rest.
  * @param longest Seconds after which nothing has settled.
+ * @param budget Operations that are left. They are counted down. Without enough of them nothing is
+ *   told here, because the movement behind it then names what is missing.
  * @reference Koiter, On the stability of elastic equilibrium, 1945: how a small fault of the
  *   load tells whether an equilibrium is stable. Without a weight there is nothing to tilt.
  */
@@ -55,6 +57,7 @@ export function checkStability(one: ILooseCase, span: ILooseSpan, rest: ILooseSt
   const tilted: ILooseCase = { ...one, report: one.report.open(), props: { ...props, gravity: { x: x + push * across[0], y: y + push * across[1], z: z + push * across[2] } } };
   const from: ILooseState = { ...stopState(one, rest, start), rest: rest.places, rigidsRest: rest.rigids, since: start };
   const found = comeToRest(tilted, span, from, start, longest, budget);
+  if (budget.left < 0) return;
   const far: number = measureApart(one, found.state, rest);
   if (found.moves === null && far <= FAR * distance) return;
   one.report.tell("undecided", far, `a rest that moves by at most ${FAR * distance} metres when the weight tilts by ${distance / size} radians`, `At second ${start} the loose parts stand where nothing holds them: a weight that tilts by ${distance / size} radians moves them by ${far} metres. They begin there.`, "Give the state at the begin, or something that holds them, as friction does.");
