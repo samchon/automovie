@@ -6,7 +6,7 @@
 
 A contact states its surface, what it holds and the radius on which it rolls. A joint states what it follows, and nothing is coupled that no joint states. What a contact is for decides nothing. One without a surface gets the face that its part has there, or a point, and a warning names it.
 
-`modelLosses.ts` still reads the running gear, whose type tells kinds of vehicles apart. It decides no part of the rig: it only names in a warning the drive that a rig cannot carry and the wheels whose joints state no rolling radius.
+`modelLosses.ts` still reads the running gear, whose type tells kinds of vehicles apart. It decides no part of the rig: it only names in a warning the drive that a rig cannot carry.
 
 Repair: state the drive, the brakes and the springs of a wheel at joints and couplings. The type and this reading then go.
 

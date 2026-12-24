@@ -40,14 +40,6 @@ export function modelLosses(
   const drive: readonly string[] = gear === null
     ? []
     : (["belts", "chain", "resistance", "suspension"] as const).filter((name) => Object.hasOwn(gear, name));
-  const rolling: ReadonlySet<string> = new Set(
-    source.affordances.filter((contact) => contact.rollingRadius !== undefined).map((contact) => contact.id),
-  );
-  const still: readonly string[] = gear === null || !("wheels" in gear)
-    ? []
-    : [...gear.wheels, ...("front" in gear ? gear.front?.wheels ?? [] : [])]
-      .map((wheel) => wheel.spin)
-      .filter((spin) => !rolling.has(spin));
   return [
     rigLoss([...oneWay], "A follower that cannot drive its leader is coupled in both directions."),
     rigLoss(
@@ -68,6 +60,5 @@ export function modelLosses(
     ),
     rigLoss(struck, "What an impact does to the body is stated by the staging and not by the rig."),
     rigLoss(drive, "How the wheels are driven, slowed and sprung is no part of the rig. Wheels that turn together state at their joints what they follow."),
-    rigLoss(still, "A wheel whose joint states no rolling radius has no round tread. State `rollingRadius` at the joint."),
   ].filter((finding) => finding !== null);
 }
