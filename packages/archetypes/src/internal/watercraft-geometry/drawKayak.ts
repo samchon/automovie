@@ -16,6 +16,7 @@ type Dimension = AutoMovieArchetypeKayak.Dimension;
 /** The kayak's sizes: the read boat's or its author's, and the authored rest. */
 export function drawKayak(
   params: AutoMovieArchetypeKayak.IParams,
+  { aft, cockpit, fore, section }: AutoMovieArchetypeKayak.IBuild,
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
   const { bands, limits } = statedOrPublished<Dimension>(KAYAK_BANDS, KAYAK_UNITS, params);
@@ -43,16 +44,16 @@ export function drawKayak(
       constraints: [
         {
           terms: { depth: 1, draft: -1 },
-          minimum: 0.05,
+          minimum: 0,
           reason: "The gunwale stands over the water.",
         },
         {
-          terms: { length: 0.35, cockpitLength: -0.5 },
-          minimum: 0.05,
+          terms: { length: Math.min(aft.along, fore.along) / 2, cockpitLength: -0.5 },
+          minimum: 0,
           reason: "The decks close the hull ahead of the cockpit and behind it.",
         },
         {
-          terms: { beam: 0.87, cockpitWidth: -1, coaming: -1 },
+          terms: { beam: section.rim * section.inner, cockpitWidth: -1, coaming: -1 },
           minimum: 0,
           reason: "The deck runs along both sides of the cockpit.",
         },
@@ -62,33 +63,35 @@ export function drawKayak(
           reason: "The paddler reaches the seat through the cockpit.",
         },
         {
-          terms: { beam: 0.52, seatWidth: -1 },
+          terms: { beam: section.flat * section.inner, seatWidth: -1 },
           minimum: 0,
           reason: "The seat stands on the flat of the bottom.",
         },
         {
           terms: { seatHeight: 1, wall: -1 },
-          minimum: 0.01,
+          minimum: 0,
           reason: "The seat stands over the hull's bottom.",
         },
         {
-          terms: { cockpitLength: 0.39, seatAstern: -1, seatDepth: -0.5 },
-          minimum: 0.05,
-          reason: "The seat and its back stand inside the cockpit.",
+          terms: { cockpitLength: cockpit.straight / 2, seatAstern: -1, seatDepth: -0.5 },
+          minimum: 0,
+          reason: "The seat stands inside the cockpit.",
         },
         {
-          terms: { footAhead: 1, footTravel: -1, seatAstern: 1, seatDepth: -0.5 },
-          minimum: 0.2,
+          terms: {
+            footAhead: 1, footTravel: -1, plateHeight: -0.5, seatAstern: 1, seatDepth: -0.5,
+          },
+          minimum: 0,
           reason: "The footbraces stay ahead of the seat.",
         },
         {
-          terms: { length: 0.35, footAhead: -1, footTravel: -1, plateHeight: -0.5 },
-          minimum: 0.05,
+          terms: { length: fore.along / 2, footAhead: -1, footTravel: -1, plateHeight: -0.5 },
+          minimum: 0,
           reason: "The footbraces stay behind the bow's closing sides.",
         },
         {
           terms: { footSpacing: 1, plateWidth: -1 },
-          minimum: 0.01,
+          minimum: 0,
           reason: "The two footbraces stand side by side.",
         },
       ],

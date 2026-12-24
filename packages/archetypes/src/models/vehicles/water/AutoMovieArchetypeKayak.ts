@@ -9,6 +9,7 @@ import { KAYAK_BANDS } from "../../../internal/watercraft-geometry/KAYAK_BANDS";
 import { KAYAK_REFERENCE } from "../../../internal/watercraft-geometry/KAYAK_REFERENCE";
 import { KAYAK_UNITS } from "../../../internal/watercraft-geometry/KAYAK_UNITS";
 import { createKayakArchetype } from "../../../internal/watercraft-geometry/createKayakArchetype";
+import { KAYAK_BUILD } from "../../../internal/watercraft-geometry/KAYAK_BUILD";
 
 /** The canonical producer and authoring contract for a kayak. */
 export namespace AutoMovieArchetypeKayak {
@@ -92,6 +93,9 @@ export namespace AutoMovieArchetypeKayak {
     | "plateTilt";
   /** Source location, optional scene ID and any of the sizes. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** How it is made, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
     readonly location: IAutoMovieCompilerLocation;
     /** Scene subject ID. Defaults to `kayak`. */
     id?: string;
@@ -105,4 +109,124 @@ export namespace AutoMovieArchetypeKayak {
   /** The Pungo 120's envelope, cockpit opening and bare hull mass. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     KAYAK_BANDS;
+
+  /** How a kayak is made. A share is of the size that its text names. */
+  export interface IBuild {
+    /** The hull's hind end. */
+    stern: IEnd;
+
+    /** The section between the hind end and the cockpit. */
+    aft: IQuarter;
+
+    /** The hull at the cockpit, which has its full beam beside the opening. */
+    cockpit: ICockpit;
+
+    /** The section between the cockpit and the fore end. */
+    fore: IQuarter;
+
+    /** The hull's fore end. */
+    bow: IEnd;
+
+    /** The shape of every section. */
+    section: ISection;
+
+    /** The seat's back. */
+    back: IBack;
+
+    /** The footbraces. */
+    brace: IBrace;
+
+    /** The colours. */
+    paint: IPaint;
+  }
+
+  /** An end of the hull. */
+  export interface IEnd {
+    /** Half its width, metres. */
+    half: number;
+
+    /** Its height under the rim, metres. */
+    high: number;
+  }
+
+  /** A section between an end and the cockpit. */
+  export interface IQuarter {
+    /** Where it lies, of the way from the boat's middle to the end. */
+    along: number;
+
+    /** Half its width, of the beam. */
+    half: number;
+
+    /** Depth of its bottom, of the draft. */
+    keel: number;
+  }
+
+  /** The hull at the cockpit, which has its full beam beside the opening. */
+  export interface ICockpit {
+    /** Half the hull's width at its hind end, of the beam. */
+    aft: number;
+
+    /** Half the hull's width at its fore end, of the beam. */
+    fore: number;
+
+    /** How far the opening keeps its width, of the way from its middle to its ends. */
+    straight: number;
+  }
+
+  /** The shape of every section. */
+  export interface ISection {
+    /** Half width at the rim, of that at the chine. */
+    rim: number;
+
+    /** Half width of the flat bottom, of that at the chine. */
+    flat: number;
+
+    /** The chine from the water, of the bottom's height and of the rim's together. */
+    chine: number;
+
+    /** Half width of the inner face, of the outer one. */
+    inner: number;
+  }
+
+  /** The seat's back. */
+  export interface IBack {
+    /** Its width, of the seat's. */
+    wide: number;
+
+    /** Its thickness, metres. */
+    thick: number;
+
+    /** How far its foot reaches into the seat, metres. */
+    sunk: number;
+
+    /** Its foot behind the seat's middle, of the seat's depth. */
+    behind: number;
+
+    /** Its lean backward, degrees. */
+    recline: number;
+  }
+
+  /** The footbraces. */
+  export interface IBrace {
+    /** Thickness of a plate, metres. */
+    thick: number;
+
+    /** Diameter of a rail and of the arm its plate hangs on, metres. */
+    rail: number;
+
+    /** How far a rail runs past the plate's way at either end, metres. */
+    spare: number;
+  }
+
+  /** The colours. */
+  export interface IPaint {
+    /** Of the hull and its decks. */
+    hull: string;
+
+    /** Of the cockpit's rim, the seat and the footbraces. */
+    fittings: string;
+  }
+
+  /** The making of a kayak whose author states none. All of it is authored: none was measured. */
+  export const BUILD: Readonly<IBuild> = KAYAK_BUILD;
 }

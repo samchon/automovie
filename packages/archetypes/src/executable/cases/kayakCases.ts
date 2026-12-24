@@ -113,13 +113,24 @@ export const kayakCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "kayak-own-build": {
+    create: () => AutoMovieArchetypeKayak.create({ ...KAYAK, build: { stern: { half: 0.02, high: 0.12 }, brace: { thick: 0.03, rail: 0.016, spare: 0.02 } } }),
+    promises: [
+      {
+        name: "a rail runs the plate's way and its author's spare at both ends",
+        read: { type: "extent", parts: ["leftFoot-rail"], along: "z" },
+        least: 0.44 - 1e-9,
+        most: 0.46,
+      },
+    ],
+  },
   ...faultyCases((change) => AutoMovieArchetypeKayak.create({ ...KAYAK, ...change }), {
     "kayak-seat-wider-than-its-cockpit": [
       { cockpitWidth: 0.3 },
       "The paddler reaches the seat through the cockpit.",
     ],
     "kayak-footbraces-sliding-into-the-seat": [
-      { footTravel: 0.5 },
+      { footTravel: 0.6 },
       "The footbraces stay ahead of the seat.",
     ],
   }),

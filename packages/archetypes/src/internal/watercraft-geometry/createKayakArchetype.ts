@@ -14,8 +14,7 @@ import { sum } from "../authored-measures/sum";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { KAYAK_PAINT } from "./KAYAK_PAINT";
-import { KAYAK_POLYMER } from "./KAYAK_POLYMER";
+import { KAYAK_BUILD } from "./KAYAK_BUILD";
 import { declareHullWall } from "./declareHullWall";
 import { drawKayak } from "./drawKayak";
 
@@ -25,17 +24,13 @@ type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
 type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
 
-/** Radius of a footbrace's rail and of the arm its plate hangs on, metres. */
-const RAIL: number = 0.01;
-
-/** How far a rail runs past the plate's way at either end, metres. */
-const SPARE: number = 0.05;
-
 /** A sit-inside kayak with an open cockpit and footbraces that slide on rails. */
 export function createKayakArchetype(
   params: AutoMovieArchetypeKayak.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const form = { ...KAYAK_BUILD, ...params.build };
+  const { aft, back, bow, brace, cockpit, fore, paint, section, stern } = form;
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
   const beam: Expr = own("beam");
   const wall: Expr = own("wall");
@@ -46,14 +41,14 @@ export function createKayakArchetype(
   const opening: Expr = scaled(0.5, own("cockpitWidth"));
   // Station, half-width, keel and the cockpit's half-width there.
   const stations: readonly (readonly [Expr, Expr, Expr, Expr])[] = [
-    [end(-1), 0.008, difference(rim, 0.06), 0],
-    [end(-0.7), scaled(0.31, beam), scaled(0.68, bottom), 0],
-    [middle(-1), scaled(0.46, beam), bottom, 0],
-    [middle(-0.78), scaled(0.5, beam), bottom, opening],
-    [middle(0.78), scaled(0.5, beam), bottom, opening],
-    [middle(1), scaled(0.44, beam), bottom, 0],
-    [end(0.7), scaled(0.26, beam), scaled(0.59, bottom), 0],
-    [end(1), 0.008, difference(rim, 0.05), 0],
+    [end(-1), stern.half, difference(rim, stern.high), 0],
+    [end(-aft.along), scaled(aft.half, beam), scaled(aft.keel, bottom), 0],
+    [middle(-1), scaled(cockpit.aft, beam), bottom, 0],
+    [middle(-cockpit.straight), scaled(0.5, beam), bottom, opening],
+    [middle(cockpit.straight), scaled(0.5, beam), bottom, opening],
+    [middle(1), scaled(cockpit.fore, beam), bottom, 0],
+    [end(fore.along), scaled(fore.half, beam), scaled(fore.keel, bottom), 0],
+    [end(1), bow.half, difference(rim, bow.high), 0],
   ];
   const sides = [
     ["left", 1],
@@ -68,25 +63,25 @@ export function createKayakArchetype(
       size: [own("seatWidth"), difference(own("seatHeight"), wall), own("seatDepth")],
       on: { part: null, offset: { y: floor, z: scaled(-1, own("seatAstern")) } },
       by: { y: "min" },
-      color: KAYAK_POLYMER,
+      color: paint.fittings,
     },
     {
       // Its foot is set into the pan's hind edge.
       id: "seat-back",
-      size: [scaled(0.84, own("seatWidth")), sum(own("backHeight"), 0.02), 0.064],
+      size: [scaled(back.wide, own("seatWidth")), sum(own("backHeight"), back.sunk), back.thick],
       on: {
         part: "seat-pan",
         align: { y: "max" },
-        offset: { y: -0.02, z: scaled(-0.45, own("seatDepth")) },
-        turn: { x: -9 },
+        offset: { y: -back.sunk, z: scaled(-back.behind, own("seatDepth")) },
+        turn: { x: -back.recline },
       },
       by: { y: "min" },
-      color: KAYAK_POLYMER,
+      color: paint.fittings,
     },
     ...sides.map(
       ([side, sign]): IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension> => ({
         id: `${side}Foot-plate`,
-        size: [own("plateWidth"), 0.024, own("plateHeight")],
+        size: [own("plateWidth"), brace.thick, own("plateHeight")],
         on: {
           part: null,
           offset: {
@@ -96,7 +91,7 @@ export function createKayakArchetype(
           },
           turn: { x: scaled(-1, own("plateTilt")) },
         },
-        color: KAYAK_POLYMER,
+        color: paint.fittings,
       }),
     ),
   ]);
@@ -113,25 +108,25 @@ export function createKayakArchetype(
     location: params.location,
     id: params.id ?? "kayak",
     name: "sit-inside kayak",
-    draw: drawKayak(params, seed),
+    draw: drawKayak(params, form, seed),
     parts: [
       declareHullWall<Dimension>(
         "side",
-        KAYAK_PAINT,
+        paint.hull,
         stations.map(([z, half, keel]) => {
-          const inside: Expr = scaled(0.93, half);
-          const chine: Expr = sum(scaled(0.46, keel), scaled(0.46, rim));
+          const inside: Expr = scaled(section.inner, half);
+          const chine: Expr = sum(scaled(section.chine, keel), scaled(section.chine, rim));
           return {
             z,
             outer: [
-              [scaled(0.94, half), rim],
+              [scaled(section.rim, half), rim],
               [half, chine],
-              [scaled(0.56, half), keel],
+              [scaled(section.flat, half), keel],
             ],
             inner: [
-              [scaled(0.94, inside), rim],
+              [scaled(section.rim, inside), rim],
               [inside, sum(chine, wall)],
-              [scaled(0.56, inside), sum(keel, wall)],
+              [scaled(section.flat, inside), sum(keel, wall)],
             ],
           };
         }),
@@ -144,7 +139,7 @@ export function createKayakArchetype(
           shape: {
             type: "loft",
             outer: stations.map(([z, half, , open]) => {
-              const outer: Expr = scaled(sign * 0.94 * 0.93, half);
+              const outer: Expr = scaled(sign * section.rim * section.inner, half);
               const edge: Expr = scaled(sign, open);
               const under: Expr = difference(rim, wall);
               return [
@@ -155,7 +150,7 @@ export function createKayakArchetype(
               ];
             }),
           },
-          color: KAYAK_PAINT,
+          color: paint.hull,
         }),
       ),
       {
@@ -166,14 +161,14 @@ export function createKayakArchetype(
           closed: true,
           points: [
             { x: 0, y: rim, z: middle(-1) },
-            { x: opening, y: rim, z: middle(-0.78) },
-            { x: opening, y: rim, z: middle(0.78) },
+            { x: opening, y: rim, z: middle(-cockpit.straight) },
+            { x: opening, y: rim, z: middle(cockpit.straight) },
             { x: 0, y: rim, z: middle(1) },
-            { x: scaled(-1, opening), y: rim, z: middle(0.78) },
-            { x: scaled(-1, opening), y: rim, z: middle(-0.78) },
+            { x: scaled(-1, opening), y: rim, z: middle(cockpit.straight) },
+            { x: scaled(-1, opening), y: rim, z: middle(-cockpit.straight) },
           ],
         },
-        color: KAYAK_POLYMER,
+        color: paint.fittings,
       },
       ...boxes.parts,
       ...sides.flatMap(([side, sign]): Part[] => [
@@ -182,18 +177,18 @@ export function createKayakArchetype(
           id: `${side}Foot-rail`,
           shape: {
             type: "strut",
-            radius: RAIL,
-            from: abreast(sign, difference(own("footAhead"), sum(own("footTravel"), SPARE))),
-            to: abreast(sign, sum(own("footAhead"), sum(own("footTravel"), SPARE))),
+            radius: brace.rail / 2,
+            from: abreast(sign, difference(own("footAhead"), sum(own("footTravel"), brace.spare))),
+            to: abreast(sign, sum(own("footAhead"), sum(own("footTravel"), brace.spare))),
           },
-          color: KAYAK_POLYMER,
+          color: paint.fittings,
         },
         {
           // From the plate out to the rail.
           id: `${side}Foot-arm`,
           shape: {
             type: "strut",
-            radius: RAIL,
+            radius: brace.rail / 2,
             from: { part: `${side}Foot-plate` },
             to: {
               part: `${side}Foot-rail`,
@@ -203,7 +198,7 @@ export function createKayakArchetype(
               },
             },
           },
-          color: KAYAK_POLYMER,
+          color: paint.fittings,
         },
       ]),
     ],
