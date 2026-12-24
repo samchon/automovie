@@ -30,13 +30,6 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 const { FILM_SITE: SITE } = AutoMovieGeometryFilmToleranceOperations;
 
-interface IToolStage {
-  tools?: Partial<Record<IAutoMovieMotionHumanToolWork.Kind, IAutoMovieBody>>;
-  lift?: number;
-  pickUp?: Pick<AutoMovieMotionHumanHandling.IPickUp, "reach" | "gripClosed" | "liftOff" | "lifted">;
-  cycles?: Partial<Record<IAutoMovieMotionHumanToolWork.Kind, AutoMovieMotionHumanTool.ICycles>>;
-}
-
 interface IToolWorkCase {
   readonly tool: IAutoMovieMotionHumanToolWork.Kind;
   readonly point: IAutoMovieVector3;
@@ -51,14 +44,13 @@ interface IToolWorkCase {
  * A tool taken up from a bench is brought to its work: the tool's working face
  * is on its work at each stroke's contact and makes its stroke in between.
  */
-export function toolFeatures(stage: IToolStage = {}): readonly IMotionFeatureCase[] {
-  return WORKS.map((row) => work(row, stage));
+export function toolFeatures(): readonly IMotionFeatureCase[] {
+  return WORKS.map((row) => work(row));
 }
 
 /** One tool, taken up from the bench, working at one point or in the pot. */
 function work(
   row: IToolWorkCase,
-  stage: IToolStage,
 ): IMotionFeatureCase {
   const { tool, point, line, spec, vessel, stroke } = row;
   return {
@@ -66,7 +58,7 @@ function work(
     location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get props() {
-      const body: IAutoMovieBody = stage.tools?.[tool] ?? DEFAULT_TOOL_BODIES[tool];
+      const body: IAutoMovieBody = TOOL_BODIES[tool];
       const props: IAutoMovieMotionPerformance.IProp[] = [
         toolCaseHeld(spec, BENCH, body, here()),
       ];
@@ -75,9 +67,7 @@ function work(
       return props;
     },
     get composition() {
-      const lift: number = stage.lift ?? DEFAULT_LIFT;
-      const pickUpTiming = stage.pickUp ?? DEFAULT_PICK_UP;
-      const params: AutoMovieMotionHumanTool.ICycles = stage.cycles?.[tool] ?? DEFAULT_CYCLES[tool];
+      const params: AutoMovieMotionHumanTool.ICycles = CYCLES[tool];
       return AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "stand",
@@ -91,8 +81,8 @@ function work(
             prop: "tool",
             handle: "grip",
             hand: "right",
-            lift,
-            ...pickUpTiming,
+            lift: LIFT,
+            ...PICK_UP,
             use: { tip: "face", line },
           }),
         })
@@ -243,16 +233,16 @@ function world(position: IAutoMovieVector3) {
 }
 
 /** Synthetic authored rigid body parameters for the four hand-tool fixtures. */
-const DEFAULT_TOOL_BODIES: Readonly<Record<IAutoMovieMotionHumanToolWork.Kind, IAutoMovieBody>> = {
+const TOOL_BODIES: Readonly<Record<IAutoMovieMotionHumanToolWork.Kind, IAutoMovieBody>> = {
   hammer: { mass: 0.675, centerOfMass: { x: 0, y: 0.22, z: 0.01 } },
   saw: { mass: 0.45, centerOfMass: { x: 0, y: 0.18, z: 0.02 } },
   stir: { mass: 0.06, centerOfMass: { x: 0, y: 0.14, z: 0 } },
   screwdriver: { mass: 0.14, centerOfMass: { x: 0, y: 0.14, z: 0 } },
 };
 
-const DEFAULT_LIFT: number = 0.08;
+const LIFT: number = 0.08;
 
-const DEFAULT_PICK_UP: NonNullable<IToolStage["pickUp"]> = {
+const PICK_UP: Pick<AutoMovieMotionHumanHandling.IPickUp, "reach" | "gripClosed" | "liftOff" | "lifted"> = {
   reach: 0.35,
   gripClosed: 0.12,
   liftOff: 0.25,
@@ -260,7 +250,7 @@ const DEFAULT_PICK_UP: NonNullable<IToolStage["pickUp"]> = {
 };
 
 /** Synthetic authored four-cycle tool inputs with explicit approach and recovery seconds. */
-const DEFAULT_CYCLES: Readonly<Record<IAutoMovieMotionHumanToolWork.Kind, AutoMovieMotionHumanTool.ICycles>> = {
+const CYCLES: Readonly<Record<IAutoMovieMotionHumanToolWork.Kind, AutoMovieMotionHumanTool.ICycles>> = {
   hammer: {
     prop: "tool",
     side: "right",

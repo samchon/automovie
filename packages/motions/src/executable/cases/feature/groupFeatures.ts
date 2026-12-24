@@ -9,15 +9,11 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 type Reaction = (typeof REACTIONS)[number];
 
-interface IGroupStage {
-  reactions?: Partial<Record<Reaction, Omit<AutoMovieMotionHumanGroup.IReaction, "reaction" | "target">>>;
-}
-
 /**
  * Four people watch one focus and each shows a different reaction to the same
  * cue. Every one of them reacts, strokes and settles in that order.
  */
-export function groupFeatures(stage: IGroupStage = {}): readonly IMotionFeatureCase[] {
+export function groupFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "group-react-to-cue",
@@ -39,7 +35,7 @@ export function groupFeatures(stage: IGroupStage = {}): readonly IMotionFeatureC
               id: "react",
               location: here(),
               ...AutoMovieMotionHumanGroup.reactToCue({
-                ...(stage.reactions?.[reaction] ?? DEFAULT_REACTIONS[reaction]),
+                ...REACTION_TIMES[reaction],
                 reaction,
                 target: { kind: "prop", subject: "focus", point: "centre" },
               }),
@@ -74,7 +70,7 @@ const REACTION_CLOCK: AutoMovieMotionHumanGroup.IReaction["clock"] = {
   ],
 };
 
-const DEFAULT_REACTIONS: Readonly<Record<Reaction, Omit<AutoMovieMotionHumanGroup.IReaction, "reaction" | "target">>> = {
+const REACTION_TIMES: Readonly<Record<Reaction, Omit<AutoMovieMotionHumanGroup.IReaction, "reaction" | "target">>> = {
   cheer: { clock: REACTION_CLOCK, operations: [], latency: 0.18 },
   deject: { clock: REACTION_CLOCK, operations: [], latency: 0.22, recruit: "head" },
   startle: { clock: REACTION_CLOCK, operations: [], latency: 0.15 },

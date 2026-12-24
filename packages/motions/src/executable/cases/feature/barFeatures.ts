@@ -15,24 +15,13 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 type Cycle = Required<Omit<AutoMovieMotionHumanBar.ISet, "count">>;
 type Pull = Pick<AutoMovieMotionHumanBar.IPullUp, "shoulder" | "elbow" | "spread">;
 
-interface IBarStage {
-  gym?: barFeatures.GymBar;
-  parallel?: AutoMovieArchetypeParallelBars.IParams & { seed?: number };
-  overhand?: Cycle & Pull;
-  underhand?: Cycle & Pull;
-  hanging?: Cycle & { knee: number };
-  stay?: barFeatures.HangingEntry;
-  dip?: Cycle & { pitch: number };
-  supported?: Cycle & { knee: number };
-}
-
 /**
  * The bar sets. A pull-up set takes the bar with both hands the width its grip
  * states, pulls to the top and lowers to the hang for each repetition, and
  * drops to stand unless it stays. A set on parallel bars bears on a palm on each
  * bar. A knee raise reaches its raised and lowered events in turn.
  */
-export function barFeatures(stage: IBarStage = {}): readonly IMotionFeatureCase[] {
+export function barFeatures(): readonly IMotionFeatureCase[] {
   const overhead: IMotionFeatureCase[] = (
     [
       ["pull-up-overhand", "overhand", 0.6, PERFORMER, undefined],
@@ -44,13 +33,13 @@ export function barFeatures(stage: IBarStage = {}): readonly IMotionFeatureCase[
       name: `bar-${label}`,
       location: here(),
       performers: [performer],
-      get props() { return [barFeatures.pullUpBar(gym ?? stage.gym)]; },
+      get props() { return [barFeatures.pullUpBar(gym)]; },
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "pullUp",
           location: here(),
           ...AutoMovieMotionHumanBar.pullUp({
-            ...(stage[grip] ?? (grip === "underhand" ? DEFAULT_UNDERHAND_PULL : DEFAULT_PULL)),
+            ...(grip === "underhand" ? UNDERHAND_PULL : PULL),
             bar: BAR, count: 2, grip, width,
           }),
         });
@@ -103,12 +92,12 @@ export function barFeatures(stage: IBarStage = {}): readonly IMotionFeatureCase[
       name: "bar-hanging-knee-raise",
       location: here(),
       performers: [PERFORMER],
-      get props() { return [barFeatures.pullUpBar(stage.gym)]; },
+      get props() { return [barFeatures.pullUpBar()]; },
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "hangingKneeRaise",
           location: here(),
-          ...AutoMovieMotionHumanBar.hangingKneeRaise({ ...(stage.hanging ?? DEFAULT_HANGING_KNEE), bar: BAR, width: 0.6, count: 2 }),
+          ...AutoMovieMotionHumanBar.hangingKneeRaise({ ...HANGING_KNEE, bar: BAR, width: 0.6, count: 2 }),
         });
       },
       promises: [
@@ -124,12 +113,12 @@ export function barFeatures(stage: IBarStage = {}): readonly IMotionFeatureCase[
       name: "bar-stay-hanging",
       location: here(),
       performers: [PERFORMER],
-      get props() { return [barFeatures.pullUpBar(stage.gym)]; },
+      get props() { return [barFeatures.pullUpBar()]; },
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "pullUp",
           location: here(),
-          ...AutoMovieMotionHumanBar.pullUp({ ...(stage.stay ?? DEFAULT_STAY), bar: BAR, count: 1 }),
+          ...AutoMovieMotionHumanBar.pullUp({ ...STAY, bar: BAR, count: 1 }),
         });
       },
       promises: [
@@ -160,14 +149,14 @@ export function barFeatures(stage: IBarStage = {}): readonly IMotionFeatureCase[
         name: `bar-${label}`,
         location: here(),
         performers: [PERFORMER],
-        get props() { return [parallelBars(stage.parallel)]; },
+        get props() { return [parallelBars()]; },
         get composition() {
           return AutoMovieMotionHumanChain.subject("a").play({
             id: "parallel",
             location: here(),
             ...(label === "dip"
-              ? AutoMovieMotionHumanBar.dip({ ...(stage.dip ?? DEFAULT_DIP), left: LEFT, right: RIGHT, count: 2 })
-              : AutoMovieMotionHumanBar.supportedKneeRaise({ ...(stage.supported ?? DEFAULT_SUPPORTED_KNEE), left: LEFT, right: RIGHT, count: 2 })),
+              ? AutoMovieMotionHumanBar.dip({ ...DIP, left: LEFT, right: RIGHT, count: 2 })
+              : AutoMovieMotionHumanBar.supportedKneeRaise({ ...SUPPORTED_KNEE, left: LEFT, right: RIGHT, count: 2 })),
           });
         },
         promises: [
@@ -223,8 +212,8 @@ function gripWidth(instant: string, width: number): IMotionFeaturePromise {
   };
 }
 
-function parallelBars(input: IBarStage["parallel"]): IAutoMovieMotionPerformance.IProp {
-  const { seed, ...params } = input ?? DEFAULT_PARALLEL;
+function parallelBars(): IAutoMovieMotionPerformance.IProp {
+  const { seed, ...params } = PARALLEL;
   return AutoMovieMotionHumanObject.prop({
     id: SUBJECT,
     location: here(),
@@ -260,14 +249,14 @@ export namespace barFeatures {
     return AutoMovieMotionHumanObject.prop({
       id: SUBJECT,
       location: here(),
-      subject: AutoMovieArchetypePullUpBar.create(gym ?? DEFAULT_GYM_BAR),
+      subject: AutoMovieArchetypePullUpBar.create(gym ?? GYM_BAR),
       frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
       fixed: true,
     });
   }
 }
 
-const DEFAULT_GYM_BAR: barFeatures.GymBar = {
+const GYM_BAR: barFeatures.GymBar = {
   location: here(),
   kind: "gym",
   height: 2.07,
@@ -278,9 +267,9 @@ const DEFAULT_GYM_BAR: barFeatures.GymBar = {
 };
 
 /** The same bar as far over the smallest woman as the other is over the average man. */
-const SMALL_GYM_BAR: barFeatures.GymBar = { ...DEFAULT_GYM_BAR, height: 1.75 };
+const SMALL_GYM_BAR: barFeatures.GymBar = { ...GYM_BAR, height: 1.75 };
 
-const DEFAULT_PARALLEL: NonNullable<IBarStage["parallel"]> = {
+const PARALLEL: AutoMovieArchetypeParallelBars.IParams & { seed?: number } = {
   location: here(),
   kind: "dipStation",
   spacing: 0.55,
@@ -293,18 +282,18 @@ const DEFAULT_PARALLEL: NonNullable<IBarStage["parallel"]> = {
   seed: 1,
 };
 
-const DEFAULT_CYCLE: Cycle = {
+const CYCLE: Cycle = {
   mount: { reach: 0.4, lift: 0.3, shrug: 0.8 },
   out: 0.8,
   back: 0.7,
   exit: { land: 0.4, release: 0.3, shrug: 0.8 },
 };
 
-const DEFAULT_PULL: Cycle & Pull = { ...DEFAULT_CYCLE, ...AutoMovieMotionHumanBar.PULLS.overhand };
+const PULL: Cycle & Pull = { ...CYCLE, ...AutoMovieMotionHumanBar.PULLS.overhand };
 
-const DEFAULT_UNDERHAND_PULL: Cycle & Pull = { ...DEFAULT_CYCLE, ...AutoMovieMotionHumanBar.PULLS.underhand };
+const UNDERHAND_PULL: Cycle & Pull = { ...CYCLE, ...AutoMovieMotionHumanBar.PULLS.underhand };
 
-const DEFAULT_STAY: barFeatures.HangingEntry = {
+const STAY: barFeatures.HangingEntry = {
   grip: "overhand",
   width: 0.6,
   mount: { reach: 0.4, lift: 0.3, shrug: 0.8 },
@@ -313,17 +302,17 @@ const DEFAULT_STAY: barFeatures.HangingEntry = {
   ...AutoMovieMotionHumanBar.PULLS.overhand,
 };
 
-const DEFAULT_HANGING_KNEE: Cycle & { knee: number } = {
-  ...DEFAULT_CYCLE,
+const HANGING_KNEE: Cycle & { knee: number } = {
+  ...CYCLE,
   knee: 90,
 };
 
-const DEFAULT_DIP: Cycle & { pitch: number } = {
-  ...DEFAULT_CYCLE,
+const DIP: Cycle & { pitch: number } = {
+  ...CYCLE,
   pitch: 15,
 };
 
-const DEFAULT_SUPPORTED_KNEE: Cycle & { knee: number } = {
-  ...DEFAULT_CYCLE,
+const SUPPORTED_KNEE: Cycle & { knee: number } = {
+  ...CYCLE,
   knee: 90,
 };

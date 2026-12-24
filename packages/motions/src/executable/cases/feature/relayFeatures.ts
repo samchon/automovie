@@ -9,22 +9,18 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 
-interface IRelayStage {
-  start?: AutoMovieMotionHumanSport.ISprintStart;
-}
-
 /**
  * Two sprinting runners pass a baton at the named second: a mimed one, with the
  * incoming fist in the outgoing runner's open palm, and a real one, whose front end goes
  * into that palm inside the takeover zone and which then stays in that hand.
  */
-export function relayFeatures(stage: IRelayStage = {}): readonly IMotionFeatureCase[] {
-  return [pass("sport-relay-pass", stage, false), pass("sport-relay-pass-baton", stage, true)];
+export function relayFeatures(): readonly IMotionFeatureCase[] {
+  return [pass("sport-relay-pass", false), pass("sport-relay-pass-baton", true)];
 }
 
 /** The first leg of the gallery's relay, in adjacent lanes. */
-function pass(name: string, stage: IRelayStage, real: boolean): IMotionFeatureCase {
-  const start = stage.start ?? DEFAULT_START;
+function pass(name: string, real: boolean): IMotionFeatureCase {
+  const start = START;
   const at = (subject: string, event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject,
@@ -148,7 +144,7 @@ function holds(subject: string, part: "leftHand" | "rightHand", open: boolean, i
 /** A takeover zone of thirty metres about the place of the exchange. */
 const ZONE = { from: { x: -12, y: 0, z: 0.2 }, to: { x: 18, y: 0, z: 0.2 } } as const;
 
-const DEFAULT_START: AutoMovieMotionHumanSport.ISprintStart = {
+const START: AutoMovieMotionHumanSport.ISprintStart = {
   front: "left",
   line: {
     type: "world",

@@ -18,17 +18,13 @@ import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-interface IReachArmStage {
-  cup?: Omit<Extract<AutoMovieArchetypeDrinkware.IParams, { kind: "cup" }>, "location" | "kind"> & { seed?: number };
-}
-
 /**
  * The public reach primitive, composed into a template of the test's own: the
  * right palm is laid on a world point at `hold` and the arm hangs again by the
  * end; a point past the arm is leaned to when the lean is allowed and refused
  * when it is not.
  */
-export function reachArmFeatures(stage: IReachArmStage = {}): readonly IMotionFeatureCase[] {
+export function reachArmFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "reach-arm-palm-on-point",
@@ -412,7 +408,7 @@ export function reachArmFeatures(stage: IReachArmStage = {}): readonly IMotionFe
       name: "reach-arm-held-prop-of-the-other-hand",
       location: here(),
       performers: [{ subject: "a", body: "m-average" }],
-      get props() { return [heldCup(stage.cup)]; },
+      get props() { return [heldCup()]; },
       composition: staged(
         {
           type: "goal",
@@ -769,8 +765,8 @@ function fixedStage(point: IAutoMovieVector3, start: string): IAutoMovieMotionHu
 }
 
 /** A cup the left hand holds as the film opens. */
-function heldCup(spec?: IReachArmStage["cup"]): NonNullable<IMotionFeatureCase["props"]>[number] {
-  const { seed, ...cup } = spec ?? DEFAULT_CUP;
+function heldCup(): NonNullable<IMotionFeatureCase["props"]>[number] {
+  const { seed, ...cup } = CUP;
   return {
     ...AutoMovieMotionHumanObject.prop({
       id: "cup",
@@ -783,7 +779,7 @@ function heldCup(spec?: IReachArmStage["cup"]): NonNullable<IMotionFeatureCase["
 }
 
 /** Synthetic authored ceramic cup dimensions for the held-cup reach case. */
-const DEFAULT_CUP: NonNullable<IReachArmStage["cup"]> = {
+const CUP: Omit<Extract<AutoMovieArchetypeDrinkware.IParams, { kind: "cup" }>, "location" | "kind"> & { seed?: number } = {
   wall: 0.004,
   handleDiameter: 0.008,
   handleLoop: 0.025,

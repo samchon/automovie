@@ -14,23 +14,19 @@ import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
-interface IReachStage {
-  box?: Omit<AutoMovieArchetypeBox.IParams, "location" | "sideHandles"> & { seed?: number };
-}
-
 /**
  * A hand sent to a low place keeps both feet where they stand and lowers the
  * body to it, so the grip meets the handle; a place beyond the body's reach is
  * refused with the axis that names it.
  */
-export function reachFeatures(stage: IReachStage = {}): readonly IMotionFeatureCase[] {
+export function reachFeatures(): readonly IMotionFeatureCase[] {
   return [
     ...BODIES.map(
       (body): IMotionFeatureCase => ({
         name: `reach-low-${body}`,
         location: here(),
         performers: [{ subject: "a", body }],
-        get props() { return [crate(LOW, stage.box)]; },
+        get props() { return [crate(LOW)]; },
         composition: takeByHandle(),
         promises: [
           {
@@ -143,7 +139,7 @@ export function reachFeatures(stage: IReachStage = {}): readonly IMotionFeatureC
       name: "reach-beyond-the-arm",
       location: here(),
       performers: [{ subject: "a", body: "m-average" }],
-      get props() { return [crate(FAR, stage.box)]; },
+      get props() { return [crate(FAR)]; },
       composition: takeByHandle(),
       promises: [{ type: "refuse", axis: "site" }],
     },
@@ -166,8 +162,8 @@ function takeByHandle(): IMotionFeatureCase["composition"] {
 }
 
 /** An empty carton with two side handles on the floor at a place. */
-function crate(at: IAutoMovieVector3, spec?: IReachStage["box"]): IAutoMovieMotionPerformance.IProp {
-  const { seed, ...box } = spec ?? DEFAULT_BOX;
+function crate(at: IAutoMovieVector3): IAutoMovieMotionPerformance.IProp {
+  const { seed, ...box } = BOX;
   return AutoMovieMotionHumanObject.prop({
     id: "load",
     location: here(),
@@ -199,7 +195,7 @@ const LOW: IAutoMovieVector3 = { x: -0.2, y: 0, z: 0.35 };
 const FAR: IAutoMovieVector3 = { x: -0.2, y: 0, z: 3 };
 
 /** Synthetic authored carton dimensions and mass for reach-low cases. */
-const DEFAULT_BOX: NonNullable<IReachStage["box"]> = {
+const BOX: Omit<AutoMovieArchetypeBox.IParams, "location" | "sideHandles"> & { seed?: number } = {
   width: 0.3,
   depth: 0.28,
   height: 0.2,

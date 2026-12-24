@@ -14,16 +14,12 @@ import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
-interface ICustodyStage {
-  pole?: Omit<AutoMovieArchetypeVaultingPole.IParams, "location" | "id"> & { seed?: number };
-}
-
 /**
  * A held, hinged pole bends between a planted tip and the top hand: the tip
  * stays on its plant, the pole runs through the top hand and stays held, and a
  * plant farther than the pole is long is refused on `plant`.
  */
-export function custodyFeatures(stage: ICustodyStage = {}): readonly IMotionFeatureCase[] {
+export function custodyFeatures(): readonly IMotionFeatureCase[] {
   function poleCase(
     name: string,
     share: number,
@@ -36,7 +32,7 @@ export function custodyFeatures(stage: ICustodyStage = {}): readonly IMotionFeat
       performers: [{ subject: "a", body: "m-average" }],
       composition: taken(),
       get placement(): NonNullable<IMotionFeatureCase["placement"]> {
-        const spec = stage.pole ?? DEFAULT_POLE;
+        const spec = POLE;
         const { seed, ...rest } = spec;
         const location = here();
         const model = AutoMovieArchetypeVaultingPole.create({ ...rest, id: "pole", location }, seed);
@@ -181,7 +177,7 @@ const GRIP_HEIGHT: number = 1;
 /** The share of the pole's length the plant lies beyond what it can reach. */
 const FAR: number = 0.5;
 
-const DEFAULT_POLE: NonNullable<ICustodyStage["pole"]> = {
+const POLE: Omit<AutoMovieArchetypeVaultingPole.IParams, "location" | "id"> & { seed?: number } = {
   series: "305",
   hold: 0.25,
   spacing: 0.5,

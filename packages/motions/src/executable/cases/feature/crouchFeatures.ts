@@ -10,19 +10,14 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 type CrouchKind = "partial" | "full";
 type KneelKind = "one" | "both" | "sitBack";
 
-interface ICrouchStage {
-  crouch?: Partial<Record<CrouchKind, Parameters<typeof AutoMovieMotionHumanEveryday.crouch>[0]>>;
-  kneel?: Partial<Record<KneelKind, Omit<Parameters<typeof AutoMovieMotionHumanEveryday.kneel>[0], "kind" | "knee">>>;
-}
-
 /**
  * A crouch reaches the knee flexion of its depth at its lowest, and a kneel
  * rests its shank on the floor under the hip at the knee's contact.
  */
-export function crouchFeatures(stage: ICrouchStage = {}): readonly IMotionFeatureCase[] {
+export function crouchFeatures(): readonly IMotionFeatureCase[] {
   return [
-    ...(["partial", "full"] as const).map((depth) => crouch(depth, stage.crouch?.[depth] ?? DEFAULT_CROUCH[depth])),
-    ...(["one", "both", "sitBack"] as const).map((kind) => kneel(kind, stage.kneel?.[kind] ?? DEFAULT_KNEEL[kind])),
+    ...(["partial", "full"] as const).map((depth) => crouch(depth, CROUCH[depth])),
+    ...(["one", "both", "sitBack"] as const).map((kind) => kneel(kind, KNEEL[kind])),
   ];
 }
 
@@ -125,14 +120,14 @@ function kneel(
 /** The knee's high-flexion band in degrees (Hemmerich et al. 2006). */
 const HIGH_FLEXION = { minimum: 140, maximum: 157 } as const;
 
-const DEFAULT_CROUCH: Readonly<
+const CROUCH: Readonly<
   Record<CrouchKind, Parameters<typeof AutoMovieMotionHumanEveryday.crouch>[0]>
 > = {
   partial: { depth: { type: "knee", degrees: 75 }, pitch: 30, descend: 0.5, hold: 0.4, ascend: 0.5 },
   full: { depth: { type: "knee", degrees: 145 }, pitch: 25, descend: 0.7, hold: 0.5, ascend: 0.7 },
 };
 
-const DEFAULT_KNEEL: Readonly<
+const KNEEL: Readonly<
   Record<KneelKind, Omit<Parameters<typeof AutoMovieMotionHumanEveryday.kneel>[0], "kind" | "knee">>
 > = {
   one: { step: 0.4, lower: 0.5, settle: 0.3, hands: 0.5, hold: 0.6, rise: false, posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} } },

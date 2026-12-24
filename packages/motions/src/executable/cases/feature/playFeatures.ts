@@ -8,17 +8,12 @@ import { AutoMovieMotionHumanSocial as Social } from "../../../templates/interac
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-interface IPlayStage {
-  /** The players' own fingers; the usual signs when absent. */
-  rps?: Pick<AutoMovieMotionHumanPlay.IRockPaperScissors, "fist" | "signs">;
-}
-
 /**
  * Two players who share a beat pump together, reveal their signs at one instant, keep
  * their feet planted and bring the hand back where it was.
  */
-export function playFeatures(stage: IPlayStage = {}): readonly IMotionFeatureCase[] {
-  return [...soloRounds(stage.rps ?? {}), duet("open", "scissors", "paper"), duet("onPalm", "rock", "scissors")];
+export function playFeatures(): readonly IMotionFeatureCase[] {
+  return [...soloRounds(), duet("open", "scissors", "paper"), duet("onPalm", "rock", "scissors")];
 }
 
 /** Two players of one shared round: the signs open together, the winner grins at the other and the loser winces. */
@@ -67,7 +62,7 @@ function duet(
   };
 }
 
-function soloRounds(rps: NonNullable<IPlayStage["rps"]>): readonly IMotionFeatureCase[] {
+function soloRounds(): readonly IMotionFeatureCase[] {
   return ROUNDS.map(([mine, theirs]): IMotionFeatureCase => ({
     name: `play-rock-paper-scissors-${mine}-${theirs}`,
     location: here(),
@@ -75,7 +70,7 @@ function soloRounds(rps: NonNullable<IPlayStage["rps"]>): readonly IMotionFeatur
       { subject: "a", body: "m-average" },
       { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 1.2 }, yaw: 180 },
     ],
-    composition: [play("a", mine, rps), play("b", theirs, rps)],
+    composition: [play("a", mine), play("b", theirs)],
     promises: [
       { type: "order", instants: ["shake", "pump1", "pump1Up", "pump3Up", "reveal", "revealLeave"].map((event) => at("a", event)) },
       {
@@ -92,9 +87,9 @@ function soloRounds(rps: NonNullable<IPlayStage["rps"]>): readonly IMotionFeatur
 }
 
 /** One player's round. */
-function play(subject: string, sign: AutoMovieMotionHumanPlay.Sign, rps: NonNullable<IPlayStage["rps"]>): AutoMovieMotionHumanChainCore {
+function play(subject: string, sign: AutoMovieMotionHumanPlay.Sign): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject(subject).play({
-    id: "round", location: here(), ...AutoMovieMotionHumanPlay.rockPaperScissors({ ...AutoMovieMotionHumanPlay.SIGN_ROUND, ...rps, side: "right", sign }),
+    id: "round", location: here(), ...AutoMovieMotionHumanPlay.rockPaperScissors({ ...AutoMovieMotionHumanPlay.SIGN_ROUND, side: "right", sign }),
   });
 }
 

@@ -23,31 +23,21 @@ type Feint = Omit<AutoMovieMotionHumanStageFight.IFeint, "at">;
 type Head = Omit<AutoMovieMotionHumanReaction.IHead, "target">;
 type Trunk = Omit<AutoMovieMotionHumanReaction.ITrunk, "target">;
 
-interface IFightStage {
-  slap?: { timing: Contact; reaction: Head };
-  backhand?: { timing: Contact; reaction: Head };
-  poke?: { timing: Contact; away: IAutoMovieMotionFrameTarget; reaction: Trunk };
-  shove?: { timing: Contact; reaction: Trunk };
-  stageSlap?: Contact;
-  stagePalmStrike?: Feint;
-  stageHeadbutt?: Feint;
-}
-
 /**
  * A staged blow lands where it is aimed: the hand's own skin meets the region
  * of the partner it is aimed at when the blow is ready. The partner stands
  * 0.52 m ahead facing the actor, as the bar-fight scene spaces them, and
  * reacts on the same ready.
  */
-export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFeatureCase[] {
+export function stageFightFeatures(): readonly IMotionFeatureCase[] {
   return [
     blow("slap", {
       blow: row(() => AutoMovieMotionHumanStageFight.slap({
-        ...(stage.slap ?? DEFAULT_SLAP).timing,
+        ...SLAP.timing,
         hand: "right", target: { type: "site", entity: "b", site: "jawLeft" },
       })),
       react: row(() => AutoMovieMotionHumanReaction.slapped({
-        ...(stage.slap ?? DEFAULT_SLAP).reaction,
+        ...SLAP.reaction,
         target: { kind: "person", subject: "a", region: "palmRight" },
       })),
       hand: "palmRight",
@@ -55,11 +45,11 @@ export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFea
     }),
     blow("backhand", {
       blow: row(() => AutoMovieMotionHumanStageFight.backhand({
-        ...(stage.backhand ?? DEFAULT_BACKHAND).timing,
+        ...BACKHAND.timing,
         hand: "right", target: { type: "site", entity: "b", site: "jawRight" },
       })),
       react: row(() => AutoMovieMotionHumanReaction.slapped({
-        ...(stage.backhand ?? DEFAULT_BACKHAND).reaction,
+        ...BACKHAND.reaction,
         target: { kind: "person", subject: "a", region: "palmRight" },
       })),
       hand: "handBackRight",
@@ -67,12 +57,12 @@ export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFea
     }),
     blow("poke", {
       blow: row(() => AutoMovieMotionHumanStageFight.poke({
-        ...(stage.poke ?? DEFAULT_POKE).timing,
-        count: 2, away: (stage.poke ?? DEFAULT_POKE).away,
+        ...POKE.timing,
+        count: 2, away: POKE.away,
         hand: "right", target: { type: "site", entity: "b", site: "sternum" },
       })),
       react: row(() => AutoMovieMotionHumanReaction.leanBack({
-        ...(stage.poke ?? DEFAULT_POKE).reaction,
+        ...POKE.reaction,
         target: { kind: "person", subject: "a", region: "indexTipRight" },
       })),
       hand: "indexTipRight",
@@ -88,11 +78,11 @@ export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFea
     }),
     blow("shove", {
       blow: row(() => AutoMovieMotionHumanStageFight.shove({
-        ...(stage.shove ?? DEFAULT_SHOVE).timing,
+        ...SHOVE.timing,
         hand: "right", target: { type: "site", entity: "b", site: "sternum" },
       })),
       react: row(() => AutoMovieMotionHumanReaction.leanBack({
-        ...(stage.shove ?? DEFAULT_SHOVE).reaction,
+        ...SHOVE.reaction,
         target: { kind: "person", subject: "a", region: "palmRight" },
       })),
       hand: "palmRight",
@@ -101,12 +91,12 @@ export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFea
     // Both palms on the two sides of the chest.
     blow("shove-both", {
       blow: row(() => AutoMovieMotionHumanStageFight.shove({
-        ...(stage.shove ?? DEFAULT_SHOVE).timing,
+        ...SHOVE.timing,
         hand: "right",
         target: { type: "site", entity: "b", site: "shoulderLeft" }, other: { type: "site", entity: "b", site: "shoulderRight" },
       })),
       react: row(() => AutoMovieMotionHumanReaction.leanBack({
-        ...(stage.shove ?? DEFAULT_SHOVE).reaction,
+        ...SHOVE.reaction,
         target: { kind: "person", subject: "a", region: "palmRight" },
       })),
       hand: "palmRight",
@@ -122,12 +112,12 @@ export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFea
     // states no distance, so they promise only that they never touch.
     clear("stage-slap", {
       blow: row(() => AutoMovieMotionHumanStageFight.stageSlap({
-        ...(stage.stageSlap ?? DEFAULT_CONTACT),
+        ...CONTACT,
         hand: "right", target: { type: "site", entity: "b", site: "jawLeft" },
       })),
       hand: "palmRight",
       region: "jawLeft",
-      distance: SLAP,
+      distance: SLAP_DISTANCE,
       from: "ready",
       to: "strokeEnd",
       miss: 0.5,
@@ -135,36 +125,36 @@ export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFea
     // For a camera at the side, a whole hand off it.
     clear("stage-slap-wide", {
       blow: row(() => AutoMovieMotionHumanStageFight.stageSlap({
-        ...(stage.stageSlap ?? DEFAULT_CONTACT), miss: 1,
+        ...CONTACT, miss: 1,
         hand: "right", target: { type: "site", entity: "b", site: "jawLeft" },
       })),
       hand: "palmRight",
       region: "jawLeft",
-      distance: SLAP,
+      distance: SLAP_DISTANCE,
       from: "ready",
       to: "strokeEnd",
       miss: 1,
     }),
     clear("stage-palm-strike", {
       blow: row(() => AutoMovieMotionHumanStageFight.stagePalmStrike({
-        ...(stage.stagePalmStrike ?? DEFAULT_FEINT),
+        ...FEINT,
         hand: "right", at: { type: "site", entity: "b", site: "sternum" },
       })),
       hand: "palmRight",
       region: "sternum",
-      distance: STRIKE,
+      distance: STRIKE_DISTANCE,
       from: "launch",
       to: "recovered",
       nearer: 0.15,
     }),
     clear("stage-headbutt", {
       blow: row(() => AutoMovieMotionHumanStageFight.stageHeadbutt({
-        ...(stage.stageHeadbutt ?? DEFAULT_FEINT),
+        ...FEINT,
         at: { type: "site", entity: "b", site: "noseBridge" },
       })),
       hand: "forehead",
       region: "noseBridge",
-      distance: SLAP,
+      distance: SLAP_DISTANCE,
       from: "launch",
       to: "recovered",
       nearer: 0.05,
@@ -263,8 +253,8 @@ function clear(
 }
 
 /** The partner's distance for a slap and a headbutt, as the bar fight spaces them, and for a palm strike. */
-const SLAP: number = 0.52;
-const STRIKE: number = 0.9;
+const SLAP_DISTANCE: number = 0.52;
+const STRIKE_DISTANCE: number = 0.9;
 
 /** One staged blow and the partner's reaction to it. */
 function blow(
@@ -286,7 +276,7 @@ function blow(
       {
         subject: "b",
         body: "m-average",
-        at: { x: 0, y: 0, z: 0.52 },
+        at: { x: 0, y: 0, z: SLAP_DISTANCE },
         yaw: 180,
       },
     ],
@@ -331,36 +321,36 @@ function row(
     });
 }
 
-const DEFAULT_CONTACT: Contact = { approach: 0.35, hold: 0.2, withdraw: 0.4, delay: 0.15 };
-const DEFAULT_HEAD_REACTION: Head = { yaw: 28, roll: 10, rise: 0.18, hold: 0.15, recover: 0.4 };
-const DEFAULT_TRUNK_REACTION: Trunk = { lean: 14, shift: 0.06, rise: 0.2, hold: 0.15, recover: 0.4 };
+const CONTACT: Contact = { approach: 0.35, hold: 0.2, withdraw: 0.4, delay: 0.15 };
+const HEAD_REACTION: Head = { yaw: 28, roll: 10, rise: 0.18, hold: 0.15, recover: 0.4 };
+const TRUNK_REACTION: Trunk = { lean: 14, shift: 0.06, rise: 0.2, hold: 0.15, recover: 0.4 };
 
-const DEFAULT_SLAP: NonNullable<IFightStage["slap"]> = {
-  timing: DEFAULT_CONTACT,
-  reaction: DEFAULT_HEAD_REACTION,
+const SLAP: { timing: Contact; reaction: Head } = {
+  timing: CONTACT,
+  reaction: HEAD_REACTION,
 };
 
-const DEFAULT_BACKHAND: NonNullable<IFightStage["backhand"]> = {
-  timing: DEFAULT_CONTACT,
-  reaction: DEFAULT_HEAD_REACTION,
+const BACKHAND: { timing: Contact; reaction: Head } = {
+  timing: CONTACT,
+  reaction: HEAD_REACTION,
 };
 
-const DEFAULT_POKE: NonNullable<IFightStage["poke"]> = {
+const POKE: { timing: Contact; away: IAutoMovieMotionFrameTarget; reaction: Trunk } = {
   timing: { approach: 0.35, hold: 0.5, withdraw: 0.4, delay: 0.15 },
   away: {
     type: "offset",
     of: { type: "site", entity: "b", site: "sternum" },
     transform: { position: { x: 0, y: 0.08, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   },
-  reaction: DEFAULT_TRUNK_REACTION,
+  reaction: TRUNK_REACTION,
 };
 
-const DEFAULT_SHOVE: NonNullable<IFightStage["shove"]> = {
-  timing: DEFAULT_CONTACT,
-  reaction: DEFAULT_TRUNK_REACTION,
+const SHOVE: { timing: Contact; reaction: Trunk } = {
+  timing: CONTACT,
+  reaction: TRUNK_REACTION,
 };
 
-const DEFAULT_FEINT: Feint = {
+const FEINT: Feint = {
   share: 0.65,
   delivery: 0.3,
   recovery: 0.4,

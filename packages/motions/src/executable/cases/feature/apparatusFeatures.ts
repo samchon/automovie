@@ -15,27 +15,21 @@ import { barFeatures } from "./barFeatures";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-interface IStage {
-  gym?: barFeatures.GymBar;
-  entry?: barFeatures.HangingEntry;
-  rings?: AutoMovieArchetypeStillRings.IParams & { seed?: number };
-}
-
 /**
  * Gymnastics on a fixed bar. A hold takes the bar with both hands at the
  * supported instant and keeps them there to its end, hanging. A swing from the
  * hang keeps both grips, crosses the bottom in turn, and the wider the
  * amplitude the farther the body goes from the bar's plumb line.
  */
-export function apparatusFeatures(stage: IStage = {}): readonly IMotionFeatureCase[] {
+export function apparatusFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "apparatus-hold-bar",
       location: here(),
       performers: [PERFORMER],
-      get props() { return [barFeatures.pullUpBar(stage.gym)]; },
+      get props() { return [barFeatures.pullUpBar()]; },
       get composition() {
-        return hung(stage).play({
+        return hung().play({
           id: "hold",
           location: here(),
           ...AutoMovieMotionHumanApparatus.hold({
@@ -59,7 +53,7 @@ export function apparatusFeatures(stage: IStage = {}): readonly IMotionFeatureCa
       name: "apparatus-ring-hang",
       location: here(),
       performers: [PERFORMER],
-      get placement() { return rings(stage.rings); },
+      get placement() { return rings(); },
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "hangRings",
@@ -92,9 +86,9 @@ export function apparatusFeatures(stage: IStage = {}): readonly IMotionFeatureCa
       name: "apparatus-dead-hang",
       location: here(),
       performers: [PERFORMER],
-      get props() { return [barFeatures.pullUpBar(stage.gym)]; },
+      get props() { return [barFeatures.pullUpBar()]; },
       get composition() {
-        return hung(stage).play({
+        return hung().play({
           id: "deadHang",
           location: here(),
           ...AutoMovieMotionHumanWorkout.deadHang({ left: BAR, right: BAR, approach: 0.8, hold: 2 }),
@@ -118,9 +112,9 @@ export function apparatusFeatures(stage: IStage = {}): readonly IMotionFeatureCa
         name: `apparatus-swing-${amplitude}`,
         location: here(),
         performers: [PERFORMER],
-        get props() { return [barFeatures.pullUpBar(stage.gym)]; },
+        get props() { return [barFeatures.pullUpBar()]; },
         get composition() {
-          return hung(stage).play({
+          return hung().play({
             id: "swing",
             location: here(),
             ...AutoMovieMotionHumanApparatus.swing({
@@ -156,8 +150,8 @@ export function apparatusFeatures(stage: IStage = {}): readonly IMotionFeatureCa
 }
 
 /** Still rings staged with their grips 2.1 m up, within overhead reach. */
-function rings(input: IStage["rings"]): NonNullable<IMotionFeatureCase["placement"]> {
-  const { seed, ...params } = input ?? DEFAULT_RINGS;
+function rings(): NonNullable<IMotionFeatureCase["placement"]> {
+  const { seed, ...params } = RINGS;
   const model = AutoMovieArchetypeStillRings.create(params, seed);
   return {
     model, site: "leftGrip",
@@ -218,11 +212,11 @@ function grips(
 }
 
 /** The performer takes the bar and stays hanging from it. */
-function hung(stage: IStage) {
+function hung() {
   return AutoMovieMotionHumanChain.subject("a").play({
     id: "takeBar",
     location: here(),
-    ...AutoMovieMotionHumanBar.pullUp({ ...(stage.entry ?? DEFAULT_ENTRY), bar: BAR, count: 1 }),
+    ...AutoMovieMotionHumanBar.pullUp({ ...ENTRY, bar: BAR, count: 1 }),
   });
 }
 
@@ -236,7 +230,7 @@ const PERFORMER: IMotionFeatureCase.IPerformer = {
   body: "m-average",
 };
 
-const DEFAULT_RINGS: NonNullable<IStage["rings"]> = {
+const RINGS: AutoMovieArchetypeStillRings.IParams & { seed?: number } = {
   location: here(),
   mass: 147,
   ringMass: 0.3,
@@ -245,7 +239,7 @@ const DEFAULT_RINGS: NonNullable<IStage["rings"]> = {
   seed: 1,
 };
 
-const DEFAULT_ENTRY: barFeatures.HangingEntry = {
+const ENTRY: barFeatures.HangingEntry = {
   grip: "overhand",
   width: 0.6,
   mount: { reach: 0.4, lift: 0.3, shrug: 0.8 },

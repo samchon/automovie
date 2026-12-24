@@ -8,17 +8,11 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanWardrobe } from "../../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
-interface IRingStage {
-  ring?: Omit<AutoMovieArchetypeFingerRing.IParams, "location" | "id"> & { seed?: number };
-  present?: Omit<Parameters<typeof AutoMovieMotionHumanWardrobe.presentHand>[0], "hold">;
-  slip?: Omit<Parameters<typeof AutoMovieMotionHumanWardrobe.slipRing>[0], "prop" | "partner">;
-}
-
 /**
  * A held ring is slid onto the ring finger of a partner's presented left hand
  * and stays on that finger.
  */
-export function ringFeatures(stage: IRingStage = {}): readonly IMotionFeatureCase[] {
+export function ringFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "dress-slip-ring",
@@ -28,7 +22,7 @@ export function ringFeatures(stage: IRingStage = {}): readonly IMotionFeatureCas
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.6 }, yaw: 180 },
       ],
       get props() {
-        const { seed, ...rest } = stage.ring ?? DEFAULT_RING;
+        const { seed, ...rest } = RING;
         const location = here();
         return [
           {
@@ -43,8 +37,8 @@ export function ringFeatures(stage: IRingStage = {}): readonly IMotionFeatureCas
         ];
       },
       get composition() {
-        const present = stage.present ?? DEFAULT_PRESENT;
-        const slip = stage.slip ?? DEFAULT_SLIP;
+        const present = PRESENT;
+        const slip = SLIP;
         return [
           AutoMovieMotionHumanChain.subject("b").play({
             id: "present",
@@ -99,13 +93,13 @@ export function ringFeatures(stage: IRingStage = {}): readonly IMotionFeatureCas
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
-const DEFAULT_RING: NonNullable<IRingStage["ring"]> = {
+const RING: Omit<AutoMovieArchetypeFingerRing.IParams, "location" | "id"> & { seed?: number } = {
   wire: 0.002,
   mass: 0.004,
   seed: 1,
 };
 
-const DEFAULT_PRESENT: NonNullable<IRingStage["present"]> = {
+const PRESENT: Omit<Parameters<typeof AutoMovieMotionHumanWardrobe.presentHand>[0], "hold"> = {
   side: "left",
   approach: 0.45,
   recover: 0.45,
@@ -115,7 +109,7 @@ const DEFAULT_PRESENT: NonNullable<IRingStage["present"]> = {
   },
 };
 
-const DEFAULT_SLIP: NonNullable<IRingStage["slip"]> = {
+const SLIP: Omit<Parameters<typeof AutoMovieMotionHumanWardrobe.slipRing>[0], "prop" | "partner"> = {
   side: "right",
   hand: "left",
   finger: "ring",

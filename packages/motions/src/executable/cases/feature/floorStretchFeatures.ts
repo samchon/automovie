@@ -10,21 +10,16 @@ import { AutoMovieMotionHumanFloor } from "../../../templates/locomotion/floor/A
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-interface IFloorStretchStage {
-  sit?: Parameters<typeof AutoMovieMotionHumanFloor.sitOnFloor>[0];
-  lie?: AutoMovieMotionHumanFloor.IStandingTransfer & AutoMovieMotionHumanFloor.IHip;
-}
-
 /**
  * Stretches done on the floor. A fold out of the long sit reaches and holds for
  * the seconds asked, and a hurdler fold keeps one leg straight while the other
  * knee opens as far as the case states; the supine contract-relax stretch holds
  * the leg at the first angle and then at the deeper one.
  */
-export function floorStretchFeatures(stage: IFloorStretchStage = {}): readonly IMotionFeatureCase[] {
+export function floorStretchFeatures(): readonly IMotionFeatureCase[] {
   const angle: number = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
-  const sitSpec = stage.sit ?? FLOOR_SETUP;
-  const lieSpec = stage.lie ?? FLOOR_SETUP;
+  const sitSpec = FLOOR_SETUP;
+  const lieSpec = FLOOR_SETUP;
   const sit = (): AutoMovieMotionHumanChainCore =>
     AutoMovieMotionHumanChain.subject("a").play({
       id: "sit",

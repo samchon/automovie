@@ -10,23 +10,16 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 
-interface IAffordanceStage {
-  button?: AutoMovieMotionHumanAffordance.IDrive;
-  knob?: AutoMovieMotionHumanAffordance.IDrive;
-  drawer?: AutoMovieMotionHumanAffordance.IDrive;
-  door?: AutoMovieMotionHumanAffordance.IDrive;
-}
-
 /**
  * A hand reaches a part, moves it through its stroke and lets go, and meets the
  * part where the mechanism was declared.
  */
-export function affordanceFeatures(stage: IAffordanceStage = {}): readonly IMotionFeatureCase[] {
+export function affordanceFeatures(): readonly IMotionFeatureCase[] {
   return [
-    operate("button", BUTTON, { type: "region", region: "indexTipRight" }, stage.button ?? DEFAULT_BUTTON),
-    operate("knob", KNOB, { type: "socket", socket: "gripRight" }, stage.knob ?? DEFAULT_KNOB),
-    operate("drawer", DRAWER, { type: "socket", socket: "gripRight" }, stage.drawer ?? DEFAULT_DRAWER),
-    operate("door", DOOR, { type: "socket", socket: "gripRight" }, stage.door ?? DEFAULT_DOOR),
+    operate("button", BUTTON, { type: "region", region: "indexTipRight" }, DEFAULT_BUTTON),
+    operate("knob", KNOB, { type: "socket", socket: "gripRight" }, DEFAULT_KNOB),
+    operate("drawer", DRAWER, { type: "socket", socket: "gripRight" }, DEFAULT_DRAWER),
+    operate("door", DOOR, { type: "socket", socket: "gripRight" }, DEFAULT_DOOR),
   ];
 }
 

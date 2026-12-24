@@ -11,16 +11,11 @@ import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/han
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 
-interface IPourStage {
-  pitcher?: IAutoMovieModelDeclaration;
-  cup?: IAutoMovieModelDeclaration;
-}
-
 /**
  * A held pitcher pours into a placed cup: its lip comes over the cup's mouth,
  * the pitcher stays gripped through the flow and ends where it began.
  */
-export function pourFeatures(stage: IPourStage = {}): readonly IMotionFeatureCase[] {
+export function pourFeatures(): readonly IMotionFeatureCase[] {
   const event = (name: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject: "a",
@@ -43,7 +38,7 @@ export function pourFeatures(stage: IPourStage = {}): readonly IMotionFeatureCas
             ...AutoMovieMotionHumanObject.prop({
               id: "pitcher",
               location: here(),
-              subject: stage.pitcher ?? DEFAULT_PITCHER_MODEL,
+              subject: PITCHER_MODEL,
               frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
             }),
             held: { subject: "a", side: "right" as const, site: "handle" },
@@ -51,7 +46,7 @@ export function pourFeatures(stage: IPourStage = {}): readonly IMotionFeatureCas
           AutoMovieMotionHumanObject.prop({
             id: "cup",
             location: here(),
-            subject: stage.cup ?? DEFAULT_CUP_MODEL,
+            subject: CUP_MODEL,
             frame: { position: { x: -0.1, y: 0.9, z: 0.35 }, rotation: IDENTITY },
           }),
         ];
@@ -135,13 +130,13 @@ const GAP: number = 0.06;
 
 const POUR_LOCATION = here();
 
-const DEFAULT_PITCHER_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypePourVessel.create({
+const PITCHER_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypePourVessel.create({
   location: POUR_LOCATION,
   kind: "pitcher",
   id: "pitcher",
 }, 1);
 
-const DEFAULT_CUP_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypePourVessel.create({
+const CUP_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypePourVessel.create({
   location: POUR_LOCATION,
   kind: "cup",
   id: "cup",

@@ -19,28 +19,19 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-interface IArcheryStage {
-  arrow?: IAutoMovieModelDeclaration;
-  pickUpBow?: Pick<AutoMovieMotionHumanHandling.IPickUp, "reach" | "gripClosed">;
-  quiverDraw?: Pick<AutoMovieMotionHumanArchery.IQuiverDraw, "reach" | "gripClosed" | "liftOff" | "carry" | "lift">;
-  nock?: Pick<AutoMovieMotionHumanArchery.INock, "duration" | "hold" | "release">;
-  drawBow?: Omit<AutoMovieMotionHumanArchery.IDrawBow, "bow">;
-  loose?: Omit<AutoMovieMotionHumanArchery.ILoose, "bow" | "arrow" | "speed">;
-}
-
 /**
  * An archer takes an arrow between the fingertips while the other hand keeps
  * the bow, lays it on the string of the bow in the other hand,
  * draws and looses: the arrow's nock meets the string's nock, the drawing hand
  * meets the string at full draw beside the face, and the arrow leaves the hand at the release.
  */
-export function archeryFeatures(stage: IArcheryStage = {}): readonly IMotionFeatureCase[] {
+export function archeryFeatures(): readonly IMotionFeatureCase[] {
   const equipment = (): readonly IAutoMovieMotionPerformance.IProp[] => [
     bow(),
-    arrow(stage.arrow ?? DEFAULT_ARROW_MODEL),
+    arrow(ARROW_MODEL),
   ];
-  const nockTiming = stage.nock ?? NOCK_TIMING;
-  const setup = () => ready(stage);
+  const nockTiming = NOCK_TIMING;
+  const setup = () => ready();
   return [
     {
       name: "archery-quiver-draw",
@@ -106,7 +97,7 @@ export function archeryFeatures(stage: IArcheryStage = {}): readonly IMotionFeat
             id: "drawBow",
             location: here(),
             ...AutoMovieMotionHumanArchery.drawBow({
-              ...(stage.drawBow ?? DEFAULT_DRAW_BOW),
+              ...DRAW_BOW,
               bow: "bow",
             }),
           });
@@ -142,7 +133,7 @@ export function archeryFeatures(stage: IArcheryStage = {}): readonly IMotionFeat
             id: "drawBow",
             location: here(),
             ...AutoMovieMotionHumanArchery.drawBow({
-              ...(stage.drawBow ?? DEFAULT_DRAW_BOW),
+              ...DRAW_BOW,
               anchor: AutoMovieMotionHumanArchery.ANCHORS.ear,
               bow: "bow",
             }),
@@ -166,7 +157,7 @@ export function archeryFeatures(stage: IArcheryStage = {}): readonly IMotionFeat
             id: "drawBow",
             location: here(),
             ...AutoMovieMotionHumanArchery.drawBow({
-              ...(stage.drawBow ?? DEFAULT_DRAW_BOW),
+              ...DRAW_BOW,
               bow: "bow",
             }),
           })
@@ -174,7 +165,7 @@ export function archeryFeatures(stage: IArcheryStage = {}): readonly IMotionFeat
             id: "loose",
             location: here(),
             ...AutoMovieMotionHumanArchery.loose({
-              ...(stage.loose ?? DEFAULT_LOOSE),
+              ...LOOSE,
               bow: "bow",
               arrow: "arrow",
               speed: ARROW_SPEED,
@@ -245,7 +236,7 @@ function fullDraw(anchor: "jawRight" | "earRight", metres: number): readonly IMo
 const AHEAD = { x: 0, y: 0, z: 1 } as const;
 
 /** The archer stands, takes the bow in the left hand and the arrow in the right. */
-function ready(stage: IArcheryStage): AutoMovieMotionHumanChainCore {
+function ready(): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "stand",
@@ -260,7 +251,7 @@ function ready(stage: IArcheryStage): AutoMovieMotionHumanChainCore {
         handle: "grip",
         hand: "left",
         lift: 0,
-        ...(stage.pickUpBow ?? PICK_UP_BOW_TIMING),
+        ...PICK_UP_BOW_TIMING,
       }),
     })
     .play({
@@ -269,7 +260,7 @@ function ready(stage: IArcheryStage): AutoMovieMotionHumanChainCore {
       ...AutoMovieMotionHumanArchery.quiverDraw({
         arrow: "arrow",
         bow: "bow",
-        ...(stage.quiverDraw ?? QUIVER_DRAW_STAGE),
+        ...QUIVER_DRAW_STAGE,
       }),
     });
 }
@@ -340,14 +331,14 @@ const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
   },
 };
 
-const DEFAULT_DRAW_BOW: NonNullable<IArcheryStage["drawBow"]> = {
+const DRAW_BOW: Omit<AutoMovieMotionHumanArchery.IDrawBow, "bow"> = {
   line: AIM_LINE,
   raise: 0.5,
   draw: 0.8,
   hold: 0.3,
 };
 
-const DEFAULT_LOOSE: NonNullable<IArcheryStage["loose"]> = {
+const LOOSE: Omit<AutoMovieMotionHumanArchery.ILoose, "bow" | "arrow" | "speed"> = {
   line: AIM_LINE,
   delay: 0.1,
   release: 0.15,
@@ -356,7 +347,7 @@ const DEFAULT_LOOSE: NonNullable<IArcheryStage["loose"]> = {
 
 const ARROW_LOCATION = here();
 
-const DEFAULT_ARROW_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypeArrow.create({
+const ARROW_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypeArrow.create({
   location: ARROW_LOCATION,
   model: "westminster",
   length: 0.78,

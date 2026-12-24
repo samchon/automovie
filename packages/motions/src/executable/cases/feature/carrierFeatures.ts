@@ -8,17 +8,13 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanCar } from "../../../templates/carrier/AutoMovieMotionHumanCar";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
-interface ICarrierStage {
-  entry?: Omit<Parameters<typeof AutoMovieMotionHumanCar.getIn>[0], "seat" | "through">;
-}
-
 /**
  * A person gets into a car through its open door: the leg nearer the car goes
  * in first, the pelvis lands on the seat and the other leg follows, and they end
  * seated.
  */
-export function carrierFeatures(stage: ICarrierStage = {}): readonly IMotionFeatureCase[] {
-  const entry = stage.entry ?? DEFAULT_ENTRY;
+export function carrierFeatures(): readonly IMotionFeatureCase[] {
+  const entry = ENTRY;
   return [
     {
       name: "carrier-car-get-in",
@@ -93,7 +89,7 @@ function sedan() {
 /** The floor point beside the driver's door, facing the car. */
 const BESIDE_DOOR = { x: 0.75, y: 0, z: -0.2 };
 
-const DEFAULT_ENTRY: NonNullable<ICarrierStage["entry"]> = {
+const ENTRY: Omit<Parameters<typeof AutoMovieMotionHumanCar.getIn>[0], "seat" | "through"> = {
   gap: 0.02,
   first: "foot",
   approach: { type: "site", entity: "car", site: "driverSeat" },

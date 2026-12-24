@@ -14,10 +14,6 @@ import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-interface IGazeStage {
-  look?: Pick<AutoMovieMotionHumanEveryday.ILook, "rise" | "hold" | "fall">;
-}
-
 /**
  * A look turns the eyes to the target first and the parts that follow settle
  * after them, so the eyes face the target when the look has settled, however
@@ -28,8 +24,8 @@ interface IGazeStage {
  * quiet eye of an aimed movement is on its target before the movement opens and
  * stays there past its decisive instant.
  */
-export function gazeFeatures(stage: IGazeStage = {}): readonly IMotionFeatureCase[] {
-  const timing = stage.look ?? LOOK;
+export function gazeFeatures(): readonly IMotionFeatureCase[] {
+  const timing = LOOK;
   return [
     {
       // A look with no cue goes only to a place the performer knows, within the

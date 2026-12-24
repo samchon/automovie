@@ -17,21 +17,13 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 type Rise = { exit: AutoMovieMotionHumanMat.IExit };
 type Push = Omit<AutoMovieMotionHumanMat.IPush, "count"> & Rise;
-interface IMatStage {
-  bench?: Omit<AutoMovieArchetypeSeat.ISharedSeatParams, "kind"> & Pick<AutoMovieArchetypeSeat.IParams, "location"> & { seed?: number };
-  push?: Partial<Record<AutoMovieMotionHumanMat.PushUpVariant, Push & { spread?: number }>>;
-  plank?: AutoMovieMotionHumanMat.IFront & Rise;
-  side?: Partial<Record<AutoMovieHumanSide, Omit<AutoMovieMotionHumanMat.ISidePlank, "hold" | "side"> & Rise>>;
-  sun?: Omit<Required<AutoMovieMotionHumanMat.ISunSalutation>, "hold">;
-  sets?: Readonly<Record<string, Omit<AutoMovieMotionHumanMat.ISet, "count">>>;
-}
 
 /**
  * The mat exercises: the body goes down from standing into the front support,
  * each repetition reaches its bottom and its top in turn, and the body ends
  * standing.
  */
-export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[] {
+export function matFeatures(): readonly IMotionFeatureCase[] {
   return [
     ...VARIANTS.map((variant): IMotionFeatureCase => {
       return {
@@ -39,15 +31,15 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
         location: here(),
         performers: [PERFORMER],
         get props() {
-          if (variant === "incline") return [bench(stage.bench, INCLINE_EDGE, 180)];
-          if (variant === "decline") return [bench(stage.bench, DECLINE_EDGE, 0)];
+          if (variant === "incline") return [bench(INCLINE_EDGE, 180)];
+          if (variant === "decline") return [bench(DECLINE_EDGE, 0)];
           return [];
         },
         get composition() {
           return AutoMovieMotionHumanChain.subject("a").play({
             id: "pushUp",
             location: here(),
-            ...pushUp(variant, stage),
+            ...pushUp(variant),
           });
         },
         promises: [
@@ -62,7 +54,7 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
             ],
           },
           ...(["leftLowerArm", "rightLowerArm"] as const).flatMap((bone): IMotionFeaturePromise[] => [
-            { type: "bend", bone, axis: "flexion", during: when("bottom1", "bottom2"), minimum: DEFAULT_PUSH.elbow - 15 },
+            { type: "bend", bone, axis: "flexion", during: when("bottom1", "bottom2"), minimum: PUSH.elbow - 15 },
             { type: "bend", bone, axis: "flexion", during: when("top1", "top2"), maximum: 15 },
           ]),
           palmsApart(variant === "wide" ? { minimum: 0.6 } : { maximum: 0.55 }),
@@ -79,7 +71,7 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
           return AutoMovieMotionHumanChain.subject("a").play({
             id: "sidePlank",
             location: here(),
-            ...AutoMovieMotionHumanMat.sidePlank({ ...(stage.side?.[side] ?? DEFAULT_SIDE_PLANK), hold: 2, side }),
+            ...AutoMovieMotionHumanMat.sidePlank({ ...SIDE_PLANK, hold: 2, side }),
           });
         },
         promises: [
@@ -117,7 +109,7 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "sunSalutation",
           location: here(),
-          ...AutoMovieMotionHumanMat.sunSalutation({ ...(stage.sun ?? DEFAULT_SUN), hold: 1 }),
+          ...AutoMovieMotionHumanMat.sunSalutation({ ...SUN, hold: 1 }),
         });
       },
       promises: [
@@ -151,7 +143,7 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "plank",
           location: here(),
-          ...AutoMovieMotionHumanMat.plank({ ...(stage.plank ?? DEFAULT_FRONT), hold: 2 }),
+          ...AutoMovieMotionHumanMat.plank({ ...FRONT, hold: 2 }),
         });
       },
       promises: [
@@ -170,7 +162,7 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
           return AutoMovieMotionHumanChain.subject("a").play({
             id: name,
             location: here(),
-            ...template({ ...(stage.sets?.[name] ?? DEFAULT_SETS[name]), count: 2 }),
+            ...template({ ...SET_TIMING, count: 2 }),
           });
         },
         promises: [
@@ -201,8 +193,8 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
   ];
 }
 
-function pushUp(variant: AutoMovieMotionHumanMat.PushUpVariant, stage: IMatStage) {
-  const input = stage.push?.[variant] ?? DEFAULT_PUSH;
+function pushUp(variant: AutoMovieMotionHumanMat.PushUpVariant) {
+  const input = PUSH;
   const motion = { ...input, count: 2 };
   if (variant === "wide")
     return AutoMovieMotionHumanMat.pushUp({ ...motion, variant, spread: input.spread ?? 25 });
@@ -364,8 +356,8 @@ const SETS: readonly (readonly [
  * performer's facing, the edge toward the performer; `yaw` 180 turns the front
  * toward a performer behind the bench.
  */
-function bench(input: IMatStage["bench"], edge: number, yaw: number): IAutoMovieMotionPerformance.IProp {
-  const { seed, ...settings } = input ?? DEFAULT_BENCH;
+function bench(edge: number, yaw: number): IAutoMovieMotionPerformance.IProp {
+  const { seed, ...settings } = BENCH_MODEL;
   const model = AutoMovieArchetypeSeat.create({ ...settings, kind: "backlessBench" }, seed);
   const compiler = new AutoMovieCompiler();
   try {
@@ -423,7 +415,8 @@ const INCLINE_EDGE: number = 0.9;
 /** Metres to the decline bench's front edge, behind the performer. */
 const DECLINE_EDGE: number = -1;
 
-const DEFAULT_BENCH: NonNullable<IMatStage["bench"]> = {
+/** The backless bench of the incline and decline sets. */
+const BENCH_MODEL: Omit<AutoMovieArchetypeSeat.ISharedSeatParams, "kind"> & Pick<AutoMovieArchetypeSeat.IParams, "location"> & { seed?: number } = {
   location: here(),
   seatHeight: 0.45,
   seatDepth: 0.55,
@@ -432,36 +425,36 @@ const DEFAULT_BENCH: NonNullable<IMatStage["bench"]> = {
   seed: 1,
 };
 
-const DEFAULT_EXIT: AutoMovieMotionHumanMat.IExit = {
+const EXIT: AutoMovieMotionHumanMat.IExit = {
   stepIn: 0.4,
   crouch: 0.4,
   stand: 0.5,
 };
 
-const DEFAULT_FRONT: AutoMovieMotionHumanMat.IFront & Rise = {
+const FRONT: AutoMovieMotionHumanMat.IFront & Rise = {
   lead: "right",
   palms: 0.6,
   stepBack: 0.4,
   plank: 0.4,
   footLift: 0.08,
-  exit: DEFAULT_EXIT,
+  exit: EXIT,
 };
 
-const DEFAULT_PUSH: Push & { spread?: number } = {
-  ...DEFAULT_FRONT,
+const PUSH: Push & { spread?: number } = {
+  ...FRONT,
   lower: 0.6,
   press: 0.6,
   elbow: 90,
   spread: 25,
 };
 
-const DEFAULT_SIDE_PLANK: Omit<AutoMovieMotionHumanMat.ISidePlank, "hold" | "side"> & Rise = {
-  ...DEFAULT_FRONT,
+const SIDE_PLANK: Omit<AutoMovieMotionHumanMat.ISidePlank, "hold" | "side"> & Rise = {
+  ...FRONT,
   turn: 0.5,
   return: 0.5,
 };
 
-const DEFAULT_SUN: NonNullable<IMatStage["sun"]> = {
+const SUN: Omit<Required<AutoMovieMotionHumanMat.ISunSalutation>, "hold"> = {
   lead: "right",
   raise: 0.5,
   fold: 0.6,
@@ -476,5 +469,3 @@ const DEFAULT_SUN: NonNullable<IMatStage["sun"]> = {
 };
 
 const SET_TIMING = { enter: 0.8, out: 0.5, back: 0.5, reset: 0.25, hold: 0.25, recover: 0.8 } as const;
-
-const DEFAULT_SETS: NonNullable<IMatStage["sets"]> = Object.fromEntries(SETS.map(([name]) => [name, SET_TIMING]));
