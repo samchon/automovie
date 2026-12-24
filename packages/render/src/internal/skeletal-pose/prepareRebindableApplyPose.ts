@@ -27,7 +27,6 @@ import type { IContactPoser } from "./IContactPoser";
 import type { IPreparedPoseMorph } from "./IPreparedPoseMorph";
 import type { IRebindableApplyPose } from "./IRebindableApplyPose";
 import { POSE_IDENTITY_ROOT } from "./POSE_IDENTITY_ROOT";
-import { POSE_UNIT_SCALE } from "./POSE_UNIT_SCALE";
 import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { applySceneObjectTransform } from "./applySceneObjectTransform";
 import { morphTargetDriversOf } from "./morphTargetDriversOf";
@@ -133,7 +132,7 @@ export function prepareRebindableApplyPose(
   } = {
     translation: POSE_IDENTITY_ROOT.translation,
     rotation: POSE_IDENTITY_ROOT.rotation,
-    scale: POSE_UNIT_SCALE,
+    scale: POSE_IDENTITY_ROOT.scale,
   };
 
   /** The meshes that carry each target name, whose undriven weights are written alike. */
@@ -257,11 +256,12 @@ export function prepareRebindableApplyPose(
     for (let i: number = 0; i < foreignSkinnedMeshes.length; ++i)
       PosedSkinnedMesh.clearBounds(foreignSkinnedMeshes[i]!);
 
-    // A null root puts the actor at its staged base. Root scale is excluded
-    // because the resolved bone transforms use rotation and translation only.
+    // A null root puts the actor at its staged base. The bones below the root ride
+    // its size, as they ride its place.
     const root: IAutoMovieTransform = pose.root ?? POSE_IDENTITY_ROOT;
     rootTransform.translation = root.translation;
     rootTransform.rotation = root.rotation;
+    rootTransform.scale = root.scale;
     applySceneObjectTransform(target.object, rootTransform);
   }
 

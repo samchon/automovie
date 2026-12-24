@@ -24,10 +24,11 @@ test("writes the local bone rotation and restores staged placement at a null roo
   apply(pose);
   assertVector(new Vector3(1, 0, 0).applyQuaternion(hip.quaternion), [0, 1, 0]);
   assertVector(new Vector3(1, 0, 0).applyQuaternion(object.quaternion), [-1, 0, 0]);
-  assert.deepEqual(object.scale.toArray(), [1, 1, 1]);
+  assert.deepEqual(object.scale.toArray(), [2, 3, 4]);
   assert.deepEqual(object.getWorldPosition(new Vector3()).toArray(), [10, -3, -1]);
 
   apply({ ...pose, root: null });
+  assert.deepEqual(object.scale.toArray(), [1, 1, 1]);
   assert.deepEqual(object.quaternion.toArray(), [0, 0, 0, 1]);
   assert.deepEqual(object.getWorldPosition(new Vector3()).toArray(), [8, -4, 2]);
   assertVector(new Vector3(1, 0, 0).applyQuaternion(hip.quaternion), [0, 1, 0]);
