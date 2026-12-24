@@ -7,7 +7,7 @@ description: Builds and queries curves, surfaces, solids, meshes and garment cut
 
 Keep the generating law as the source of truth. A mesh, a sampled ring or a hull is a derived view for one consumer and can lose the trim, orientation or exact position the law still holds.
 
-Admit the whole definition before evaluating any part of it.
+Read the whole definition before evaluating any part of it.
 
 | Task | Read |
 | --- | --- |

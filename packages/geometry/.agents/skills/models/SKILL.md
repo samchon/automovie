@@ -9,7 +9,7 @@ description: Resolves model and environment layouts, places their parts and keep
 
 Identify each result by occurrence and role. A part and a contact can share a name.
 
-Share immutable ordering for equal layouts. Resolve draws under [reproducible draws](../numerics/determinism.md). Share forms for equal resolved service inputs. Reject a pose input used as a layout constant.
+Resolve draws under [reproducible draws](../numerics/SKILL.md#reproducible-draws). Report a pose input used as a layout constant.
 
 Check explicit layout relationships even when spatial bounds exclude contact. Two fixed objects can violate a layout constraint without taking part in a simulation.
 
@@ -23,16 +23,12 @@ A local edit can change a relationship beyond the edited part. Check both the re
 
 Derive the mating features from the connection, so a dimension edit moves both sides together.
 
-Resolve a boundary after the layout is selected. If a cut removes the span, report which connection lost its support.
+Resolve a boundary after the layout is selected. If a cut removes the span, report which connection lost its support and build the rest.
 
-Reject a layout that still requires the mass, a constraint or a site of a removed part.
+When a part is missing, leave out the mass, constraints and sites that need it and name the part as the cause.
 
 ## Keep results across edits
-
-Check that editing and delivery request the same result from the same service.
 
 Key each measurement by whether it was supplied or drawn. Equal numbers can carry different limits.
 
 A change to a section can affect adjacent lofts and the topology of a join. Keep a result only while the constraints across that boundary still hold.
-
-Rebind references after a layout change.

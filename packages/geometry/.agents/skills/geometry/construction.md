@@ -28,7 +28,7 @@ Separate evaluation rules, sample positions, emitted indices, welds, smoothing g
 
 ## Seams
 
-Orient each seam pair in sewing order. Split both stitch lines at corresponding notches. Integrate arc length along each curve between marks and compare the runs against the sewing tolerance. Refine the length bounds while they leave the comparison undecided.
+Orient each seam pair in sewing order. Split both stitch lines at corresponding notches. Integrate arc length along each curve between marks and compare the runs against the sewing tolerance. Refine the length bounds until they decide the comparison or lie closer together than that tolerance.
 
 Match ordinary runs by fraction of arc length from each notch, inverting each arc-length function to locate the stitch. Equal curve parameters can give different distances.
 
