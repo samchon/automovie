@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionInterval, IAutoMovieResolvedFrame } from "@automovie/interface";
 
 import type { IBaseRead } from "./IBaseRead";
+import type { IFreeContact } from "./IFreeContact";
 import type { ITimed } from "./ITimed";
 import { isSameFrame } from "./isSameFrame";
 import { locateStatement } from "./locateStatement";
@@ -11,8 +12,10 @@ import { statementInterval } from "./statementInterval";
  * seconds from the first reading to the last one.
  *
  * It may stand inside another frame. One that stays where it was at another moment is read there.
+ * A contact at a second that nobody states reads its target from the leaving to the last arrival,
+ * because its second is looked for between them.
  */
-export function listBaseReads({ staging, schedule: { seconds } }: Pick<ITimed, "staging" | "schedule">): readonly IBaseRead[] {
+export function listBaseReads({ staging, schedule: { seconds }, open }: Pick<ITimed, "staging" | "schedule" | "open">): readonly IBaseRead[] {
   const reads: IBaseRead[] = [];
   const walk = (frame: IAutoMovieResolvedFrame, interval: IAutoMovieMotionInterval, segments: IBaseRead["segments"]): void => {
     if (frame.type !== "derived") return;
@@ -50,7 +53,12 @@ export function listBaseReads({ staging, schedule: { seconds } }: Pick<ITimed, "
   for (const [number, { address, frames }] of staging.statements.entries()) {
     if (frames.length === 0) continue;
     const segments: IBaseRead["segments"] = locateStatement(staging.staging.statements, address);
-    frames.forEach((frame) => walk(frame, statementInterval(staging, seconds, number), segments));
+    const own: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
+    const contact: IFreeContact | undefined = open.find(({ statement }) => statement === number);
+    const interval: IAutoMovieMotionInterval = contact === undefined
+      ? own
+      : { start: Math.min(own.start, seconds[contact.open.from]!), end: Math.max(own.end, seconds[contact.open.to]!) };
+    frames.forEach((frame) => walk(frame, interval, segments));
   }
   return reads;
 }

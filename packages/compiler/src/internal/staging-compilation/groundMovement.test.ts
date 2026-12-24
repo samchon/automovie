@@ -114,6 +114,24 @@ describe("Frames that are read from what is stated by itself", (): void => {
     nearPlace(placeAt(track, 2), [0, 0, 2], distance / 8, "the cart");
   });
 
+  test("one that a contact at a free second goes to is written from the leaving to the last arrival", (): void => {
+    const goal = goalOnPlace("reaches", atMoment("met"), onBody("box"), { x: 0, y: 0, z: 0 });
+    assert.ok(goal.aim.type === "frame");
+    const [track, ...others] = tracksOf(createDrive([
+      {
+        type: "instant", id: "met", location: TRIAL_LOCATION,
+        bounds: [{
+          after: atMoment("begin"), least: 0.01, most: 1.5,
+          prefers: { type: "reach", frame: onBody("box"), to: cartWithout(), distance: 3, seconds: 1, power: 1 },
+        }],
+      },
+      { ...goal, aim: { ...goal.aim, in: cartWithout() } },
+    ]));
+    assert.ok(track !== undefined && others.length === 0);
+    // The last arrival lies before half of the time, which is the first moment behind it.
+    assert.deepEqual(track.interval, { start: 0, end: 2 });
+  });
+
   test("no other frame has one", (): void => {
     assert.deepEqual(tracksOf(createDrive([EVADES, reach(onBody("cart")), reach(cartWithout(["evades"]), "leaves"), reach(TRIAL_WORLD, "stays")])), []);
   });
