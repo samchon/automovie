@@ -1,6 +1,6 @@
 # Viewer
 
-`@automovie/viewer` owns AutoMovie's interactive inspection surface: inspector controls, the imperative canvas mount, transport state and Web Audio scheduling over compiler playback plans. It takes film time, cue placement and scene evaluation from the compiler SDK, imported only from `@automovie/compiler`. What the compiler lacks is added there in general form or reported to its owner, never made here. Views, passes and selections belong to `@automovie/render`, so the viewer and capture draw the same scene.
+`@automovie/viewer` owns AutoMovie's interactive inspection surface: inspector controls, the imperative canvas mount, transport state and Web Audio scheduling over compiler playback plans. It takes film time, cue placement and scene evaluation from the compiler SDK, imported only from `@automovie/compiler`. When the compiler lacks a calculation, add it there in general form or report it to its owner. Never make it here. Views, passes and selections belong to `@automovie/render`, so the viewer and capture draw the same scene.
 
 | Task | Skill |
 | --- | --- |
