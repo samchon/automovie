@@ -23,6 +23,7 @@ export type * from "./IAutoMovieMedium";
 export type * from "./IAutoMoviePointLight";
 export type * from "./IAutoMovieProfileApplication";
 export type * from "./IAutoMovieResolveInput";
+export type * from "./IAutoMovieResolveMiss";
 export type * from "./IAutoMovieResolveOutput";
 export type * from "./IAutoMovieResolveViolation";
 export type * from "./IAutoMovieSampledChannel";
