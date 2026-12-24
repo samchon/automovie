@@ -13,6 +13,7 @@ import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
+import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionHandling } from "./AutoMovieMotionHandling";
 
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
@@ -108,6 +109,27 @@ describe("Things that are taken, used and put down", (): void => {
       assertNear(Math.hypot(x - LIES.x, z - LIES.z), 0, `it stays in its guide at ${second}`);
     }
     assertNear(distanceOf(played.frame("cube", "top", 2.7).position, CARRIED), 0, "carried");
+  });
+
+  test("a thing waits, goes by the member that takes it and stays where that leaves it", (): void => {
+    const into: IAutoMovieVector3 = { x: -0.15, y: 0.64, z: 0.65 };
+    const lifted = (when: number, value: number) => ({ when, values: [{ of: "lift", value }] as const });
+    const played = playActs({
+      // The arm is turned away, so that nothing but the coupling moves the cube.
+      seconds: 3.2, bodies: [placeReacher({ id: "arm", length: 0.45, at: ORIGIN, facing: 180 }), table, cube(LIES)],
+      statements: [
+        AutoMovieMotionPosture.play({ id: "lifts", location, from: STAGE_START, body: "arm", pace: { type: "keyed" }, keys: [lifted(0, 40), lifted(0.5, 40), lifted(1, 50), lifted(1, 60)] }),
+        AutoMovieMotionHandling.feed({
+          id: "feeds", location, from: STAGE_START, thing: onPart("cube"), rest: worldAt(LIES), into: worldAt(into), by: { type: "coordinate", coordinate: { body: "arm", of: "lift" } },
+          way: [{ at: 40, place: { x: 0.3, y: 0, z: -0.05 } }, { at: 50, place: { x: 0.15, y: 0.1 } }, { at: 60, place: { x: 0, y: 0, z: 0 } }],
+          takes: { type: "instant", id: "lifts/key1" }, arrives: { type: "instant", id: "lifts/key3" }, lasts: 0.4,
+        }),
+      ],
+    });
+    for (const [name, second] of [["takes", 0.5], ["home", 2.5], ["end", 2.9]] as const) assertNear(played.second(`feeds/${name}`), second, name);
+    for (const second of [0, 0.3, 0.5]) assertNear(distanceOf(played.frame("cube", null, second, "left").position, LIES), 0, `it waits at ${second}`);
+    assertNear(distanceOf(played.frame("cube", null, 1.5).position, { x: 0, y: 0.74, z: 0.625 }), 0, "it is halfway");
+    for (const second of [2.5, 2.9, 3.2]) assertNear(distanceOf(played.frame("cube", null, second).position, into), 0, `it stays at ${second}`);
   });
 
   test("two ends are at their marks together, whichever comes first", (): void => {

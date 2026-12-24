@@ -1,6 +1,6 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
-import { AutoMovieArchetypeHandgun, AutoMovieArchetypeStageBallProp, AutoMovieArchetypeStageCartridgeProp, AutoMovieArchetypeStageHolster } from "@automovie/archetypes";
-import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieArchetypeHandgun, AutoMovieArchetypeLongGun, AutoMovieArchetypeStageBallProp, AutoMovieArchetypeStageCartridgeProp, AutoMovieArchetypeStageHolster } from "@automovie/archetypes";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingCouplingMember, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
@@ -9,6 +9,7 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { placeModel } from "../../../internal/test/staging/placeModel";
 import { onPart } from "../../../internal/statement/onPart";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
@@ -21,6 +22,7 @@ import { AutoMovieMotionHandling } from "../../../templates/interaction/handling
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -44,12 +46,14 @@ import { triggerPulled } from "./triggerPulled";
  * All places, degrees and seconds are chosen, and so are the way of the slide and the speed of
  * the bullet.
  *
- * From the pull of the trigger on, the slide goes back and home, the spent case flies out to the
- * right, and the next cartridge comes from the magazine into the barrel, all by stated ways.
+ * From the pull of the trigger on, the slide goes back and home. It draws the spent case out of
+ * the barrel, which flies out to the right, and takes the next cartridge from the magazine into
+ * it. A rifle that nobody holds does the same by its bolt. Where a cartridge is follows from the
+ * slide or the bolt, and only a case that has left them flies by itself.
  */
 export function firearmCases(): readonly IStagedCase[] {
   return [
-    drawn(), holstered(), presented("aim", AIM), presented("highReady", HIGH), presented("lowReady", LOW), fired("firearm-fire", false), fired("firearm-fire-round", true),
+    drawn(), holstered(), presented("aim", AIM), presented("highReady", HIGH), presented("lowReady", LOW), fired("firearm-fire", false), fired("firearm-fire-round", true), boltWorked(),
     givesUp("firearm-surrender", { x: 0.09, y: 1.76, z: -0.02 }, { x: -0.6, y: -0.8, z: 0 }, { x: -0.8, y: 0.6, z: 0 }, [seen.apart("leftPalm", "crown", "gives up/brought", { most: limbs.arm(0.275) }), seen.apart("rightPalm", "crown", "gives up/brought", { most: limbs.arm(0.275) })]),
     givesUp("firearm-surrender-hands-up", { x: 0.36, y: 1.75, z: 0.18 }, AXES.ahead, AXES.up, [seen.past("leftPalm", "mouth", seen.UP, "gives up/brought", { least: limbs.arm(0.069) }), seen.past("rightPalm", "mouth", seen.UP, "gives up/brought", { least: limbs.arm(0.069) })]),
   ];
@@ -125,7 +129,7 @@ function fired(name: string, shown: boolean): IStagedCase {
       ...(shown ? [chargedShot({ shot: "round", muzzle: MUZZLE, radius: BULLET.diameter / 2, speed: BULLET.speed, leaves: launch })] : []),
       AutoMovieMotionPosture.play({
         id: "slide cycles", location: here(), from: launch, body: "gun", pace: { type: "keyed" },
-        keys: [{ when: 0, values: [{ of: "slide", value: 0 }] }, { when: 0.03, values: [{ of: "slide", value: AutoMovieArchetypeHandgun.BUILD.slide.rack }] }, { when: 0.05, values: [{ of: "slide", value: 0 }] }],
+        keys: [{ when: 0, values: [{ of: "slide", value: 0 }] }, { when: 0.03, values: [{ of: "slide", value: AutoMovieArchetypeHandgun.BUILD.slide.rack }] }, { when: 0.02, values: [{ of: "slide", value: 0 }] }],
       }),
       ...cycles(),
       propAct.keeps("stays", at("fires/end"), propAct.comes(SIGHT, sighted(AIM.at, AIM.rise), 0.1, propAct.within(2))), { ...after("soon", launch, 0.05), location: here() },
@@ -135,21 +139,89 @@ function fired(name: string, shown: boolean): IStagedCase {
   });
 }
 
-/** The case is thrown out as the slide is back, and the next cartridge is in the barrel when it is home. */
+/** The slide draws the case back, which is thrown out there, and leaves the next cartridge in the barrel when it is home. */
 function cycles(): readonly IAutoMovieStagingStatement[] {
   const { slide, bore } = AutoMovieArchetypeHandgun.BUILD;
-  const [opens, shuts] = [at("fires/launch", 0.03), at("fires/launch", 0.05)];
+  const [opens, shuts] = [at("slide cycles/key1"), at("slide cycles/key2")];
+  const by: IAutoMovieStagingCouplingMember = { type: "coordinate", coordinate: { body: "gun", of: "slide" } };
+  // The topmost cartridge touches the underside of the slide.
+  const under: number = slide.height - bore + CASE.diameter / 2;
   // The breech is as far ahead of the rear sight and as far below it as the build says.
   const [x, y, z] = [AIM.at.x, AIM.at.y - bore, AIM.at.z + slide.face - slide.sight];
   return [
-    inHand.holds("spent", { a: onPart("spent"), b: CHAMBER }, opens),
+    drawnOut("gun", CASE.length, by, slide.rack, at("fires/launch"), opens),
     flies({ id: "case flies", thing: onPart("spent"), in: { type: "world" }, from: opens, places: [[x - 0.25, y + 0.12, z - 0.08, 0.15], [x - 0.8, y - 0.35, z - 0.25, 0.5], [x - 1.2, CASE.diameter / 2, z - 0.35, 0.75]] }),
-    // It lies along the barrel in the top of the magazine.
-    inHand.holds("next", { a: onPart("next"), b: shifted(onPart("gun", "magazine"), { y: -0.09 }, turnedBy("x", -90)) }, opens),
-    flies({ id: "next is fed", thing: onPart("next"), in: MUZZLE, from: opens, places: [[0, CASE.length - BREECH, 0, 0.02]], turned: turnedBy("x", 180) }),
-    propAct.joins("next waits", shuts, { a: onPart("next"), b: CHAMBER }, null),
+    // It lies along the barrel in the top of the magazine, its head at the open slide. Its nose
+    // goes up the ramp, and it is in line with the barrel before its nose enters.
+    AutoMovieMotionHandling.feed({
+      id: "next is fed", location: here(), from: STAGE_START, thing: onPart("next"), rest: shifted(CHAMBER, { y: slide.rack, z: -under }), into: CHAMBER, by,
+      way: [{ at: 0, place: { y: 0 } }, { at: CASE.length, place: { z: 0, turnX: 0 } }, { at: 0.03, place: { z: -0.01, turnX: -25 } }, { at: slide.rack, place: { y: slide.rack, z: -under, turnX: 0 } }],
+      takes: opens, arrives: shuts, lasts: null,
+    }),
     seen.apart(onPart("spent"), onPart("gun", "ejection"), "soon", { least: 0.03 }), seen.apart(onPart("next"), CHAMBER, "fires/end", { most: 0.002 }),
   ];
+}
+
+/** The bolt draws a spent case back out of the barrel of a gun, up to where it is thrown out. */
+function drawnOut(gun: string, length: number, by: IAutoMovieStagingCouplingMember, stroke: number, takes: AutoMovieMotionWhen, arrives: AutoMovieMotionWhen): IAutoMovieStagingGroup {
+  const chamber: IAutoMovieFrameOffset = chamberOf(gun, length);
+  return AutoMovieMotionHandling.feed({
+    id: "case is drawn", location: here(), from: STAGE_START, thing: onPart("spent"), rest: chamber, into: shifted(chamber, { y: stroke }), by,
+    way: [{ at: 0, place: { y: -stroke } }, { at: stroke, place: { y: 0 } }], takes, arrives, lasts: 0,
+  });
+}
+
+/** Where a cartridge of a length lies in the barrel of a gun, its head to the back and flush with the barrel's end. */
+function chamberOf(gun: string, length: number): IAutoMovieFrameOffset {
+  return shifted(onPart(gun, "chamber"), { y: -length });
+}
+
+/**
+ * The bolt of a rifle on a stand is lifted, drawn back and pushed home. It draws the spent case
+ * out and takes the upper cartridge along, and the lower one rises into its place.
+ */
+function boltWorked(): IStagedCase {
+  const { length, diameter, stroke, upper, lower } = RIFLE;
+  return {
+    name: "firearm-bolt-feeds",
+    stage: () => {
+      const rifle: IPlacedModel = placeModel({
+        declaration: AutoMovieArchetypeLongGun.create({ location: here(), id: "rifle", kind: "rifle", model: "kar98k", lengthOfPull: 0.33, sightHeight: 0.02, lock: { bolt: { stroke } } }, 1),
+        at: { x: 0, y: RIFLE.height, z: 0 }, fixed: true,
+      });
+      const rounds: readonly IPlacedModel[] = [cartridge("spent", { ...RIFLE.round, length: RIFLE.spent }), cartridge("first", RIFLE.round), cartridge("second", RIFLE.round)];
+      const by: IAutoMovieStagingCouplingMember = { type: "coordinate", coordinate: { body: "rifle", of: "boltSlide" } };
+      const [chamber, first, last] = [chamberOf("rifle", length), at("bolt works/key4"), at("bolt works/key5")];
+      const well = (depth: number): IAutoMovieFrameOffset => shifted(chamber, { y: stroke, z: -depth });
+      const key = (when: number, bolt: number, slide: number) => ({ when, values: [{ of: "bolt", value: bolt }, { of: "boltSlide", value: slide }] as const });
+      return {
+        seconds: 2.2, bodies: [GROUND, rifle.body, ...rounds.map(({ body }) => body)], declarations: [rifle.declaration, ...rounds.map(({ declaration }) => declaration)],
+        statements: [
+          AutoMovieMotionPosture.play({
+            id: "bolt works", location: here(), from: STAGE_START, body: "rifle", pace: { type: "keyed" },
+            keys: [key(0, 0, 0), key(0.3, 0, 0), key(0.25, 70, 0), key(0.3, 70, stroke), key(0.1, 70, stroke), key(0.4, 70, 0), key(0.25, 0, 0)],
+          }),
+          jointKept("rifle", "bolt", 0, { from: at("bolt works/end") }), jointKept("rifle", "boltSlide", 0, { from: at("bolt works/end") }), jointKept("rifle", "trigger", 0),
+          drawnOut("rifle", RIFLE.spent, by, stroke, at("bolt works/key2"), at("bolt works/key3")),
+          flies({ id: "case flies", thing: onPart("spent"), in: onPart("rifle", "chamber"), from: at("bolt works/key3"), places: [[-0.1, stroke, 0.1, 0.12], [-0.35, stroke + 0.05, -0.15, 0.35], [-0.6, stroke + 0.1, diameter / 2 - RIFLE.height, 0.6]] }),
+          AutoMovieMotionHandling.feed({
+            id: "first is fed", location: here(), from: STAGE_START, thing: onPart("first"), rest: well(upper), into: chamber, by,
+            way: [{ at: 0, place: { y: 0 } }, { at: length, place: { z: 0, turnX: 0 } }, { at: 0.08, place: { z: -0.002, turnX: -10 } }, { at: stroke, place: { y: stroke, z: -upper, turnX: 0 } }],
+            takes: first, arrives: last, lasts: null,
+          }),
+          // The spring of the magazine presses it up behind the one that leaves.
+          AutoMovieMotionHandling.feed({
+            id: "second rises", location: here(), from: STAGE_START, thing: onPart("second"), rest: well(lower), into: well(upper), by,
+            way: [{ at: 0.03, place: { z: 0 } }, { at: length, place: { z: upper - lower } }], takes: first, arrives: last, lasts: null,
+          }),
+          seen.moved(onPart("spent"), "bolt works/key2", "bolt works/key3", { least: stroke - 0.005 }, { x: 0, y: 0, z: -1 }),
+          seen.apart(onPart("spent"), onPart("rifle", "chamber"), "bolt works/end", { least: 0.3 }),
+          seen.moved(onPart("first"), "bolt works/key1", "bolt works/key4", { most: 0.002 }), seen.apart(onPart("first"), chamber, "bolt works/end", { most: 0.002 }),
+          seen.moved(onPart("second"), "bolt works/key4", "bolt works/end", { least: lower - upper - 0.002 }, seen.UP),
+        ],
+      };
+    },
+  };
 }
 
 /** Both open hands go up, stay there and come down again. Places and directions are those of the left hand, and the right one mirrors them. */
@@ -212,7 +284,7 @@ function seat(): IAutoMovieFrameOffset {
 }
 
 function pistol(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeHandgun.create({ location: here(), id: "gun", frame: "fullSize", model: "g17", gripDepth: 0.048, triggerTravel: TRIGGER }, 1), [{ of: "slide", value: 0 }]);
+  return inHand.loose(AutoMovieArchetypeHandgun.create({ location: here(), id: "gun", frame: "fullSize", model: "g17", gripDepth: 0.05, triggerTravel: TRIGGER }, 1), [{ of: "slide", value: 0 }]);
 }
 function holster(): IPlacedModel {
   return inHand.loose(AutoMovieArchetypeStageHolster.create({
@@ -223,8 +295,15 @@ function round(): IPlacedModel {
   return inHand.loose(AutoMovieArchetypeStageBallProp.create({ location: here(), id: "round", diameter: BULLET.diameter, mass: BULLET.mass }, 1));
 }
 
-function cartridge(id: string): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeStageCartridgeProp.create({ location: here(), id, sizes: "specimen", ...CASE }, 1));
+function cartridge(id: string, sizes: typeof CASE | IRound = CASE): IPlacedModel {
+  return inHand.loose(AutoMovieArchetypeStageCartridgeProp.create({ location: here(), id, sizes: "specimen", ...sizes }, 1));
+}
+
+/** Metres and kilograms of a cartridge. */
+interface IRound {
+  readonly length: number;
+  readonly diameter: number;
+  readonly mass: number;
 }
 
 const BEGIN = at(STAGE_START.id, 0.3);
@@ -237,9 +316,18 @@ const MOUTH = onPart("holster", "mount");
 /** A case of 9 mm Luger, 19.15 mm long and 9.93 mm across, with a chosen mass. */
 const CASE = { length: 0.01915, diameter: 0.00993, mass: 0.0045 } as const;
 
-/** Metres from the muzzle back to the breech of a pistol 202 mm long, and where a cartridge lies there, its head to the back. */
-const BREECH: number = 0.202 - AutoMovieArchetypeHandgun.BUILD.slide.face;
-const CHAMBER = shifted(MUZZLE, { y: CASE.length - BREECH }, turnedBy("x", 180));
+/** Where a cartridge lies in the barrel of the pistol. */
+const CHAMBER = chamberOf("gun", CASE.length);
+
+/**
+ * Chosen sizes of a rifle's cartridges, metres and kilograms: a round and the case that is left
+ * of one, the way of the bolt, how high the rifle is, and how far below the barrel's line the
+ * upper and the lower round lie in the magazine.
+ */
+const RIFLE = {
+  length: 0.07, diameter: 0.01, spent: 0.057, stroke: 0.09, height: 1.2, upper: 0.014, lower: 0.024,
+  round: { length: 0.07, diameter: 0.01, mass: 0.024 },
+} as const;
 
 /** The rear sight as the tail of the pistol: `+Y` runs back along it and `+Z` up from it. */
 const TAIL = shifted(SIGHT, undefined, turnedBy("x", -90));

@@ -2,6 +2,7 @@ import type {
   IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
+  IAutoMovieStagingCouplingMember,
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 
@@ -20,6 +21,7 @@ import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { follows } from "../../../internal/statement/follows";
 import { joined } from "../../../internal/statement/joined";
+import { lasts } from "../../../internal/statement/lasts";
 import { shifted } from "../../../internal/statement/shifted";
 import { standing } from "../../../internal/statement/standing";
 import { stood } from "../../../internal/statement/stood";
@@ -315,6 +317,102 @@ export namespace AutoMovieMotionHandling {
     }));
   }
 
+  /** A thing that a moving member takes out of one place and leaves in another. */
+  export interface IFeed extends IAutoMovieMotionStart {
+    /** A frame of the thing. */
+    readonly thing: IAutoMovieFrameReference;
+
+    /** Where that frame lies until it is taken. `null`, a statement of the author holds it, at least until `takes`. */
+    readonly rest: IAutoMovieFrameReference | null;
+
+    /** Where it is left. Its way is stated in the axes of this frame. */
+    readonly into: IAutoMovieFrameReference;
+
+    /** The member that moves it: a joint, such as a slide, a bolt or a wheel, or a direction of a relation. */
+    readonly by: IAutoMovieStagingCouplingMember;
+
+    /**
+     * Where the thing is at values of that member, straight between two rows and as in the
+     * outer one beyond it.
+     *
+     * @minItems 2
+     */
+    readonly way: readonly [IFeed.IRow, IFeed.IRow, ...IFeed.IRow[]];
+
+    /** When the member takes it, counted from the begin. */
+    readonly takes: AutoMovieMotionWhen;
+
+    /** When it is left in its place, counted from there. */
+    readonly arrives: AutoMovieMotionWhen;
+
+    /** How long it stays there. `null`, to the end of the staging. */
+    readonly lasts: AutoMovieMotionWhen | null;
+  }
+  export namespace IFeed {
+    /** The place of the thing at one value of the member. */
+    export interface IRow {
+      /** The value, metres or degrees. It rises from row to row. */
+      readonly at: number;
+
+      /**
+       * Metres and degrees from `into`. A direction that one row alone states keeps its value,
+       * and one that none states stays 0.
+       */
+      readonly place: Readonly<Partial<Record<keyof IAutoMovieDirections, number>>>;
+    }
+  }
+
+  /**
+   * Let a moving member take a thing out of one place and leave it in another.
+   *
+   * The thing follows the member and not a clock of its own, so it goes as fast as the member
+   * and stops with it. A slide or a bolt takes a round out of a magazine into the barrel and
+   * draws the spent case out again, a driver takes a staple, a wheel a coin and a pusher a
+   * sheet. Which joint moves the member is a statement of the author.
+   *
+   * @returns The act with the moments `begin`, `takes`, `home` and `end`, up to which the
+   *   thing stays there.
+   */
+  export function feed(props: IFeed): IAutoMovieStagingGroup {
+    return act(props, ({ thing, rest, into, by, way, takes, arrives, lasts: stays }) => {
+      const { moments, end } = lasts("home", stays);
+      const moves = DIRECTIONS.map((direction) => ({
+        direction,
+        rows: way.flatMap(({ at: value, place }: IFeed.IRow) => {
+          const there: number | undefined = place[direction];
+          return there === undefined ? [] : [{ at: value, value: there }];
+        }),
+      }));
+      const hold: IAutoMovieDirections = Object.fromEntries(
+        moves.flatMap(({ direction, rows: [first, ...more] }) =>
+          first === undefined
+            ? []
+            : [[direction, more.length === 0 ? { type: "held", value: first.value } : { type: "open" }]]),
+      );
+      return {
+        moments: [comes("takes", at("begin"), takes), comes("home", at("takes"), arrives), ...moments],
+        way: [
+          ...(rest === null ? [] : [joined("waits", during(at("begin"), at("takes")), rest, thing, { lead: 1 })]),
+          joined("rides", during(at("takes"), at("home")), into, thing, { hold, lead: 1 }),
+          ...moves.filter(({ rows }) => rows.length > 1).map(({ direction, rows }): StatementDraft => ({
+            type: "coupling",
+            id: `by ${direction}`,
+            during: during(at("takes"), at("home")),
+            tie: {
+              type: "sum",
+              terms: [
+                { coordinate: { type: "direction", relation: "rides", direction }, factor: 1 },
+                { coordinate: by, factor: -1, table: { rows } },
+              ],
+              range: { least: 0, most: 0 },
+            },
+          })),
+          ...(stays === 0 ? [] : [joined("stays", during(at("home"), end), into, thing, { lead: 1 })]),
+        ],
+      };
+    });
+  }
+
   /** Frames that are brought to their marks together. */
   export interface IBring extends IAutoMovieMotionStart {
     /**
@@ -525,6 +623,9 @@ export namespace AutoMovieMotionHandling {
       ],
     };
   }
+
+  /** The directions between two frames. */
+  const DIRECTIONS: readonly (keyof IAutoMovieDirections)[] = ["x", "y", "z", "turnX", "turnY", "turnZ"];
 
   /** The place that a thing leaves. */
   function leaving({ clear, b, ...bears }: IRest): IAutoMovieMotionJoin {
