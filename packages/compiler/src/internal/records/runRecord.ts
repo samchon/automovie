@@ -39,10 +39,7 @@ export function runRecord(request: IRequest, record: IRecord, place: IPlace, ask
     const answer: IAnswer = observeWork(store, workOf({ ...record, key }, "execute", place.forest.revision), () => {
       const { entry, view, base, forest, chain, owner }: IPlace = place;
       const start: IPlace = { entry, view, base, forest, chain, owner };
-      const own: IFrame = {
-        ...start, start, inner: [], edges, called: new Map(),
-        plain: !record.query.opaque || (frame?.plain ?? false),
-      };
+      const own: IFrame = { ...start, start, inner: [], edges, called: new Map() };
       request.frame = own;
       request.context = createContext(request, own);
       return record.query.execute(request.context, key);

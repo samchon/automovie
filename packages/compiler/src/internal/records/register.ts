@@ -15,12 +15,10 @@ import type { IRecordEdge } from "./IRecordEdge";
 import type { IRequest } from "./IRequest";
 import type { IStore } from "./IStore";
 import { besideOf } from "./besideOf";
-import { captureAnswer } from "./captureAnswer";
 import { createRecord } from "./createRecord";
 import { findRecord } from "./findRecord";
 import { placeOf } from "./placeOf";
 import { readInput } from "./readInput";
-import { restoreAnswer } from "./restoreAnswer";
 import { runRecord } from "./runRecord";
 import { testRecord } from "./testRecord";
 import { workOf } from "./workOf";
@@ -46,7 +44,6 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
     const frame: IFrame = request.frame;
     const asked: IAsked = readInput(store, query, key);
     const { record, answer } = find(request, frame, query, asked);
-    captureAnswer(request, frame, asked, { record, answer });
     if (frame.edges && record.edges.length) note(frame, record, seconds ?? null);
     const seen: IAnswer = seconds && answer.value !== null
       ? { ...answer, value: query.within!(answer.value, seconds) } : answer;
@@ -91,12 +88,12 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
     const { record, input } = begin(query, frame, asked);
     record.address = placeOf(query, frame.view, asked);
     store.records.set(record.address, record);
-    return { record, answer: make(request, record, frame, input) };
+    return { record, answer: runRecord(request, record, frame, input) };
   }
   if (known.busy) return findAside(request, frame, query, asked);
   if (known.version !== asked.version) return known.used === request.number
     ? findAside(request, frame, query, asked)
-    : { record: known, answer: make(request, known, frame, asked) };
+    : { record: known, answer: runRecord(request, known, frame, asked) };
   const state: ReturnType<typeof testRecord> = testRecord(request, known, frame);
   if (state === "taken") return findAside(request, frame, query, asked);
   if (state === "ran" || !known.answer)
@@ -125,14 +122,9 @@ function findAside(request: IRequest, frame: IFrame, query: IQuery, asked: IAske
   const known: IRecord | undefined = request.aside.get(place)?.record;
   if (known?.answer) return { record: known, answer: reuse(request.store, known, known.answer, frame) };
   const { record, input } = begin(query, frame, asked);
-  const answer: IAnswer = make(request, record, frame, input);
+  const answer: IAnswer = runRecord(request, record, frame, input);
   request.aside.set(place, { unit, record });
   return { record, answer };
-}
-
-/** Take the answer that an earlier process saved for a new version, or compute it. */
-function make(request: IRequest, record: IRecord, frame: IFrame, asked: IAsked): IAnswer {
-  return restoreAnswer(request, record, frame, asked) ?? runRecord(request, record, frame, asked);
 }
 
 /** Make a record and own its input once. `runRecord` measures what stands in it. */

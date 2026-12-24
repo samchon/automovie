@@ -1,21 +1,13 @@
 import type {
   AutoMovieCompilerFindingKind,
   IAutoMovieCompilerFinding,
-  IAutoMovieCompilerMotion,
-  IAutoMovieCompilerSelection,
   IAutoMovieDeclaration,
   IAutoMovieModelProducts,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
-import type {
-  IAutoMovieCompilerAdoption,
-  IAutoMovieCompilerEdit,
-  IAutoMovieCompilerPin,
-  IAutoMovieCompilerSkinRequest,
-  IAutoMovieCompilerStorage,
-} from "../../session";
+import type { IAutoMovieCompilerEdit, IAutoMovieCompilerPin, IAutoMovieCompilerSkinRequest } from "../../session";
 import type { ISession } from "./ISession";
 import type { IView } from "./IView";
 import { createSession } from "./createSession";
@@ -108,27 +100,6 @@ export abstract class AutoMovieCompilerModule {
     null
   >> {
     return this.session.prepareSkin(this.entry, request);
-  }
-
-  /**
-   * Restore or rebuild a product for the current entry.
-   *
-   * Requires an identity provider. Missing or corrupt bytes cause a rebuild.
-   * An edit, close or bundle change during storage work yields a stale finding.
-   * Adopt verified bytes only if the source and bundle still match at adoption.
-   * Admit user-authored takes through the film service.
-   */
-  public archive(
-    target: IAutoMovieCompilerSelection<"skin" | "performance">,
-    storage: IAutoMovieCompilerStorage,
-  ): Promise<
-    IAutoMovieResult<
-      IAutoMovieCompilerAdoption,
-      IAutoMovieCompilerMotion.IFinding,
-      null
-    >
-  > {
-    return this.session.archive(this.entry, this.binding, target, storage);
   }
 
   /**

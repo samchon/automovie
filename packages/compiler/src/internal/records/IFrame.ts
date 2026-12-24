@@ -20,7 +20,4 @@ export interface IFrame extends IPlace {
 
   /** The edges to records again, so that a repeated call adds none. */
   readonly called: Map<IRecord, IRecordEdge[]>;
-
-  /** Whether an answer that is plain data rests on what is read here. */
-  readonly plain: boolean;
 }

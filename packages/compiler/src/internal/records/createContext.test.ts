@@ -24,7 +24,7 @@ test("only a computation that is kept writes down what it reads", (): void => {
   const place: IPlace = { entry: "", view: "0::", base: forest, forest, chain: [], owner: undefined };
   function project(edges: IFrame["edges"]): void {
     const context: IAutoMovieCompilerQueryContext =
-      createContext(request, { ...place, start: place, inner: [], edges, called: new Map(), plain: true });
+      createContext(request, { ...place, start: place, inner: [], edges, called: new Map() });
     request.context = context;
     assert.deepEqual(context.index("model").map((item) => item.id), ["box"]);
     const parts = context.member("model", "box")!.child("parts")!;

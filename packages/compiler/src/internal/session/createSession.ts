@@ -5,14 +5,12 @@ import type {
   IAutoMovieCompilerMotion,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
-  IAutoMovieCompilerSelection,
   IAutoMovieCompilerStaging,
   IAutoMovieDeclaration,
 } from "@automovie/interface";
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
-import type { IAutoMovieCompilerPin, IAutoMovieCompilerStorage } from "../../session";
-import { archive } from "../archive/archive";
+import type { IAutoMovieCompilerPin } from "../../session";
 import type { IBinding } from "../records/IBinding";
 import type { IDatabase } from "../records/IDatabase";
 import type { ISourcePin } from "../records/ISourcePin";
@@ -89,22 +87,10 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
       release: source.release,
     };
   }
-  function persist(
-    entry: string,
-    view: IView,
-    target: IAutoMovieCompilerSelection<"skin" | "performance">,
-    storage: IAutoMovieCompilerStorage,
-  ): ReturnType<typeof archive> {
-    return archive(database, entry, props.identity, target, storage, (selection) =>
-      selection.target === "skin"
-        ? view.model.product({ ...selection, target: "skin" }, { type: "skin" })
-        : view.motion.author.prepare({ ...selection, target: "performance" }));
-  }
   return {
     database,
     open: (entry: string): IView => bind(database.bind(entry, [])),
     pin,
     prepareSkin: prepareSkin(database),
-    archive: persist,
   };
 }

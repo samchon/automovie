@@ -357,51 +357,29 @@ test("the request-scoped observer sees only actual placements with completion ti
   }
 });
 
-test("rebind an archived performance in another session and retain readers after close", async (): Promise<void> => {
+test("a reader outlives its declaration and its session", async (): Promise<void> => {
   const sdk: typeof import("./index") = await import("./index");
-  const files: Map<string, IAutoMovieCompilerStorage.IStored> = new Map();
-  const storage: IAutoMovieCompilerStorage = {
-    async read(address: string): Promise<IAutoMovieCompilerStorage.IStored | null> {
-      return files.get(address) ?? null;
-    },
-    async store(write: IAutoMovieCompilerStorage.IWrite): Promise<boolean> {
-      assert.equal(write.expected, null);
-      files.set(write.address, { generation: "1", bytes: write.bytes, size: write.bytes.length });
-      return true;
-    },
-  };
-  const readers: IAutoMoviePerformanceReader[] = [];
   const executions: string[] = [];
-  for (const expected of ["rebuilt", "restored"]) {
-    const compiler: AutoMovieCompiler = new sdk.AutoMovieCompiler({
-      identity: (): IAutoMovieCompilerStorage.IIdentity => ({
-        compilerDigest: "sdk", productionDigest: "source", runtime: "node", platform: "win32", architecture: "x64",
-      }),
-      observe(event: IAutoMovieCompilerExecution): void {
-        if (event.type === "execute") executions.push(event.name);
-      },
-    });
-    assert.ok(compiler.add({
-      type: "performance", id: "empty", location: program("empty").location, performers: [],
-    }).success);
-    const receipt: Awaited<ReturnType<AutoMovieCompiler["archive"]>> =
-      await compiler.archive({ target: "performance", id: "empty" }, storage);
-    assert.equal(receipt.value?.type, expected);
-    const prepared: ReturnType<IAutoMovieCompilerMotion["author"]["prepare"]> = compiler.motion.author.prepare("empty");
-    assert.ok(prepared.success);
-    readers.push(prepared.value);
-    assert.ok(compiler.remove("performance", "empty").success);
-    compiler.close();
-  }
+  const compiler: AutoMovieCompiler = new sdk.AutoMovieCompiler({
+    observe(event: IAutoMovieCompilerExecution): void {
+      if (event.type === "execute") executions.push(event.name);
+    },
+  });
+  assert.ok(compiler.add({
+    type: "performance", id: "empty", location: program("empty").location, performers: [],
+  }).success);
+  const prepared: ReturnType<IAutoMovieCompilerMotion["author"]["prepare"]> = compiler.motion.author.prepare("empty");
+  assert.ok(prepared.success);
+  const reader: IAutoMoviePerformanceReader = prepared.value;
+  assert.ok(compiler.remove("performance", "empty").success);
+  compiler.close();
   assert.deepEqual(executions, ["motion.performance"]);
   const instants: IAutoMoviePerformanceReader.IInstant[] = [
     { filmSecond: 0 }, { filmSecond: -1 }, { filmSecond: 0 },
   ];
-  for (const reader of readers) {
-    const samples: ReturnType<typeof reader.batch> = reader.batch(instants);
-    assert.deepEqual(samples.map((sample) => sample.success), [true, false, true]);
-    assert.deepEqual(samples, instants.map((instant) => reader.read(instant)));
-  }
+  const samples: ReturnType<typeof reader.batch> = reader.batch(instants);
+  assert.deepEqual(samples.map((sample) => sample.success), [true, false, true]);
+  assert.deepEqual(samples, instants.map((instant) => reader.read(instant)));
   assert.deepEqual(executions, ["motion.performance"]);
 });
 

@@ -184,7 +184,7 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}, kinds: Decl
       request.bases.add(base);
       try {
         const seen: IPlace = layOver(request, place, laid);
-        const frame: IFrame = { ...seen, start: seen, inner: [], edges: null, called: new Map(), plain: false };
+        const frame: IFrame = { ...seen, start: seen, inner: [], edges: null, called: new Map() };
         return report(frame.forest, site, enter(request, frame, operation));
       } catch (error) {
         if (request.refusal && error === request.refusal)
@@ -313,8 +313,5 @@ function openInside(request: IRequest, frame: IFrame, place: IPlace, laid: reado
     throw new Error("A computation may read only the declarations of its own request");
   const inner: readonly IRoot[] = laid.filter((root) => !start.chain.includes(root));
   const seen: IPlace = layOver(request, start, inner);
-  return {
-    ...seen, owner: place.owner ?? start.owner, start, inner, edges: frame.edges, called: frame.called,
-    plain: frame.plain,
-  };
+  return { ...seen, owner: place.owner ?? start.owner, start, inner, edges: frame.edges, called: frame.called };
 }
