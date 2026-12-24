@@ -146,9 +146,6 @@ export namespace AutoMovieArchetypeUmbrella {
     /** Radius of a stretcher. */
     stretcherRadius: number;
 
-    /** Degrees of a rib between two rows of the table that opens it. */
-    step: number;
-
     /** Color of the handle, `#rrggbb`. */
     handleColor: string;
 

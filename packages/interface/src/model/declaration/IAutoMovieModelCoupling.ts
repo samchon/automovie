@@ -1,9 +1,8 @@
 import type { IAutoMovieAffordanceCoupling } from "../IAutoMovieAffordanceCoupling";
-import type { IAutoMovieModelCouplingLevel } from "./IAutoMovieModelCouplingLevel";
 import type { IAutoMovieModelCouplingLine } from "./IAutoMovieModelCouplingLine";
+import type { IAutoMovieModelCouplingLoop } from "./IAutoMovieModelCouplingLoop";
 import type { IAutoMovieModelCouplingPassing } from "./IAutoMovieModelCouplingPassing";
 import type { IAutoMovieModelCouplingPickup } from "./IAutoMovieModelCouplingPickup";
-import type { IAutoMovieModelCouplingSliderCrank } from "./IAutoMovieModelCouplingSliderCrank";
 import type { IAutoMovieModelCouplingStroke } from "./IAutoMovieModelCouplingStroke";
 
 /**
@@ -17,8 +16,7 @@ import type { IAutoMovieModelCouplingStroke } from "./IAutoMovieModelCouplingStr
  */
 export type IAutoMovieModelCoupling =
   | IAutoMovieAffordanceCoupling
-  | IAutoMovieModelCouplingSliderCrank
-  | IAutoMovieModelCouplingLevel
+  | IAutoMovieModelCouplingLoop
   | IAutoMovieModelCouplingLine
   | IAutoMovieModelCouplingPassing
   | IAutoMovieModelCouplingPickup

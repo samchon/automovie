@@ -6,6 +6,7 @@ import type {
 import { MODEL_ANCHOR_FIELD } from "./MODEL_ANCHOR_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
 import type { ModelField } from "./ModelField";
+import { modelAxesField } from "./modelAxesField";
 
 const COUPLING: ModelField.Fields<Omit<IAutoMovieModelCouplingLine, "line">> = {
   type: MODEL_PLACE.fixed,
@@ -23,17 +24,12 @@ export const MODEL_COUPLING_FIELD: ModelField.IUnion<IAutoMovieModelCoupling> = 
         list: { fields: { leader: MODEL_PLACE.own, follower: MODEL_PLACE.own } },
       },
     },
-    "slider-crank": {
-      ...COUPLING,
-      crank: MODEL_PLACE.metres,
-      rod: MODEL_PLACE.metres,
-      step: MODEL_PLACE.degrees,
-    },
-    level: {
+    loop: {
       ...COUPLING,
       point: MODEL_ANCHOR_FIELD,
       against: MODEL_ANCHOR_FIELD,
-      step: MODEL_PLACE.degrees,
+      along: modelAxesField(null),
+      within: MODEL_PLACE.metres,
     },
     line: { ...COUPLING, line: MODEL_PLACE.word },
     passing: {

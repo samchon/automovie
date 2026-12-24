@@ -271,11 +271,11 @@ export function declareFieldGun(
         rides: "recoil",
         // The base-ring rests on the screw's head.
         follows: {
-          type: "level",
+          type: "loop",
           id: "screwRise",
           point: under,
           against: head,
-          step: 1,
+          along: { x: 0, y: 1, z: 0 },
           reversible: true,
         },
       },

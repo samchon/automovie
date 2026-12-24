@@ -243,7 +243,7 @@ export function createIroningBoard(
           plane: { part: null, offset: { y: scaled(form.folded, diameter) } },
         },
         follows: {
-          type: "level",
+          type: "loop",
           id: "boardHeight",
           point: { part: "outerTop" },
           against: {
@@ -251,7 +251,7 @@ export function createIroningBoard(
             axes: "model",
             offset: { y: scaled(-0.5, sum<Dimension>(thickness, diameter)) },
           },
-          step: 1,
+          along: { x: 0, y: 1, z: 0 },
         },
         carries: [
           "outerLegLeft",

@@ -36,6 +36,7 @@ export function modelCouplings(
   }
   const byId = new Map(affordances.map((site) => [site.id, site]));
   const slots = new Map(joints.map((joint, i) => [joint.id, i]));
+  const parents = new Map(joints.map(({ id, parent }) => [id, parent]));
   const sources: Map<string, object> = new Map();
   const ratios = new Map<string, IEdge[]>();
   const queue: IAutoMovieAffordanceJoint[] = [];
@@ -66,7 +67,8 @@ export function modelCouplings(
       } else if (spec.type === "pickup")
         pickups.push({ spec, leader, follower });
       else transmit(spec, leader, follower,
-        spec.type === "table" ? spec.table : mechanismRows(spec, leader, follower, layout, owners, drives));
+        spec.type === "table" ? spec.table : mechanismRows(
+          spec, leader, follower, layout, owners, (id) => parents.get(id), drives));
     });
   }
 

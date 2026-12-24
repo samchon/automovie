@@ -61,7 +61,7 @@ export function createUmbrellaArchetype(
   const follows = (k: number): IFollows =>
     open
       ? { type: "line", id: "runner", line: `stretcher-${k}` }
-      : { type: "slider-crank", id: "runner", crank, rod, step: build.step };
+      : { type: "loop", id: "runner", point: joined(`rib-${k}`), against: { part: `lug-${k}` } };
   return {
     type: "model",
     location: params.location,

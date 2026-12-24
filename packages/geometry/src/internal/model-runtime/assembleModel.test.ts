@@ -1450,14 +1450,15 @@ test("a rib sets its runner's travel and a passing lip stays closed to the cross
   const record = compile({ ...panel, parts: [...panel.parts, { id: "stem", shape: { type: "sphere", radius: 0.1 } }], joints: [
     { id: "runner", kind: "slider", at: { part: null }, carries: ["stem"] },
     { id: "rib", kind: "hinge", at: { part: null }, carries: ["leaf"], travel: 90,
-      follows: { type: "slider-crank", id: "runner", crank: 3, rod: 5, step: 7, reversible: true } },
+      follows: { type: "loop", id: "runner", point: { part: "leaf", align: { x: "min" }, offset: { x: -3 } },
+        against: { part: "stem", offset: { x: -8 } }, reversible: true } },
     { id: "lip", kind: "hinge", at: { part: null }, carries: [], travel: 60,
       follows: { type: "passing", id: "runner", point: { part: "stem" },
         plane: { part: null, offset: { x: 1 }, turn: { z: -90 } }, over: 2 } },
   ] });
   const reader = modelReader(record, { tables: ["state"], sites: [] });
   const stroke = reader.joints[0]!.axes[0]!.range!;
-  assert.ok(stroke[0] === 0 && Math.abs(stroke[1] - 4) < 1e-14);
+  assert.ok(stroke[0] === 0 && Math.abs(stroke[1] - 4) < 1e-12);
   const open = reader.read({ type: "state", state: { rib: [90] } });
   assert.ok(open.success);
   assert.equal(open.value.state.runner![0], stroke[1]);
@@ -1559,8 +1560,8 @@ test("a screw inherits its range from the arm resting on the rising head", (): v
       follows: { type: "ratio", id: "knob", ratio: 0.25, reversible: true } },
     { id: "lift", kind: "hinge", at: { part: null, turn: { x: 90 } }, carries: ["leaf"],
       travel: { point: { part: "leaf", align: { x: "max" } }, plane: { part: null, offset: { y: 1 } } },
-      follows: { type: "level", id: "rise", point: { part: "leaf", align: { x: "max" } },
-        against: { part: "head" }, step: 1, reversible: true } },
+      follows: { type: "loop", id: "rise", point: { part: "leaf", align: { x: "max" } },
+        against: { part: "head" }, along: { x: 0, y: 1, z: 0 }, reversible: true } },
   ] }), { tables: ["state"], sites: [] });
   assert.ok(Math.abs(reader.joints[0]!.axes[0]!.range![1] - 4) < 1e-12);
   assert.ok(Math.abs(reader.joints[2]!.axes[0]!.range![1] - 30) < 1e-12);
