@@ -18,6 +18,7 @@ import type { ITimed } from "./ITimed";
 import type { IWay } from "./IWay";
 import { boundKeys } from "./boundKeys";
 import { boundWays } from "./boundWays";
+import { countErrors } from "./countErrors";
 import { cutSchedule } from "./cutSchedule";
 import { placeFinding } from "./placeFinding";
 import { playWay } from "./playWay";
@@ -32,6 +33,9 @@ import { settleMoments } from "./settleMoments";
  * A stated speed at the end of a way gives way before a stated second does. Only a way whose
  * latest end contradicts the rest loses it, and every other one keeps its speed.
  *
+ * Stated times that contradict each other by themselves have seconds all the same, with a finding
+ * for each contradiction. The answer is then a failure that holds the staging at these seconds.
+ *
  * No event and no choice is judged yet, so their moments never come. What waits for one does
  * not happen, and the answer holds the staging as it is played without it.
  *
@@ -45,7 +49,7 @@ export function setTimes(props: {
   readonly ways: readonly IWay[];
   readonly keys?: ReadonlySet<number>;
   readonly state: Pick<IPassState, "durations" | "limits" | "wanted">;
-}): IAutoMovieStagingResult<ITimed> {
+}): IAutoMovieStagingResult<ITimed, ITimed | null> {
   const { staging, ways, state } = props;
   const told: IPasses.IFinding[] = [];
   const passes: IPasses = { ...props.passes, tell: (finding) => told.push(finding) };
@@ -78,7 +82,8 @@ export function setTimes(props: {
   const bounded: readonly IWay[] = ways.filter((way) => (way.shortest?.most ?? null) !== null);
   if (!times.success && bounded.length > 0) {
     const without: ReturnType<typeof solve> = solve(() => false);
-    if (without.success) {
+    const rings: number = countErrors(without);
+    if (rings < times.errors.length) {
       times = without;
       const kept: Set<IWay> = new Set();
       // Alone, the only way has just been refused.
@@ -86,14 +91,12 @@ export function setTimes(props: {
         const one: ReturnType<typeof solve> = solve(
           (other) => other === way || kept.has(other),
         );
-        if (!one.success) continue;
+        if (countErrors(one) > rings) continue;
         times = one;
         kept.add(way);
       }
     }
   }
-  if (!times.success) return { success: false, value: null, errors: times.errors };
-
   const cut: ReturnType<typeof cutSchedule> = cutSchedule(passes, settleMoments(staging, times.value.seconds), times.value);
   if (!cut.success) return cut;
   const { staging: settled, schedule } = cut.value;
@@ -130,24 +133,22 @@ export function setTimes(props: {
     open: [],
   });
   if (!steps.success) return steps;
-  return {
-    success: true,
-    value: {
-      passes,
-      staging: settled,
-      reads: reads.value,
-      schedule,
-      ways: played,
-      holders: holders.value,
-      steps: steps.value,
-      hurried: Array.from(
-        new Set(
-          Array.from(times.value.hurried, (duration) => askers[duration - staging.durations.length] ?? -1).filter(
-            (statement) => statement !== -1,
-          ),
+  const value: ITimed = {
+    passes,
+    staging: settled,
+    reads: reads.value,
+    schedule,
+    ways: played,
+    holders: holders.value,
+    steps: steps.value,
+    hurried: Array.from(
+      new Set(
+        Array.from(times.value.hurried, (duration) => askers[duration - staging.durations.length] ?? -1).filter(
+          (statement) => statement !== -1,
         ),
       ),
-      told,
-    },
+    ),
+    told,
   };
+  return times.success ? { success: true, value } : { success: false, value, errors: times.errors };
 }

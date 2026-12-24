@@ -13,6 +13,7 @@ import type { IPasses } from "./IPasses";
 import type { IPlayed } from "./IPlayed";
 import type { ITimed } from "./ITimed";
 import type { IWay } from "./IWay";
+import { countErrors } from "./countErrors";
 import { failMissed } from "./failMissed";
 import { freeTimes } from "./freeTimes";
 import { layWays } from "./layWays";
@@ -55,12 +56,20 @@ export function playStaging(
     solve: (ways, keys) => setTimes({ passes, staging, reads, ways, keys, state }),
   });
   if (!first.success) return first;
-  const { ways, keys } = first.value;
+  const { ways, keys, rings } = first.value;
+  // Stated times that contradict each other are told once. Later ones hold while they add nothing.
+  const again = (next: IPassState): IAutoMovieStagingResult<ITimed> => {
+    const times: ReturnType<typeof setTimes> = setTimes({ passes, staging, reads, ways, keys, state: next });
+    if (times.success) return times;
+    return times.value !== null && countErrors(times) <= rings
+      ? { success: true, value: times.value }
+      : { success: false, value: null, errors: times.errors };
+  };
   findings.push(...first.value.findings);
   let timed: ITimed = first.value.timed;
   let played: IPlayed;
   for (;;) {
-    const one: ReturnType<typeof playSteps> = playSteps(timed, state, (next) => setTimes({ passes, staging, reads, ways, keys, state: next }));
+    const one: ReturnType<typeof playSteps> = playSteps(timed, state, again);
     if (!one.success) return one;
     if (one.value.type === "played") {
       played = one.value;
