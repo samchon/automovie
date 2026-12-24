@@ -61,12 +61,15 @@ function heightAt({ pieces }: ILooseRun, second: number): number {
 describe("Loose things over a time", (): void => {
   const { distance } = TRIAL_SETTING.tolerance;
 
-  test("a cord that hangs stays where it hangs", (): void => {
-    const cord = run(placeBody("post", HANGER, {}, true), (timed, pieces, request) => valueOf(simulateLoose(timed, { pieces }, request, 1, null)));
-    assert.deepEqual([cord.interval, cord.pieces.length, cord.loose.length, cord.events.length], [LIFE, 0, 1, 0]);
-    for (const { places, points } of cord.loose[0]!.parts)
-      for (let at: number = 0; at < places.length; at += 3 * points)
-        [0, -0.1, 0, 0, -0.6, 0, 0, -1.1, 0].forEach((expected, number) => near(places[at + number]!, expected, distance, `number ${number}`));
+  test("a cord that hangs stays where it hangs, whether it is simulated or only follows", (): void => {
+    for (const simulates of [["line"], []]) {
+      const cord = run({ ...placeBody("post", HANGER, {}, true), simulates }, (timed, pieces, request) => valueOf(simulateLoose(timed, { pieces }, request, 1, null)));
+      assert.deepEqual([cord.interval, cord.pieces.length, cord.loose.length, cord.events.length], [LIFE, 0, 1, 0]);
+      for (const { places, points } of cord.loose[0]!.parts)
+        for (let at: number = 0; at < places.length; at += 3 * points)
+          [0, -0.1, 0, 0, -0.6, 0, 0, -1.1, 0].forEach((expected, number) => near(places[at + number]!, expected, distance, `number ${number}`));
+      if (simulates.length === 0) assert.deepEqual(cord.loads, []);
+    }
   });
 
   test("a body that is let go falls, and a run in two parts gives what one gives", (): void => {
@@ -143,7 +146,7 @@ describe("Loose things over a time", (): void => {
   });
 
   test("a cord that an earlier motion leaves aside goes on from there, and one that stood nowhere is laid by its rig", (): void => {
-    run(placeBody("post", HANGER, {}, true), (timed, pieces, request) => {
+    run({ ...placeBody("post", HANGER, {}, true), simulates: ["line"] }, (timed, pieces, request) => {
       const continued = (loose: Float32Array, speeds: Float32Array): ITimed => ({
         ...timed,
         staging: {

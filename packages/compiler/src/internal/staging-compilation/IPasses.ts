@@ -35,6 +35,7 @@ import type {
 } from "@automovie/kinematics";
 import type {
   AutoMoviePhysicsFlight,
+  AutoMoviePhysicsLooseFollowing,
   AutoMoviePhysicsLooseSimulation,
   AutoMoviePhysicsWaySearch,
 } from "@automovie/physics";
@@ -60,6 +61,7 @@ export interface IPasses {
   readonly moveMass: IPasses.IRecorded<typeof AutoMovieKinematicsMassMovement.move>;
   readonly fly: IPasses.IRecorded<typeof AutoMoviePhysicsFlight.fly>;
   readonly simulateLoose: IPasses.IRecorded<typeof AutoMoviePhysicsLooseSimulation.simulate>;
+  readonly followLoose: IPasses.IRecorded<typeof AutoMoviePhysicsLooseFollowing.follow>;
   readonly prepareClearance: IPasses.IRecorded<typeof AutoMovieKinematicsClearanceMeasuring.prepare>;
   readonly measureClearances: IPasses.IRecorded<typeof AutoMovieKinematicsClearanceMeasuring.measure>;
   readonly checkBase: IPasses.IRecorded<typeof AutoMovieKinematicsBaseChecking.check>;

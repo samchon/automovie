@@ -20,7 +20,7 @@ import { standCurve } from "./standCurve";
 
 const LIFE = { start: 0, end: 2 };
 const BLOCK: IAutoMovieRig = createBlockRig({ id: "block", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 1, sites: [] });
-/** A block from which a metre of cord hangs. */
+/** A block from which a metre of cord hangs. A body is asked to simulate it unless a test says otherwise. */
 const HANGER: IAutoMovieRig = {
   ...BLOCK,
   loose: [{
@@ -28,7 +28,8 @@ const HANGER: IAutoMovieRig = {
     rest: Float64Array.of(0, 0, 0, 0, -0.5, 0, 0, -1, 0), fixed: [{ link: "blockBody", points: Uint32Array.of(0) }],
   }],
 };
-const hangs = (id: string, x: number): IAutoMovieStagingBody => placeBody(id, HANGER, { place: { position: { x, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }, true);
+const follows = (id: string, x: number, fixed: boolean = true): IAutoMovieStagingBody => placeBody(id, HANGER, { place: { position: { x, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }, fixed);
+const hangs = (id: string, x: number): IAutoMovieStagingBody => ({ ...follows(id, x), simulates: ["line"] });
 
 function group(bodies: readonly IAutoMovieStagingBody[], statements: readonly IAutoMovieStagingStatement[] = []) {
   const timed = timeStaging({ ...TRIAL_SETTING, id: "hangs", end: atMoment("end"), bodies, statements: [momentAt("begin", 0), momentAt("end", 2), ...statements] });
@@ -48,6 +49,19 @@ describe("Loose things that are run together", (): void => {
     assert.deepEqual(bodies, [[0], [1]]);
     for (const [body, { leaders, readers, from, to }] of answer.value.entries())
       assert.deepEqual([Array.from(leaders), readers.length, timed.schedule.seconds[from], timed.schedule.seconds[to]], [[body], 0, 0, 2]);
+  });
+
+  test("a part that only follows runs alone, whatever hangs beside it and whatever moves its body", (): void => {
+    const { answer, bodies } = group([follows("one", 0), follows("other", 0.3)]);
+    assert.deepEqual(bodies, [[0], [1]]);
+    for (const [body, { leaders }] of answer.value.entries())
+      assert.ok(leaders.includes(body), "its body leads it");
+    const pushes: IAutoMovieStagingStatement = {
+      type: "influence", id: "pushes", location: TRIAL_LOCATION, when: spanOf(atMoment("begin")),
+      law: { type: "force", at: onBody("one"), in: TRIAL_WORLD, force: { x: 0, y: 1, z: 0 } },
+    };
+    const { answer: thrown } = group([follows("one", 0, false)], [pushes]);
+    assert.deepEqual(thrown.value.map(({ members }) => members.map(({ part }) => part.loose)), [[null], [0]]);
   });
 
   test("a passage that is stated for all of the time parts what lies close", (): void => {

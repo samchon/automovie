@@ -29,6 +29,7 @@ export function passesAside(passes: IPasses, part: string): IPasses {
     moveMass: under(passes.moveMass),
     fly: under(passes.fly),
     simulateLoose: under(passes.simulateLoose),
+    followLoose: under(passes.followLoose),
     measureClearances: under(passes.measureClearances),
     checkBase: under(passes.checkBase),
     writeMotion: under(passes.writeMotion),

@@ -23,6 +23,7 @@ import { changesOfLoose } from "./changesOfLoose";
 import { contactsOfLoose } from "./contactsOfLoose";
 import { endsOfLoose } from "./endsOfLoose";
 import { findingsOf } from "./findingsOf";
+import { followsByLag } from "./followsByLag";
 import { groupsOfMass } from "./groupsOfMass";
 import { handedState } from "./handedState";
 import { holdOf } from "./holdOf";
@@ -60,6 +61,8 @@ const FRAME_LENGTH: number = 1 / 60;
  * gets other bodies. These follow from the whole life of the request and never from
  * the asked seconds, so a run in several parts gives what one gives.
  *
+ * A part that only follows by its lag gets one pass for each sixtieth of a second and no simulation.
+ *
  * Everything settles before the first second, unless something is on its way then: a free body, a
  * loose joint that its body starts beside its rest, or a loose part that goes on from an earlier motion.
  *
@@ -89,6 +92,7 @@ export function simulateLoose(
     end: seconds[request.to]!,
   };
   const isStill: boolean = life.start === life.end;
+  const lags: boolean = request.members.every(({ part }) => followsByLag(timed, part));
   const begin: number = before?.interval.end ?? life.start;
   const interval: IAutoMovieMotionInterval = {
     start: begin,
@@ -284,18 +288,39 @@ export function simulateLoose(
       : during);
 
     const unit: string = `${staging.staging.id}/${members.map(({ part: { body, loose } }) => `${staging.bodies[body]!.id}.${loose ?? ""}`).join("+")}/${index}`;
-    const answer: ReturnType<IPasses["simulateLoose"]> = heard.passes.simulateLoose(
-      asked.start === stage.start ? unit : `${unit}/on/${behind}`,
-      {
+    const name: string = asked.start === stage.start ? unit : `${unit}/on/${behind}`;
+    const common = {
+      led,
+      contacts: contacts.map((one) => ({ ...one, during: last(one.during) })),
+      gravity,
+      tolerance,
+      interval: asked,
+      start: settles
+        ? "settled" as const
+        : begun.map((state) => (goesOn || !known.includes(state)
+            ? state
+            : AutoMoviePhysicsLooseHanding.hand({ state, continues: true }))),
+    };
+    const answer: ReturnType<IPasses["simulateLoose"]> = lags
+      ? heard.passes.followLoose(name, {
+        ...common,
+        bodies: bodies.flatMap(({ body, rig, loose, pieces: carrier }) => (carrier === null
+          ? []
+          : [{ body, rig, loose, pieces: carrier }])),
+        laws: laws.flatMap((law) => (law.type === "field" || law.type === "fluid"
+          ? [{ ...law, during: last(law.during) }]
+          : [])),
+        changes: changes.changes.filter((one) => one.type === "shape"),
+      })
+      : heard.passes.simulateLoose(name, {
+        ...common,
         bodies,
-        led,
         holds: held.holds.flatMap(({ key, hold }) => (holds.includes(key)
           ? [{ ...hold, during: last(hold.during) }]
           : [])),
         strands: strands.flatMap(({ key, strand }) => (holds.includes(key)
           ? [{ ...strand, during: last(strand.during) }]
           : [])),
-        contacts: contacts.map((one) => ({ ...one, during: last(one.during) })),
         changes: changes.changes.map((one) => (one.type === "edge"
           ? { ...one, move: joinKnots(one.move) }
           : one)),
@@ -307,17 +332,8 @@ export function simulateLoose(
           ...law,
           during: law.type === "impulse" ? law.during : last(law.during),
         })),
-        gravity,
-        tolerance,
-        interval: asked,
-        start: settles
-          ? "settled"
-          : begun.map((state) => (goesOn || !known.includes(state)
-              ? state
-              : AutoMoviePhysicsLooseHanding.hand({ state, continues: true }))),
         most: OPERATIONS * Math.max(1, stage.end - stage.start),
-      },
-    );
+      });
     for (const finding of findingsOf(answer))
       tell({ ...finding, segments: own.length === 1 ? ["bodies", own[0]!] : ["bodies"] });
 

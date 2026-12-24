@@ -6,6 +6,7 @@ import type { IMovement } from "./IMovement";
 import type { IPassState } from "./IPassState";
 import type { ITimed } from "./ITimed";
 import { findingsOf } from "./findingsOf";
+import { followsByLag } from "./followsByLag";
 import { groupLoose } from "./groupLoose";
 import { leadsOfRolling } from "./leadsOfRolling";
 
@@ -14,6 +15,8 @@ import { leadsOfRolling } from "./leadsOfRolling";
  *
  * Which things can meet follows from the ways that are stated, so it is asked as soon as these are laid
  * and before the first step.
+ *
+ * A part that follows by its lag also waits for the runs that move a body which leads it.
  */
 export function orderRequests(
   timed: ITimed,
@@ -25,8 +28,17 @@ export function orderRequests(
   findingsOf(grouped).forEach((finding) => passes.tell(finding));
   const requests: readonly ILooseRequest[] = grouped.value;
   if (requests.length === 0) return { success: true, value: timed };
+  /** The runs that move a body which leads a lag, by the numbers that the order gives to runs. */
+  const runsBefore = ({ members, leaders }: ILooseRequest): readonly number[] =>
+    members.some(({ part }) => !followsByLag(timed, part))
+      ? []
+      : requests.flatMap((other, number) =>
+          other.members.some(({ part }) => leaders.includes(part.body) && !followsByLag(timed, part))
+            ? [staging.bodies.length + number]
+            : []);
   const steps: IAutoMovieStagingResult<readonly AutoMovieKinematicsStretchOrder.IStep[]> = passes.orderStretches({
-    staging, schedule, reads, requests,
+    staging, schedule, reads,
+    requests: requests.map((request) => ({ ...request, leaders: Int32Array.of(...request.leaders, ...runsBefore(request)) })),
     // A contact whose second a round has found waits for nobody any more.
     open: open.filter(({ statement, open: { moment } }) => !durations.some((
       one,

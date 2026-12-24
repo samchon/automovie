@@ -21,6 +21,7 @@ import { boxesOfBodies } from "./boxesOfBodies";
 import { contactsOfLoose } from "./contactsOfLoose";
 import { drawnReach } from "./drawnReach";
 import { findingsOf } from "./findingsOf";
+import { followsByLag } from "./followsByLag";
 import { freeSpans } from "./freeSpans";
 import { linksBehind } from "./linksBehind";
 import { movesFrame } from "./movesFrame";
@@ -37,6 +38,9 @@ import { statementInterval } from "./statementInterval";
  * It reads the whole life of everything and never an asked second, so the same requests come out
  * for each part of a run. A body that is free and that neither meets nor is pushed by anything is
  * no request, because its flight is a formula.
+ *
+ * A part that follows by its lag pushes nothing, so it joins no run and is a request of its own. It is led by its body and
+ * by what comes near it.
  *
  * What it leaves out or assumes is told where the runs read it. Here only what the grouping itself
  * finds is told.
@@ -57,8 +61,10 @@ export function groupLoose(
         to,
       })),
   );
-  const members: readonly ILooseRequest.IMember[] = [...parts, ...spans];
-  if (members.length === 0) return { success: true, value: [] };
+  const lagging: readonly ILooseRequest.IMember[] = parts.filter(({ part }) => followsByLag(timed, part));
+  const simulated: readonly ILooseRequest.IMember[] = parts.filter((one) => !lagging.includes(one));
+  const members: readonly ILooseRequest.IMember[] = [...simulated, ...spans];
+  if (parts.length + spans.length === 0) return { success: true, value: [] };
 
   const lifeOf = (
     { from, to }: Pick<ILooseRequest.IMember, "from" | "to">,
@@ -113,7 +119,10 @@ export function groupLoose(
       const member: number = members.findIndex(
         ({ part }) => part.body === frame.body && part.loose === loose,
       );
-      return [{ during, to: { type: "member", member } }];
+      // One that follows by its lag bears nothing, and what is on it goes with its body.
+      return member === -1
+        ? sidesOfBody(frame.body, during)
+        : [{ during, to: { type: "member", member } }];
     }
     const rigid: IAutoMovieResolvedFrameFixed | null = rigidFrame(frame);
     if (rigid !== null && rigid.body !== -1) {
@@ -159,7 +168,7 @@ export function groupLoose(
           joins.push({ member: b.to.member, to: a.to, during });
       }
   };
-  for (const [member, { part, from, to }] of parts.entries()) {
+  for (const [member, { part, from, to }] of simulated.entries()) {
     const loose = staging.bodies[part.body]!.rig.rig.loose![part.loose!]!;
     const during: IAutoMovieMotionInterval = lifeOf({ from, to });
     if (
@@ -202,25 +211,40 @@ export function groupLoose(
     join(sidesOf(a, during), sidesOf(b, during));
   }
 
-  const grouped: IAutoMovieStagingResult<readonly IGroup[], readonly IGroup[]> = AutoMoviePhysicsLooseGrouping.group({
-    members: members.map((one) => ({
-      part: one.part,
-      during: lifeOf(one),
-      reach:
-        one.part.loose === null
-          ? 2 * reachOf(passes, staging.bodies[one.part.body]!.rig)
-          : drawnReach(passes, staging.bodies[one.part.body]!.rig, one.part.loose, gravity),
+  const groupings: readonly IGrouping[] = [
+    { among: members, joins, together },
+    ...lagging.map((one): IGrouping => ({
+      among: [one],
+      joins: [{ member: 0, to: { type: "leader", leader: one.part.body, place: boxOf(one.part.body) }, during: lifeOf(one) }],
+      together: [],
     })),
-    leaders,
-    joins,
-    together,
-    contacts: contactsOfLoose(timed, movesIn(staging, members)),
+  ].filter(({ among }) => among.length > 0);
+  const findings: IPasses.IFinding[] = [];
+  const requests: readonly ILooseRequest[] = groupings.flatMap(({ among, ...held }) => {
+    const grouped: IAutoMovieStagingResult<readonly IGroup[], readonly IGroup[]> = AutoMoviePhysicsLooseGrouping.group({
+      ...held,
+      members: among.map((one) => ({
+        part: one.part,
+        during: lifeOf(one),
+        reach:
+          one.part.loose === null
+            ? 2 * reachOf(passes, staging.bodies[one.part.body]!.rig)
+            : drawnReach(passes, staging.bodies[one.part.body]!.rig, one.part.loose, gravity),
+      })),
+      leaders,
+      contacts: contactsOfLoose(timed, movesIn(staging, among)),
+    });
+    findings.push(...findingsOf(grouped).map((finding) => ({ ...finding, segments: ["bodies"] })));
+    return grouped.value.flatMap((group) => requestOf(among, group));
   });
+  return answerWith(requests, findings);
 
-  const requests: readonly ILooseRequest[] = grouped.value.flatMap((
-    { members: numbers, leaders: read },
-  ): readonly ILooseRequest[] => {
-    const own: readonly ILooseRequest.IMember[] = numbers.map((number) => members[number]!);
+  /** What one group of members waits for, and what waits for it. A free body that nothing reaches is no request. */
+  function requestOf(
+    among: readonly ILooseRequest.IMember[],
+    { members: numbers, leaders: read }: IGroup,
+  ): readonly ILooseRequest[] {
+    const own: readonly ILooseRequest.IMember[] = numbers.map((number) => among[number]!);
     const touching: readonly IAutoMovieResolvedStatement[] = staging.statements.filter((
       statement,
     ) => pushes(statement, own));
@@ -259,13 +283,7 @@ export function groupLoose(
         to,
       },
     ];
-  });
-  return answerWith(
-    requests,
-    findingsOf(grouped).map(
-      (finding): IPasses.IFinding => ({ ...finding, segments: ["bodies"] }),
-    ),
-  );
+  }
 
   /** Whether an influence reaches one of some members. */
   function pushes(
@@ -358,6 +376,11 @@ type IBoxes = AutoMoviePhysicsLooseGrouping.IBoxes;
 type IGroup = AutoMoviePhysicsLooseGrouping.IGroup;
 
 type IPart = AutoMoviePhysicsLooseSimulation.IPart;
+
+/** Things that may run together, with what joins them. */
+interface IGrouping extends Pick<AutoMoviePhysicsLooseGrouping.IProps, "joins" | "together"> {
+  readonly among: readonly ILooseRequest.IMember[];
+}
 
 /** What a hold has on one of its sides over some seconds. */
 interface IHeldSide {

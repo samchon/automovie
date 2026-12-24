@@ -36,6 +36,7 @@ import {
 } from "@automovie/kinematics";
 import {
   AutoMoviePhysicsFlight,
+  AutoMoviePhysicsLooseFollowing,
   AutoMoviePhysicsLooseSimulation,
   AutoMoviePhysicsWaySearch,
 } from "@automovie/physics";
@@ -87,6 +88,7 @@ export function registerPasses(
   const moveMass = keep("mass", AutoMovieKinematicsMassMovement.move);
   const fly = keep("flight", AutoMoviePhysicsFlight.fly);
   const simulateLoose = keep("loose", AutoMoviePhysicsLooseSimulation.simulate);
+  const followLoose = keep("lag", AutoMoviePhysicsLooseFollowing.follow);
   const prepareClearance = keep(
     "solids",
     AutoMovieKinematicsClearanceMeasuring.prepare,
@@ -117,6 +119,7 @@ export function registerPasses(
     moveMass: moveMass(context),
     fly: fly(context),
     simulateLoose: simulateLoose(context),
+    followLoose: followLoose(context),
     prepareClearance: prepareClearance(context),
     measureClearances: measureClearances(context),
     checkBase: checkBase(context),
