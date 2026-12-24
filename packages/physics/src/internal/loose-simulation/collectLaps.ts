@@ -4,12 +4,12 @@ import type { ILooseCross } from "./ILooseCross";
 import type { ILooseFrame } from "./ILooseFrame";
 
 /**
- * List where cords first met each other or themselves and where two that stuck let go, and the pairs that
+ * List where loose parts first met each other or themselves and where two that stuck let go, and the pairs that
  * met without a statement.
  *
- * Of the many touches of two cords the first one is an event. What it hands over is what its first step does.
+ * Of the many touches of two of them the first one is an event. What it hands over is what its first step does.
  */
-export function collectLaps({ cords }: Pick<ILooseCase, "cords">, frames: readonly ILooseFrame[]): Pick<AutoMoviePhysicsLooseSimulation.ISimulated, "events" | "assumed"> {
+export function collectLaps({ matters }: Pick<ILooseCase, "matters">, frames: readonly ILooseFrame[]): Pick<AutoMoviePhysicsLooseSimulation.ISimulated, "events" | "assumed"> {
   const events: AutoMoviePhysicsLooseSimulation.IEvent[] = [];
   const assumed: AutoMoviePhysicsLooseSimulation.IAssumed[] = [];
   const met: Set<string> = new Set();
@@ -34,7 +34,7 @@ export function collectLaps({ cords }: Pick<ILooseCase, "cords">, frames: readon
         // Pushes from opposite sides alike have no direction together, and the first one stands for them.
         const [u, v, w]: readonly number[] = size > 0 ? out.map((value) => value / size) : own[0].normal;
         const [p, q, r]: readonly number[] = [0, 1, 2].map((axis) => length * own.reduce((sum, { force }) => sum + force[axis], 0));
-        const [a, b]: readonly AutoMoviePhysicsLooseSimulation.IPart[] = [cords[first].part, cords[other].part];
+        const [a, b]: readonly AutoMoviePhysicsLooseSimulation.IPart[] = [matters[first].part, matters[other].part];
         events.push({
           second, statement, kind: "impact", a, b, point: { x, y, z }, impulse: { x: p, y: q, z: r }, normal: { x: u, y: v, z: w },
           speed: Math.max(0, u * goes[0] + v * goes[1] + w * goes[2]),
@@ -43,7 +43,7 @@ export function collectLaps({ cords }: Pick<ILooseCase, "cords">, frames: readon
       }
       for (const { cross, place: [x, y, z] } of unlapped)
         events.push({
-          second, statement: cross.rule.statement, kind: "parted", a: cords[cross.first].part, b: cords[cross.second].part, point: { x, y, z },
+          second, statement: cross.rule.statement, kind: "parted", a: matters[cross.first].part, b: matters[cross.second].part, point: { x, y, z },
           impulse: { x: 0, y: 0, z: 0 }, normal: null, speed: null,
         });
     }

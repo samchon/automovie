@@ -29,7 +29,7 @@ export function simulateLoose(given: AutoMoviePhysicsLooseSimulation.IProps): IA
   const whole: ILooseCase = prepareLoose(report, given, readMeshes(given.start));
   const { props: { bodies, interval, start, most }, matters, carried } = whole;
   const undamped: readonly AutoMoviePhysicsLooseSimulation.IPart[] = [...matters, ...carried].flatMap(({ part, declared: { damping } }) => (damping === undefined ? [part] : []));
-  if (whole.cords.length === 0 && whole.rigids.length === 0) {
+  if (matters.length === 0 && whole.rigids.length === 0) {
     const still = carried.map((matter) => carryMatter(whole, matter, new Float64Array(0)));
     return answerWith<AutoMoviePhysicsLooseSimulation.ISimulated>({
       events: [], assumed: [], undamped, loads: [], pieces: storeRigids(whole, []), end: still.map(({ end }) => end), depth: 0, step: interval.end - interval.start,
@@ -44,16 +44,19 @@ export function simulateLoose(given: AutoMoviePhysicsLooseSimulation.IProps): IA
   const { one, spans, state } = runLoose(laid?.one ?? whole, laid?.state ?? begun.state, begun.begins, budget);
   const frames: readonly ILooseFrame[] = spans.flat();
   const aligned = alignSpans(spans);
-  const stored: readonly (readonly IAutoMovieStagedLoose[])[] = storeStates(one, aligned.spans, whole, joinGrowth(laid?.growth ?? null, aligned.growth));
+  const end: readonly AutoMoviePhysicsLooseSimulation.IState[] = packMemory(one, state, interval.end);
+  // Whoever goes on from the stored end of a part finds there what its state keeps, which stands first in the list.
+  const stored: readonly (readonly IAutoMovieStagedLoose[])[] = storeStates(one, aligned.spans, whole, joinGrowth(laid?.growth ?? null, aligned.growth))
+    .map((blocks, matter) => blocks.map((block, number) => (number === blocks.length - 1 ? { ...block, memory: end[matter].memory } : block)));
   const still = carried.map((matter) => carryMatter(one, matter, state.rigids));
   return answerWith<AutoMoviePhysicsLooseSimulation.ISimulated>({
     ...collectEvents(one, frames), undamped,
     loose: bodies.map((_, index) => [
-      ...stored.filter((_blocks, cord) => one.cords[cord].index === index).flat(), ...still.filter((_one, matter) => carried[matter].index === index).map(({ block }) => block),
+      ...stored.filter((_blocks, matter) => one.matters[matter].index === index).flat(), ...still.filter((_one, matter) => carried[matter].index === index).map(({ block }) => block),
     ]),
     pieces: storeRigids(one, frames),
     loads: collectLoads(one, frames),
-    end: [...packMemory(one, state, interval.end), ...still.map(({ end }) => end)],
+    end: [...end, ...still.map(({ end }) => end)],
     depth: Math.max(...frames.map(({ depth }) => depth)),
     step: Math.min(...frames.map(({ start: from, end, count }) => (end - from) / count)),
   }, report.findings);

@@ -11,6 +11,15 @@ import { readEnd } from "./readEnd";
 import { readRootFrame } from "./readRootFrame";
 import { readTies } from "./readTies";
 
+/** Points of a sheet or a volume whose weighted mean something holds. */
+interface ISeat {
+  readonly points: readonly number[];
+  readonly weights: readonly number[];
+
+  /** Where that mean goes, metres in the world. */
+  readonly place: readonly number[];
+}
+
 /**
  * Lay everything where it begins before it comes to rest.
  *
@@ -23,9 +32,12 @@ import { readTies } from "./readTies";
  * in an arc of a circle, because two halves folded on each other have no side to which they could
  * spread. Only the place of rest is wanted. A cord without a resistance to a bend has a single one.
  * A stiff one that is pressed has several, and gets that on the side of the weight, which is told.
+ *
+ * A sheet or a volume lies in the same way. If what holds some of its points is elsewhere, all of it goes along by
+ * the mean of what they miss, and only these points go the rest of their way.
  */
 export function layStart(one: ILooseCase, second: number): Pick<ILooseState, "places" | "speeds" | "rigids" | "turns"> {
-  const { report, cords, props: { bodies, gravity }, masses, holds, lengths, rest: shape, distance, groups, joints, coordinates } = one;
+  const { report, matters, cords, owners, ties, props: { bodies, gravity }, masses, holds, lengths, rest: shape, distance, groups, joints, coordinates } = one;
   const turns: Float64Array = new Float64Array(coordinates);
   for (const { first, freedoms } of joints) turns.set(freedoms.map(({ rest }) => rest), first);
   const rigids: Float64Array = new Float64Array(STATE * one.rigids.length);
@@ -39,28 +51,36 @@ export function layStart(one: ILooseCase, second: number): Pick<ILooseState, "pl
   layJoints(one, turns, rigids, second);
 
   const places: Float64Array = new Float64Array(3 * masses.length);
-  for (const { index, cord, first, count } of cords) {
+  for (const { index, declared, first, count } of matters) {
     const { body } = bodies[index];
     const root: Float64Array | null = readRootFrame(one, index, rigids, second, "right");
     if (!root)
-      report.tell("missing", body, "the movement of the root in the world", `Cord "${cord.id}" begins as body ${body} carries it, and the root of that body is not given in the world. It is laid as if that root stood upright at the origin.`, "Give the root in the world, or the state at the begin.");
+      report.tell("missing", body, "the movement of the root in the world", `Loose part "${declared.id}" begins as body ${body} carries it, and the root of that body is not given in the world. It is laid as if that root stood upright at the origin.`, "Give the root in the world, or the state at the begin.");
     const frame: Float64Array = root ?? createUpright();
     for (let point: number = 0; point < count; ++point)
       places.set(readPoint(frame, 0, { x: shape[3 * (first + point)], y: shape[3 * (first + point) + 1], z: shape[3 * (first + point) + 2] }), 3 * (first + point));
   }
   const laid: Float64Array = places.slice();
   readTies(one, second, "right", laid, null);
-  const spots: Map<number, readonly number[]> = new Map(one.ties.map(({ point }) => [point, [...laid.subarray(3 * point, 3 * point + 3)]]));
+  const spots: Map<number, readonly number[]> = new Map(ties.map(({ point }) => [point, [...laid.subarray(3 * point, 3 * point + 3)]]));
+  /** What holds sheets and volumes. The points that a link carries come last, because nothing else moves them. */
+  const seats: ISeat[] = [];
   for (const { during, a, b } of holds) {
     if (second < during.start || second >= during.end) continue;
     const [loose, firm] = a.points.length > 0 ? [a, b] : [b, a];
-    if (firm.points.length > 0 || loose.points.length !== 1 || spots.has(loose.points[0])) continue;
+    if (firm.points.length > 0 || loose.points.length === 0) continue;
+    const wide: boolean = matters[owners[loose.points[0]]].declared.type !== "cord";
+    if (!wide && (loose.points.length !== 1 || spots.has(loose.points[0]))) continue;
     const { place, frame } = readEnd(one, firm, places, rigids, second);
     // What lies beside the point is taken to stand in the axes of what holds it.
     const offset = loose.site?.offset;
     const beside: readonly number[] = offset && frame ? turnVector(frame, offset, 1) : [0, 0, 0];
-    spots.set(loose.points[0], place.map((value, axis) => value - beside[axis]));
+    const seat: readonly number[] = place.map((value, axis) => value - beside[axis]);
+    if (wide) seats.push({ points: loose.points, weights: loose.weights, place: seat });
+    else spots.set(loose.points[0], seat);
   }
+  seats.push(...ties.map(({ point }): ISeat => ({ points: [point], weights: [1], place: spots.get(point)! })));
+  for (const [number, { first, count }] of matters.entries()) if (number >= cords.length) seatPoints(places, first, count, seats.filter(({ points }) => owners[points[0]] === number), distance);
 
   for (const { index, first, count, start, cord } of cords) {
     const own: readonly number[] = Array.from({ length: count }, (_, point) => first + point).filter((point) => spots.has(point));
@@ -104,6 +124,25 @@ export function layStart(one: ILooseCase, second: number): Pick<ILooseState, "pl
     for (const point of own) places.set(spots.get(point)!, 3 * point);
   }
   return { places, speeds: new Float64Array(places.length), rigids, turns };
+}
+
+/** Move a sheet or a volume to what holds it. */
+function seatPoints(places: Float64Array, first: number, count: number, seats: readonly ISeat[], distance: number): void {
+  function miss({ points, weights, place }: ISeat): readonly number[] {
+    return place.map((value, axis) => value - points.reduce((sum, point, k) => sum + weights[k] * places[3 * point + axis], 0));
+  }
+  const misses: readonly (readonly number[])[] = seats.map(miss);
+  if (misses.some(([x, y, z]) => x * x + y * y + z * z > distance * distance)) {
+    const move: readonly number[] = [0, 1, 2].map((axis) => misses.reduce((sum, own) => sum + own[axis], 0) / misses.length);
+    for (let at: number = 3 * first; at < 3 * (first + count); ++at) places[at] += move[at % 3];
+  }
+  for (const seat of seats) {
+    if (seat.points.length === 1) places.set(seat.place, 3 * seat.points[0]);
+    else {
+      const rest: readonly number[] = miss(seat);
+      for (const point of new Set(seat.points)) for (let axis: number = 0; axis < 3; ++axis) places[3 * point + axis] += rest[axis];
+    }
+  }
 }
 
 /** Unit direction across a chord into which a slack cord hangs: that of the weight, else any. */

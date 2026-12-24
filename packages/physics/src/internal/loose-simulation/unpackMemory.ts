@@ -4,12 +4,14 @@ import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePh
 import { STATE } from "../free-flight/STATE";
 import { writeRoot } from "../free-flight/writeRoot";
 import { HELD } from "./HELD";
+import type { IMemoryReader } from "./IMemoryReader";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseLap } from "./ILooseLap";
 import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseState } from "./ILooseState";
 import { MOMENTA } from "./MOMENTA";
 import { SPOTS } from "./SPOTS";
+import { createMemoryReader } from "./createMemoryReader";
 import { createState } from "./createState";
 import { layStart } from "./layStart";
 import { namePart } from "./namePart";
@@ -18,11 +20,11 @@ import { readStartBases } from "./readStartBases";
 import { unpackLaps } from "./unpackLaps";
 import { unpackMesh } from "./unpackMesh";
 
-/** Numbers with which every memory begins, behind the mesh of a cord. */
+/** Numbers with which every memory begins, behind the mesh of a part made of points. */
 const HEAD: number = 10;
 
-/** Numbers of one point at which solids touch. */
-const SPOT: number = 12;
+/** Numbers of one point at which solids touch, and of what one point or piece keeps against a solid. */
+const [SPOT, MARK]: readonly [number, number] = [12, 6];
 
 /** One part with how many numbers its state has. */
 interface IAsked {
@@ -42,14 +44,14 @@ interface IBegun {
 /**
  * Read the state from which a request goes on.
  *
- * A state without a memory, or with the mesh of a cord alone, tells places and speeds alone. One with a memory goes on as if
+ * A state without a memory, or with the mesh of a part alone, tells places and speeds alone. One with a memory goes on as if
  * there had been one request, and belongs to the same solids, holds and parts. When it does not,
  * only its places and speeds count. A part without a state that fits begins at its rest shape.
  */
 export function unpackMemory(one: ILooseCase, states: readonly AutoMoviePhysicsLooseSimulation.IState[]): IBegun {
-  const { report, cords, masses, rigids: bodies, joints, groups, coordinates, props: { interval: { start: second } } } = one;
+  const { report, matters, masses, rigids: bodies, joints, groups, coordinates, props: { interval: { start: second } } } = one;
   const asked: readonly IAsked[] = [
-    ...cords.map(({ part, count }) => ({ part, places: 3 * count, speeds: 3 * count })), ...groups.map(({ part, count }) => ({ part, places: 7 * count, speeds: 6 * count })),
+    ...matters.map(({ part, count }) => ({ part, places: 3 * count, speeds: 3 * count })), ...groups.map(({ part, count }) => ({ part, places: 7 * count, speeds: 6 * count })),
   ];
   const given: readonly (AutoMoviePhysicsLooseSimulation.IState | null)[] = asked.map(({ part, places, speeds }) => {
     const own = states.find((state) => state.part.body === part.body && state.part.loose === part.loose && state.part.link === part.link);
@@ -82,8 +84,8 @@ export function unpackMemory(one: ILooseCase, states: readonly AutoMoviePhysicsL
   const places: Float64Array = laid ? laid.places.slice() : new Float64Array(3 * masses.length);
   const speeds: Float64Array = new Float64Array(3 * masses.length);
   const shapes: Float64Array = one.rest.slice();
-  for (const [cord, { first }] of cords.entries()) {
-    const own: AutoMoviePhysicsLooseSimulation.IState | null = given[cord];
+  for (const [matter, { first }] of matters.entries()) {
+    const own: AutoMoviePhysicsLooseSimulation.IState | null = given[matter];
     if (!own) continue;
     places.set(own.places, 3 * first);
     speeds.set(own.speeds, 3 * first);
@@ -92,7 +94,7 @@ export function unpackMemory(one: ILooseCase, states: readonly AutoMoviePhysicsL
   const rigids: Float64Array = laid ? laid.rigids.slice() : new Float64Array(STATE * bodies.length);
   const radians: number = Math3.radians(1);
   for (const [group, { first, count, part }] of groups.entries()) {
-    const own: AutoMoviePhysicsLooseSimulation.IState | null = given[cords.length + group];
+    const own: AutoMoviePhysicsLooseSimulation.IState | null = given[matters.length + group];
     if (!own) continue;
     for (let k: number = 0; k < count; ++k) {
       const root: Float64Array = new Float64Array(STATE);
@@ -113,7 +115,7 @@ export function unpackMemory(one: ILooseCase, states: readonly AutoMoviePhysicsL
   const memories: readonly Float64Array[] = given.map((own, number) => {
     const memory: Float64Array = own?.memory ?? new Float64Array(0);
     // A mesh alone has served when the request was prepared, and tells nothing of the last steps.
-    return number < cords.length && unpackMesh(memory)?.memory.length === 0 ? new Float64Array(0) : memory;
+    return number < matters.length && unpackMesh(memory)?.memory.length === 0 ? new Float64Array(0) : memory;
   });
   if (memories.some(({ length }) => length > 0)) {
     const known: number = memories.filter(({ length }) => length > 0).length;
@@ -135,7 +137,7 @@ export function unpackMemory(one: ILooseCase, states: readonly AutoMoviePhysicsL
  *   when a state is returned.
  * @returns `null` when a memory does not fit the request.
  */
-function readMemory({ cords, masses, solids, holds, gives, rigids: bodies, groups, coordinates, joints, relations }: ILooseCase, state: ILooseState, memories: readonly Float64Array[]): ILooseState | null {
+function readMemory({ matters, cords, masses, solids, holds, gives, rigids: bodies, groups, coordinates, joints, relations }: ILooseCase, state: ILooseState, memories: readonly Float64Array[]): ILooseState | null {
   const [attitudes, attitudesBefore]: readonly Float64Array[] = [0, 1].map(() => new Float64Array(4 * gives.length));
   const [before, past, rates, rest, bases]: readonly Float64Array[] = [0, 1, 2, 3, 4].map(() => new Float64Array(3 * masses.length));
   const [rigidsNow, rigidsBefore, rigidsRest]: readonly Float64Array[] = [0, 1, 2].map(() => new Float64Array(STATE * bodies.length));
@@ -147,54 +149,46 @@ function readMemory({ cords, masses, solids, holds, gives, rigids: bodies, group
   const laps: ILooseLap[] = [];
   for (const [number, whole] of memories.entries()) {
     // The request was prepared with these meshes already.
-    const own = number < cords.length ? unpackMesh(whole) : { memory: whole };
-    const read = own && (number < cords.length ? unpackLaps(own.memory) : { memory: whole, laps: [] });
+    const own = number < matters.length ? unpackMesh(whole) : { memory: whole };
+    const read = own && (number < matters.length ? unpackLaps(own.memory) : { memory: whole, laps: [] });
     if (!read) return null;
     const { memory } = read;
     laps.push(...read.laps);
     if (memory.length < HEAD || !memory.every(Number.isFinite)) return null;
     if (memory[5] !== solids.length || memory[6] !== holds.length || memory[8] !== masses.length || memory[9] !== bodies.length) return null;
-    const gone: number = memory[7];
-    let at: number = HEAD;
-    function take(length: number): Float64Array {
-      at += length;
-      return memory.subarray(at - length, at);
-    }
-    const [step, calm, level, give, since] = memory;
+    const { take, rows, fits }: IMemoryReader = createMemoryReader(memory);
+    const [step, calm, level, give, since, , , gone] = take(HEAD);
     Object.assign(state, { step, calm, level, give, since });
     const parted: ReadonlySet<number> = new Set(take(gone));
     const [bonds, pulls, bound]: readonly Float64Array[] = [take(4 * holds.length), take(HELD * holds.length), take(relations.length)];
 
-    if (number < cords.length) {
-      const { first, count, start, pieces } = cords[number];
-      const slots: number = (count + pieces) * solids.length;
-      if (memory.length !== at + 15 * count + 10 * pieces + 5 * slots) return null;
+    if (number < matters.length) {
+      const { first, count } = matters[number];
       for (const all of [before, past, rates, rest, bases]) all.set(take(3 * count), 3 * first);
-      state.lengths.set(take(pieces), start);
-      state.pulls.set(take(pieces), start);
-      for (const all of [attitudes, attitudesBefore]) all.set(take(4 * pieces), 4 * start);
-      for (const [from, length] of [[first, count], [masses.length + start, pieces]]) state.marks.set(take(length * solids.length), from * solids.length);
-      for (const [from, length] of [[first, count], [masses.length + start, pieces]]) state.anchors.set(take(3 * length * solids.length), 3 * from * solids.length);
-      for (const [from, length] of [[first, count], [masses.length + start, pieces]]) state.sunk.set(take(length * solids.length), from * solids.length);
+      if (number < cords.length) {
+        const { start, pieces } = cords[number];
+        state.lengths.set(take(pieces), start);
+        state.pulls.set(take(pieces), start);
+        for (const all of [attitudes, attitudesBefore]) all.set(take(4 * pieces), 4 * start);
+      }
+      for (const [slot, mark, x, y, z, sunk] of rows(MARK)) {
+        if (!(slot >= 0 && slot < state.marks.length)) return null;
+        state.marks[slot] = mark;
+        state.anchors.set([x, y, z], 3 * slot);
+        state.sunk[slot] = sunk;
+      }
     } else {
-      const { first, count, joint, joints: hinges, coordinate, coordinates: own } = groups[number - cords.length];
-      if (bound.length < relations.length || memory.length < at + (3 * STATE + 2 * MOMENTA + 6) * count + HELD * hinges + 3 * own + 2) return null;
+      const { first, count, joint, joints: hinges, coordinate, coordinates: own } = groups[number - matters.length];
       for (const all of [rigidsNow, rigidsBefore]) all.set(take(STATE * count), STATE * first);
       for (const all of [momenta, momentaBefore]) all.set(take(MOMENTA * count), MOMENTA * first);
       state.gains.set(take(6 * count), 6 * first);
       rigidsRest.set(take(STATE * count), STATE * first);
       state.pulls.set(take(HELD * hinges), joined + HELD * joint);
       for (const all of [turnsNow, turnsBefore, grips]) all.set(take(own), coordinate);
-      const free: number = take(1)[0];
-      if (memory.length < at + free + 1) return null;
-      for (const pair of take(free)) loosed.add(pair);
-      const touching: number = take(1)[0];
-      if (memory.length !== at + SPOT * touching) return null;
-      for (let spot: number = 0; spot < touching; ++spot) {
-        const [a, b, id, kind, x, y, z, u, v, w, sunk, slides] = take(SPOT);
-        spots.push({ a, b, id, kind: SPOTS[kind], slip: [x, y, z], foot: [u, v, w], sunk, slides: slides > 0 });
-      }
+      for (const [pair] of rows(1)) loosed.add(pair);
+      for (const [a, b, id, kind, x, y, z, u, v, w, sunk, slides] of rows(SPOT)) spots.push({ a, b, id, kind: SPOTS[kind], slip: [x, y, z], foot: [u, v, w], sunk, slides: slides > 0 });
     }
+    if (!fits()) return null;
     // Every memory holds the same of the holds and relations, so the last one counts.
     for (const [hold, { statement }] of holds.entries()) state.parted[hold] = Number(parted.has(statement));
     state.gone = [...parted].filter((statement) => holds.every((hold) => hold.statement !== statement));

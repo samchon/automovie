@@ -1,10 +1,10 @@
 import type { ILooseCase } from "./ILooseCase";
-import type { ILooseCord } from "./ILooseCord";
 import type { ILooseEnd } from "./ILooseEnd";
+import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMover } from "./ILooseMover";
 
 /**
- * Find the link of its own body in whose axes the places of a cord are stored.
+ * Find the link of its own body in whose axes the places of a part are stored.
  *
  * It is the one on which all held points sit. The numbers stay small there and change
  * slowly, so few of them are needed.
@@ -14,7 +14,7 @@ import type { ILooseMover } from "./ILooseMover";
  *
  * @returns Its number among what leads, or -1 for the world.
  */
-export function findStoreMover({ movers, ties, holds }: ILooseCase, { part, first, count }: ILooseCord): number {
+export function findStoreMover({ movers, ties, holds }: ILooseCase, { part, first, count }: ILooseMatter): number {
   function owns(point: number): boolean {
     return point >= first && point < first + count;
   }

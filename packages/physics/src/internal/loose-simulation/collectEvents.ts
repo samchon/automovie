@@ -47,13 +47,13 @@ export function collectEvents(
   one: ILooseCase,
   frames: readonly ILooseFrame[],
 ): Pick<AutoMoviePhysicsLooseSimulation.ISimulated, "events" | "assumed"> {
-  const { matters, cords, movers, solids, rigids, shifts } = one;
+  const { matters, movers, solids, rigids, shifts } = one;
   const events: AutoMoviePhysicsLooseSimulation.IEvent[] = [];
   const assumed: AutoMoviePhysicsLooseSimulation.IAssumed[] = [];
   const met: Set<string> = new Set();
   const taken: Set<string> = new Set();
   function side({ owners }: ILooseCase, { mover, rigid, shift, points }: ILooseEnd): AutoMoviePhysicsLooseSimulation.IPart {
-    if (points.length > 0) return cords[owners[points[0]]].part;
+    if (points.length > 0) return matters[owners[points[0]]].part;
     return rigid >= 0 ? { body: rigids[rigid].body, link: shift >= 0 ? shifts[shift].link : rigids[rigid].link, loose: null } : { body: movers[mover].body, link: movers[mover].link, loose: null };
   }
   function keyOf(...parts: readonly AutoMoviePhysicsLooseSimulation.IPart[]): string {
@@ -95,7 +95,7 @@ export function collectEvents(
   for (const [steps, cases] of new Map(frames.map((frame) => [frame.steps, frame.cases])))
     for (const [at, { second, length, touches, hits, strikes, parted, snapped, loosened, freed, state }] of steps.entries()) {
       for (const { pair: { cord, solid, rule }, load: { point }, normal, approach } of touches) {
-        const [a, b]: readonly AutoMoviePhysicsLooseSimulation.IPart[] = [cords[cord].part, solids[solid].part];
+        const [a, b]: readonly AutoMoviePhysicsLooseSimulation.IPart[] = [matters[cord].part, solids[solid].part];
         const key: string = keyOf(a, b);
         if (met.has(key)) continue;
         met.add(key);
@@ -138,7 +138,7 @@ export function collectEvents(
       }
       for (const { cord, solid, statement } of loosened) {
         const [x, y, z] = touches.find(({ pair }) => pair.cord === cord && pair.solid === solid)!.load.point;
-        events.push({ second, statement, kind: "parted", a: cords[cord].part, b: solids[solid].part, point: { x, y, z }, ...none });
+        events.push({ second, statement, kind: "parted", a: matters[cord].part, b: solids[solid].part, point: { x, y, z }, ...none });
       }
       for (const meet of freed) {
         const [x, y, z] = hits.find((hit) => hit.meet === meet)!.place;

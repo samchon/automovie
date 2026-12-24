@@ -26,7 +26,7 @@ interface ISide {
  * Both frictions count in every touch. The share of the speed that is left counts only in an impact,
  * and in matter that gives way and does not tell in which time its compression runs out.
  */
-export function tellGuesses({ cords, solids, report }: ILooseCase, { touches, laps, hits, strikes, second }: ILooseStep): void {
+export function tellGuesses({ matters, solids, report }: ILooseCase, { touches, laps, hits, strikes, second }: ILooseStep): void {
   function sideOf(solid: number): ISide {
     const { part, material, solid: { material: name } } = solids[solid];
     return { part, material: material?.id ?? name };
@@ -43,19 +43,19 @@ export function tellGuesses({ cords, solids, report }: ILooseCase, { touches, la
         report.tell("missing", [second, value], `the ${field} of both materials, or a stated one`, `${pair}, and their ${field} is not known. ${value} is assumed.`, `State the ${field} of both materials, or what the pair does.`);
     }
   }
-  function sideOfCord(cord: number): ISide {
-    const { part, material, cord: { material: name } } = cords[cord];
+  function sideOfMatter(matter: number): ISide {
+    const { part, material, declared: { material: name } } = matters[matter];
     return { part, material: material?.id ?? name };
   }
   for (const { pair: { cord, solid, rule }, strikes: jumps } of touches) {
     if (rule.kind !== "meets") continue;
-    tell(sideOfCord(cord), sideOf(solid), rule, "friction");
-    if (jumps) tell(sideOfCord(cord), sideOf(solid), rule, "restitution");
+    tell(sideOfMatter(cord), sideOf(solid), rule, "friction");
+    if (jumps) tell(sideOfMatter(cord), sideOf(solid), rule, "restitution");
   }
   for (const { pair: { cross: { first, second: other, rule } }, strikes: jumps } of laps) {
     if (rule.kind !== "meets") continue;
-    tell(sideOfCord(first), sideOfCord(other), rule, "friction");
-    if (jumps) tell(sideOfCord(first), sideOfCord(other), rule, "restitution");
+    tell(sideOfMatter(first), sideOfMatter(other), rule, "friction");
+    if (jumps) tell(sideOfMatter(first), sideOfMatter(other), rule, "restitution");
   }
   for (const { meet: { a, b, rule }, first, sinks } of hits) {
     if (rule.kind !== "meets") continue;

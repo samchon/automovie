@@ -1,17 +1,20 @@
 import type { ILooseCase } from "./ILooseCase";
-import type { ILooseCord } from "./ILooseCord";
 import type { ILooseFrame } from "./ILooseFrame";
+import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseTrack } from "./ILooseTrack";
 import { readMover } from "./readMover";
 
 /**
- * Take the points of one cord out of the frames, in the axes of what leads or of the world.
+ * Take the points of one part out of the frames, in the axes of what leads or of the world.
+ *
+ * A frame of small steps keeps fewer states than it has steps. Its parts are then those between these states,
+ * because nothing finer is known of it.
  *
  * @param mover Number of the link among what leads, or -1 for the world.
  */
-export function trackCord({ movers }: ILooseCase, { first, count }: ILooseCord, mover: number, spans: readonly (readonly ILooseFrame[])[]): readonly ILooseTrack[] {
+export function trackMatter({ movers }: ILooseCase, { first, count }: ILooseMatter, mover: number, spans: readonly (readonly ILooseFrame[])[]): readonly ILooseTrack[] {
   return spans.flatMap((frames, span) => frames.map(({ start, end, count: parts, states }): ILooseTrack => ({
-    start, end, span, count: parts,
+    start, end, span, count: Math.min(parts, states.length - 1),
     states: states.map(({ second, places, speeds }, at) => {
       const own: Float64Array = places.slice(3 * first, 3 * (first + count));
       const rates: Float64Array = speeds.slice(3 * first, 3 * (first + count));

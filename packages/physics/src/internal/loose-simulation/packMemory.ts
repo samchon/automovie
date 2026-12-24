@@ -5,25 +5,27 @@ import { STATE } from "../free-flight/STATE";
 import { writeRoot } from "../free-flight/writeRoot";
 import { HELD } from "./HELD";
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseCord } from "./ILooseCord";
 import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseState } from "./ILooseState";
 import { MOMENTA } from "./MOMENTA";
 import { SPOTS } from "./SPOTS";
 import { packLaps } from "./packLaps";
+import { packMarks } from "./packMarks";
 import { packMesh } from "./packMesh";
 import { readBase } from "./readBase";
 
 /**
- * Write the state of each cord, free root and part of loose joints as the contract hands it on.
+ * Write the state of each part made of points, free root and part of loose joints as the contract hands it on.
  *
- * That of a cord begins with its mesh. Then every memory has ten numbers, the statements of the holds and ties that let go, what the
+ * That of a part made of points begins with its mesh. Then every memory has ten numbers, the statements of the holds and ties that let go, what the
  * holds keep and pull, and what the relations between coordinates pull. The same head stands in each of them, so that each part tells of what
  * request it is.
  *
- * Then a cord holds the last place, speed and rate of each point, the place of its rest and the
- * place on its rest shape, the length and the pull of each piece, how it was turned now and one
- * step before, and for each solid the mark, the anchor and the free depth of each point and
- * piece, and last the places at which it touches a cord.
+ * Then such a part holds the last place, speed and rate of each point, the place of its rest and the
+ * place on its rest shape. A cord holds the length and the pull of each piece, and how it was turned now and one
+ * step before. Then come the marks, the anchors and the free depths of its points and pieces that are not
+ * nothing, and last the places at which it touches a cord.
  *
  * Rigid bodies hold their states about their centres of mass now and one step before, both
  * momenta, the last gains, the place of their rest, what their joints pull, and the
@@ -35,7 +37,7 @@ export function packMemory(
   state: ILooseState,
   second: number,
 ): readonly AutoMoviePhysicsLooseSimulation.IState[] {
-  const { cords, masses, solids, holds, gives, rigids: bodies, groups, joints: hinges, relations } = one;
+  const { matters, cords, masses, solids, holds, gives, rigids: bodies, groups, joints: hinges, relations } = one;
   const shape: Float64Array = readBase(one, state.bases, second);
   const count: number = solids.length;
   const gone: readonly number[] = holds.flatMap(({ statement }, hold) => (state.parted[hold] > 0 ? [statement] : [])).concat(state.gone);
@@ -44,15 +46,15 @@ export function packMemory(
     state.step, state.calm, state.level, state.give, state.since, count, holds.length, gone.length, masses.length, bodies.length,
     ...gone, ...state.bonds, ...state.pulls.subarray(gives.length, joined), ...state.pulls.subarray(joined + HELD * hinges.length, joined + HELD * hinges.length + relations.length),
   ];
-  const lines = cords.map((matter, cord): AutoMoviePhysicsLooseSimulation.IState => {
-    const { part, first, count: own, start, pieces } = matter;
+  const lines = matters.map((matter, number): AutoMoviePhysicsLooseSimulation.IState => {
+    const { part, first, count: own } = matter;
+    const { start, pieces }: Pick<ILooseCord, "start" | "pieces"> = number < cords.length ? cords[number] : { start: gives.length, pieces: 0 };
     function points(all: Float64Array): Float64Array {
       return all.slice(3 * first, 3 * (first + own));
     }
     const items: readonly number[] = [
       ...Array.from({ length: own }, (_, point) => first + point), ...Array.from({ length: pieces }, (_, piece) => masses.length + start + piece),
     ];
-    const slots: readonly number[] = items.flatMap((item) => solids.map((_, solid) => item * count + solid));
     const [now, declared]: readonly Float64Array[] = [points(shape), points(one.rest)];
     return {
       part, places: points(state.places), speeds: points(state.speeds), rest: now.some((value, k) => value !== declared[k]) ? now : null,
@@ -60,8 +62,7 @@ export function packMemory(
         ...packMesh(matter), ...head, ...points(state.before), ...points(state.past), ...points(state.rates), ...points(state.rest), ...points(state.bases),
         ...state.lengths.subarray(start, start + pieces), ...state.pulls.subarray(start, start + pieces),
         ...state.attitudes.subarray(4 * start, 4 * (start + pieces)), ...state.attitudesBefore.subarray(4 * start, 4 * (start + pieces)),
-        ...slots.map((slot) => state.marks[slot]), ...slots.flatMap((slot) => [...state.anchors.subarray(3 * slot, 3 * slot + 3)]),
-        ...slots.map((slot) => state.sunk[slot]), ...packLaps(one, state.laps, cord),
+        ...packMarks(state, items, count), ...packLaps(one, state.laps, number),
       ]),
     };
   });
