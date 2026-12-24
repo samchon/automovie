@@ -133,7 +133,7 @@ describe("buildInstancedInstanceSet", (): void => {
       );
       assert.deepEqual(
         meshes.map((mesh: THREE.InstancedMesh): [string, number, boolean] => [mesh.name, mesh.count, mesh.visible]),
-        [["crates:0:default:near", 3, false]],
+        [["crates:0:default:full", 3, false]],
       );
       const [mesh] = meshes;
       const slotOf: (slot: number) => IAutoMovieInstanceSlot =
@@ -153,7 +153,7 @@ describe("buildInstancedInstanceSet", (): void => {
         assert.deepEqual(mesh!.getColorAt(index, new THREE.Color()).toArray(), [1, 0, 0]);
         assert.equal(traits.getX(index), Math.fround(slot.traits.sway!));
       }
-      assert.deepEqual(set.stats, { visible: { near: 0 }, culled: 0, hidden: 0 });
+      assert.deepEqual(set.stats, { visible: { full: 0 }, culled: 0, hidden: 0 });
     } finally {
       set.dispose();
     }
@@ -164,9 +164,9 @@ describe("buildInstancedInstanceSet", (): void => {
     try {
       const mesh: THREE.Object3D = set.object.children[0]!;
       set.update(camera(0), 720);
-      assert.deepEqual([set.stats.visible, set.stats.culled, mesh.visible], [{ near: 3 }, 0, true]);
+      assert.deepEqual([set.stats.visible, set.stats.culled, mesh.visible], [{ full: 3 }, 0, true]);
       set.update(camera(Math.PI), 720);
-      assert.deepEqual([set.stats.visible, set.stats.culled, mesh.visible], [{ near: 0 }, 3, false]);
+      assert.deepEqual([set.stats.visible, set.stats.culled, mesh.visible], [{ full: 0 }, 3, false]);
     } finally {
       set.dispose();
     }
@@ -272,7 +272,7 @@ describe("buildInstancedInstanceSet", (): void => {
       assert.equal(matrix.elements[0], -4);
       assert.equal(matrix.elements[5], -2);
       result.value.update(camera(0), 720);
-      assert.equal(result.value.stats.visible["near"], 4);
+      assert.equal(result.value.stats.visible["full"], 4);
       assert.equal(result.value.stats.hidden, 1);
       // Adding zero drops the sign of a zero.
       const unsigned = (value: number): number => value + 0;
@@ -342,7 +342,7 @@ describe("buildInstancedInstanceSet", (): void => {
     assert.equal(built.value, null);
     assert.throws(
       (): unknown => AutoMovieRenderInstanceSet.buildInstancedInstanceSet({ instanceSet: compiled, models: new Map() }),
-      { message: `Instance set "crates" prototype "default" LOD "near" references missing runtime model "${runtimeModel}".` },
+      { message: `Instance set "crates" prototype "default" LOD "full" references missing runtime model "${runtimeModel}".` },
     );
   });
 
@@ -380,7 +380,7 @@ describe("buildInstancedInstanceSet", (): void => {
     try {
       const meshes: THREE.InstancedMesh[] = set.object.children as THREE.InstancedMesh[];
       const names: string[] = meshes.map((mesh: THREE.InstancedMesh): string => mesh.name).sort();
-      assert.deepEqual(names, ["crates:0:default:near", "crates:0:twin:near", "crates:1:default:near", "crates:1:twin:near"]);
+      assert.deepEqual(names, ["crates:0:default:full", "crates:0:twin:full", "crates:1:default:full", "crates:1:twin:full"]);
       const expected: THREE.BufferGeometry = reference.value.geometry;
       const vertexNames: string[] = Object.keys(expected.attributes).sort();
       // The renderer uploads each attribute object once: the direct path
@@ -474,7 +474,7 @@ describe("buildInstancedInstanceSet", (): void => {
     });
     try {
       const meshes: THREE.InstancedMesh[] = set.object.children as THREE.InstancedMesh[];
-      assert.deepEqual(meshes.map((mesh: THREE.InstancedMesh): string => mesh.name), ["crates:0:default:near", "crates:0:wide:near"]);
+      assert.deepEqual(meshes.map((mesh: THREE.InstancedMesh): string => mesh.name), ["crates:0:default:full", "crates:0:wide:full"]);
       const [box, broad] = meshes.map((mesh: THREE.InstancedMesh): THREE.BufferAttribute => mesh.geometry.getAttribute("position") as THREE.BufferAttribute);
       assert.notEqual(box, broad);
       assert.notDeepEqual([...box!.array], [...broad!.array]);

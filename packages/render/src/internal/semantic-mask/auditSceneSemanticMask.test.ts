@@ -18,8 +18,9 @@ describe("auditSceneSemanticMask", (): void => {
   test("counts meshes outside every addressed subtree and lists entries no root resolved", (): void => {
     const design: IAutoMovieSceneDisplay = sceneFixture();
     const scene: THREE.Scene = new THREE.Scene();
-    design.nodes.forEach((): void => {
+    design.nodes.forEach(({ id }): void => {
       const group: THREE.Group = new THREE.Group();
+      group.name = id;
       group.add(new THREE.Mesh());
       scene.add(group);
     });

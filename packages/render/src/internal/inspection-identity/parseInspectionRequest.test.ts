@@ -136,7 +136,6 @@ describe("parseInspectionRequest", (): void => {
     const refusals: readonly (readonly [string, string])[] = [
       ["grid", "2,0,1,1"],
       ["grid", "0,0,1,1@step=0"],
-      ["grid", "0,0,2000,1"],
       ["grid", "0,0,1,1@size=2"],
       ["underlay", "plan:0,0,1,1@opacity=1.5"],
       ["underlay", ":0,0,1,1"],

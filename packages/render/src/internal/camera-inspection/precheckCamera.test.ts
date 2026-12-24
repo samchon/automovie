@@ -292,7 +292,8 @@ test("reads opaque blockers and side clipping through the mounted film without a
         render: (): void => { bounds.setFromObject(review); },
       });
       assert.deepEqual(draw(0), [{ label: "production error", color: 0xff0000, count: 1 }]);
-      assert.ok(Math.abs(bounds.max.z + 2.475) < 1e-6);
+      // The cube lies on the pillar's front until the shader opens it in pixels.
+      assert.deepEqual([bounds.min.z, bounds.max.z], [-2.5, -2.5]);
       assert.deepEqual(draw(0.5), []);
       assert.ok(bounds.isEmpty());
       assert.deepEqual(draw(1), []);

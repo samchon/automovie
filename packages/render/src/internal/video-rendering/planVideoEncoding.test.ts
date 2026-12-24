@@ -123,7 +123,7 @@ describe("planVideoEncoding", (): void => {
       [{ ...prores, container: "mp4" }, /mp4 holds no prores picture/],
       [{ ...h264, audio: prores.audio }, /mp4 holds no pcm_s24le sound/],
       [{ ...h264, video: { ...h264.video, codec: "hevc" } }, /libx264 writes h264, not hevc/],
-      [{ ...av1, video: { ...av1.video, pixelFormat: "yuv444p" } }, /libsvtav1 takes no yuv444p/],
+      [{ ...av1, video: { ...av1.video, encoder: "libsvtav1", pixelFormat: "yuv444p" } }, /libsvtav1 takes no yuv444p/],
       [{ ...prores, video: { ...prores.video, rate: { type: "quality", crf: 5 } } }, /prores_ks takes no constant rate factor/],
       [{ ...hevc, video: { ...hevc.video, rate: { type: "quality", crf: 60 } } }, /from 0 to 51, not 60/],
       [{ ...h264, video: { ...h264.video, light: { maximumContent: 1, maximumFrameAverage: 1 } } }, /libx264 takes no light levels/],

@@ -79,7 +79,7 @@ describe("buildInstancedFormation sparse matrices", (): void => {
       const pick: ReturnType<typeof AutoMovieRenderInspection.pick> =
         AutoMovieRenderInspection.pick({ scene, camera, point: { u: 0.5, v: 0.5 } });
       assert.deepEqual(pick.hits, []);
-      assert.deepEqual(pick.skipped, ["formation:shadow-unit/shadow-unit:0:near"]);
+      assert.deepEqual(pick.skipped, ["formation:shadow-unit/shadow-unit:0:full"]);
     } finally {
       runtime.dispose();
     }

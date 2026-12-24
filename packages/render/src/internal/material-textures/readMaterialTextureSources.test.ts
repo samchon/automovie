@@ -236,7 +236,7 @@ test("finds the textures of any effect in the uniforms it registers", async (): 
       scope: "shot", scene, renderer: { extensions: { has: (): boolean => false } },
     });
   assert.deepEqual(rows.map(({ purpose, texture }: typeof rows[number]): unknown[] => [purpose, texture.textureIdentity]),
-    [["ramp", first.uuid], ["layers", second.uuid]]);
+    [["ramp", `texture-object:${first.uuid}`], ["layers", `texture-object:${second.uuid}`]]);
   target.dispose();
   material.dispose();
 });

@@ -201,6 +201,18 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
         errors.push("isolated mask variant allocation or retirement mismatch");
     }
   }
+  /** Follow the map that a light was drawn with until it is given back. */
+  function observeMap(light: typeof lights[number]): void {
+    const map: THREE.RenderTarget | null = light.shadow.map;
+    if (map === null || maps.has(map)) return;
+    maps.add(map);
+    let disposed: boolean = false;
+    map.addEventListener("dispose", (): void => {
+      if (disposed) errors.push(light.type + " shadow target disposed twice");
+      disposed = true;
+      ++retired;
+    });
+  }
   function shadowPixels(label: string, expected: boolean[]): void {
     const red: number[] = xs.map((x: number): number => pixel(x)[0]!);
     report?.(label + " receiver red " + red.join(","));
@@ -257,15 +269,7 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
       const map: THREE.RenderTarget | null = light.shadow.map;
       if (map === null || map.width !== 128 || map.height !== 128)
         errors.push(label + " incorrect " + light.type + " shadow target");
-      else if (!maps.has(map)) {
-        maps.add(map);
-        let disposed: boolean = false;
-        map.addEventListener("dispose", (): void => {
-          if (disposed) errors.push(light.type + " shadow target disposed twice");
-          disposed = true;
-          ++retired;
-        });
-      }
+      observeMap(light);
       shadowPixels(label + " " + light.type, expected);
       if (light === directional && label === "mask") {
         const anchor: THREE.Vector3 = new THREE.Vector3(8, 0, 3);
@@ -283,6 +287,7 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
         carrier.position.x = 0;
         applySceneLightState(directional, { ...sun, shadow: defaults });
         renderer.render(scene, camera);
+        observeMap(directional);
         shadowPixels("omitted bounds", expected);
         carrier.position.copy(anchor);
         renderer.render(scene, camera);
@@ -292,6 +297,7 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
           ...shadow.directional!, anchor: identity.translation,
         } } });
         renderer.render(scene, camera);
+        observeMap(directional);
         shadowPixels("outside bounds", [false, false]);
         const fixed: THREE.RenderTarget | null = directional.shadow.map;
         applySceneLightState(directional, sun);
@@ -651,7 +657,9 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
     (): void => target.depthTexture?.dispose(),
     (): void => target.dispose(),
     (): void => {
-      if (maps.size !== lights.length || retired !== maps.size)
+      // The sun gave its map back when its bounds were left out, and the one
+      // that followed the camera when they were stated again.
+      if (maps.size !== lights.length + 2 || retired !== maps.size)
         errors.push("shadow target allocation or retirement mismatch");
       resources("after disposal");
       const context: WebGLRenderingContext | WebGL2RenderingContext = renderer.getContext();

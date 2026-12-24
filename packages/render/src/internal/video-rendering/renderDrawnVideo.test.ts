@@ -72,19 +72,18 @@ describe("renderDrawnVideo", (): void => {
             `frame ${seconds} ${passes.join(",")} ${inspectionDiagnostics} ${background} ${diagnosticPass}`,
           );
           if (seconds === refuse) throw new Error("frame refused");
-          return [
-            {
-              pass: "beauty",
-              picture: {
-                width: 2,
-                height: 2,
-                pixels: new Uint8ClampedArray([
-                  255, 0, 0, 128, 0, 0, 255, 255,
-                  0, 255, 0, 255, 255, 255, 0, 128,
-                ]),
-              },
+          return passes.map((pass: string): IAutoMovieDrawnPass => ({
+            pass: pass as IAutoMovieDrawnPass["pass"],
+            picture: {
+              width: 2,
+              height: 2,
+              pixels: new Uint8ClampedArray([
+                255, 0, 0, 128, 0, 0, 255, 255,
+                0, 255, 0, 255, 255, 255, 0, 128,
+              ]),
             },
-          ];
+            ...(pass === "beauty" ? { filmCameras: straightAhead(seconds) } : {}),
+          }));
         },
         speak: async (): Promise<void> => {
           events.push("speak");
@@ -327,7 +326,7 @@ describe("renderDrawnVideo", (): void => {
     for (const aheadBytes of [1, 32, 1_024]) {
       const { events, files, props }: IHost = host(subject, { aheadBytes });
       await renderDrawnVideo(props);
-      assert.equal(events.at(-1), "encode out.mp4");
+      assert.equal(events.at(-1), "encode out.mp4 100");
       if (aheadBytes === 1) assert.deepEqual(events.slice(0, 3).map((event: string): string => event.split(" ")[0]!), ["frame", "frame", "write"]);
       runs.push([...files]);
     }

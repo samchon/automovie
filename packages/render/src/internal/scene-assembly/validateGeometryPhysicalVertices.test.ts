@@ -49,7 +49,7 @@ describe("validateGeometryPhysicalVertices", (): void => {
           sources: [{ domain: "edge", id: 3 }],
           vertices: [0, 0],
         }),
-      /aliases disagree on the coordinate grid/,
+      /aliases stand at different points/,
     );
   });
 });

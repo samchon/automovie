@@ -6,24 +6,28 @@ import { installSoftShadows } from "./installSoftShadows";
 
 /** The text a program of one shadow filter keeps of a chunk. */
 function keep(chunk: string, filter: string): string {
-  const open: boolean[] = [];
+  // Whether each open block keeps its lines, and whether a branch of it was taken.
+  const open: { on: boolean; taken: boolean }[] = [];
   return chunk
     .split("\n")
     .map((line: string): string => line.trim())
     .filter((word: string): boolean => {
       if (/^#if/u.test(word)) {
-        open.push(!/SHADOWMAP_TYPE/u.test(word) || word.includes("!") !== word.includes(filter));
+        const on: boolean = !/SHADOWMAP_TYPE/u.test(word) || word.includes("!") !== word.includes(filter);
+        open.push({ on, taken: on });
         return false;
       }
-      if (/^#el/u.test(word) && open.length > 0) {
-        open[open.length - 1] = word.includes("SHADOWMAP_TYPE") ? word.includes(filter) : !open.at(-1)!;
+      const block: { on: boolean; taken: boolean } | undefined = open.at(-1);
+      if (/^#el/u.test(word) && block !== undefined) {
+        block.on = !block.taken && (!word.includes("SHADOWMAP_TYPE") || word.includes(filter));
+        block.taken ||= block.on;
         return false;
       }
       if (word.startsWith("#endif")) {
         open.pop();
         return false;
       }
-      return word !== "" && open.every(Boolean);
+      return word !== "" && open.every(({ on }): boolean => on);
     })
     .join("\n");
 }
