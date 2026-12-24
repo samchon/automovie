@@ -174,7 +174,7 @@ describe("the atrium pond bound to its basin", () => {
     assert.ok(
       unstable.errors.some(
         (item): boolean =>
-          item.path === "$input.domains[0].solver.fixedStepSeconds" && item.kind === "range" && item.severity === "error" && Math.abs((item.overshoot ?? -1) - (4 * Math.sqrt(8) - 1)) <= 1e-9,
+          item.path === "$input.domains[0].solver.fixedStepDuration" && item.kind === "range" && item.severity === "error" && Math.abs((item.overshoot ?? -1) - (4 * Math.sqrt(8) - 1)) <= 1e-9,
       ),
     );
   });

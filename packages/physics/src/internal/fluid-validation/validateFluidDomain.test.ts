@@ -102,7 +102,7 @@ test("refuses solver scalars and an unstable step with its Courant excess", () =
       ["$input.solver.dryDepth", "dry depth must be >= 0, but was -1"],
       ["$input.solver.maxSteps", "max steps must be an integer within [1, Infinity]"],
       [
-        "$input.solver.fixedStepSeconds",
+        "$input.solver.fixedStepDuration",
         `the explicit shallow-water step is stable only while dt·sqrt(g·referenceDepth)·sqrt(1/dx² + 1/dz²) <= 1, but the Courant number is ${Math.SQRT2}`,
       ],
     ],
@@ -124,7 +124,7 @@ test("skips the Courant comparison while an operand is nonpositive", () => {
         }),
       }),
     ),
-    [["$input.solver.fixedStepSeconds", "fixed step must be > 0, but was 0"]],
+    [["$input.solver.fixedStepDuration", "fixed step must be > 0, but was 0"]],
   );
 });
 
@@ -178,7 +178,7 @@ const validate = (domain: IAutoMovieFluidDomain): IAutoMovieConstraintValidation
 function reports(result: IAutoMovieConstraintValidation, expected: [AutoMovieViolationKind, string][]): void {
   for (const [kind, path] of expected) assert.ok(hasViolation(result, kind, path), `${kind} at ${path}`);
 }
-const STEP = "$input.solver.fixedStepSeconds";
+const STEP = "$input.solver.fixedStepDuration";
 const ORIGIN = { x: 0, y: 0, z: 0 };
 
 test("asks a lattice only for a value in each of its cells, however many they are", () => {

@@ -45,7 +45,7 @@ export function validateFluidDomain(
   const solver: IAutoMovieFluidDomain["solver"] = domain.solver;
   positive(
     out,
-    `${root}.solver.fixedStepSeconds`,
+    `${root}.solver.fixedStepDuration`,
     "fixed step",
     solver.fixedStepDuration,
   );
@@ -94,7 +94,7 @@ export function validateFluidDomain(
   if (courant !== null && courant > 1)
     out.push(
       "range",
-      `${root}.solver.fixedStepSeconds`,
+      `${root}.solver.fixedStepDuration`,
       `the explicit shallow-water step is stable only while dt·sqrt(g·referenceDepth)·sqrt(1/dx² + 1/dz²) <= 1, but the Courant number is ${courant}`,
       solver.fixedStepDuration,
       courant - 1,
