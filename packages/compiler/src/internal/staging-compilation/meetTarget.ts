@@ -13,9 +13,10 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsMeetingTime } from "@automovie/kinematics";
+import { AutoMovieKinematicsMeetingTime } from "@automovie/kinematics";
 
 import { DIRECTIONS } from "./DIRECTIONS";
+import { MEETING_STEP } from "./MEETING_STEP";
 import type { IAskedDuration } from "./IAskedDuration";
 import type { IFreeContact } from "./IFreeContact";
 import type { IMovement } from "./IMovement";
@@ -27,7 +28,6 @@ import { earliestContact } from "./earliestContact";
 import { frameFromDirections } from "./frameFromDirections";
 import { frameMotion } from "./frameMotion";
 import { limitGoer } from "./limitGoer";
-import { meetMoving } from "./meetMoving";
 import { ownersOfFrame } from "./ownersOfFrame";
 import { placeFinding } from "./placeFinding";
 import { relativeTo } from "./relativeTo";
@@ -147,13 +147,13 @@ export function meetTarget(
           Math.max(0, AutoMovieGeometryVector3.dot(velocity, along) / length),
         );
   };
-  const found: ReturnType<typeof meetMoving> = meetMoving({
-    leaves,
+  const found: ReturnType<typeof AutoMovieKinematicsMeetingTime.find> = AutoMovieKinematicsMeetingTime.find({
     interval,
+    step: MEETING_STEP,
     tolerance: tolerance.time,
-    read: (at) => {
+    target: (at) => {
       // Two that go to each other cover the way between them as it is when they leave.
-      if (isMutual) return { success: true, value: { at: way, faced: 0 } };
+      if (isMutual) return { success: true, value: { at: way, recedes: 0 } };
       const there: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
         timed,
         pieces,
@@ -169,14 +169,13 @@ export function meetTarget(
       );
       return {
         success: true,
-        value: { at: point.at, faced: speedOf(point.velocity, ahead, null) },
+        value: { at: point.at, recedes: speedOf(point.velocity, ahead, null) },
       };
     },
-    goers: (end) => bounds.map(({ speed, acceleration }, goer) => ({
+    goers: bounds.map(({ speed, acceleration }, goer) => ({
       leaves,
       at: goer === 0 ? own.at : met.at,
       start: goer === 0 ? speedOf(own.velocity, way, speed) : speedOf(met.velocity, AutoMovieGeometryVector3.scale(way, -1), speed),
-      end: Math.min(end, speed ?? Infinity),
       speed,
       acceleration,
       braking: acceleration,

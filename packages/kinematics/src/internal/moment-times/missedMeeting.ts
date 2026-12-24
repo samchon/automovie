@@ -19,11 +19,13 @@ import { saySeconds } from "./saySeconds";
  * @param second The reading at which the least distance was left. Between two readings it
  *   may be less, so the finding says about how much.
  * @param left That distance, metres.
+ * @param recedes Speed of the target away from them at the end, metres per second.
  */
 export function missedMeeting(
   { goers, interval }: AutoMovieKinematicsMeetingTime.IProps,
   second: number,
   left: number,
+  recedes: number,
 ): IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind> {
   const metres: string = `${Number(left.toPrecision(3))} m`;
   const bounds: readonly string[] = goers.flatMap(
@@ -31,7 +33,7 @@ export function missedMeeting(
       if (goer.leaves >= interval.end)
         return [`its leaving at ${saySeconds(goer.leaves)}`];
       if (isUnbounded(goer)) return [];
-      const { limit }: ICover = coverDistance(goer, interval.end - goer.leaves);
+      const { limit }: ICover = coverDistance(goer, interval.end - goer.leaves, recedes);
       switch (limit) {
         case "speed":
           return [`the greatest speed of ${goer.speed} m/s`];

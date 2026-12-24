@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryMath,
-} from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3,
@@ -29,7 +26,7 @@ const EARLY_SHARE = 1 / 4;
  */
 export function findMeeting(
   props: AutoMovieKinematicsMeetingTime.IProps,
-): IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.IMeeting, AutoMovieKinematicsMeetingTime.IMeeting> {
+): IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.IMeeting, AutoMovieKinematicsMeetingTime.IMeeting | null> {
   const { target, goers, interval, step, tolerance }: AutoMovieKinematicsMeetingTime.IProps = props;
   const errors: ReturnType<typeof timesFinding>[] = goers.flatMap(
     (goer, index: number): ReturnType<typeof timesFinding>[] =>
@@ -46,20 +43,9 @@ export function findMeeting(
         : [],
   );
 
-  const place: Float64Array = new Float64Array(3);
   const origin: IAutoMovieVector3 = goers.length === 1
     ? goers[0].at
     : { x: 0, y: 0, z: 0 };
-  const placeAt = (second: number): IAutoMovieVector3 => {
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
-      target,
-      second,
-      "right",
-      place,
-    );
-    return { x: place[0], y: place[1], z: place[2] };
-  };
-  const jumps: readonly number[] = goers.flatMap(readyMeeting);
   let second: number = Math.min(
     interval.end,
     Math.max(
@@ -71,37 +57,47 @@ export function findMeeting(
   let nearest: AutoMovieKinematicsMeetingTime.IMeeting | null = null;
   let least: number = Infinity;
   for (;;) {
-    const at: IAutoMovieVector3 = placeAt(second);
+    const read: IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.ITarget> = target(
+      second,
+    );
+    if (!read.success)
+      return { success: false, value: null, errors: [...errors, ...read.errors] };
+    const { at, recedes }: AutoMovieKinematicsMeetingTime.ITarget = read.value;
     const gap: number = AutoMovieGeometryMath.hypot(
       at.x - origin.x,
       at.y - origin.y,
       at.z - origin.z,
     );
     const left: number = gap -
-      joinCovers(goers, second + tolerance * EARLY_SHARE);
+      joinCovers(goers, second + tolerance * EARLY_SHARE, recedes);
     if (left <= 0) {
       // Where what is covered jumps, no line leads there and the reading itself is the answer.
       const met: number = before === null || !Number.isFinite(before.left - left)
         ? second
         : before.second + (second - before.second) * (before.left / (before.left - left));
+      const there: IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.ITarget> = met === second ? read : target(met);
+      if (!there.success)
+        return { success: false, value: null, errors: [...errors, ...there.errors] };
       const value: AutoMovieKinematicsMeetingTime.IMeeting = {
         second: met,
-        at: placeAt(met),
+        at: there.value.at,
       };
       return errors.length === 0
         ? { success: true, value }
         : { success: false, value, errors };
     }
-    const rest: number = gap - Math.max(0, joinCovers(goers, second));
+    const rest: number = gap - Math.max(0, joinCovers(goers, second, recedes));
     if (nearest === null || rest < least)
       [nearest, least] = [{ second, at }, rest];
     if (second >= interval.end)
-      return { success: false, value: nearest, errors: [...errors, missedMeeting(props, nearest.second, least)] };
+      return { success: false, value: nearest, errors: [...errors, missedMeeting(props, nearest.second, least, recedes)] };
     before = { second, left };
     second = Math.min(
       interval.end,
       second + step,
-      ...jumps.map((jump: number): number => jump > second ? jump : Infinity),
+      ...goers.flatMap((goer): readonly number[] => readyMeeting(goer, recedes)).map((
+        jump: number,
+      ): number => jump > second ? jump : Infinity),
     );
   }
 }

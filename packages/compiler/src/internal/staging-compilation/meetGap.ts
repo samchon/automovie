@@ -5,8 +5,9 @@ import type {
   IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsMeetingTime } from "@automovie/kinematics";
+import { AutoMovieKinematicsMeetingTime } from "@automovie/kinematics";
 
+import { MEETING_STEP } from "./MEETING_STEP";
 import type { IAskedDuration } from "./IAskedDuration";
 import type { IFreeContact } from "./IFreeContact";
 import type { IMovement } from "./IMovement";
@@ -19,7 +20,6 @@ import { limitGoer } from "./limitGoer";
 import { linksApart } from "./linksApart";
 import { linksOfPart } from "./linksOfPart";
 import { measureGap } from "./measureGap";
-import { meetMoving } from "./meetMoving";
 import { ownersOfFrame } from "./ownersOfFrame";
 import { placeFinding } from "./placeFinding";
 import { prepareSolids } from "./prepareSolids";
@@ -107,11 +107,11 @@ export function meetGap(
     const wants: AutoMovieKinematicsMeetingTime.IWanted | null = unit === "m" && sides.length === 1
       ? wantedReach(timed, contact)
       : null;
-    const found: ReturnType<typeof meetMoving> = meetMoving({
-      leaves,
+    const found: ReturnType<typeof AutoMovieKinematicsMeetingTime.find> = AutoMovieKinematicsMeetingTime.find({
       interval,
+      step: MEETING_STEP,
       tolerance: tolerance.time,
-      read: (second) => {
+      target: (second) => {
         const there: ReturnType<typeof gapAt> = gapAt(
           second,
           second === 0 ? "right" : "left",
@@ -122,15 +122,14 @@ export function meetGap(
           success: true,
           value: {
             at: { x: there.value?.left ?? 0, y: 0, z: 0 },
-            faced: sides.length === 1 ? Math.max(0, there.value?.rate ?? 0) : 0,
+            recedes: sides.length === 1 ? Math.max(0, there.value?.rate ?? 0) : 0,
           },
         };
       },
-      goers: (end) => bounds.map(({ speed, acceleration }) => ({
+      goers: bounds.map(({ speed, acceleration }) => ({
         leaves,
         at: origin,
         start: 0,
-        end: Math.min(end, speed ?? Infinity),
         speed,
         acceleration,
         braking: acceleration,
