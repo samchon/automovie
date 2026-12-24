@@ -163,7 +163,7 @@ export function sewPanels(
   const corners: number[] = bends.filter((v) => starts!.has(v) && stops!.has(v)).map((v) => particles[v]!);
   let count: number = ids.size;
   while (particles.length < flat.length) particles.push(count++);
-  const plies: number[] | null = cutPlies(pieces, finishes, overlays, flat, panels, near);
+  const plies: number[] | null = cutPlies(pieces, finishes, seams, overlays, flat, panels, near);
   const masses: number[] = new Array<number>(count).fill(0);
   // Newton f895949fd4a4 newton/_src/sim/builder.py:13646-13651
   // and newton/tests/test_cloth.py:331. Distribute each material triangle's

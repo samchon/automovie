@@ -3,6 +3,7 @@ import type {
   IAutoMovieGarmentEdge,
   IAutoMovieGarmentFinish,
   IAutoMovieGarmentPanel,
+  IAutoMovieGarmentSeam,
   IAutoMovieVector2,
 } from "@automovie/interface";
 
@@ -10,13 +11,15 @@ import type {
  * Count the cloths that lie on each other at each draw vertex.
  *
  * A turned edge has its allowance to turn, once for each cloth besides the outer one, so
- * its plies reach in by an equal share of it.
+ * its plies reach in by an equal share of it. A seam is pressed open, so the allowance of
+ * each piece lies on that piece once.
  *
  * @returns Null where every vertex has one cloth.
  */
 export function cutPlies(
   pieces: readonly IAutoMovieGarmentPanel[],
   finishes: readonly IAutoMovieGarmentFinish[],
+  seams: readonly IAutoMovieGarmentSeam[],
   overlays: readonly Pick<IAutoMovieGarmentCut.IOverlay, "id" | "runs">[],
   flat: readonly IAutoMovieVector2[],
   panels: readonly string[],
@@ -35,6 +38,13 @@ export function cutPlies(
         turned.set(id, row);
         row.push({ points: edge.points, reach: edge.allowance / (plies - 1) + 2 * near, plies });
       }
+  }
+  for (const { a, b } of seams) for (const { panel, edge: run } of [...a, ...b]) {
+    const edge = pieces.find(({ id }) => id === panel)?.edges.find(({ id }) => id === run);
+    if (!edge?.allowance) continue;
+    const row = turned.get(panel) ?? [];
+    turned.set(panel, row);
+    row.push({ points: edge.points, reach: edge.allowance + 2 * near, plies: 2 });
   }
   const whole: ReadonlyMap<string, number> = new Map(pieces.map(({ id, plies }) => [id, plies ?? 1]));
   if (!turned.size && [...whole.values()].every((plies) => plies === 1)) return null;

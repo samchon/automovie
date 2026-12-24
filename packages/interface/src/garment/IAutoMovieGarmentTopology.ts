@@ -25,7 +25,7 @@ export interface IAutoMovieGarmentTopology {
 
   /**
    * Cloths that lie on each other at each draw vertex, joined all over: those of its piece,
-   * or of the turned edge there. A face has the mean of its corners. Absent: one everywhere.
+   * of the turned edge there, or of the allowance beside a seam. A face has the mean of its corners. Absent: one everywhere.
    */
   readonly plies?: readonly number[];
 

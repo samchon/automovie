@@ -150,7 +150,19 @@ test("match a copied notch across opposite edges and subdivide shared particles"
   for (const [i, a] of seam.a.entries())
     assert.equal(topology.particles[a], topology.particles[seam.b[i]!]);
   assert.equal(topology.rims.length, 1);
-  assert.ok(Math.abs(topology.masses.reduce((x: number, y: number): number => x + y, 0) - 12) < 1e-12);
+  // The seam is pressed open, so the allowance of 0.1 lies on the first vertices beside it alone.
+  const { plies, flat } = topology;
+  const seamed: Set<number> = new Set([...seam.a, ...seam.b]);
+  for (const [i, count] of plies!.entries()) assert.equal(count, seamed.has(i) ? 2 : 1);
+  // Two pieces of 2 square metres, and on each the allowance as the faces beside the seam share it.
+  let area: number = 0;
+  for (let i: number = 0; i < topology.indices.length; i += 3) {
+    const [a, b, c] = topology.indices.slice(i, i + 3) as [number, number, number];
+    area += ((flat[b]!.x - flat[a]!.x) * (flat[c]!.y - flat[a]!.y) - (flat[b]!.y - flat[a]!.y) * (flat[c]!.x - flat[a]!.x)) / 2 *
+      (1 + [a, b, c].filter((v) => seamed.has(v)).length / 3);
+  }
+  assert.ok(area > 4);
+  assert.ok(Math.abs(topology.masses.reduce((x: number, y: number): number => x + y, 0) - 3 * area) < 1e-12);
 });
 
 test("measured section and height drive a coupled length fitting", (): void => {
