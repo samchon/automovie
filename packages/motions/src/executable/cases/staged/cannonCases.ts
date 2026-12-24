@@ -43,8 +43,8 @@ import { upright } from "./upright";
  *
  * @todo The lanyard frees nothing, and no charge drives the shot and the gun apart. It waits for a
  *   joint that is held until another one has moved, with which the pulled wire fires the gun.
- * @todo The charge of powder is not shown, and the tube of a primer neither. They wait for bags
- *   that give way. The shot is loaded and rammed, and the wire pricks the vent.
+ * @todo The charge of powder is not shown. It waits for bags that give way. The shot is loaded and
+ *   rammed, and the wire pricks the vent.
  */
 export function cannonCases(): readonly IStagedCase[] {
   return [
@@ -92,7 +92,14 @@ function loaded(): IStagedCase {
   });
 }
 
-/** The wire goes down the vent as far as the bore and comes out again. */
+/**
+ * The wire goes down the vent as far as the bore and comes out again.
+ *
+ * @todo `cannon-prime-seat`, the duty after this one, has no case: two fingers set a friction primer
+ *   into the vent and hook the lanyard to it. It waits for a model of the primer, which no archetype
+ *   declares: a tube that fits the vent, a nib with the roughened wire through it, and the wire's
+ *   loop as the place of the hook. The case then seats the tube down to its nib and pulls the wire.
+ */
 function pricked(): IStagedCase {
   return companyCase("cannon-prime-prick", {
     seconds: 3.2, persons: [{ id: "a", ...POSTS.n3 }], things: () => [gun(), wire()],
