@@ -228,7 +228,7 @@ describe("observeRecovery", (): void => {
     );
     assert.ok(cancelled.value !== null && kept >= 2);
     assert.deepStrictEqual(cancelled.value.loft.sections, whole.slice(0, kept));
-    assert.equal(cancelled.value.coverage?.complete, false);
+    assert.notEqual(cancelled.value.coverage, undefined);
     assert.equal(cancelled.value.coverage?.retainedSections, kept);
     const preaborted: ReturnType<
       typeof observeRecovery

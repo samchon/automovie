@@ -15,6 +15,7 @@ import type {
 
 import { fitRecoveryLevelCurve } from "../level-sections/fitRecoveryLevelCurve";
 import { projectRecoveryPlanePoint } from "../mesh-measurement/projectRecoveryPlanePoint";
+import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import type { IRecoveryPathCorners } from "../polyline-fitting/IRecoveryPathCorners";
 import { findRecoveryPathCorners } from "../polyline-fitting/findRecoveryPathCorners";
@@ -202,17 +203,21 @@ export function observeRecoverySection(
           `Fitting tolerance unresolved for ${fit.curve.name}`,
         );
     } catch (failure: unknown) {
+      const diagnostic: string =
+        failure instanceof Error ? failure.message : String(failure);
       if (input.onSourceLineage)
-        publication = {
-          success: false,
-          type: "failed",
-          diagnostic:
-            failure instanceof Error ? failure.message : String(failure),
-        };
+        publication = { success: false, type: "failed", diagnostic };
       defects.push(faceSupport);
-      report.diagnostics.push(
-        `Contour ${ci} unresolved: ${failure instanceof Error ? failure.message : String(failure)}`,
+      (report.findings ??= []).push(
+        recoveryAdmissionFinding(
+          `$input.contours[${ci}]`,
+          contour.pts.length,
+          "A contour whose points a curve can follow.",
+          diagnostic,
+          "Look at the source triangles that this contour crosses.",
+        ),
       );
+      report.diagnostics.push(`Contour ${ci} unresolved: ${diagnostic}`);
     } finally {
       interrupted = input.onSourceLineage?.({
         coordinateMm,

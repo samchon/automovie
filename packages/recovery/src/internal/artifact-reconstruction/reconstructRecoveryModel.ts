@@ -87,9 +87,8 @@ export function reconstructRecoveryModel(
         (report: (typeof canonical.reports)[number]): boolean =>
           report.open.length > 0 || report.isolatedContactsMm.length > 0,
       );
-    const complete: boolean | undefined = input.coverage?.complete;
     const partial: boolean =
-      complete === false ||
+      input.coverage !== undefined ||
       omitted ||
       membership.diagnostics.length > 0 ||
       membership.unattributed.length > 0 ||

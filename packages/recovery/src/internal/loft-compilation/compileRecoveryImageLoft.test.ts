@@ -21,12 +21,6 @@ describe("compileRecoveryImageLoft", (): void => {
       frame: "fixture",
       dimensions: { widthScale: 1, depthScale: 1, heightScale: 1.5 },
       family: "aligned-elliptical-sections",
-      coverage: {
-        endCaps: "unobserved",
-        interior: "unobserved",
-        cameras: "supplied",
-        lateralSurface: "inferred-under-aligned-ellipse-prior",
-      },
       loft: {
         spans: [
           {

@@ -71,7 +71,6 @@ describe("reconstructRecoveryModel", (): void => {
     const input: prism.Input = {
       ...prism.makeInput(false),
       coverage: {
-        complete: false,
         plannedSections: 3,
         retainedSections: 2,
         sourceRangeMm: [0, 4],

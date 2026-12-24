@@ -315,12 +315,6 @@ export function fitRecoveryImageLoft(
           frame: observation.frame,
           loft: best.candidate.loft,
           dimensions: { widthScale: 1, depthScale: 1, heightScale: 1 },
-          coverage: {
-            lateralSurface: "inferred-under-aligned-ellipse-prior",
-            endCaps: "unobserved",
-            interior: "unobserved",
-            cameras: "supplied",
-          },
         },
         sources: observation.views.map(
           (

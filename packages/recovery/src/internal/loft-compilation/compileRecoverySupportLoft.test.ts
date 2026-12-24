@@ -24,14 +24,6 @@ describe("compileRecoverySupportLoft", (): void => {
       frame: "fixture",
       dimensions: { widthScale: 1, depthScale: 1, heightScale: 1.5 },
       family: "finite-view-convex-support",
-      coverage: {
-        endCaps: "unobserved",
-        interior: "unobserved",
-        cameras: "supplied",
-        lateralSurface: "inferred-finite-view-convex-support",
-        hiddenConcavities: "unobserved",
-        enclosure: "not-certified",
-      },
       loft: {
         planes: [
           { id: "right", normal: [1, 0] },

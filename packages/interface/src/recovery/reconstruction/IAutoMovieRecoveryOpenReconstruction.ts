@@ -1,5 +1,6 @@
 import type { AutoMovieVector3Tuple } from "../..";
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
+import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
 import type { IAutoMovieRecoveryReconstruction } from "./IAutoMovieRecoveryReconstruction";
 
 /**
@@ -73,8 +74,11 @@ export namespace IAutoMovieRecoveryOpenReconstruction {
     /** Available local reason if grid generation failed. */
     reason: string | null;
 
-    /** Original typed mesh generation findings for this run. */
-    findings?: readonly IAutoMovieGeometryError[];
+    /** What stopped or limited this run, each with its kind. */
+    findings?: readonly (
+      | IAutoMovieGeometryError
+      | IAutoMovieRecoveryError.IAdmission
+    )[];
 
     /** Actual generated vertex count for this run. */
     vertices: number;

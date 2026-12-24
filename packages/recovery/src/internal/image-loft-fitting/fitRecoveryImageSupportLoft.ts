@@ -240,14 +240,6 @@ export function fitRecoveryImageSupportLoft(
         frame: observation.frame,
         loft: best.loft,
         dimensions: { widthScale: 1, depthScale: 1, heightScale: 1 },
-        coverage: {
-          lateralSurface: "inferred-finite-view-convex-support",
-          endCaps: "unobserved",
-          interior: "unobserved",
-          hiddenConcavities: "unobserved",
-          cameras: "supplied",
-          enclosure: "not-certified",
-        },
       },
       sources: observation.views.map(
         (

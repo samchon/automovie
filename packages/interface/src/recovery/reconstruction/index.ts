@@ -95,7 +95,6 @@ export type * from "./IAutoMovieRecoverySourceTerminal";
 export type * from "./IAutoMovieRecoverySupportGeneration";
 export type * from "./IAutoMovieRecoverySupportLoft";
 export type * from "./IAutoMovieRecoverySupportLoftBudget";
-export type * from "./IAutoMovieRecoverySupportLoftCoverage";
 export type * from "./IAutoMovieRecoverySupportRealization";
 export type * from "./IAutoMovieRecoverySupportRealizationMetrics";
 export type * from "./IAutoMovieRecoveryTensorConstruction";

@@ -17,6 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IRecoveryLevelWall } from "../level-sections/IRecoveryLevelWall";
+import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 import { describeRecoveryOpenRun } from "../section-connectivity/describeRecoveryOpenRun";
 import {
   normalizeRecoveryOpenPath,
@@ -208,6 +209,16 @@ export function reconstructRecoveryOpenRun(
     } catch (failure: unknown) {
       record.reason =
         failure instanceof Error ? failure.message : String(failure);
+      record.findings = [
+        ...(record.findings ?? []),
+        recoveryAdmissionFinding(
+          `$input.bundle.reports[${start.section}].open[${start.arc}]`,
+          metadata.curves,
+          "Saved curves that one surface can run through.",
+          record.reason,
+          "Look at the saved curves of this run.",
+        ),
+      ];
       diagnostics.push(`${id}: open grid unresolved: ${record.reason}`);
     }
     openReports.runs.push(record);

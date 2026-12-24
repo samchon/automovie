@@ -461,7 +461,6 @@ export function extractRecoveryMeshSections(
     sectionLimit === undefined && stopped === undefined
       ? undefined
       : {
-          complete: false,
           plannedSections: plannedLevels.length,
           retainedSections: retainedLevels.length,
           sourceRangeMm: [low, high],
