@@ -11,10 +11,13 @@ import type { ModelIssues } from "./ModelIssues";
  */
 export function modelMaterial(
   element: IAutoMovieModelElement, materials: IAutoMovieMaterial[],
-  { materialIds: ids, imageIds: images }: { readonly materialIds: Set<string>; readonly imageIds: ReadonlySet<string> },
+  { materialIds: ids, imageIds: images, stated }: {
+    readonly materialIds: Set<string>; readonly imageIds: ReadonlySet<string>; readonly stated: ReadonlySet<string>;
+  },
   issues: ModelIssues, path: readonly (string | number)[], look?: IAutoMovieModelSubstance.IAppearance,
 ): string {
-  if (element.material !== undefined && materials.some((material) => material.id === element.material)) {
+  // The look of another part is in the materials too, but nobody stated it under that name.
+  if (element.material !== undefined && stated.has(element.material)) {
     if (element.texture) issues.tell("model.assembly", "unsupported", [...path, "texture"],
       `Invalid embedded image or alpha cutoff on ${element.id}`, element.texture.image);
     return element.material;

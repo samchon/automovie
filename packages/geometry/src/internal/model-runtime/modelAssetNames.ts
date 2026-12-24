@@ -11,12 +11,14 @@ import type { ModelIssues } from "./ModelIssues";
 export function modelAssetNames(input: IModelInput, issues: ModelIssues): {
   materialIds: Set<string>; imageIds: Set<string>;
   materials: IAutoMovieMaterial[]; images: IAutoMovieImage[];
+  /** The materials that the model states, which are all that a part can name. */
+  stated: ReadonlySet<string>;
 } {
   const materialIds: Set<string> = new Set();
   const imageIds: Set<string> = new Set();
   const materials = distinct("materials", input.materials, materialIds);
   const images = distinct("images", input.images, imageIds);
-  const names = { materialIds, imageIds, materials, images };
+  const names = { materialIds, imageIds, materials, images, stated: new Set(materialIds) };
   if (!input.assemblies) return names;
   const local = new Set(imageIds);
   for (const material of input.materials)

@@ -243,7 +243,7 @@ export function assembleModel(
       const { span, frames: turned, across: width } = resolveLine(spec, parts, affordances);
       for (const [site, frame] of turned) {
         // The first line keeps the site, and this one leaves it at its own angle.
-        if (aligned.has(site)) tell("unsupported", "id", `Several lines orient ${site}`);
+        if (aligned.has(site)) issues.tell("model.line", "unsupported", path, `Several lines orient ${site}`, line.id);
         else aligned.set(site, frame);
       }
       // A straight chord draws the line, including its tails. Only its rest
