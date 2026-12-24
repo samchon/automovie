@@ -21,8 +21,14 @@ export function continueStaging(staging: IAutoMovieResolvedStaging, state: IAuto
     if (start === null || before?.sample.type !== "present") return body;
     // Without a loose part there is nothing more to go on from.
     if ((body.rig.rig.loose ?? []).length === 0) return { ...body, start };
-    const { loose, looseSpeeds, cells, memory } = before.sample;
-    return { ...body, start: { ...start, loose: { loose, looseSpeeds, cells, ...(memory === undefined ? {} : { memory }) } } };
+    const { loose, looseSpeeds, cells, rest, memory } = before.sample;
+    return {
+      ...body,
+      start: {
+        ...start,
+        loose: { loose, looseSpeeds, cells, ...(rest === undefined ? {} : { rest }), ...(memory === undefined ? {} : { memory }) },
+      },
+    };
   });
   return bodies.every((body, index) => body === staging.bodies[index]) ? staging : { ...staging, bodies };
 }

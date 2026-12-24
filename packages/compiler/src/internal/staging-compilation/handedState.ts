@@ -19,7 +19,7 @@ export function handedState(
   const places: Float32Array | undefined = start?.loose?.loose[part.loose];
   // Where nobody had simulated a part, its motion has no points of it.
   if (places === undefined || places.length === 0 || rig.rig.loose![part.loose]!.type === "joints" || schedule.seconds[from] !== second) return null;
-  const { looseSpeeds, memory } = start!.loose!;
+  const { looseSpeeds, rest, memory } = start!.loose!;
   return AutoMoviePhysicsLooseHanding.hand({
     // The statements and the seconds of the earlier motion are not those of this staging.
     continues: false,
@@ -27,7 +27,7 @@ export function handedState(
       part,
       places: Float64Array.from(places),
       speeds: Float64Array.from(looseSpeeds?.[part.loose] ?? new Float32Array(places.length)),
-      rest: null,
+      rest: rest?.[part.loose] ?? null,
       memory: memory?.[part.loose] ?? new Float64Array(0),
     },
   });
