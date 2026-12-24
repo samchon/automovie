@@ -23,7 +23,6 @@ import type {
   IAutoMovieTrackSeed,
   IAutoMovieVideoEncodingError,
   IAutoMovieVideoEncodingPlan,
-  IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 import type {
   IAutoMovieRenderDrawActivity,
@@ -84,17 +83,8 @@ export namespace AutoMovieHostRender {
     /**
      * The settings of the pose pass, which name what it draws, a landmark set
      * that the subject adds for its own bodies among it; `coco18` when absent.
-     *
-     * @todo Waits for a compiled rig to carry its landmark sets. Then `human`
-     *   holds the two COCO sets as such data, and `landmarks` leaves.
      */
     pose?: string;
-
-    /**
-     * Figure surface points the `coco-wholebody` pose pass draws as feet and
-     * inner-face keypoints, reported per figure in the control record.
-     */
-    landmarks?: readonly IAutoMovieWholeBodyLandmark[];
 
     /** Whether the forward optical flow is written beside the guide passes. */
     flow?: boolean;
@@ -227,13 +217,6 @@ export namespace AutoMovieHostRender {
      * channel's convention record; `coco18` when absent.
      */
     pose?: string;
-    /**
-     * Figure surface points the `coco-wholebody` pose pass draws as feet and
-     * inner-face keypoints. Each landmark's drawn, hidden, unavailable and
-     * undrawn frames are written into `<out>/controls/record.json`. They need
-     * the `pose` pass with the `coco-wholebody` preset.
-     */
-    landmarks?: readonly IAutoMovieWholeBodyLandmark[];
     /**
      * Write the forward optical flow from each frame to the next into
      * `<out>/controls/`, as `IAutoMovieControlRecordFlow` states. It needs at

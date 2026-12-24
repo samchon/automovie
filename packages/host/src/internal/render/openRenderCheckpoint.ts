@@ -43,7 +43,6 @@ export async function openRenderCheckpoint(
         props.passes ?? [],
         props.tracks ?? [],
         props.pose ?? "coco18",
-        props.landmarks ?? [],
         props.flow === true,
         profile,
       ]),
