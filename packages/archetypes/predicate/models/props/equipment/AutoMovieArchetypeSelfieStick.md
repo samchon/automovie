@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Seven nested tubes, a grip, a pitching clamp, a shutter button and a wrist loop are declared from authored measures. One slider draws the last tube, the middle ones follow by ratio, and the compiler poses the chain.
+As many nested tubes as the author asks for, a grip, a pitching clamp, a shutter button and a flat wrist loop are declared. One slider draws the last tube, the others follow by ratio, and the loop is limp once its cloth is measured. A drawn upper jaw stays where it is: the engine has no joint with a spring, so the jaw does not press on the phone, which the `@todo` at the function names.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Each tube's radius is a tenth of the shaft less than the one round it, and each takes an equal share of the draw. The overlap the tubes must keep is a constraint, not a clamp applied here.
+Each tube is a stated wall and play thinner than the one round it, and each takes an equal share of the draw. The lesser sizes are named authored shares of the main ones, and the author can state each. A relation keeps the tipped clamp off the tubes, and constraints refuse a tube drawn out of the one before it, more tubes than fit and a button pressed into them.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Every tube keeps its overlap closed and fully drawn, the phone's seat rises by exactly the extension, and the clamp tips a quarter turn each way. A draw that pulls a tube out and a clamp that would strike the tubes are refused. The pressed shutter takes the thumb's place with it.
+`src/executable/cases/selfieStickCases.ts` draws the stick, tips and opens its clamp and presses its shutter, and builds a stick of three tubes at an author's own sizes. Eight wrong sizes are refused, each by its reason. The changed cases are written and have not run.
 
 - satisfied: false
