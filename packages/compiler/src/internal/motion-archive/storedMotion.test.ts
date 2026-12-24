@@ -32,7 +32,7 @@ function compile(staging: IAutoMovieStaging): IAutoMovieStagingCompilation {
   });
   const compiled: ReturnType<typeof run> = read(db, (context) => run(context, { staging }));
   db.close();
-  assert.ok(compiled.success, `${staging.id} is refused`);
+  assert.ok(compiled.success, compiled.success ? "" : `${staging.id} is refused: ${JSON.stringify(compiled.errors)}`);
   return compiled.value;
 }
 

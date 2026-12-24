@@ -23,6 +23,14 @@ const origin: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotat
 const LEVER: readonly (readonly [second: number, angle: number])[] = [[0, 0], [1, 20], [2, 40], [3, 10], [4, 30], [5, 60], [6, 50], [7, 0]];
 const CHAIN: readonly (readonly [second: number, angle: number])[] = [[0, 0], [0.8, 15], [1.7, -20], [2.6, 5], [3.5, 30], [4.4, -10], [5.3, 25], [7, 0]];
 
+/**
+ * Part of a changed way that each earlier gap takes over from the one behind it.
+ *
+ * The next movement begins before a target is met, by 0.2 of its gap, and has done this part of its way there. The
+ * movement to the target gives way by as much, so that the target is still met. Behind the target it is over.
+ */
+const PASSED_ON: number = 0.033;
+
 /** Links of equal length in a row, each on a hinge at the end of the one before it. */
 function createHinged(id: string, count: number, length: number): IAutoMovieRig {
   return {
@@ -123,7 +131,7 @@ function readAngle(motion: IAutoMovieStagedMotion, body: "lever" | "chain"): (se
 }
 
 describe("An edit of one angle in a staging of two bodies that share nothing", (): void => {
-  test("reaches the angle and leaves everything beyond its two neighbours as it was, to the last bit", (): void => {
+  test("leaves the other body and what comes behind the next key as they were, to the last bit, and passes on its share to earlier gaps", (): void => {
     const session: ReturnType<typeof open> = open();
     const first: IAutoMovieStagedMotion = session.compile(createStaging(30)).motion;
     const second: IAutoMovieStagedMotion = session.compile(createStaging(35)).motion;
@@ -132,9 +140,14 @@ describe("An edit of one angle in a staging of two bodies that share nothing", (
     for (const body of ["lever", "chain"] as const) {
       const [before, after]: readonly ReturnType<typeof readAngle>[] = [first, second].map((motion) => readAngle(motion, body));
       for (let i: number = 0; i <= 700; ++i) {
-        // An interval takes its rates from the neighbours, so an edit at 4 s ends at 2 s and at 6 s.
         const at: number = i / 100;
-        if (body === "chain" || at <= 2 || at >= 6) assert.equal(after!(at), before!(at), `${body} at ${at} s`);
+        if (body === "chain" || at >= 6) assert.equal(after!(at), before!(at), `${body} at ${at} s`);
+        else if (at <= 2) {
+          // The gap that ends at the changed key takes all of the 5 degrees.
+          const gaps: number = 4 - Math.max(1, Math.ceil(at));
+          const changed: number = Math.abs(after!(at) - before!(at));
+          assert.ok(changed <= 5 * PASSED_ON ** gaps, `${body} at ${at} s by ${changed}`);
+        }
       }
     }
   });
