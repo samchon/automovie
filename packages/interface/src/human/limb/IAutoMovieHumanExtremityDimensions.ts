@@ -26,10 +26,4 @@ export interface IAutoMovieHumanExtremityDimensions {
       "footLength" | "footBreadth" | "ankleHeight"
     >
   >;
-
-  /**
-   * Requested ankle assembly; omitted means joined. Generation is not
-   * implemented.
-   */
-  footAssembly?: "independent" | "joined";
 }

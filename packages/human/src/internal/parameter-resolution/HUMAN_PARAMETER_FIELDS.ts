@@ -237,7 +237,6 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           footBreadth: { type: "measure", sign: "positive" },
         }), optional: true,
       },
-      footAssembly: { type: "choice", values: { independent: true, joined: true }, optional: true },
     },
   },
   appearance: {
