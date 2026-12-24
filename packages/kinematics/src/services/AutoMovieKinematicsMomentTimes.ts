@@ -20,6 +20,13 @@ export namespace AutoMovieKinematicsMomentTimes {
      */
     readonly durations: readonly IAutoMovieResolvedDuration[];
 
+    /**
+     * How many of the durations are declared. Those behind them were found while the movement
+     * was worked out, the earliest first, and give way before every declared one. Absent, all
+     * are declared.
+     */
+    readonly declared?: number;
+
     /** Seconds within which two times are one. */
     readonly tolerance: number;
 
@@ -144,8 +151,8 @@ export namespace AutoMovieKinematicsMomentTimes {
    * with the event, and its duration is listed as missed.
    *
    * Seconds are always found. Of bounds that contradict each other one is left out and missed
-   * by as little as can be: first that something ends within the staging, then the limit
-   * of a body, then what is stated last. The answer is then a failure with these seconds, and
+   * by as little as can be: first the limit of a body and what was found, then that something ends
+   * within the staging, then what is stated last. The answer is then a failure with these seconds, and
    * its `conflict` names every statement and limit of the ring, the seconds that are missing in
    * it and the bound that is not met. Each bound is met within the tolerance, so a ring that
    * misses less is no contradiction. A search that finds no rest is told as `undecided`,

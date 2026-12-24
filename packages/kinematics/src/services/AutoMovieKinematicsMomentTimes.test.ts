@@ -65,10 +65,20 @@ describe("Seconds of all moments", (): void => {
     for (const name of ["0-2", "2-1", "0-1"]) assert.ok(errors[0]?.reason.includes(name));
   });
 
-  test("the end of the staging gives way first, then a limit, then what is stated last", (): void => {
-    // Two movements of 1 s in a staging of 1.5 s: the second goes on after its end.
+  test("a limit gives way first, then the end of the staging, then what is stated last", (): void => {
     const inside = (from: number): IAutoMovieResolvedDuration => ({ ...bound(from, 1, 0, Infinity), statement: null });
-    near(missStaged(solve(free(2, 1.5), [bound(0, 2, 1, 1), limited(2, 3, 1), inside(2), inside(3)])).value.seconds, [0, 1.5, 1, 2]);
+    // Two movements of 1 s in a staging of 1.5 s: a limit of the second one is exceeded, so it ends in time.
+    const pressed = missStaged(solve(free(2, 1.5), [bound(0, 2, 1, 1), limited(2, 3, 1), inside(2), inside(3)])).value;
+    near(pressed.seconds, [0, 1.5, 1, 1.5]);
+    assert.deepEqual([...pressed.unmet], [1]);
+    // When the second is stated itself, it goes on after the end.
+    near(missStaged(solve(free(2, 1.5), [bound(0, 2, 1, 1), bound(2, 3, 1, 1), inside(2), inside(3)])).value.seconds, [0, 1.5, 1, 2]);
+    // What was found without a limit gives way too, and of two found ones the later.
+    const found = (declared: number): readonly number[] =>
+      [...missStaged(AutoMovieKinematicsMomentTimes.solve({
+        moments: free(1, 1), durations: [inside(2), bound(0, 2, 2, Infinity), bound(0, 2, 3, Infinity)], declared, tolerance: 1e-3, events: [], wanted: [], cuts: [],
+      })).value.unmet];
+    assert.deepEqual([found(1), found(3)], [[1, 2], [0]]);
     // A movement whose limit needs 1 s gets the 0.4 s that are stated, wherever its row stands.
     for (const rows of [[limited(2, 3, 1), bound(2, 3, 0.4, 0.4)], [bound(2, 3, 0.4, 0.4), limited(2, 3, 1)]]) {
       const { value: { seconds, hurried }, errors } = missStaged(solve(free(2), [bound(0, 2, 1, 1), ...rows]));

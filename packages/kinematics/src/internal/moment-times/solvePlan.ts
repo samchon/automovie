@@ -92,7 +92,7 @@ export function solvePlan(
       ? edges.filter(isBack) : [];
     for (const { duration } of back) late.add(duration);
     if (back.length > 0) continue;
-    const left: IMomentEdge | null = yieldingEdge(durations, edges);
+    const left: IMomentEdge | null = yieldingEdge(durations, edges, props.declared ?? durations.length);
     const finding: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind> = ringFinding(props, plan, answer.ring, answer.split, left);
     if (left === null) {
       // Nothing but stated seconds and the floor is on the ring, so the floor gives way.
