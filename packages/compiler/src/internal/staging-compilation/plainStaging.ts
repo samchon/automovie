@@ -40,9 +40,18 @@ export function plainStaging(
     (one) => {
       const { prefers }: IAutoMovieResolvedDuration = one;
       if (
-        prefers === null || typeof prefers === "number" || prefers.type !== "reach"
+        prefers === null || typeof prefers === "number" || prefers.type === "curve"
       )
         return one;
+      if (prefers.type === "way") {
+        const [mover, within]: readonly IAutoMovieResolvedFrame[] = [
+          plain(prefers.frame),
+          plain(prefers.in),
+        ];
+        return mover === prefers.frame && within === prefers.in
+          ? one
+          : { ...one, prefers: { ...prefers, frame: mover!, in: within! } };
+      }
       const [frame, to]: readonly IAutoMovieResolvedFrame[] = [
         plain(prefers.frame),
         plain(prefers.to),

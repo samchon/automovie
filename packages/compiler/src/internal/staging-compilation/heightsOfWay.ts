@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryPlanarIntersectionOperations,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentGroundGeometry,
   IAutoMovieResolvedFrame,
@@ -17,23 +14,20 @@ import { stagingFinding } from "./stagingFinding";
 type Course = AutoMovieKinematicsPathLaying.ICourse;
 
 /**
- * Give a route that follows bodies in height the ground of these bodies, or answer `null` when there is
+ * Give a route that follows bodies in height the grounds of these bodies, or answer `null` when there are
  * none.
  *
- * The ground under the begin counts, and where none is there the first one. A ground is stated in the
- * world, so only a route that is stated there can follow it. Any other one keeps its own rise, and that is
- * told.
+ * A ground is stated in the world, so only a route that is stated there can follow it. Any other one keeps
+ * its own rise, and that is told.
  *
  * @param frame The frame that follows the route.
  * @param within The frame in which it is stated.
- * @param begin Where it begins.
  */
 export function heightsOfWay(
   { passes, staging }: { readonly passes: Pick<IPasses, "tell">; readonly staging: IAutoMovieResolvedStaging },
   course: Course["course"],
   frame: IAutoMovieResolvedFrame,
   within: IAutoMovieResolvedFrame,
-  begin: IAutoMovieVector3,
 ): Pick<Course, "course" | "heights"> {
   if (course.type !== "route" || course.onto === undefined)
     return { course, heights: null };
@@ -45,8 +39,7 @@ export function heightsOfWay(
       solids.flatMap((solid) => (solid.kind === "terrain" ? [solid.ground] : [])),
     );
   // Without any the laying of the way tells what is missing.
-  const [first] = grounds;
-  if (first === undefined) return { course, heights: null };
+  if (grounds.length === 0) return { course, heights: null };
   if (!isWorld(within)) {
     passes.tell(
       stagingFinding({
@@ -60,16 +53,7 @@ export function heightsOfWay(
     );
     return { course: plain, heights: null };
   }
-  const { x, z } = begin;
-  const isIn = (ring: IAutoMovieEnvironmentGroundGeometry["boundary"]): boolean =>
-    AutoMovieGeometryPlanarIntersectionOperations.pointInPlanarRing(
-      { x, y: z },
-      ring.map((point) => ({ x: point.x, y: point.z })),
-    );
-  const ground: IAutoMovieEnvironmentGroundGeometry = grounds.find(
-    ({ boundary, holes }) => isIn(boundary) && !holes.some(isIn),
-  ) ?? first;
-  return { course, heights: { ground, span: spanOnGround(staging, frame) } };
+  return { course, heights: { grounds, span: spanOnGround(staging, frame) } };
 }
 
 function isWorld(frame: IAutoMovieResolvedFrame): boolean {

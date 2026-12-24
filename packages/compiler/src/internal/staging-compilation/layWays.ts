@@ -132,7 +132,6 @@ function layWay(
           : whole,
         frame,
         within,
-        start.value.at.position,
       ),
       start: start.value,
       seconds: null,

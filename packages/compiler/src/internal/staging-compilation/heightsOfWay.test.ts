@@ -55,7 +55,7 @@ const riseOf = (x: number, onto: readonly string[], within: IAutoMovieFrameRefer
 };
 
 describe("A route that follows a body in height", (): void => {
-  test("rises with the ground under its begin", (): void => {
+  test("rises with the ground that lies under it", (): void => {
     near(riseOf(0, ["land"]), 1, 1e-9, "the rise on the hill");
     near(riseOf(5, ["land"]), 0, 1e-9, "the rise beside it");
   });

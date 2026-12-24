@@ -17,7 +17,8 @@ import { statementInterval } from "./statementInterval";
  *
  * It may stand inside another frame. One that stays where it was at another moment is read there.
  * A contact at a second that nobody states reads its target from the leaving to the last arrival,
- * because its second is looked for between them.
+ * because its second is looked for between them. A way that decides how long something lasts is read up to
+ * the end of the staging, because its end is looked for too.
  */
 export function listBaseReads(
   { staging, schedule: { seconds }, open }: Pick<ITimed, "staging" | "schedule" | "open">,
@@ -66,13 +67,22 @@ export function listBaseReads(
     if (
       prefers === null ||
       typeof prefers === "number" ||
-      prefers.type !== "reach"
+      prefers.type === "curve"
     )
       continue;
     if (Number.isNaN(seconds[from]!) || Number.isNaN(seconds[to]!)) continue;
     const segments: IBaseRead["segments"] = statement === null
       ? []
       : locateStatement(staging.staging.statements, statement);
+    if (prefers.type === "way") {
+      const life: IAutoMovieMotionInterval = {
+        start: seconds[from]!,
+        end: Math.max(seconds[from]!, seconds[1]!),
+      };
+      walk(prefers.frame, life, segments, {});
+      walk(prefers.in, life, segments, {});
+      continue;
+    }
     walk(prefers.frame, at(from), segments, {});
     walk(prefers.to, at(to), segments, {});
   }

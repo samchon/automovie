@@ -33,6 +33,7 @@ import { momentKeys } from "./momentKeys";
 import { openContact } from "./openContact";
 import { openMoments } from "./openMoments";
 import { openedLocks } from "./openedLocks";
+import { passesOnWays } from "./passesOnWays";
 import { passedTimes } from "./passedTimes";
 import { placeFinding } from "./placeFinding";
 import { playWay } from "./playWay";
@@ -59,6 +60,9 @@ import { silenceReading } from "./silenceReading";
  *
  * How fast a way banks, and how fast a rate changes, is known only at some seconds. So these are
  * set a second time where one of both needs longer.
+ *
+ * A pass that lasts as long as a frame needs for a way is known only when the paths and the bases are laid.
+ * So the times are set a second time with what these tell.
  *
  * A contact with something that moves gets the earliest second that its bounds allow. Who goes there
  * waits for its target until a round has found where both meet.
@@ -103,9 +107,14 @@ export function setTimes(props: {
   const unit: string = leg === undefined || leg.by === null
     ? staging.staging.id
     : `${staging.staging.id}/${leg.by}`;
-  const round: string = found.length === 0
-    ? unit
-    : `${unit}/times/${found.at(-1)?.found ?? 0}`;
+  /** Whether the ways that decide how long passes last are read already. */
+  const isRead: boolean = state.wanted.some(({ duration }) => {
+    const { prefers }: IAutoMovieResolvedDuration = staging.durations[duration]!;
+    return prefers !== null && typeof prefers === "object" && prefers.type === "way";
+  });
+  const round: string = `${unit}${found.length === 0
+    ? ""
+    : `/times/${found.at(-1)?.found ?? 0}`}${isRead ? "/ways" : ""}`;
   const solve = (part: string, bounds: readonly IAskedDuration[]): Times =>
     passes.solveTimes(`${round}${part}`, {
       ...open,
@@ -240,10 +249,14 @@ export function setTimes(props: {
   if (!steps.success) return steps;
   const ordered: ITimed = { ...still, steps: steps.value, open: contacts };
   // Who leads what rolls follows from everything else that is known by now.
-  return {
-    success: true,
-    value: { ...ordered, rolling: leadsOfRolling(ordered) },
-  };
+  const value: ITimed = { ...ordered, rolling: leadsOfRolling(ordered) };
+  const lasting: IPassState["wanted"] = isRead ? [] : passesOnWays(value);
+  return lasting.length === 0
+    ? { success: true, value }
+    : setTimes({
+        ...props,
+        state: { ...state, wanted: [...state.wanted, ...lasting] },
+      });
 
   /** The plan that is played: the one that holds until something in force is called off. */
   function planOf({ value }: Times): AutoMovieKinematicsMomentTimes.IPlan {
