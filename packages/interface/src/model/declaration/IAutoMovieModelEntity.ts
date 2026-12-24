@@ -30,7 +30,10 @@ export interface IAutoMovieModelEntity {
   /** Where it touches the world. */
   effectors: readonly IAutoMovieModelEntity.IEffector[];
 
-  /** What a staging needs of its rig beside what follows from the parts. */
+  /**
+   * What a staging needs of its rig beside what follows from the parts. The model's own
+   * `rig` says the same for any model and stands in its place, member by member.
+   */
   rig?: IAutoMovieModelRig;
 }
 export namespace IAutoMovieModelEntity {

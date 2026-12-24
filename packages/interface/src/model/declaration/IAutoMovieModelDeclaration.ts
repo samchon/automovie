@@ -7,6 +7,7 @@ import type { IAutoMovieTransform } from "../../geometry/primitive/IAutoMovieTra
 import type { IAutoMovieImage } from "../../material/IAutoMovieImage";
 import type { IAutoMovieMaterial } from "../../material/IAutoMovieMaterial";
 import type { IAutoMovieMeshGeometry } from "../IAutoMovieMeshGeometry";
+import type { IAutoMovieModelOutput } from "../IAutoMovieModelOutput";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelBend } from "./IAutoMovieModelBend";
 import type { IAutoMovieModelConnection } from "./IAutoMovieModelConnection";
@@ -21,6 +22,7 @@ import type { IAutoMovieModelFragment } from "./IAutoMovieModelFragment";
 import type { IAutoMovieModelIncline } from "./IAutoMovieModelIncline";
 import type { IAutoMovieModelInscribedSide } from "./IAutoMovieModelInscribedSide";
 import type { IAutoMovieModelJoint } from "./IAutoMovieModelJoint";
+import type { IAutoMovieModelLight } from "./IAutoMovieModelLight";
 import type { IAutoMovieModelLine } from "./IAutoMovieModelLine";
 import type { IAutoMovieModelOctave } from "./IAutoMovieModelOctave";
 import type { IAutoMovieModelPhysics } from "./IAutoMovieModelPhysics";
@@ -28,6 +30,7 @@ import type { IAutoMovieModelPolygonArea } from "./IAutoMovieModelPolygonArea";
 import type { IAutoMovieModelProjection } from "./IAutoMovieModelProjection";
 import type { IAutoMovieModelRelation } from "./IAutoMovieModelRelation";
 import type { IAutoMovieModelRepeat } from "./IAutoMovieModelRepeat";
+import type { IAutoMovieModelRig } from "./IAutoMovieModelRig";
 import type { IAutoMovieModelRunLength } from "./IAutoMovieModelRunLength";
 import type { IAutoMovieModelSectionSide } from "./IAutoMovieModelSectionSide";
 import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
@@ -122,6 +125,19 @@ export interface IAutoMovieModelDeclaration<
 
   /** What motion laws read of a body that moves itself, such as an animal. */
   entity?: IAutoMovieModelDeclaration.INode<IAutoMovieModelEntity, Dimension>;
+
+  /**
+   * What its rig has beside what follows from the parts: how its joints are tied, spring,
+   * give way and catch, its channels and its loose parts. Any model may state it, a thing
+   * with one hinge as well as a body that moves itself.
+   */
+  rig?: IAutoMovieModelDeclaration.INode<IAutoMovieModelRig, Dimension>;
+
+  /** The lights that it carries. */
+  lights?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelLight, Dimension>[];
+
+  /** What the channels of its rig move in the picture. */
+  outputs?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelOutput, Dimension>[];
 
   /** The taut lines between moving parts. */
   lines?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, Dimension>[];

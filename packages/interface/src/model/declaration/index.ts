@@ -43,6 +43,7 @@ export type * from "./IAutoMovieModelJointBall";
 export type * from "./IAutoMovieModelJointLimit";
 export type * from "./IAutoMovieModelJointTravel";
 export type * from "./IAutoMovieModelLaw";
+export type * from "./IAutoMovieModelLight";
 export type * from "./IAutoMovieModelLengthShare";
 export type * from "./IAutoMovieModelLimit";
 export type * from "./IAutoMovieModelLine";

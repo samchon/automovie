@@ -4,6 +4,7 @@ import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMat
 import type { IAutoMovieImage } from "../material/IAutoMovieImage";
 import type { IAutoMovieMaterial } from "../material/IAutoMovieMaterial";
 import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
+import type { IAutoMovieLight } from "../scene/IAutoMovieLight";
 import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { AutoMovieAssetOrigin } from "./AutoMovieAssetOrigin";
 import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
@@ -11,6 +12,7 @@ import type { IAutoMovieBody } from "./IAutoMovieBody";
 import type { IAutoMovieExpressionJoint } from "./IAutoMovieExpressionJoint";
 import type { IAutoMovieImportedModel } from "./IAutoMovieImportedModel";
 import type { IAutoMovieLookAt } from "./IAutoMovieLookAt";
+import type { IAutoMovieModelOutput } from "./IAutoMovieModelOutput";
 import type { IAutoMovieModelPart } from "./IAutoMovieModelPart";
 import type { IAutoMovieVisemeJoint } from "./IAutoMovieVisemeJoint";
 
@@ -72,6 +74,15 @@ export interface IAutoMovieModel {
    * turns its leaves in the wind.
    */
   stems?: Readonly<Record<string, IAutoMovieMotionBranch>>;
+
+  /** The lights that it carries. Absent, none. */
+  lights?: readonly IAutoMovieModel.ILight[];
+
+  /**
+   * What the channels of its rig move in the picture. Absent, each channel moves the
+   * morph targets of its own name.
+   */
+  outputs?: readonly IAutoMovieModelOutput[];
 
   /**
    * The material class this model sounds as in a contact event. Omitted, the
@@ -144,4 +155,16 @@ export interface IAutoMovieModel {
    * targets only.
    */
   visemeJoints?: IAutoMovieVisemeJoint[];
+}
+
+/** What rides on the links of a model. */
+export namespace IAutoMovieModel {
+  /** A light with the link that carries it. */
+  export interface ILight {
+    /** Id of the link in the model's rig, or `null` for its own frame. */
+    link: string | null;
+
+    /** The light, placed in the frame of that link. */
+    light: IAutoMovieLight;
+  }
 }

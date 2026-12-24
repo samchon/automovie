@@ -27,8 +27,9 @@ export interface IAutoMovieModelRig
     | "landmarks"
   > {
   /**
-   * Members that replace those of a made coordinate. A range may only become
-   * narrower, because the measured one stands at the joint.
+   * Members that replace those of a made coordinate, such as the stiffness, damping,
+   * friction and strength of a joint. A range may only become narrower, because the
+   * measured one stands at the joint.
    */
   readonly coordinates?: readonly IAutoMovieModelRig.ICoordinate[];
 
