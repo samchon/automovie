@@ -12,6 +12,13 @@ export interface IAutoMovieWind {
 
   /** How the mean grows with height; uniform when absent. */
   shear?: IAutoMovieWind.IShear;
+
+  /**
+   * Kilograms per cubic metre of what flows. Absent, that of air at sea level, 1.225.
+   *
+   * @exclusiveMinimum 0
+   */
+  density?: number;
 }
 
 /** The parts of {@link IAutoMovieWind}. */

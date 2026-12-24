@@ -25,6 +25,7 @@ export function prepareBranchSway(
   | IKernelRefusal<"branch"> {
   const measured: ReturnType<typeof measureBranchBeam> = measureBranchBeam(
     branch,
+    field.density,
   );
   if (!measured.success) return measured;
   const directionLength: number = Vector.length(branch.direction);

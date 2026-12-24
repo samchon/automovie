@@ -43,6 +43,13 @@ export interface IAutoMovieMotionBranch {
   readonly leaves: number;
 
   /**
+   * Drag coefficient across it and its leaves. Absent, 1.
+   *
+   * @minimum 0
+   */
+  readonly drag?: number;
+
+  /**
    * The damping ratio.
    *
    * @exclusiveMinimum 0

@@ -24,6 +24,17 @@ describe("prepareBranchSway", () => {
     assert.ok(Math.abs(response.angle(1) - degrees(slope)) < 1e-12);
   });
 
+  it("bends by the density of what flows and by its own drag", () => {
+    const turn = (drag: number, density?: number): number =>
+      Math.tan((sway({ ...BRANCH, drag }, wind({ mean: CROSSWIND, ...(density === undefined ? {} : { density }) }))(1).angle(1) * Math.PI) / 180);
+    const plain = turn(1);
+    assert.ok(Math.abs(turn(1.2) - 1.2 * plain) < 1e-12);
+    // A current of water at the speed that gives the same pressure.
+    const slow = Math.sqrt(AIR_DENSITY / 1025);
+    const current = sway(BRANCH, wind({ mean: { x: slow * CROSSWIND.x, y: 0, z: slow * CROSSWIND.z }, density: 1025 }))(1);
+    assert.ok(Math.abs(Math.tan((current.angle(1) * Math.PI) / 180) - plain) < 1e-12);
+  });
+
   it("reads no transverse load under axial flow and reads shear at the midpoint", () => {
     const parallel = sway(BRANCH, wind({ mean: { x: 0, y: 8, z: 0 } }))(1);
     assert.deepEqual(parallel.tip, { x: 0, y: 0, z: 0 });

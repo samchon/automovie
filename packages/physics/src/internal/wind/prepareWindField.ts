@@ -31,6 +31,14 @@ export function prepareWindField(
 ): IAutoMovieResult.ISuccess<AutoMoviePhysicsWind.IField, never> | IKernelRefusal<"gusts"> {
   const mean: IAutoMovieVector3 = { ...wind.mean };
   const speed: number = Math.hypot(mean.x, mean.y, mean.z);
+  const flows: Pick<IPreparedWindField, "density"> =
+    wind.density === undefined ? {} : { density: wind.density };
+  if (wind.density !== undefined && wind.density <= 0)
+    return refuseWindField(
+      "density",
+      wind.density,
+      "Give a positive density in kilograms per cubic metre.",
+    );
   const shear: IAutoMovieWind.IShear | undefined = wind.shear;
   if (shear !== undefined) {
     if (shear.height <= 0)
@@ -90,6 +98,7 @@ export function prepareWindField(
       const shearAt = (y: number): number =>
         exponent === 0 ? 1 : powBinary64(Math.max(0, y) / height, exponent);
       const value: IPreparedWindField = {
+        ...flows,
         peak: exponent > 0 ? Infinity : speed * (1 + normalization * amplitudeBound),
         at: (point, t) => {
           const distance: number =
@@ -119,6 +128,7 @@ export function prepareWindField(
   }
   if (speed === 0 || shear === undefined || shear.exponent === 0) {
     const value: IPreparedWindField = {
+      ...flows,
       peak: speed,
       at: (): IAutoMovieVector3 => ({ ...mean }),
       [windSpectrum]: () => ({
@@ -138,6 +148,7 @@ export function prepareWindField(
     };
   };
   const value: IPreparedWindField = {
+    ...flows,
     peak: Infinity,
     at,
     [windSpectrum]: (point) => ({

@@ -36,6 +36,7 @@ export function prepareLeafSway(
   if (!field.success) return field;
   const measured: ReturnType<typeof measureBranchBeam> = measureBranchBeam(
     beam,
+    wind.density,
   );
   if (!measured.success) return measured;
   const shaped: IBranchBeam = measured.value;

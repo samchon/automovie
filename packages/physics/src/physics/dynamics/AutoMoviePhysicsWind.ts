@@ -19,6 +19,9 @@ export namespace AutoMoviePhysicsWind {
 
     /** Upper bound on speed in m/s. It can be infinite for unbounded shear. */
     peak: number;
+
+    /** Kilograms per cubic metre of what flows. Absent, that of air at sea level. */
+    density?: number;
   }
 
   /** A tapered branch or stalk. */
@@ -73,6 +76,13 @@ export namespace AutoMoviePhysicsWind {
      * @minimum 0
      */
     leaves: number;
+
+    /**
+     * Drag coefficient across it and its leaves. Absent, 1.
+     *
+     * @minimum 0
+     */
+    drag?: number;
 
     /**
      * The damping ratio, above 0 and under 1.
@@ -196,7 +206,7 @@ export namespace AutoMoviePhysicsWind {
    * @param field The wind.
    * @returns Its bend by film second, or a refusal: `branch` (axis
    *   `branch.length`, `.radius`, `.tip`, `.stiffness`, `.density`,
-   *   `.leaves`, `.direction` or `.damping`) outside the model domain.
+   *   `.leaves`, `.drag`, `.direction` or `.damping`) outside the model domain.
    */
   export function sway(
     branch: IBranch,
