@@ -8,6 +8,7 @@ import type {
 import { PRESENTATION_BUILD } from "../../../internal/presentation-tools/PRESENTATION_BUILD";
 import { PRESENTATION_UNITS } from "../../../internal/presentation-tools/PRESENTATION_UNITS";
 import { createPresentationToolsArchetype } from "../../../internal/presentation-tools/createPresentationToolsArchetype";
+import { PRESENTATION_COLORS } from "../../../internal/presentation-tools/PRESENTATION_COLORS";
 
 /** Declares the hand tools of a presentation at a whiteboard or screen. */
 export namespace AutoMovieArchetypePresentationTools {
@@ -80,6 +81,9 @@ export namespace AutoMovieArchetypePresentationTools {
 
     /** How it is made; what is absent is as in {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How the tools are made. Each kind reads its own rows. */
@@ -108,6 +112,9 @@ export namespace AutoMovieArchetypePresentationTools {
     /** The round of an eraser's corners, of its width. */
     corner: number;
 
+    /** The cut of the ridge's edges, of the body's height. */
+    edge: number;
+
     /** The flat plate over the felt, of the body's height; the ridge has the rest. */
     backing: number;
 
@@ -122,6 +129,9 @@ export namespace AutoMovieArchetypePresentationTools {
 
     /** The thumb button's place before the middle, of the pointer's length. */
     button: number;
+
+    /** The thumb button's key. */
+    key: IKey;
   }
 
   /** The ridge on an eraser's back. */
@@ -135,6 +145,21 @@ export namespace AutoMovieArchetypePresentationTools {
     diameter: number;
     length: number;
   }
+
+  /** The key under a pointer's thumb. */
+  export interface IKey {
+    /** How far it stands out of the body while it is up, of its travel. */
+    proud: number;
+
+    /** How deep its foot stands in the body while it is up, of the radius. */
+    foot: number;
+  }
+
+  /** What of the tools has a colour of its own. */
+  export type Colored = keyof typeof PRESENTATION_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = PRESENTATION_COLORS;
 
   /** The authored build. */
   export const BUILD: Readonly<IBuild> = PRESENTATION_BUILD;

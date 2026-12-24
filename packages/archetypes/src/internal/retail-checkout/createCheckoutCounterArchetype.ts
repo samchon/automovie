@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRetailCheckout } from "../../models/furniture/AutoMovieArchetypeRetailCheckout";
 import { touching } from "../contact-surfaces/touching";
+import { RETAIL_CHECKOUT_COLORS } from "./RETAIL_CHECKOUT_COLORS";
 import { drawRetailCheckout } from "./drawRetailCheckout";
 
 /** A retail checkout counter with belt, scanner glass, customer ledge and bagging hook. */
@@ -12,6 +13,7 @@ export function createCheckoutCounterArchetype(
   AutoMovieArchetypeRetailCheckout.Affordance,
   AutoMovieArchetypeRetailCheckout.Dimension
 > {
+  const painted = { ...RETAIL_CHECKOUT_COLORS, ...params.colors };
   const length = { dimension: "length" } as const;
   const depth = { dimension: "depth" } as const;
   const height = { dimension: "height" } as const;
@@ -81,7 +83,7 @@ export function createCheckoutCounterArchetype(
           height: toeKick,
           depth: { operator: "-", left: depth, right: { operator: "*", left: 2, right: toeRecess } },
         },
-        color: "#4a4d52",
+        color: painted.plinth,
       },
       {
         id: "body",
@@ -91,12 +93,12 @@ export function createCheckoutCounterArchetype(
           height: { operator: "-", left: plateBottom, right: toeKick },
           depth,
         },
-        color: "#9aa0a6",
+        color: painted.body,
       },
       {
         id: "top",
         shape: { type: "box", width: length, height: topThickness, depth },
-        color: "#b8bcc2",
+        color: painted.top,
       },
       {
         id: "belt",
@@ -119,7 +121,7 @@ export function createCheckoutCounterArchetype(
           depth: beltWidth,
         },
         surface: "rubber",
-        color: "#2f3236",
+        color: painted.belt,
       },
       {
         id: "scanner-bed",
@@ -130,7 +132,7 @@ export function createCheckoutCounterArchetype(
           depth: scannerWidth,
         },
         surface: "glass",
-        color: "#7ea2b3",
+        color: painted.scannerBed,
       },
       {
         id: "ledge",
@@ -141,7 +143,7 @@ export function createCheckoutCounterArchetype(
           depth: ledgeDepth,
         },
         surface: "wood",
-        color: "#b08a60",
+        color: painted.ledge,
       },
       {
         id: "bagging-hook",
@@ -160,7 +162,7 @@ export function createCheckoutCounterArchetype(
           ],
         },
         surface: "steel",
-        color: "#c0c4ca",
+        color: painted.hook,
       },
     ],
     connections: [

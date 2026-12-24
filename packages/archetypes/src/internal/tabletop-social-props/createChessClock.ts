@@ -9,6 +9,8 @@ import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/h
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { scaled } from "../authored-measures/scaled";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import { TABLETOP_SOCIAL_PROPS_COLORS } from "./TABLETOP_SOCIAL_PROPS_COLORS";
+import { layClockReading } from "./layClockReading";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
 import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
@@ -16,58 +18,15 @@ import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
 type Affordance = AutoMovieArchetypeTabletopSocialProps.Affordance;
 type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Corner = Readonly<{ x: Value; y: Value }>;
 type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
-type Outline = readonly (readonly [across: number, up: number])[];
 
-/** A digit's outlines in shares of the display's height, about its middle. */
-const ZERO: Outline = [
-  [-0.18, -0.33],
-  [0.18, -0.33],
-  [0.18, 0.33],
-  [-0.18, 0.33],
-];
-const ZERO_HOLE: Outline = [
-  [-0.1, -0.25],
-  [0.1, -0.25],
-  [0.1, 0.25],
-  [-0.1, 0.25],
-];
-const FIVE: Outline = [
-  [-0.18, -0.33],
-  [0.18, -0.33],
-  [0.18, 0.04],
-  [-0.1, 0.04],
-  [-0.1, 0.25],
-  [0.18, 0.25],
-  [0.18, 0.33],
-  [-0.18, 0.33],
-  [-0.18, -0.04],
-  [0.1, -0.04],
-  [0.1, -0.25],
-  [-0.18, -0.25],
-];
-const DOT: Outline = [
-  [-0.04, -0.04],
-  [0.04, -0.04],
-  [0.04, 0.04],
-  [-0.04, 0.04],
-];
-
-/** `5:00` as a player reads it, each sign beside the display's middle. */
-const READING: readonly Readonly<{
-  id: string;
-  across: number;
-  up: number;
-  outline: Outline;
-  hole?: Outline;
-}>[] = [
-  { id: "Minute", across: -0.55, up: 0, outline: FIVE },
-  { id: "ColonHigh", across: -0.23, up: 0.13, outline: DOT },
-  { id: "ColonLow", across: -0.23, up: -0.13, outline: DOT },
-  { id: "TenSecond", across: 0.09, up: 0, outline: ZERO, hole: ZERO_HOLE },
-  { id: "Second", across: 0.55, up: 0, outline: ZERO, hole: ZERO_HOLE },
-];
+/** The corners of a bar, in halves of its size. */
+const CORNERS = [
+  { x: -0.5, y: -0.5 },
+  { x: 0.5, y: -0.5 },
+  { x: 0.5, y: 0.5 },
+  { x: -0.5, y: 0.5 },
+] as const;
 
 /**
  * An electronic chess clock: a display for each player on its `+Z` face and a
@@ -77,9 +36,10 @@ export function createChessClock(
   params: AutoMovieArchetypeTabletopSocialProps.IChessClockParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, colors, reading, ...fixed } = params;
   const { caseCorner, displayRise } =
     TABLETOP_SOCIAL_PROPS_REFERENCE.chessClock;
+  const painted = { ...TABLETOP_SOCIAL_PROPS_COLORS, ...colors };
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const depth = { dimension: "depth" } as const;
@@ -91,15 +51,20 @@ export function createChessClock(
   const mass = { dimension: "mass" } as const;
   const halfHeight = scaled(0.5, height);
   const players = [
-    { side: "Left", button: "leftButton", x: scaled(0.25, width) },
-    { side: "Right", button: "rightButton", x: scaled(-0.25, width) },
+    {
+      side: "Left",
+      button: "leftButton",
+      x: scaled(0.25, width),
+      time: layClockReading(reading?.left ?? "5:00"),
+    },
+    {
+      side: "Right",
+      button: "rightButton",
+      x: scaled(-0.25, width),
+      time: layClockReading(reading?.right ?? "5:00"),
+    },
   ] as const;
 
-  const place = (outline: Outline): readonly Corner[] =>
-    outline.map(([across, up]) => ({
-      x: scaled(across, displayHeight),
-      y: scaled(up, displayHeight),
-    }));
   const face = (z: Value) =>
     chamferedSection<Dimension>(
       "xy",
@@ -135,7 +100,10 @@ export function createChessClock(
           reason: "The two displays stand apart on the front.",
         },
         {
-          terms: { displayWidth: 1, displayHeight: -1.5 },
+          terms: {
+            displayWidth: 1,
+            displayHeight: -Math.max(...players.map(({ time }) => time.width)),
+          },
           minimum: 0,
           reason: "The reading fits across its display.",
         },
@@ -163,10 +131,10 @@ export function createChessClock(
           type: "loft",
           outer: [face(scaled(-0.5, depth)), face(scaled(0.5, depth))],
         },
-        color: "#2b2f36",
+        color: painted.case,
       },
       ...players.flatMap(
-        ({ side }): readonly Node<IAutoMovieModelElement>[] => [
+        ({ side, time }): readonly Node<IAutoMovieModelElement>[] => [
           {
             id: `display${side}`,
             shape: {
@@ -175,19 +143,19 @@ export function createChessClock(
               height: displayHeight,
               depth: { dimension: "displayRise" },
             },
-            color: "#b9c4a8",
+            color: painted.display,
           },
-          ...READING.map(
-            (sign): Node<IAutoMovieModelElement> => ({
-              id: `display${side}${sign.id}`,
+          ...time.strokes.map(
+            (stroke, index): Node<IAutoMovieModelElement> => ({
+              id: `display${side}Stroke${index}`,
               shape: {
                 type: "sheet",
-                outline: place(sign.outline),
-                ...(sign.hole === undefined
-                  ? {}
-                  : { holes: [place(sign.hole)] }),
+                outline: CORNERS.map(({ x, y }) => ({
+                  x: scaled(x * stroke.width, displayHeight),
+                  y: scaled(y * stroke.height, displayHeight),
+                })),
               },
-              color: "#1d211a",
+              color: painted.digits,
             }),
           ),
           {
@@ -197,13 +165,13 @@ export function createChessClock(
               radius: scaled(0.5, button),
               height: rise,
             },
-            color: "#d8dade",
+            color: painted.button,
           },
         ],
       ),
     ],
     connections: players.flatMap(
-      ({ side, x }): readonly Node<IAutoMovieModelConnection>[] => [
+      ({ side, x, time }): readonly Node<IAutoMovieModelConnection>[] => [
         {
           parent: {
             part: "body",
@@ -212,17 +180,17 @@ export function createChessClock(
           },
           child: { part: `display${side}`, align: { z: "min" } },
         },
-        ...READING.map(
-          (sign): Node<IAutoMovieModelConnection> => ({
+        ...time.strokes.map(
+          (stroke, index): Node<IAutoMovieModelConnection> => ({
             parent: {
               part: `display${side}`,
               align: { z: "max" },
               offset: {
-                x: scaled(sign.across, displayHeight),
-                y: scaled(sign.up, displayHeight),
+                x: scaled(stroke.x, displayHeight),
+                y: scaled(stroke.y, displayHeight),
               },
             },
-            child: { part: `display${side}${sign.id}` },
+            child: { part: `display${side}Stroke${index}` },
           }),
         ),
         {

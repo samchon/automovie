@@ -7,17 +7,23 @@ import type {
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { TABLETOP_SOCIAL_PROPS_COLORS } from "./TABLETOP_SOCIAL_PROPS_COLORS";
 
 /**
  * Cards lying flat one on another from the floor up, their long edges along
  * `+Z` and their backs up: `card0` is the lowest and `back0` its back.
  *
  * @param cards How many cards lie in the stack.
+ * @param colors The colors of a card's face and of its back.
  */
-export function declareStackedCards(cards: number): {
+export function declareStackedCards(
+  cards: number,
+  colors: AutoMovieArchetypeTabletopSocialProps.IColored["colors"],
+): {
   parts: readonly Node<IAutoMovieModelElement>[];
   connections: readonly Node<IAutoMovieModelConnection>[];
 } {
+  const painted = { ...TABLETOP_SOCIAL_PROPS_COLORS, ...colors };
   const cardWidth = { dimension: "cardWidth" } as const;
   const cardLength = { dimension: "cardLength" } as const;
   const card = { dimension: "cardThickness" } as const;
@@ -46,12 +52,12 @@ export function declareStackedCards(cards: number): {
       {
         id: `card${i}`,
         shape: { type: "extrusion", outer: outline(0), depth: card },
-        color: "#f3efe4",
+        color: painted.face,
       },
       {
         id: `back${i}`,
         shape: { type: "sheet", outline: outline({ dimension: "margin" }) },
-        color: "#7a1f2b",
+        color: painted.back,
       },
     ]),
     connections: order.flatMap((i): Node<IAutoMovieModelConnection>[] => [

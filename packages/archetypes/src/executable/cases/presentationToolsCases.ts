@@ -172,12 +172,12 @@ export const presentationToolsCases: Readonly<Record<string, IArchetypeCase>> =
     },
     "presentationTools-short-marker": fault(
       "whiteboardMarker",
-      { length: 0.015 },
-      "The barrel is longer than its plug.",
+      { length: 0.007 },
+      "The barrel runs on from its plug.",
     ),
     "presentationTools-short-cap": fault(
       "whiteboardMarkerCap",
-      { capLength: 0.009 },
+      { capLength: 0.007 },
       "The cap closes over the tip.",
     ),
     "presentationTools-narrow-cap": fault(
@@ -192,7 +192,7 @@ export const presentationToolsCases: Readonly<Record<string, IArchetypeCase>> =
     ),
     "presentationTools-deep-button": fault(
       "laserPointer",
-      { buttonTravel: 0.004 },
+      { buttonTravel: 0.013 },
       "The button's travel stays inside the body.",
     ),
     "presentationTools-wide-button": fault(

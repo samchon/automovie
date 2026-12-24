@@ -149,6 +149,9 @@ export namespace AutoMovieArchetypeTray {
     /** What it is made of; `composite` when absent. */
     material?: AutoMovieModelMaterial;
 
+    /** Color of its walls and floor, as `#rrggbb`; the kind's when absent. */
+    color?: string;
+
     /** The model's id, unique in a scene; `tray` when absent. */
     id?: string;
   }

@@ -116,7 +116,15 @@ export namespace AutoMovieArchetypeCloth {
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   } & (
     | { model: "towel" | "sheet" }
-    | { model: "flag"; staffLength: number; staffDiameter: number; staffMass: number }
+    | {
+        model: "flag";
+        staffLength: number;
+        staffDiameter: number;
+        staffMass: number;
+
+        /** Color of the staff, as `#rrggbb`; that of wood when absent. */
+        staffColor?: string;
+      }
   );
 
   /** No cloth has a sourced sampling range. */

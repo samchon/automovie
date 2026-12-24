@@ -11,6 +11,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
+import { PRESENTATION_COLORS } from "./PRESENTATION_COLORS";
 
 type Dimension = AutoMovieArchetypePresentationTools.Dimension;
 
@@ -29,6 +30,7 @@ export function declareWhiteboardMarker(
   AutoMovieArchetypePresentationTools.Affordance,
   Dimension
 > {
+  const painted = { ...PRESENTATION_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("diameter");
   const tipLength = quantity<Dimension>("tipLength");
@@ -46,9 +48,9 @@ export function declareWhiteboardMarker(
     draw,
     stands: true,
     parts: [
-      roundPart("barrel", radius, difference(length, tipLength), "#e8e9ec"),
-      roundPart("plug", plug, tipLength, "#e8e9ec"),
-      roundPart("neck", plug, neck, "#2b2d31"),
+      roundPart("barrel", radius, difference(length, tipLength), painted.barrel),
+      roundPart("plug", plug, tipLength, painted.barrel),
+      roundPart("neck", plug, neck, painted.neck),
       {
         id: "tip",
         shape: {
@@ -61,7 +63,7 @@ export function declareWhiteboardMarker(
             },
           ],
         },
-        color: "#1f4fa8",
+        color: painted.ink,
       },
     ],
     connections: [
@@ -81,7 +83,7 @@ export function declareWhiteboardMarker(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         aperture: diameter,
-        length: scaled(0.5, length),
+        length: difference(length, tipLength),
       },
       {
         id: "tip",

@@ -9,7 +9,9 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { SCARF_LOOK } from "./SCARF_LOOK";
 import { SCARF_UNITS } from "./SCARF_UNITS";
+import { sheetOf } from "../yielding-parts/sheetOf";
 
 type Dimension = AutoMovieArchetypeScarf.Dimension;
 type Affordance = AutoMovieArchetypeScarf.Affordance;
@@ -26,12 +28,15 @@ const PINCHES = [
   { id: "rightTail", x: 0, z: -0.5, out: { x: 0, y: 0, z: -1 } },
 ] as const;
 
-/** A woven strip lying flat, its width along X and its length along Z. */
+/**
+ * A woven strip lying flat, its width along X and its length along Z. A measured
+ * cloth is limp and free, so hands lay it round a neck by its ends.
+ */
 export function createFlatScarf(
   params: AutoMovieArchetypeScarf.IFlatParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { drape: _drape, location, id, ...fixed } = params;
+  const { drape: _drape, location, id, sheet, color = SCARF_LOOK.color, ...fixed } = params;
   const length = quantity("length");
   const width = quantity("width");
   const thickness = quantity("thickness");
@@ -53,12 +58,12 @@ export function createFlatScarf(
       }),
       constraints: [
         {
-          terms: { length: 1, width: -2 },
+          terms: { length: 1, width: -1 },
           minimum: 0,
           reason: "A scarf is a long strip.",
         },
         {
-          terms: { width: 1, thickness: -4 },
+          terms: { width: 1, thickness: -1 },
           minimum: 0,
           reason: "The strip is wider than it is thick.",
         },
@@ -70,8 +75,9 @@ export function createFlatScarf(
         // single part called panel.
         id: "panel",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: "#a33a3a",
-        surface: "fabric",
+        ...SCARF_LOOK,
+        color,
+        ...sheetOf(sheet, "z", ["wear"]),
       },
     ],
     connections: [

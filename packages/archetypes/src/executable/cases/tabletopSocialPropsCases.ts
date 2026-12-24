@@ -83,8 +83,13 @@ const fireplaceBox = (): IAutoMovieModelDeclaration =>
     mass: 0.02,
   });
 
-/** An author's own small clock. */
-const travelClock = (): IAutoMovieModelDeclaration =>
+/** An author's own small clock in the last seconds of one player. */
+const travelClock = (
+  reading: AutoMovieArchetypeTabletopSocialProps.IChessClockParams["reading"] = {
+    left: "0:09",
+    right: "4:58",
+  },
+): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
     kind: "chessClock",
     width: 0.12,
@@ -98,6 +103,7 @@ const travelClock = (): IAutoMovieModelDeclaration =>
     buttonRise: 0.008,
     buttonTravel: 0.005,
     mass: 0.12,
+    reading,
   });
 
 const faulty = (
@@ -501,8 +507,8 @@ export const tabletopSocialPropsCases: Readonly<
     "The match heads fit side by side in the tray.",
   ),
   "tabletop-social-props-matchbox-long-head": faulty(
-    () => box({ headLength: 0.03 }),
-    "The fingers hold more stick than there is head.",
+    () => box({ headLength: 0.05 }),
+    "The head covers an end of the stick.",
   ),
   "tabletop-social-props-matchbox-thick-stick": faulty(
     () => box({ stickWidth: 0.004 }),
@@ -533,14 +539,15 @@ export const tabletopSocialPropsCases: Readonly<
         equals: { read: { type: "dimension", id: "headLength" } },
       },
       {
-        name: "the fingers stay clear of the head",
+        name: "the bare stick is free up to the head",
         read: {
           type: "distance",
           from: { site: "grip" },
           to: { parts: ["head"], align: { z: "min" } },
           along: "z",
         },
-        least: { read: { type: "size", site: "grip", of: "length" } },
+        equals: { read: { type: "size", site: "grip", of: "length" }, times: 0.5 },
+        within: 1e-9,
       },
     ],
   },
@@ -564,8 +571,8 @@ export const tabletopSocialPropsCases: Readonly<
     OTHER_KIND_REASON,
   ),
   "tabletop-social-props-match-stick-long-head": faulty(
-    () => match({ headLength: 0.03 }),
-    "The fingers hold more stick than there is head.",
+    () => match({ headLength: 0.05 }),
+    "The head covers an end of the stick.",
   ),
   "tabletop-social-props-match-stick-thick-stick": faulty(
     () => match({ stickWidth: 0.004 }),
@@ -668,6 +675,10 @@ export const tabletopSocialPropsCases: Readonly<
   ),
   "tabletop-social-props-chess-clock-narrow-display": faulty(
     () => clock({ displayWidth: 0.04 }),
+    "The reading fits across its display.",
+  ),
+  "tabletop-social-props-chess-clock-long-reading": faulty(
+    () => travelClock({ left: "1:30:00" }),
     "The reading fits across its display.",
   ),
   "tabletop-social-props-chess-clock-wide-button": faulty(

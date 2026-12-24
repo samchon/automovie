@@ -7,6 +7,7 @@ import type {
 import { WALL_CLOCK_REFERENCE } from "../../../internal/wall-clock/WALL_CLOCK_REFERENCE";
 import { WALL_CLOCK_UNITS } from "../../../internal/wall-clock/WALL_CLOCK_UNITS";
 import { createWallClockArchetype } from "../../../internal/wall-clock/createWallClockArchetype";
+import { WALL_CLOCK_COLORS } from "../../../internal/wall-clock/WALL_CLOCK_COLORS";
 
 /** Declares a wall clock with three geared hands. */
 export namespace AutoMovieArchetypeWallClock {
@@ -100,7 +101,16 @@ export namespace AutoMovieArchetypeWallClock {
 
     /** Scene object ID, defaulting to `wallClock`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   };
+
+  /** What of the clock has a colour of its own. */
+  export type Colored = keyof typeof WALL_CLOCK_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = WALL_CLOCK_COLORS;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

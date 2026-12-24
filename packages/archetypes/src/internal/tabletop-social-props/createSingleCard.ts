@@ -59,7 +59,7 @@ export function createSingleCard(
         },
       ],
     },
-    ...declareStackedCards(1),
+    ...declareStackedCards(1, params.colors),
     sites: touching([
       { id: "rest", at: { part: null } },
       { id: "top", at: { part: null, offset: { y: card } } },
@@ -100,7 +100,7 @@ export function createSingleCard(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         aperture: card,
-        length: scaled(0.5, cardWidth),
+        length: difference<Dimension>(cardWidth, scaled(2, { dimension: "corner" })),
       },
     ]),
     stands: true,

@@ -20,7 +20,6 @@ const LAWS = {
   rungDiameter: scaled(0.7, quantity<Dimension>("legDiameter")),
 } as const;
 
-const WOOD: string = "#b98d58";
 const ENDS = ["left", "right"] as const;
 const FACES = ["front", "back"] as const;
 
@@ -32,7 +31,7 @@ export function createSawhorse(
   AutoMovieArchetypeWoodStock.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, color = "#b98d58", ...fixed } = params;
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const legRadius = scaled(0.5, quantity<Dimension>("legDiameter"));
@@ -60,7 +59,7 @@ export function createSawhorse(
           },
           rim: "to",
         },
-        color: WOOD,
+        color,
       };
     }),
   );
@@ -98,7 +97,7 @@ export function createSawhorse(
           height: quantity<Dimension>("beamDepth"),
           depth: width,
         },
-        color: WOOD,
+        color,
       },
       ...legs,
       ...ENDS.map(
@@ -110,7 +109,7 @@ export function createSawhorse(
             from: rungEnd(`leg-${end}-back`),
             to: rungEnd(`leg-${end}-front`),
           },
-          color: WOOD,
+          color,
         }),
       ),
     ],

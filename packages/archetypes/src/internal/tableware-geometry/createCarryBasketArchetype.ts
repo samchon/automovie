@@ -15,8 +15,6 @@ import { drawTray } from "./drawTray";
 type Dimension = AutoMovieArchetypeCarryBasket.Dimension;
 type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const WICKER: string = "#b08d57";
-
 /** How far the bar folds down where its author says nothing, degrees. Authored. */
 const FOLD: number = 80;
 
@@ -51,7 +49,8 @@ export function createCarryBasketArchetype(
   AutoMovieArchetypeCarryBasket.Affordance,
   Dimension
 > {
-  const well = declareTrayWell<Dimension>(WICKER);
+  const { color = "#b08d57" } = params;
+  const well = declareTrayWell<Dimension>(color);
   const grip = quantity<Dimension>("grip");
   const gripRadius = scaled(0.5, grip);
   /** A post's axis at some height above the rim. */
@@ -79,7 +78,7 @@ export function createCarryBasketArchetype(
           from: beside(post, scaled(-1, grip)),
           to: beside(post, top),
         },
-        color: WICKER,
+        color,
       })),
       {
         id: "handle",
@@ -89,7 +88,7 @@ export function createCarryBasketArchetype(
           from: beside(POSTS[1], top),
           to: beside(POSTS[0], top),
         },
-        color: WICKER,
+        color,
       },
     ],
     connections: well.connections,
@@ -125,7 +124,8 @@ export function createCarryBasketArchetype(
     physics: {
       mass: quantity<Dimension>("mass"),
       material: params.material ?? "composite",
-      acoustic: "plastic",
+      // A stated matter brings its own sound.
+      ...(params.material === undefined ? { acoustic: "plastic" as const } : {}),
     },
   };
 }

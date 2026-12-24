@@ -14,6 +14,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { sprungClamp } from "../device-parts/sprungClamp";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { SELFIE_COLORS } from "./SELFIE_COLORS";
 import { SELFIE_LAWS } from "./SELFIE_LAWS";
 import { SELFIE_UNITS } from "./SELFIE_UNITS";
 
@@ -33,9 +34,10 @@ const UPRIGHT = {
  * The upper jaw stays where it is drawn to, as it stands on a phone.
  */
 export function createSelfieStickArchetype(
-  { location, id, tubes = 7, sheet, ...stated }: AutoMovieArchetypeSelfieStick.IParams,
+  { location, id, tubes = 7, sheet, colors, ...stated }: AutoMovieArchetypeSelfieStick.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const painted = { ...SELFIE_COLORS, ...colors };
   const gripLength = quantity<Dimension>("gripLength");
   const gripDiameter = quantity<Dimension>("gripDiameter");
   const sectionLength = quantity<Dimension>("sectionLength");
@@ -94,7 +96,7 @@ export function createSelfieStickArchetype(
         ),
       },
     },
-    "#2b2b2e",
+    painted.clamp,
   );
   const halfStrap = scaled<Dimension>(
     0.5,
@@ -164,25 +166,25 @@ export function createSelfieStickArchetype(
       SELFIE_LAWS,
     ),
     parts: [
-      roundPart("gripBody", scaled<Dimension>(0.5, gripDiameter), gripLength, "#1c1c1f", bore),
-      roundPart("gripEnd", bore, floor, "#1c1c1f"),
+      roundPart("gripBody", scaled<Dimension>(0.5, gripDiameter), gripLength, painted.grip, bore),
+      roundPart("gripEnd", bore, floor, painted.grip),
       ...[0, ...middle].map((index) =>
         roundPart<Dimension>(
           `section${index}`,
           radius(index),
           sectionLength,
-          "#b9bcc2",
+          painted.tube,
           difference<Dimension>(radius(index), wall),
         ),
       ),
-      roundPart("shaft", radius(moving), sum<Dimension>(sectionLength, neckLength), "#b9bcc2"),
-      { id: "head", shape: { type: "sphere", radius: headRadius }, color: "#2b2b2e" },
+      roundPart("shaft", radius(moving), sum<Dimension>(sectionLength, neckLength), painted.tube),
+      { id: "head", shape: { type: "sphere", radius: headRadius }, color: painted.clamp },
       ...clamp.parts,
       roundPart(
         "shutterCap",
         scaled<Dimension>(0.5, buttonDiameter),
         sum<Dimension>(quantity<Dimension>("buttonHeight"), buttonSeat),
-        "#c9ccd0",
+        painted.button,
       ),
       {
         id: "wristStrap",
@@ -198,7 +200,7 @@ export function createSelfieStickArchetype(
             { y: strapWidth, radius: { x: inner, z: inner } },
           ],
         },
-        color: "#2b2b2e",
+        color: painted.strap,
         // The loop is fast at the grip's end alone.
         ...sheetOf(sheet, "x", ["strapSeam"]),
       },

@@ -8,6 +8,9 @@ import { faultyCases } from "./internal/faultyCases";
 import type { IArchetypePromise } from "./IArchetypePromise";
 const R = AutoMovieArchetypeWateringCan.REFERENCE;
 
+/** The same can without the sizes of a hand. */
+const { gripLength: _length, gripClearance: _clearance, ...CAN } = R;
+
 /** The spout's root meets the wall and no part of it stands inside the can. */
 const SEATED: IArchetypePromise = {
   name: "the spout's root lies on the wall",
@@ -37,6 +40,15 @@ export const wateringCanCases: Readonly<Record<string, IArchetypeCase>> = {
   "watering-can-wide-level-spout": {
     create: () => AutoMovieArchetypeWateringCan.create({ ...R, spoutRootDiameter: 0.1, spoutRootHeight: 0.11, spoutRise: 0.15, spoutReach: 0.3 }, 1),
     promises: [SEATED],
+  },
+  // Without a hand's sizes, a low handle is judged by its own bends alone.
+  "watering-can-for-a-finger-with-one-hole": {
+    create: () => AutoMovieArchetypeWateringCan.create({ ...CAN, rearHandleTop: 0.1, build: { rows: 1, hole: 0.3 } }, 1),
+    promises: [
+      RESTING_PROMISE,
+      SEATED,
+      { name: "the water leaves through the middle of the rose", read: { type: "crossings", from: { site: "roseHead", offset: { y: -0.02 } }, to: { site: "roseHead", offset: { y: 0.01 } } }, equals: 0 },
+    ],
   },
   "watering-can-rear-handle-too-short": {
     create: () => AutoMovieArchetypeWateringCan.create({ ...R, rearHandleTop: 0.1 }, 1),

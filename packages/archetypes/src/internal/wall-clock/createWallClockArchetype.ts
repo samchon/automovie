@@ -10,6 +10,7 @@ import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
+import { WALL_CLOCK_COLORS } from "./WALL_CLOCK_COLORS";
 import { WALL_CLOCK_LAWS } from "./WALL_CLOCK_LAWS";
 import { WALL_CLOCK_UNITS } from "./WALL_CLOCK_UNITS";
 
@@ -20,9 +21,9 @@ const FORWARD = { x: 90 } as const;
 
 /** The hands from the dial outward, by how many hands lie under each. */
 const HANDS = [
-  { id: "hour", under: 0, color: "#1d1f22" },
-  { id: "minute", under: 1, color: "#1d1f22" },
-  { id: "second", under: 2, color: "#b3261e" },
+  { id: "hour", under: 0 },
+  { id: "minute", under: 1 },
+  { id: "second", under: 2 },
 ] as const;
 const POINTERS: readonly string[] = HANDS.map(({ id }) => `${id}Pointer`);
 
@@ -34,7 +35,8 @@ export function createWallClockArchetype(
   params: AutoMovieArchetypeWallClock.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeWallClock.Affordance, Dimension> {
-  const { location, id, ...fixed } = params;
+  const { location, id, colors, ...fixed } = params;
+  const painted = { ...WALL_CLOCK_COLORS, ...colors };
   const diameter = quantity<Dimension>("diameter");
   const depth = quantity<Dimension>("depth");
   const handThickness = quantity<Dimension>("handThickness");
@@ -81,13 +83,13 @@ export function createWallClockArchetype(
       },
     },
     parts: [
-      roundPart<Dimension>("case", radius, depth, "#2b2e33", inner),
-      roundPart<Dimension>("dial", inner, dial, "#f3f1ea"),
+      roundPart<Dimension>("case", radius, depth, painted.case, inner),
+      roundPart<Dimension>("dial", inner, dial, painted.dial),
       roundPart<Dimension>(
         "arbor",
         scaled(0.5, quantity<Dimension>("arborDiameter")),
         sum(scaled(3, handGap), scaled(3, handThickness)),
-        "#1d1f22",
+        painted.arbor,
       ),
       ...HOURS.map((hour) =>
         boxPart<Dimension>(
@@ -95,16 +97,16 @@ export function createWallClockArchetype(
           quantity<Dimension>("markWidth"),
           quantity<Dimension>("markLength"),
           handThickness,
-          "#1d1f22",
+          painted.marks,
         ),
       ),
-      ...HANDS.map(({ id: hand, color }) =>
+      ...HANDS.map(({ id: hand }) =>
         boxPart<Dimension>(
           `${hand}Pointer`,
           quantity<Dimension>(`${hand}Width`),
           quantity<Dimension>(`${hand}Length`),
           handThickness,
-          color,
+          painted[hand],
         ),
       ),
     ],

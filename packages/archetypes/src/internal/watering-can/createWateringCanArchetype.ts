@@ -14,6 +14,8 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { WATERING_CAN_COLORS } from "./WATERING_CAN_COLORS";
+import { WATERING_CAN_BUILD } from "./WATERING_CAN_BUILD";
 import { WATERING_CAN_UNITS } from "./WATERING_CAN_UNITS";
 
 type Dimension = AutoMovieArchetypeWateringCan.Dimension;
@@ -21,12 +23,6 @@ type Affordance = AutoMovieArchetypeWateringCan.Affordance;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
-
-const BODY: string = "#4d6b4a";
-const HANDLE: string = "#2f3b2e";
-
-/** Rows and columns of the rose's holes, shares of its plate's radius. */
-const HOLES = [-0.6, -0.2, 0.2, 0.6] as const;
 
 /**
  * Half the arc the body's wall leaves open behind the spout, degrees.
@@ -41,6 +37,9 @@ const OUTLET: number = 8;
  */
 const OUTLET_HEIGHT: number = 0.52;
 
+/** The half chord of the spout's root at that height, the same share. */
+const OUTLET_CHORD: number = Math.sqrt(1 - OUTLET_HEIGHT ** 2);
+
 /** The angles of the points round the spout, degrees. */
 const ROUND: readonly number[] = Array.from({ length: 24 }, (_, i) => 15 * i);
 
@@ -52,7 +51,13 @@ export function createWateringCanArchetype(
   params: AutoMovieArchetypeWateringCan.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, ...fixed } = params;
+  const { location, id, colors, build, ...fixed } = params;
+  const painted = { ...WATERING_CAN_COLORS, ...colors };
+  const { rows, reach: spread, hole } = { ...WATERING_CAN_BUILD, ...build };
+  /** The rows and columns of the rose's holes, evenly over their spread. */
+  const holes: readonly number[] = Array.from({ length: rows }, (_, row) =>
+    rows === 1 ? 0 : spread * ((2 * row) / (rows - 1) - 1),
+  );
   const bodyRadius = scaled(0.5, quantity<Dimension>("bodyDiameter"));
   const height = quantity<Dimension>("bodyHeight");
   const wall = quantity<Dimension>("wallThickness");
@@ -154,14 +159,14 @@ export function createWateringCanArchetype(
         { y: difference(to, from), outer: bodyRadius, inner: back },
       ],
     },
-    color: BODY,
+    color: painted.body,
     surface: "plastic",
   });
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "floor",
       shape: { type: "cylinder", radius: bodyRadius, height: wall },
-      color: BODY,
+      color: painted.body,
       surface: "plastic",
     },
     ring("wallLower", wall, outletBottom),
@@ -176,7 +181,7 @@ export function createWateringCanArchetype(
           { y: wall, outer: bodyRadius, inner: fillRadius },
         ],
       },
-      color: BODY,
+      color: painted.body,
       surface: "plastic",
     },
     {
@@ -190,7 +195,7 @@ export function createWateringCanArchetype(
           tip(difference(tipRadius, wall)),
         ],
       },
-      color: BODY,
+      color: painted.body,
       surface: "plastic",
     },
     {
@@ -202,7 +207,7 @@ export function createWateringCanArchetype(
           { y: roseLength, outer: roseRadius, inner: plateRadius },
         ],
       },
-      color: HANDLE,
+      color: painted.rose,
       surface: "plastic",
     },
     {
@@ -210,19 +215,19 @@ export function createWateringCanArchetype(
       shape: {
         type: "extrusion",
         outer: circle(0, 0, plateRadius, 24),
-        holes: HOLES.flatMap((x) =>
-          HOLES.map((y) =>
+        holes: holes.flatMap((x) =>
+          holes.map((y) =>
             circle(
               scaled(x, plateRadius),
               scaled(y, plateRadius),
-              scaled(0.07, plateRadius),
+              scaled(hole, plateRadius),
               6,
             ),
           ),
         ),
         depth: scaled(0.5, wall),
       },
-      color: "#c3c7cc",
+      color: painted.plate,
       surface: "plastic",
     },
     {
@@ -240,7 +245,7 @@ export function createWateringCanArchetype(
           { x: 0, y: bottom, z: negativeBack },
         ],
       },
-      color: HANDLE,
+      color: painted.handle,
       surface: "plastic",
     },
     {
@@ -258,7 +263,7 @@ export function createWateringCanArchetype(
           { x: 0, y: height, z: negativeHalfSpan },
         ],
       },
-      color: HANDLE,
+      color: painted.handle,
       surface: "plastic",
     },
   ];
@@ -365,8 +370,12 @@ export function createWateringCanArchetype(
         rearHandleBottom: "The rear handle's lower end lies above the floor.",
         topHandleRise: "The top handle stands above the cover.",
         topHandleSpan: "The top handle spans the cover.",
-        gripLength: "The holder's hand has a breadth.",
-        gripClearance: "The holder's fingers have a thickness.",
+        ...(fixed.gripLength === undefined
+          ? {}
+          : { gripLength: "The holder's hand has a breadth." }),
+        ...(fixed.gripClearance === undefined
+          ? {}
+          : { gripClearance: "The holder's fingers have a thickness." }),
         mass: "The empty can has a positive mass.",
       }),
       constraints: [
@@ -401,15 +410,21 @@ export function createWateringCanArchetype(
           reason: "The rose stands clear of the body.",
         },
         {
-          // The outlet's corner lies 0.52 of the root's radius off its middle,
-          // where the half chord is 0.85 of that radius.
-          terms: { spoutRootDiameter: 0.42, wallThickness: -0.84, outletHalf: -1 },
+          // The outlet's corner lies on the chord at half the outlet's height.
+          terms: {
+            spoutRootDiameter: OUTLET_CHORD / 2,
+            wallThickness: -OUTLET_CHORD,
+            outletHalf: -1,
+          },
           minimum: 0,
           reason: "The spout's root covers the outlet in the wall.",
         },
         {
           // Its inner edge, too, passes above and below the outlet at 45 degrees.
-          terms: { spoutRootDiameter: 0.13, wallThickness: -1 },
+          terms: {
+            spoutRootDiameter: (1 - OUTLET_HEIGHT * Math.SQRT2) / 2,
+            wallThickness: -1,
+          },
           minimum: 0,
           reason: "The spout's wall is thin beside its root.",
         },
@@ -439,30 +454,66 @@ export function createWateringCanArchetype(
           reason: "The rear handle meets the body wall.",
         },
         {
-          terms: {
-            rearHandleTop: 1,
-            rearHandleBottom: -1,
-            handleDiameter: -2,
-            gripLength: -1,
-          },
+          terms: { rearHandleTop: 1, rearHandleBottom: -1, handleDiameter: -2 },
           minimum: 0,
-          reason: "A whole hand holds the rear handle's upright bar.",
+          reason: "The rear handle's upright bar runs between its two bends.",
         },
         {
-          terms: { rearHandleReach: 1, handleDiameter: -0.5, gripClearance: -1 },
+          terms: { rearHandleReach: 1, handleDiameter: -1 },
           minimum: 0,
-          reason: "The fingers pass behind the rear handle.",
+          reason: "The rear handle bends clear of the body.",
         },
         {
-          terms: { topHandleRise: 1, handleDiameter: -0.5, gripClearance: -1 },
+          terms: { topHandleRise: 1, handleDiameter: -1 },
           minimum: 0,
-          reason: "The fingers pass under the top handle.",
+          reason: "The top handle bends clear of the cover.",
         },
         {
-          terms: { topHandleSpan: 1, handleDiameter: -2, gripLength: -1 },
+          terms: { topHandleSpan: 1, handleDiameter: -2 },
           minimum: 0,
-          reason: "A whole hand holds the top handle's bar.",
+          reason: "The top handle's bar runs between its two bends.",
         },
+        ...(fixed.gripLength === undefined
+          ? []
+          : [
+              {
+                terms: {
+                  rearHandleTop: 1,
+                  rearHandleBottom: -1,
+                  handleDiameter: -2,
+                  gripLength: -1,
+                },
+                minimum: 0,
+                reason: "A whole hand holds the rear handle's upright bar.",
+              },
+              {
+                terms: { topHandleSpan: 1, handleDiameter: -2, gripLength: -1 },
+                minimum: 0,
+                reason: "A whole hand holds the top handle's bar.",
+              },
+            ]),
+        ...(fixed.gripClearance === undefined
+          ? []
+          : [
+              {
+                terms: {
+                  rearHandleReach: 1,
+                  handleDiameter: -0.5,
+                  gripClearance: -1,
+                },
+                minimum: 0,
+                reason: "The fingers pass behind the rear handle.",
+              },
+              {
+                terms: {
+                  topHandleRise: 1,
+                  handleDiameter: -0.5,
+                  gripClearance: -1,
+                },
+                minimum: 0,
+                reason: "The fingers pass under the top handle.",
+              },
+            ]),
         {
           terms: {
             topHandleSpan: 0.5,

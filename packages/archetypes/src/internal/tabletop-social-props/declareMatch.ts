@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { TABLETOP_SOCIAL_PROPS_COLORS } from "./TABLETOP_SOCIAL_PROPS_COLORS";
 
 type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -34,10 +35,12 @@ export function declareMatch(
     "spread"
   >,
   y: Value,
+  colors: AutoMovieArchetypeTabletopSocialProps.IColored["colors"],
 ): Readonly<{
   parts: readonly Node<IAutoMovieModelElement>[];
   connections: readonly Node<IAutoMovieModelConnection>[];
 }> {
+  const painted = { ...TABLETOP_SOCIAL_PROPS_COLORS, ...colors };
   const stickLength = { dimension: "stickLength" } as const;
   const stickWidth = { dimension: "stickWidth" } as const;
   const headLength = { dimension: "headLength" } as const;
@@ -53,7 +56,7 @@ export function declareMatch(
           height: stickWidth,
           depth: difference(stickLength, headLength),
         },
-        color: "#d8b37a",
+        color: painted.stick,
       },
       {
         id: head,
@@ -64,7 +67,7 @@ export function declareMatch(
             outer: scaled(0.5 * out, headDiameter),
           })),
         },
-        color: "#7d1f1a",
+        color: painted.head,
       },
     ],
     connections: [

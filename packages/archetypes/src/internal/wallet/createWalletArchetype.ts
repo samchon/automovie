@@ -16,6 +16,7 @@ import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { pocketOutline } from "../device-parts/pocketOutline";
 import { roundedOutline } from "../device-parts/roundedOutline";
+import { WALLET_COLORS } from "./WALLET_COLORS";
 import { WALLET_LAWS } from "./WALLET_LAWS";
 import { WALLET_UNITS } from "./WALLET_UNITS";
 
@@ -74,9 +75,10 @@ const MOUTH = {
  * it opens. The hides and the liners are stiff plates.
  */
 export function createWalletArchetype(
-  { location, id, ...stated }: AutoMovieArchetypeWallet.IParams,
+  { location, id, colors, ...stated }: AutoMovieArchetypeWallet.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const painted = { ...WALLET_COLORS, ...colors };
   const height = quantity<Dimension>("height");
   const thickness = quantity<Dimension>("thickness");
   const leather = quantity<Dimension>("leather");
@@ -104,21 +106,21 @@ export function createWalletArchetype(
   const layers = (
     [hide, hem, liner, cardHem, card]: typeof LOWER | typeof UPPER,
   ): Node<IAutoMovieModelElement>[] => [
-    extrudedPart(hide, outline, leather, "#5a3a22"),
+    extrudedPart(hide, outline, leather, painted.hide),
     extrudedPart(
       hem,
       pocketOutline<Dimension>(leafWidth, height, seam),
       billGap,
-      "#4a2f1b",
+      painted.hem,
     ),
-    extrudedPart(liner, outline, leather, "#6b4729"),
+    extrudedPart(liner, outline, leather, painted.liner),
     extrudedPart(
       cardHem,
       pocketOutline<Dimension>(pocketWidth, pocketHeight, seam),
       cardGap,
-      "#4a2f1b",
+      painted.hem,
     ),
-    extrudedPart(card, pocket, leather, "#7a5231"),
+    extrudedPart(card, pocket, leather, painted.pocket),
   ];
   /** Each layer on the one before it; `in` is the side of a plate that faces in. */
   const stacked = (
@@ -203,7 +205,6 @@ export function createWalletArchetype(
           minimum: 0,
           reason: "The leaf keeps a straight edge between its corners.",
         },
-
         {
           terms: { foldTravel: 1 },
           maximum: 180,
@@ -217,7 +218,7 @@ export function createWalletArchetype(
     parts: [
       ...layers(LOWER),
       ...layers(UPPER),
-      { id: "spineHide", shape: spine(null), color: "#52341e" },
+      { id: "spineHide", shape: spine(null), color: painted.spine },
     ],
     formings: [
       {

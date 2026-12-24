@@ -62,6 +62,6 @@ export namespace AutoMovieArchetypeCarryBasket {
   /** Source location, scene ID, model, material and construction dimensions. */
   export type IParams = Pick<
     AutoMovieArchetypeTray.IKindParams<"basket">,
-    "location" | "id" | "model" | "material" | Dimension
+    "location" | "id" | "model" | "material" | "color" | Dimension
   >;
 }

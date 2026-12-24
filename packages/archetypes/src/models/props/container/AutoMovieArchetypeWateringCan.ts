@@ -8,6 +8,8 @@ import type {
 import { WATERING_CAN_REFERENCE } from "../../../internal/watering-can/WATERING_CAN_REFERENCE";
 import { WATERING_CAN_UNITS } from "../../../internal/watering-can/WATERING_CAN_UNITS";
 import { createWateringCanArchetype } from "../../../internal/watering-can/createWateringCanArchetype";
+import { WATERING_CAN_COLORS } from "../../../internal/watering-can/WATERING_CAN_COLORS";
+import { WATERING_CAN_BUILD } from "../../../internal/watering-can/WATERING_CAN_BUILD";
 
 /** Declares a watering can with two handles, an inclined spout and a rose. */
 export namespace AutoMovieArchetypeWateringCan {
@@ -69,6 +71,7 @@ export namespace AutoMovieArchetypeWateringCan {
    * - `topHandleSpan`: the distance between the top handle's two feet.
    * - `gripLength`: the straight bar the holder's hand needs on either handle.
    * - `gripClearance`: the room the holder's fingers need behind either bar.
+   *   Either is checked only where it is stated.
    * - `mass`: the empty can.
    */
   export type AuthoredDimension =
@@ -119,12 +122,49 @@ export namespace AutoMovieArchetypeWateringCan {
   export const REFERENCE: Readonly<Record<AuthoredDimension, number>> =
     WATERING_CAN_REFERENCE;
 
+  /** What of the can has a colour of its own. */
+  export type Colored = keyof typeof WATERING_CAN_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = WATERING_CAN_COLORS;
+
+  /** The holes in the rose's face, a square grid of them. */
+  export interface IBuild {
+    /**
+     * How many rows there are, and as many columns.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    rows: number;
+
+    /** The outer rows' middles off the face's middle, of its radius. */
+    reach: number;
+
+    /** A hole's radius, of the face's radius. */
+    hole: number;
+  }
+
+  /** The authored holes. */
+  export const BUILD: Readonly<IBuild> = WATERING_CAN_BUILD;
+
+  /** The sizes of the holder's hand, which a can may go without. */
+  export type HandDimension = "gripLength" | "gripClearance";
+
   /** Source location, optional scene ID and the authored dimensions. */
-  export interface IParams extends Record<AuthoredDimension, number> {
+  export interface IParams
+    extends Record<Exclude<AuthoredDimension, HandDimension>, number>,
+      Partial<Record<HandDimension, number>> {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `wateringCan`. */
     id?: string;
+
+    /** How the rose is pierced, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

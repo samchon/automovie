@@ -12,6 +12,7 @@ import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundedOutline } from "../device-parts/roundedOutline";
+import { PRESENTATION_COLORS } from "./PRESENTATION_COLORS";
 
 /**
  * A board eraser resting on its felt, its long side along `X`, under a moulded
@@ -25,6 +26,7 @@ export function declareBoardEraser(
   AutoMovieArchetypePresentationTools.Affordance,
   Dimension
 > {
+  const painted = { ...PRESENTATION_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const bodyHeight = quantity<Dimension>("bodyHeight");
@@ -42,8 +44,8 @@ export function declareBoardEraser(
     stands: true,
     relations: [{ type: "on", things: ["ridge"], of: "backing" }],
     parts: [
-      extrudedPart("felt", outline, feltThickness, "#3d3f46"),
-      extrudedPart("backing", outline, backing, "#c4432f"),
+      extrudedPart("felt", outline, feltThickness, painted.felt),
+      extrudedPart("backing", outline, backing, painted.back),
       bevelledBlock(
         "ridge",
         {
@@ -51,8 +53,8 @@ export function declareBoardEraser(
           y: scaled(1 - build.backing, bodyHeight),
           z: ridgeWidth,
         },
-        scaled(0.15, bodyHeight),
-        "#c4432f",
+        scaled(build.edge, bodyHeight),
+        painted.back,
       ),
     ],
     connections: [

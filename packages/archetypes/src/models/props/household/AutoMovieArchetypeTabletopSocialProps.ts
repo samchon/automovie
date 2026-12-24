@@ -10,6 +10,7 @@ import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "../../../internal/tabletop-soci
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "../../../internal/tabletop-social-props/TABLETOP_SOCIAL_PROPS_UNITS";
 import { createSingleCards } from "../../../internal/tabletop-social-props/createSingleCards";
 import { createTabletopSocialPropsArchetype } from "../../../internal/tabletop-social-props/createTabletopSocialPropsArchetype";
+import { TABLETOP_SOCIAL_PROPS_COLORS } from "../../../internal/tabletop-social-props/TABLETOP_SOCIAL_PROPS_COLORS";
 
 /**
  * Declares things played with at a table: a deck of cards in one piece or card by
@@ -106,7 +107,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
    * - `trayPush`: the tray's end at `-Z`, which a finger pushes to open it.
    * - `trayInside`: the room above the matches in the tray.
    * - `strikeStrip`: the striking surface on the sleeve's `+X` side.
-   * - `grip`: a match's stick, pinched near its bare end.
+   * - `grip`: a match's bare stick, pinched anywhere along it.
    * - `head`: the tip of a match's head, facing along the match.
    * - `leftButton`, `rightButton`: the clock's buttons, pressed along `-Y` from
    *   their tops.
@@ -225,8 +226,22 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   > &
     Partial<Record<Extract<D, Shape>, number>>;
 
+  /** What of the props has a colour of its own. */
+  export type Colored = keyof typeof TABLETOP_SOCIAL_PROPS_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = TABLETOP_SOCIAL_PROPS_COLORS;
+
+  /** What of a prop has a colour of its own. */
+  export interface IColored {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
   /** Source location, optional scene ID and deck measurements. */
-  export interface ICardDeckParams extends Measures<CardDeckDimension> {
+  export interface ICardDeckParams
+    extends Measures<CardDeckDimension>,
+      IColored {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -241,7 +256,9 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   }
 
   /** Source location, optional scene ID and the hand's measurements. */
-  export interface ICardHandParams extends Measures<CardHandDimension> {
+  export interface ICardHandParams
+    extends Measures<CardHandDimension>,
+      IColored {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -256,7 +273,9 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   }
 
   /** Source location, optional scene ID and one card's measurements. */
-  export interface ISingleCardParams extends Measures<SingleCardDimension> {
+  export interface ISingleCardParams
+    extends Measures<SingleCardDimension>,
+      IColored {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -268,7 +287,9 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   }
 
   /** Source location, the number of cards and one card's measurements. */
-  export interface ISingleCardsParams extends Measures<SingleCardDimension> {
+  export interface ISingleCardsParams
+    extends Measures<SingleCardDimension>,
+      IColored {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -280,7 +301,9 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   }
 
   /** Source location, optional scene ID and matchbox measurements. */
-  export interface IMatchboxParams extends Measures<MatchboxDimension> {
+  export interface IMatchboxParams
+    extends Measures<MatchboxDimension>,
+      IColored {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -295,10 +318,9 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   }
 
   /** Source location, optional scene ID and match measurements. */
-  export interface IMatchStickParams extends Record<
-    MatchStickDimension,
-    number
-  > {
+  export interface IMatchStickParams
+    extends Record<MatchStickDimension, number>,
+      IColored {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -309,8 +331,15 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
     id?: string;
   }
 
+  /** A time as a digital clock shows it, such as `5:00`, `0:09.4` or `1:30:00`. */
+  export type Reading =
+    | `${number}:${number}`
+    | `${number}:${number}:${number}`;
+
   /** Source location, optional scene ID and clock measurements. */
-  export interface IChessClockParams extends Measures<ChessClockDimension> {
+  export interface IChessClockParams
+    extends Measures<ChessClockDimension>,
+      IColored {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -319,6 +348,9 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
 
     /** Scene object ID, defaulting to `chessClock`. */
     id?: string;
+
+    /** The time on the display under each button; `5:00` where it is absent. */
+    reading?: Readonly<Partial<Record<"left" | "right", Reading>>>;
   }
 
   /** Parameters of any tabletop prop. */

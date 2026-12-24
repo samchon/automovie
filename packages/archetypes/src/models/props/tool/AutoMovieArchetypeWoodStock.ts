@@ -118,6 +118,9 @@ export namespace AutoMovieArchetypeWoodStock {
 
     /** Scene object ID, defaulting to `board`. */
     id?: string;
+
+    /** Color of the wood, as `#rrggbb`; a pale brown when absent. */
+    color?: string;
   }
 
   /** Source location, optional scene ID and sawhorse measurements. */
@@ -130,6 +133,9 @@ export namespace AutoMovieArchetypeWoodStock {
 
     /** Scene object ID, defaulting to `sawhorse`. */
     id?: string;
+
+    /** Color of the wood, as `#rrggbb`; a pale brown when absent. */
+    color?: string;
   }
 
   /** Parameters of either kind. */

@@ -111,6 +111,24 @@ export namespace AutoMovieArchetypeDrinkware {
      */
     outline: "straight" | "opening" | "belly" | "shoulder";
 
+    /**
+     * How steeply an opening body leaves its floor, degrees from level along the
+     * ellipse of its bowl; 30 when absent.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 90
+     */
+    opens?: number;
+
+    /**
+     * How far a belly or a shoulder closes toward level, degrees from upright along
+     * its ellipse; 60 when absent.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 90
+     */
+    closes?: number;
+
     /** Whether a loop stands off the body at `+X`. */
     handle: boolean;
 

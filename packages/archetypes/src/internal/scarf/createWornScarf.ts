@@ -14,6 +14,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { SCARF_LOOK } from "./SCARF_LOOK";
 import { SCARF_TURNS } from "./SCARF_TURNS";
 import { SCARF_UNITS } from "./SCARF_UNITS";
 
@@ -21,8 +22,6 @@ type Dimension = AutoMovieArchetypeScarf.Dimension;
 type Affordance = AutoMovieArchetypeScarf.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-const LOOK = { color: "#a33a3a", surface: "fabric" } as const;
 
 /** Half a side of a regular octagon over the distance from its middle to it. */
 const SIDE: number = Math.SQRT2 - 1;
@@ -49,14 +48,23 @@ const FORWARD = { x: 0, y: 0, z: 1 } as const;
  * The compiler measures how much of the cloth goes round the neck along the
  * middle of the roll, and what is left hangs as the right end.
  *
- * The roll is stiff and drawn in its place. A staging that puts the scarf on
- * changes the flat one for it.
+ * The roll keeps its form, as gathered cloth does. The scarf that hands put on is
+ * the flat one with its measured cloth.
  */
 export function createWornScarf(
   params: AutoMovieArchetypeScarf.IWornParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { drape, location, id, sheet, turn = SCARF_TURNS[drape], ...fixed } = params;
+  const {
+    drape,
+    location,
+    id,
+    sheet,
+    color = SCARF_LOOK.color,
+    turn = SCARF_TURNS[drape],
+    ...fixed
+  } = params;
+  const look = { ...SCARF_LOOK, color };
   const open: boolean = drape === "drapedOpen";
   const knotted: boolean = drape === "parisKnot";
   const width = quantity("width");
@@ -88,7 +96,7 @@ export function createWornScarf(
         height: quantity(`${side}TailLength`),
         depth: tailDepth,
       },
-      ...LOOK,
+      ...look,
       ...sheetOf(sheet, "y", [`${side}Root`]),
     } satisfies Node<IAutoMovieModelElement>,
     // An open scarf's end hangs from the end of its roll and still faces ahead.
@@ -239,7 +247,7 @@ export function createWornScarf(
           // The front, +Z, is a quarter turn from +X.
           ...(open ? { arc: { from: 90 + opening, to: 450 - opening } } : {}),
         },
-        ...LOOK,
+        ...look,
       },
       ...tails.map(({ part }) => part),
       ...(knotted
@@ -250,7 +258,7 @@ export function createWornScarf(
                 type: "loft" as const,
                 outer: [level(scaled(-1, half)), level(half)],
               },
-              ...LOOK,
+              ...look,
             },
           ]
         : []),

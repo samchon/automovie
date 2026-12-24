@@ -29,6 +29,8 @@ export function createCardHand(
   const card = { dimension: "cardThickness" } as const;
   const fanInset = { dimension: "fanInset" } as const;
   const last: number = cards - 1;
+  /** A short edge between the card's cut corners. */
+  const edge = difference<Dimension>(cardWidth, scaled(2, { dimension: "corner" }));
   const held = difference<Dimension>(
     fanInset,
     scaled(0.5, { dimension: "cardLength" }),
@@ -64,7 +66,7 @@ export function createCardHand(
         },
       ],
     },
-    ...declareStackedCards(cards),
+    ...declareStackedCards(cards, params.colors),
     joints: Array.from({ length: cards }, (_, i) => i)
       // The middle card of an odd hand keeps its place.
       .filter((i) => 2 * i !== last)
@@ -101,7 +103,7 @@ export function createCardHand(
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
         },
         aperture: scaled(cards, card),
-        length: scaled(0.5, cardWidth),
+        length: edge,
       },
       {
         id: "mouth",
@@ -113,7 +115,7 @@ export function createCardHand(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         aperture: card,
-        length: scaled(0.5, cardWidth),
+        length: edge,
       },
     ]),
     stands: true,

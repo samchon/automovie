@@ -7,6 +7,7 @@ import type {
 import { SCULPTING_STAND_REFERENCE } from "../../../internal/sculpting-stand/SCULPTING_STAND_REFERENCE";
 import { SCULPTING_STAND_UNITS } from "../../../internal/sculpting-stand/SCULPTING_STAND_UNITS";
 import { createSculptingStandArchetype } from "../../../internal/sculpting-stand/createSculptingStandArchetype";
+import { SCULPTING_STAND_COLORS } from "../../../internal/sculpting-stand/SCULPTING_STAND_COLORS";
 
 /** Declares a sculptor's stand with a turning disc. */
 export namespace AutoMovieArchetypeSculptingStand {
@@ -71,7 +72,16 @@ export namespace AutoMovieArchetypeSculptingStand {
 
     /** Scene object ID, defaulting to `sculptingStand`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What of the stand has a colour of its own. */
+  export type Colored = keyof typeof SCULPTING_STAND_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = SCULPTING_STAND_COLORS;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

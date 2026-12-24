@@ -256,6 +256,16 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
     along: "x",
     held: ["strapSeam"],
   },
+  "flat scarf": {
+    create: (sheet) =>
+      AutoMovieArchetypeScarf.create({
+        ...AutoMovieArchetypeScarf.REFERENCE.flat,
+        sheet,
+      }),
+    parts: ["panel"],
+    along: "z",
+    held: ["wear"],
+  },
   "scarf's ends": {
     create: (sheet) => scarf(sheet),
     parts: ["left-tail", "right-tail"],

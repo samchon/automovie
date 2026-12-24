@@ -63,7 +63,7 @@ export function createCloth(
     },
     choices: { model: { value: model, options: { towel: {}, sheet: {}, flag: {} } } },
   };
-  if (model !== "flag") return {
+  if (params.model !== "flag") return {
     type: "model",
     location,
     id,
@@ -116,7 +116,7 @@ export function createCloth(
           from: { part: null },
           to: { part: null, offset: { y: staffLength } },
         },
-        color: "#8a6a45",
+        color: params.staffColor ?? "#8a6a45",
       },
       {
         id: "panel",

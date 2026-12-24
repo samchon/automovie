@@ -7,6 +7,7 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SCULPTING_STAND_COLORS } from "./SCULPTING_STAND_COLORS";
 import { SCULPTING_STAND_UNITS } from "./SCULPTING_STAND_UNITS";
 
 type Dimension = AutoMovieArchetypeSculptingStand.Dimension;
@@ -24,7 +25,8 @@ export function createSculptingStandArchetype(
   AutoMovieArchetypeSculptingStand.Affordance,
   Dimension
 > {
-  const { location, id, ...fixed } = params;
+  const { location, id, colors, ...fixed } = params;
+  const painted = { ...SCULPTING_STAND_COLORS, ...colors };
   const height = { dimension: "height" } as const;
   const discDiameter = { dimension: "discDiameter" } as const;
   const discThickness = { dimension: "discThickness" } as const;
@@ -81,7 +83,7 @@ export function createSculptingStandArchetype(
           radius: scaled<Dimension>(0.5, { dimension: "baseDiameter" }),
           height: baseThickness,
         },
-        color: "#3f454b",
+        color: painted.base,
       },
       {
         id: "column",
@@ -93,7 +95,7 @@ export function createSculptingStandArchetype(
             sum(discThickness, baseThickness),
           ),
         },
-        color: "#5b6168",
+        color: painted.column,
       },
       {
         id: "disc",
@@ -102,7 +104,7 @@ export function createSculptingStandArchetype(
           radius: scaled<Dimension>(0.5, discDiameter),
           height: discThickness,
         },
-        color: "#a9784a",
+        color: painted.disc,
         surface: "wood",
       },
     ],

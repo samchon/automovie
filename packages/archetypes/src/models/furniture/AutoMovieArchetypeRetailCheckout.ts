@@ -10,6 +10,7 @@ import { RETAIL_CHECKOUT_BANDS } from "../../internal/retail-checkout/RETAIL_CHE
 import { RETAIL_CHECKOUT_REFERENCE } from "../../internal/retail-checkout/RETAIL_CHECKOUT_REFERENCE";
 import { RETAIL_CHECKOUT_UNITS } from "../../internal/retail-checkout/RETAIL_CHECKOUT_UNITS";
 import { createRetailCheckoutArchetype } from "../../internal/retail-checkout/createRetailCheckoutArchetype";
+import { RETAIL_CHECKOUT_COLORS } from "../../internal/retail-checkout/RETAIL_CHECKOUT_COLORS";
 
 /** Declares a handheld barcode scanner or a retail checkout counter. */
 export namespace AutoMovieArchetypeRetailCheckout {
@@ -117,6 +118,12 @@ export namespace AutoMovieArchetypeRetailCheckout {
     | CheckoutCounterDimension
     | "mass";
 
+  /** What of either kind has a colour of its own. */
+  export type Colored = keyof typeof RETAIL_CHECKOUT_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = RETAIL_CHECKOUT_COLORS;
+
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     RETAIL_CHECKOUT_UNITS;
@@ -137,6 +144,9 @@ export namespace AutoMovieArchetypeRetailCheckout {
 
     /** Scene object ID, defaulting to `retailCheckout`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Authored layout of a checkout counter. */
@@ -155,6 +165,9 @@ export namespace AutoMovieArchetypeRetailCheckout {
 
     /** Scene object ID, defaulting to `retailCheckout`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Source location, required kind and the authored layout of that kind. */

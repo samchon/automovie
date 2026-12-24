@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeRetailCheckout } from "../../models/furniture/AutoMovieArchetypeRetailCheckout";
 import { touching } from "../contact-surfaces/touching";
+import { RETAIL_CHECKOUT_COLORS } from "./RETAIL_CHECKOUT_COLORS";
 import { drawRetailCheckout } from "./drawRetailCheckout";
 
 /** A pistol-grip barcode scanner: tapered head, scan window, leaning grip, foot and trigger. */
@@ -15,6 +16,7 @@ export function createBarcodeScannerArchetype(
   AutoMovieArchetypeRetailCheckout.Affordance,
   AutoMovieArchetypeRetailCheckout.Dimension
 > {
+  const painted = { ...RETAIL_CHECKOUT_COLORS, ...params.colors };
   const headWidth = { dimension: "headWidth" } as const;
   const headBackWidth = { dimension: "headBackWidth" } as const;
   const headHeight = { dimension: "headHeight" } as const;
@@ -78,7 +80,7 @@ export function createBarcodeScannerArchetype(
           from: { part: null, offset: { z: footZ } },
           to: { part: null, offset: { y: footHeight, z: footZ } },
         },
-        color: "#1f2124",
+        color: painted.foot,
       },
       {
         id: "handle",
@@ -89,7 +91,7 @@ export function createBarcodeScannerArchetype(
           from: { part: null, offset: { y: footHeight, z: footZ } },
           to: { part: null, offset: { y: handleTopY } },
         },
-        color: "#2f3236",
+        color: painted.handle,
       },
       {
         id: "head",
@@ -100,7 +102,7 @@ export function createBarcodeScannerArchetype(
             section(headWidth, halfHeadDepth),
           ],
         },
-        color: "#3a3d42",
+        color: painted.head,
       },
       {
         id: "window",
@@ -111,7 +113,7 @@ export function createBarcodeScannerArchetype(
           depth: { dimension: "windowThickness" },
         },
         surface: "glass",
-        color: "#8fb3c7",
+        color: painted.window,
       },
       {
         id: "trigger",
@@ -130,7 +132,7 @@ export function createBarcodeScannerArchetype(
           ],
           depth: triggerWidth,
         },
-        color: "#d94a2b",
+        color: painted.trigger,
       },
     ],
     connections: [

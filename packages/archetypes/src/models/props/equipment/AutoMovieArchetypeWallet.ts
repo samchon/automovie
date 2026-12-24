@@ -7,6 +7,7 @@ import type {
 
 import { WALLET_UNITS } from "../../../internal/wallet/WALLET_UNITS";
 import { createWalletArchetype } from "../../../internal/wallet/createWalletArchetype";
+import { WALLET_COLORS } from "../../../internal/wallet/WALLET_COLORS";
 
 /** Declares a bi-fold wallet with a bill and a card slot in each leaf. */
 export namespace AutoMovieArchetypeWallet {
@@ -93,7 +94,16 @@ export namespace AutoMovieArchetypeWallet {
       Partial<Record<LesserDimension, number>> {
     location?: IAutoMovieCompilerLocation;
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What of the wallet has a colour of its own. */
+  export type Colored = keyof typeof WALLET_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = WALLET_COLORS;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

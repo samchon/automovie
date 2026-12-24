@@ -73,7 +73,7 @@ export function declareDrinkware(
       sum(scaled(station.floor, floor), scaled(station.widest, radius)),
       scaled(station.end, end),
     );
-  const outline = outlineDrinkware(form.outline, belly);
+  const outline = outlineDrinkware(form, belly);
   const inside = (stations: readonly IDrinkwareStation[]) =>
     stations.map((station) => ({
       y: scaled(station.at, body),

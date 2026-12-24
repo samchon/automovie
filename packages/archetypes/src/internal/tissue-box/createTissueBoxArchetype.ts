@@ -13,15 +13,13 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { TISSUE_BOX_COLORS } from "./TISSUE_BOX_COLORS";
 import { TISSUE_BOX_UNITS } from "./TISSUE_BOX_UNITS";
 
 type Dimension = AutoMovieArchetypeTissueBox.Dimension;
 type Affordance = AutoMovieArchetypeTissueBox.Affordance;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
-
-const CARTON: string = "#7fa7c9";
-const TISSUE: string = "#f6f4f0";
 
 /** The authored law of each lesser size whose author states none. */
 const LAWS = {
@@ -52,7 +50,8 @@ export function createTissueBoxArchetype(
   params: AutoMovieArchetypeTissueBox.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind, location, id, sheet: cloth, ...fixed } = params;
+  const { kind, location, id, sheet: cloth, colors, ...fixed } = params;
+  const painted = { ...TISSUE_BOX_COLORS, ...colors };
   const length = quantity<Dimension>(kind === "cube" ? "side" : "length");
   const width = quantity<Dimension>(kind === "cube" ? "side" : "width");
   const height = quantity<Dimension>("height");
@@ -97,7 +96,7 @@ export function createTissueBoxArchetype(
     type: "loft",
     outer: standing.map((_, index) => {
       const z = scaled<Dimension>(
-        0.8 * (index / (standing.length - 1) - 0.5),
+        index / (standing.length - 1) - 0.5,
         difference(width, room),
       );
       const over = sum<Dimension>(stackTop, tipThickness);
@@ -114,7 +113,7 @@ export function createTissueBoxArchetype(
   const panel = (id: string, size: Record<"x" | "y" | "z", Bind>): Part => ({
     id,
     shape: { type: "box", width: size.x, height: size.y, depth: size.z },
-    color: CARTON,
+    color: painted.carton,
     surface: "paper",
   });
   const side = (
@@ -241,7 +240,7 @@ export function createTissueBoxArchetype(
           ],
           depth: wall,
         },
-        color: CARTON,
+        color: painted.carton,
         surface: "paper",
       },
       {
@@ -252,7 +251,7 @@ export function createTissueBoxArchetype(
           height: fill,
           depth: difference(width, room),
         },
-        color: TISSUE,
+        color: painted.tissue,
         surface: "paper",
       },
       {
@@ -263,10 +262,10 @@ export function createTissueBoxArchetype(
             .slice(0, cloth === undefined ? standing.length : 3)
             .map(([y, across, sway]) => sheet(y, across, sway)),
         },
-        color: TISSUE,
+        color: painted.tissue,
         surface: "paper",
       },
-      { id: "nextTissue", shape: lying, color: TISSUE, drawn: true },
+      { id: "nextTissue", shape: lying, color: painted.tissue, drawn: true },
       ...(cloth === undefined
         ? []
         : [
@@ -279,7 +278,7 @@ export function createTissueBoxArchetype(
                 height: tipHeight,
                 depth: tipThickness,
               },
-              color: TISSUE,
+              color: painted.tissue,
               surface: "paper" as const,
               ...sheetOf(cloth, "y", ["tissueRoot"]),
             },

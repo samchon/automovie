@@ -35,7 +35,7 @@ export function createCardDeck(
   const mass = { dimension: "mass" } as const;
   const lower: number = Math.floor(cards / 2);
   const order: readonly number[] = Array.from({ length: cards }, (_, i) => i);
-  const { parts, connections } = declareStackedCards(cards);
+  const { parts, connections } = declareStackedCards(cards, params.colors);
   const fan = order.slice(1).map(
     (i): Node<IAutoMovieModelJoint<Affordance>> => ({
       id: i === cards - 1 ? "fanPivot" : `card${i}`,

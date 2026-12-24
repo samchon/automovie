@@ -16,14 +16,14 @@ export namespace AutoMovieArchetypeScarf {
    * Declare a scarf in the way `drape` lays it.
    *
    * `flat` lies on Y zero, its width along `X` and its length along `Z`, its left
-   * end toward `+Z`. It is the cloth a textile law lays: the law reads the part
-   * `panel` and the dimensions `width`, `length`, `thickness` and `arealMass`,
-   * and the performance states what holds the ends.
+   * end toward `+Z`. With its measured `sheet` it is limp and nothing holds it, so
+   * hands that take its places lay it round a neck and tie it. Without, it is a
+   * stiff strip.
    *
    * The other drapes stand as they are worn, the wearer facing `+Z`: a gathered
    * roll round the neck with both ends hanging straight down in front. Several
-   * wraps are drawn as the one stiff roll they gather to. The ends are limp once
-   * their cloth is measured.
+   * wraps are drawn as the one roll they gather to, which keeps its form. The ends
+   * are limp once their cloth is measured.
    *
    * @param params Source location, optional scene ID, drape and its authored
    *   dimensions.
@@ -114,6 +114,15 @@ export namespace AutoMovieArchetypeScarf {
 
     /** Scene object ID, defaulting to `scarf`. */
     id?: string;
+
+    /** Color of the cloth, as `#rrggbb`; a dark red when absent. */
+    color?: string;
+
+    /**
+     * What was measured of the cloth, its warp along the `length`. A flat scarf is
+     * then limp as a whole and a worn one at its ends. Absent, it is stiff.
+     */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** A scarf spread out flat. */
@@ -138,9 +147,6 @@ export namespace AutoMovieArchetypeScarf {
      * @exclusiveMinimum 0
      */
     turn?: number;
-
-    /** The ends' measured cloth. Absent, they are stiff. */
-    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** A scarf over the nape or wrapped round the neck. */

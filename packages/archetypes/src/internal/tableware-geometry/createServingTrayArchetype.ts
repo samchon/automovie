@@ -24,11 +24,12 @@ export function createServingTrayArchetype(
   AutoMovieArchetypeServingTray.Affordance,
   AutoMovieArchetypeTray.Dimension
 > {
-  const well = declareTrayWell<AutoMovieArchetypeTray.Dimension>("#6b4a2f");
+  const well = declareTrayWell<AutoMovieArchetypeTray.Dimension>(
+    params.color ?? "#6b4a2f",
+  );
   const depth = { dimension: "depth" } as const;
   const wall = { dimension: "wall" } as const;
   const mass = { dimension: "mass" } as const;
-  const half = { operator: "*", left: 0.5, right: depth } as const;
   return {
     type: "model",
     location: params.location,
@@ -50,7 +51,7 @@ export function createServingTrayArchetype(
           },
         },
         aperture: wall,
-        length: half,
+        length: depth,
       })),
       {
         id: "push",
@@ -61,7 +62,7 @@ export function createServingTrayArchetype(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         aperture: wall,
-        length: half,
+        length: depth,
       },
       {
         id: "rest",
@@ -76,7 +77,8 @@ export function createServingTrayArchetype(
     physics: {
       mass,
       material: params.material ?? "composite",
-      acoustic: "plastic",
+      // A stated matter brings its own sound.
+      ...(params.material === undefined ? { acoustic: "plastic" as const } : {}),
     },
   };
 }

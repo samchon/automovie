@@ -44,12 +44,12 @@ export function createPresentationToolsArchetype(
     seed,
     [
       {
-        terms: { length: 1, tipLength: -2 },
+        terms: { length: 1, tipLength: -1 },
         minimum: 0,
-        reason: "The barrel is longer than its plug.",
+        reason: "The barrel runs on from its plug.",
       },
       {
-        terms: { capLength: 1, tipLength: -1.25 },
+        terms: { capLength: 1, tipLength: -1 },
         minimum: 0,
         reason: "The cap closes over the tip.",
       },
@@ -64,7 +64,8 @@ export function createPresentationToolsArchetype(
           ]
         : []),
       {
-        terms: { diameter: 0.2, buttonTravel: -1 },
+        // The foot lies its own share of the radius below the body's top.
+        terms: { diameter: 1 - build.key.foot / 2, buttonTravel: -1 },
         minimum: 0,
         reason: "The button's travel stays inside the body.",
       },

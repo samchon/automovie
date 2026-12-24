@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { TABLETOP_SOCIAL_PROPS_COLORS } from "./TABLETOP_SOCIAL_PROPS_COLORS";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
 import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
@@ -26,6 +27,7 @@ export function createMatchbox(
   const { kind: _kind, location, id, matches, ...fixed } = params;
   const { play, strikeLength, strikeThickness } =
     TABLETOP_SOCIAL_PROPS_REFERENCE.matchbox;
+  const painted = { ...TABLETOP_SOCIAL_PROPS_COLORS, ...params.colors };
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const length = { dimension: "length" } as const;
@@ -65,7 +67,7 @@ export function createMatchbox(
       outer: rectangle(trayHalf, wall, trayTop),
       depth: wall,
     },
-    color: BOARD,
+    color: painted.tray,
   });
   const strip = (name: string): Node<IAutoMovieModelElement> => ({
     id: name,
@@ -75,7 +77,7 @@ export function createMatchbox(
       height: difference(height, scaled(2, wall)),
       depth: strike,
     },
-    color: STRIP,
+    color: painted.strike,
   });
   const seat = (name: string, z: Value): Node<IAutoMovieModelConnection> => ({
     parent: { part: null, offset: { z } },
@@ -110,6 +112,7 @@ export function createMatchbox(
         },
       },
       sum(trayFloor, scaled(0.5, headDiameter)),
+      params.colors,
     ),
   );
 
@@ -145,9 +148,9 @@ export function createMatchbox(
           reason: "The match heads fit side by side in the tray.",
         },
         {
-          terms: { stickLength: 1, headLength: -2 },
+          terms: { stickLength: 1, headLength: -1 },
           minimum: 0,
-          reason: "The fingers hold more stick than there is head.",
+          reason: "The head covers an end of the stick.",
         },
         {
           terms: { headDiameter: 1, stickWidth: -1 },
@@ -175,7 +178,7 @@ export function createMatchbox(
           holes: [rectangle(sleeveHalf, wall, sleeveTop)],
           depth: length,
         },
-        color: CARD,
+        color: painted.sleeve,
       },
       {
         id: "trayBody",
@@ -193,7 +196,7 @@ export function createMatchbox(
           ],
           depth: innerLength,
         },
-        color: BOARD,
+        color: painted.tray,
       },
       end("trayFront"),
       end("trayBack"),
@@ -283,7 +286,3 @@ type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Corner = Readonly<{ x: Value; y: Value }>;
 
 type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
-const CARD: string = "#b83c2e";
-const BOARD: string = "#d9c7a0";
-
-const STRIP: string = "#4b3626";

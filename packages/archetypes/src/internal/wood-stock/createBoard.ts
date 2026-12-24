@@ -17,7 +17,7 @@ export function createBoard(
   params: AutoMovieArchetypeWoodStock.IBoardParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, color = "#c89f6a", ...fixed } = params;
   const width = { dimension: "width" } as const;
   const thickness = { dimension: "thickness" } as const;
   const across = { x: 0, y: 0, z: 1 };
@@ -80,7 +80,7 @@ export function createBoard(
           height: thickness,
           depth: width,
         },
-        color: "#c89f6a",
+        color,
       },
     ],
     connections: [

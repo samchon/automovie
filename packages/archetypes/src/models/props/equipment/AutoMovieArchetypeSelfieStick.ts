@@ -8,6 +8,7 @@ import type {
 
 import { SELFIE_UNITS } from "../../../internal/selfie-stick/SELFIE_UNITS";
 import { createSelfieStickArchetype } from "../../../internal/selfie-stick/createSelfieStickArchetype";
+import { SELFIE_COLORS } from "../../../internal/selfie-stick/SELFIE_COLORS";
 
 /** Declares a telescoping handheld phone mount. */
 export namespace AutoMovieArchetypeSelfieStick {
@@ -122,9 +123,18 @@ export namespace AutoMovieArchetypeSelfieStick {
      * @minimum 2
      */
     tubes?: number;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** The strap's measured cloth. Absent, the strap is a stiff ring. */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
+
+  /** What of the stick has a colour of its own. */
+  export type Colored = keyof typeof SELFIE_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = SELFIE_COLORS;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

@@ -54,6 +54,6 @@ export namespace AutoMovieArchetypeServingTray {
    */
   export type IParams = Pick<
     AutoMovieArchetypeTray.IKindParams<"tray">,
-    "location" | "id" | "model" | "material" | Dimension
+    "location" | "id" | "model" | "material" | "color" | Dimension
   >;
 }

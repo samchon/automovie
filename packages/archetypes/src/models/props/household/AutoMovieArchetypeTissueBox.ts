@@ -8,6 +8,7 @@ import type {
 
 import { TISSUE_BOX_UNITS } from "../../../internal/tissue-box/TISSUE_BOX_UNITS";
 import { createTissueBoxArchetype } from "../../../internal/tissue-box/createTissueBoxArchetype";
+import { TISSUE_BOX_COLORS } from "../../../internal/tissue-box/TISSUE_BOX_COLORS";
 
 /** Declares a tissue dispenser box with a slot and a protruding tissue. */
 export namespace AutoMovieArchetypeTissueBox {
@@ -115,6 +116,12 @@ export namespace AutoMovieArchetypeTissueBox {
     | "fanSway"
     | "tipSway";
 
+  /** What of the box has a colour of its own. */
+  export type Colored = keyof typeof TISSUE_BOX_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = TISSUE_BOX_COLORS;
+
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     TISSUE_BOX_UNITS;
@@ -171,6 +178,9 @@ export namespace AutoMovieArchetypeTissueBox {
 
     /** Scene object ID, defaulting to `tissueBox`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /**
      * What was measured of the tissue, its warp upward. With it the part above the
