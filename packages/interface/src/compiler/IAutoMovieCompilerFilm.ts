@@ -509,7 +509,7 @@ export declare namespace IAutoMovieCompilerFilm {
   }
 
   export interface ICheck {
-    readonly check: "framing" | "visibility" | "clearance" | "focus" | "exposure";
+    readonly check: "framing" | "visibility" | "clearance" | "focus" | "exposure" | "accuracy";
     /** A standalone shot uses film seconds. A play selects one entry on the edit clock. */
     readonly subject:
       | IAutoMovieFilmShotKey
@@ -528,6 +528,25 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly exposure?: {
       readonly limits: IAutoMoviePictureExposure.ILimits;
       readonly frames: readonly IAutoMovieCompilerFilm.IExposedFrame[];
+    };
+    /**
+     * Read by `accuracy` only: whether the error that the staging lets count as met, such as a foot
+     * a little over its ground, could be seen where the target is nearest to the camera. One staging
+     * may pass in a wide shot and fail in a close one. Without it the check stays undecided.
+     */
+    readonly accuracy?: {
+      /**
+       * Lines of the picture.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly height: number;
+      /**
+       * Greatest error that may show, in pixels. From one half on it can change a pixel.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly pixels: number;
     };
     /** Film seconds for an unedited shot, production seconds for a play. */
     readonly interval: readonly [start: number, end: number];

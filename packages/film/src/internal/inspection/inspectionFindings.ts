@@ -13,7 +13,7 @@ export function inspectionFindings(
 ): IAutoMovieCompilerFinding[] {
   const kind: AutoMovieFilmFindingKind = request.check === "clearance"
     ? "clearance"
-    : request.check === "focus" || request.check === "exposure"
+    : ["focus", "exposure", "accuracy"].includes(request.check)
       ? "optics"
       : "framing";
   return samples.flatMap((sample, i): IAutoMovieCompilerFinding[] => {
@@ -35,7 +35,9 @@ export function inspectionFindings(
           : `The requested ${request.check} condition failed.`,
         uncertain
           ? "Correct what the sample reads, such as a target without a place."
-          : "Review the reported pose, camera settings and subject geometry.",
+          : request.check === "accuracy"
+            ? "State a smaller tolerance in the staging, or let more pixels of error show."
+            : "Review the reported pose, camera settings and subject geometry.",
       ),
       location: { subject: request.target, filmTime: sample.filmSecond },
     }];

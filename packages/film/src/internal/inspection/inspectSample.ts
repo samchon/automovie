@@ -10,6 +10,7 @@ import type {
 import { axialDepth } from "../camera/axialDepth";
 import { blurDiameter } from "../camera/blurDiameter";
 import { picturePoint } from "../camera/picturePoint";
+import { pixelSize } from "../camera/pixelSize";
 import { regionPoints } from "../camera/regionPoints";
 import { judgeExposure } from "../exposure/judgeExposure";
 import type { IShotReader } from "../reader/IShotReader";
@@ -69,6 +70,14 @@ export function inspectSample(
         return { ...sample, result: "violated" };
     }
     return { ...sample, result: "passed" };
+  }
+  if (check.check === "accuracy") {
+    if (!check.accuracy) return sample;
+    const { height, pixels } = check.accuracy;
+    // Nothing behind the camera shows an error.
+    const seen: boolean = points.map((point) => axialDepth(view.camera, point)).some((depth) =>
+      depth > 0 && staged.tolerance.distance > pixels * pixelSize(view, height, depth));
+    return { ...sample, result: seen ? "violated" : "passed" };
   }
   if (check.check === "framing") {
     for (const point of points) {

@@ -14,9 +14,11 @@ const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * Check a shot from the origin along -z, with 0.1 m kept free, that frames the base of a
  * post 4 m ahead, 0.5 m below its middle. A wall of the same form stands at a place, and
  * the environment may have a board.
+ *
+ * @param half Half of the picture's height at 1 m. A wider shot has more.
  */
 function inspect(wall: IAutoMovieVector3, check: Partial<IAutoMovieCompilerFilm.ICheck>,
-  board?: IAutoMovieEnvironmentCollisionShape): Pick<IAutoMovieCompilerFilm.ISample, "result" | "blocker"> {
+  board?: IAutoMovieEnvironmentCollisionShape, half: number = 1): Pick<IAutoMovieCompilerFilm.ISample, "result" | "blocker"> {
   const subjects: readonly IAutoMovieShotRegion[] = [{ id: "hero", hard: null, dead: null, frames: [{ type: "body", body: "post", frame: "base" }] }];
   const motion = pairMotion(postMotion({ x: 0, y: 0, z: -4 }, ORIGIN), postMotion(wall, ORIGIN), "wall");
   const staged: ReturnType<typeof prepareTestScene> = prepareTestScene(motion, { subjects, radius: 0.1,
@@ -28,7 +30,7 @@ function inspect(wall: IAutoMovieVector3, check: Partial<IAutoMovieCompilerFilm.
     { target: "hero", ...check },
     { binding: { shot }, inputs: frameInputs(shot as unknown as Parameters<typeof frameInputs>[0]), pushes: [], staged: staged.value,
       read: () => ({ success: true, value: {
-        camera: { position: ORIGIN, rotation: { ...ORIGIN, w: 1 } }, projection: { left: -1, right: 1, bottom: -1, top: 1, near: 1, far: 10 },
+        camera: { position: ORIGIN, rotation: { ...ORIGIN, w: 1 } }, projection: { left: -half, right: half, bottom: -half, top: half, near: 1, far: 10 },
         staged: { motion, sample: staged.value.read(1) },
       } }) },
     { filmSecond: 1, productionSecond: null, origin: { type: "start" } },
@@ -66,6 +68,15 @@ test("a body of a staging that enters the ball of the camera is named, and one b
   // The knob of 0.2 m and the ball of 0.1 m touch when their middles are 0.3 m apart.
   assert.deepEqual(inspect({ x: 0.29, y: 0, z: 0 }, { check: "clearance" }), { result: "violated", blocker: "wall/post" });
   assert.deepEqual(inspect({ x: 0.31, y: 0, z: 0 }, { check: "clearance" }), { result: "passed", blocker: null });
+});
+
+test("an error that counts as met passes in a wide shot and shows in a close one", (): void => {
+  const away: IAutoMovieVector3 = { x: 3, y: 0, z: 0 };
+  // The staging allows 5 mm. Half a pixel at 4 m is 7.4 mm in the wide shot and 3.7 mm in the close one.
+  const check = { check: "accuracy", accuracy: { height: 1080, pixels: 0.5 } } as const;
+  assert.equal(inspect(away, check, undefined, 2).result, "passed");
+  assert.equal(inspect(away, check, undefined, 1).result, "violated");
+  assert.equal(inspect(away, { check: "accuracy" }).result, "undecided");
 });
 
 test("a region of a staged body is found in the picture", (): void => {
