@@ -7,14 +7,17 @@ import type {
   IAutoMovieStagingScalar,
 } from "@automovie/interface";
 
+import type { IMirror } from "./IMirror";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
+import type { PlainFrame } from "./PlainFrame";
 import type { ReadingPath } from "./ReadingPath";
 import { addDuration } from "./addDuration";
 import { checkRange } from "./checkRange";
 import { entryFrameNames } from "./entryFrameNames";
 import { findMirror } from "./findMirror";
 import { findMoment } from "./findMoment";
+import { mirrorFrame } from "./mirrorFrame";
 import { readFrame } from "./readFrame";
 import { readNumber } from "./readNumber";
 import { resolveFrame } from "./resolveFrame";
@@ -86,11 +89,21 @@ export function boundCycle(
     frame: IAutoMovieFrameReference,
   ): IAutoMovieResolvedFrame | null {
     const at: ReadingPath = [...place, "prefers", field];
+    // The cycle may stand in a member that is read through a symmetry.
+    const mirrored: PlainFrame = entry.symmetries.reduce(
+      (one: PlainFrame, symmetry): PlainFrame => {
+        const mirror: IMirror | null = findMirror(reading, segments, symmetry);
+        return mirror === null
+          ? one
+          : mirrorFrame(reading, mirror, at, one).frame;
+      },
+      readFrame(reading, entry, at, frame),
+    );
     return resolveFrame(
       entryFrameNames(reading, entry),
       reading.report,
       at,
-      readFrame(reading, entry, at, frame),
+      mirrored,
     );
   }
 

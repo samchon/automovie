@@ -159,6 +159,21 @@ describe("Reading of a staging", (): void => {
     assert.ok(refuseStaged(strides(0.7, "nobody")).some(({ segments }) => segments.includes("prefers")));
   });
 
+  test("a cycle inside of a mirrored member lasts by the way of the image", (): void => {
+    const sites = (count: number): readonly number[] => acceptStaged(readStaged(stageSixLegged([START, {
+      type: "cycle", id: "once", location, from: at("start"), until: { type: "passes", count: 1 }, period: { prefers: 1 },
+      members: [{
+        phase: 0, symmetries: Array.from({ length: count }, () => ({ body: "walker", symmetry: "next" })),
+        statements: [{
+          type: "cycle", id: "strides", location, from: at("start"), until: { type: "passes", count: 1 },
+          period: { least: 0.2, prefers: { type: "way", frame: { type: "body", body: "walker", frame: "tip-2" }, in: { type: "world" }, metres: 0.7 } },
+          members: [{ phase: 0, statements: [{ type: "instant", id: "mark", location }] }],
+        }],
+      }],
+    }]))).durations.flatMap(({ prefers }) => (prefers !== null && typeof prefers === "object" && prefers.type === "way" && prefers.frame.type === "fixed" ? [prefers.frame.site] : []));
+    assert.deepEqual([sites(0), sites(1), sites(6)], [[2], [3], [2]]);
+  });
+
   test("a body names the loose parts that shall be simulated, and says nothing where it names none", (): void => {
     const staging: IAutoMovieStaging = stageCord([START]);
     const wish = (simulates?: readonly string[]): IAutoMovieStaging => ({
