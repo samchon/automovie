@@ -148,10 +148,15 @@ test("a generated skeleton shares its derived tapes and T stations with motion a
   const distributed = humanSegments(properties.value, { total: M_AVERAGE.mass, parts: new Map() });
   assert.ok(distributed.success, distributed.success ? "" : JSON.stringify(distributed.errors));
   assert.match(distributed.value.provenance, /Estimated carrier masses/);
-  // Readers of the segments leave out the solids that overlap by anatomy, and no others.
-  assert.deepEqual(distributed.value.collisionExclusions?.map(({ a, b }) => `${a}/${b}`), [
-    "spine/leftUpperArm", "leftLowerArm/leftThumbMetacarpal", "spine/rightUpperArm", "rightLowerArm/rightThumbMetacarpal",
-  ]);
+  // The root of an arm lies in the trunk below the chest, and that of a thumb at the wrist.
+  const overlaps = new Set(distributed.value.collisionExclusions?.map(({ a, b }) => `${a}/${b}`));
+  for (const pair of ["spine/leftUpperArm", "leftLowerArm/leftThumbMetacarpal", "spine/rightUpperArm", "rightLowerArm/rightThumbMetacarpal"])
+    assert.ok(overlaps.has(pair), pair);
+  // The solids of the two sides are mirrored, so their overlaps are too.
+  for (const pair of overlaps) {
+    const [a, b] = pair.replace(/left|right/gu, (side) => (side === "left" ? "right" : "left")).split("/");
+    assert.ok(overlaps.has(`${a}/${b}`) || overlaps.has(`${b}/${a}`), pair);
+  }
   assert.ok(distributed.value.collisionExclusions?.every(({ reason }) => reason.trim() !== ""));
   const total = distributed.value.segments.reduce((mass, segment) => mass + segment.mass, 0);
   assert.ok(Math.abs(total - M_AVERAGE.mass) < 1e-12);

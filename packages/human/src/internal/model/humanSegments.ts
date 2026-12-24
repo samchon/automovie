@@ -12,12 +12,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanAnatomicalExclusions } from "../canonical-body/canonical-profile/humanAnatomicalExclusions";
 import { humanMassGroups } from "../canonical-body/canonical-profile/humanMassGroups";
 import { HUMAN_CANONICAL_SOLIDS_DIGIT } from "../canonical-body/canonical-solids/HUMAN_CANONICAL_SOLIDS_DIGIT";
 import { humanFinding } from "./humanFinding";
+import { humanJointTurns } from "./humanJointTurns";
 import type { humanSegmentMasses } from "./humanSegmentMasses";
 import type { humanSegmentProperties } from "./humanSegmentProperties";
+import { overlappingParts } from "./overlappingParts";
 
 /**
  * Give every part of a person its mass, its centre and its inertia. A weighed
@@ -110,11 +111,21 @@ export function humanSegments(
       inertiaRotation: properties.inertiaRotation,
     });
   }
+  const overlaps = overlappingParts(
+    geometry.map(({ carrier, shapes }) => ({ ...carrier, shapes })),
+    humanJointTurns,
+  );
+  for (const { a, b, joints: between, depth } of overlaps)
+    if (between > 2) warn("observations", "parts that lie apart at rest",
+      `${a} and ${b} lie ${millimetres(depth!)} mm in each other at rest, though ${between} joints are between them.`);
   return { success: true, warnings, value: {
     id: "human", segments, mass: total, centerOfMass, joints,
-    collisionExclusions: humanAnatomicalExclusions(new Set(segments.map((
-      { bone },
-    ) => bone))),
+    collisionExclusions: overlaps.map(({ a, b, depth, share }) => ({
+      a, b,
+      reason: depth === null
+        ? `they overlap in ${Math.round(100 * share!)} % of the sampled turns of the two joints between them`
+        : `they lie ${millimetres(depth)} mm in each other at rest`,
+    })),
     provenance: (parts.size ? "Measured carrier masses. " : "") + (rest.length
       ? "Estimated carrier masses from Dempster fractions (Winter table 4.1), split by collider volume. " : "") + "Centres and inertias assume uniform density within each carrier's " +
       "polygon ring hulls or hand phalanx capsule. " + sources.join(". "),
@@ -142,6 +153,10 @@ function distribute(geometry: Geometry): Map<AutoMovieHumanoidBone, number> {
     for (const bone of own) masses.set(bone, share * (volume.get(bone)! / sum));
   }
   return masses;
+}
+
+function millimetres(metres: number): string {
+  return (1000 * metres).toFixed(1);
 }
 
 /**
