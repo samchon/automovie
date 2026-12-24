@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMesh,
   IAutoMovieMeshSkin,
@@ -16,6 +17,12 @@ import { registeredSkinJoints } from "./registeredSkinJoints";
 import { registeredSkinMesh } from "./registeredSkinMesh";
 import { registeredToePalette } from "./registeredToePalette";
 
+/**
+ * Bind a registered skin to its skeleton and list the rows of its meshes.
+ *
+ * What the binding does not do as asked stands in the diagnostics of the
+ * prepared skin, and the skin is bound all the same.
+ */
 export function bindRegisteredHumanSkin(
   construction: IRegisteredHumanConstruction | IRegisteredHumanConstruction.IPacked,
   identity: string,
@@ -23,22 +30,29 @@ export function bindRegisteredHumanSkin(
   const { skeleton, bind, mesh, frames, options } = construction;
   const rig: IRegisteredHumanSkinRig = registeredHumanSkinRig(skeleton, bind, options.skeletonId ?? identity);
   let remap: Int32Array | null = null;
-  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
+  const bound: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
     mesh, frames, options, (map: Int32Array | null): void => { remap = map; }, rig,
   );
-  const { model, eyeMeshes, mouthMeshes, constructionDiagnostics, pieceDiagnostics } = prepared;
-  if (options.contact && !prepared.bodyMesh.contact)
-    throw new RangeError("The registered skin has no self-contact regions.");
-  if (!prepared.bodyMesh.skin) throw new Error("Missing registered body weights.");
+  if (!bound.bodyMesh.skin) throw new Error("Missing registered body weights.");
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  if (options.contact && !bound.bodyMesh.contact) notes.push({
+    node: "skin",
+    contract: "the skin gives way where it touches itself",
+    detail: "No two parts of this skin have a surface to press on each other. The skin is drawn without its contact with itself, so its folds can pass through each other.",
+  });
 
   // The drawing and its archive address normalized motion channels. The
   // anatomical binding additionally identifies which toe each row follows.
   // Share all base buffers and weights. Only the joint indices change.
-  const skin: IAutoMovieMeshSkin = registeredToePalette(prepared.bodyMesh.skin, {
-    owners: prepared.owners,
-    coordinates: prepared.coordinates,
-    bodyMesh: viewPreparedMesh(prepared.bodyMesh),
-  });
+  const skin: IAutoMovieMeshSkin = registeredToePalette(bound.bodyMesh.skin, {
+    owners: bound.owners,
+    coordinates: bound.coordinates,
+    bodyMesh: viewPreparedMesh(bound.bodyMesh),
+  }, notes);
+  const prepared: IAutoMovieHumanPreparedSkin = notes.length
+    ? { ...bound, constructionDiagnostics: [...bound.constructionDiagnostics, ...notes] }
+    : bound;
+  const { model, eyeMeshes, mouthMeshes, constructionDiagnostics, pieceDiagnostics } = prepared;
   const bodyMesh: IAutoMovieMesh = registeredBodyMesh(prepared.bodyMesh, skin);
   const meshes: IAutoMovieModelProducts.IBindMesh[] = [
     registeredSkinMesh("body", bodyMesh, remap),
