@@ -111,6 +111,18 @@ export namespace AutoMovieArchetypeMotorcycle {
    * - `boardWidth`, `shieldThickness`: a scooter's floorboard and shield across,
    *   0.4, and the shield along the machine, 0.04.
    * - `pedestal`: a scooter's body ahead of the seat's middle, 0.25.
+   * - `rimDiameter`, `frontRimDiameter`: where either tyre seats on its rim, which a
+   *   read machine's tyre marking gives. Of a specimen, 17 in on a motorcycle and
+   *   10 in on a scooter.
+   * - `rimDepth`, `hubDiameter`, `spokeDiameter`, `axleDiameter`: how either wheel
+   *   and its axle is built.
+   * - `seatThickness`, `boardThickness`: of the seat and a scooter's floorboard.
+   * - `forkTube`: the fork's legs and the swingarm's, across.
+   * - `frameTube`: the head tube and the neck to it, across.
+   * - `headTube`: a motorcycle's head tube along the steering axis, and
+   *   `stemShown`, the stem that shows at either of its ends.
+   * - `shieldGap`: from a scooter's shield to its steering axis.
+   * - `gripLength`: each grip along the handlebar.
    */
   export type Dimension =
     | "seatHeight"
@@ -140,6 +152,20 @@ export namespace AutoMovieArchetypeMotorcycle {
     | "boardWidth"
     | "shieldThickness"
     | "pedestal"
+    | "rimDiameter"
+    | "frontRimDiameter"
+    | "rimDepth"
+    | "hubDiameter"
+    | "spokeDiameter"
+    | "axleDiameter"
+    | "seatThickness"
+    | "boardThickness"
+    | "forkTube"
+    | "frameTube"
+    | "headTube"
+    | "stemShown"
+    | "shieldGap"
+    | "gripLength"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
@@ -229,5 +255,13 @@ export namespace AutoMovieArchetypeMotorcycle {
     seatDepth: number;
     forkRise: number;
     forkBack: number;
+
+    /**
+     * Spokes of each wheel; 10 when absent, as of a cast wheel.
+     *
+     * @type uint32
+     * @minimum 3
+     */
+    spokes?: number;
   }
 }

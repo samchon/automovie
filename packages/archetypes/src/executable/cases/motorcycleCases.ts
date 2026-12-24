@@ -116,7 +116,18 @@ export const motorcycleCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "motorcycle-mt07": { create: () => motorcycle(), promises: TYRES },
+  "motorcycle-mt07": {
+    create: () => motorcycle(),
+    promises: [
+      ...TYRES,
+      {
+        name: "one looks through the front wheel between its hub and its 17 in rim",
+        read: { type: "gap", from: ["wheel-front-hub"], to: ["wheel-front-rim"] },
+        equals: (17 * 0.0254) / 2 - 0.025 - 0.05,
+        within: 2e-3,
+      },
+    ],
+  },
   "motorcycle-specimen": {
     create: () => specimen(),
     promises: [
@@ -164,6 +175,10 @@ export const motorcycleCases: Readonly<Record<string, IArchetypeCase>> = {
       { groundClearance: 0.75, footrestHeight: 0.8 },
       "The body stands between the ground clearance and the seat.",
     ],
-    "motorcycle-specimen-without-a-rake": [{ rake: undefined }, "Supply the required measurement"],
+    "motorcycle-specimen-with-rims-as-large-as-its-tyres": [
+      { rimDiameter: 0.6 },
+      "The rear tyre stands out over its rim.",
+    ],
+    "motorcycle-specimen-without-a-rake":[{ rake: undefined }, "Supply the required measurement"],
   }),
 };
