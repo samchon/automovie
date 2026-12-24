@@ -11,10 +11,16 @@ These changes ask for an edit in code that was written against an earlier versio
 - A delivery subject of a garment or of a model at rest has `type: "meshes"`, with a list of meshes, frames and images.
 - The types `IAutoMovieComputeModelRestExtent` and `IAutoMovieComputeModelRestExtentResultValue` are gone. No public function took or returned them.
 - A shot names every place that it follows by one `IAutoMovieFrameReference`, the same terms as a staging. The target of a camera or a focus is `{ type: "frame", frame }`, a region lists `frames` of one body or several and has no `performer` or `joints`, and a spatial selector of the kind `feature` takes such a frame in place of a request with an `offset`. The selectors `formation` and `landmark` are gone, since no event could ever measure them.
+- The sound of a film is read from its staging alone. `lowerFilmSoundEvents` and `prepareFilmSoundEvents` are gone. `masterProductionSound` returns a result with its findings and no longer throws.
+- The queries `film.push` and `film.check` are gone, and no clearance answers `uncertain`. The camera meets bodies and still things in one sweep.
 
 These changes add cases that a reader must handle:
 
-- The `picture` of a production frame may be a `"stack"`, a list of plays with their weights, where blends overlap or a layer has a clip.
+- The `picture` of a production frame may be a `"stack"`, a list of plays with their weights, where blends overlap or a layer has a clip. A play there may have a `window`: the part of the film in which it lies, the part of its own picture that fills it, and an outline. It covers what is under it only inside the window.
 - The `entries` of a scheduled frame may hold more than two ids. `weights` then gives the weight of each.
 - The `kind` of a loss in an export timeline may be `"layer"`.
-- A clearance check of a camera on a path follows the easing of its keys. A move that passed before may now be a violation, or undecided where a curved path leaves less than twice its `deviation` to spare.
+- A clearance check of a camera on a path follows the easing of its keys. A move that passed before may now be a violation.
+
+## Compare the shots of a cut
+
+`cuts` of a prepared production tells for each hard cut between two plays of one scene how both cameras see the subjects that both shots declare by the same id: on which side of the line of two subjects the camera stands, which one is farther left in the picture, by how much a subject changes its size, and how far the camera turns about it. Two different sides mean that the cut crosses the line. Little change of size and turn makes a cut look like a jump. These are facts without a verdict, and a subject that a camera does not see whole is named.

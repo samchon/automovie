@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerRequest,
+  IAutoMovieFilmCutMeasure,
   IAutoMovieProductionReader,
 } from "@automovie/interface";
 
@@ -16,10 +17,13 @@ import { spanSegments } from "../edit-clock/spanSegments";
 import type { IShotReader } from "./IShotReader";
 import { ProductionReader } from "./ProductionReader";
 import { continuity } from "./continuity";
+import { cutView } from "./cutView";
 import { filmInterval } from "./filmInterval";
 import { isDeclaredEvent } from "./isDeclaredEvent";
+import { measureCut } from "./measureCut";
 import { playEvents } from "./playEvents";
 import { preparePlay } from "./preparePlay";
+import { sameScene } from "./sameScene";
 
 /**
  * Prepare every play of an edit for reading.
@@ -38,6 +42,7 @@ export function prepareProduction(
   const plays: Map<string, IShotReader> = new Map();
   const events: IAutoMovieCompilerFilm.IEvent[] = [];
   const continued: IAutoMovieProductionReader.IContinuity[] = [];
+  const cuts: IAutoMovieFilmCutMeasure[] = [];
   function prepare(span: ISpan): IShotReader | null {
     const { entryId, play } = span.entry;
     const place: readonly (string | number)[] = spanSegments(span);
@@ -69,11 +74,21 @@ export function prepareProduction(
       )
         found.errors.push(filmFinding("film.events", "edit", [...place, "requiredEvents", j], id,
           "One visible shot event", "The event is missing or ambiguous in this play.", "Check this occurrence's trim and event id."));
+    const prior: ISpan | undefined = edit.spans[i - 1];
+    const previous: IShotReader | undefined = prior?.index === span.index - 1
+      ? plays.get(prior.entry.entryId)
+      : undefined;
+    if (prior && previous && !prior.entry.play?.transition && sameScene(previous, play))
+      cuts.push({
+        outgoing: prior.entry.entryId,
+        incoming: input.id,
+        ...measureCut(
+          cutView(previous, filmInterval(prior)[1], "left"),
+          cutView(play, filmInterval(span)[0]),
+        ),
+      });
     for (const [j, requirement] of (input.continuity ?? []).entries()) {
-      const prior: ISpan | undefined = edit.spans[i - 1];
-      const previous: IShotReader | undefined = prior &&
-        plays.get(prior.entry.entryId);
-      const compared: ReturnType<typeof continuity> = !prior || !previous || prior.index !== span.index - 1
+      const compared: ReturnType<typeof continuity> = !prior || !previous
         ? "No play is drawn directly before this one."
         : prior.entry.play?.transition
           ? "The plays are joined by a transition, not by a hard cut."
@@ -105,7 +120,7 @@ export function prepareProduction(
     ): number => a.productionSecond - b.productionSecond,
   );
   return conclude<ProductionReader | null>(
-    new ProductionReader(bound, plays, events, continued),
+    new ProductionReader(bound, plays, events, continued, cuts),
     found,
   );
 }

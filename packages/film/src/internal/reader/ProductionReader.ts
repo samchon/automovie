@@ -1,6 +1,7 @@
 import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerFilm,
+  IAutoMovieFilmCutMeasure,
   IAutoMovieFilmFiller,
   IAutoMovieFilmStack,
   IAutoMovieFilmView,
@@ -72,6 +73,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
     public readonly plays: ReadonlyMap<string, IShotReader>,
     public readonly events: readonly IAutoMovieCompilerFilm.IEvent[],
     public readonly continuity: readonly IAutoMovieProductionReader.IContinuity[] = [],
+    public readonly cuts: readonly IAutoMovieFilmCutMeasure[] = [],
   ) {
     this.sequenceId = bound.edit.display.id;
     for (

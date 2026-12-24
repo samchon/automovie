@@ -11,6 +11,7 @@ import type { IAutoMovieStagedLoad } from "../staging/compiled/IAutoMovieStagedL
 import type { IAutoMovieStagingCompilation } from "../staging/report/IAutoMovieStagingCompilation";
 import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
 import type { IAutoMovieFilmBlend } from "./IAutoMovieFilmBlend";
+import type { IAutoMovieFilmCutMeasure } from "./IAutoMovieFilmCutMeasure";
 import type { IAutoMovieFilmFiller } from "./IAutoMovieFilmFiller";
 import type { IAutoMovieFilmLayer } from "./IAutoMovieFilmLayer";
 import type { IAutoMovieFilmStack } from "./IAutoMovieFilmStack";
@@ -47,6 +48,8 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
    * which plays on.
    */
   readonly continuity: readonly IAutoMovieProductionReader.IContinuity[];
+  /** One measure for each hard cut between two plays of one scene, in the order of the edit. */
+  readonly cuts: readonly IAutoMovieFilmCutMeasure[];
   /**
    * Select the compiled staging of a particular play before trimming, on its own clock.
    *
