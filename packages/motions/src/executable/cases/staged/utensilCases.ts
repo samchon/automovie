@@ -38,8 +38,8 @@ import { workBench } from "./workBench";
  * All metres, degrees and seconds are chosen. A free hand works before the chest of whoever plays
  * the case, and a bench, a hub and the floor are where they are.
  *
- * @todo The threads of the lid, the cap and the nut only turn: nothing moves along them. They wait
- *   for a joint whose slide follows its turn.
+ * @todo The language of a staging states no thread between two bodies, whose slide would follow
+ *   their turn. So the lid, the cap and the nut only turn, and nothing moves along them.
  */
 export function utensilCases(): readonly IStagedCase[] {
   return [

@@ -19,6 +19,7 @@ import { floorWay } from "./floorWay";
 import { inHand } from "./inHand";
 import { knelt } from "./knelt";
 import { liesOnBack } from "./liesOnBack";
+import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { pair } from "./pair";
 import { playRows } from "./playRows";
@@ -32,7 +33,7 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
 /**
  * Somebody gets up out of a bed, and hands draw a blanket over a person who lies in it.
  *
- * All metres, degrees and seconds are chosen.
+ * All sizes, degrees and seconds are chosen.
  *
  * @todo The blanket waits for cloth, so its hem is a pair of places that the hands go to.
  */
@@ -78,7 +79,7 @@ function wakes(): IStagedCase {
     ],
     balanced: [{ bodies: ["a"], from: "standing", to: null }],
     also: [
-      playRows("wakes", setCase.BEGIN, [[0, still(groggy)], [2, groggy], [2.5, groggy], [2, still(groggy)]]), seen.moved("sternum", "set/begin", "set/sat", { least: 0.15 }, seen.UP), seen.moved(onPart("a"), "set/seatOff", "set/standing", { least: 0.35 }, seen.UP),
+      playRows("wakes", setCase.BEGIN, [[0, still(groggy)], [2, groggy], [2.5, groggy], [2, still(groggy)]]), seen.moved("sternum", "set/begin", "set/sat", { least: limbs.leg(0.16) }, seen.UP), seen.moved(onPart("a"), "set/seatOff", "set/standing", { least: limbs.leg(0.38) }, seen.UP),
     ],
   });
   return {
@@ -98,7 +99,7 @@ function draws(from: IAutoMovieInstantReference, places: readonly [low: IHem, hi
     const [low, high] = [places[0][side], places[1][side]];
     return [
       propAct.leads(id, from, palm, [[low, 0.6], [high, 1.2], [high, 0.6]], propAct.nearly(35)), propAct.shapes(`${side} pinches`, from, side, FINGERS.pinched, 0.6, at(`${id}/arrival2`)), propAct.home(at(`${id}/arrival2`), side, 0.6),
-      seen.moved(palm, `${id}/arrival0`, `${id}/arrival1`, { least: 0.3 }),
+      seen.moved(palm, `${id}/arrival0`, `${id}/arrival1`, { least: limbs.arm(0.52) }),
     ];
   });
 }
@@ -106,21 +107,21 @@ type IHem = Readonly<Record<AutoMovieHumanSide, IAutoMovieFrameReference>>;
 
 /** From the hips to the breast of the own body. */
 function pullsUp(): IStagedCase {
-  const hem = (up: number, z: number): IHem => ({ left: outAt({ x: 0.18, y: up, z }, AXES.down, { x: -0.7, y: 0, z: 0.5 }, SURFACE), right: outAt({ x: -0.18, y: up, z }, AXES.down, { x: 0.7, y: 0, z: 0.5 }, SURFACE) });
+  const hem = (up: number, z: number): IHem => ({ left: outAt(limbs.arms({ x: 0.31, y: up, z }), AXES.down, { x: -0.7, y: 0, z: 0.5 }, SURFACE), right: outAt(limbs.arms({ x: -0.31, y: up, z }), AXES.down, { x: 0.7, y: 0, z: 0.5 }, SURFACE) });
   return companyCase("bed-pull-blanket-self", {
     seconds: 3.4, persons: [], things: (person) => [bed({ x: 0, y: 0, z: 0 }), liesOnBack.placed({ id: "a", person, at: { x: 0, y: HEIGHT, z: 0.1 } })],
-    does: () => [liesOnBack.stays("a", SURFACE), ...draws(at(STAGE_START.id, 0.3), [hem(0.2, 0.15), hem(0.26, -0.25)])],
+    does: () => [liesOnBack.stays("a", SURFACE), ...draws(at(STAGE_START.id, 0.3), [hem(0.35, 0.26), hem(0.45, -0.43)])],
   });
 }
 
 /** On both knees beside the bed of somebody else, whose head lies to the right. */
 function covers(): IStagedCase {
   // The near side of the mattress is its `+X`, and the fingers point across it.
-  const hem = (up: number, z: number): IHem => ({ left: outAt({ x: 0.2, y: up, z }, AXES.down, AXES.right, SURFACE), right: outAt({ x: 0.36, y: up, z }, AXES.down, AXES.right, SURFACE) });
+  const hem = (up: number, z: number): IHem => ({ left: outAt(limbs.arms({ x: 0.35, y: up, z }, "b"), AXES.down, AXES.right, SURFACE), right: outAt(limbs.arms({ x: 0.63, y: up, z }, "b"), AXES.down, AXES.right, SURFACE) });
   const middle = { x: 0, y: 0, z: 0.58 } as const;
   return knelt("bed-pull-blanket-cover", "both", {
     seconds: 3.4, things: (person) => [bed(middle, 90), liesOnBack.placed({ id: "b", person, at: { x: 0.1, y: HEIGHT, z: middle.z }, facing: 90 })],
-    does: (from) => [liesOnBack.stays("b", SURFACE), ...draws(from, [hem(0.24, 0.12), hem(0.27, -0.24)])],
+    does: (from) => [liesOnBack.stays("b", SURFACE), ...draws(from, [hem(0.42, 0.21), hem(0.47, -0.42)])],
   });
 }
 

@@ -23,6 +23,7 @@ import { eyesOn } from "./eyesOn";
 import { gripOf } from "./gripOf";
 import { handCase } from "./handCase";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
@@ -185,7 +186,7 @@ function washesFace(): IStagedCase {
     does: () => [
       ...bows(BEGIN, 0.32, at("splashes/end")), wets("wets", BEGIN), ...rubsBoth(at("wets/end"), cheek, { way: { z: 0.04 }, count: 4, seconds: 2, arrives: 0.5 }),
       wets("rinses", at("right rubs/end"), 0.8, 0.5), propAct.brings("splashes", at("rinses/end"), [splash("left"), splash("right")], 0.5), ...SIDES.map((side) => propAct.home(at("splashes/end"), side, BACK)),
-      seen.moved("mouth", "bows/begin", "bows/brought", { most: -0.12 }, seen.UP),
+      seen.moved("mouth", "bows/begin", "bows/brought", { most: limbs.leg(-0.13) }, seen.UP),
     ],
   });
 }
@@ -204,7 +205,7 @@ function towels(): IStagedCase {
     seconds: 6.6, boxes: [tableAt({ x: 0, y: 0.75, z: 0.66 }, { x: 0.6, z: 0.4 })],
     does: () => SIDES.flatMap((side) => [
       propAct.leads(`${side} dries`, BEGIN, onPart("a", `${side}Palm`), [[taken(side), COMES], [drawn(side, 0), 0.9], ...[1, 2, 3, 4, 5].map((way) => [drawn(side, way), 0.5] as const), [taken(side), 0.9]], propAct.within(35)),
-      propAct.shapes(`${side} grips`, BEGIN, side, FINGERS.gripped, COMES, at(`${side} dries/arrival7`)), propAct.home(at(`${side} dries/arrival7`), side, BACK), seen.apart(`${side}Palm`, "crown", [`${side} dries/arrival1`, `${side} dries/arrival6`], { most: 0.34 }),
+      propAct.shapes(`${side} grips`, BEGIN, side, FINGERS.gripped, COMES, at(`${side} dries/arrival7`)), propAct.home(at(`${side} dries/arrival7`), side, BACK), seen.apart(`${side}Palm`, "crown", [`${side} dries/arrival1`, `${side} dries/arrival6`], { most: limbs.arm(0.59) }),
     ]),
   });
 }
@@ -341,7 +342,7 @@ function powdersPartner(): IStagedCase {
 /** At the lashes, twelve millimetres before the middle of the right eye, and up from there. */
 function mascara(): IStagedCase {
   const tool = () => inHand.loose(AutoMovieArchetypeMakeupItem.create({ location: here(), id: "tool", kind: "mascaraWand", ...AutoMovieArchetypeMakeupItem.REFERENCE.mascaraWand }));
-  return madeUp("grooming-mascara", { tool, tip: "wandTip", grip: "capGrip", on: outAt({ x: 0, y: 0.004, z: 0.012 }, AXES.ahead, AXES.up, onPart("a", "rightEye")), way: 0.015, count: 4, seconds: 2.4 });
+  return madeUp("grooming-mascara", { tool, tip: "wandTip", grip: "capGrip", on: outAt(limbs.arms({ x: 0, y: 0.01, z: 0.02 }), AXES.ahead, AXES.up, onPart("a", "rightEye")), way: 0.015, count: 4, seconds: 2.4 });
 }
 
 function looksInCompact(): IStagedCase {

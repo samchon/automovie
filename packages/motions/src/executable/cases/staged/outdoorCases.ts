@@ -24,6 +24,7 @@ import { goesOn } from "./goesOn";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { knelt } from "./knelt";
+import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
@@ -59,12 +60,12 @@ function digs(): IStagedCase {
   const [set, sunk, pried, lifted, swung] = [shovelAt(-0.1, 0, 0.46), shovelAt(-0.1, -0.2, 0.46), shovelAt(-0.1, -0.17, 0.5, -16), shovelAt(-0.2, 0.35, 0.92, -48), shovelAt(-0.2, 0.35, 0.92, -48, aside)];
   const tipped: IAutoMovieFrameReference = shifted(swung, undefined, turnedBy("y", 60));
   const digging = { arms: HANGING, hands: { left: {}, right: {} } } as const;
-  const bent = { ...digging, hips: { y: -0.12, z: -0.16 }, chest: { z: 0.02 } } as const;
+  const bent = { ...digging, hips: limbs.legs({ y: -0.13, z: -0.18 }), chest: limbs.legs({ z: 0.02 }) } as const;
   const tread: IAutoMovieFrameReference = shifted(onPart("shovel", "step"), { x: -0.06 });
   const scoop = (index: number): readonly setCase.IPosition[] => [
-    { ...digging, name: `set${index}`, arrives: 0.9, hips: { x: 0.05 } }, { ...digging, name: `trodden${index}`, arrives: 0.5, hips: { x: 0.04, y: -0.02, z: 0.06 } }, { ...digging, name: `sunk${index}`, arrives: 0.5, hips: { x: 0.02, y: -0.05, z: 0.1 } },
-    { ...digging, name: `back${index}`, arrives: 0.5, hips: { x: 0.04, y: -0.04 } }, { ...bent, name: `pried${index}`, arrives: 0.7 }, { ...digging, name: `lifted${index}`, arrives: 0.9, hips: { y: -0.05, z: -0.05 } },
-    { ...digging, name: `swung${index}`, arrives: 0.8, hips: { x: 0.05, y: -0.05, z: -0.03 } }, { ...digging, name: `dumped${index}`, arrives: 0.4, hips: { x: 0.05, y: -0.05, z: -0.03 } }, { ...digging, name: `shaken${index}`, arrives: 0.3, hips: { x: 0.03, y: -0.03 } },
+    { ...digging, name: `set${index}`, arrives: 0.9, hips: limbs.legs({ x: 0.05 }) }, { ...digging, name: `trodden${index}`, arrives: 0.5, hips: limbs.legs({ x: 0.04, y: -0.02, z: 0.07 }) }, { ...digging, name: `sunk${index}`, arrives: 0.5, hips: limbs.legs({ x: 0.02, y: -0.05, z: 0.11 }) },
+    { ...digging, name: `back${index}`, arrives: 0.5, hips: limbs.legs({ x: 0.04, y: -0.04 }) }, { ...bent, name: `pried${index}`, arrives: 0.7 }, { ...digging, name: `lifted${index}`, arrives: 0.9, hips: limbs.legs({ y: -0.05, z: -0.05 }) },
+    { ...digging, name: `swung${index}`, arrives: 0.8, hips: limbs.legs({ x: 0.05, y: -0.05, z: -0.03 }) }, { ...digging, name: `dumped${index}`, arrives: 0.4, hips: limbs.legs({ x: 0.05, y: -0.05, z: -0.03 }) }, { ...digging, name: `shaken${index}`, arrives: 0.3, hips: limbs.legs({ x: 0.03, y: -0.03 }) },
   ];
   const moments: readonly number[] = [1, 2];
   const stops: readonly propAct.IStop[] = moments.flatMap((): readonly propAct.IStop[] => [[set, 0.9], [set, 0.5], [sunk, 0.5], [sunk, 0.5], [pried, 0.7], [lifted, 0.9], [swung, 0.8], [tipped, 0.4], [tipped, 0.3]]);
@@ -212,11 +213,11 @@ function fights(): IStagedCase {
   const [raise, lower, pumps] = [1.1, 0.6, [0, 1, 2]];
   const stops = pumps.flatMap((): readonly propAct.IStop[] => [[RAISED, raise], [READY, lower]]);
   const winds = pumps.flatMap((index): readonly propAct.IReached[] => [[540 * index, raise], [540 * (index + 1), lower]]);
-  return bendCase("outdoor-fight-fish", { stands: 0.1, lowers: 0.7, stays: 3 * (raise + lower) + 0.2, rises: 0.6, low: { hips: { y: -0.08, z: -0.16 }, chest: { z: -0.2 }, arms: HANGING } }, {
+  return bendCase("outdoor-fight-fish", { stands: 0.1, lowers: 0.7, stays: 3 * (raise + lower) + 0.2, rises: 0.6, low: { hips: limbs.legs({ y: -0.09, z: -0.18 }), chest: limbs.legs({ z: -0.22 }), arms: HANGING } }, {
     things: () => [rod()],
     does: () => [
       ...wields(FINGERS.gripped, null), propAct.leads("readies", BEGIN, GRIP, [[READY, 0.8]], within(12)), propAct.leads("pumps", at("set/low"), GRIP, [stops[0]!, ...stops.slice(1)], within(12)), ...cranks(at("set/low", -0.7), [winds[0]!, ...winds.slice(1)]),
-      ...pumps.flatMap((index) => [seen.moved(TIP, `pumps/arrival${2 * index}`, `pumps/arrival${2 * index + 1}`, { most: -0.3 }, seen.UP)]), seen.moved("sternum", "set/begin", "set/low", { most: -0.05 }, seen.AHEAD),
+      ...pumps.flatMap((index) => [seen.moved(TIP, `pumps/arrival${2 * index}`, `pumps/arrival${2 * index + 1}`, { most: -0.3 }, seen.UP)]), seen.moved("sternum", "set/begin", "set/low", { most: limbs.leg(-0.05) }, seen.AHEAD),
     ],
   });
 }

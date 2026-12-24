@@ -4,6 +4,7 @@ import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMov
 import type { IStagedCase } from "./IStagedCase";
 import { footing } from "./footing";
 import { goesOn } from "./goesOn";
+import { limbs } from "./limbs";
 import { setCase } from "./setCase";
 
 /**
@@ -49,13 +50,13 @@ export namespace bendCase {
   }
 
   /** Straight knees and a trunk that leans far over them. */
-  export const STOOP: IBend["low"] = { hips: { y: -0.02, z: -0.12 }, chest: { z: 0.14 }, arms: [0, 5] };
+  export const STOOP: IBend["low"] = { hips: limbs.legs({ y: -0.02, z: -0.13 }), chest: limbs.legs({ z: 0.15 }), arms: [0, 5] };
 
   /** Knees and hips half bent, on flat feet. */
-  export const HALF: IBend["low"] = { hips: { y: -0.27, z: -0.25 }, chest: { z: 0.02 }, arms: [0, 5] };
+  export const HALF: IBend["low"] = { hips: limbs.legs({ y: -0.3, z: -0.27 }), chest: limbs.legs({ z: 0.02 }), arms: [0, 5] };
 
   /** The hips as low as the knees, on the balls of the feet. */
-  export const CROUCH: IBend["low"] = { hips: { y: -0.45, z: -0.05 }, chest: { z: 0.15 }, arms: [0, 5] };
+  export const CROUCH: IBend["low"] = { hips: limbs.legs({ y: -0.49, z: -0.05 }), chest: limbs.legs({ z: 0.16 }), arms: [0, 5] };
 }
 
 const HANGING = [0, 5] as const;

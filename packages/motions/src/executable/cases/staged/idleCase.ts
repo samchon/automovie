@@ -8,10 +8,12 @@ import { FINGERS } from "./FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { footing } from "./footing";
 import type { handCase } from "./handCase";
+import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
+import type { sized } from "./sized";
 import { still } from "./still";
 import { tilted } from "./tilted";
 
@@ -135,8 +137,8 @@ export namespace idleCase {
   /** Both palms on the front of the thighs. */
   export const ON_THIGHS: IHands = { hands: onSides({ fingers: FINGERS.eased }), meets: SIDES.map((side) => lies(`${side}Palm`, `${side}ThighFront`)) };
 
-  /** One hand in the other before the body, some metres beside the height of the chest and ahead. */
-  export function clasped(up: number = 0, ahead: number = 0.24, right: NonNullable<handCase.IHand["fingers"]> = FINGERS.clasped): IHands {
+  /** One hand in the other before the body, so far beside the height of the chest and ahead of it. */
+  export function clasped(up: sized.ILength = 0, ahead: sized.ILength = limbs.arm(0.42), right: NonNullable<handCase.IHand["fingers"]> = FINGERS.clasped): IHands {
     return {
       hands: { left: { fingers: FINGERS.clasped, at: { out: 0, up, ahead, fingers: { x: -0.5, y: 0.5, z: 0.7 }, palm: { x: 0, y: 1, z: 0 } } }, right: { fingers: right } },
       meets: [["rightPalm", facing(onPart("a", "leftPalm")), propAct.nearly(20)]],

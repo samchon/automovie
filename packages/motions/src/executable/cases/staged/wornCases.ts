@@ -25,6 +25,7 @@ import { gripOf } from "./gripOf";
 import { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { pair } from "./pair";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
@@ -206,7 +207,7 @@ function ties(): readonly IStagedCase[] {
 /** The left hand before the waist with its back up, until a moment. */
 function shows(until: string, reach: number = 0.6): readonly IAutoMovieStagingStatement[] {
   return [
-    propAct.brings("shows", BEGIN, [comesTo(onPart("a", "leftPalm"), handAt("left", { out: 0.03, up: -0.15, ahead: 0.23, fingers: { x: -0.9, y: 0, z: 0.4 }, palm: { x: 0, y: -1, z: -0.1 } }), reach)], at(until)),
+    propAct.brings("shows", BEGIN, [comesTo(onPart("a", "leftPalm"), handAt("left", { out: limbs.arm(0.05), up: limbs.arm(-0.26), ahead: limbs.arm(0.4), fingers: { x: -0.9, y: 0, z: 0.4 }, palm: { x: 0, y: -1, z: -0.1 } }), reach)], at(until)),
     propAct.shapes("eases", BEGIN, "left", FINGERS.eased, reach, at(until)), propAct.home(at("shows/end"), "left", 0.6),
   ];
 }

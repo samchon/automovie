@@ -13,6 +13,7 @@ import { placeBox } from "../../../internal/test/staging/placeBox";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AXES } from "./AXES";
+import { CHEST_START } from "./CHEST_START";
 import { FACES } from "./FACES";
 import { FINGERS } from "./FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -24,6 +25,7 @@ import { footing } from "./footing";
 import { goesAlong } from "./goesAlong";
 import { goesHome } from "./goesHome";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { pair } from "./pair";
 import { playRows } from "./playRows";
@@ -37,7 +39,7 @@ import { tilted } from "./tilted";
 /**
  * Somebody is examined and gets an injection, faints, comes round, and is dragged away.
  *
- * The person `a` examines `b`, who stands before them. All metres, degrees and seconds are chosen.
+ * The person `a` examines `b`, who stands before them. All sizes, degrees and seconds are chosen.
  *
  * @todo The tubes of the stethoscope wait for cords, and the skin that a needle enters for flesh that parts.
  */
@@ -80,13 +82,13 @@ function feelsPulse(name: string, on: "leftWrist" | "rightWrist" | "leftNeck" | 
     seconds: 0.3 + 1.1 + stays + 0.9,
     does: () => [
       ...(offered === null ? [] : [
-        propAct.brings("offers", BEGIN, [propAct.comes(onPart("b", `${offered}Palm`), outAt({ x: offered === "left" ? -0.14 : 0.02, y: 1.08, z: 0.34 }, AXES.down, AXES.back), 0.7, nearly(20))], at(last)), propAct.passes("takes back", at(last), [goesHome({ person: "b", side: offered, arrives: 0.6 })]),
+        propAct.brings("offers", BEGIN, [propAct.comes(onPart("b", `${offered}Palm`), outAt(limbs.arms({ x: offered === "left" ? -0.24 : 0.03, y: -0.23, z: 0.59 }), AXES.down, AXES.back, CHEST_START), 0.7, nearly(20))], at(last)), propAct.passes("takes back", at(last), [goesHome({ person: "b", side: offered, arrives: 0.6 })]),
       ]),
       propAct.shapes("feels with", BEGIN, "right", on === "forehead" ? FINGERS.flat : FINGERS.paired, 0.6, at(last)),
       ...steadies("feels", "right", at(STAGE_START.id, offered === null ? 0.3 : 0.7), { a: place, b: facing(onPart("a", end)), hold: tilted(45) }, 0.7, at("feels/contact", stays)),
       ...looks("looks", BEGIN, place, watch ? at("feels/contact") : at(last)),
       // The beats are counted by a watch on the other arm.
-      ...(watch ? [propAct.brings("shows watch", at("feels/begin"), [propAct.comes(clock, outAt({ x: 0.1, y: 1.2, z: 0.3 }, { x: 0, y: 0.6, z: -0.8 }, AXES.up), 0.7, nearly(35))], at(last)), propAct.home(at(last), "left", 0.6), ...looks("counts", at("feels/contact"), clock, at(last))] : []),
+      ...(watch ? [propAct.brings("shows watch", at("feels/begin"), [propAct.comes(clock, outAt(limbs.arms({ x: 0.17, y: -0.02, z: 0.52 }), { x: 0, y: 0.6, z: -0.8 }, AXES.up, CHEST_START), 0.7, nearly(35))], at(last)), propAct.home(at(last), "left", 0.6), ...looks("counts", at("feels/contact"), clock, at(last))] : []),
       seen.apart(onPart("a", end), place, ["feels/contact", last], { most: 0.02 }),
     ],
   });
@@ -152,9 +154,9 @@ const HANGING = [0, 5] as const;
 /** Down on the seat and on the back without a hand that catches, and lying there for some seconds. */
 function falls(holds: number): Pick<setCase.ISet, "positions" | "contacts" | "balanced"> & { readonly lasts: number } {
   const positions: readonly setCase.IPosition[] = [
-    { name: "sways", arrives: 0.5, hips: { x: 0.02 }, chest: { x: 0.05, z: -0.02 }, arms: HANGING },
-    { name: "crouches", arrives: 0.35, hips: { y: -0.4, z: -0.12 }, chest: { z: 0.06 }, arms: HANGING }, { name: "props", arrives: 0.2, hips: { y: -0.66, z: -0.36 }, chest: { z: -0.3 }, arms: HANGING },
-    { ...floorWay.sitting(), hands: {}, name: "seated", arrives: 0.25 }, { name: "rolls", arrives: 0.4, hips: { y: -0.82, z: -0.5 }, chest: { z: -0.72 }, arms: HANGING, feet: [floorWay.chestUp(0.29)] },
+    { name: "sways", arrives: 0.5, hips: limbs.legs({ x: 0.02 }), chest: limbs.legs({ x: 0.05, z: -0.02 }), arms: HANGING },
+    { name: "crouches", arrives: 0.35, hips: limbs.legs({ y: -0.44, z: -0.13 }), chest: limbs.legs({ z: 0.07 }), arms: HANGING }, { name: "props", arrives: 0.2, hips: limbs.legs({ y: -0.73, z: -0.4 }), chest: limbs.legs({ z: -0.33 }), arms: HANGING },
+    { ...floorWay.sitting(), hands: {}, name: "seated", arrives: 0.25 }, { name: "rolls", arrives: 0.4, hips: limbs.legs({ y: -0.9, z: -0.55 }), chest: limbs.legs({ z: -0.79 }), arms: HANGING, feet: [floorWay.chestUp(limbs.leg(0.32))] },
     { ...floorWay.lying(), name: "supine", arrives: 0.4 }, { ...floorWay.lying(), name: "lies", arrives: holds },
   ];
   return {
@@ -171,27 +173,27 @@ function faints(): IStagedCase {
   const way: floorWay.IWay = floorWay.supine();
   return setCase("medical-faint-drop", {
     positions, balanced, contacts: [...contacts, ...[...LYING, ...FEET].map((part) => way.on(part, null))],
-    also: [playRows("goes limp", setCase.BEGIN, [[0, still(LIMP)], [0.5, LIMP], [3.6, LIMP]]), seen.moved("sternum", "set/sways", "set/seated", { most: -0.5 }, seen.UP)],
+    also: [playRows("goes limp", setCase.BEGIN, [[0, still(LIMP)], [0.5, LIMP], [3.6, LIMP]]), seen.moved("sternum", "set/sways", "set/seated", { most: limbs.leg(-0.55) }, seen.UP)],
   });
 }
 
-/** The back finds a wall and slides down it, while the feet stay ahead. */
+/** The back finds a wall, whose place says how far the hips are from it, and slides down it, while the feet stay ahead. */
 function slidesDownWall(): IStagedCase {
   const back: number = -0.42;
   const wall: IAutoMovieFrameReference = outAt({ x: 0, y: 1, z: back - 0.12 }, AXES.ahead, AXES.up);
   const slides: IAutoMovieDirections = { ...tilted(40), x: OPEN, y: { type: "held", value: 0 }, z: OPEN };
   const lying: readonly string[] = ["seat"];
-  const sits = { hips: { y: -0.82, z: back }, chest: { z: back }, arms: HANGING } as const;
+  const sits = { hips: { y: limbs.leg(-0.9), z: back }, chest: { z: back }, arms: HANGING } as const;
   const shown: IStagedCase = setCase("medical-wall-slump", {
     positions: [
-      { name: "sways", arrives: 0.5, hips: { y: -0.03, z: -0.18 }, chest: { z: -0.3 }, arms: HANGING }, { name: "leans", arrives: 0.4, hips: { y: -0.14, z: -0.36 }, chest: { z: back }, arms: HANGING },
-      { name: "props", arrives: 0.8, hips: { y: -0.5, z: back }, chest: { z: back }, arms: HANGING }, { ...sits, name: "seated", arrives: 0.7 }, { ...sits, name: "sits", arrives: 2 },
+      { name: "sways", arrives: 0.5, hips: limbs.legs({ y: -0.03, z: -0.2 }), chest: limbs.legs({ z: -0.33 }), arms: HANGING }, { name: "leans", arrives: 0.4, hips: limbs.legs({ y: -0.15, z: -0.4 }), chest: { z: back }, arms: HANGING },
+      { name: "props", arrives: 0.8, hips: { y: limbs.leg(-0.55), z: back }, chest: { z: back }, arms: HANGING }, { ...sits, name: "seated", arrives: 0.7 }, { ...sits, name: "sits", arrives: 2 },
     ],
     contacts: [
       ...FEET.map((part) => footing(part, {}, { from: "begin", to: null, sets: null })), ...lying.map((part) => floorWay.lain(part, { from: "seated", to: null, sets: "props" })), { a: wall, b: onPart("a", "upperBack"), hold: slides, from: "leans", to: null, sets: "sways" },
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "still" }],
-    also: [playRows("goes limp", setCase.BEGIN, [[0, still(LIMP)], [0.5, LIMP], [3.9, LIMP]]), seen.moved("sternum", "set/leans", "set/seated", { most: -0.5 }, seen.UP)],
+    also: [playRows("goes limp", setCase.BEGIN, [[0, still(LIMP)], [0.5, LIMP], [3.9, LIMP]]), seen.moved("sternum", "set/leans", "set/seated", { most: limbs.leg(-0.55) }, seen.UP)],
   });
   return {
     name: shown.name,
@@ -206,7 +208,7 @@ function slidesDownWall(): IStagedCase {
 function slumpsInChair(): IStagedCase {
   const slumped = { ...pair({ eyeBlink: 1 }), jawOpen: 0.2, "head.abduction": 8, "head.flexion": 30, "chest.flexion": 30 };
   return seated(companyCase("medical-chair-slump", {
-    seconds: 4.2, does: () => [playRows("slumps", 0.8, [[0, still(slumped)], [1.2, slumped], [2, slumped]]), seen.moved("sternum", "slumps/key0", "slumps/key1", { least: 0.08 }, seen.AHEAD), seen.moved("sternum", "slumps/key1", "slumps/key2", { most: 0.01 })],
+    seconds: 4.2, does: () => [playRows("slumps", 0.8, [[0, still(slumped)], [1.2, slumped], [2, slumped]]), seen.moved("sternum", "slumps/key0", "slumps/key1", { least: limbs.leg(0.09) }, seen.AHEAD), seen.moved("sternum", "slumps/key1", "slumps/key2", { most: 0.01 })],
   }));
 }
 
@@ -218,14 +220,14 @@ function comesRound(): IStagedCase {
   const free = { arms: HANGING, hands: {} } as const;
   return setCase("medical-regain-consciousness", {
     positions: [
-      ...positions, { ...floorWay.lying(), name: "wakes", arrives: 1.5 }, { ...floorWay.sitting(), hands: {}, name: "sat", arrives: 1.4 }, { ...free, name: "gathered", arrives: 0.5, hips: { y: -0.7, z: -0.3 }, chest: { z: 0.02 } },
-      { ...free, name: "squats", arrives: 0.5, hips: { y: -0.45, z: -0.1 }, chest: { z: 0.12 } }, { ...free, name: "stands", arrives: 1.1, hips: {} },
+      ...positions, { ...floorWay.lying(), name: "wakes", arrives: 1.5 }, { ...floorWay.sitting(), hands: {}, name: "sat", arrives: 1.4 }, { ...free, name: "gathered", arrives: 0.5, hips: limbs.legs({ y: -0.77, z: -0.33 }), chest: limbs.legs({ z: 0.02 }) },
+      { ...free, name: "squats", arrives: 0.5, hips: limbs.legs({ y: -0.49, z: -0.11 }), chest: limbs.legs({ z: 0.13 }) }, { ...free, name: "stands", arrives: 1.1, hips: {} },
     ],
     contacts: [...contacts, way.on("seat", "sat"), ...["lowerBack", "upperBack", "headBack"].map((part) => way.on(part, "wakes")), ...FEET.map((part) => way.on(part, null))],
     balanced: [...balanced, { bodies: ["a"], from: "stands", to: null }],
     also: [
       playRows("comes round", setCase.BEGIN, [[0, { ...still(LIMP), ...still(drowsy) }], [0.5, { ...still(drowsy), ...LIMP }], [lasts - setCase.BEGIN - 0.5, { ...still(drowsy), ...LIMP }], [1.5, { ...still(LIMP), ...drowsy }], [2.4, { ...still(LIMP), ...drowsy }], [1.1, { ...still(LIMP), ...still(drowsy) }]]),
-      seen.moved("sternum", "set/wakes", "set/sat", { least: 0.3 }, seen.UP), seen.moved("sternum", "set/squats", "set/stands", { least: 0.3 }, seen.UP),
+      seen.moved("sternum", "set/wakes", "set/sat", { least: limbs.leg(0.33) }, seen.UP), seen.moved("sternum", "set/squats", "set/stands", { least: limbs.leg(0.33) }, seen.UP),
     ],
   });
 }

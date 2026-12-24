@@ -19,6 +19,7 @@ import { goesAlong } from "./goesAlong";
 import { gripOf } from "./gripOf";
 import { handHangs } from "./handHangs";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
@@ -31,7 +32,7 @@ import { workBench } from "./workBench";
  *
  * All metres, degrees and seconds are chosen.
  *
- * @todo The words of a call wait for speech, and the shoulder that holds a phone for a joint of the girdle.
+ * @todo The words of a call wait for speech, and the shoulder that holds a phone for a way of the girdle, which follows the raised arm alone.
  */
 export function techCases(): readonly IStagedCase[] {
   return [calls(), callsWalking(), cradles(), earbuds("on"), earbuds("off"), puts(), slipsToNeck(), takesOff(), freesOneEar()];
@@ -56,11 +57,11 @@ const SCREEN: IAutoMovieFrameReference = onPart("phone", "screen");
 const EARPIECE: IAutoMovieFrameReference = onPart("phone", "earpiece");
 
 /** Before the breast, wherever it goes, with the glass toward the eyes. Of the breastbone `+X` looks to the right, `+Y` ahead and `+Z` up. */
-const VIEW: IAutoMovieFrameReference = outAt({ x: 0.08, y: 0.25, z: 0 }, { x: 0, y: -0.87, z: 0.5 }, { x: 0, y: -0.5, z: -0.87 }, onPart("a", "sternum"));
+const VIEW: IAutoMovieFrameReference = outAt(limbs.arms({ x: 0.14, y: 0.43, z: 0 }), { x: 0, y: -0.87, z: 0.5 }, { x: 0, y: -0.5, z: -0.87 }, onPart("a", "sternum"));
 
 /** At the right ear, whose `+X` looks back, `+Y` out of the head and `+Z` up. */
 function atEar({ up, ahead }: (typeof ALONG)[keyof typeof ALONG]): IAutoMovieFrameReference {
-  return outAt({ x: 0, y: 0.004, z: 0 }, { x: 0, y: -1, z: 0 }, { x: -ahead, y: 0, z: up }, onPart("a", "rightEar"));
+  return outAt(limbs.arms({ x: 0, y: 0.01, z: 0 }), { x: 0, y: -1, z: 0 }, { x: -ahead, y: 0, z: up }, onPart("a", "rightEar"));
 }
 
 /** Seconds from the begin until the phone is at the ear, and from there until it has been hung up. */
@@ -166,8 +167,8 @@ function over(up: number, ahead: number = 0): IAutoMovieFrameReference {
 }
 
 /** The band behind the head, and round the neck, where its top lies behind the nape. */
-const BEHIND: IAutoMovieFrameReference = shifted(onPart("a", "headBack"), { y: 0.07 });
-const ROUND: IAutoMovieFrameReference = shifted(onPart("a", "neck"), { y: 0.03, z: 0.13 }, turnedBy("x", -90));
+const BEHIND: IAutoMovieFrameReference = shifted(onPart("a", "headBack"), limbs.arms({ y: 0.12 }));
+const ROUND: IAutoMovieFrameReference = shifted(onPart("a", "neck"), limbs.arms({ y: 0.05, z: 0.23 }), turnedBy("x", -90));
 
 const PLACE: IAutoMovieVector3 = workBench.place(-0.1, 0.45);
 const REST: IAutoMovieFrameReference = workBench.spot(PLACE.x, PLACE.z);

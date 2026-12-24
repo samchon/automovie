@@ -19,6 +19,7 @@ import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import type { handAt } from "./handAt";
 import { handCase } from "./handCase";
+import { limbs } from "./limbs";
 import { onHip } from "./onHip";
 import { onSides } from "./onSides";
 import { playRows } from "./playRows";
@@ -39,7 +40,7 @@ type IMeet = readonly [end: string, target: IAutoMovieFrameReference, hold: IAut
  *
  * All places beside the sites of the skin, all degrees and all seconds are chosen.
  *
- * @todo Shoulders that are drawn up, back or in wait for a joint of the girdle.
+ * @todo The girdle follows the raised arm alone, so shoulders that are drawn up, back or in wait for a way of its own.
  */
 export function restCases(): readonly IStagedCase[] {
   return [...resting(), ...placing(), ...folding(), ...akimbo(), boast(), ...behind(), ...clasping()];
@@ -56,7 +57,7 @@ function resting(): readonly IStagedCase[] {
     kept("hip-and-pocket", [pocket, onHip("right")], eased, [elbowOut("right", STANDS)]),
     kept("crossed", [lies("leftPalm", "rightUpperArmOuter"), lies("rightPalm", "leftUpperArmOuter")], eased),
     kept("clasped-front", [["rightPalm", facing(onPart("a", "leftPalm")), CLOSED]], {
-      left: { fingers: FINGERS.clasped, at: { out: 0, up: 0, ahead: 0.24, fingers: { x: -0.5, y: 0.5, z: 0.7 }, palm: { x: 0, y: 1, z: 0 } } }, right: { fingers: FINGERS.clasped },
+      left: { fingers: FINGERS.clasped, at: { out: 0, up: 0, ahead: limbs.arm(0.42), fingers: { x: -0.5, y: 0.5, z: 0.7 }, palm: { x: 0, y: 1, z: 0 } } }, right: { fingers: FINGERS.clasped },
     }),
     // The arms hang beside the hips before they go behind them.
     handCase("rest-clasped-behind", {
@@ -66,9 +67,9 @@ function resting(): readonly IStagedCase[] {
       ],
     }),
     // The back of the head looks back, so its +X goes to the left.
-    kept("behind-head", SIDES.map((side): IMeet => [`${side}Palm`, facing(shifted(onPart("a", "headBack"), { x: side === "left" ? 0.04 : -0.04, y: 0, z: 0 })), tilted(50)]), eased, SIDES.map((side) => elbowOut(side, STANDS, 0.1))),
+    kept("behind-head", SIDES.map((side): IMeet => [`${side}Palm`, facing(shifted(onPart("a", "headBack"), limbs.arms({ x: side === "left" ? 0.07 : -0.07, y: 0, z: 0 }))), tilted(50)]), eased, SIDES.map((side) => elbowOut(side, STANDS, 0.1))),
     kept("chin-on-fist", [lies("leftPalm", "rightElbow")], {
-      left: { fingers: FINGERS.eased }, right: { fingers: FINGERS.fist, at: { from: "head", out: 0, up: -0.14, ahead: 0.09, fingers: { x: -0.2, y: 1, z: 0 }, palm: { x: 0, y: 0, z: -1 } } },
+      left: { fingers: FINGERS.eased }, right: { fingers: FINGERS.fist, at: { from: "head", out: 0, up: limbs.arm(-0.24), ahead: limbs.arm(0.16), fingers: { x: -0.2, y: 1, z: 0 }, palm: { x: 0, y: 0, z: -1 } } },
     }),
   ];
 }
@@ -134,16 +135,16 @@ function akimbo(): readonly IStagedCase[] {
   return [
     planted("assertive", [0.5, 2.2, 0.6], { hips: {} }, assertive), planted("kept", [0.5, 2.2, null], { hips: {} }, assertive),
     // The hip juts to the left, and one long sigh lifts the chest.
-    planted("exasperated", [0.45, 2.4, 0.6], { hips: { x: 0.05 }, chest: { x: 0.01 } }, { "head.flexion": -6, ...FACES.exasperated }, { also: [breaths(1, 2.4, -5)] }),
+    planted("exasperated", [0.45, 2.4, 0.6], { hips: limbs.legs({ x: 0.05 }), chest: limbs.legs({ x: 0.01 }) }, { "head.flexion": -6, ...FACES.exasperated }, { also: [breaths(1, 2.4, -5)] }),
     // Bent over the hips, and three hard breaths.
-    planted("catching-breath", [0.5, 4, 0.8], { hips: { z: -0.08 }, chest: { z: 0.06 } }, { "head.flexion": -8, ...FACES.panting }, { thumbs: "ahead", also: [breaths(3, 4 / 3, -6)] }),
+    planted("catching-breath", [0.5, 4, 0.8], { hips: limbs.legs({ z: -0.09 }), chest: limbs.legs({ z: 0.07 }) }, { "head.flexion": -8, ...FACES.panting }, { thumbs: "ahead", also: [breaths(3, 4 / 3, -6)] }),
   ];
 }
 
 /** One foot goes out, the chest and the chin come up over hands on the hips, and the foot comes back. */
 function boast(): IStagedCase {
   const wears: playRows.IShown = { "chest.flexion": -12, "head.flexion": -10, ...FACES.grin };
-  return apart("rest-boast-akimbo", { out: 0.16, load: 0.35, arrives: 0.5, lasts: 2.5, back: 0.6 }, { hands: onSides({ fingers: FINGERS.eased }), meets: SIDES.map((side) => onHip(side)) }, {
+  return apart("rest-boast-akimbo", { out: 0.18, load: 0.35, arrives: 0.5, lasts: 2.5, back: 0.6 }, { hands: onSides({ fingers: FINGERS.eased }), meets: SIDES.map((side) => onHip(side)) }, {
     also: [worn(wears, 0.85, 2.5, 0.95), ...hipsSeen("back")],
   });
 }
@@ -168,7 +169,7 @@ function behind(): readonly IStagedCase[] {
         playRows("wanders", 1.2, [[0, turned(0)], [1, turned(1)], [2, turned(-1)], [1, turned(0)]]),
       ],
     }),
-    apart("rest-hands-behind-back-parade", { out: 0.14, load: 0.3, arrives: 0.35, lasts: 3, back: 0.4 }, {
+    apart("rest-hands-behind-back-parade", { out: 0.15, load: 0.3, arrives: 0.35, lasts: 3, back: 0.4 }, {
       hands: eased, meets: [lies("rightHandBack", "lowerBack"), lies("leftHandBack", "rightPalm")],
     }, { passes: BEHIND_HIP, also: [worn({ "chest.flexion": -6, "head.flexion": -2 }, 0.65, 3, 0.7), ...round(["set/lifts", "set/returns"])] }),
   ];
@@ -185,17 +186,17 @@ function clasping(): readonly IStagedCase[] {
   const { Thumb: _, ...four } = FINGERS.clasped;
   const rubbed = (degrees: number): playRows.IShown => ({ "leftThumbProximal.flexion": degrees });
   return [
-    clasped("formal", "right", { out: 0, up: -0.42, ahead: 0.16, fingers: { x: -0.6, y: -0.8, z: 0.1 }, palm: { x: 0, y: 0, z: -1 } }, FINGERS.clasped, [0.6, 0.6], { "chest.flexion": -3 }),
+    clasped("formal", "right", { out: 0, up: limbs.arm(-0.73), ahead: limbs.arm(0.28), fingers: { x: -0.6, y: -0.8, z: 0.1 }, palm: { x: 0, y: 0, z: -1 } }, FINGERS.clasped, [0.6, 0.6], { "chest.flexion": -3 }),
     // Waiting for bad news: the upper thumb rubs a hundred times a minute.
-    clasped("nervous", "left", { out: 0, up: -0.2, ahead: 0.21, fingers: { x: -1, y: 0.1, z: 0.2 }, palm: { x: 0, y: -0.3, z: -1 } }, four, [0.45, 0.5], { "chest.flexion": 6, "head.flexion": 8, ...FACES.worried }, [
+    clasped("nervous", "left", { out: 0, up: limbs.arm(-0.35), ahead: limbs.arm(0.37), fingers: { x: -1, y: 0.1, z: 0.2 }, palm: { x: 0, y: -0.3, z: -1 } }, four, [0.45, 0.5], { "chest.flexion": 6, "head.flexion": 8, ...FACES.worried }, [
       playRows("rubs", 0.75, pulsed(rubbed(0), [rubbed(14)], { count: 5, seconds: 0.6 })),
     ]),
   ];
 }
 
-/** Seconds and metres of a stand with one foot set out. */
+/** Seconds and legs of a stand with one foot set out. */
 interface IApart {
-  /** Metres by which the left foot goes out. */
+  /** Legs by which the left foot goes out. */
   readonly out: number;
 
   /** Seconds in which the weight goes over the right foot, of the step, of the stand, and of the step back. */
@@ -207,10 +208,10 @@ interface IApart {
 
 /** The left foot goes out as the hands go to their places, and comes back with them. */
 function apart(name: string, { out, load, arrives, lasts, back }: IApart, shown: Pick<setCase.IPosition, "hands" | "meets">, { passes, also }: { readonly passes?: handAt.IPlace; readonly also: readonly IAutoMovieStagingStatement[] }): IStagedCase {
-  const over = { hips: { x: -0.07 }, arms: HANGING } as const;
-  const lifted = { ...over, hands: passes === undefined ? undefined : onSides({ at: passes }), feet: [footRaised("left", { x: out / 2, y: 0.045 })] } as const;
-  const stand = { ...shown, hips: { x: out / 2, y: -0.01 }, arms: HANGING } as const;
-  const left = (x: number, span: Pick<ReturnType<typeof footing>, "from" | "to">) => PARTS.map((part) => footing(`left${part}`, { x }, { ...span, sets: null }));
+  const over = { hips: limbs.legs({ x: -0.08 }), arms: HANGING } as const;
+  const lifted = { ...over, hands: passes === undefined ? undefined : onSides({ at: passes }), feet: [footRaised("left", limbs.legs({ x: out / 2, y: 0.05 }))] } as const;
+  const stand = { ...shown, hips: limbs.legs({ x: out / 2, y: -0.01 }), arms: HANGING } as const;
+  const left = (x: number, span: Pick<ReturnType<typeof footing>, "from" | "to">) => PARTS.map((part) => footing(`left${part}`, limbs.legs({ x }), { ...span, sets: null }));
   return setCase(name, {
     positions: [
       { ...over, name: "loaded", arrives: load }, { ...lifted, name: "lifts", arrives: arrives / 2 }, { ...stand, name: "stroke", arrives: arrives / 2 }, { ...stand, name: "leaves", arrives: lasts },
@@ -270,10 +271,10 @@ const HOLD: number = 2.5;
 const TOP: number = 0.92;
 
 /** A hand beside and behind its own hip, on its way behind the back. */
-const BEHIND_HIP: handAt.IPlace = { from: "world", out: 0.25, up: 0.88, ahead: -0.16, fingers: { x: 0, y: -1, z: -0.2 }, palm: { x: -1, y: 0, z: 0 } };
+const BEHIND_HIP: handAt.IPlace = { out: limbs.arm(0.43), up: limbs.arm(-0.57), ahead: limbs.arm(-0.28), fingers: { x: 0, y: -1, z: -0.2 }, palm: { x: -1, y: 0, z: 0 } };
 
 /** The upper hand of folded arms as it comes away. */
-const UNCROSSED: handAt.IPlace = { out: 0.1, up: -0.02, ahead: 0.34, fingers: { x: -0.6, y: 0.2, z: 0.8 }, palm: { x: -0.4, y: -0.3, z: -0.6 } };
+const UNCROSSED: handAt.IPlace = { out: limbs.arm(0.17), up: limbs.arm(-0.03), ahead: limbs.arm(0.59), fingers: { x: -0.6, y: 0.2, z: 0.8 }, palm: { x: -0.4, y: -0.3, z: -0.6 } };
 
 const bounded = (degrees: number) => ({ type: "bounded", least: -degrees, most: degrees }) as const;
 

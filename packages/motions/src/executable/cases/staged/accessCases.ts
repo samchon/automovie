@@ -18,6 +18,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 
@@ -89,7 +90,7 @@ function code(): IStagedCase {
 /** Three raps of the knuckles. */
 function knock(): IStagedCase {
   // The knuckles look the way the fingers of an open hand point.
-  const knuckles = shifted(onPart("a", "rightPalm"), { y: -0.01, z: 0.05 }, turnedBy("x", 90));
+  const knuckles = shifted(onPart("a", "rightPalm"), limbs.arms({ y: -0.02, z: 0.09 }), turnedBy("x", 90));
   // The panel reaches from edge to edge, so its middle is as high as a hip.
   const leaf = shifted(onPart("door", "knockPanel"), { z: -0.35 });
   return companyCase("access-knock", {

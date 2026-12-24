@@ -21,6 +21,7 @@ import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
 import { eyesOn } from "./eyesOn";
 import type { fingerBends } from "./fingerBends";
+import { limbs } from "./limbs";
 import { pair } from "./pair";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
@@ -37,9 +38,9 @@ import { tilted } from "./tilted";
  * What a person does all day: stands, shifts the weight, tilts the head, sits down and looks about,
  * swipes, types, leans and pats, and what lives over a person who only stands.
  *
- * All metres, degrees and seconds are chosen.
+ * All sizes, degrees and seconds are chosen.
  *
- * @todo The shoulders that come ahead with a low mood wait for a joint of the girdle.
+ * @todo The girdle follows the raised arm alone, so shoulders that come ahead with a low mood wait for a way of its own.
  * @todo The words under the cadence of a line wait for speech on a stage.
  */
 export function everydayCases(): readonly IStagedCase[] {
@@ -56,10 +57,10 @@ const WEIGHT = [{ bodies: ["a"], from: "begin", to: null }] as const;
 
 /** The hips go over one foot, and back if asked. */
 function shifts(side: AutoMovieHumanSide, returns: boolean): IStagedCase {
-  const over = { hips: { x: side === "left" ? 0.1 : -0.1 }, arms: LOOSE } as const;
+  const over = { hips: limbs.legs({ x: side === "left" ? 0.11 : -0.11 }), arms: LOOSE } as const;
   return setCase(`everyday-shift-weight-${side}${returns ? "-and-return" : ""}`, {
     positions: [{ ...over, name: "shifted", arrives: 0.8 }, { ...over, name: "kept", arrives: 0.5 }, ...(returns ? [{ name: "returned", arrives: 0.8, hips: {}, arms: LOOSE } as const] : [])],
-    contacts: seatWay.feet(), balanced: WEIGHT, also: [seen.moved(onPart("a"), "set/begin", "set/shifted", side === "left" ? { least: 0.09, most: 0.11 } : { least: -0.11, most: -0.09 }, seen.LEFT)],
+    contacts: seatWay.feet(), balanced: WEIGHT, also: [seen.moved(onPart("a"), "set/begin", "set/shifted", side === "left" ? { least: limbs.leg(0.1), most: limbs.leg(0.12) } : { least: limbs.leg(-0.12), most: limbs.leg(-0.1) }, seen.LEFT)],
   });
 }
 
@@ -79,7 +80,7 @@ function sits(): IStagedCase {
       { ...seatWay.lowering(), name: "lowers", arrives: 0.45 }, { ...seatWay.sitting(0.15), name: "seatContact", arrives: 0.45 }, { ...down, name: "seated", arrives: 0.5 }, { ...down, name: "kept", arrives: 0.5 },
     ],
     contacts: [...seatWay.feet(), seatWay.bears({ from: "seatContact", to: null, sets: "lowers" })], balanced: [{ bodies: ["a"], from: "begin", to: "lowers" }],
-    also: [seen.moved(onPart("a"), "set/begin", "set/seated", { most: -0.3 }, seen.UP)],
+    also: [seen.moved(onPart("a"), "set/begin", "set/seated", { most: limbs.leg(-0.33) }, seen.UP)],
   }));
 }
 
@@ -89,7 +90,7 @@ function turnsSeated(): IStagedCase {
   return seated(standingCase("everyday-seated-hold", 2.5, () => [
     playRows("turns", 0.3, [[0, still(turned)], [0.5, turned], [0.8, turned], [0.6, still(turned)]]),
     ...eyesOn({ person: "a", id: "looks", location: here(), from: BEGIN, toward: worldAt({ x: 1.2, y: 1.2, z: 2 }), arrives: 0.5, lasts: 0.8 }),
-    seen.past("rightShoulderTop", "leftShoulderTop", seen.AHEAD, ["turns/key1", "turns/key2"], { least: 0.08 }), seen.past("rightShoulderTop", "leftShoulderTop", seen.AHEAD, "turns/key3", { least: -0.02, most: 0.02 }),
+    seen.past("rightShoulderTop", "leftShoulderTop", seen.AHEAD, ["turns/key1", "turns/key2"], { least: limbs.leg(0.09) }), seen.past("rightShoulderTop", "leftShoulderTop", seen.AHEAD, "turns/key3", { least: -0.02, most: 0.02 }),
   ]));
 }
 
@@ -149,7 +150,7 @@ function types(way: "standing" | "seated" | "pause"): IStagedCase {
 
 /** The straight body leans on its back against a wall and stands up again. */
 function leansBack(): IStagedCase {
-  const [wall, leans] = [0.24, { hips: { z: -0.07 }, chest: { z: -0.13 }, arms: LOOSE }] as const;
+  const [wall, leans] = [0.24, { hips: limbs.legs({ z: -0.08 }), chest: limbs.legs({ z: -0.14 }), arms: LOOSE }] as const;
   const face = shifted(worldAt({ x: 0, y: 1.3, z: -wall }), undefined, turnedBy("x", 90));
   return setCase("everyday-lean-back", {
     beside: () => [], positions: [{ ...leans, name: "contact", arrives: 0.8 }, { ...leans, name: "release", arrives: 1.2 }, { hips: {}, arms: LOOSE, name: "stood", arrives: 0.8 }],
@@ -161,7 +162,7 @@ function leansBack(): IStagedCase {
 
 /** One forearm bears on a counter over straight legs. */
 function leansForearm(): IStagedCase {
-  const leans = { hips: { x: 0.02, z: 0.03 }, chest: { x: 0.03, z: 0.12 }, arms: LOOSE, hands: { left: { fingers: FINGERS.eased } } } as const;
+  const leans = { hips: limbs.legs({ x: 0.02, z: 0.03 }), chest: limbs.legs({ x: 0.03, z: 0.13 }), arms: LOOSE, hands: { left: { fingers: FINGERS.eased } } } as const;
   const shown = setCase("everyday-lean-forearm", {
     positions: [{ ...leans, name: "contact", arrives: 0.8 }, { ...leans, name: "release", arrives: 1.2 }, { hips: {}, arms: LOOSE, name: "stood", arrives: 0.8 }],
     contacts: [...seatWay.feet(), { a: tableAt.spot({ x: 0.2 }), b: onPart("a", "leftForearm"), hold: { ...tilted(70), x: SOME, y: NONE, z: SOME }, from: "contact", to: "release", sets: "still" }],
@@ -192,12 +193,12 @@ function layers(): readonly IStagedCase[] {
   const dejected: playRows.IShown = { "chest.flexion": 14, "neck.flexion": 10, "head.flexion": 6, ...FACES.defeated };
   const looks = (left: number, down: number): playRows.IShown => ({ "leftEye.twist": left, "rightEye.twist": left, "leftEye.flexion": down, "rightEye.flexion": down });
   const drifts = (name: string, places: readonly (readonly [x: number, z: number])[], each: number, also: readonly IAutoMovieStagingStatement[] = []): IStagedCase => setCase(`layer-${name}`, {
-    positions: places.map(([x, z], index) => ({ name: `sway${index}`, arrives: each, hips: { x, z }, arms: LOOSE })), contacts: seatWay.feet(), balanced: WEIGHT, also,
+    positions: places.map(([x, z], index) => ({ name: `sway${index}`, arrives: each, hips: limbs.legs({ x, z }), arms: LOOSE })), contacts: seatWay.feet(), balanced: WEIGHT, also,
   });
   const nods: playRows.IShown = { "head.flexion": 5, ...pair({ browOuterUp: 0.2 }), browInnerUp: 0.3 };
   return [
     lives("breath-after-effort", () => [breathes("pants", STAGE_START, 1.6, 3.5, 1.5, 4), breathes("calms", at("pants/end"), 4, 1.2, 0.8, null), playRows("recovers", 0, [[0, FACES.panting], [4, FACES.panting], [3.5, still(FACES.panting)]])]),
-    drifts("idle-waiting", [[0.012, 0.01], [-0.004, -0.012], [-0.014, 0.008], [0.006, -0.006]], 1.9, [
+    drifts("idle-waiting", [[0.013, 0.011], [-0.004, -0.013], [-0.015, 0.009], [0.007, -0.007]], 1.9, [
       playRows("drifts", 0, [[0, { "head.twist": 0, "head.flexion": 0 }], [2, { "head.twist": 6, "head.flexion": 1 }], [2.2, { "head.twist": -3, "head.flexion": 3 }], [2, { "head.twist": -6, "head.flexion": 0 }], [1.6, { "head.twist": 1, "head.flexion": 1 }]]),
       ...SIDES.map((side) => playRows(`${side} fingers`, side === "left" ? 0 : 0.6, pulsed({ [`${side}IndexProximal.flexion`]: 12, [`${side}MiddleProximal.flexion`]: 18 }, [{ [`${side}IndexProximal.flexion`]: 24, [`${side}MiddleProximal.flexion`]: 22 }, { [`${side}IndexProximal.flexion`]: 16, [`${side}MiddleProximal.flexion`]: 28 }], { count: 4, seconds: 1.5 }))),
     ]),
@@ -208,7 +209,7 @@ function layers(): readonly IStagedCase[] {
       ...[2.25, 5.2].map((when, index) => playRows(`blinks${index}`, when, [[0, pair({ eyeBlink: 0 })], [0.08, pair({ eyeBlink: 1 })], [0.14, pair({ eyeBlink: 0 })]])),
     ]),
     laughs(),
-    drifts("weight-shift", [[0.05, 0], [0.045, 0.005], [-0.05, 0], [-0.045, 0.005]], 1.9, [seen.moved(onPart("a"), "set/sway0", "set/sway2", { most: -0.08 }, seen.LEFT)]),
+    drifts("weight-shift", [[0.055, 0], [0.05, 0.005], [-0.055, 0], [-0.05, 0.005]], 1.9, [seen.moved(onPart("a"), "set/sway0", "set/sway2", { most: limbs.leg(-0.09) }, seen.LEFT)]),
     lives("speech-cadence", () => [
       // The accent falls on the middle.
       playRows("beats", 2.6, [[0, still(nods)], [0.3, { ...still(nods), "head.flexion": 2 }], [0.35, still(nods)], [0.45, { ...still(nods), "head.flexion": -1.5 }], [0.3, nods], [0.5, still(nods)], [0.4, { ...still(nods), "head.flexion": 2.5 }], [0.5, still(nods)]]),

@@ -27,6 +27,7 @@ import { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { inHand } from "./inHand";
 import { joinedPalms } from "./joinedPalms";
+import { limbs } from "./limbs";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { pulsed } from "./pulsed";
@@ -46,8 +47,8 @@ export function weatherCases(): readonly IStagedCase[] {
 }
 
 /** The hand upright round the handle, before the belly, and before the shoulder with the canopy over the head. */
-const BEFORE: handAt.IPlace = { out: 0.04, up: -0.08, ahead: 0.34, fingers: AXES.ahead, palm: AXES.right };
-const ALOFT: handAt.IPlace = { out: 0.1, up: 0.02, ahead: 0.27, fingers: AXES.ahead, palm: AXES.right };
+const BEFORE: handAt.IPlace = { out: limbs.arm(0.07), up: limbs.arm(-0.14), ahead: limbs.arm(0.59), fingers: AXES.ahead, palm: AXES.right };
+const ALOFT: handAt.IPlace = { out: limbs.arm(0.17), up: limbs.arm(0.03), ahead: limbs.arm(0.47), fingers: AXES.ahead, palm: AXES.right };
 const TRAVEL: number = 0.23;
 
 function umbrella(open: boolean): () => readonly IPlacedModel[] {
@@ -130,12 +131,12 @@ function carriedStanding(): IStagedCase {
 /** The furled umbrella hangs with its tip down and is jerked up three times. */
 function shakes(): IStagedCase {
   const [count, cycle] = [3, 0.4];
-  const low = (up: number): handAt.IPlace => ({ out: 0.26, up: -0.22 + up, ahead: 0.32, fingers: { x: 0.1, y: -0.35, z: 0.93 }, palm: { x: -0.2, y: -0.93, z: -0.33 } });
+  const low = (up: number): handAt.IPlace => ({ out: limbs.arm(0.45), up: limbs.arm(-0.38 + up), ahead: limbs.arm(0.56), fingers: { x: 0.1, y: -0.35, z: 0.93 }, palm: { x: -0.2, y: -0.93, z: -0.33 } });
   return companyCase("weather-umbrella-shake", {
     seconds: 3.6, things: umbrella(false),
     does: () => [
       ...held(),
-      propAct.passes("shakes", BEGIN, [palm(low(0), 0.8), ...Array.from({ length: count }).flatMap(() => [palm(low(0.06), cycle * 0.4), palm(low(0), cycle * 0.6)])]),
+      propAct.passes("shakes", BEGIN, [palm(low(0), 0.8), ...Array.from({ length: count }).flatMap(() => [palm(low(0.1), cycle * 0.4), palm(low(0), cycle * 0.6)])]),
       propAct.home(at("shakes/end"), "right", 0.8),
       ...Array.from({ length: count }, (_, n) => seen.moved(onPart("umbrella", "grip"), `shakes/arrival${2 * n}`, `shakes/arrival${2 * n + 1}`, { least: 0.03 }, seen.UP)),
     ],
@@ -159,13 +160,13 @@ function hugs(): IStagedCase {
 /** The palms rub each other and then take the breath of the mouth between them. */
 function warmsHands(): IStagedCase {
   const [strokes, rub, breaths] = [6, 1.4, 2];
-  const place: handAt.IPlace = { out: 0.01, up: 0, ahead: 0.27, fingers: { x: 0, y: 0.6, z: 0.8 }, palm: AXES.right };
+  const place: handAt.IPlace = { out: limbs.arm(0.02), up: 0, ahead: limbs.arm(0.47), fingers: { x: 0, y: 0.6, z: 0.8 }, palm: AXES.right };
   const rubbed = (z: number, arrives: number, lasts?: number): handCase.IStroke => ({
     arrives, ...(lasts === undefined ? {} : { lasts }), hands: { left: { fingers: FINGERS.flat, at: place }, right: { fingers: FINGERS.flat } },
     meets: [["rightPalm", facing(shifted(onPart("a", "leftPalm"), { z })), tilted(15)]],
   });
   const each: number = rub / strokes / 2;
-  const mouth = joinedPalms(FINGERS.cupped, { from: "head", out: 0.02, up: -0.04, ahead: 0.2, fingers: { x: 0, y: 0.95, z: 0.3 }, palm: AXES.right });
+  const mouth = joinedPalms(FINGERS.cupped, { from: "head", out: limbs.arm(0.03), up: limbs.arm(-0.07), ahead: limbs.arm(0.35), fingers: { x: 0, y: 0.95, z: 0.3 }, palm: AXES.right });
   const blows: number = 0.3 + 0.6 + rub + 0.5;
   return handCase("weather-cold-hands", {
     strokes: [
@@ -174,7 +175,7 @@ function warmsHands(): IStagedCase {
     also: [
       playRows("blows", blows, [[0, still(FACES.blowing)], ...Array.from({ length: breaths }).flatMap((): readonly playRows.IRow[] => [[0.7, still(FACES.blowing)], [0.2, FACES.blowing], [0.8, FACES.blowing], [0.3, still(FACES.blowing)]])]),
       shivers("shivers", blows + breaths * 2, 0.8),
-      seen.apart("leftPalm", "mouth", `gesture/stroke${2 * strokes + 1}`, { most: 0.2 }),
+      seen.apart("leftPalm", "mouth", `gesture/stroke${2 * strokes + 1}`, { most: limbs.arm(0.35) }),
     ],
   });
 }
@@ -228,7 +229,7 @@ function wind(force: IAutoMovieVector3): IAutoMovieStagingGroup {
 function standsInWind(): IStagedCase {
   const back: number = -0.3;
   const holds = { arms: [15, 15], hands: { left: { fingers: FINGERS.fist } }, meets: [["leftPalm", facing(shifted(onPart("a", "sternum"), { y: 0.03 })), tilted(45)]] } as const;
-  const leans = { ...holds, hips: { z: -0.02 }, chest: { z: 0.07 } } as const;
+  const leans = { ...holds, hips: limbs.legs({ z: -0.02 }), chest: limbs.legs({ z: 0.08 }) } as const;
   const braced = { ...holds, hips: { y: -0.07, z: back / 2 + 0.05 }, chest: { z: back / 2 + 0.2 } } as const;
   const face: playRows.IShown = { ...FACES.strained, "neck.flexion": 8, "head.flexion": 8, "head.twist": -16 };
   return setCase("weather-wind-stand", {
@@ -243,7 +244,7 @@ function standsInWind(): IStagedCase {
     balanced: [{ bodies: ["a"], from: "begin", to: "gust" }, { bodies: ["a"], from: "bears", to: null }],
     also: [
       wind({ x: 0, y: 0, z: -50 }), ...gust("gust", 1.4, { x: 0, y: 0, z: -30 }), playRows("turns away", 0.3, [[0, still(face)], [0.6, face], [3.4, face]]),
-      seen.past("sternum", onPart("a"), seen.AHEAD, ["set/leans", "set/gust"], { least: 0.05 }),
+      seen.past("sternum", onPart("a"), seen.AHEAD, ["set/leans", "set/gust"], { least: limbs.leg(0.05) }),
     ],
   });
 }

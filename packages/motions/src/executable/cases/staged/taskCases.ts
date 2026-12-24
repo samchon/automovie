@@ -25,6 +25,7 @@ import { goesAlong } from "./goesAlong";
 import { inHand } from "./inHand";
 import { knelt } from "./knelt";
 import { liesOnBack } from "./liesOnBack";
+import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
@@ -222,7 +223,7 @@ function worksBelow(): IStagedCase {
       liesOnBack.stays("a"), propAct.shapes("opens", BEGIN, "right", FINGERS.flat, 0.4, at("pushes/end")),
       // The +X of an underside runs to the right.
       propAct.presses("pushes", BEGIN, "rightPalm", [[shifted(onPart("car", "bottom"), { x: 0.2 }), 0.8, 0.6]], { hold: propAct.nearly(20), clear: 0.05 }), propAct.home(at("pushes/end"), "right", 0.8),
-      seen.past("rightPalm", "sternum", seen.UP, ["pushes/contact0", "pushes/leave0"], { least: 0.3 }),
+      seen.past("rightPalm", "sternum", seen.UP, ["pushes/contact0", "pushes/leave0"], { least: limbs.arm(0.52) }),
     ],
   });
 }

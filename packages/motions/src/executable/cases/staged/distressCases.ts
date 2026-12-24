@@ -17,6 +17,7 @@ import { asPerson } from "./asPerson";
 import { feltCase } from "./feltCase";
 import { handCase } from "./handCase";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { pair } from "./pair";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
@@ -32,7 +33,7 @@ import { touchCase } from "./touchCase";
  * A burst of a laugh, a sob or a cough is one way of chest, head and jaw there and back. The
  * face stays as long as the bursts do. All weights, degrees and seconds are chosen.
  *
- * @todo Shoulders that jump, rise and fall wait for a joint of the girdle, and words that are
+ * @todo Shoulders that jump, rise and fall wait for a way of the girdle, which follows the raised arm alone, and words that are
  *   laughed, wept or shouted for speech in a staging.
  */
 export function distressCases(): readonly IStagedCase[] {
@@ -165,7 +166,7 @@ function yawns(): readonly IStagedCase[] {
     }),
     handCase("distress-morning-stretch", {
       back: 1.4, wears: { ...BREATH_FACES.yawn, "chest.flexion": -6, "head.flexion": -8 },
-      strokes: [{ arrives: 1.6, lasts: 1, hands: Object.fromEntries(SIDES.map((side) => [side, { fingers: FINGERS.flat, at: { out: 0.16, up: 0.74, ahead: 0.08, fingers: { x: 0, y: 1, z: 0 }, palm: { x: -1, y: 0, z: 0 } } }])) }],
+      strokes: [{ arrives: 1.6, lasts: 1, hands: Object.fromEntries(SIDES.map((side) => [side, { fingers: FINGERS.flat, at: { out: limbs.arm(0.28), up: limbs.arm(1.29), ahead: limbs.arm(0.14), fingers: { x: 0, y: 1, z: 0 }, palm: { x: -1, y: 0, z: 0 } } }])) }],
       also: SIDES.map((side) => promised(`the ${side} wrist is over the crown`, here(), at("gesture/stroke0"), { type: "distance", from: onPart("a", "crown"), to: onPart("a", `${side}Wrist`), along: UP }, { least: 0 })),
     }),
   ];

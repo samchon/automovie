@@ -17,6 +17,7 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionCarrying } from "../../../templates/interaction/carrying/AutoMovieMotionCarrying";
 import { AXES } from "./AXES";
+import { CHEST_START } from "./CHEST_START";
 import { FINGERS } from "./FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
@@ -27,6 +28,7 @@ import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { knelt } from "./knelt";
 import { liesOnBack } from "./liesOnBack";
+import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
@@ -73,7 +75,7 @@ function presses(): IStagedCase {
 function holdsInfant(): IStagedCase {
   const infant = onPart("infant");
   // The body runs up to the left, and the face looks up and a little at who holds it.
-  const lies = shifted(shifted(worldAt({ x: -0.1, y: 1.1, z: 0.27 }), undefined, turnedBy("z", -70)), undefined, turnedBy("y", -110));
+  const lies = shifted(shifted(CHEST_START, limbs.arms({ x: -0.17, y: -0.19, z: 0.47 }), turnedBy("z", -70)), undefined, turnedBy("y", -110));
   return companyCase("care-hold-infant", {
     seconds: 3.4,
     things: () => [inHand.placed(placeModel({
@@ -111,7 +113,7 @@ function movesTable(): IStagedCase {
       }),
       AutoMovieMotionCarrying.carry({
         id: "goes", location: here(), from: at("lifts/end"), grips: [], steps: gaitOf(gait), arrival: null,
-        keeps: comesTo(onPart("table"), shifted(onPart("a"), { y: -0.8, z: rests.z }), 0.4),
+        keeps: comesTo(onPart("table"), shifted(onPart("a"), { y: limbs.leg(-0.88), z: rests.z }), 0.4),
       }),
       AutoMovieMotionPassage.steps({ id: "goes back", location: here(), from: at("lifts/end"), ...gaitOf({ ...gait, person: "b", way: -1 }) }),
       AutoMovieMotionCarrying.setDown({

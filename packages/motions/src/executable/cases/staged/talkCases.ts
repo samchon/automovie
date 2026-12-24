@@ -15,6 +15,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { eyesOn } from "./eyesOn";
 import type { handAt } from "./handAt";
 import { handCase } from "./handCase";
+import { limbs } from "./limbs";
 import { pair } from "./pair";
 import { playRows } from "./playRows";
 import { pulsed } from "./pulsed";
@@ -186,7 +187,7 @@ const TURNS: number = 0.25;
 const WORD = { begins: 0.77, ends: 1.5 } as const;
 
 /** A flat hand upright beside the mouth. */
-const SHIELD: handAt.IPlace = { from: "head", out: 0.1, up: 0, ahead: 0.08, fingers: { x: 0, y: 1, z: 0.2 }, palm: { x: -1, y: 0, z: 0 } };
+const SHIELD: handAt.IPlace = { from: "head", out: limbs.arm(0.17), up: 0, ahead: limbs.arm(0.14), fingers: { x: 0, y: 1, z: 0.2 }, palm: { x: -1, y: 0, z: 0 } };
 const ASIDE: IAttitude = { ease: 0.6, lean: 9, face: pair({ browDown: 0.25 }) };
 const ARGUING: playRows.IShown = pair({ browDown: 0.6, noseSneer: 0.2, neckTension: 0.35 });
 

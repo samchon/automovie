@@ -23,6 +23,7 @@ import { companyCase } from "./companyCase";
 import type { goesOn } from "./goesOn";
 import { gripOf } from "./gripOf";
 import { knelt } from "./knelt";
+import { limbs } from "./limbs";
 import { propAct } from "./propAct";
 import { seated } from "./seated";
 import { tableAt } from "./tableAt";
@@ -73,7 +74,7 @@ function serves(x: number, from: number): readonly IAutoMovieStagingStatement[] 
 /** The body goes down as the bowl does, and stands again. */
 function serving(name: string, seconds: number, more: Omit<goesOn.IMore, "seconds">): IStagedCase {
   // Reach, load, lift and the way aside come before the way down.
-  return bendCase(name, { stands: seconds + 0.6 + 0.15 + 0.6 + 0.5, lowers: 1.3, stays: 0.2, rises: 1, low: { ...bendCase.CROUCH, chest: { x: -0.06, z: 0.2 } }, flat: false }, { boxes: [BENCH], ...more });
+  return bendCase(name, { stands: seconds + 0.6 + 0.15 + 0.6 + 0.5, lowers: 1.3, stays: 0.2, rises: 1, low: { ...bendCase.CROUCH, chest: limbs.legs({ x: -0.07, z: 0.22 }) }, flat: false }, { boxes: [BENCH], ...more });
 }
 
 /** The left hand tips the bag over the bowl. */
@@ -136,7 +137,7 @@ function scoopsAndServes(): IStagedCase {
 }
 
 function stoops(): IStagedCase {
-  return bendCase("animal-care-pet-stoop", { lowers: 0.9, stays: STROKED, rises: 0.9, low: { ...bendCase.STOOP, chest: { z: 0.2 } } }, pets(0.42, at("set/stood")));
+  return bendCase("animal-care-pet-stoop", { lowers: 0.9, stays: STROKED, rises: 0.9, low: { ...bendCase.STOOP, chest: limbs.legs({ z: 0.22 }) } }, pets(0.42, at("set/stood")));
 }
 
 function crouches(): IStagedCase {

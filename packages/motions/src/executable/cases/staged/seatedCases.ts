@@ -5,12 +5,14 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/test/staging/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
+import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { chairArms } from "./chairArms";
 import { floorWay } from "./floorWay";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
+import { limbs } from "./limbs";
 import { playRows } from "./playRows";
 import { pulsed } from "./pulsed";
 import { seatWay } from "./seatWay";
@@ -23,7 +25,7 @@ import { tilted } from "./tilted";
  * chair, along the seat, onto a high stool with a bar for the feet, an ankle over the other knee and
  * a bouncing heel.
  *
- * All metres, degrees and seconds are chosen.
+ * All sizes, degrees and seconds are chosen.
  */
 export function seatedCases(): readonly IStagedCase[] {
   return [rises("thighs"), rises("armrests"), shifts("right"), shifts("left"), mounts(), crosses(), bounces()];
@@ -40,18 +42,18 @@ function rises(push: "thighs" | "armrests"): IStagedCase {
       { ...seatWay.risen(), name: "standing", arrives: standing - seatOff - 0.6 }, { ...seatWay.risen(), name: "stood", arrives: 0.35 },
     ],
     contacts: [...seatWay.feet(), seatWay.bears({ from: "begin", to: "seatOff", sets: null })], balanced: [{ bodies: ["a"], from: "standing", to: null }],
-    also: [seen.moved(onPart("a"), "set/seatOff", "set/standing", { least: 0.25 }, seen.UP)],
+    also: [seen.moved(onPart("a"), "set/seatOff", "set/standing", { least: limbs.leg(0.27) }, seen.UP)],
   }));
   return push === "armrests" ? chairArms.beside(shown) : shown;
 }
 
-/** The hips come off the seat, go five centimetres along it and sit down again. */
+/** The hips come off the seat, go a little way along it and sit down again. */
 function shifts(side: AutoMovieHumanSide): IStagedCase {
-  const x: number = side === "left" ? 0.05 : -0.05;
+  const x: number = side === "left" ? 0.055 : -0.055;
   return seated(setCase(`seated-shift-${side}`, {
     positions: [
-      { ...seatWay.gathered(0.24), name: "seatOff", arrives: 0.35 }, { ...seatWay.gathered(0.26), hips: { x: x / 2, y: 0.03 }, chest: { x: x / 2, z: 0.26 }, name: "over", arrives: 0.28 },
-      { ...seatWay.gathered(0.2), hips: { x }, chest: { x, z: 0.2 }, name: "seatContact", arrives: 0.27 }, { hips: { x }, chest: { x }, arms: HANGING, name: "seated", arrives: 0.4 },
+      { ...seatWay.gathered(0.24), name: "seatOff", arrives: 0.35 }, { ...seatWay.gathered(0.26), hips: limbs.legs({ x: x / 2, y: 0.03 }), chest: limbs.legs({ x: x / 2, z: 0.29 }), name: "over", arrives: 0.28 },
+      { ...seatWay.gathered(0.2), hips: limbs.legs({ x }), chest: limbs.legs({ x, z: 0.22 }), name: "seatContact", arrives: 0.27 }, { hips: limbs.legs({ x }), chest: limbs.legs({ x }), arms: HANGING, name: "seated", arrives: 0.4 },
     ],
     contacts: [...seatWay.feet(), seatWay.bears({ from: "begin", to: "seatOff", sets: null }), seatWay.bears({ from: "seatContact", to: null, sets: "over" })], balanced: [],
   }));
@@ -60,13 +62,15 @@ function shifts(side: AutoMovieHumanSide): IStagedCase {
 /** Down on a seat 0.59 m high, and then each foot up onto its own half of the bar. */
 function mounts(): IStagedCase {
   const [seat, width, drop, z] = [0.585, 0.35, 0.43, -0.42] as const;
-  const on = { hips: { y: seat - 0.82, z }, arms: HANGING } as const;
+  /** The stool says where the hips are. */
+  const over: IAutoMovieMotionPlacing = { frame: onPart("a"), in: onPart("stool", "seat"), place: { x: 0, z: 0 }, spread: { distance: 0.06, angle: 15 } };
+  const on = { hips: null, chest: { z }, feet: [over], arms: HANGING } as const;
   const raised = (side: AutoMovieHumanSide) => footRaised(side, { y: seat - drop + 0.06, z: 0 });
   return setCase("seated-mount-stool", {
     beside: () => [placeModel({ declaration: AutoMovieArchetypeSeat.create({ location: here(), id: "stool", kind: "barStool", mass: 6, seatHeight: seat, seatWidth: width, footrestDrop: drop }), at: { x: 0, y: 0, z: z - 0.04 }, fixed: true })],
     positions: [
-      { hips: { y: -0.12, z: z * 0.7 }, chest: { z: 0.05 }, arms: [30, 10], name: "lowers", arrives: 0.8 }, { ...on, chest: { z: z + 0.15 }, name: "seatContact", arrives: 0.6 }, { ...on, name: "sits", arrives: 0.4 },
-      { ...on, feet: [raised("left")], name: "lifts left", arrives: 0.3 }, { ...on, name: "left up", arrives: 0.3 }, { ...on, feet: [raised("right")], name: "lifts right", arrives: 0.3 },
+      { hips: { y: limbs.leg(-0.13), z: z * 0.7 }, chest: limbs.legs({ z: 0.05 }), arms: [30, 10], name: "lowers", arrives: 0.8 }, { ...on, chest: { z: z + 0.15 }, name: "seatContact", arrives: 0.6 }, { ...on, name: "sits", arrives: 0.4 },
+      { ...on, feet: [over, raised("left")], name: "lifts left", arrives: 0.3 }, { ...on, name: "left up", arrives: 0.3 }, { ...on, feet: [over, raised("right")], name: "lifts right", arrives: 0.3 },
       { ...on, name: "seated", arrives: 0.3 }, { ...on, name: "rests", arrives: 0.5 },
     ],
     contacts: [
@@ -82,19 +86,19 @@ function mounts(): IStagedCase {
 
 /** The right ankle lies on the left thigh over the knee, and the foot goes back to its place. */
 function crosses(): IStagedCase {
-  const rests = { hips: {}, chest: { z: -0.04 }, arms: HANGING } as const;
-  const ankle = ["rightFoot", shifted(onPart("a", "leftKnee"), { y: 0.05, z: 0.05 })] as const;
+  const rests = { hips: {}, chest: limbs.legs({ z: -0.04 }), arms: HANGING } as const;
+  const ankle = ["rightFoot", shifted(onPart("a", "leftKnee"), limbs.legs({ y: 0.05, z: 0.05 }))] as const;
   return seated(setCase("seated-ankle-over-knee", {
     positions: [
-      { ...rests, name: "loads", arrives: 0.15 }, { ...rests, feet: [footRaised("right", { y: 0.4, z: 0.1 })], name: "lifts", arrives: 0.5 }, { ...rests, meets: [ankle], name: "ankleContact", arrives: 0.4 },
-      { ...rests, meets: [ankle], name: "ankleRelease", arrives: 1.5 }, { ...rests, feet: [footRaised("right", { y: 0.35, z: 0.1 })], name: "comes down", arrives: 0.45 }, { ...rests, name: "footDown", arrives: 0.5 },
+      { ...rests, name: "loads", arrives: 0.15 }, { ...rests, feet: [footRaised("right", limbs.legs({ y: 0.44, z: 0.11 }))], name: "lifts", arrives: 0.5 }, { ...rests, meets: [ankle], name: "ankleContact", arrives: 0.4 },
+      { ...rests, meets: [ankle], name: "ankleRelease", arrives: 1.5 }, { ...rests, feet: [footRaised("right", limbs.legs({ y: 0.38, z: 0.11 }))], name: "comes down", arrives: 0.45 }, { ...rests, name: "footDown", arrives: 0.5 },
     ],
     contacts: [
       seatWay.bears({ from: "begin", to: null, sets: null }), ...["Heel", "ToePads"].map((part) => footing(`left${part}`, {}, { from: "begin", to: null, sets: null })),
       ...["Heel", "ToePads"].flatMap((part) => [footing(`right${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`right${part}`, {}, { from: "footDown", to: null, sets: null })]),
     ],
     balanced: [],
-    also: [seen.past("rightKnee", onPart("a", "rightUpperLeg"), { x: -1, y: 0, z: 0 }, "set/ankleContact", { least: 0.1 })],
+    also: [seen.past("rightKnee", onPart("a", "rightUpperLeg"), { x: -1, y: 0, z: 0 }, "set/ankleContact", { least: limbs.leg(0.11) })],
   }));
 }
 
