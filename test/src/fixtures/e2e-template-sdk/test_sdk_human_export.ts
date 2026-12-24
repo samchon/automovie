@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import {
   AutoMovieExport,
   AutoMovieIngestExternalModel,
@@ -161,7 +162,9 @@ export async function test_sdk_human_export(): Promise<void> {
     values.push(position.x, position.y, position.z);
   }
   assert.ok(
-    Math.hypot(values[3 * intervals]!, values[3 * intervals + 2]! - 2) < 0.2,
+    Math.hypot(values[3 * intervals]!, values[3 * intervals + 2]! - 2) <=
+      AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+    "The walk ends away from its goal",
   );
   const path: ReturnType<typeof compiler.motion.query.prepareClip> = compiler.motion.query.prepareClip(
     {

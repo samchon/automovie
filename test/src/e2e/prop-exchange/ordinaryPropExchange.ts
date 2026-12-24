@@ -1,5 +1,8 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieHumanInput,
@@ -195,8 +198,9 @@ function transferWitness(
   const raised = performance.prop(propId, { filmSecond: lifted });
   if (!resting.success) throw new Error(JSON.stringify(resting.errors));
   if (!raised.success) throw new Error(JSON.stringify(raised.errors));
-  if (AutoMovieGeometryVector3.distance(resting.value.position, counterMark) > 0.01)
-    throw new Error("The carton missed the counter mark by more than 0.01 m.");
+  const miss: number = AutoMovieGeometryVector3.distance(resting.value.position, counterMark);
+  if (miss > AutoMovieGeometryFilmToleranceOperations.FILM_SITE)
+    throw new Error(`The carton stands ${miss} m from the counter mark.`);
   return {
     placed, released, closed, lifted, join: pickup.interval.end,
     liftMetres: raised.value.position.y - resting.value.position.y,

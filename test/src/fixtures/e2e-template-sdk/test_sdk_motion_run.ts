@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieMotionPerformance,
@@ -58,7 +59,10 @@ export function test_sdk_motion_run(): void {
     const terminal: ReturnType<typeof take.read> = take.read({ filmSecond: take.interval.end });
     if (!terminal.success) assert.fail(JSON.stringify(terminal.errors));
     const end: IAutoMovieVector3 = terminal.value.performers[0]!.root.position;
-    assert.ok(Math.hypot(end.x, end.z - 2) < 0.2, JSON.stringify(end));
+    assert.ok(
+      Math.hypot(end.x, end.z - 2) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      `The walk ends away from its goal at ${JSON.stringify(end)}`,
+    );
     sdkAssertTake("stand, walk, stand", compiler, take, ["a"], prepared);
 
     const refused: ReturnType<typeof compiler.motion.author.prepare> =
