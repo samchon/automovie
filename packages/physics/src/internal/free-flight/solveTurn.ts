@@ -4,12 +4,12 @@ import {
   AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryVector3 as Vector,
 } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
-import { refuseInfluence } from "../influence/refuseInfluence";
 import { writeAttitude } from "../influence/writeAttitude";
 import type { IFlightBody } from "./IFlightBody";
+import type { IFlightReport } from "./IFlightReport";
 import type { ISystem } from "./ISystem";
 import { applyInertia } from "./applyInertia";
 import { integrateSystem } from "./integrateSystem";
@@ -68,19 +68,20 @@ interface ITry {
  *
  * @param angle Error of the attitude at the end, radians.
  * @returns Radians per second in the world, and how many times as much a small error of them
- *   shifts the attitude at the end as it does for an even turn.
+ *   shifts the attitude at the end as it does for an even turn. When none brings it there,
+ *   the one that comes nearest, and that is told.
  * @reference Dullin and Tong, Twisting Somersault, SIAM Journal on Applied Dynamical
  *   Systems 15, 2016, theorem 1, for the law of the attitude under a constant momentum.
  */
 export function solveTurn(
-  producer: string,
+  report: IFlightReport,
   body: IFlightBody,
   attitude: IAutoMovieQuaternion,
   start: number,
   { statement, second: end, turns }: AutoMoviePhysicsFlight.IWishAttitude,
   target: IAutoMovieQuaternion,
   angle: number,
-): IAutoMovieStagingResult<{ readonly turning: readonly [number, number, number]; readonly sensitivity: number }> {
+): { readonly turning: readonly [number, number, number]; readonly sensitivity: number | null } {
   const seconds: number = end - start;
   const short: IAutoMovieVector3 = Rotation.rotationVectorLog(Quaternion.multiply(target, Quaternion.inverse(attitude)));
   const total: IAutoMovieVector3 = turns ? Vector.addScaled(short, turns.axis, 2 * Math.PI * turns.count) : short;
@@ -202,9 +203,11 @@ export function solveTurn(
   if (!found) {
     const { reached } = best;
     const [left, turned]: [number, number] = reached ? [Math3.degrees(reached.miss), reached.turned / (2 * Math.PI)] : [Math3.degrees(far), 0];
-    return refuseInfluence(producer, "undecided", [statement, left, turned], `an attitude within ${Math3.degrees(angle)} degrees after ${wanted / (2 * Math.PI)} turns`,
+    report.tell("undecided", [statement, left, turned], `an attitude within ${Math3.degrees(angle)} degrees after ${wanted / (2 * Math.PI)} turns`,
       `No turning was found that brings the body to the attitude of statement ${statement}. The best one misses it by ${left} degrees after ${turned} turns.`,
-      "Turn it about the axis of its greatest or its least inertia, about which a full turn is steady, or by less than half a turn.");
+      "Turn it about the axis of its greatest or its least inertia, about which a full turn is steady, or by less than half a turn.", [statement]);
+    if (!reached) return { turning: [total.x / seconds, total.y / seconds, total.z / seconds], sensitivity: null };
+    found = reached;
   }
   writeAttitude(attitude.x, attitude.y, attitude.z, attitude.w, turn, 0);
   read(start, 1);
@@ -218,11 +221,8 @@ export function solveTurn(
       follows[3 * row + column] = (change[3 * row] * one[0] + change[3 * row + 1] * one[1] + change[3 * row + 2] * one[2]) / seconds;
   }
   return {
-    success: true,
-    value: {
-      sensitivity: measureStretch(follows),
-      turning: solveInertia(inertia, [lx, ly, lz].map((one, row) =>
-        one - turn[3 * row] * own[12] - turn[3 * row + 1] * own[13] - turn[3 * row + 2] * own[14])),
-    },
+    sensitivity: measureStretch(follows),
+    turning: solveInertia(inertia, [lx, ly, lz].map((one, row) =>
+      one - turn[3 * row] * own[12] - turn[3 * row + 1] * own[13] - turn[3 * row + 2] * own[14])),
   };
 }

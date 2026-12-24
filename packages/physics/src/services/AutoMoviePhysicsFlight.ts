@@ -49,7 +49,7 @@ export namespace AutoMoviePhysicsFlight {
     /** Number of the body. */
     readonly body: number;
 
-    /** Kilograms, or `null` when it is unknown. Weight alone needs none. */
+    /** Kilograms, or `null` when it is unknown. Weight alone needs none. Else one is assumed and told. */
     readonly mass: number | null;
 
     /**
@@ -248,6 +248,9 @@ export namespace AutoMoviePhysicsFlight {
     /** Where it came out of the solids that slow it, in order of time. */
     readonly exits: readonly IExit[];
 
+    /** Ties that were pulled too hard on the way and let go, in order of time. */
+    readonly parted: readonly IParted[];
+
     /** With what it left. */
     readonly start: Required<IAutoMovieStagingVelocity>;
 
@@ -297,6 +300,15 @@ export namespace AutoMoviePhysicsFlight {
     readonly solid: number;
   }
 
+  /** The end of a tie that was pulled too hard. */
+  export interface IParted {
+    /** Second. */
+    readonly second: number;
+
+    /** Number of its statement. */
+    readonly statement: number;
+  }
+
   /** A touch with one of the solids. */
   export interface ITouched {
     /** Second. */
@@ -321,18 +333,23 @@ export namespace AutoMoviePhysicsFlight {
    * What the author wants of the flight decides its begin: a place at a second
    * gives the speed, a height gives the time, turns give the spin. Both may stand
    * still or move, because a place is given over time. Wishes that together leave
-   * something open take the slowest begin, and wishes that contradict each other
-   * are refused, all of them named.
+   * something open take the slowest begin.
+   *
+   * Every request has a flight. Of wishes that contradict each other the first in the
+   * text counts. Each one that the flight does not do is told with the number that would
+   * do, and so is each number that nobody stated and that was assumed for it. Only the
+   * latter leaves the answer a success.
    *
    * Under weight alone the way is a formula, and so is a slide or a roll on an even
    * face. The turning of a body whose shape changes, and forces that depend on
    * speed, are followed in time with a measured error. Between two touches nothing
-   * is sampled for a meeting: the first one is proven.
+   * is sampled for a meeting: the first one is proven. Where no proof is found, it is
+   * looked for in steps of 1/960 second, and that is told.
    *
    * The same request gives the same flight to the last bit. The cost grows with the
    * touches and with the turns, and not with a frame rate.
    */
-  export function fly(props: IProps): IAutoMovieStagingResult<IFlight> {
+  export function fly(props: IProps): IAutoMovieStagingResult<IFlight, IFlight> {
     return flyBody(props);
   }
 }

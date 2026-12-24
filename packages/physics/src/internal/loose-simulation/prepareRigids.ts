@@ -76,7 +76,7 @@ export function prepareRigids(props: AutoMoviePhysicsLooseSimulation.IProps, mov
       if (!(mass > 0))
         return refuseInfluence(LOOSE, "range", [body, mass], "a mass above 0 kilograms", `Body ${body} is free and has no mass.`, "Give one of its links a mass.");
       const rigid: number = rigids.push({
-        index, body, link: 0, mass, outside: outside[index] ?? null, shape: prepareFlightBody({ body, mass, shape, solids: [] }),
+        index, body, link: 0, mass, outside: outside[index] ?? null, shape: prepareFlightBody({ shape }),
       }) - 1;
       groups.push({ index, part: { body, link: null, loose: null }, first: rigid, count: 1, joint: joints.length, joints: 0, coordinate: coordinates, coordinates: 0 });
 
@@ -141,7 +141,7 @@ export function prepareRigids(props: AutoMoviePhysicsLooseSimulation.IProps, mov
           reader = prepared.value;
         }
         const child: number = rigids.push({
-          index, body, link, mass: mass.mass, outside: reader, shape: prepareFlightBody({ body, mass: mass.mass, shape: [shapeOf(mass, interval.start)], solids: [] }),
+          index, body, link, mass: mass.mass, outside: reader, shape: prepareFlightBody({ shape: [shapeOf(mass, interval.start)] }),
         }) - 1;
         joints.push({
           child, parent: seat ? seat.rigid : -1, mover, frame: seat ? base : still, motion, first: coordinates, freedoms: freedoms.value, lever: leverOf(mass),

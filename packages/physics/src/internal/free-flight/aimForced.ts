@@ -61,12 +61,12 @@ export function aimForced(given: IFlightCase, { begins, launch, open, place, att
     wish: "slowest" | ((values: Float64Array, way: IFlightWay) => number), time: number, first: Float64Array,
   ) => { readonly type: "met" | "loose" | "spent"; readonly time: number; readonly values: Float64Array; readonly miss: number };
 } {
-  const { body, gravity, outside, distance, angle } = given;
+  const { body, mass, gravity, outside, distance, angle } = given;
   const tangent: ITangent = { matrix: null };
   const columns: readonly number[] = [...(open[0] ? [0, 1, 2] : []), ...(open[1] ? [3, 4, 5] : [])];
   const root: Float64Array = new Float64Array(STATE);
   const fly = (values: Float64Array, time: number): IFlightWay | null =>
-    prepareForcedWay(body, body.mass!, gravity, outside!, launch(values), begins, Math.max(begins + time, attitude?.second ?? 0), distance, angle);
+    prepareForcedWay(body, mass, gravity, outside!, launch(values), begins, Math.max(begins + time, attitude?.second ?? 0), distance, angle);
   const read = (way: IFlightWay, second: number): Float64Array => {
     way.read(second, root);
     return writeRoot(body, second, root, 1);

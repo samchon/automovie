@@ -37,11 +37,11 @@ export function standStill(one: ILooseCase, second: number): ILooseCase {
     props: { ...one.props, changes: [], contacts: one.props.contacts.map((contact) => ({ ...contact, during: keep(contact.during) })) },
     movers: one.movers.map(({ body, link, move: { place, attitude } }) => ({ body, link, move: { place: stop(place), attitude: stop(attitude) } })),
     rigids: one.rigids.map((rigid) => {
-      const { shape: { mass, read }, outside } = rigid;
+      const { shape: { read }, outside } = rigid;
       return {
         ...rigid,
         shape: {
-          mass, firm: true,
+          firm: true,
           read: (_second: number, out: Float64Array): void => {
             read(second, out);
             // Its centre and its parts stand too.

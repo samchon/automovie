@@ -23,11 +23,12 @@ describe("The time of a flight", (): void => {
     assert.ok(result.success, result.success ? "" : result.errors[0].reason);
     return result.value;
   };
-  const refuse = (...given: Parameters<typeof props>): { readonly kind: string; readonly value: unknown } => {
+  /** The time that is given with something wrong, and all that is told of it. */
+  const tell = (...given: Parameters<typeof props>): { readonly prefers: number; readonly kinds: readonly string[]; readonly value: readonly number[] } => {
     const result = AutoMoviePhysicsFlightTiming.time(props(...given));
-    assert.ok(!result.success);
-    const [{ kind, value }] = result.errors;
-    return { kind, value };
+    const told = [...(result.success ? [] : result.errors), ...(result.warnings ?? [])];
+    assert.equal(result.success, told.every(({ kind }) => kind === "missing"));
+    return { prefers: result.value.prefers, kinds: told.map(({ kind }) => kind), value: told[0].value as readonly number[] };
   };
   const near = (actual: number, expected: number, error: number): void => assert.ok(Math.abs(actual - expected) <= error, `${actual} is not ${expected}`);
   const place = (x: number, y: number = 0, rate: number = 0): AutoMoviePhysicsFlight.IWish => ({ type: "place", statement: 2, second: null, at: at(x, y, rate) });
@@ -132,15 +133,21 @@ describe("The time of a flight", (): void => {
     near(prefers, 2 * Math.sqrt(5 / 9.81), 0.05);
   });
 
-  test("what cannot be is refused with what is missing", (): void => {
-    const slow = refuse(2, [{ type: "speed", statement: 1, least: 0, most: 5 }, place(4)]);
-    assert.equal(slow.kind, "conflict");
-    near((slow.value as readonly number[])[2], Math.sqrt(4 * 9.81), 1e-6);
-    assert.equal(refuse(2, [{ type: "height", statement: 1, above: 1 }, place(3, 2)]).kind, "conflict");
+  test("what cannot be is told with what is missing, beside the nearest time", (): void => {
+    const slow = tell(2, [{ type: "speed", statement: 1, least: 0, most: 5 }, place(4)]);
+    assert.deepEqual(slow.kinds, ["conflict"]);
+    near(slow.value[2], Math.sqrt(4 * 9.81), 1e-6);
+    near(slow.prefers, Math.sqrt(8 / 9.81), 1e-6);
+    // The place lies above the stated height, so the place alone counts.
+    const low = tell(2, [{ type: "height", statement: 1, above: 1 }, place(3, 2)]);
+    assert.deepEqual(low.kinds, ["conflict"]);
+    near(low.prefers, time(2, [place(3, 2)]).prefers, 1e-9);
     // Without a weight a place alone has no slowest begin, and with a speed it is the way by the speed.
-    assert.equal(refuse(2, [place(4)], { gravity: zero }).kind, "missing");
+    const drifts = tell(2, [place(4)], { gravity: zero });
+    assert.deepEqual([drifts.kinds, drifts.prefers, drifts.value[1]], [["missing"], 1, 1]);
     near(time(2, [{ type: "speed", statement: 1, least: 8, most: 8 }, place(4)], { gravity: zero }).prefers, 0.5, 1e-9);
-    assert.equal(refuse(2, []).kind, "missing");
-    assert.equal(refuse(2, [{ type: "place", statement: 2, second: 1, at: at(4, 0) }]).kind, "missing");
+    const open = tell(2, []);
+    assert.deepEqual([open.kinds, open.prefers], [["missing"], 1]);
+    assert.deepEqual(time(2, [{ type: "place", statement: 2, second: 1, at: at(4, 0) }]), { least: 1, most: 1, prefers: 1 });
   });
 });

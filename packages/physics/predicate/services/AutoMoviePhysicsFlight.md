@@ -17,6 +17,8 @@
 
 Constants: each of at most five approximations gets a tenth of the tolerance, which leaves half to others. Newton for a turn ends after 15 steps, because 40 foldings of a body needed 4 to 7. The search under forces ends after 12, twice what a begin within half of the way needs. A flight has at most 1,000 parts, because a ball that keeps 99 % of its speed meets a floor 380 times from a metre on. A bounce that rises less than the share of the tolerance ends the bouncing, so no speed is chosen by eye.
 
+Guesses, each of which is told when it counts: 1,000 kg/m³ for a body without a mass, or 1 kilogram without a volume; an even ball in place of a missing inertia, of 1 metre where no solid tells its size; 1 millimetre and 0.1 degrees for a tolerance of 0; and a search every 1/960 second where no proof of a touch is found.
+
 - satisfied: true
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#promise-on-unrelated-rigs
@@ -28,6 +30,13 @@ Constants: each of at most five approximations gets a tenth of the tolerance, wh
 - The depth and the time of a resistance, a dart that sticks, passes, goes in or bounces, air with a constant drag number, a circle in a field with a centre, a perfect fluid that takes no energy.
 - Lengths by 0.01 and 100, and equal bits for equal requests.
 
-Not satisfied yet, because none of these tests was run, and what was tried outside the repository covers a part: the fall in air within 2.3e-6 m, the top within 0.003 degrees, momentum and energy of a free turn, sliding until rolling to the last bit, a depth within the tolerance and a ride on a moving plate. Written and never run at all are the begin under forces, the pass over a floor, the way out of a solid that resists, the end of a face, the turn of a changing shape to a wanted attitude, and the second of a touch since its last correction. Repair: run the test file, and set this clause by its result.
+Nothing is refused. Each request has a flight, and what differs from it is told by a finding:
+
+- Of statements that contradict each other the first in the text counts, and the others are named with the number that would do.
+- A search that ends before its end is met gives its nearest begin and by how much it misses.
+- A touch on the way of a body that is no ball is not aimed at. The body goes straight to its place.
+- A turning that cannot be followed goes on evenly, and a body whose movement cannot be followed at all stays.
+
+The whole file passed in the form that refused these cases. Not satisfied yet, because the present form with the tie that lets go was not run. Repair: run the test file, and set this clause by its result.
 
 - satisfied: false

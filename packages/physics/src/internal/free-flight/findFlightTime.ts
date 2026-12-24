@@ -1,8 +1,8 @@
 import { AutoMovieGeometryVector3 as Vector } from "@automovie/geometry";
-import type { IAutoMovieStagedCurve, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
-import { refuseInfluence } from "../influence/refuseInfluence";
+import type { IFlightReport } from "./IFlightReport";
 import type { IFlightTime } from "./IFlightTime";
 import type { ITargetPiece } from "./ITargetPiece";
 import { addPolynomials } from "./addPolynomials";
@@ -13,6 +13,9 @@ import { valuePolynomial } from "./valuePolynomial";
 
 /** Share by which a speed may miss its bound through rounding. */
 const ROUNDING: number = 1 / 1_073_741_824;
+
+/** Seconds of a flight that nothing pulls and whose speed nobody stated. A guess, which the finding names. */
+const ASSUMED: number = 1;
 
 /** What a flight is timed by. */
 interface IQuestion {
@@ -46,11 +49,14 @@ interface IQuestion {
  * on the way fixes single seconds, of which the first one is taken. A speed bounds a range,
  * of which the first one is taken, that of the flat way. In it the slowest begin is
  * preferred.
+ *
+ * Where the wishes contradict each other, the first one in the text that a time does counts
+ * and the others are told. Where no time does any, the nearest one is given.
  */
 export function findFlightTime(
-  producer: string,
+  report: IFlightReport,
   { from, velocity, gravity, begins, target, offset, wishes, tolerance }: IQuestion,
-): IAutoMovieStagingResult<IFlightTime> {
+): IFlightTime {
   const weight: number = Vector.length(gravity);
   const up: IAutoMovieVector3 = weight === 0 ? { x: 0, y: 0, z: 0 } : Vector.scale(gravity, -1 / weight);
   const origin: IAutoMovieVector3 = Vector.subtract(from, offset);
@@ -71,8 +77,7 @@ export function findFlightTime(
     return { x, y, z };
   };
   const speed = (seconds: number): number => (seconds === Infinity ? (weight === 0 ? 0 : Infinity) : Vector.length(read(seconds)) / seconds);
-  const refuse = (value: readonly number[], expected: string, reason: string, fix: string): ReturnType<typeof refuseInfluence> =>
-    refuseInfluence(producer, "conflict", value, expected, reason, fix);
+  const only = (seconds: number, several: boolean = false): IFlightTime => ({ least: seconds, most: seconds, prefers: seconds, several });
 
   if (velocity) {
     // The distance to the place is least where its square turns.
@@ -89,32 +94,37 @@ export function findFlightTime(
     let away: boolean = false;
     for (const seconds of near)
       if (miss(seconds) > tolerance) away = true;
-      else if (away) return { success: true, value: { least: seconds, most: seconds, prefers: seconds, several: false } };
-    if (miss(0) <= tolerance)
-      return refuseInfluence(producer, "range", [target.statement, begins], "a place that it has to get to", `The body is at the place of statement ${target.statement} when it leaves, and with the speed that is given it does not come back to it.`, "Change the speed, or move the place.");
+      else if (away) return only(seconds);
+    if (miss(0) <= tolerance) {
+      report.tell("range", [target.statement, begins], "a place that it has to get to", `The body is at the place of statement ${target.statement} when it leaves, and with the speed that is given it does not come back to it. Its flight there takes no time.`, "Change the speed, or move the place.");
+      return only(0);
+    }
     const nearest: number = near.reduce((best, seconds) => (miss(seconds) < miss(best) ? seconds : best));
-    return refuse([target.statement, miss(nearest), nearest], `a distance of at most ${tolerance} metres`, `With the speed that is given the body passes the place of statement ${target.statement} at ${miss(nearest)} metres, ${nearest} seconds after it leaves.`, "Leave the speed open, or move the place.");
+    report.tell("missed", [target.statement, miss(nearest), nearest], `a distance of at most ${tolerance} metres`, `With the speed that is given the body passes the place of statement ${target.statement} at ${miss(nearest)} metres, ${nearest} seconds after it leaves.`, "Leave the speed open, or move the place.", [target.statement]);
+    return only(nearest);
   }
 
   /** Whether it is at the place when it leaves, and the speed of that place, with which it would stay there. */
   const rests: boolean = Vector.length(read(0)) <= tolerance;
   const leaves: number = Math.sqrt(pieces[0].way.reduce((sum, one) => sum + (one[1] ?? 0) ** 2, 0));
-  const stays = (): ReturnType<typeof refuseInfluence> =>
-    refuseInfluence(producer, "range", [target.statement, begins], "a place that it has to get to", `The body is at the place of statement ${target.statement} when it leaves at second ${begins}, so nothing tells when it shall come back to it.`, "State the second at which it arrives, or how high it rises on the way.");
+  const stays = (): IFlightTime => {
+    report.tell("range", [target.statement, begins], "a place that it has to get to", `The body is at the place of statement ${target.statement} when it leaves at second ${begins}, so nothing tells when it shall come back to it. Its flight there takes no time.`, "State the second at which it arrives, or how high it rises on the way.");
+    return only(0);
+  };
 
   let [slow, fast]: [number, number] = [0, Infinity];
   const statements: number[] = [target.statement];
-  const exact: { readonly seconds: () => number[]; readonly holds: (seconds: number) => boolean; readonly name: string }[] = [];
+  const speeds: readonly number[] = wishes.filter(({ type }) => type === "speed").map(({ statement }) => statement);
+  let exact: { readonly statement: number; readonly seconds: () => number[]; readonly holds: (seconds: number) => boolean; readonly name: string }[] = [];
   for (const wish of wishes) {
     if (wish.type === "speed") {
       [slow, fast] = [Math.max(slow, wish.least), Math.min(fast, wish.most)];
       statements.push(wish.statement);
     } else if (wish.type === "height") {
       statements.push(wish.statement);
-      if (weight === 0)
-        return refuse([wish.statement], "a weight", `Statement ${wish.statement} asks for a highest place, and nothing pulls the body down.`, "State its speed or its second.");
       const rise: number = Math.sqrt(2 * weight * wish.above);
       exact.push({
+        statement: wish.statement,
         name: `a highest place ${wish.above} metres above the begin`,
         // It comes down on the place, so the top lies before it.
         seconds: () => list(({ way, time }) => addPolynomials([up.x, up.y, up.z].reduce<number[]>((sum, share, axis) => addPolynomials(sum, way[axis], share), [0]), time, -rise))
@@ -126,7 +136,7 @@ export function findFlightTime(
       });
     } else if (wish.type === "direction") {
       statements.push(wish.statement);
-      const { direction } = wish;
+      const { direction, statement } = wish;
       const across: IAutoMovieVector3 = Vector.cross(direction, gravity);
       const steep: number = Vector.length(across);
       const holds = (seconds: number): boolean => {
@@ -140,14 +150,15 @@ export function findFlightTime(
         const marks: readonly number[] = [0, ...whole, ...pieces.map(({ from: knot }) => knot)].sort((a, b) => a - b);
         const last: number = marks[marks.length - 1];
         if ([...marks.map((mark, index) => (index + 1 < marks.length ? (mark + marks[index + 1]) / 2 : 2 * last + 1))].some(holds)) {
-          exact.push({ name: "its direction", seconds: () => [], holds });
+          exact.push({ statement, name: "its direction", seconds: () => [], holds });
           continue;
         }
-        return refuse(statements, "a place in the direction", `The place of statement ${target.statement} does not lie in the direction of statement ${wish.statement}.`, "Change the direction or the place.");
+        report.tell("conflict", statements, "a place in the direction", `The place of statement ${target.statement} does not lie in the direction of statement ${statement}. The body goes to the place.`, "Change the direction or the place.", [statement]);
+        continue;
       }
       const normal: IAutoMovieVector3 = Vector.scale(Vector.cross(across, direction), 1 / steep);
       exact.push({
-        name: "its direction", holds,
+        statement, name: "its direction", holds,
         seconds: () => list(({ way }) => [normal.x, normal.y, normal.z].reduce<number[]>((sum, share, axis) => addPolynomials(sum, way[axis], share), [0])).filter((seconds) => seconds > 0),
       });
     }
@@ -157,13 +168,24 @@ export function findFlightTime(
   if (exact.length > 0 && (fixed || exact.some(({ name }) => name !== "its direction"))) {
     const all: readonly number[] = (fixed?.seconds() ?? []).filter((seconds) => exact.every(({ holds }) => holds(seconds))).sort((a, b) => a - b);
     const met: number | undefined = all.find((seconds) => speed(seconds) >= slow * (1 - ROUNDING) && speed(seconds) <= fast * (1 + ROUNDING));
-    if (met !== undefined)
-      return { success: true, value: { least: met, most: met, prefers: met, several: all.some((seconds) => seconds > met && speed(seconds) >= slow * (1 - ROUNDING) && speed(seconds) <= fast * (1 + ROUNDING)) } };
-    if (all.length > 0)
-      return refuse([...statements, speed(all[0]), all[0]], `a speed from ${slow} to ${fast} metres per second`, `The way that is stated begins with ${speed(all[0])} metres per second and lasts ${all[0]} seconds.`, "Widen the speed, or free the direction or the height.");
-    const climb: number = Math.max(0, Vector.dot(read(0), up));
-    const asks: string = exact.map(({ name, seconds, holds }) => `${name} asks for ${seconds().filter(holds).join(" or ") || "no"} seconds`).join(", ");
-    return refuse([...statements, climb], exact.map(({ name }) => name).join(" and "), `No flight to the place of statement ${target.statement}, which lies ${climb} metres above the begin, has ${exact.map(({ name }) => name).join(" and ")}: ${asks}.`, "Raise the height, or change the direction or the place.");
+    if (met !== undefined) return only(met, all.some((seconds) => seconds > met && speed(seconds) >= slow * (1 - ROUNDING) && speed(seconds) <= fast * (1 + ROUNDING)));
+    const own: readonly number[] = exact.map(({ statement }) => statement);
+    if (all.length > 0) {
+      // Of two statements that contradict each other the first in the text counts.
+      const slows: boolean = speeds.includes(wishes.find(({ statement }) => own.includes(statement) || speeds.includes(statement))!.statement);
+      const off = (seconds: number): number => Math.max(slow - speed(seconds), speed(seconds) - fast);
+      const best: number = all.reduce((one, other) => (off(other) < off(one) ? other : one));
+      report.tell("conflict", [...statements, speed(best), best], `a speed from ${slow} to ${fast} metres per second`, `The way that is stated begins with ${speed(best)} metres per second and lasts ${best} seconds. Statement ${(slows ? own : speeds).join(" and ")} is left out.`, "Widen the speed, or free the direction or the height.", slows ? own : speeds);
+      if (!slows) return only(best);
+    } else {
+      const leads: number | undefined = exact.flatMap(({ seconds, holds }) => seconds().filter(holds).sort((a, b) => a - b).slice(0, 1))[0];
+      const lost: readonly number[] = exact.filter(({ holds }) => leads === undefined || !holds(leads)).map(({ statement }) => statement);
+      const climb: number = Math.max(0, Vector.dot(read(0), up));
+      const asks: string = exact.map(({ name, seconds, holds }) => `${name} asks for ${seconds().filter(holds).join(" or ") || "no"} seconds`).join(", ");
+      report.tell("conflict", [...statements, climb], exact.map(({ name }) => name).join(" and "), `No flight to the place of statement ${target.statement}, which lies ${climb} metres above the begin, has ${exact.map(({ name }) => name).join(" and ")}: ${asks}. Statement ${lost.join(" and ")} is left out.`, "Raise the height, or change the direction or the place.", lost);
+      if (leads !== undefined) return only(leads);
+    }
+    exact = [];
   }
 
   const turns: readonly number[] = [
@@ -179,15 +201,18 @@ export function findFlightTime(
   let first: number = inside.indexOf(true);
   if (first < 0) {
     // A range may be a single second: that of the one speed which is asked, or the slowest begin.
-    const only: number | undefined = marks.find((seconds) => seconds > 0 && seconds < Infinity
+    const single: number | undefined = marks.find((seconds) => seconds > 0 && seconds < Infinity
       && speed(seconds) >= slow * (1 - ROUNDING) && speed(seconds) <= fast * (1 + ROUNDING) && exact.every(({ holds }) => holds(seconds)));
-    if (only !== undefined) return { success: true, value: { least: only, most: only, prefers: only, several: false } };
+    if (single !== undefined) return only(single);
     if (turns.length === 0) return stays();
     const best: number = turns.reduce((one, other) => (speed(other) < speed(one) ? other : one));
-    if (speed(best) > fast)
-      return refuse([...statements, speed(best), best], `at most ${fast} metres per second`, `The place of statement ${target.statement} is reached with no less than ${speed(best)} metres per second, in ${best} seconds.`, "Allow this speed, or bring the place nearer.");
+    if (speed(best) > fast) {
+      report.tell("conflict", [...statements, speed(best), best], `at most ${fast} metres per second`, `The place of statement ${target.statement} is reached with no less than ${speed(best)} metres per second, in ${best} seconds. This speed is taken.`, "Allow this speed, or bring the place nearer.", speeds);
+      return only(best);
+    }
     const last: number = turns.reduce((one, other) => (speed(other) > speed(one) ? other : one));
-    return refuse([...statements, speed(last), last], `at least ${slow} metres per second`, `The place of statement ${target.statement} is reached with no more than ${speed(last)} metres per second, in ${last} seconds.`, "Allow this speed, or move the place farther away.");
+    report.tell("conflict", [...statements, speed(last), last], `at least ${slow} metres per second`, `The place of statement ${target.statement} is reached with no more than ${speed(last)} metres per second, in ${last} seconds. This speed is taken.`, "Allow this speed, or move the place farther away.", speeds);
+    return only(last);
   }
   const several: boolean = inside.some((one, index) => one && index > first && !inside[index - 1]);
   const least: number = marks[first];
@@ -197,7 +222,10 @@ export function findFlightTime(
     .filter((seconds) => seconds > 0).reduce((best, seconds) => (speed(seconds) < speed(best) ? seconds : best));
   // From the place itself it gets there the slower the sooner, so no begin is the slowest one.
   if (least === 0 && rests && (prefers === Infinity || speed(prefers) >= leaves)) return stays();
-  if (prefers === Infinity)
-    return refuseInfluence(producer, "missing", statements, "a speed or a second", `Nothing pulls the body, so the slower it leaves the later it is at the place of statement ${target.statement}, and no begin is the slowest.`, "State its speed or the second at which it arrives.");
-  return { success: true, value: { least, most, prefers, several } };
+  if (prefers === Infinity) {
+    const seconds: number = Math.max(least, ASSUMED);
+    report.tell("missing", [...statements, seconds], "a speed or a second", `Nothing pulls the body, so the slower it leaves the later it is at the place of statement ${target.statement}, and no begin is the slowest. ${seconds} seconds are assumed.`, "State its speed or the second at which it arrives.");
+    return { least, most, prefers: seconds, several };
+  }
+  return { least, most, prefers, several };
 }

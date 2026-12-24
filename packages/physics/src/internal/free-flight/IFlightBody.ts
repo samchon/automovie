@@ -1,8 +1,5 @@
 /** The mass of a body over its flight. */
 export interface IFlightBody {
-  /** Kilograms, or `null` when it is unknown. */
-  readonly mass: number | null;
-
   /** Whether it keeps its shape and nothing moves inside it. */
   readonly firm: boolean;
 

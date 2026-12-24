@@ -9,7 +9,7 @@ import type { IFlightBody } from "./IFlightBody";
  * Between two entries each number is the cubic through both, with the rate of the parabola
  * through its neighbours. Before the first and behind the last entry the shape stays.
  */
-export function prepareFlightBody({ mass, shape }: AutoMoviePhysicsFlight.IBody): IFlightBody {
+export function prepareFlightBody({ shape }: Pick<AutoMoviePhysicsFlight.IBody, "shape">): IFlightBody {
   const rows: readonly Float64Array[] = shape.map(({ centre, inertia, inner }) =>
     Float64Array.of(centre.x, centre.y, centre.z, ...inertia, inner.x, inner.y, inner.z));
   const last: number = shape.length - 1;
@@ -33,7 +33,6 @@ export function prepareFlightBody({ mass, shape }: AutoMoviePhysicsFlight.IBody)
     out.set(row.subarray(3), 6);
   };
   return {
-    mass,
     firm: last === 0 && rows[0].subarray(9).every((value) => value === 0),
     read: (second, out): void => {
       if (last === 0 || second <= shape[0].second) return still(rows[0], out);

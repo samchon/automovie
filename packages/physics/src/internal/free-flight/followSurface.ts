@@ -43,7 +43,7 @@ interface IGrip {
  *   https://github.com/ekiefl/pooltool
  */
 export function followSurface(
-  { body, ball, gravity, outside, solids, distance, angle }: IFlightCase,
+  { body, mass, ball, gravity, outside, solids, distance, angle }: IFlightCase,
   touch: IFlightTouch,
   state: Float64Array,
   end: number,
@@ -51,7 +51,6 @@ export function followSurface(
   const { second: start, normal: [nx, ny, nz], solid } = touch;
   const { response, rolling } = solids[solid];
   const { friction, compliance } = response as AutoMoviePhysicsImpact.IResponse;
-  const mass: number = body.mass!;
   const radius: number = ball!;
   const shape: Float64Array = new Float64Array(15);
   body.read(start, shape);
