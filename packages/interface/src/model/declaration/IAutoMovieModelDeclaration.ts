@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieCompilerNode,
   IAutoMovieCompilerReference,
+  IAutoMovieDeclaration,
 } from "../../compiler";
 import type { IAutoMovieTransform } from "../../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieImage } from "../../material/IAutoMovieImage";
@@ -201,7 +202,7 @@ export namespace IAutoMovieModelDeclaration {
    * A value with a mismatched unit or an unresolved shared dimension is left out with a finding.
    */
   export type IBind<Value, Dimension extends string> =
-    Value extends IAutoMovieCompilerNode | IAutoMovieMeshGeometry | IAutoMovieCompilerLocation | ArrayBufferView
+    Value extends (IAutoMovieCompilerNode & { readonly type: IAutoMovieDeclaration["type"] | "reference" }) | IAutoMovieMeshGeometry | IAutoMovieCompilerLocation | ArrayBufferView
       ? Value
       : Value extends number
         ? number extends Value
