@@ -25,7 +25,7 @@ Return no correction outside the loss range seen in training, and charge the unc
 
 ## Qualify a field from two-sided rows
 
-A field change is detectable when no admitted nuisance change can hide it. Use only the weighted two-sided measurement rows, without priors, damping or one-sided constraints. A garment envelope supplies an upper bound only.
+A field change is detectable when no admitted nuisance change can hide it. Use only the weighted two-sided measurement rows, without priors, damping or one-sided constraints. A garment envelope supplies an upper bound only. For a ratio, carry the common scale of its two lengths as a nuisance column.
 
 Bound the smallest residual that nuisance changes can leave, from below by a dual projection under [Boyd and Vandenberghe, §5.1](https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf) and from above by the bounded least-squares fit after [Stark and Parker](https://www.stat.berkeley.edu/~stark/Preprints/bvls.pdf). A lower bound above the threshold certifies separation, an upper bound at or below it proves a compensation, and anything else is undecided. Rank and condition numbers prove neither. Confirm a decision with recomputed finite profiles on both sides of the change.
 

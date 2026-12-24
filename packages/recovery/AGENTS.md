@@ -17,6 +17,8 @@ Return recovered geometry and editable parameters as data for the compiler SDK, 
 
 Keep photographs, marks and inference on the end user's device. Saved documents exclude images, marks, cameras, poses, filenames, EXIF and detector data. Identify no person across photographs.
 
-Serve workers and models from the page's origin. Keep inference dependencies in `devDependencies`.
+Bundle workers and models through [the asset build](scripts/preparePhotoAssets.ts), and distribute the source and licence notices with the installed models, because the models' licence requires it. Serve both from the page's origin. Keep inference dependencies in `devDependencies`.
+
+Test both the package root and the `./photo` entry.
 
 When changing the face sampler, training law or packaged coefficients, reproduce the model locally with `pnpm --filter @automovie/recovery check:face <absolute-mpfb2-checkout>`. Use a clean MPFB2 checkout at the revision that [the HM08 design](src/internal/photo-training/mpfb/HM08_BODY_DESIGN.ts) names.

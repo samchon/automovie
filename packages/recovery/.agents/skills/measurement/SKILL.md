@@ -24,7 +24,7 @@ Name the source of every scale:
 | Assumed | An author's explicit baseline width or seed | A preview labelled with that assumption, without metric evidence |
 | Relative | The model's own height | Ratios only, without metric evidence |
 
-A span never measures the scale it establishes, and a ruler at unknown depth fixes none. Refuse an invalid explicit reference instead of falling back to another scale. Replacing a reference invalidates every estimate derived from it.
+A span never measures the scale it establishes, and a ruler at unknown depth fixes none. Without a metric anchor, refit at each trial stature across the feasible range and report only that range. Refuse an invalid explicit reference instead of falling back to another scale. Replacing a reference invalidates every estimate derived from it.
 
 ## Provenance
 

@@ -21,16 +21,16 @@ Where a second pose explains the data almost as well, as for a flat target far a
 
 Accept a consensus only when the refit converges and leaves the inlier set unchanged. Preserve the reason for every rejected corner and view. Once refinement starts, never improve a trial by removing an observation.
 
-Require full undamped rank before each camera trial, because damping cannot settle a singular camera mode. Weigh each residual block and its Jacobian by one declared error model, and never compare costs across robust losses.
+Require full undamped rank before each camera trial, because damping cannot settle a singular camera mode. Weigh each residual block and its Jacobian by one declared error model, and never compare costs across robust losses. Hold each robust weight fixed during a step, and judge the step by the full robust cost.
 
 ## Grow a map
 
-Start a map from the view pair that fixes its points best, never from the order in which the views were given. Register each further view against landmarks the map already holds, then refit all together. If a check fails, refuse the whole attempt and keep the previous map. Never drop the failing landmark to pass. Views that no qualified observation ties to the map start another one with its own frame.
+Start a map from the view pair that fixes its points best, never from the order in which the views were given. Register each further view against landmarks the map already holds, then refit all together and recheck every landmark's depth, reprojection error and parallax. If a check fails, refuse the whole attempt and keep the previous map. Never drop the failing landmark to pass. Views that no qualified observation ties to the map start another one with its own frame.
 
 ## Lens distortion
 
-Begin with the simplest supported model, and add a term only when coverage and held-out views support it. Remove or hold a coefficient that is not determined. Admit a lens only on a disk where a bound proves the correction strictly monotone. A failed bound leaves the lens undecided, not rejected.
+Begin with the simplest supported model, and add a term only when coverage and held-out views support it. Remove or hold a coefficient that is not determined. Admit a lens only on a disk where a bound proves the correction strictly monotone. A failed bound leaves the lens undecided, not rejected. Check an inverted point by its forward residual on both the encoded and the decoded pixel.
 
 ## Limits and cancellation
 
-Limit only what has a meaning for the result: observations, random trials with the confidence they reach, iterations and sweeps. Offer totals of a whole run and memory limits as optional fields without a built-in number, and leave time to the caller. On a stop, keep what was found, report the reached confidence or last change, and name every view that was not tried.
+Limit only what has a meaning for the result: observations, random trials with the confidence they reach, iterations and sweeps. Offer totals of a whole run and memory limits as optional fields without a built-in number, and leave time to the caller. Check a total before the step it counts, and poll cancellation in every trial, iteration, track and view. On a stop, keep what was found, report the reached confidence or last change, and name every view that was not tried.
