@@ -25,9 +25,10 @@ describe("affordanceTravelRange", (): void => {
     assert.deepEqual(range("wheel"), { minimum: 0, maximum: 0 });
   });
 
-  test("admits reverse travel only for reversible kinds", (): void => {
+  test("any joint goes back as far as it states, and no further where it states nothing", (): void => {
     assert.deepEqual(range("hinge", 1.5, 0.5), { minimum: -0.5, maximum: 1.5 });
-    assert.deepEqual(range("button", 0.01, 0.5), { minimum: 0, maximum: 0.01 });
+    assert.deepEqual(range("button", 0.01, 0.002), { minimum: -0.002, maximum: 0.01 });
+    assert.deepEqual(range("crank", 4, 1), { minimum: -1, maximum: 4 });
     assert.deepEqual(range("crank", 4), { minimum: 0, maximum: 4 });
     assert.deepEqual(range("slider"), { minimum: 0, maximum: 0 });
   });

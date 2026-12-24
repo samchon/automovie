@@ -5,20 +5,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryAffordanceAdmissionOperations } from "../../operations/AutoMovieGeometryAffordanceAdmissionOperations";
 import { validateTransformScalars } from "../model-validation/validateTransformScalars";
 import { DIMENSIONS } from "./DIMENSIONS";
+import { jointTraits } from "./jointTraits";
 import { validateOutline } from "./validateOutline";
 
 const prepareConvexHull2D = AutoMovieGeometryMath.prepareConvexHull2D;
-const REVERSIBLE = AutoMovieGeometryAffordanceAdmissionOperations.REVERSIBLE;
 
 /**
  * Admit a frame, require every optional dimension present to be positive, and
  * admit the outlines and support points that the site states.
  *
- * A joint that moves both ways may stand at one end of its run, with nothing
- * left one way. Only an empty run is refused, as `mjCJoint::Compile` of MuJoCo
+ * A joint may stand at one end of its run, with nothing left one way. Only an empty run is refused, as `mjCJoint::Compile` of MuJoCo
  * `da8449a12f` (`src/user/user_objects.cc`) refuses `range[0] >= range[1]` of a
  * limited hinge or slider.
  *
@@ -40,9 +38,9 @@ export function validateAffordance(
   });
 
   const { travel, reverse }: IAutoMovieAffordance = affordance;
-  const twoWay: boolean = REVERSIBLE.has(affordance.kind);
+  const joint: boolean = jointTraits(affordance.kind) !== undefined;
   if (
-    twoWay &&
+    joint &&
     (travel !== undefined || reverse !== undefined) &&
     (travel ?? 0) === 0 &&
     (reverse ?? 0) === 0
@@ -57,7 +55,7 @@ export function validateAffordance(
   // Every optional dimension an action law reads is a positive length or angle.
   for (const name of DIMENSIONS) {
     const value: number | undefined = affordance[name];
-    if (twoWay && value === 0 && (name === "travel" || name === "reverse"))
+    if (joint && value === 0 && (name === "travel" || name === "reverse"))
       continue;
     if (value !== undefined && value <= 0)
       collector.push(

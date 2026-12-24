@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
+import { jointTraits } from "../affordance-admission/jointTraits";
 import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 import type { ILineDrive } from "./ILineDrive";
 import { LeftOut } from "./LeftOut";
@@ -109,7 +110,7 @@ export function modelCouplings(
         chain.add(member.id);
         if (edge.type !== "ratio") return;
         if (leader.travel === undefined || member.travel === undefined) {
-          if (member.kind !== "crank" || leader.kind !== "crank")
+          if (!jointTraits(member.kind)?.endless || !jointTraits(leader.kind)?.endless)
             throw new RangeError(`Missing travel on transmission ${member.id}`);
         } else {
           const a = low(leader) * edge.ratio;
@@ -137,7 +138,7 @@ export function modelCouplings(
     // It keeps its own ways. Without a stated one it stays at rest, as any other joint does.
     const index = slots.get(follower.id)!;
     const joint = joints[index]!;
-    if (follower.travel === undefined && follower.kind !== "crank") joints[index] = { ...joint,
+    if (follower.travel === undefined && !jointTraits(follower.kind)?.endless) joints[index] = { ...joint,
       axes: [{ ...joint.axes[0]!, range: [follower.reverse ? -follower.reverse : 0, 0] }] };
     return false;
   }
@@ -270,9 +271,9 @@ export function modelCouplings(
   ): void {
     admit(site, min, max, entire);
     if (site.travel !== undefined) return;
-    // A wheel without a stated other way would turn as far there.
+    // A joint that goes alike both ways would go as far there without a stated other way.
     if (
-      site.kind === "wheel" ? site.reverse !== undefined || min !== -max : min < 0
+      jointTraits(site.kind)?.alike ? site.reverse !== undefined || min !== -max : min < 0
     )
       site.reverse = 0 - min;
     site.travel = max || 0;

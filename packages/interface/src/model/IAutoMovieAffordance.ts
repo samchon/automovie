@@ -243,20 +243,19 @@ export interface IAutoMovieAffordance<Id extends string = string> {
    * but a `crank`, the articulation does not move this way. Other kinds ignore
    * it.
    *
-   * Positive, except that a `hinge`, `knob`, `slider` or `wheel` at this end of
-   * its run states 0 with a positive `reverse`.
+   * Positive, except that a joint at this end of its run states 0 with a positive
+   * `reverse`.
    *
    * @minimum 0
    */
   travel?: number;
 
   /**
-   * Largest movement of a `hinge`, `knob`, `slider` or `wheel` the other way
-   * from rest, reached by a negative travel: degrees for a turn, such as a
-   * double-acting door's swing, metres for a slider's run along `-X`. At 0,
-   * travel runs from 0 to `travel`, which is then positive. Absent, a `wheel`
-   * turns `travel` to either side and the others run as at 0. Other kinds
-   * ignore it.
+   * Largest movement of an articulated part the other way from rest, reached by a
+   * negative travel: degrees for a turn, such as a double-acting door's swing, metres
+   * for a run, such as a slider's along `-X`. At 0, travel runs from 0 to `travel`,
+   * which is then positive. Absent, a `wheel` turns `travel` to either side and the
+   * others run as at 0. What is no joint ignores it.
    *
    * @minimum 0
    */

@@ -8,7 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IJointTraits } from "../affordance-admission/IJointTraits";
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
+import { jointTraits } from "../affordance-admission/jointTraits";
 import { prepareCrankSliderTravel } from "../articulated-rig/prepareCrankSliderTravel";
 import { axis } from "../rigid-transforms/transform";
 import { prepareAxisAngle, rotateVector } from "../rotation/quaternion";
@@ -26,21 +28,23 @@ export function mechanismRows(
   owners: ReadonlyMap<string, string>, drives: Map<string, ILineDrive>,
 ): IAutoMovieAffordanceCoupling.IPoint[] {
   const { anchor } = layout;
-  const direction = axis(leader.frame, "x");
-  const hinge = axis(follower.frame, "y");
+  const leading: IJointTraits | undefined = jointTraits(leader.kind);
+  const driven: IJointTraits | undefined = jointTraits(follower.kind);
+  if (!leading || leading.turns !== (spec.type === "ackermann"))
+    throw new RangeError(`A ${spec.type === "ackermann" ? "turning" : "sliding"} leader is required at ${spec.id}`);
+  if (!driven?.turns)
+    throw new RangeError(`A turning follower is required at ${follower.id}`);
+  const direction = rotateVector(leader.frame.rotation, leading.way);
+  const hinge = rotateVector(follower.frame.rotation, driven.way);
   const pivot = follower.frame.translation;
-  if (spec.type !== "ackermann" && leader.kind !== "slider")
-    throw new RangeError(`A sliding leader is required at ${spec.id}`);
-  if (follower.kind === undefined || !["wheel", "knob", "hinge", "crank"].includes(follower.kind))
-    throw new RangeError(`A rotating follower is required at ${follower.id}`);
   switch (spec.type) {
     case "ackermann": {
       // PhysX f87feb8a733d VhSteeringFunctions.cpp. Measure signed offset from
       // the axle centre and eliminate the division by tan at straight ahead.
       const { wheelbase, offset, ratio, step } = spec;
-      if (leader.kind !== "wheel" || ratio <= 0 || wheelbase <= 0 || step <= 0 ||
+      if (ratio <= 0 || wheelbase <= 0 || step <= 0 ||
         leader.travel === undefined || Math.max(leader.travel, leader.reverse ?? 0) / ratio >= 90)
-        throw new RangeError("Invalid steering wheel range or axle geometry");
+        throw new RangeError("Invalid range of the steering joint or axle geometry");
       return samples(leader, step * ratio).map((value) => {
         const a = value / ratio * (Math.PI / 180);
         const dx = wheelbase * Math.cos(a) - offset * Math.sin(a);

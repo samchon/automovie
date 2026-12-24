@@ -56,14 +56,13 @@ describe("validateAffordance", (): void => {
     // (test/engine/engine_forward_test.cc). Its tests hold no case of the empty
     // range that mjCJoint::Compile refuses.
     assert.deepEqual(paths({ kind: "slider", travel: 0, reverse: 1 }), []);
-    for (const kind of ["slider", "hinge", "knob"]) {
+    for (const kind of ["slider", "hinge", "knob", "button", "crank"]) {
       assert.deepEqual(paths({ kind, travel: 0, reverse: 0.2 }), []);
       assert.deepEqual(paths({ kind, travel: 0.2, reverse: 0 }), []);
       assert.deepEqual(paths({ kind, travel: 0, reverse: 0 }), ["$a.travel"]);
       assert.deepEqual(paths({ kind, travel: 0 }), ["$a.travel"]);
       assert.deepEqual(paths({ kind, travel: -0.1, reverse: 0.2 }), ["$a.travel"]);
     }
-    assert.deepEqual(paths({ kind: "button", travel: 0 }), ["$a.travel"]);
   });
 
   test("an extent has three or more non-collinear points, whatever the site is for", (): void => {

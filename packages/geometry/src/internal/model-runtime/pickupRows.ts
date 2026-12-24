@@ -5,7 +5,9 @@ import type {
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 
-import { axis } from "../rigid-transforms/transform";
+import type { IJointTraits } from "../affordance-admission/IJointTraits";
+import { jointTraits } from "../affordance-admission/jointTraits";
+import { rotateVector } from "../rotation/quaternion";
 import { dot, subtract } from "../vectors/vector3";
 import { jointMoves } from "./jointMoves";
 import type { placeModel } from "./placeModel";
@@ -19,15 +21,17 @@ export function pickupRows(
   const carrier = (id: string): string | null | undefined => joints.get(
     id,
   )?.parent;
-  if (leader.kind !== "slider" || follower.kind !== "slider")
+  const leading: IJointTraits | undefined = jointTraits(leader.kind);
+  const lifted: IJointTraits | undefined = jointTraits(follower.kind);
+  if (!leading || !lifted || leading.turns || lifted.turns)
     throw new RangeError(`Both joints must slide where ${spec.id} picks up ${follower.id}`);
   if (!jointMoves(leader.id, spec.point.part, owners, carrier) ||
     !jointMoves(follower.id, spec.against.part, owners, carrier) ||
     jointMoves(leader.id, spec.against.part, owners, carrier))
     throw new RangeError(`Each point must ride its own joint where ${spec.id} picks up ${follower.id}`);
-  const direction = axis(leader.frame, "x");
+  const direction = rotateVector(leader.frame.rotation, leading.way);
   // A unit product loses at most a few roundings. A sine of the slant below 1e-7 moves no part visibly.
-  if (1 - dot(direction, axis(follower.frame, "x")) > 1e-14)
+  if (1 - dot(direction, rotateVector(follower.frame.rotation, lifted.way)) > 1e-14)
     throw new RangeError(`${spec.id} and ${follower.id} must slide in one direction`);
   const point = layout.anchor(spec.point).translation;
   const against = layout.anchor(spec.against).translation;

@@ -10,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { JOINT_TRAITS } from "../affordance-admission/JOINT_TRAITS";
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
 import { compose } from "../rigid-transforms/transform";
 import { inverse, rotateVector } from "../rotation/quaternion";
@@ -167,7 +168,7 @@ export function modelJoints(
       parent,
       rest: mount ? compose(invertFrame(mount), frame) : frame,
       parts,
-      axes: [{ channel: "travel", direction, unit: kind === "slider" ? "m" : "deg", range }],
+      axes: [{ channel: "travel", direction, unit: JOINT_TRAITS[kind].turns ? "deg" : "m", range }],
     });
     if (kind === "hinge" && range)
       affordances.push({
@@ -274,14 +275,8 @@ export function modelJoints(
       ball("twist", y, joint.twist);
     } else {
       const { at, carries, rides, travel: stop, reverse: back, follows, beam, ...spec } = joint;
-      const linear: boolean = ["button", "trigger", "slider", "pedal"].includes(
-        joint.kind,
-      );
-      const direction: IAutoMovieVector3 = joint.kind === "slider"
-        ? { x: 1, y: 0, z: 0 }
-        : linear
-          ? { x: 0, y: -1, z: 0 }
-          : y;
+      const { turns, way: direction, endless } = JOINT_TRAITS[joint.kind];
+      const linear: boolean = !turns;
       const travel: number | undefined = reach("travel", stop, 1);
       const declared: number | undefined = reach("reverse", back, -1);
       const { minimum, maximum } = affordanceTravelRange({
@@ -290,7 +285,7 @@ export function modelJoints(
         reverse: declared,
       });
       const rolling: boolean = spins.has(id) && !linear && travel === 360;
-      const range: [number, number] | null = rolling || (travel === undefined && (joint.kind === "crank" || !!follows))
+      const range: [number, number] | null = rolling || (travel === undefined && (endless || !!follows))
         ? null
         : [minimum ?? 0, maximum ?? 0];
       axes.push({

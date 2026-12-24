@@ -1,47 +1,43 @@
-import type { IAutoMovieAffordance } from "@automovie/interface";
+import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IJointTraits } from "../affordance-admission/IJointTraits";
 import type { ISiteSurface } from "../affordance-admission/ISiteSurface";
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
+import { jointTraits } from "../affordance-admission/jointTraits";
 import { siteSurface } from "../affordance-admission/siteSurface";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
+import { scale } from "../vectors/vector3/scale";
 import type { IAffordanceOutline } from "./IAffordanceOutline";
 
 /**
- * Outline how far a joint or site extends: the arm of a crank, the run of a slider, and
- * of everything else the surface at which it touches.
+ * Outline how far a joint or site extends: the run of a joint that slides along the plane
+ * in which it is touched, the arm of one that turns on without end, and of everything else
+ * the surface at which it touches.
  *
- * @returns `null` for a point contact, or a joint that does not state its size.
+ * @returns `null` for a point contact.
  */
 export function outlineAffordance(
   affordance: IAutoMovieAffordance,
 ): IAffordanceOutline | null {
-  switch (affordance.kind) {
-    case "crank":
-      return affordance.radius === undefined ? null : line(0, affordance.radius);
-    case "slider": {
-      // The whole run, from the other way's end to the forward one.
-      const { minimum, maximum } = affordanceTravelRange(affordance);
-      return affordance.travel === undefined ? null : line(minimum!, maximum!);
-    }
-    default: {
-      const { surface, frame }: ISiteSurface = siteSurface(affordance);
-      if (surface.type === "point") return null;
-      return surface.type === "line"
-        ? { closed: surface.closed, corners: surface.points.map(preparePoint(frame)) }
-        : {
-            closed: true,
-            corners: surface.outline.map(({ x, z }) => preparePoint(frame)({ x, y: 0, z })),
-          };
-    }
+  const { travel, radius }: IAutoMovieAffordance = affordance;
+  const traits: IJointTraits | undefined = jointTraits(affordance.kind);
+  if (traits && !traits.turns && !traits.way.y && travel !== undefined) {
+    // The whole run, from the other way's end to the forward one.
+    const { minimum, maximum } = affordanceTravelRange(affordance);
+    return line(scale(traits.way, minimum!), scale(traits.way, maximum!));
   }
+  if (traits?.endless && radius !== undefined)
+    return line({ x: 0, y: 0, z: 0 }, { x: radius, y: 0, z: 0 });
+  const { surface, frame }: ISiteSurface = siteSurface(affordance);
+  if (surface.type === "point") return null;
+  return surface.type === "line"
+    ? { closed: surface.closed, corners: surface.points.map(preparePoint(frame)) }
+    : {
+        closed: true,
+        corners: surface.outline.map(({ x, z }) => preparePoint(frame)({ x, y: 0, z })),
+      };
 }
 
-function line(from: number, to: number): IAffordanceOutline {
-  return {
-    closed: false,
-    corners: [
-      { x: from, y: 0, z: 0 },
-      { x: to, y: 0, z: 0 },
-    ],
-  };
+function line(from: IAutoMovieVector3, to: IAutoMovieVector3): IAffordanceOutline {
+  return { closed: false, corners: [from, to] };
 }
