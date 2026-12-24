@@ -451,7 +451,7 @@ export function prepareHumanFaceSkin(
   function listed(targets: readonly IAutoMovieMeshMorphTarget[]): number[] {
     return targets.flatMap(
       (target: IAutoMovieMeshMorphTarget): readonly number[] =>
-        target.indices ?? [],
+        Array.from(target.indices ?? []),
     );
   }
   const opening: IAutoMovieMeshMorphTarget | undefined = articulation.find(
