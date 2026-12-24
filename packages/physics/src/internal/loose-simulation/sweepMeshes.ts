@@ -77,6 +77,7 @@ export function sweepMeshes(
   const { meshes, strung, masses, solids, carriers, movers, rigids, holds, ties, distance } = one;
   const own: ILooseMeshSpan = span.meshes!;
   const { second: end, length, state } = step;
+  // Rounded counts of the arithmetic for one of each, as in `stepLoose`.
   budget.left -=
     400 * meshes!.facets.length + 400 * own.pairs.length + 100 * (masses.length -
     strung);

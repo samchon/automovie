@@ -7,8 +7,9 @@ import type {
   IAutoMovieFluidWavesSea,
 } from "@automovie/interface";
 
-import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
 import { prepareFluidWaves } from "../internal/fluid-waves/prepareFluidWaves";
+import { prepareWaveSum } from "../internal/fluid-waves/prepareWaveSum";
+import { describeKernelRefusal } from "../internal/validation-shared/describeKernelRefusal";
 
 /**
  * Deep-water gravity waves. Use `ground(t)` to bind the surface for a hull
@@ -67,7 +68,7 @@ export namespace AutoMoviePhysicsFluidWaves {
     crest: number;
   }
 
-  /** Why a surface is refused. */
+  /** Why a surface cannot have the stated waves. */
   export type RefusalKind = "waves" | "steepness" | "spectrum";
 
   /**
@@ -77,6 +78,8 @@ export namespace AutoMoviePhysicsFluidWaves {
    *
    * Nonnegative steepnesses must sum to less than one. In exact arithmetic
    * this gives a globally invertible horizontal map with an upward normal.
+   * Waves that no surface can have are told, and the value is then the still
+   * surface at the stated level.
    * Eulerian reads resolve the rest coordinates to film position resolution
    * and limit the phase error at the highest wavenumber to film angle
    * resolution. Zero-steepness waves leave those coordinates unchanged.
@@ -98,7 +101,14 @@ export namespace AutoMoviePhysicsFluidWaves {
   export function prepare(
     sea: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea,
     gravity: number,
-  ): IAutoMovieResult<IPrepared, IAutoMovieGeometryKernelError<RefusalKind>, null> {
-    return admitKernelResult(prepareFluidWaves(sea, gravity));
+  ): IAutoMovieResult<IPrepared, IAutoMovieGeometryKernelError<RefusalKind>> {
+    const result = prepareFluidWaves(sea, gravity);
+    return result.success
+      ? result
+      : {
+          success: false,
+          value: prepareWaveSum(sea.level, 0, 0, 0, []),
+          errors: [describeKernelRefusal(result)],
+        };
   }
 }

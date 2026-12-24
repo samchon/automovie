@@ -223,7 +223,11 @@ export function stepLoose(
       turnPieces(one, base, from.attitudes, places, twisted, readClamps(one, states, end, "left"));
   }
   follow();
-  /** Operations of the next round. The first one has listed the pairs too. */
+  /**
+   * Operations of the next round. The first one has listed the pairs too. The factors are rounded
+   * counts of the arithmetic for one of each. They tell when the stated budget is used up and
+   * change no answer that is given within it.
+   */
   let cost: number = 100 * (span.pairs.length + span.meets.length);
   const each: number = elimination.work +
     100 * strung +

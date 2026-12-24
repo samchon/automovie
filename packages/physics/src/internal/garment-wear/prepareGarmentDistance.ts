@@ -35,10 +35,16 @@ export function prepareGarmentDistance(
       gap,
       at: at as unknown as GarmentPoint,
       normal: normal as unknown as GarmentPoint,
-      out: (distance > 1e-6 ? point.map((v, k) => (v - at[k]!) / gap) : normal) as unknown as GarmentPoint,
+      out: (distance > TOUCH ? point.map((v, k) => (v - at[k]!) / gap) : normal) as unknown as GarmentPoint,
     };
   };
 }
+
+/**
+ * Metres below which a point counts as on the surface, whose normal then leads out. Over a
+ * shorter way the difference of both places has too few digits left for a direction. A guess.
+ */
+const TOUCH: number = 1e-6;
 
 /** The nearest place of a surface to a point. */
 interface IGarmentNearest {

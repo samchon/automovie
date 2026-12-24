@@ -33,7 +33,7 @@ export function clearGarmentStart(
       const { gap: found, out } = nearest(point);
       return found >= gap
         ? null
-        : { out, by: gap + gap / 80 - found };
+        : { out, by: gap + gap * SPARE - found };
     };
     for (const [i, start] of points.entries()) {
       if (fresh && !fresh.has(i)) continue;
@@ -95,6 +95,11 @@ export function clearGarmentStart(
     }
   }
 }
+/**
+ * Share of the gap by which a point is moved farther than the gap asks, so that the rounding of
+ * the next reading does not find it short again. A guess.
+ */
+const SPARE: number = 1 / 80;
 /** Most moves of one point. */
 const PASSES: number = 6;
 /** Most rounds over the faces. Each moves a face by the one point that lies deepest. */

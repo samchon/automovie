@@ -283,7 +283,10 @@ function cross(a: readonly number[], b: readonly number[]): number[] {
     a[0]! * b[1]! - a[1]! * b[0]!,
   ];
 }
-/** The direction of a vector, or null for one too short to have any. */
+/**
+ * The direction of a vector, or null for one too short to have any: at coordinates of metres a
+ * difference below 1e-12 holds hardly more than their rounding.
+ */
 function unit(a: readonly number[]): number[] | null {
   const length: number = Math.hypot(a[0]!, a[1]!, a[2]!);
   return length < 1e-12 ? null : a.map((v) => v / length);

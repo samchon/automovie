@@ -232,7 +232,7 @@ describe("AutoMoviePhysicsFluidWaves.prepare", (): void => {
     }
   });
 
-  test("refuses authored waves outside their domain at the offending axis", (): void => {
+  test("tells authored waves outside their domain at the offending axis and keeps the surface still", (): void => {
     const cases: [IAutoMovieFluidWavesGerstner.IWave[], string][] = [
       [[], "waves"],
       [[{ ...WAVE, amplitude: 0 }], "waves[0].amplitude"],
@@ -250,6 +250,9 @@ describe("AutoMoviePhysicsFluidWaves.prepare", (): void => {
         rejected.errors[0]!.cause,
         axis.endsWith(".steepness") ? "steepness" : "waves",
       );
+      assert.deepEqual(rejected.value.at(3, -2, 7), {
+        height: SEA.level, normal: { x: 0, y: 1, z: 0 }, velocity: { x: 0, y: 0, z: 0 },
+      });
     }
   });
 

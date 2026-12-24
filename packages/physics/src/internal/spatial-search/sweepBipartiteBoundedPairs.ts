@@ -52,4 +52,8 @@ export function sweepBipartiteBoundedPairs<T extends ISweptBoundedItem>(
   }
 }
 
+/**
+ * Number of pairs up to which all are handed on without sorting the bounds first. A guess of
+ * where sorting begins to pay. It changes the work and never which pairs that meet are handed on.
+ */
 const BIPARTITE_SWEEP_THRESHOLD: number = 16;
