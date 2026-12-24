@@ -80,11 +80,12 @@ test.each([
   // so a measure that the skin does not follow cannot hide behind the prediction.
   const known: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(person);
   // Nothing predicts the calipers of the forearm. Perry et al. 2021 (Front. Robot. AI 8:576783, Table 3) give the half axes of six people.
-  const usual: Required<IAutoMovieHumanBodyMeasures> = {
-    ...known, forearmBreadth: 2 * 0.1749 * known.forearmCircumference, forearmDepth: 2 * 0.1365 * known.forearmCircumference,
+  // Nor does anything predict the top hip, whose level lies midway between the waist and the hip. The width over the shoulders has a test of its own.
+  const usual: Omit<Required<IAutoMovieHumanBodyMeasures>, "acrossBackShoulderWidth"> = {
+    ...known, highHipCircumference: (known.waistCircumference + known.hipCircumference) / 2, forearmBreadth: 2 * 0.1749 * known.forearmCircumference, forearmDepth: 2 * 0.1365 * known.forearmCircumference,
   };
-  const stated: Required<IAutoMovieHumanBodyMeasures> = { ...usual };
-  (Object.keys(usual) as (keyof IAutoMovieHumanBodyMeasures)[]).forEach((name, i) => {
+  const stated: typeof usual = { ...usual };
+  (Object.keys(usual) as (keyof typeof usual)[]).forEach((name, i) => {
     if (name !== "sex" && /Circumference|Breadth|Depth/u.test(name)) stated[name] = usual[name] * (i % 2 ? 1.03 : 0.97);
   });
   const parameters: IAutoMovieHumanParameters = { ...person, body: { ...person.body, anatomy: stated } };
@@ -98,13 +99,38 @@ test.each([
   const read: ReturnType<typeof readHumanSkinMeasures> = readHumanSkinMeasures({ positions, indices, joints, stated });
   const wrong: string[] = [];
   for (const [name, value] of Object.entries(read)) {
-    if (typeof value === "string") continue;
-    const asked: number = stated[name as keyof typeof read];
+    if (typeof value === "string" || name === "acrossBackShoulderWidth") continue;
+    const asked: number = stated[name as Exclude<keyof typeof stated, "sex">];
     // A chord of 5 mm leaves a round of 40 mm by 0.08 mm, and a cut misses its landmark by half an edge.
     if (Math.abs(value - asked) > Math.max(2, 0.005 * asked))
       wrong.push(`${name}: ${asked.toFixed(1)} asked, ${value.toFixed(1)} read, ${(value - asked).toFixed(1)} mm`);
   }
   assert.deepEqual(wrong, []);
+});
+
+test.each([
+  ["the average woman", HUMAN_TEST_PEOPLE.averageWoman.params],
+  ["the large man", HUMAN_TEST_PEOPLE.largeMan.params],
+] satisfies [string, IAutoMovieHumanParameters][])("the skin of %s has the width over the shoulders that was asked for", (_, person): void => {
+  const read = (anatomy: IAutoMovieHumanParameters["body"]["anatomy"]): number => {
+    const params: IAutoMovieHumanParameters = { ...person, body: { ...person.body, anatomy } };
+    const result: ReturnType<typeof prepareHumanSkinSurface> = prepareHumanSkinSurface(createRegisteredHumanSurvey({ params }));
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+    const { positions, indices } = result.value.mesh;
+    const width: number | string = readHumanSkinMeasures({
+      positions, indices, joints: humanCanonicalJointsOf(params), stated: humanBodyAnatomyResolve(params),
+    }).acrossBackShoulderWidth;
+    assert.ok(typeof width === "number");
+    return width;
+  };
+  const { acrossBackShoulderWidth: _none, ...anatomy } = person.body.anatomy;
+  assert.equal(humanBodyAnatomyResolve({ ...person, body: { ...person.body, anatomy } }).acrossBackShoulderWidth, undefined);
+  const usual: number = read(anatomy);
+  // The bones hold the shoulder points, so the round of the back changes the width by little.
+  for (const asked of [usual - 4, usual + 6]) {
+    const drawn: number = read({ ...anatomy, acrossBackShoulderWidth: asked });
+    assert.ok(Math.abs(drawn - asked) <= Math.max(2, 0.005 * asked), `${asked} asked, ${drawn} read`);
+  }
 });
 
 test("the mouth of every person opens in one rim between lips that touch", (): void => {

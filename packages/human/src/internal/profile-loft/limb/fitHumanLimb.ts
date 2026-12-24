@@ -40,7 +40,7 @@ const SQUARE: readonly [number, number] = [-0.12, 0.2];
  * @param miss Told of each measure that the skin does not reach.
  */
 export function fitHumanLimb(
-  form: IHumanLimbForm, { girths, swellings, sections = {}, chest, breast }: IHumanLimbMeasures, miss?: HumanGirthMiss,
+  form: IHumanLimbForm, { girths, owns = {}, swellings, sections = {}, chest, breast }: IHumanLimbMeasures, miss?: HumanGirthMiss,
 ): IHumanLimbSkin {
   let state: IState = {
     radii: girths.map((girth) => girth / (2 * Math.PI)), stations: form.stations, height: 0,
@@ -62,7 +62,7 @@ export function fitHumanLimb(
       const radius = (direction: number): number => bare.radius(place, direction);
       const drawn: number = tapeHumanSkin(radius);
       const error: number = girths[i]! - drawn;
-      misses.push(weigh(Object.keys(girth).join(" with "), place, girths[i]!, drawn, TOLERANCE));
+      misses.push(weigh(owns[i] ?? Object.keys(girth).join(" with "), place, girths[i]!, drawn, TOLERANCE));
       const own: readonly (number | undefined)[] | undefined = sections[i];
       if (!own) {
         next.radii[i] = radii[i]! + error / (2 * Math.PI);

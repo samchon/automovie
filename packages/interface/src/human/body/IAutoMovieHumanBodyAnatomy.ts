@@ -62,8 +62,8 @@ export interface IAutoMovieHumanBodyAnatomy {
 
   /**
    * Top hip girth: horizontal midway between the waist and hip levels (ISO
-   * 8559-1 5.3.12). No survey takes it; omitted, it is the mean of the waist
-   * and hip girths.
+   * 8559-1 5.3.12). It sets the girth of the trunk there. No survey takes it;
+   * absent, the waist and hip girths size the trunk between them.
    *
    * @exclusiveMinimum 0
    */
@@ -115,7 +115,10 @@ export interface IAutoMovieHumanBodyAnatomy {
 
   /**
    * Across back shoulder width: shoulder point to shoulder point over the back
-   * neck point (ISO 8559-1 5.4.3). When absent, the resolved value is a projected lower bound from the acromia and cervicale.
+   * neck point (ISO 8559-1 5.4.3). It sets how round the upper back is, while the
+   * biacromial breadth holds the shoulder points apart: a width that these bones
+   * cannot have is drawn as near as they allow and named in a diagnostic. Absent,
+   * the upper back has the shape of every adult.
    *
    * @exclusiveMinimum 0
    */

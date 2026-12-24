@@ -2,6 +2,8 @@
 export interface IHumanLimbMeasures {
   /** Tape round the skin at each station of the form. */
   readonly girths: readonly number[];
+  /** Name of the person's own girth at the stations where it takes the place of the form's sum. */
+  readonly owns?: Readonly<Record<number, string>>;
   /** Height of each swelling over the skin round it. A hollow is negative. */
   readonly swellings: Readonly<Record<string, number>>;
   /** Breadth and depth of the skin at the stations that the person's own measures set. One of the two may be unknown. */

@@ -87,21 +87,15 @@ export function humanBodyAnatomyPrepare(
     chestCircumference: chest.girth,
     underbustCircumference: likely("underbustCircumference"),
     waistCircumference: waist.girth,
-    // ESTIMATE. No survey takes the top hip girth. ISO 8559-1 5.3.12 puts its level midway
-    // between the waist and the hip, so it is the mean of their girths. A high iliac crest
-    // or a low belly makes the real girth larger.
-    highHipCircumference: given.highHipCircumference ?? (waist.girth + hip.girth) / 2,
+    // No survey takes it. Where it is not stated, the form of the trunk has the girth.
+    ...(given.highHipCircumference !== undefined && { highHipCircumference: given.highHipCircumference }),
     hipCircumference: hip.girth,
     neckBaseCircumference: likely("neckBaseCircumference"),
     neckCircumference: likely("neckCircumference"),
     bustPointWidth: likely("bustPointWidth"),
     backNeckToWaist: likely("backNeckToWaist"),
-    acrossBackShoulderWidth:
-      given.acrossBackShoulderWidth ??
-      // Lower bound before the surface exists. Project the two segments
-      // from the acromia to cervicale into the frontal plane. Curvature
-      // and sagittal offsets can only increase their combined length.
-      Math.hypot(likely("biacromialBreadth"), 2 * (likely("cervicaleHeight") - likely("acromialHeight"))),
+    // Where it is not stated, the bones of the shoulders and the form of the trunk have the width.
+    ...(given.acrossBackShoulderWidth !== undefined && { acrossBackShoulderWidth: given.acrossBackShoulderWidth }),
     sideNeckToBustPoint: likely("sideNeckToBustPoint"),
     upperArmLength: likely("upperArmLength"),
     forearmLength: likely("forearmLength"),

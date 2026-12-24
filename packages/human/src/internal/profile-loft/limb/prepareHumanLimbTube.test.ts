@@ -17,7 +17,7 @@ import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 import { spanHumanSkin } from "./spanHumanSkin";
 import { tapeHumanSkin } from "./tapeHumanSkin";
 
-type IBody = Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape | "forearmBreadth" | "forearmDepth">;
+type IBody = Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape | "highHipCircumference" | "forearmBreadth" | "forearmDepth">;
 
 const PEOPLE: Readonly<Record<string, IBody>> = {
   F1: humanBodyAnatomyResolve(F1_PARAMETERS),
@@ -78,6 +78,27 @@ test("the forearm has the breadth and the depth that were measured on it, togeth
     near(together[1], deep, 0.15, "depth");
     near(read({ forearmBreadth: wide })[0], wide, 0.15, "breadth alone");
     near(read({ forearmDepth: deep })[1], deep, 0.15, "depth alone");
+  }
+});
+
+test("the trunk has the top hip girth that was measured, and that of the form where none was", (): void => {
+  const [form, joints] = LIMBS.trunk!;
+  const place: number = form.stations.find(({ own }) => own === "highHipCircumference")!.place;
+  for (const body of Object.values(PEOPLE)) {
+    const read = (more: Partial<IBody>, at: number = place): number => {
+      const told: string[] = [];
+      const tube: IHumanLimbTube = prepareHumanLimbTube(form, joints, [0, 0, 1], { ...body, ...more }, (measure) => told.push(measure));
+      assert.ok(!told.includes("highHipCircumference"));
+      return tapeOf(tube, at, middleOf(tube, at));
+    };
+    assert.equal(body.highHipCircumference, undefined);
+    const usual: number = read({});
+    near(usual, 0.526 * body.hipCircumference + 0.51 * body.waistCircumference, 0.05, "unstated");
+    for (const share of [0.98, 1.02]) {
+      near(read({ highHipCircumference: share * usual }), share * usual, 0.05, "stated");
+      for (const { place: other } of form.stations) if (other !== place)
+        near(read({ highHipCircumference: share * usual }, other), read({}, other), 0.05, `the girth at ${other}`);
+    }
   }
 });
 

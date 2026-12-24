@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 
-import { nclose } from "@automovie/config";
 import type {
   AutoMovieRecoveryHumanPhotoField,
   IAutoMovieHumanBodyAnatomy,
@@ -72,16 +71,12 @@ test("an omitted measurement stays out of the observations and takes an estimate
     assert.equal(value.measures[item.key], item.value);
   }
   for (const item of value.estimate.missing) assert.equal(anatomy[item.key], undefined);
-  // ISO 8559-1 5.3.12 top hip girth: no survey, the mean of waist and hip girths.
+  // ISO 8559-1 5.3.12 top hip girth: no survey took it, so nobody has it who does not state it.
   const missing: AutoMovieHumanParameters.IUnresolved | undefined = value.estimate.missing.find(
     (item: AutoMovieHumanParameters.IUnresolved): boolean => item.key === "highHipCircumference",
   );
   assert.equal(missing?.reason, "unmodelled");
-  assert.ok(nclose(
-    value.measures.highHipCircumference,
-    (value.measures.waistCircumference + value.measures.hipCircumference) / 2,
-    1e-9,
-  ));
+  assert.equal(value.measures.highHipCircumference, undefined);
 
   // Without a sex no population is chosen for the estimate. The resolver takes
   // the mean woman of ANSUR 1988, 1629.4 mm tall.
@@ -156,7 +151,6 @@ test("editing one measurement keeps the others and moves the estimates that go w
   }
   for (const [key, edited, beside] of [
     ["thighCircumference", 640, "lowerThighCircumference"],
-    ["biacromialBreadth", 420, "acrossBackShoulderWidth"],
     ["hipCircumference", 1030, "hipBreadth"],
   ] as const) {
     const measurements: IAutoMovieHumanMeasurements = createMeasurements();
@@ -165,8 +159,7 @@ test("editing one measurement keeps the others and moves the estimates that go w
     assert.equal(after.measures[key], edited);
     for (const [other, supplied] of Object.entries(measurements))
       assert.equal(after.measures[other as keyof IAutoMovieHumanMeasurements], supplied);
-    if (beside === "acrossBackShoulderWidth") assert.ok(after.measures[beside] > before.measures[beside]);
-    else assert.ok(estimate(after, beside) > estimate(before, beside));
+    assert.ok(estimate(after, beside) > estimate(before, beside));
   }
 });
 

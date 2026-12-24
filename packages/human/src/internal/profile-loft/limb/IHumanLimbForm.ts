@@ -27,6 +27,10 @@ export namespace IHumanLimbForm {
     readonly place: number;
     /** Girth at the level as a sum of shares of the person's girths. A girth that is taken here has the share 1. Towards a free end it is that of the skin before it closes. */
     readonly girth: Readonly<Partial<Record<HumanLimbTape | "headCircumference", number>>>;
+    /** The person's own girth at the level. Where it is stated, it takes the place of the sum. */
+    readonly own?: "highHipCircumference";
+    /** The skin lies as far back here as the person's width over the shoulders asks. Where none is stated, `front` stands. */
+    readonly shoulders?: true;
     /** Depth against breadth of the skin without its swellings. */
     readonly ratio: number;
     /** How far the skin between the axes stands out of the ellipse. */

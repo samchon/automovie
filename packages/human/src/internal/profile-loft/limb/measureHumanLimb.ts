@@ -15,7 +15,7 @@ export function measureHumanLimb(
     if (value === undefined) throw new RangeError(`Missing measure: ${name}`);
     return value as NonNullable<IHumanGirths[Key]>;
   };
-  const girths: number[] = stations.map(({ girth }) =>
+  const girths: number[] = stations.map(({ girth, own }) => (own && body[own]) ??
     Object.entries(girth).reduce((sum, [tape, share]) => sum + share * read(tape as keyof IHumanGirths & keyof typeof girth), 0));
   const girthAt: IAutoMovieNaturalCubicSpline = Spline.create(stations.map(({ place }) => place), girths);
   /** Thickness of the fat, if the section were round. */
@@ -26,6 +26,7 @@ export function measureHumanLimb(
   };
   return {
     girths,
+    owns: Object.fromEntries(stations.flatMap(({ own }, i) => (own && body[own] !== undefined ? [[i, own] as const] : []))),
     swellings: Object.fromEntries(Object.entries(swellings).map(([name, { place, height, width, tissue, bone }]) => {
       const radius: number = Spline.evaluate(girthAt, place) / (2 * Math.PI);
       return [name, tissue ? raiseHumanMark({
