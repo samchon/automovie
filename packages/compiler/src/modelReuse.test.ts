@@ -9,10 +9,10 @@ import { productionServices } from "./internal/session/productionServices";
 import { box } from "./internal/test/box";
 import { sequence } from "./internal/test/sequence";
 
-function arrayModel(width: number): IAutoMovieModelDeclaration {
+function arrayModel(width: number, length: number = 64): IAutoMovieModelDeclaration {
   return {
     ...box(),
-    parts: Array.from({ length: 64 }, (_, i) => ({
+    parts: Array.from({ length }, (_, i) => ({
       id: "part" + i,
       shape: { type: "box", width: i ? 1 : width, height: 2, depth: 3 },
     })),
@@ -242,7 +242,36 @@ test("an inline model shadows base edits to the same id without re-executing", (
   }
 });
 
-test("publication products key compactly, reuse equal content, isolate sessions and survive caller mutations and edits", () => {
+test("the product of a publication names its assembly and holds no copy of it, however many parts it has", () => {
+  /** Bytes that one extent adds to a session, and those that it holds alone. */
+  function costOf(parts: number): readonly number[] {
+    const session = createSession({}, productionServices);
+    try {
+      const { database } = session;
+      assert.ok(database.submit("", [arrayModel(2, parts)]).success);
+      const { model } = session.open("");
+      const compiled = model.compile("box");
+      assert.ok(compiled.success);
+      const before = database.memory().retained;
+      const known = new Set(database.store.records.values());
+      assert.ok(model.product(compiled.value, { type: "restExtent" }).success);
+      const { records, charges } = database.store;
+      const products = [...records.values()].filter((record) => !known.has(record));
+      assert.equal(products.length, 1);
+      const { input, edges, answer } = products[0]!.owners;
+      const own: number = [...input, ...edges, ...answer]
+        .filter(([owner]) => charges.get(owner)!.references === 1)
+        .reduce((sum, [, bytes]) => sum + bytes, 0);
+      assert.ok(own > 0);
+      return [own, database.memory().retained - before];
+    } finally {
+      session.database.close();
+    }
+  }
+  assert.deepEqual(costOf(1000), costOf(10));
+});
+
+test("publication products reuse equal content, isolate sessions and survive caller mutations and edits", () => {
   const events: string[] = [];
   const session = createSession({
     observe(event) {
@@ -276,29 +305,12 @@ test("publication products key compactly, reuse equal content, isolate sessions 
     Array.prototype.splice.call(compiledA.value.model.parts, 0, compiledA.value.model.parts.length);
     assert.equal(compiledA.value.model.parts.length, 0);
 
-    const retainedBefore = session.database.memory().retained;
-    const known = new Set(session.database.store.records.values());
     events.length = 0;
     const extent1 = view.model.product(compiledA.value, { type: "restExtent" });
     const expectedExtent = uncached.model.product(freshA.value, { type: "restExtent" });
     assert.ok(extent1.success && expectedExtent.success);
     assert.deepEqual(extent1, expectedExtent);
     assert.deepEqual(events.splice(0), ["execute"]);
-
-    // The product of a publication names the record of the assembly and holds no copy of it.
-    const { records, charges } = session.database.store;
-    const products = [...records.values()].filter((record) => !known.has(record));
-    assert.equal(products.length, 1);
-    const { input, edges, answer } = products[0]!.owners;
-    const own: number = [...input, ...edges, ...answer]
-      .filter(([owner]) => charges.get(owner)!.references === 1)
-      .reduce((sum, [, bytes]) => sum + bytes, 0);
-    assert.ok(own < 2048, `expected a product that holds less than 2048 bytes of its own, got ${own}`);
-    const retainedDelta = session.database.memory().retained - retainedBefore;
-    assert.ok(
-      retainedDelta < 4096,
-      `expected small retained delta for restExtent (< 4096 bytes), got ${retainedDelta}`,
-    );
 
     // Mutating a returned product cannot corrupt cached subsequent reads.
     extent1.value.min.x = 999;
