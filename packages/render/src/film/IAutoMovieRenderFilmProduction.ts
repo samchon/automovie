@@ -129,9 +129,8 @@ export interface IAutoMovieRenderFilmProduction {
    * Supply delivery-camera requirements active for the placed shot.
    *
    * Omit subjects meant to be hidden. Pixel occlusion limits need a delivery
-   * render. Side cuts warn. Without an authored near-surface limit, coverage
-   * above half the frame within 1 metre warns. An authored limit makes a
-   * breach an error.
+   * render. Side cuts warn. Near surfaces are checked only against an authored
+   * limit, and a breach is an error.
    */
   inspectionCamera?: (
     sample: IAutoMovieRenderDrawScene.IPlacedSample,

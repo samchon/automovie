@@ -63,8 +63,11 @@ interface IPart {
  */
 const LONGEST_STEP: number = 1 / 24;
 
-/** How far the drawn skin may lie from the solved one between keys, metres. */
-const SURFACE_TOLERANCE: number = 0.005;
+/**
+ * How far the drawn skin may lie from the solved one between keys, as a share of the
+ * greatest side of the skin: three rows of a picture of 1080 that the body fills.
+ */
+const SIZE_SHARE: number = 1 / 350;
 
 /** The share of its lever that a small fold may miss at most, so that a lid is as exact as a hip. */
 const LEVER_SHARE: number = 1 / 50;
@@ -122,8 +125,9 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, tell
       source,
       outputs,
     );
+    const most: number = sizeOf(source.mesh.positions) * SIZE_SHARE;
     const tolerance = (lever: number): number => Math.min(
-      SURFACE_TOLERANCE,
+      most,
       lever * LEVER_SHARE,
     );
     const limits: Float64Array = limitStagedSkin(
@@ -386,6 +390,17 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, tell
     };
   }
   return { draw, prepare };
+}
+
+/** The greatest side of the box around a skin at rest, metres. */
+function sizeOf(positions: ArrayLike<number>): number {
+  const low: [number, number, number] = [Infinity, Infinity, Infinity];
+  const high: [number, number, number] = [-Infinity, -Infinity, -Infinity];
+  for (let i: number = 0; i < positions.length; ++i) {
+    low[i % 3] = Math.min(low[i % 3]!, positions[i]!);
+    high[i % 3] = Math.max(high[i % 3]!, positions[i]!);
+  }
+  return Math.max(...high.map((value, axis): number => value - low[axis]!));
 }
 
 /** A pose between two keys at which the drawn skin is compared with the solved one. */

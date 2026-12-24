@@ -5,7 +5,6 @@ import type {
   IAutoMovieStagingCompilation,
 } from "@automovie/interface";
 
-import { DRAWN_CONTACT_DEPTH } from "./DRAWN_CONTACT_DEPTH";
 import type { IStagedContact } from "./IStagedContact";
 
 /**
@@ -32,24 +31,23 @@ export function listStagedContacts(
     const seen: IAutoMovieProductionReader.IProjection | null = project(interval);
     if (!seen) return [];
     const { start, end, endInclusive }: IAutoMovieProductionReader.IProjection = seen;
-    // The pair names no links, so the one that stands out most speaks for its body. That may
-    // be another link than the one that touches, and then the estimate is the lesser wrong.
-    const drawn: number = Math.min(DRAWN_CONTACT_DEPTH, standOut(motion.bodies, a) + standOut(motion.bodies, b));
+    // The pair names no links, so the one that stands out most speaks for its body.
+    const drawn: number = standOut(motion.bodies, a) + standOut(motion.bodies, b);
     return [{ a, b, depth: -(least?.value ?? 0), drawn, start, end, endInclusive }];
   });
 }
 
-/** How far a body is drawn outside of its solids at most, or `Infinity` where a link with solids does not state it. */
+/**
+ * How far a body is drawn outside of its solids at most, metres. A link that does not
+ * state it excuses nothing, so what is drawn too deep there stays a finding.
+ */
 function standOut(bodies: readonly IAutoMovieStagedBody[], id: string): number {
   const body: IAutoMovieStagedBody | undefined = bodies.find(
     (one): boolean => one.id === id,
   );
-  return body
-    ? Math.max(
-        0,
-        ...body.rig.rig.links.filter(({ solids }): boolean => solids.length > 0).map((
-          { drawn },
-        ): number => drawn ?? Infinity),
-      )
-    : Infinity;
+  return Math.max(
+    0,
+    ...(body?.rig.rig.links ?? []).map(({ solids, drawn }): number =>
+      solids.length > 0 ? (drawn ?? 0) : 0),
+  );
 }

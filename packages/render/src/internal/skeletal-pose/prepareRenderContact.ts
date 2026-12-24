@@ -1173,106 +1173,29 @@ export function prepareRenderContact(
       }
     }
 
-    /** Queue the upload of a span of vertices, both ends included. */
+    /**
+     * Queue the upload of a span of vertices, both ends included.
+     *
+     * One buffer keeps one span, which grows over all that waits, also while the
+     * piece is culled. The untouched part inside it costs less than counting it.
+     */
     function mark(
       attribute: THREE.BufferAttribute,
       low: number,
       high: number,
     ): void {
       dirty.add(attribute);
-      // Keep changes pending across poses when the piece has been culled,
-      // preserve any pending full-buffer upload (e.g. from `writeRestShapeGeometry`),
-      // and coalesce near-adjacent contact sites into separate compact ranges so
-      // two distant sites never force an upload of the untouched span between them.
-      const start: number = 3 * low;
-      const end: number = 3 * high + 3;
-      const totalFloats: number = attribute.count * attribute.itemSize;
-      const ranges: THREE.BufferAttribute["updateRanges"] =
-        attribute.updateRanges;
-      if (
-        ranges.length === 1 &&
-        ranges[0]!.start === 0 &&
-        ranges[0]!.count >= totalFloats
-      )
-        return;
-      const MERGE_GAP_FLOATS: number = 192;
-      const MAX_CONTACT_RANGES: number = 16;
-      for (let r: number = 0; r < ranges.length; ++r) {
-        const existing: THREE.BufferAttribute["updateRanges"][number] =
-          ranges[r]!;
-        const existingEnd: number = existing.start + existing.count;
-        if (
-          start <= existingEnd + MERGE_GAP_FLOATS &&
-          end >= existing.start - MERGE_GAP_FLOATS
-        ) {
-          let targetIndex: number = r;
-          let mergedStart: number =
-            start < existing.start ? start : existing.start;
-          let mergedEnd: number = end > existingEnd ? end : existingEnd;
-          // Three.js `WebGLAttributes` already sorts and merges overlapping or
-          // adjacent (gap <= 1) ranges before `gl.bufferSubData`; scanning all
-          // `j !== targetIndex` here keeps the pending `updateRanges` array
-          // compact (<= MAX_CONTACT_RANGES) across `MERGE_GAP_FLOATS` gaps and
-          // collapses pre-existing mixed-origin overlaps (e.g. from
-          // `writeRestShapeGeometry`) touched by the active range.
-          let absorbed: boolean = true;
-          while (absorbed) {
-            absorbed = false;
-            for (let j: number = ranges.length - 1; j >= 0; --j) {
-              if (j === targetIndex) continue;
-              const other: THREE.BufferAttribute["updateRanges"][number] =
-                ranges[j]!;
-              const otherEnd: number = other.start + other.count;
-              if (
-                other.start <= mergedEnd + MERGE_GAP_FLOATS &&
-                otherEnd >= mergedStart - MERGE_GAP_FLOATS
-              ) {
-                if (other.start < mergedStart) mergedStart = other.start;
-                if (otherEnd > mergedEnd) mergedEnd = otherEnd;
-                ranges.splice(j, 1);
-                if (j < targetIndex) targetIndex -= 1;
-                absorbed = true;
-              }
-            }
-          }
-          ranges[targetIndex]!.start = mergedStart;
-          ranges[targetIndex]!.count = mergedEnd - mergedStart;
-          return;
-        }
+      let start: number = 3 * low;
+      let end: number = 3 * high + 3;
+      for (const range of attribute.updateRanges) {
+        start = Math.min(start, range.start);
+        end = Math.max(end, range.start + range.count);
       }
-      if (ranges.length < MAX_CONTACT_RANGES) {
-        attribute.addUpdateRange(start, end - start);
-        return;
-      }
-      let bestIndex: number = 0;
-      let bestGap: number = Infinity;
-      for (let r: number = 0; r < ranges.length; ++r) {
-        const existing: THREE.BufferAttribute["updateRanges"][number] =
-          ranges[r]!;
-        const existingEnd: number = existing.start + existing.count;
-        const gap: number =
-          start > existingEnd
-            ? start - existingEnd
-            : existing.start > end
-              ? existing.start - end
-              : 0;
-        if (gap < bestGap) {
-          bestGap = gap;
-          bestIndex = r;
-        }
-      }
-      const target: THREE.BufferAttribute["updateRanges"][number] =
-        ranges[bestIndex]!;
-      const targetEnd: number = target.start + target.count;
-      const mergedStart: number =
-        start < target.start ? start : target.start;
-      const mergedEnd: number = end > targetEnd ? end : targetEnd;
-      target.start = mergedStart;
-      target.count = mergedEnd - mergedStart;
+      attribute.updateRanges.length = 1;
+      attribute.updateRanges[0] = { start, count: end - start };
     }
   }
 }
-
 /**
  * Poses whose results stay. A film frame draws one pose, measures the motion
  * from another, and draws the first again.

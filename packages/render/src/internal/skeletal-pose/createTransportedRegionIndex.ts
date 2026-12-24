@@ -139,18 +139,9 @@ export function createTransportedRegionIndex(
       const newHx: number = 0.5 * (maxX - minX);
       const newHy: number = 0.5 * (maxY - minY);
       const newHz: number = 0.5 * (maxZ - minZ);
-      sx =
-        oldHx > MIN_EXTENT_M && newHx > MIN_EXTENT_M
-          ? clampScale(newHx / oldHx)
-          : 1;
-      sy =
-        oldHy > MIN_EXTENT_M && newHy > MIN_EXTENT_M
-          ? clampScale(newHy / oldHy)
-          : 1;
-      sz =
-        oldHz > MIN_EXTENT_M && newHz > MIN_EXTENT_M
-          ? clampScale(newHz / oldHz)
-          : 1;
+      sx = oldHx > 0 && newHx > 0 ? newHx / oldHx : 1;
+      sy = oldHy > 0 && newHy > 0 ? newHy / oldHy : 1;
+      sz = oldHz > 0 && newHz > 0 ? newHz / oldHz : 1;
       tx = newCx - sx * oldCx;
       ty = newCy - sy * oldCy;
       tz = newCz - sz * oldCz;
@@ -385,15 +376,6 @@ export function createTransportedRegionIndex(
   };
 }
 
-/** Lower clamp on bone-local region scale so degenerate axes stay invertible. */
-const MIN_LOCAL_SCALE: number = 0.1;
-
-/** Upper clamp on bone-local region scale to bound extreme edits. */
-const MAX_LOCAL_SCALE: number = 10.0;
-
-/** Minimum template half-extent in metres admitting bone-local axis scaling. */
-const MIN_EXTENT_M: number = 1e-9;
-
 type RegionSurfaceQuery = NonNullable<
   ReturnType<AutoMovieGeometryImplicitSkinning.IRegionIndex["restSurfaceOf"]>
 >;
@@ -420,12 +402,6 @@ interface IRegionAffineTransform {
   readonly tx: number;
   readonly ty: number;
   readonly tz: number;
-}
-
-function clampScale(scale: number): number {
-  if (scale < MIN_LOCAL_SCALE) return MIN_LOCAL_SCALE;
-  if (scale > MAX_LOCAL_SCALE) return MAX_LOCAL_SCALE;
-  return scale;
 }
 
 function rotateQuat(

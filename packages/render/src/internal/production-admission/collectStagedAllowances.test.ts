@@ -4,7 +4,6 @@ import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import { createTestProduction } from "../test/engine/createTestProduction";
-import { DRAWN_CONTACT_DEPTH } from "./DRAWN_CONTACT_DEPTH";
 import { collectStagedAllowances } from "./collectStagedAllowances";
 import { listStagedContacts } from "./listStagedContacts";
 
@@ -27,14 +26,15 @@ function compile(
 }
 
 describe("contacts of staged bodies", (): void => {
-  test("takes the difference of the drawn surfaces from the rigs that state it, and never more than the estimate", (): void => {
+  test("takes the difference of the drawn surfaces from the rigs, and excuses nothing where they do not state it", (): void => {
     const drawnOf = (drawn: Parameters<typeof compile>[1]): number =>
       listStagedContacts(compile([pair("crane", "crate", 0)], drawn), (interval) => ({ ...interval, source: interval, endInclusive: false }))[0]!.drawn;
     // A link without solids meets nothing, so it need not state anything.
     assert.equal(drawnOf({ crane: [0.001, 0.004], crate: [0.002] }), 0.006);
-    assert.equal(drawnOf({ crane: [0.001, undefined], crate: [0.002] }), DRAWN_CONTACT_DEPTH);
-    assert.equal(drawnOf({ crane: [0.2], crate: [0.002] }), DRAWN_CONTACT_DEPTH);
-    assert.equal(drawnOf({ crane: [0.001] }), DRAWN_CONTACT_DEPTH);
+    assert.equal(drawnOf({ crane: [0.001, undefined], crate: [0.002] }), 0.003);
+    assert.equal(drawnOf({ crane: [0.2], crate: [0.002] }), 0.202);
+    assert.equal(drawnOf({ crane: [0.001] }), 0.001);
+    assert.equal(drawnOf({}), 0);
   });
 
   test("uses up a kept distance before the drawn surfaces may touch", (): void => {
@@ -88,7 +88,7 @@ describe("contacts of staged bodies", (): void => {
     assert.equal(found.length, 3);
     assert.equal(new Set(found.map(({ first, second }): string => `${first} ${second}`)).size, 3);
     assert.deepEqual(found.map(({ maxPenetration }) => maxPenetration),
-      [0.002 + DRAWN_CONTACT_DEPTH, 0.002 + DRAWN_CONTACT_DEPTH, DRAWN_CONTACT_DEPTH]);
+      [0.002, 0.002, 0]);
     assert.ok(found.every(({ startSeconds, endSeconds }): boolean => startSeconds === 0 && endSeconds === 1));
   });
 });
