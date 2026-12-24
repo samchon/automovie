@@ -15,6 +15,14 @@ export function createPaymentHardwareArchetype(
   AutoMovieArchetypePaymentHardware.Affordance,
   Dimension
 > {
+  const {
+    location: _location,
+    id: _id,
+    kind,
+    build: stated,
+    colors: _colors,
+    ...sizes
+  } = params;
   const draw = authoredKindDraw<
     Dimension,
     AutoMovieArchetypePaymentHardware.Kind
@@ -34,8 +42,8 @@ export function createPaymentHardwareArchetype(
         "mass",
       ],
     },
-    params.kind,
-    params,
+    kind,
+    sizes,
     seed,
     [
       {
@@ -53,9 +61,9 @@ export function createPaymentHardwareArchetype(
   );
   const build: AutoMovieArchetypePaymentHardware.IBuild = {
     ...PAYMENT_BUILD,
-    ...params.build,
+    ...stated,
   };
-  return params.kind === "paymentCard"
+  return kind === "paymentCard"
     ? declarePaymentCard(params, draw, build)
     : declareCardTerminal(params, draw, build);
 }

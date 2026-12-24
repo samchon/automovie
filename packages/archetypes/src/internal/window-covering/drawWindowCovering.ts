@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { BLINDS_BUILD } from "./BLINDS_BUILD";
 import { CURTAIN_FITTINGS } from "./CURTAIN_FITTINGS";
 import { CURTAIN_SPACINGS } from "./CURTAIN_SPACINGS";
 import { WINDOW_COVERING_UNITS } from "./WINDOW_COVERING_UNITS";
@@ -77,12 +78,25 @@ export function drawWindowCovering(
 ): IAutoMovieModelDraw<Dimension> {
   // A dimension of another kind reaches the chosen kind's limits and is
   // reported.
-  const { location: _location, id: _id, kind, ...sizes } = params;
+  const {
+    location: _location,
+    id: _id,
+    colors: _colors,
+    kind,
+    ...sizes
+  } = params;
   const {
     spacings: _spacings,
     fittings: _fittings,
+    cloth: _cloth,
+    build: _build,
     ...fixed
-  }: Partial<AutoMovieArchetypeWindowCovering.ICurtainParams> &
+  }: Pick<
+    Partial<AutoMovieArchetypeWindowCovering.ICurtainParams>,
+    "spacings" | "fittings"
+  > &
+    Pick<AutoMovieArchetypeWindowCovering.ICurtainPanelParams, "cloth"> &
+    Pick<AutoMovieArchetypeWindowCovering.IBlindsParams, "build"> &
     Partial<Record<Dimension, number>> = sizes;
   return {
     family: "windowCovering",
@@ -155,13 +169,15 @@ function curtainConstraints(
 }
 
 /**
- * The order in which the parts of a blind of this many slats lie.
+ * The order in which the parts of a blind lie.
  *
  * They hold with the slats level, as a blind is raised.
  */
 function blindsConstraints(
-  slatCount: number,
+  params: AutoMovieArchetypeWindowCovering.IBlindsParams,
 ): readonly IAutoMovieModelConstraint<Dimension>[] {
+  const { slatCount } = params;
+  const { fitting } = { ...BLINDS_BUILD, ...params.build };
   return [
     {
       terms: {
@@ -189,12 +205,12 @@ function blindsConstraints(
       reason: "The tilt wand ends above the bottom of the blind.",
     },
     {
-      terms: { headHeight: 1, wandDiameter: -2 },
+      terms: { headHeight: fitting, wandDiameter: -1 },
       minimum: 0,
       reason: "The tilt wand hangs in front of the slats.",
     },
     {
-      terms: { headHeight: 1, tasselDiameter: -2 },
+      terms: { headHeight: fitting, tasselDiameter: -1 },
       minimum: 0,
       reason: "The tassel hangs in front of the slats.",
     },
@@ -211,5 +227,5 @@ function constraintsOf(
   params: AutoMovieArchetypeWindowCovering.IParams,
 ): readonly IAutoMovieModelConstraint<Dimension>[] {
   if (params.kind === "curtain") return curtainConstraints(params);
-  return params.kind === "blinds" ? blindsConstraints(params.slatCount) : [];
+  return params.kind === "blinds" ? blindsConstraints(params) : [];
 }

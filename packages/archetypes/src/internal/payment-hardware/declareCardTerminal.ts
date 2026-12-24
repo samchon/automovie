@@ -13,6 +13,7 @@ import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { pocketOutline } from "../device-parts/pocketOutline";
+import { PAYMENT_COLORS } from "./PAYMENT_COLORS";
 
 type Dimension = AutoMovieArchetypePaymentHardware.Dimension;
 
@@ -50,6 +51,7 @@ export function declareCardTerminal(
   AutoMovieArchetypePaymentHardware.Affordance,
   Dimension
 > {
+  const colors = { ...PAYMENT_COLORS, ...params.colors };
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const height = quantity<Dimension>("height");
@@ -58,13 +60,24 @@ export function declareCardTerminal(
   const travel = quantity<Dimension>("travel");
   const slotWidth = quantity<Dimension>("slotWidth");
 
-  const { base, chipGap, deck, swipeGap, rail, cover, paperGap, screen } = build;
+  const {
+    base,
+    chipGap,
+    deck,
+    swipeGap,
+    rail,
+    cover,
+    paperGap,
+    screen,
+    screenRise,
+    tearBar,
+  } = build;
   const front = scaled(0.5, depth);
   const deckWidth = scaled(deck, width);
   const deckX = scaled((deck - 1) / 2, width);
   const deckBase = scaled(base + chipGap, height);
   const deckHeight = scaled(1 - base - chipGap, height);
-  const bevel = scaled(0.05, height);
+  const bevel = scaled(build.bevel, height);
   const screenWidth = scaled(screen.width, width);
   const screenDepth = scaled(screen.height, depth);
   const keyHeight = scaled(build.keyHeight, travel);
@@ -98,48 +111,52 @@ export function declareCardTerminal(
         "base",
         { x: width, y: scaled(base, height), z: depth },
         bevel,
-        "#26282c",
+        colors.housing,
       ),
       extrudedPart(
         "chipGuide",
         pocketOutline(width, depth, scaled(0.5, difference(width, slotWidth))),
         scaled(chipGap, height),
-        "#101113",
+        colors.slot,
       ),
       bevelledBlock(
         "deck",
         { x: deckWidth, y: deckHeight, z: scaled(1 - cover - paperGap, depth) },
         bevel,
-        "#2e3136",
+        colors.deck,
       ),
       bevelledBlock(
         "paperCover",
         { x: deckWidth, y: deckHeight, z: scaled(cover, depth) },
         bevel,
-        "#26282c",
+        colors.housing,
       ),
       bevelledBlock(
         "swipeRail",
         { x: scaled(1 - deck - swipeGap, width), y: scaled(rail, height), z: depth },
         scaled(0.01, width),
-        "#26282c",
+        colors.housing,
       ),
       bevelledBlock(
         "screen",
-        { x: screenWidth, y: scaled(0.06, height), z: screenDepth },
-        scaled(0.012, height),
-        "#1d4a5c",
+        { x: screenWidth, y: scaled(screenRise, height), z: screenDepth },
+        scaled(0.2 * screenRise, height),
+        colors.screen,
       ),
       bevelledBlock(
         "tearBar",
-        { x: slotWidth, y: scaled(0.12, height), z: scaled(0.04, height) },
-        scaled(0.009, height),
-        "#b9bcc2",
+        {
+          x: slotWidth,
+          y: scaled(tearBar.height, height),
+          z: scaled(tearBar.depth, height),
+        },
+        scaled(0.225 * tearBar.depth, height),
+        colors.tearBar,
       ),
       {
         id: "keypad",
         shape: { type: "box", width: plate(3), height: travel, depth: plate(4) },
-        color: "#1b1d20",
+        color: colors.keypad,
       },
       ...KEYS.map(({ id }) =>
         bevelledBlock<Dimension>(
@@ -147,10 +164,10 @@ export function declareCardTerminal(
           { x: keySize, y: keyHeight, z: keySize },
           scaled(0.5, travel),
           id === "pinCancel"
-            ? "#b8433d"
+            ? colors.cancel
             : id === "pinEnter"
-              ? "#4f9a5b"
-              : "#c9ccd0",
+              ? colors.enter
+              : colors.keys,
         ),
       ),
     ],
@@ -280,7 +297,7 @@ export function declareCardTerminal(
         id: "tearBar",
         symmetry: "none",
         at: { part: "tearBar", align: { y: "max" }, facing: up },
-        aperture: scaled(0.04, height),
+        aperture: scaled(tearBar.depth, height),
         length: slotWidth,
       },
     ]),

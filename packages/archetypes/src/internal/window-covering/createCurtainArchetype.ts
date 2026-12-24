@@ -14,6 +14,7 @@ import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { CURTAIN_FITTINGS } from "./CURTAIN_FITTINGS";
 import { CURTAIN_SPACINGS } from "./CURTAIN_SPACINGS";
+import { WINDOW_COVERING_COLORS } from "./WINDOW_COVERING_COLORS";
 import { drawWindowCovering } from "./drawWindowCovering";
 
 type Affordance = AutoMovieArchetypeWindowCovering.Affordance;
@@ -37,6 +38,7 @@ export function createCurtainArchetype(
   params: AutoMovieArchetypeWindowCovering.ICurtainParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...WINDOW_COVERING_COLORS.curtain, ...params.colors };
   const drop = { dimension: "drop" } as const;
   const mountHeight = { dimension: "mountHeight" } as const;
   const rodDiameter = { dimension: "rodDiameter" } as const;
@@ -86,7 +88,7 @@ export function createCurtainArchetype(
           depth: hemThickness,
         },
         surface: "plastic",
-        color: "#a83a32",
+        color: colors.hems,
       },
       ...rings.map(
         (index): Node<IAutoMovieModelElement> => ({
@@ -97,14 +99,14 @@ export function createCurtainArchetype(
             tube: mul(tube, rodDiameter),
           },
           surface: "aluminium",
-          color: "#c0c4ca",
+          color: colors.rings,
         }),
       ),
       {
         id: `${name}-finial`,
         shape: { type: "sphere", radius: mul(finial, rodDiameter) },
         surface: "aluminium",
-        color: "#8a8f96",
+        color: colors.rod,
       },
       {
         id: `${name}-bracket`,
@@ -125,7 +127,7 @@ export function createCurtainArchetype(
           },
         },
         surface: "aluminium",
-        color: "#8a8f96",
+        color: colors.rod,
       },
     ],
   );
@@ -248,7 +250,7 @@ export function createCurtainArchetype(
           to: { part: null, offset: { x: rodEnd, y: mountHeight } },
         },
         surface: "aluminium",
-        color: "#8a8f96",
+        color: colors.rod,
       },
       ...parts,
       {
@@ -263,7 +265,7 @@ export function createCurtainArchetype(
           },
         },
         surface: "plastic",
-        color: "#e9edf2",
+        color: colors.wand,
       },
     ],
     connections,

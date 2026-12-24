@@ -6,6 +6,7 @@ import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { CURTAIN_SPACINGS } from "./CURTAIN_SPACINGS";
+import { WINDOW_COVERING_COLORS } from "./WINDOW_COVERING_COLORS";
 import { drawWindowCovering } from "./drawWindowCovering";
 
 /**
@@ -19,6 +20,7 @@ export function createCurtainPanelArchetype(
   params: AutoMovieArchetypeWindowCovering.ICurtainPanelParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...WINDOW_COVERING_COLORS.curtainPanel, ...params.colors };
   const width = { dimension: "width" } as const;
   const thickness = { dimension: "thickness" } as const;
   const spacings = params.spacings ?? CURTAIN_SPACINGS;
@@ -64,7 +66,7 @@ export function createCurtainPanelArchetype(
           depth: { dimension: "length" },
         },
         surface: "fabric",
-        color: "#a83a32",
+        color: colors.cloth,
         ...sheetOf(params.cloth, "z", eyelets.map(({ id }) => id)),
       },
     ],

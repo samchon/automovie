@@ -11,6 +11,7 @@ import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { roundedOutline } from "../device-parts/roundedOutline";
+import { PAYMENT_COLORS } from "./PAYMENT_COLORS";
 
 type Dimension = AutoMovieArchetypePaymentHardware.Dimension;
 
@@ -30,6 +31,7 @@ export function declarePaymentCard(
   AutoMovieArchetypePaymentHardware.Affordance,
   Dimension
 > {
+  const colors = { ...PAYMENT_COLORS, ...params.colors };
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const thickness = quantity<Dimension>("thickness");
@@ -60,12 +62,12 @@ export function declarePaymentCard(
         "card",
         card,
         scaled(1 - 2 * build.film, thickness),
-        "#2f4f8f",
+        colors.core,
       ),
-      extrudedPart("front", card, film, "#35589e", [chip]),
-      extrudedPart("chip", chip, film, "#d4b25c"),
-      extrudedPart("back", card, film, "#35589e", [stripe]),
-      extrudedPart("magstripe", stripe, film, "#17171a"),
+      extrudedPart("front", card, film, colors.faces, [chip]),
+      extrudedPart("chip", chip, film, colors.chip),
+      extrudedPart("back", card, film, colors.faces, [stripe]),
+      extrudedPart("magstripe", stripe, film, colors.stripe),
     ],
     connections: [
       placeAt("card", { y: scaled(0.5, thickness) }, undefined, LEVEL),

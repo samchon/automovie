@@ -7,7 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { BLINDS_BUILD as BLINDS } from "../../../internal/window-covering/BLINDS_BUILD";
 import { WINDOW_COVERING_BANDS } from "../../../internal/window-covering/WINDOW_COVERING_BANDS";
+import { WINDOW_COVERING_COLORS } from "../../../internal/window-covering/WINDOW_COVERING_COLORS";
 import { WINDOW_COVERING_REFERENCE } from "../../../internal/window-covering/WINDOW_COVERING_REFERENCE";
 import { WINDOW_COVERING_UNITS } from "../../../internal/window-covering/WINDOW_COVERING_UNITS";
 import { createWindowCoveringArchetype } from "../../../internal/window-covering/createWindowCoveringArchetype";
@@ -172,6 +174,29 @@ export namespace AutoMovieArchetypeWindowCovering {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     WINDOW_COVERING_UNITS;
 
+  /**
+   * The parts of a curtain's rod that have a color of their own: the `rod` with
+   * its finials and brackets, the `rings`, the leading `hems` and the `wand`.
+   */
+  export type CurtainColored = "rod" | "rings" | "hems" | "wand";
+
+  /** One side's cloth has one color. */
+  export type CurtainPanelColored = "cloth";
+
+  /**
+   * The parts of a blind that have a color of their own: the `slats` with the
+   * head rail and the bottom bar, the `fittings` that tilt and lock, the
+   * `handles`, which are the wand and the tassel, and the `cords`.
+   */
+  export type BlindsColored = "slats" | "fittings" | "handles" | "cords";
+
+  /** The authored colors of each kind whose author states none. */
+  export const COLORS: Readonly<{
+    curtain: Readonly<Record<CurtainColored, string>>;
+    curtainPanel: Readonly<Record<CurtainPanelColored, string>>;
+    blinds: Readonly<Record<BlindsColored, string>>;
+  }> = WINDOW_COVERING_COLORS;
+
   /** Authored layout of a curtain's rod. */
   export interface ICurtainParams extends Record<CurtainDimension, number> {
     /** Source position of the authored model declaration. */
@@ -193,6 +218,9 @@ export namespace AutoMovieArchetypeWindowCovering {
 
     /** The rod's rings, finials and brackets; authored ones when absent. */
     fittings?: Partial<ICurtainFittings>;
+
+    /** What differs from the rod's {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<CurtainColored, string>>>;
 
     /** Scene object ID, defaulting to `windowCovering`. */
     id?: string;
@@ -235,6 +263,9 @@ export namespace AutoMovieArchetypeWindowCovering {
     /** The measured fabric; without it the cloth stays flat and stiff. */
     cloth?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
 
+    /** What differs from the cloth's {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<CurtainPanelColored, string>>>;
+
     /** Scene object ID, defaulting to `windowCovering`. */
     id?: string;
   }
@@ -250,9 +281,33 @@ export namespace AutoMovieArchetypeWindowCovering {
     /** Mass in kilograms. */
     mass: number;
 
+    /** How it is made; what is absent is as in {@link BLINDS_BUILD}. */
+    build?: Partial<IBlindsBuild>;
+
+    /** What differs from the blind's {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<BlindsColored, string>>>;
+
     /** Scene object ID, defaulting to `windowCovering`. */
     id?: string;
   }
+
+  /** How a blind's cords and fittings hang from its head rail. */
+  export interface IBlindsBuild {
+    /** The ladder cords from the middle to either side, of the width. */
+    ladder: number;
+
+    /** A ladder cord's diameter, of the lift cord's. */
+    ladderCord: number;
+
+    /** The tilter's and the cord lock's sides, of the head rail's height. */
+    fitting: number;
+
+    /** Those two from the head rail's ends, of its height. */
+    inset: number;
+  }
+
+  /** The authored build of a blind whose author states none. */
+  export const BLINDS_BUILD: Readonly<IBlindsBuild> = BLINDS;
 
   /** Source location, required kind and the authored layout of that kind. */
   export type IParams = ICurtainParams | ICurtainPanelParams | IBlindsParams;

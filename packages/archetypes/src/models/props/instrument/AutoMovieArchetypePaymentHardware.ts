@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { PAYMENT_BUILD } from "../../../internal/payment-hardware/PAYMENT_BUILD";
+import { PAYMENT_COLORS } from "../../../internal/payment-hardware/PAYMENT_COLORS";
 import { PAYMENT_UNITS } from "../../../internal/payment-hardware/PAYMENT_UNITS";
 import { createPaymentHardwareArchetype } from "../../../internal/payment-hardware/createPaymentHardwareArchetype";
 
@@ -79,7 +80,36 @@ export namespace AutoMovieArchetypePaymentHardware {
 
     /** How it is made; what is absent is as in {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - Card: `core`, `faces` (both laminates), `chip`, `stripe`.
+   * - Terminal: `housing` (the base, the paper cover and the swipe rail), `slot`
+   *   (the layer round the chip slot), `deck`, `screen`, `tearBar`, `keypad`,
+   *   `keys`, and the keys `cancel` and `enter`.
+   */
+  export type Colored =
+    | "core"
+    | "faces"
+    | "chip"
+    | "stripe"
+    | "housing"
+    | "slot"
+    | "deck"
+    | "screen"
+    | "tearBar"
+    | "keypad"
+    | "keys"
+    | "cancel"
+    | "enter";
+
+  /** The authored colors, for what an author leaves out. */
+  export const COLORS: Readonly<Record<Colored, string>> = PAYMENT_COLORS;
 
   /**
    * How a card and a terminal are made. A card reads the first four and a
@@ -118,6 +148,15 @@ export namespace AutoMovieArchetypePaymentHardware {
 
     /** The receipt slot's opening, of the depth; the deck takes the rest. */
     paperGap: number;
+
+    /** The bevel of the housing's blocks, of the height. */
+    bevel: number;
+
+    /** How far the screen's block is thick, of the height. */
+    screenRise: number;
+
+    /** The tear bar's section, of the height. */
+    tearBar: { height: number; depth: number };
 
     /** The screen on the deck, its `y` away from the user, of width and depth. */
     screen: IPatch;
