@@ -337,4 +337,32 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     assert.ok(paths.some((path) => path.includes("chest")), paths.join(", "));
     assert.ok(paths.some((path) => path.includes("hpsToBust")), paths.join(", "));
   });
+
+  test("draws each garment by the author's own proportions", (): void => {
+    const compiler = new AutoMovieCompiler();
+    try {
+      const { BLOCKS } = AutoMovieArchetypeUnderwear;
+      const [boxer, bra] = AutoMovieArchetypeUnderwear.draft(undefined, {
+        ...PARAMS,
+        block: { bra: { pitch: 0.95 }, boxerBriefs: { leg: { inset: 0.28, back: 0.34 } } },
+      }, BOTH).layers.map(({ garment }) => compiler.model.product(garment, { type: "cut" }));
+      assert.ok(boxer?.success, JSON.stringify(boxer));
+      assert.ok(bra?.success, JSON.stringify(bra));
+      const { thigh, legBack, legSide, gusset, tipShort } = boxer.value.solution;
+      assert.ok(Math.abs(legBack! / thigh! - 0.34) < 1e-12);
+      // The side takes what the inset and the back leave.
+      assert.ok(Math.abs(legSide! / thigh! - 0.38) < 1e-12);
+      assert.ok(Math.abs(-tipShort! / gusset! - BLOCKS.boxerBriefs.tusk) < 1e-12);
+      assert.ok(Math.abs(bra.value.solution.pitch! / bra.value.solution.shoulder! - 0.95) < 1e-12);
+      const [briefs] = AutoMovieArchetypeUnderwear.draft(undefined, {
+        ...PARAMS,
+        block: { briefs: { back: { ...BLOCKS.briefs.back, plain: 1 } } },
+      }, { ...BOTH, bottom: "briefs" }).layers;
+      const cut = compiler.model.product(briefs!.garment, { type: "cut" });
+      assert.ok(!cut.success);
+      assert.ok(cut.errors.some(({ path }) => path === "$.block.briefs.back.plain"), JSON.stringify(cut.errors));
+    } finally {
+      compiler.close();
+    }
+  });
 });

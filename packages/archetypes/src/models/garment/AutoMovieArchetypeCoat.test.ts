@@ -159,4 +159,17 @@ describe("AutoMovieArchetypeCoat", (): void => {
       assert.ok(result.errors.some((error) => error.path === path), JSON.stringify(result.errors));
     }
   });
+
+  it("sews the belt's loops where the author states them", (): void => {
+    const loops = (loop?: number) => cut({ ...KINDS[2]!, belt: { ...BELT, loop } });
+    const [half, wide, past] = [loops(), loops(0.7), loops(0.99)];
+    assert.ok(half.success && wide.success, JSON.stringify([half, wide]));
+    const middle = ({ overlays }: typeof half.value): number => {
+      const { points } = overlays.find(({ id }) => id === "left.loop")!;
+      return points.reduce((sum, { x }) => sum + Math.abs(x), 0) / points.length;
+    };
+    assert.ok(Math.abs(middle(wide.value) / middle(half.value) - 0.7 / 0.5) < 1e-9);
+    assert.ok(!past.success);
+    assert.ok(past.errors.some(({ path }) => path === "$.belt.loop"), JSON.stringify(past.errors));
+  });
 });

@@ -198,4 +198,48 @@ describe("AutoMovieArchetypeShirt", (): void => {
       assert.ok(!cut.success, name);
     }
   });
+
+  it("draws the block by the author's own shares", (): void => {
+    const { BLOCK } = AutoMovieArchetypeShirt;
+    const { solution } = cutShirt({ block: { pitch: 0.95, deeper: 0.01, cap: { ...BLOCK.cap, height: 0.2 } } });
+    assert.ok(Math.abs(solution["left.pitch"]! - 0.21 * 0.95) < 1e-12);
+    assert.ok(Math.abs(solution.deeper! - 0.01) < 1e-12);
+    // The arm's girth of 0.34 m with its ease.
+    assert.ok(Math.abs(solution["left.capStart"]! - 0.34 * 0.2) < 1e-12);
+    // What the author leaves out stays the block's.
+    assert.equal(cutShirt().solution["left.pitch"], 0.21 * BLOCK.pitch);
+  });
+
+  it("sews on a chest pocket of the author's own width and depth", (): void => {
+    const cut = cutShirt({ breastPocket: { width: 0.4, depth: 0.6 } });
+    const { edges } = cut.pattern.panels.find(({ id }) => id === "breastPocket")!;
+    const length = (run: string): number => {
+      const { points } = edges.find(({ id }) => id === run)!;
+      const [a, b] = [points[0]!, points.at(-1)!];
+      return Math.hypot(b.x - a.x, b.y - a.y);
+    };
+    // The front is 0.27 m wide at the chest and the armhole 0.2 m deep.
+    assert.ok(Math.abs(length("mouth") - 0.27 * 0.4) < 1e-9, `${length("mouth")}`);
+    assert.ok(Math.abs(length("inner") - 0.2 * 0.6) < 1e-9, `${length("inner")}`);
+  });
+
+  it("makes up the cuffs, the hem and the collar of the cloths its author states", (): void => {
+    const collar = { standHeight: 0.03, leafWidth: 0.05 };
+    const plies = (change: Partial<AutoMovieArchetypeShirt.IParams>) => {
+      const { pieces, finishes } = AutoMovieArchetypeShirt.draft(undefined, params({ collar, ...change }));
+      const of = (id: string) => pieces.find((piece) => piece.id === id)!.plies;
+      return [of("left.front.cuff"), of("left.placket"), of("leaf"), finishes!.find(({ opening }) => opening === "hem")!.plies];
+    };
+    assert.deepEqual(plies({}), [3, 3, 3, 3]);
+    assert.deepEqual(plies({ plies: { cuff: 1, hem: 2, collar: 2 } }), [1, 3, 2, 2]);
+  });
+
+  it("names a share of the block, the pocket or the leaf that is no number by its public field", (): void => {
+    const { BLOCK, POCKET, LEAF } = AutoMovieArchetypeShirt;
+    const own = { block: BLOCK, breastPocket: POCKET, collar: { standHeight: 0.03, leafWidth: 0.05, leaf: LEAF } };
+    assert.deepEqual(
+      listUnnamedMeasures(own, (changed) => AutoMovieArchetypeShirt.draft(undefined, params(changed))),
+      [],
+    );
+  });
 });

@@ -2,7 +2,6 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 import { BRIEFS_BACK_LEG } from "./BRIEFS_BACK_LEG";
-import { UMBRA_BLOCK } from "./UMBRA_BLOCK";
 import { share } from "./share";
 
 /**
@@ -21,8 +20,9 @@ import { share } from "./share";
 export function briefsPoints(
   face: "front" | "back",
   { frontExposure, backExposure }: Underwear.IBriefsCut,
+  block: Underwear.IBriefsBlock,
 ): readonly Construction[] {
-  const { reduction, dip, front, back } = UMBRA_BLOCK;
+  const { reduction, dip, front, back } = block;
   // 307-321: the plain curve's weight against full coverage, of a back leg that shows
   // no more than the plain curve does.
   const plain: number = 2 * backExposure;
@@ -163,7 +163,7 @@ export function briefsPoints(
     },
     // 275-290.
     // The direction of the curve is read from two probes beside `plain`.
-    ...[-back.probe.reach, 0, back.probe.reach].map(
+    ...[-REACH, 0, REACH].map(
       (reach, i): Construction => ({
         type: "along",
         id: ["plainBefore", "plain", "plainAfter"][i]!,
@@ -172,7 +172,7 @@ export function briefsPoints(
           bend: ["backLegHandle", "gussetPlain"],
           to: "gusset",
         },
-        fraction: back.probe.at + reach,
+        fraction: back.plain + reach,
       }),
     ),
     // 295-312.
@@ -226,6 +226,10 @@ export function briefsPoints(
     };
   }
 }
+
+/** How far beside the plain curve's middle its direction is read, of the curve. */
+const REACH: number = 0.01;
+
 type Construction = IAutoMovieGarmentDeclaration.Construction;
 
 type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;

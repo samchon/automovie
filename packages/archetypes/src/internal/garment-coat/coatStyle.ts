@@ -28,7 +28,7 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
   return {
     name: "coat",
     // The facing and its interlining lie behind the front's edge, and sleeve and hem are turned once.
-    plies: { cuff: 2, placket: 3, hem: 2 },
+    plies: { cuff: 2, placket: 3, hem: 2, ...params.plies },
     neck: coatCollar(params),
     ...(zip ? {} : { lapped: neck.type === "stand" ? "stand" : "lapel" } as const),
     ...(neck.type === "stand" ? {} : { lapel: neck.type === "shawl" ? {} : { gorge: neck.params.collar.gorge } }),

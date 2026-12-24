@@ -1,8 +1,8 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
-import { PENELOPE_RAISE } from "../garment-pattern/PENELOPE_RAISE";
 import { sectionArc } from "../garment-pattern/sectionArc";
+import { trouserBlock } from "./trouserBlock";
 
 type Figure = IAutoMovieGarmentDeclaration.IFigure;
 type Formula = IAutoMovieGarmentDeclaration.Formula;
@@ -44,7 +44,7 @@ export function trouserFigures(params: Trousers.IParams): readonly Figure[] {
   return [
     { id: "rise", value: rise },
     { id: "depth", value: depth },
-    { id: "corner", value: { type: "product", values: [depth, PENELOPE_RAISE] } },
+    { id: "corner", value: { type: "product", values: [depth, trouserBlock(params).raise] } },
     { id: "belowCorner", value: { type: "product", values: [-1, depth] } },
     { id: "seatLevel", value: { type: "sum", values: [rise, { type: "product", values: [-1, depth] }] } },
     ...(["front", "back"] as const).map((face): Figure => ({

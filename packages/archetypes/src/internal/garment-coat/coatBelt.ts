@@ -19,13 +19,12 @@ const SIDES = [
 /**
  * A belt of a strip behind the coat, as wide as both backs, and one strip from
  * each side seam to the centre front. The back strip is sewn down along its lower
- * edge at a loop halfway out on each side, one belt's width long, and hangs free
- * elsewhere.
+ * edge at a loop on each side, one belt's width long, and hangs free elsewhere.
  *
  * It reads the figure `<side>.hem.back` that `declareShirt` states.
  */
 export function coatBelt(belt: Coat.IBelt, allowance: number): IGarmentPart {
-  const { level, width, girth } = belt;
+  const { level, width, girth, loop = 1 / 2 } = belt;
   const open = { allowance, opening: "belt" };
   const back = (side: string, share: number, at: number = 0): Coordinate => ({
     at,
@@ -56,10 +55,10 @@ export function coatBelt(belt: Coat.IBelt, allowance: number): IGarmentPart {
         },
         runs: [
           { id: "bottom.left", from: { x: back("left", -1), y: 0 }, ...open },
-          { id: "loop.left", from: { x: back("left", -1 / 2, -width / 2), y: 0 }, allowance },
-          { id: "bottom", from: { x: back("left", -1 / 2, width / 2), y: 0 }, ...open },
-          { id: "loop.right", from: { x: back("right", 1 / 2, -width / 2), y: 0 }, allowance },
-          { id: "bottom.right", from: { x: back("right", 1 / 2, width / 2), y: 0 }, ...open },
+          { id: "loop.left", from: { x: back("left", -loop, -width / 2), y: 0 }, allowance },
+          { id: "bottom", from: { x: back("left", -loop, width / 2), y: 0 }, ...open },
+          { id: "loop.right", from: { x: back("right", loop, -width / 2), y: 0 }, allowance },
+          { id: "bottom.right", from: { x: back("right", loop, width / 2), y: 0 }, ...open },
           { id: "right", from: { x: back("right", 1), y: 0 }, allowance },
           { id: "top", from: { x: back("right", 1), y: width }, ...open },
           { id: "left", from: { x: back("left", -1), y: width }, allowance },
@@ -93,8 +92,8 @@ export function coatBelt(belt: Coat.IBelt, allowance: number): IGarmentPart {
       sewRuns("right.belt", "belt", "right.belt", ["right"], ["side"]),
     ],
     overlays: SIDES.map(([side]) => {
-      const inner = { x: back(side, 1 / 2, -width / 2), y: level };
-      const outer = { x: back(side, 1 / 2, width / 2), y: level };
+      const inner = { x: back(side, loop, -width / 2), y: level };
+      const outer = { x: back(side, loop, width / 2), y: level };
       return {
         id: `${side}.loop`,
         runs: [{ panel: "belt", edge: `loop.${side}`, from: 0, to: 1 }],
@@ -139,6 +138,12 @@ export function coatBelt(belt: Coat.IBelt, allowance: number): IGarmentPart {
           below: `${side}.hem.back`,
           reason: "a loop as long as the belt is wide lies on each back",
         },
+        ...(belt.loop === undefined
+          ? []
+          : [
+              { path: "belt.loop", value: back(side, loop, -width / 2), above: 0, reason: "a loop lies on its own back" },
+              { path: "belt.loop", value: back(side, loop, width / 2), below: `${side}.hem.back`, reason: "a loop lies on its own back" },
+            ]),
       ]),
     ],
   };

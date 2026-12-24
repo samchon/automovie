@@ -8,9 +8,9 @@ import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import { BRIEFS_BACK_LEG } from "./BRIEFS_BACK_LEG";
-import { UMBRA_BLOCK } from "./UMBRA_BLOCK";
 import { briefsFigures } from "./briefsFigures";
 import { briefsPoints } from "./briefsPoints";
+import { underwearBlock } from "./underwearBlock";
 import { underwearCut } from "./underwearCut";
 
 type Face = "front" | "back";
@@ -34,6 +34,8 @@ export function declareBriefs(
   const { measures } = params;
   const { waistToHips, waistToSeat, crossSeam, crossSeamFront } = measures;
   const cut: Underwear.IBriefsCut = underwearCut(params, "briefs");
+  const block: Underwear.IBriefsBlock = underwearBlock(params, "briefs");
+  const { dip, back } = block;
   return {
     type: "garment",
     location,
@@ -42,7 +44,7 @@ export function declareBriefs(
     density: params.support.fabric.density,
     spacing: params.spacing,
     figures: [
-      ...briefsFigures(measures, cut),
+      ...briefsFigures(measures, cut, block),
       // The cloth left at the side above the leg opening, and the least of it.
       {
         id: "sideCloth",
@@ -56,7 +58,7 @@ export function declareBriefs(
       },
       {
         id: "leastCloth",
-        value: { type: "product", values: ["measures.seat", UMBRA_BLOCK.least] },
+        value: { type: "product", values: ["measures.seat", block.least] },
       },
       // What the cross seam has behind the seat's level.
       {
@@ -81,6 +83,21 @@ export function declareBriefs(
     ],
     holds: [{ opening: "waist" }],
     limits: [
+      ...garmentLimits("block.briefs", block, ["split", "reduction"], { reason: "a share is a finite number" }),
+      ...garmentLimits("block.briefs", block, ["least"], { minimum: 0, reason: "cloth is left above the leg opening" }),
+      ...FACES.flatMap((face) =>
+        garmentLimits(`block.briefs.dip.${face}`, dip[face], ["fall", "shape"], { reason: "a share is a finite number" }),
+      ),
+      ...garmentLimits("block.briefs.front", block.front, ["side"], { reason: "a share is a finite number" }),
+      ...garmentLimits("block.briefs.back", back, ["handle"], { reason: "a share is a finite number" }),
+      ...garmentLimits("block.briefs.back", back, ["plain"], {
+        above: 0,
+        below: 1,
+        reason: "the plain curve has its middle between its ends",
+      }),
+      ...garmentLimits("block.briefs.back.full", back.full, ["x", "y"], { reason: "a share is a finite number" }),
+      ...garmentLimits("block.briefs.back.middle", back.middle, ["turn"], { reason: "a direction is a finite angle" }),
+      ...garmentLimits("block.briefs.back.middle.handle", back.middle.handle, ["full", "plain"], { reason: "a share is a finite number" }),
       ...garmentLimits("cut.briefs", cut, ["width", "height", "gusset", "frontExposure"], {
         above: 0,
         reason: "a piece has a width and a height",
@@ -149,7 +166,7 @@ function piece(
       },
       turn: { y: isFront ? 0 : 180 },
     },
-    points: briefsPoints(face, cut),
+    points: briefsPoints(face, cut, underwearBlock(params, "briefs")),
     // `front.mjs` 33-39, and `base.mjs` 341-345, 365-371 and 437-445.
     runs: [
       { id: "split", from: "centreSplit", allowance },

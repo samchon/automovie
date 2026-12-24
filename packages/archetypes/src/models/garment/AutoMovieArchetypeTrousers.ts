@@ -3,6 +3,8 @@ import type {
   IAutoMovieGarmentDeclaration,
 } from "@automovie/interface";
 
+import { CHARLIE_POCKETS } from "../../internal/garment-pattern/CHARLIE_POCKETS";
+import { TITAN_BLOCK } from "../../internal/garment-trousers/TITAN_BLOCK";
 import { declareTrousers } from "../../internal/garment-trousers/declareTrousers";
 
 /**
@@ -87,9 +89,74 @@ export namespace AutoMovieArchetypeTrousers {
     readonly back: boolean;
   }
 
+  /** Where the pockets' mouths lie. A figure is a share of the straight line across the piece's waist. */
+  export interface IMouths {
+    readonly front: {
+      /** Where the slanted mouth begins, from the side. */
+      readonly side: number;
+    };
+    readonly back: {
+      /** The mouth's middle from the centre seam. Over a dart it is the dart's apex instead. */
+      readonly centre: number;
+      /** Its distance below the waist, where no dart leads to it. */
+      readonly below: number;
+      readonly width: number;
+    };
+  }
+
+  /** The places of the pockets of FreeSewing's chinos. */
+  export const MOUTHS: Readonly<IMouths> = CHARLIE_POCKETS;
+
+  /**
+   * The shares by which the quarters are drawn from the wearer's measures. An author
+   * replaces a whole group, so a group that changes in part starts from the one of
+   * {@link BLOCK}.
+   */
+  export interface IBlock {
+    /** Reach of the fork past the centre line that places the leg's axis, of the seat. */
+    readonly fork: number;
+    /** The leg's axis, of the way from the outseam to that fork. */
+    readonly grainline: number;
+    /** The front's share of the leg's girth. The back takes the rest. */
+    readonly leg: number;
+    /** How far the side's corner of the waist stands above the centre's, of `depth`. */
+    readonly raise: number;
+    /** Height of the hip bone below the waist, of `depth`, where the front's side bows out. */
+    readonly hips: number;
+    /** The seam down the centre from the waist to the fork. */
+    readonly centre: { readonly front: ICentre; readonly back: ICentre };
+  }
+
+  /** The bend of a centre seam into the fork. */
+  export interface ICentre {
+    /** Where the straight part ends, of the way from the waist to the full seat. */
+    readonly start: number;
+    /** How far the bend reaches into the corner, from both its ends. */
+    readonly bend: number;
+    /** Degrees the seam rises from the fork. */
+    readonly angle: number;
+  }
+
+  /** The block of FreeSewing's `designs/titan`. */
+  export const BLOCK: Readonly<IBlock> = TITAN_BLOCK;
+
+  /** How many cloths lie on each other along an edge. */
+  export interface IPlies {
+    readonly waist: number;
+    /** Each lip of the fly. */
+    readonly fly: number;
+    readonly hem: number;
+  }
+
   export interface IParams {
     /** Pockets a hand can go into. */
     readonly pockets: IPockets;
+    /** The author's own places of the pockets in place of those of {@link MOUTHS}. */
+    readonly mouths?: { readonly [Pair in keyof IMouths]?: Partial<IMouths[Pair]> };
+    /** The author's own shares in place of those of {@link BLOCK}. */
+    readonly block?: Partial<IBlock>;
+    /** Cloths that differ from two at the waist and the fly and three at a hem turned twice. */
+    readonly plies?: Partial<IPlies>;
     /**
      * Areal density of the cloth in kg/m².
      *

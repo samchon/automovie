@@ -25,7 +25,7 @@ export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
   return {
     name: "hoodie",
     // A ribbed cuff is folded double. The facing of a closed front is only its middle.
-    plies: { cuff: 2, placket: stations === undefined ? 1 : 2, hem: 2 },
+    plies: { cuff: 2, placket: stations === undefined ? 1 : 2, hem: 2, ...params.plies },
     neck: hoodieHood(params),
     parts: [hoodiePocket(params)],
     ...(stations === undefined ? { closed: true } : {}),

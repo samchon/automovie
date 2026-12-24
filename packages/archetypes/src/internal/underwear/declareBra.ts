@@ -8,8 +8,8 @@ import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sectionGirth } from "../garment-pattern/sectionGirth";
 import { sewRuns } from "../garment-pattern/sewRuns";
-import { BIBI_BLOCK } from "./BIBI_BLOCK";
 import { share } from "./share";
+import { underwearBlock } from "./underwearBlock";
 import { underwearCut } from "./underwearCut";
 
 type Face = "front" | "back";
@@ -41,6 +41,7 @@ export function declareBra(
 ): IAutoMovieGarmentDeclaration {
   const { hpsToWaistBack } = params.measures;
   const cut: Underwear.IBraCut = underwearCut(params, "bra");
+  const block: Underwear.IBraBlock = underwearBlock(params, "bra");
   return {
     type: "garment",
     location,
@@ -48,7 +49,7 @@ export function declareBra(
     name: "bra",
     density: params.support.fabric.density,
     spacing: params.spacing,
-    figures: figures(params.measures, cut),
+    figures: figures(params.measures, cut, block),
     pieces: SIDES.flatMap((side) =>
       FACES.flatMap((face) => pieces(params, cut, side, face)),
     ),
@@ -94,6 +95,11 @@ export function declareBra(
       }),
     ],
     limits: [
+      ...garmentLimits("block.bra", block, ["collar", "pitch"], { above: 0, reason: "a piece has a width" }),
+      ...garmentLimits("block.bra", block, ["underbust", "hem", "bend"], { reason: "a share is a finite number" }),
+      ...FACES.flatMap((face) =>
+        garmentLimits(`block.bra.armhole.${face}`, block.armhole[face], ["curve", "drop"], { reason: "a share is a finite number" }),
+      ),
       ...garmentLimits(
         "cut.bra",
         cut,
@@ -196,6 +202,7 @@ function of(
 function figures(
   measures: Underwear.IMeasures,
   cut: Underwear.IBraCut,
+  block: Underwear.IBraBlock,
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
   const { hpsToBust, hpsToWaistBack, waistToArmpit, waistToHips } = measures;
   return [
@@ -220,7 +227,7 @@ function figures(
     {
       id: "bandTop",
       value: {
-        type: "most", values: ["bustLevel", { type: "product", values: ["underarm", BIBI_BLOCK.hem] }],
+        type: "most", values: ["bustLevel", { type: "product", values: ["underarm", block.hem] }],
       },
     },
     // 64 and 98.
@@ -233,7 +240,7 @@ function figures(
             type: "product", values: [
               -1,
               measures.waistToUnderbust === "block"
-                ? { type: "product", values: [hpsToWaistBack, BIBI_BLOCK.underbust] }
+                ? { type: "product", values: [hpsToWaistBack, block.underbust] }
                 : measures.waistToUnderbust,
             ],
           },
@@ -255,8 +262,8 @@ function figures(
       id: "shoulder",
       value: { type: "product", values: [measures.shoulderToShoulder, 0.5, cut.shoulder] },
     },
-    { id: "high", value: { type: "product", values: ["measures.neck", 1 / BIBI_BLOCK.collar] } },
-    { id: "pitch", value: { type: "product", values: ["shoulder", BIBI_BLOCK.pitch] } },
+    { id: "high", value: { type: "product", values: ["measures.neck", 1 / block.collar] } },
+    { id: "pitch", value: { type: "product", values: ["shoulder", block.pitch] } },
     // 42-53 and 88-95.
     {
       id: "chestWidth",
@@ -385,7 +392,7 @@ function pieces(
       grain: UP,
       mirror,
       placement: placement(0),
-      points: [...seam, ...topPoints(face, cut)],
+      points: [...seam, ...topPoints(face, cut, underwearBlock(params, "bra"))],
       runs: [
         // 504-512. The side ends square to it, so the source's curve is straight.
         { id: "hem", from: { x: 0, y: hemY }, ...curve },
@@ -487,11 +494,12 @@ function sidePoints(
 function topPoints(
   face: Face,
   cut: Underwear.IBraCut,
+  block: Underwear.IBraBlock,
 ): readonly IAutoMovieGarmentDeclaration.Construction[] {
   const shoulder: IAutoMovieGarmentDeclaration.Coordinate = of({ shoulder: 1 });
   const level: IAutoMovieGarmentDeclaration.Coordinate = of({ underarm: -1 });
   const depth: number = face === "front" ? cut.neckFront : cut.neckBack;
-  const { curve, drop } = BIBI_BLOCK.armhole[face];
+  const { curve, drop } = block.armhole[face];
   return [
     // `brian/src/base.mjs` 82-93.
     { type: "point", id: "high", x: of({ high: 1 }), y: 0 },
@@ -531,7 +539,7 @@ function topPoints(
     {
       type: "point",
       id: "centreHandle",
-      x: share("x", ORIGIN, "neck", BIBI_BLOCK.bend),
+      x: share("x", ORIGIN, "neck", block.bend),
       y: share("y", ORIGIN, "centre", 1),
     },
     {
@@ -539,7 +547,7 @@ function topPoints(
       id: "neckAim",
       from: "neck",
       to: "tip",
-      length: share("y", "centre", "neck", 0.2 + BIBI_BLOCK.bend),
+      length: share("y", "centre", "neck", 0.2 + block.bend),
     },
     {
       type: "rotate",

@@ -155,4 +155,40 @@ describe("AutoMovieArchetypeTrousers", (): void => {
     assert.deepEqual(sites({ front: false, back: true }), [...plain, "pocketBackLeft", "pocketBackRight"].sort());
     assert.deepEqual(sites({ front: false, back: false }), plain);
   });
+
+  it("draws the quarters by the author's own shares", (): void => {
+    const { BLOCK } = AutoMovieArchetypeTrousers;
+    const cut = (block?: Partial<AutoMovieArchetypeTrousers.IBlock>) => {
+      const result = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, block }));
+      assert.ok(result.success, JSON.stringify(result));
+      return result.value;
+    };
+    const hem = ({ pattern }: ReturnType<typeof cut>, id: string): number => {
+      const { points } = pattern.panels.find((panel) => panel.id === id)!.edges.find((edge) => edge.id === "hem")!;
+      return Math.abs(points.at(-1)!.x - points[0]!.x);
+    };
+    const [usual, own] = [cut(), cut({ leg: 0.45, raise: 0.08 })];
+    assert.ok(Math.abs(usual.solution.corner! - 0.17 * BLOCK.raise) < 1e-12);
+    assert.ok(Math.abs(own.solution.corner! - 0.17 * 0.08) < 1e-12);
+    // Both faces share the hem of 0.4 m as they share the leg.
+    assert.ok(Math.abs(hem(usual, "leftFront") - 0.4 * BLOCK.leg) < 1e-9);
+    assert.ok(Math.abs(hem(own, "leftFront") - 0.4 * 0.45) < 1e-9);
+    assert.ok(Math.abs(hem(own, "leftBack") - 0.4 * 0.55) < 1e-9);
+  });
+
+  it("names a share of the block or of a pocket's place that is no number by its public field", (): void => {
+    const { BLOCK, MOUTHS } = AutoMovieArchetypeTrousers;
+    assert.deepEqual(
+      listUnnamedMeasures({ block: BLOCK, mouths: MOUTHS }, (changed) =>
+        AutoMovieArchetypeTrousers.draft(undefined, { ...params, ...changed })),
+      [],
+    );
+  });
+
+  it("turns the waist, the fly and the hems over as many cloths as the author states", (): void => {
+    const plies = (own?: Partial<AutoMovieArchetypeTrousers.IPlies>) =>
+      AutoMovieArchetypeTrousers.draft(undefined, { ...params, fly: [0.5], plies: own }).finishes!.map(({ plies: count }) => count);
+    assert.deepEqual(plies(), [2, 2, 3, 3]);
+    assert.deepEqual(plies({ waist: 3, hem: 2 }), [3, 2, 2, 2]);
+  });
 });

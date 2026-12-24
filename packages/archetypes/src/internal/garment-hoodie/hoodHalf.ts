@@ -1,7 +1,7 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
+import type { AutoMovieArchetypeHoodie as Hoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
-import { HUEY_HOOD } from "./HUEY_HOOD";
 
 /**
  * One half of a hood, with the bottom of its front edge at the chart's origin:
@@ -15,6 +15,8 @@ import { HUEY_HOOD } from "./HUEY_HOOD";
  *   the outline.
  */
 export function hoodHalf(props: {
+  /** The shares by which it is drawn. */
+  hood: Hoodie.IHood;
   side: "left" | "right";
   /** Around the head, or behind the back to hang from the neck. */
   up: boolean;
@@ -28,7 +30,7 @@ export function hoodHalf(props: {
   allowance: number;
   segments: number;
 }): IAutoMovieGarmentDeclaration.IPiece {
-  const { side, up, closed, string, allowance, segments } = props;
+  const { hood, side, up, closed, string, allowance, segments } = props;
   const out: number = side === "left" ? 1 : -1;
   const base: string = `${side}.hoodBase`;
   const origin: IAutoMovieGarmentDeclaration.Point = { x: 0, y: 0 };
@@ -60,21 +62,21 @@ export function hoodHalf(props: {
         type: "shift",
         id: "nape",
         from: origin,
-        degrees: HUEY_HOOD.angle,
+        degrees: hood.angle,
         length: { at: 0, plus: { [base]: 1 } },
       },
       {
         type: "point",
         id: "corner",
         x: { at: 0, plus: { [base]: 1 } },
-        y: head(HUEY_HOOD.height),
+        y: head(hood.height),
       },
       {
         type: "shift",
         id: "chin",
         from: origin,
-        degrees: 90 + HUEY_HOOD.angle,
-        length: head(HUEY_HOOD.closure),
+        degrees: 90 + hood.angle,
+        length: head(hood.closure),
       },
       ...(string === undefined
         ? []
@@ -87,7 +89,7 @@ export function hoodHalf(props: {
               id: "eyeletHandle",
               x: {
                 at: string / 2,
-                plus: { head: HUEY_HOOD.cutback / 2 },
+                plus: { head: hood.cutback / 2 },
                 of: [{ measure: "x", from: origin, to: "chin", times: 1 / 2 }],
               },
               y: { at: 0, of: [{ measure: "y", from: origin, to: "chin", times: 1 }] },
@@ -96,13 +98,13 @@ export function hoodHalf(props: {
       {
         type: "point",
         id: "brow",
-        x: head(HUEY_HOOD.cutback),
-        y: head(HUEY_HOOD.height),
+        x: head(hood.cutback),
+        y: head(hood.height),
       },
       {
         type: "point",
         id: "browHandle",
-        x: head(HUEY_HOOD.cutback),
+        x: head(hood.cutback),
         y: {
           at: 0,
           of: [{ measure: "y", from: origin, to: "chin", times: 1 }],
@@ -113,24 +115,24 @@ export function hoodHalf(props: {
         id: "pitch",
         x: {
           at: 0,
-          plus: { head: HUEY_HOOD.depth },
+          plus: { head: hood.depth },
           of: [{ measure: "x", from: origin, to: "nape", times: 1 }],
         },
-        y: head(HUEY_HOOD.pitch * HUEY_HOOD.height),
+        y: head(hood.pitch * hood.height),
       },
       {
         type: "shift",
         id: "pitchBefore",
         from: "pitch",
         degrees: -90,
-        length: head(HUEY_HOOD.handle),
+        length: head(hood.handle),
       },
       {
         type: "shift",
         id: "pitchAfter",
         from: "pitch",
         degrees: 90,
-        length: head(HUEY_HOOD.handle),
+        length: head(hood.handle),
       },
     ],
     runs: [

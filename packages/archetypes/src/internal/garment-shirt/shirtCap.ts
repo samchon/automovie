@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
+import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 
 /**
  * The cap of a sleeve cut in two along its centre line, `X = 0`, from the
@@ -10,6 +10,7 @@ import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
  * The fitted unknown is the cap's height itself, in metres, so that every point
  * takes constant shares of the girth and the height.
  *
+ * @param cap The block's shares, by which it is drawn.
  * @param girth The figure of the sleeve's finished girth at the upper arm
  *   before the cap is fitted.
  * @param tall The unknown height of the cap.
@@ -19,6 +20,7 @@ import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
  *   the block's share of the girth.
  */
 export function shirtCap(
+  cap: Shirt.ICap,
   girth: string,
   tall: string,
   face: "front" | "back",
@@ -29,7 +31,7 @@ export function shirtCap(
     "id" | "from" | "bend" | "along"
   >[];
 } {
-  const { height, width, pitch, quadrants } = BRIAN_BLOCK.cap;
+  const { height, width, pitch, quadrants } = cap;
   const sign: number = face === "front" ? 1 : -1;
   const point = (id: string, x: Coordinate, y: Coordinate): Construction => ({
     type: "point",

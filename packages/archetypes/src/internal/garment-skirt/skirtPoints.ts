@@ -1,5 +1,7 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
+import type { AutoMovieArchetypeSkirt as Skirt } from "../../models/garment/AutoMovieArchetypeSkirt";
+
 /**
  * The construction points of one quarter of a skirt.
  *
@@ -11,6 +13,7 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
  * One direction does not fix a curve. So each of the two states the `guess` from which it
  * is found, and that place along the chord decides its shape.
  *
+ * @param bows Those two places, the source's own unless the author states others.
  * @param length Waist to hem.
  * @param sign The side of the chart the quarter lies on.
  * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `assets/garment_programs/skirt_paneled.py`,
@@ -21,6 +24,7 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
  *   `BuildMainShape`: how far the side's corner stands above the centre's.
  */
 export function skirtPoints(
+  bows: Skirt.IBlock["side"],
   length: number,
   face: "front" | "back",
   side: "left" | "right",
@@ -68,15 +72,14 @@ export function skirtPoints(
       },
       y: { at: 0, plus: { [`${face}.rise`]: 1, raise: 1 } },
     },
-    // 156-157, which leaves the hip upright for the waist, the search starting
-    // half along the chord.
+    // 156-157, which leaves the hip upright for the waist.
     {
       type: "tangent",
       id: `${side}.above`,
       from: `${side}.seat`,
       to: `${side}.waist`,
       start: 90,
-      guess: [0.5, 0],
+      guess: [bows.above, 0],
     },
     ...dartPoints(face, side, sign, darted),
     // `lWaistCP`: level, `seat / 12` of the whole girth, which is the quarter's
@@ -124,15 +127,14 @@ export function skirtPoints(
       about: `${side}.waist`,
       degrees: -across,
     },
-    // 149-151, which reaches the hip upright from the hem, the search starting
-    // three quarters along the chord.
+    // 149-151, which reaches the hip upright from the hem.
     {
       type: "tangent",
       id: `${side}.below`,
       from: `${side}.hem`,
       to: `${side}.seat`,
       end: 90,
-      guess: [0.75, 0],
+      guess: [bows.below, 0],
     },
   ];
 }

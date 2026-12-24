@@ -2,7 +2,6 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 import { sectionGirth } from "../garment-pattern/sectionGirth";
-import { UMBRA_BLOCK } from "./UMBRA_BLOCK";
 
 /**
  * The figures the points of both faces read.
@@ -14,8 +13,9 @@ import { UMBRA_BLOCK } from "./UMBRA_BLOCK";
 export function briefsFigures(
   measures: Underwear.IMeasures,
   cut: Underwear.IBriefsCut,
+  block: Underwear.IBriefsBlock,
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
-  const { split, back } = UMBRA_BLOCK;
+  const { split, back } = block;
   const { width, height, rise, gusset } = cut;
   const { waistToHips, waistToSeat, crossSeam, crossSeamFront } = measures;
   return [

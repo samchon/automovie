@@ -1,10 +1,12 @@
+import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+
 /**
  * What a cut leaves of the proportions of briefs.
  *
  * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/umbra/src/base.mjs`
  *   656-789: the defaults of the options.
  */
-export const UMBRA_BLOCK = {
+export const UMBRA_BLOCK: Underwear.IBriefsBlock = {
   /** Crotch seam, from the narrowest level to the back leg (`splitPosition`). */
   split: 0.11,
 
@@ -31,8 +33,8 @@ export const UMBRA_BLOCK = {
     /** Handles at the side and the crotch (253-264, 329-332). */
     handle: 0.25,
 
-    /** Where the plain curve is probed for its middle (285-290). */
-    probe: { at: 0.6, reach: 0.01 },
+    /** Where the plain curve has its middle (285-290). */
+    plain: 0.6,
 
     /** The middle of full coverage, of the seat's width and height (295-298). */
     full: { x: 0.7, y: 0.3 },
@@ -43,4 +45,4 @@ export const UMBRA_BLOCK = {
      */
     middle: { turn: 160, handle: { full: 0.5, plain: 0.1 } },
   },
-} as const;
+};

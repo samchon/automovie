@@ -2,7 +2,7 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { ISkirtDraft } from "./ISkirtDraft";
 import type { ISkirtQuarter } from "./ISkirtQuarter";
-import { SKIRT_EXTENT } from "./SKIRT_EXTENT";
+import { skirtBlock } from "./skirtBlock";
 
 /**
  * The figures of one quarter of a skirt. Each is named `<face>.<side>.<figure>`:
@@ -38,7 +38,7 @@ export function skirtTop(
     {
       id: id("lean"),
       value: {
-        type: "product", values: [{ type: "tan", degrees: inclination }, "hipDrop", SKIRT_EXTENT[face]],
+        type: "product", values: [{ type: "tan", degrees: inclination }, "hipDrop", face === "front" ? 1 : skirtBlock(draft).back],
       },
     },
     { id: id("run"), value: { type: "least", values: [id("lean"), id("excess")] } },

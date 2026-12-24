@@ -1,7 +1,7 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
-import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
+import { shirtBlock } from "./shirtBlock";
 
 /**
  * The shoulder line and the neckline of one face, from the shoulder to the
@@ -34,6 +34,7 @@ export function shirtNeck(
   curve: IAutoMovieGarmentDeclaration.ICurve;
 } {
   const { torso, halfNeck } = params;
+  const { neck } = shirtBlock(params);
   const level: IAutoMovieGarmentDeclaration.Coordinate = {
     at: 0,
     plus: { [`${face}.neck`]: 1 },
@@ -92,14 +93,14 @@ export function shirtNeck(
               id: "neckHandle",
               from: "neck",
               to: "neckCorner",
-              fraction: BRIAN_BLOCK.neck.shoulder,
+              fraction: neck.shoulder,
             },
             {
               type: "toward",
               id: "centreHandle",
               from: "neckline",
               to: "neckCorner",
-              fraction: BRIAN_BLOCK.neck.centre,
+              fraction: neck.centre,
             },
             { type: "cross", id: "facing", curve, x: params.placket },
           ] as const)

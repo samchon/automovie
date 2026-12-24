@@ -6,11 +6,11 @@ import type {
 
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
-import { PENELOPE_RAISE } from "../garment-pattern/PENELOPE_RAISE";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { pocketMouths } from "../garment-pattern/pocketMouths";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import type { ISkirtDraft } from "./ISkirtDraft";
-import { SKIRT_EXTENT } from "./SKIRT_EXTENT";
+import { skirtBlock } from "./skirtBlock";
 import { skirtPockets } from "./skirtPockets";
 import { skirtPoints } from "./skirtPoints";
 import { skirtSites } from "./skirtSites";
@@ -60,6 +60,8 @@ export function declareSkirt(
     typeof value === "number" ? value : { at: 0, plus: { [figure]: 1 } };
   const { length, hipDrop, density, fabric, segments = 8, spacing } = draft;
   const { seam, hem, waist } = draft.allowances;
+  const block = skirtBlock(draft);
+  const mouths = pocketMouths(draft.mouths);
   const quarters = {
     front: { left: draft.frontLeft, right: draft.frontRight },
     back: { left: draft.backLeft, right: draft.backRight },
@@ -112,11 +114,11 @@ export function declareSkirt(
           ),
         },
       },
-      { id: "raise", value: { type: "product", values: ["hipDrop", PENELOPE_RAISE] } },
+      { id: "raise", value: { type: "product", values: ["hipDrop", block.raise] } },
       // Height of each face's waist over the front's.
       ...FACES.map((face): IAutoMovieGarmentDeclaration.IFigure => ({
         id: `${face}.rise`,
-        value: { type: "product", values: ["hipDrop", { type: "sum", values: [SKIRT_EXTENT[face], -1] }] },
+        value: { type: "product", values: ["hipDrop", { type: "sum", values: [face === "front" ? 1 : block.back, -1] }] },
       })),
       ...FACES.flatMap((face) =>
         SIDES.flatMap((side) =>
@@ -148,11 +150,11 @@ export function declareSkirt(
             x: 0,
             y: { at: 0, plus: { [`${face}.rise`]: 1 } },
           },
-          ...skirtPoints(length, face, plus, 1),
-          ...skirtPoints(length, face, minus, -1),
+          ...skirtPoints(block.side, length, face, plus, 1),
+          ...skirtPoints(block.side, length, face, minus, -1),
           ...(draft.pockets?.[face] === undefined
             ? []
-            : SIDES.flatMap((side) => skirtPockets(face, side))),
+            : SIDES.flatMap((side) => skirtPockets(mouths, face, side))),
           ...zip("left").points,
         ],
         runs: [
@@ -327,6 +329,14 @@ export function declareSkirt(
     ],
     limits: [
       ...limits,
+      ...(draft.pockets === undefined ? [] : mouths.limits),
+      ...garmentLimits("block", block, ["back"], { above: 0, reason: "the back has a length over the hip" }),
+      ...garmentLimits("block", block, ["raise"], { reason: "a share is a finite number" }),
+      ...garmentLimits("block.side", block.side, ["above", "below"], {
+        above: 0,
+        below: 1,
+        reason: "a side bows between its ends",
+      }),
       ...(draft.zip ?? []).map((share, i): IAutoMovieGarmentLimit => ({
         path: `zip[${i}]`,
         value: share,

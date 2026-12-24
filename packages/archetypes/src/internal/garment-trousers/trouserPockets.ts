@@ -1,10 +1,10 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
-import { CHARLIE_POCKETS } from "../garment-pattern/CHARLIE_POCKETS";
+import { pocketMouths } from "../garment-pattern/pocketMouths";
 
 /**
- * The ends of a quarter's pocket mouth, by the lines of `CHARLIE_POCKETS`: for a
+ * The ends of a quarter's pocket mouth, by the shares of `mouths`: for a
  * front `pocketTop`, and for a back `pocketOuter` and `pocketInner`.
  *
  * The waistband is cut on here, so the front's mouth starts below it. It ends
@@ -21,6 +21,7 @@ export function trouserPockets(
   side: "left" | "right",
   face: "front" | "back",
 ): readonly Construction[] {
+  const mouths: Trousers.IMouths = pocketMouths(params.mouths);
   const fit: string = face === "front" ? ".fit" : "";
   const inner: string = `waistIn${fit}`;
   const outer: string = `waistOut${fit}`;
@@ -40,7 +41,7 @@ export function trouserPockets(
         id: "pocketWaist",
         from: outer,
         to: inner,
-        fraction: CHARLIE_POCKETS.front.side,
+        fraction: mouths.front.side,
       },
       {
         type: "shift",
@@ -60,7 +61,7 @@ export function trouserPockets(
         },
       },
     ];
-  const { centre, below, width } = CHARLIE_POCKETS.back;
+  const { centre, below, width } = mouths.back;
   // `charlie/src/back.mjs` 65-68: the dart ends in the middle of the mouth.
   const darted: boolean = params.darts.some(
     ({ quarter }) => quarter === (side === "left" ? "backLeft" : "backRight"),

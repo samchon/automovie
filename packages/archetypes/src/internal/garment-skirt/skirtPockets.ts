@@ -1,9 +1,9 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import { CHARLIE_POCKETS } from "../garment-pattern/CHARLIE_POCKETS";
+import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
 
 /**
- * The ends of one quarter's pocket mouth, by the shares of `CHARLIE_POCKETS`:
+ * The ends of one quarter's pocket mouth, by the shares of `mouths`:
  * `<side>.pocketTop` on a front, which runs to the side of the hip, and
  * `<side>.pocketOuter` and `<side>.pocketInner` on a back.
  *
@@ -13,6 +13,7 @@ import { CHARLIE_POCKETS } from "../garment-pattern/CHARLIE_POCKETS";
  * The panel stays whole at each mouth, and no bag hangs behind it.
  */
 export function skirtPockets(
+  mouths: Trousers.IMouths,
   face: "front" | "back",
   side: "left" | "right",
 ): readonly Construction[] {
@@ -25,11 +26,11 @@ export function skirtPockets(
       {
         type: "point",
         id: `${side}.pocketTop`,
-        x: across(1 - CHARLIE_POCKETS.front.side),
+        x: across(1 - mouths.front.side),
         y: { at: 0, plus: { [`${face}.rise`]: 1 } },
       },
     ];
-  const { centre, below, width } = CHARLIE_POCKETS.back;
+  const { centre, below, width } = mouths.back;
   const level: Coordinate = {
     at: 0,
     plus: { [`${face}.rise`]: 1 },

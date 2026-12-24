@@ -1,6 +1,8 @@
 import type { AutoMovieArchetypeHoodie as Hoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
+import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
+import { HUEY_HOOD } from "./HUEY_HOOD";
 import { hoodHalf } from "./hoodHalf";
 import { hoodString } from "./hoodString";
 
@@ -15,6 +17,7 @@ export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
   const closed: boolean = params.stations === undefined;
   const neck: readonly string[] = ["placket", "front", "back"];
   const up: boolean = params.hoodUp;
+  const hood: Hoodie.IHood = { ...HUEY_HOOD, ...params.hood };
   const strings = params.strings && hoodString(params.strings, up);
   return {
     figures: [
@@ -54,6 +57,7 @@ export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
     pieces: [
       ...SIDES.map((side) =>
         hoodHalf({
+          hood,
           side,
           up,
           closed,
@@ -121,6 +125,8 @@ export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
     ],
     limits: [
       ...(strings?.limits ?? []),
+      ...garmentLimits("hood", hood, ["height", "closure", "depth"], { above: 0, reason: "a hood has a height and a depth" }),
+      ...garmentLimits("hood", hood, ["angle", "cutback", "pitch", "handle"], { reason: "a share is a finite number" }),
       {
         path: "head",
         value: params.head,

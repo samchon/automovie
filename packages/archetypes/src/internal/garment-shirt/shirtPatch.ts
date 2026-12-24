@@ -1,6 +1,8 @@
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
+import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { chestPocket } from "./chestPocket";
 import { shirtArmhole } from "./shirtArmhole";
 import { shirtNeck } from "./shirtNeck";
 import { shirtPocket } from "./shirtPocket";
@@ -12,6 +14,7 @@ import { shirtPocket } from "./shirtPocket";
 export function shirtPatch(params: Shirt.IParams): IGarmentPart {
   const { depth, left } = params;
   const { seam, hem } = params.allowance;
+  const pocket: Shirt.IPocket = chestPocket(params);
   return {
     pieces: [
       {
@@ -29,7 +32,7 @@ export function shirtPatch(params: Shirt.IParams): IGarmentPart {
         points: [
           ...shirtNeck(params, left.shoulder, "front").points,
           ...shirtArmhole({ side: "left", face: "front", depth }),
-          ...shirtPocket(depth),
+          ...shirtPocket(params),
         ],
         runs: [
           { id: "inner", from: "pocketInner", allowance: seam },
@@ -60,13 +63,17 @@ export function shirtPatch(params: Shirt.IParams): IGarmentPart {
       {
         type: "socket",
         id: "pocketOpeningLeft",
-        depth: depth / 2,
+        depth: depth * pocket.depth,
         at: {
           type: "line",
           piece: "left.front",
           points: ["pocketOuter", "pocketInner"],
         },
       },
+    ],
+    limits: [
+      ...garmentLimits("breastPocket", pocket, ["centre", "angle"], { reason: "a pocket has a place on the front" }),
+      ...garmentLimits("breastPocket", pocket, ["width", "depth"], { above: 0, reason: "a measure is positive" }),
     ],
   };
 }

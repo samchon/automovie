@@ -9,6 +9,7 @@ import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
+import { SIMON_COLLAR } from "./SIMON_COLLAR";
 import { shirtLeaf } from "./shirtLeaf";
 import { shirtStand } from "./shirtStand";
 
@@ -28,13 +29,15 @@ const SIDES = ["left", "right"] as const;
 export function shirtCollar(
   params: Pick<
     Shirt.IParams,
-    "left" | "right" | "torso" | "halfNeck" | "allowance" | "segments"
+    "left" | "right" | "torso" | "halfNeck" | "allowance" | "segments" | "plies"
   >,
   collar: Shirt.ICollar,
   /** How far both ends of the band lap past the centre front. */
   lap: number = 0,
 ): IGarmentPart {
   const { standHeight, leafWidth, spacing } = collar;
+  const shape: Shirt.ILeaf = { ...SIMON_COLLAR, ...collar.leaf };
+  const plies: number = params.plies?.collar ?? PLIES;
   const allowance: number = params.allowance.neck;
   // The turned leaf's edge starts as high above the neck's side points as the band
   // is wide, clear of the shoulders.
@@ -77,9 +80,9 @@ export function shirtCollar(
       },
     ]),
     pieces: [
-      { ...shirtStand({ height: standHeight, lap, allowance, segments: params.segments }), ...fine, plies: PLIES,
+      { ...shirtStand({ height: standHeight, lap, allowance, segments: params.segments }), ...fine, plies,
         placement: { ...placement(0), turn: { y: 180 } } },
-      { ...shirtLeaf({ width: leafWidth, allowance, segments: params.segments }), ...fine, plies: PLIES,
+      { ...shirtLeaf({ shape, width: leafWidth, allowance, segments: params.segments }), ...fine, plies,
         placement: { ...placement(standHeight), turn: { x: 180, y: 180 }, layer: 1 } },
     ],
     seams: [
@@ -113,6 +116,7 @@ export function shirtCollar(
         above: 0,
         reason: "a collar stands up and turns down",
       }),
+      ...garmentLimits("collar.leaf", shape, ["angle", "flare", "bend", "handle", "hinge", "roll"], { reason: "a share is a finite number" }),
       ...(spacing === undefined ? [] : [
         { path: "collar.spacing", value: spacing, above: 0, reason: "a measure is positive" },
       ]),

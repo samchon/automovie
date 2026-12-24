@@ -1,8 +1,7 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
-import { FREESEWING_BODY } from "../garment-pattern/FREESEWING_BODY";
-import { TITAN_BLOCK } from "./TITAN_BLOCK";
+import { trouserBlock } from "./trouserBlock";
 
 /**
  * The construction points of one quarter of trousers: the centre line at `X =
@@ -23,11 +22,12 @@ export function trouserPoints(
   const quarter = (
     side === "left" ? `${face}Left` : `${face}Right`
   ) as keyof Trousers.IQuarters;
-  const block = TITAN_BLOCK.centre[face];
+  const block: Trousers.IBlock = trouserBlock(params);
+  const seam: Trousers.ICentre = block.centre[face];
   const id: string = `${side}.${face}`;
-  const balance: number = TITAN_BLOCK.leg[face] / 2;
+  const balance: number = (face === "front" ? block.leg : 1 - block.leg) / 2;
   // The leg's axis, a share of the seat.
-  const axis: number = 1 - TITAN_BLOCK.grainline * (1 + TITAN_BLOCK.fork);
+  const axis: number = 1 - block.grainline * (1 + block.fork);
   const shin = { figure: `${side}.shin`, positive: true };
   const point = (id: string, x: Coordinate, y: Coordinate): Construction => ({
     type: "point",
@@ -84,7 +84,7 @@ export function trouserPoints(
       seat,
       of({
         seatLevel: 1,
-        depth: face === "back" ? 1 / 2 : FREESEWING_BODY.waistToHips,
+        depth: face === "back" ? 1 / 2 : block.hips,
       }),
     ),
     // Back 160-165, front 225-229. The caller states what the centre takes up, and
@@ -118,7 +118,7 @@ export function trouserPoints(
       id: "start",
       from: "waistIn",
       to: "centre",
-      fraction: block.start,
+      fraction: seam.start,
     },
     {
       type: "meet",
@@ -131,21 +131,21 @@ export function trouserPoints(
       id: "startHandle",
       from: "start",
       to: "corner",
-      fraction: block.bend,
+      fraction: seam.bend,
     },
     {
       type: "toward",
       id: "forkAim",
       from: "fork",
       to: "corner",
-      fraction: block.bend,
+      fraction: seam.bend,
     },
     {
       type: "rotate",
       id: "forkHandle",
       point: "forkAim",
       about: "fork",
-      degrees: block.angle,
+      degrees: seam.angle,
     },
     // Back 192, front 104.
     {

@@ -1,10 +1,12 @@
+import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
+
 /**
  * The proportions of a body block and its sleeve, on which the shirt is drawn.
  *
  * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/brian/src/base.mjs`
  *   and `sleevecap.mjs`: the defaults of the options.
  */
-export const BRIAN_BLOCK = {
+export const BRIAN_BLOCK: Shirt.IBlock = {
   /** The armhole's pitch, of half the shoulder width (`base.mjs` 39). */
   pitch: 0.98,
 
@@ -39,4 +41,4 @@ export const BRIAN_BLOCK = {
       { offset: 0.01, before: 0.07, after: 0.063 },
     ],
   },
-} as const;
+};

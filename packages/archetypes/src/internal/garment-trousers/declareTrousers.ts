@@ -8,8 +8,10 @@ import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garmen
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { pocketMouths } from "../garment-pattern/pocketMouths";
 import { sectionLimits } from "../garment-pattern/sectionLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
+import { trouserBlock } from "./trouserBlock";
 import { trouserFigures } from "./trouserFigures";
 import { trouserPockets } from "./trouserPockets";
 import { trouserPoints } from "./trouserPoints";
@@ -55,6 +57,7 @@ export function declareTrousers(
   params: Trousers.IParams,
 ): IAutoMovieGarmentDeclaration {
   const { rise, depth, band } = params;
+  const plies: Trousers.IPlies = { waist: 2, fly: 2, hem: 3, ...params.plies };
   const centre = ["rise", "crotch"];
   return {
     type: "garment",
@@ -193,9 +196,9 @@ export function declareTrousers(
     }),
     // The top is faced on its inner side, as a fly is, and each hem is turned twice.
     finishes: [
-      { opening: "waist", plies: 2 },
-      ...(params.fly ? [{ opening: "fly", plies: 2 }] : []),
-      ...SIDES.map((side) => ({ opening: `${side}.cuff`, plies: 3 })),
+      { opening: "waist", plies: plies.waist },
+      ...(params.fly ? [{ opening: "fly", plies: plies.fly }] : []),
+      ...SIDES.map((side) => ({ opening: `${side}.cuff`, plies: plies.hem })),
     ],
     holds: [{ opening: "waist", depth: band }],
     passages: SIDES.map((side) => ({
@@ -518,7 +521,15 @@ function outseam(side: Side, face: Face): readonly ISeamRun[] {
 function limits(params: Trousers.IParams): IAutoMovieGarmentLimit[] {
   const positive = { above: 0, reason: "a measure is positive" };
   const eases = { reason: "an ease is a finite length" };
+  const block: Trousers.IBlock = trouserBlock(params);
+  const finite = { reason: "a share is a finite number" };
   return [
+    ...garmentLimits("block", block, ["fork", "grainline", "raise", "hips"], finite),
+    ...garmentLimits("block", block, ["leg"], { above: 0, below: 1, reason: "both faces share the leg" }),
+    ...FACES.flatMap((face) =>
+      garmentLimits(`block.centre.${face}`, block.centre[face], ["start", "bend", "angle"], finite),
+    ),
+    ...(params.pockets.front || params.pockets.back ? pocketMouths(params.mouths).limits : []),
     ...garmentLimits("", params, ["rise", "band"], positive),
     ...(params.side === undefined ? [] : [{
       path: "side", value: params.side, minimum: params.depth, reason: "the way down the side is no shorter than its height",

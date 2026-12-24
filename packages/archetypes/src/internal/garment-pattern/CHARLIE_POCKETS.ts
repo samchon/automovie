@@ -1,3 +1,5 @@
+import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+
 /**
  * Where chinos have their pockets. Every figure is a share of the straight line
  * across the piece's waist.
@@ -5,7 +7,7 @@
  * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/charlie/src/front.mjs`
  *   and `back.mjs`: the defaults of the pockets' options.
  */
-export const CHARLIE_POCKETS = {
+export const CHARLIE_POCKETS: Trousers.IMouths = {
   /** A slanted front mouth, from the side (`frontPocketSlantWidth`). */
   front: { side: 0.25 },
 
@@ -19,4 +21,4 @@ export const CHARLIE_POCKETS = {
 
     width: 0.55,
   },
-} as const;
+};

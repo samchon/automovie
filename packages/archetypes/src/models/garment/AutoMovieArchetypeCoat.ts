@@ -78,6 +78,13 @@ export namespace AutoMovieArchetypeCoat {
     readonly width: number;
     /** Length around the coat between both ends, which meet at the centre front. */
     readonly girth: number;
+    /**
+     * How far out the middle of each loop lies, of the way from the centre back to the
+     * side seam.
+     *
+     * @default 0.5
+     */
+    readonly loop?: number;
   }
 
   /**

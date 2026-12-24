@@ -221,4 +221,39 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
       [],
     );
   });
+
+  it("draws the panels by the author's own proportions", (): void => {
+    const { BLOCK } = AutoMovieArchetypeSkirt;
+    const solved = (block?: Partial<AutoMovieArchetypeSkirt.IBlock>) => {
+      const cut = cutGarment(AutoMovieArchetypeSkirt.draft(undefined, draft({ block })));
+      assert.ok(cut.success, JSON.stringify(cut));
+      return cut.value.solution;
+    };
+    assert.ok(Math.abs(solved()["back.rise"]! - 0.17 * (BLOCK.back - 1)) < 1e-12);
+    const own = solved({ back: 1.1, raise: 0.08 });
+    assert.ok(Math.abs(own["back.rise"]! - 0.17 * 0.1) < 1e-12);
+    assert.ok(Math.abs(own.raise! - 0.17 * 0.08) < 1e-12);
+    assert.deepEqual(
+      fields(refused(cutGarment(AutoMovieArchetypeSkirt.draft(undefined, draft({ block: { side: { above: 0.5, below: 1 } } }))))),
+      ["$.block.side.below"],
+    );
+  });
+
+  it("opens the pockets where the author states them", (): void => {
+    const width = (mouths?: AutoMovieArchetypeSkirt.IDraft["mouths"]): number => {
+      const cut = cutGarment(AutoMovieArchetypeSkirt.draft(undefined, draft({ pockets: { back: 0.12 }, mouths })));
+      assert.ok(cut.success, JSON.stringify(cut));
+      const { panels } = cut.value.pattern;
+      assert.ok(panels.length > 0);
+      const { points } = AutoMovieArchetypeSkirt.draft(undefined, draft({ pockets: { back: 0.12 }, mouths })).pieces.find(({ id }) => id === "back")!;
+      const across = (id: string): number => {
+        const point = points!.find((one) => one.id === id)!;
+        assert.ok(point.type === "point" && typeof point.x === "object");
+        return point.x.of![0]!.times;
+      };
+      return across("left.pocketOuter") - across("left.pocketInner");
+    };
+    assert.ok(Math.abs(width() - AutoMovieArchetypeSkirt.MOUTHS.back.width) < 1e-12);
+    assert.ok(Math.abs(width({ back: { width: 0.4 } }) - 0.4) < 1e-12);
+  });
 });

@@ -1,3 +1,5 @@
+import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+
 /**
  * What a cut leaves of the proportions of boxer briefs. Every height is a share of
  * the hips to the upper leg.
@@ -5,19 +7,15 @@
  * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/bruce/src/back.mjs`
  *   197-220 and `init.mjs`: the defaults of the options and the shares of the draft.
  */
-export const BRUCE_BLOCK = {
+export const BRUCE_BLOCK: Underwear.IBoxerBriefsBlock = {
   /** What the waistband rises further at each seam (`init.mjs` 12-15). */
   lift: { centre: 0.05, side: 0.05 * 0.75, front: 0.05 * 0.25 },
 
-  /** Each piece's share of the hips (`hipRatio`, `init.mjs` 24-27). */
-  hips: {
-    front: 0.245,
-    back: 0.315,
-    side: (1 - (0.245 + 0.315)) / 2,
-  },
+  /** The front's and the back's share of the hips (`hipRatio`, `init.mjs` 24-27). */
+  hips: { front: 0.245, back: 0.315 },
 
-  /** Each piece's share of the leg (`legRatio`, `init.mjs` 31-34). */
-  leg: { inset: 0.3, back: 0.32, side: 1 - 0.3 - 0.32 },
+  /** The inset's and the back's share of the leg (`legRatio`, `init.mjs` 31-34). */
+  leg: { inset: 0.3, back: 0.32 },
 
   /** Crotch seam sewn to the front instead of the inset (`gussetInsetRatio`). */
   tusk: 1 - 0.6,
@@ -30,4 +28,4 @@ export const BRUCE_BLOCK = {
    * 58-65, `inset.mjs` 24-33).
    */
   curve: { front: 1.3, top: 1.2, tip: 1.5, slant: 1.111 },
-} as const;
+};

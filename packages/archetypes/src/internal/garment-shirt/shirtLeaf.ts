@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import { SIMON_COLLAR } from "./SIMON_COLLAR";
+import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 
 /**
  * The leaf of a shirt collar, seen from behind with the centre back of its seam at the
@@ -12,12 +12,14 @@ import { SIMON_COLLAR } from "./SIMON_COLLAR";
  *   24-86: the outline.
  */
 export function shirtLeaf(props: {
+  /** The outline's shares. */
+  shape: Shirt.ILeaf;
   /** Width at the centre back. */
   width: number;
   allowance: number;
   segments: number;
 }): Pick<IAutoMovieGarmentDeclaration.IPiece, "id" | "grain" | "points" | "runs"> {
-  const { width, allowance, segments } = props;
+  const { shape, width, allowance, segments } = props;
   const origin = { x: 0, y: 0 };
   const share = (
     side: "left" | "right",
@@ -38,38 +40,38 @@ export function shirtLeaf(props: {
             type: "point",
             id: `${side}.end`,
             x: share(side, 1),
-            y: { at: 0, plus: { [`${side}.leaf`]: -SIMON_COLLAR.bend } },
+            y: { at: 0, plus: { [`${side}.leaf`]: -shape.bend } },
           },
           {
             type: "point",
             id: `${side}.handle`,
-            x: share(side, SIMON_COLLAR.handle),
+            x: share(side, shape.handle),
             y: 0,
           },
           {
             type: "point",
             id: `${side}.hinge`,
-            x: share(side, SIMON_COLLAR.hinge),
+            x: share(side, shape.hinge),
             y: width,
           },
           {
             type: "point",
             id: `${side}.roll`,
-            x: share(side, SIMON_COLLAR.hinge + SIMON_COLLAR.roll),
+            x: share(side, shape.hinge + shape.roll),
             y: width,
           },
           {
             type: "shift",
             id: `${side}.flare`,
             from: `${side}.hinge`,
-            degrees: turn(SIMON_COLLAR.flare),
+            degrees: turn(shape.flare),
             length: width,
           },
           {
             type: "shift",
             id: `${side}.lean`,
             from: `${side}.end`,
-            degrees: turn(SIMON_COLLAR.angle),
+            degrees: turn(shape.angle),
             length: width,
           },
           {

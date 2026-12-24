@@ -3,6 +3,7 @@ import type {
   IAutoMovieGarmentDeclaration,
 } from "@automovie/interface";
 
+import { HUEY_HOOD } from "../../internal/garment-hoodie/HUEY_HOOD";
 import { hoodieStyle } from "../../internal/garment-hoodie/hoodieStyle";
 import { declareShirt } from "../../internal/garment-shirt/declareShirt";
 import type { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
@@ -36,6 +37,27 @@ export namespace AutoMovieArchetypeHoodie {
     readonly width: number;
   }
 
+  /** The outline of a hood. A length is a share of the head's girth unless it says otherwise. */
+  export interface IHood {
+    /** Degrees the neck seam rises toward the back. */
+    readonly angle: number;
+    /** Height of the crown above the neck in front. */
+    readonly height: number;
+    /** How far the rim stands back from the centre front at the top. */
+    readonly cutback: number;
+    /** Length of the closed front below the rim. */
+    readonly closure: number;
+    /** How far the back stands out behind the neck. */
+    readonly depth: number;
+    /** Height of the widest place of the back, of `height`. */
+    readonly pitch: number;
+    /** How gently the back turns there, the length of both handles. */
+    readonly handle: number;
+  }
+
+  /** The hood of FreeSewing's `designs/huey`. */
+  export const HOOD: Readonly<IHood> = HUEY_HOOD;
+
   /** Dimensions both kinds have. */
   export interface IBase
     extends Omit<
@@ -44,6 +66,8 @@ export namespace AutoMovieArchetypeHoodie {
     > {
     /** Girth of the wearer's head above the ears, from which the hood is cut. */
     readonly head: number;
+    /** The author's own shares of the hood in place of those of {@link HOOD}. */
+    readonly hood?: Partial<IHood>;
     readonly pocket: IPocket;
     /** Absent: the hood has no drawstrings. */
     readonly strings?: IStrings;
@@ -96,7 +120,7 @@ export namespace AutoMovieArchetypeHoodie {
     location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
   ): IAutoMovieGarmentDeclaration {
-    const { kind: _kind, head: _head, pocket: _pocket, strings: _strings, hoodUp: _up, stations = [], ...shirt } = params;
+    const { kind: _kind, head: _head, hood: _hood, pocket: _pocket, strings: _strings, hoodUp: _up, stations = [], ...shirt } = params;
     return declareShirt(
       location,
       { ...shirt, stations },

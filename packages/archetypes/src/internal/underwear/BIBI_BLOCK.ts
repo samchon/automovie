@@ -1,10 +1,12 @@
+import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+
 /**
  * What a cut leaves of the proportions of a knitted top without sleeves.
  *
  * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/bibi` by Jonathan
  *   Haas on `designs/brian`: the defaults of the options.
  */
-export const BIBI_BLOCK = {
+export const BIBI_BLOCK: Underwear.IBraBlock = {
   /** The neck's girth over its half width (`brian/src/base.mjs` 23). */
   collar: 4.8,
 
@@ -31,4 +33,4 @@ export const BIBI_BLOCK = {
     front: { curve: 0.15, drop: 0 },
     back: { curve: 0.3, drop: 0.2 },
   },
-} as const;
+};

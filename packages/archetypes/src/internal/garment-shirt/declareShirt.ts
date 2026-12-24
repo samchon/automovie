@@ -14,9 +14,10 @@ import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sectionArc } from "../garment-pattern/sectionArc";
 import { sectionLimits } from "../garment-pattern/sectionLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
-import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
 import type { IShirtStyle } from "./IShirtStyle";
 import { shirtArmhole } from "./shirtArmhole";
+import { shirtBlock } from "./shirtBlock";
+import { shirtBlockLimits } from "./shirtBlockLimits";
 import { shirtCap } from "./shirtCap";
 import { shirtNeck } from "./shirtNeck";
 import { shirtPocket } from "./shirtPocket";
@@ -203,6 +204,7 @@ function figures(
   lapped: IShirtStyle["lapped"],
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
   const { torso, depth, frontDrop, backDrop, band } = params;
+  const block: Shirt.IBlock = shirtBlock(params);
   const below = (
     length: IAutoMovieGarmentDeclaration.Amount,
     share: number,
@@ -240,7 +242,7 @@ function figures(
       value: {
         type: "product", values: [
           { type: "sum", values: GARMENT_QUARTERS.map((name) => sectionArc(params.chest, name)) },
-          BRIAN_BLOCK.deeper,
+          block.deeper,
         ],
       },
     },
@@ -262,11 +264,11 @@ function figures(
             ],
           },
         },
-        { id: `${side}.pitch`, value: { type: "product", values: [s.shoulder, BRIAN_BLOCK.pitch] } },
+        { id: `${side}.pitch`, value: { type: "product", values: [s.shoulder, block.pitch] } },
         { id: `${side}.girth`, value: { type: "sum", values: [s.arm, s.ease] } },
         {
           id: `${side}.capStart`,
-          value: { type: "product", values: [`${side}.girth`, BRIAN_BLOCK.cap.height] },
+          value: { type: "product", values: [`${side}.girth`, block.cap.height] },
         },
         // The cuff takes the rest of the sleeve's length.
         { id: `${side}.sleeveLength`, value: below(s.length, 1, band) },
@@ -449,7 +451,7 @@ function pieces(
       const mirror: boolean = isFront !== (side === "left");
       const centre: number = isFront ? placket : 0;
       const collar = isFront ? front : shirtNeck(params, s.shoulder, face);
-      const cap = shirtCap(`${side}.girth`, `${side}.cap`, face);
+      const cap = shirtCap(shirtBlock(params).cap, `${side}.girth`, `${side}.cap`, face);
       const hips = figure(`${side}.hem.${face}`);
       const waist = figure(`${side}.waist.${face}`);
       return [
@@ -466,7 +468,7 @@ function pieces(
             }] : []),
             ...shirtArmhole({ side, face, depth }),
             ...(params.breastPocket && id === "left.front"
-              ? shirtPocket(depth)
+              ? shirtPocket(params)
               : []),
           ],
           runs: [
@@ -633,6 +635,7 @@ function limits(params: Shirt.IParams): IAutoMovieGarmentLimit[] {
     reason: "a cut line lies outside its stitch line",
   };
   return [
+    ...shirtBlockLimits(shirtBlock(params)),
     ...garmentLimits("", params, ["torso", "halfNeck", "band", "density"], {
       above: 0,
       reason: "a measure is positive",

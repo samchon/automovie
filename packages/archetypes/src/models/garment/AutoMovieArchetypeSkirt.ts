@@ -4,8 +4,11 @@ import type {
   IAutoMovieGarmentSection,
 } from "@automovie/interface";
 
+import { CHARLIE_POCKETS } from "../../internal/garment-pattern/CHARLIE_POCKETS";
+import { SKIRT_BLOCK } from "../../internal/garment-skirt/SKIRT_BLOCK";
 import { declareSkirt } from "../../internal/garment-skirt/declareSkirt";
 import { declareSkirtFromSections } from "../../internal/garment-skirt/declareSkirtFromSections";
+import type { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
 
 /**
  * Unlined flared panels held at the waist, in metres, `+Y` up, drafted as the
@@ -23,7 +26,7 @@ export namespace AutoMovieArchetypeSkirt {
     readonly centre: number;
     /**
      * Distance of the dart's apex from the front's waist, square to it. The back
-     * rises a twentieth of `hipDrop` above that.
+     * rises above that by what {@link IBlock.back} makes it longer.
      */
     readonly depth: number;
   }
@@ -61,6 +64,10 @@ export namespace AutoMovieArchetypeSkirt {
      * reported.
      */
     readonly profile?: readonly IStation[];
+    /** The author's own figures in place of those of {@link BLOCK}. */
+    readonly block?: Partial<IBlock>;
+    /** Where the pockets lie, as {@link IDraft.mouths}. */
+    readonly mouths?: AutoMovieArchetypeTrousers.IParams["mouths"];
     /** Teeth of a zip in the left side, as {@link IDraft.zip}. */
     readonly zip?: readonly number[];
   }
@@ -85,6 +92,25 @@ export namespace AutoMovieArchetypeSkirt {
     /** Level mouths behind the hip. */
     readonly back?: number;
   }
+
+  /** The proportions by which both panels are drawn from the arcs. */
+  export interface IBlock {
+    /** Length of the back from the hip to the waist, of the front's. */
+    readonly back: number;
+    /** How far the side's corner of the waist stands above the centre's, of `hipDrop`. */
+    readonly raise: number;
+    /**
+     * Where each side bows most, between 0 and 1 of the straight way up: `above` from the
+     * hip to the waist, and `below` from the hem to the hip.
+     */
+    readonly side: { readonly above: number; readonly below: number };
+  }
+
+  /** The proportions of GarmentCode's fitted skirt, its corners raised as FreeSewing raises them. */
+  export const BLOCK: Readonly<IBlock> = SKIRT_BLOCK;
+
+  /** The places of the pockets of FreeSewing's chinos. */
+  export const MOUTHS: Readonly<AutoMovieArchetypeTrousers.IMouths> = CHARLIE_POCKETS;
 
   /** The same flare applies to both banks of each join. */
   export interface IDraft {
@@ -130,6 +156,10 @@ export namespace AutoMovieArchetypeSkirt {
     readonly allowances: IAllowances;
     /** Absent: no pockets. */
     readonly pockets?: IPockets;
+    /** The author's own places of the pockets in place of those of {@link MOUTHS}. */
+    readonly mouths?: AutoMovieArchetypeTrousers.IParams["mouths"];
+    /** The author's own figures in place of those of {@link BLOCK}. */
+    readonly block?: Partial<IBlock>;
     /**
      * Teeth of a zip that opens the left side from the hip notch to the waist, as shares
      * of the way up between 0 and 1, each above the last. The dressing fastens them as

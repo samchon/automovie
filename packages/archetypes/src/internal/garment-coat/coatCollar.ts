@@ -64,7 +64,7 @@ export function coatCollar(params: Coat.IParams): IGarmentPart {
       ...SIDES.map((side) => coatLapel(neck.params, side, lap)),
       notched ? coatNotchedCollar(notched, lap)
         : collarBack({ id: "collar", height: width, level: width, allowance: params.allowance.neck }),
-    ].map((piece) => ({ ...piece, plies: notched ? PLIES : 1 })),
+    ].map((piece) => ({ ...piece, plies: params.plies?.collar ?? (notched ? PLIES : 1) })),
     seams: [
       ...seams,
       sewRuns("left.gorge", "left.lapel", "collar", ["gorge"], ["left"]),
