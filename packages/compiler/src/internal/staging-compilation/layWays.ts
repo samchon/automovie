@@ -21,6 +21,7 @@ import { limitTrack } from "./limitTrack";
 import { limitWay } from "./limitWay";
 import { placeAtStart } from "./placeAtStart";
 import { placeFinding } from "./placeFinding";
+import { slopeOnWay } from "./slopeOnWay";
 import { timeWay } from "./timeWay";
 import { unitOf } from "./unitOf";
 
@@ -35,7 +36,8 @@ type Course = AutoMovieKinematicsPathLaying.ICourse["course"];
  * does not halt at them.
  *
  * Where the limits of the rig cannot be followed along a way, or leave it no time, that is told
- * and the way takes the time that it is given.
+ * and the way takes the time that it is given. A speed that is stated at an end bounds the time
+ * from above without any limit too.
  */
 export function layWays(props: {
   readonly passes: IPasses;
@@ -110,16 +112,22 @@ function layWay(
   });
   findingsOf(along).forEach(passes.tell);
   const way: IWay = { ...open, laid: laid.value, along: along.value ?? [limitTrack(laid.value.place, {}, null)] };
-  // Without any limit there is no least duration, and the way takes the time it is given.
-  if (path.pace.type !== "fastest" && !way.along.some(isLimited)) return { success: true, value: way };
-  const shortest: IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> = timeWay({
-    passes,
-    staging,
-    way,
-    laid: laid.value,
-    duration: null,
-    marks: [],
-  });
+  const time = (duration: number | null): IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> =>
+    timeWay({ passes, staging, way, laid: laid.value, duration, marks: [] });
+  if (path.pace.type !== "fastest" && !way.along.some(isLimited)) {
+    const { place } = laid.value;
+    const last: IAutoMovieVector3 | null = whole.type === "points" ? (whole.points.at(-1)!.velocity ?? null) : null;
+    const speed: number = slopeOnWay(place, 0, way.course.start.rate) + slopeOnWay(place, 1, last);
+    // Without a limit and a speed at an end the way takes the time it is given. A keyed one is
+    // bounded by its marks, which have no seconds yet.
+    if (speed === 0 || path.pace.type === "keyed") return { success: true, value: way };
+    // Nothing then gives a least time. Any time that both speeds allow tells the greatest one, and
+    // the way at their sum is one. What refuses a pace here refuses it at its own seconds, too.
+    const least: IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> = time(null);
+    const bounded: IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> = least.success ? least : time(1 / speed);
+    return { success: true, value: { ...way, shortest: bounded.success ? bounded.value : null } };
+  }
+  const shortest: IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> = time(null);
   findingsOf(shortest).forEach(passes.tell);
   return { success: true, value: shortest.success ? { ...way, shortest: shortest.value } : freeWay(way) };
 }
