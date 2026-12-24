@@ -1,11 +1,11 @@
+import { AutoMovieGeometrySingleRounding } from "@automovie/geometry";
 import type { IAutoMovieSubjectBox } from "@automovie/interface";
 
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 
 /**
- * Store a proxy's world bounds, padded by 32 float32 epsilons scaled by their
- * largest coordinate magnitude (at least 1); inverted bounds leave it out of
- * the broadphase.
+ * Store a proxy's world bounds, padded by how far single precision may be off at
+ * their farthest coordinate. Inverted bounds leave it out of the broadphase.
  */
 export function applyProxyBounds(
   proxy: IPersistentBodyProxy,
@@ -19,17 +19,10 @@ export function applyProxyBounds(
     proxy.bounded = false;
     return;
   }
-  const margin: number =
-    MARGIN_SCALE *
-    Math.max(
-      1,
-      Math.abs(bounds.min.x),
-      Math.abs(bounds.min.y),
-      Math.abs(bounds.min.z),
-      Math.abs(bounds.max.x),
-      Math.abs(bounds.max.y),
-      Math.abs(bounds.max.z),
-    );
+  const margin: number = AutoMovieGeometrySingleRounding.reach(
+    bounds.min.x, bounds.min.y, bounds.min.z,
+    bounds.max.x, bounds.max.y, bounds.max.z,
+  );
   proxy.rawMinX = bounds.min.x;
   proxy.rawMinY = bounds.min.y;
   proxy.rawMinZ = bounds.min.z;
@@ -45,6 +38,3 @@ export function applyProxyBounds(
   proxy.padMaxZ = bounds.max.z + margin;
   proxy.bounded = true;
 }
-
-/** Exact binary64 value of `32 * 2^-23` (`2^-18`). */
-const MARGIN_SCALE: number = 32 / 8_388_608;

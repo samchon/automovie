@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshQueryHierarchyOperations,
+  AutoMovieGeometrySingleRounding,
+} from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { ICollisionTopology } from "./ICollisionTopology";
@@ -35,7 +38,7 @@ export function poseSurface(
   let scale: number = 0;
   for (const p of values)
     scale = Math.max(scale, Math.abs(p.x), Math.abs(p.y), Math.abs(p.z));
-  const slack: number = error + 32 * 2 ** -23 * scale;
+  const slack: number = error + AutoMovieGeometrySingleRounding.reach(scale);
   const triangles: number[] = [];
   const drawn: Set<number> = new Set();
   const ab: THREE.Vector3 = new THREE.Vector3();

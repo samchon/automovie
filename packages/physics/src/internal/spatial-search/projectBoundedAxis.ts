@@ -74,7 +74,7 @@ function orderSweepKey(a: string, b: string): number {
 /**
  * Conservative lower bound for `coord - margin` in binary64, guaranteeing
  * `lowBound(b.min, b.margin) > highBound(a.max, a.margin)` implies
- * `b.min > a.max + max(a.margin, b.margin)` even under asymmetric margins.
+ * `b.min > a.max + a.margin + b.margin` even under asymmetric margins.
  */
 function lowBound(coord: number, margin: number): number {
   return coord - margin - 2 * Number.EPSILON * (Math.abs(coord) + margin);

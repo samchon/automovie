@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryMath,
   AutoMovieGeometryPhysics,
+  AutoMovieGeometrySingleRounding,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCollisionComparisonCounts,
@@ -29,8 +29,6 @@ interface ICluster extends ISweptBoundedItem {
   leaves: ILeaf[];
   children?: ICluster[];
 }
-
-const FLOAT32_EPSILON: number = AutoMovieGeometryMath.pow(2, -23);
 
 export const measureScene: IAutoMovieCompilerInspection["scene"] = (
   request,
@@ -85,12 +83,8 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (
       unboundedParts.push(id);
       continue;
     }
-    // Same native float margin as placePersistentProxyGeometry in render.
-    const margin: number = 32 * FLOAT32_EPSILON * Math.max(
-      1,
-      Math.abs(bounds.min.x), Math.abs(bounds.max.x),
-      Math.abs(bounds.min.y), Math.abs(bounds.max.y),
-      Math.abs(bounds.min.z), Math.abs(bounds.max.z),
+    const margin: number = AutoMovieGeometrySingleRounding.reach(
+      bounds.min.x, bounds.max.x, bounds.min.y, bounds.max.y, bounds.min.z, bounds.max.z,
     );
     const key: string = groupKey(group, id);
     if (group && groups.has(key)) internal.set(key, group);
@@ -120,7 +114,7 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (
       }
       if (!spend("shapes")) return false;
       const basis = x.geometry.basis === "displayed" && y.geometry.basis === "displayed" ? "displayed" : "proxy";
-      const margin: number = x.margin > y.margin ? x.margin : y.margin;
+      const margin: number = x.margin + y.margin;
       let hit: IAutoMovieContactReceipt | null;
       try {
         const firstCollider = x.geometry.collider;
@@ -223,8 +217,9 @@ function regions(cluster: ICluster): ICluster[] {
   return cluster.children;
 }
 
+/** Whether two boxes may touch, each of them as far off as its own margin. */
 function overlaps(a: ISweptBoundedItem, b: ISweptBoundedItem): boolean {
-  const margin: number = a.margin > b.margin ? a.margin : b.margin;
+  const margin: number = a.margin + b.margin;
   const ab: IAutoMovieSubjectBox = a.bounds;
   const bb: IAutoMovieSubjectBox = b.bounds;
   return (

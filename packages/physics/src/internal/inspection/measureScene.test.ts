@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieSceneCollision as Scene, IAutoMovieSubjectBox } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -6,7 +5,6 @@ import { test } from "vitest";
 import { measureScene } from "./measureScene";
 
 const zero = { x: 0, y: 0, z: 0 };
-const FLOAT32_EPSILON: number = AutoMovieGeometryMath.pow(2, -23);
 
 function part(id: string, x: number): Scene.IPart {
   const pose = { position: zero, rotation: { ...zero, w: 1 } };
@@ -37,9 +35,9 @@ function envelope(
   };
 }
 
+/** Sixty-four roundings to the nearest number of single precision, as a share of the box's farthest coordinate. */
 function boxMargin(box: IAutoMovieSubjectBox): number {
-  return 32 * FLOAT32_EPSILON * Math.max(
-    1,
+  return 64 / 2 ** 24 * Math.max(
     Math.abs(box.min.x), Math.abs(box.max.x),
     Math.abs(box.min.y), Math.abs(box.max.y),
     Math.abs(box.min.z), Math.abs(box.max.z),
@@ -63,7 +61,7 @@ function bruteEnvelopePairs(
       const [first, second] = a.id < b.id ? [a.id, b.id] : [b.id, a.id];
       if (exclusions?.get(first)?.has(second) || exclusions?.get(second)?.has(first)) continue;
       const bm: number = boxMargin(b.geometry.bounds);
-      const margin: number = Math.max(am, bm);
+      const margin: number = am + bm;
       const ab: IAutoMovieSubjectBox = a.geometry.bounds;
       const bb: IAutoMovieSubjectBox = b.geometry.bounds;
       if (
@@ -127,7 +125,7 @@ test("prunes 400 disjoint groups on any axis in linear comparisons and preserves
 
 test("preserves conservative overlaps under asymmetric margins and extreme coordinates", () => {
   // Small box [0, 1] has margin ~3.8e-6; huge box [1.01, 1e6] has margin ~3.81.
-  // The gap (0.01) exceeds small.margin but lies well inside max(small.margin, huge.margin).
+  // The gap (0.01) exceeds small.margin but lies well inside the sum of both.
   const small: Scene.IPart = envelope("small", [0, 0, 0], [1, 1, 1]);
   const huge: Scene.IPart = envelope("huge", [1.01, 0, 0], [1e6, 1, 1]);
   const far: Scene.IPart = envelope("far", [1e6 + 50, 0, 0], [1e6 + 51, 1, 1]);
@@ -157,6 +155,20 @@ test("preserves conservative overlaps under asymmetric margins and extreme coord
     boundary.findings.map(({ first, second }) => [first, second]),
     [["base", "inside"]],
   );
+});
+
+test("a gap counts by the size of the scene, for grains as for a town", () => {
+  const boxes = (size: number, gap: number): Scene.IPart[] => [
+    envelope("a", [0, 0, 0], [size, size, size]),
+    envelope("b", [size + gap, 0, 0], [2 * size + gap, size, size]),
+  ];
+  for (const size of [0.001, 1, 1000]) {
+    // The margins together are 3 * size * 2^-18, about 1.1e-5 of the size.
+    const apart = measureScene({ seconds: 0, parts: boxes(size, size * 2e-5), maxComparisons: 100 });
+    assert.deepEqual(apart.findings, [], `apart at ${size}`);
+    const close = measureScene({ seconds: 0, parts: boxes(size, size * 5e-6), maxComparisons: 100 });
+    assert.equal(close.findings.length, 1, `close at ${size}`);
+  }
 });
 
 test("matches brute-force oracle across multi-group, region, exclusion and shuffled scenes", () => {

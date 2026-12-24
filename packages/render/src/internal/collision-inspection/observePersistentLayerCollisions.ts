@@ -195,7 +195,7 @@ function readPersistentLayerCollisions(
     pair.hit = {
       ...hit, allowance, seconds: layer.localSeconds,
       status: inspection.classify(
-        hit.basis, -hit.separation!, Math.max(pair.first.margin, pair.second.margin), allowance,
+        hit.basis, -hit.separation!, pair.first.margin + pair.second.margin, allowance,
       ),
     };
     pair.outcome = resolveCollisionHit({
@@ -233,7 +233,7 @@ function readPersistentLayerCollisions(
     if (firstGeom?.kind === "shape" && secondGeom?.kind === "shape") {
       pair.relElements = null;
       pair.certifiedGap = 0;
-      const margin: number = Math.max(first.margin, second.margin);
+      const margin: number = first.margin + second.margin;
       let contact: IAutoMovieContactReceipt | null;
       try {
         contact = props.geometry.contact(

@@ -4,6 +4,7 @@ export * from "./AutoMovieGeometryMatrix3";
 export * from "./AutoMovieGeometryMatrix4";
 export * from "./AutoMovieGeometryQuaternion";
 export * from "./AutoMovieGeometryRigidTransform";
+export * from "./AutoMovieGeometrySingleRounding";
 export * from "./AutoMovieGeometryTransform";
 export * from "./AutoMovieGeometryVector3";
 export type * from "./IAutoMovieCreateQuadraticMemory";
