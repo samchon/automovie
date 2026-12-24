@@ -23,14 +23,12 @@ Follow [model choice](../production/model-choice.md). These facts were checked o
 
 ## Stable Diffusion
 
-- [Stable Diffusion XL](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) is an open checkpoint family with compatible structural and image-reference adapters. SDXL 1.0 uses CreativeML Open RAIL++-M. Check a fine-tune's additional terms separately.
+- [Stable Diffusion XL](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) is an open checkpoint family with compatible structural and image-reference adapters. SDXL 1.0 uses CreativeML Open RAIL++-M.
 - [Stable Diffusion 3.5](https://huggingface.co/stabilityai/stable-diffusion-3.5-large) is a separate family under the Stability Community License. Its official [ControlNets](https://huggingface.co/stabilityai/stable-diffusion-3.5-controlnets) provide Canny, depth and blur conditioning for 3.5 Large, not for SDXL or every 3.5 variant.
 
 ## Structure and identity adapters
 
-[ControlNet](https://huggingface.co/docs/diffusers/en/using-diffusers/controlnet) guides edges, pose or depth, and [IP-Adapter](https://huggingface.co/docs/diffusers/en/using-diffusers/ip_adapter) appearance or identity. Match each to the base checkpoint and tune their scales separately.
-
-Check the terms of the base, adapters including character LoRAs, face encoder and annotator separately, and weight licenses independently of code licenses.
+[ControlNet](https://huggingface.co/docs/diffusers/en/using-diffusers/controlnet) guides edges, pose or depth, and [IP-Adapter](https://huggingface.co/docs/diffusers/en/using-diffusers/ip_adapter) appearance or identity. Tune their scales separately.
 
 ## Multi-view and finishing
 

@@ -13,4 +13,3 @@ description: Models forms, rigs and places, finishes their surfaces and inspects
 | [Inspecting a form](inspection.md) | Check or export a form |
 | [Correction rounds](../visual-debugging/correction-rounds.md) | Inspect and correct every form you made or changed |
 | [Crafting](crafting/SKILL.md) | Build a form in code |
-| [Scaffold prompting](../scaffold-prompting/SKILL.md) | Edit any of these pages, which the scaffold ships to productions |

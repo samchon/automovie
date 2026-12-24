@@ -46,4 +46,4 @@ Rig a generated body with a service that accepts the target skeleton or a model 
 
 <!-- @reference [Meshy prompting](https://docs.meshy.ai/en/webapp/guides/prompting), [Tripo text to model](https://developers.tripo3d.com/en/docs/generation-text-to-model/standard) and [Rodin Gen-2.5](https://docs.hyper3d.ai/en/api-specification/rodin-gen2-5) document model-specific guidance and prompt fields. -->
 
-Use text alone only when no image or shape is available. With other inputs, describe only what they do not show. Use the model's negative field for exclusions when it has one. If the model starts from a generated image, write the prompt for that image.
+Use text alone only when no image or shape is available. With other inputs, describe only what they do not show. If the model starts from a generated image, write the prompt for that image.

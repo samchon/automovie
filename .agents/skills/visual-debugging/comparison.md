@@ -1,6 +1,6 @@
 # Comparison
 
-Compare matching cells so only the factor under study differs, such as before and after a correction, a source and its result, a computed value and its picture, or playback and a seek.
+Compare matching cells so only the factor under study differs.
 
 ## Matched cells
 

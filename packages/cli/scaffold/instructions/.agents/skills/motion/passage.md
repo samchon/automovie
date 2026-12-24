@@ -51,4 +51,11 @@ A compilation returns its motion beside its findings. When a beat misses its tar
 
 <!-- @reference Installed motion simulation window contract. -->
 
-Author the motion as paths, cycles and constraints. Request simulation only when none of them can show the response the beat needs, and play the returned performance through both of its boundaries.
+Take the first of these that shows the response the beat needs:
+
+1. an installed act or effect
+2. a path or a cycle, such as a wing beat along a path or a swaying branch
+3. a constraint, such as a hand that stays on a moving rail
+4. a simulation of only the affected performers, parts and interval, or of the final rest when nothing else is read
+
+Play a simulated performance through both of its boundaries.

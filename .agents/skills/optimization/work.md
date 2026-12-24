@@ -4,7 +4,7 @@
 
 Calculate as little as the picture needs. AutoMovie is no simulator of the real world. Take the first way that gives the picture:
 
-1. Skip a result that no output, effect or check uses.
+1. Skip a result that no output, effect or check uses, or that makes no visible difference.
 2. Declare a path, a cycle, a constraint, or a base motion with the target laid on it.
 3. Evaluate a closed form whose conditions hold.
 4. Solve only for the unknowns that no closed form gives, such as the joints of a rig that reaches a target.

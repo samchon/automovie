@@ -14,21 +14,17 @@ Declare each performer's body and rig once and use them for both coarse and deta
 
 For a person, declare the body parameters. Unless commissioned otherwise, draw a polygon man with `AutoMovieRenderHumanPolygon.createFigure` from `@automovie/render`. Its cartoon face shows facing and gaze. Reserve `build` for a faceless silhouette or a custom face.
 
-Omit clothing, tack, modeled faces, skin and unrecorded changes of build from the coarse body. Fit worn and held [objects](#objects) under [rigging](../3d-modeling/rigging.md#attachments).
-
-### Objects
-
-Choose an [archetype](../3d-modeling/archetypes.md) for each staged prop.
+Omit clothing, tack, modeled faces, skin and unrecorded changes of build from the coarse body. Fit worn and held [objects](../3d-modeling/archetypes.md) under [rigging](../3d-modeling/rigging.md#attachments).
 
 ## Atmosphere, effects and cloth
 
 <!-- @reference Installed stage, effect, water and wind declarations in @automovie/interface and motion and model package guides. -->
 
-Use the installed declarations for fog, haze, waves, pinned cloth, flags, sails and fracture. Identify the surface, attachment or break the audience must see.
+Declare how an effect looks, not what causes it. Use the installed declarations for fog, haze, waves, pinned cloth, flags, sails and fracture. Identify the surface, attachment or break the audience must see.
 
 Stage smoke, dust, mist and spray as effect recipes placed in effect zones and switched on per shot by effect cues. Give a recipe ballistic motion for falling or thrown particles such as rain, snow, sparks or debris. Never update an effect mesh in production playback.
 
-For a pool, basin or channel, declare the fluid domain and the feature that binds it to the space it fills. Include the shot's material library when a feature names a material.
+For a pool, basin or channel, declare the fluid domain and the feature that binds it to the space it fills. Keep the feature `static` unless the shot shows its water move. Include the shot's material library when a feature names a material.
 
 Give branches, stalks, grass and falling leaves the same shot wind, and keep its gust seed across adjoining shots. Give a cloth's own wind the same direction.
 
@@ -46,7 +42,7 @@ Put pictures and text on a prop's `screen` or `face` surface with a surface-grap
 
 Choose the source and level of commissioned detail for each part from the required views, contacts and controls. Build it as an option of the entity that leaves identity, dimensions, pivots, attachments, contacts and controls unchanged. Finish surfaces on that option under [materials](../3d-modeling/parts.md#materials), and find missing textures in [asset sources](../3d-modeling/sources.md). For generation, keep appearance beyond the coarse form in canon references and the [shared description](../video/diffusion/prompts.md#shared-description).
 
-Author motion, accept catalog cases and review passages on coarse forms. For direct delivery, enable detail to the extent the adopted look requires it. Compare both settings on the same passages for proportion, pivots, contacts, deformation, visibility, timing and silhouette.
+Author motion, accept catalog cases and review passages on coarse forms. Compare both settings on the same passages for proportion, pivots, contacts, deformation, visibility, timing and silhouette.
 
 ## Inspection
 

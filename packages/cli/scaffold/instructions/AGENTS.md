@@ -32,8 +32,8 @@ Stage commissioned performance in code with simple forms.
 - Develop [staging](.agents/skills/motion/passage.md#stage-the-beat) from screenplay decisions.
 - Stage [performers](.agents/skills/development/entities.md#performers) in coarse form, people as polygon men, unless the commission says otherwise. Add [detail](.agents/skills/development/entities.md#detail) to the extent commissioned.
 - Use installed [archetypes](.agents/skills/3d-modeling/archetypes.md) and [actions](.agents/skills/motion/passage.md#choose-an-action). Write a custom one only when none of them, alone or combined, serves the scene.
-- Author motion as paths, cycles and constraints. Request [simulation](.agents/skills/motion/passage.md#physical-response) only for a response that none of them can show.
-- Compose them through the [installed SDK](.agents/skills/development/sdk.md), and leave [every calculation](.agents/skills/development/modules.md#how-the-parts-work-together) to the compiler.
+- Author motion and effects as paths, cycles, constraints or a base motion with a target laid on it. Request [simulation](.agents/skills/motion/passage.md#physical-response) only for a response that none of them can show.
+- Compose the performance through the [installed SDK](.agents/skills/development/sdk.md), and leave [every calculation](.agents/skills/development/modules.md#how-the-parts-work-together) to the compiler.
 
 Hold the work to a zero-defect standard.
 

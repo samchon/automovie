@@ -18,5 +18,5 @@
 
 ## Accept
 
-- Measure the error and every original limit on the values you publish. The solver's own success report proves nothing.
+- Measure the error and every original limit on the values you publish.
 - Call a request infeasible only after a proof. When a start failed or a budget ran out, call it undecided.

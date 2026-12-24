@@ -18,10 +18,6 @@ Describe the voice's lasting sound, and keep the scene's intonation in its perfo
 
 Give the delivery in audible terms, in the documented delivery field or inline notation, apart from the transcript. A plain transcript field may read a stage direction or speaker name aloud.
 
-> Take the blue cup. Leave the rest.
-
-> Speak quietly and pause briefly after "cup".
-
 Generate an exchange together where the endpoint supports the required turn-taking. Otherwise place separate takes against the cut.
 
 Try the line with the hardest reading or delivery first, and compare voices on the same words when casting. [Listen](listening.md) before batching, and [adopt the take](acquisition.md#take-adoption) with its text, controls and inputs.
@@ -46,10 +42,6 @@ Compare duration and word boundaries with the source, and listen for retained ex
 
 For an effect, name the source, its action and the sound at the listener's position. For ambience, describe the steady bed and any permitted change.
 
-> One porcelain cup touches a wooden counter. Close, dry tap with a short bright ring.
-
-> Quiet pottery room from the doorway. Steady ventilation hum and distant rain against the windows. Keep the bed even.
-
 Count requested repetitions and check the loop seam. For exact repetitions or contact times, place separate effects in the cut.
 
 ## Music
@@ -57,7 +49,5 @@ Count requested repetitions and check the loop seam. For exact repetitions or co
 <!-- @reference The [ElevenLabs composition endpoint](https://elevenlabs.io/docs/api-reference/music/compose) separates prompt and section-plan modes. -->
 
 Describe the score's role, instruments, pulse and arrangement. Use a documented section plan or tempo and duration fields when the cue needs them.
-
-> Instrumental score beneath the kitchen dialogue. Sparse piano and bowed bass hold a slow pulse. The bass falls away after the reply. End on one soft piano note with room for its decay.
 
 Measure the accepted passage before placing a musical hit against a cut.

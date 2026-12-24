@@ -4,7 +4,7 @@
 
 - For a form declared in code, write its `IAutoMovieFormExpectation` and make the form pass it before you look at pictures.
 - For an adopted asset, check a dimension you know.
-- Measure clearance between the placed surfaces through the whole travel. Overlapping bounds do not prove contact. A collider that does not enclose its surface does not prove clearance.
+- Where an action or a view depends on a clearance, measure it between the placed surfaces at the drawn frames. Overlapping bounds do not prove contact, and a collider that does not enclose its surface does not prove clearance.
 
 ## Pictures
 

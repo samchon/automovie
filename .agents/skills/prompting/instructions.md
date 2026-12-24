@@ -14,7 +14,7 @@ Keep a sentence in `AGENTS.md` or a skill only if it passes all three tests:
    - Never delete a recorded decision because it is a fixed number or reads like a preference.
 2. It holds for every task of its kind, not for one session, campaign or incident.
 3. It states what to do or check.
-   - Delete a description of the current implementation, such as a constant or formula in the code, an API call order, a revision hash or a folder listing. Never update it to match the code.
+   - Delete a description of the current implementation, such as a constant or formula in the code, an API call order, a revision hash or a folder listing.
 
 When shortening, keep every rule that passes, unless its [owner](structure.md#rule-ownership) or an executable check holds it or the [content rules](documentation.md#content) exclude it.
 

@@ -9,7 +9,7 @@ description: Reviews AutoMovie changes, including self-reviews.
 
 Review in complete rounds. Read the whole declared scope in the current checkout each round, features considered done included, and trace it through its consumers, tests and generated output. For a change to documents or skills only, review only its diff.
 
-- Judge a change to a calculation under [measurement](../optimization/measurement.md#judge-the-change).
+- Judge a change to a calculation under [measurement](../optimization/measurement.md#judge-the-change), and reject a calculation that neither the picture nor a check needs.
 - Trace each derived value through helpers to the operation that decides it, and judge that operation by what the `AGENTS.md` and skills of its package let it compute.
 - For a finding based on the [writing rules](../prompting/documentation.md), name the misreading it causes. Discard unsupported preferences.
 

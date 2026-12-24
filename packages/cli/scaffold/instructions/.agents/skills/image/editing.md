@@ -8,8 +8,6 @@ Work on a copy of the accepted image, record the original as input and preserve 
 
 Make the edits from one inspection as one [round](../development/workflow.md#rounds). Name the base, the change, and which traits, pose, framing and lighting must survive. Restore frozen references if detail drifts.
 
-> Use image 1 as the base. Replace only the apron with the ochre canvas apron from image 2. Keep the face, the counter covering both wrists and the direction of the window light.
-
 ## Masks and markup
 
 <!-- @reference [GPT Image masked and markup edits](https://developers.openai.com/api/docs/guides/image-generation#edit-images) and [FLUX bounding-box edits](https://docs.bfl.ml/flux_3/flux3_image_layout.md#edit-with-bboxes) illustrate regional controls that can affect surrounding pixels. -->

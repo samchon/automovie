@@ -13,7 +13,7 @@ Loft each part on its own, then join and cut the parts as solids.
 
 - Give each join and cut one blend radius. Use zero where the edge must stay sharp.
 - Keep a round wider than the mesh spacing at the join and narrower than the nearest fold or gap, such as the gap between fingers.
-- Let two skins cross instead of running along each other within a few millimeters, where the seam ripples or leaves a groove.
+- Let two skins cross instead of running along each other, where the seam ripples or leaves a groove.
 - Never treat two skins that face each other, such as lips, lids or neighboring fingers, as one skin.
 - Draw a thin feature with cells smaller than its thickness.
 
