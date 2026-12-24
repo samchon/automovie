@@ -11,6 +11,7 @@ import type { AutoMovieArchetypeRefrigerator } from "../../models/architecture/i
 import { touching } from "../contact-surfaces/touching";
 import { REFRIGERATOR_BUILD } from "./REFRIGERATOR_BUILD";
 import { drawAppliance } from "./drawAppliance";
+import { ofDensity } from "./ofDensity";
 
 /** A bar's two ends and the way from each toward the bar's middle. */
 const ENDS = [
@@ -41,7 +42,9 @@ export function createRefrigeratorArchetype(
     wall,
     door,
     glass,
+    density,
     glassDensity,
+    handleDensity,
     handle,
     bodyColor: white,
     metalColor: metal,
@@ -90,7 +93,7 @@ export function createRefrigeratorArchetype(
     id: params.id ?? "appliance",
     name: "fridge-freezer",
     draw: drawAppliance("refrigerator", params, seed),
-    parts: [
+    parts: ofDensity<AutoMovieArchetypeAppliance.Dimension>(density, [
       {
         id: "side-left",
         shape: { type: "box", width: wall, height, depth: carcass },
@@ -158,6 +161,7 @@ export function createRefrigeratorArchetype(
             to: { part: null, offset: { x, y: leaf.high, z } },
           },
           color: metal,
+          density: handleDensity,
         }),
       ),
       ...doors.flatMap((leaf) =>
@@ -184,11 +188,12 @@ export function createRefrigeratorArchetype(
                 },
               },
               color: metal,
+              density: handleDensity,
             };
           },
         ),
       ),
-    ],
+    ]),
     connections: [
       {
         parent: { part: null },

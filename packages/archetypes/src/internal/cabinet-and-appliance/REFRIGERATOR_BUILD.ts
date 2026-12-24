@@ -1,8 +1,14 @@
 import type { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 
+/** The thickness of an authored wall, metres. */
+const WALL: number = 0.04;
+
 /**
- * The build of a fridge-freezer. Walls, glass, doors and handles are authored.
+ * The build of a fridge-freezer. Walls, glass, doors and handles are authored. A wall
+ * is foam between a steel skin of 0.6 mm and a polystyrene liner of 1 mm, and its
+ * density is that of the three together.
  *
  * @reference Bosch, KGN36NL30M,
  *   https://bosch-home.com/ae/en/mkt-product/fridges-freezers/fridge-freezers/freestanding-fridge-freezers-with-freezer-at-bottom/KGN36NL30M:
@@ -21,9 +27,14 @@ export const REFRIGERATOR_BUILD: AutoMovieArchetypeRefrigerator.IBuild = {
   freezer: 87 / 302,
   shelves: 4,
   swing: 90,
-  wall: 0.04,
+  wall: WALL,
   door: 0.05,
   glass: 0.006,
-  glassDensity: 2.5,
+  density:
+    MATERIAL_DENSITIES.polyurethaneFoam +
+    (MATERIAL_DENSITIES.steel * 0.0006) / WALL +
+    (MATERIAL_DENSITIES.polystyrene * 0.001) / WALL,
+  glassDensity: MATERIAL_DENSITIES.glass,
+  handleDensity: MATERIAL_DENSITIES.aluminium,
   handle: { radius: 0.0125, length: 0.3, reach: 0.04, mount: 0.008 },
 };

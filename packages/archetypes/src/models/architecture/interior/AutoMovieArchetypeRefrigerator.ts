@@ -98,8 +98,17 @@ export namespace AutoMovieArchetypeRefrigerator {
     /** The thickness of a glass shelf. */
     glass: number;
 
-    /** A shelf's density against the insulated walls'. */
+    /**
+     * Density of the insulated walls and doors as a whole, kilograms per cubic metre.
+     * The three densities divide the stated mass among the parts.
+     */
+    density: number;
+
+    /** Density of the shelves, kilograms per cubic metre. */
     glassDensity: number;
+
+    /** Density of the handles and their mounts, kilograms per cubic metre. */
+    handleDensity: number;
 
     /** The bar on each door. */
     handle: IHandle;
