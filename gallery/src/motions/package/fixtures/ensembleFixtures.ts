@@ -25,7 +25,14 @@ const stick = (id: string) => AutoMovieArchetypeInstrument.createDrumstick({
 
 const MUSIC = { opening: 1.2, release: 1 } as const;
 
-/** Passages for guitar, drums, winds, cello, voice and turntables. */
+/**
+ * Passages for guitar, drums, winds, cello, voice and turntables. Hands, thighs and
+ * knees meet each instrument at its own sites.
+ *
+ * @todo Waits for the engine to lay a prop against a body that has already sat down. Then
+ *   the lap of the guitar lies on the thigh and the cello stands between the knees from the
+ *   first second, and the places where both wait in the world go.
+ */
 export function ensembleFixtures(): readonly MotionFixture[] {
   return [
     ...(["strum", "fingerpick"] as const).map((style) => work({

@@ -105,13 +105,16 @@ function matches(): readonly MotionFixture[] {
 }
 
 function lighting(): MotionFixture {
-  // The wheel of the lighter is 30 percent of its depth in radius, and its pad lies on the back of the top once rolled.
+  /** The sizes of the lighter that the thumb works with, metres. */
+  const thumbed = { wheelDiameter: 0.009, buttonTravel: 0.003 } as const;
+  /** The pad lies on the rim, halfway between the top of the wheel and its back, and turns with it. */
+  const out: number = (thumbed.wheelDiameter / 2) * Math.SQRT1_2;
   const rim: IAutoMovieMotionFrameTarget = {
-    type: "offset", of: siteOf("lighter", "wheel"), transform: at(0.003, 0, 0.003, 90, { x: 0.7071068, y: 0, z: -0.7071068 }),
+    type: "offset", of: siteOf("lighter", "wheel"), transform: at(out, 0, out, 90, { x: Math.SQRT1_2, y: 0, z: -Math.SQRT1_2 }),
   };
   return work({
       props: [inHand(
-      "lighter", AutoMovieArchetypeLighter.create({ location: LOCATION, id: "lighter", model: "J26" }), "right", "grip", { wheel: 60, valve: 0 },
+      "lighter", AutoMovieArchetypeLighter.create({ location: LOCATION, id: "lighter", model: "J26", ...thumbed }), "right", "grip", { wheel: 60, valve: 0 },
     )],
       play: act("strikeMatchAndSmokeCycle", {
       stage: "flickLighter", hand: "right", lighter: "lighter",
@@ -119,7 +122,7 @@ function lighting(): MotionFixture {
         type: "proportional", of: { type: "site", site: "mouth" }, axes: "heading", y: { metres: -0.01 }, z: { metres: 0.1 },
         facing: { y: UP, z: { x: 1, y: 0, z: 0 } },
       },
-      shield: { outMetres: 0.08, fingers: UP, palm: { x: -1, y: 0, z: 0 } }, rim, roll: -60, valveMetres: 0.003,
+      shield: { outMetres: 0.08, fingers: UP, palm: { x: -1, y: 0, z: 0 } }, rim, roll: -60, valveMetres: thumbed.buttonTravel,
       pace: { raise: 0.7, roll: 0.15, press: 0.15, burn: 1, release: 0.2, withdraw: 0.6 },
     }),
   });

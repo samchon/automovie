@@ -1,7 +1,7 @@
 import {
   AutoMovieArchetypeBag, AutoMovieArchetypeBoard, AutoMovieArchetypeBook, AutoMovieArchetypeComputerMouse,
   AutoMovieArchetypeDeskTools, AutoMovieArchetypeDrawerUnit, AutoMovieArchetypeLaptop, AutoMovieArchetypePaper,
-  AutoMovieArchetypePen, AutoMovieArchetypePresentationTools, AutoMovieArchetypeStylus,
+  AutoMovieArchetypePen, AutoMovieArchetypePresentationTools,
 } from "@automovie/archetypes";
 import type {
   IAutoMovieCompilerLocation,
@@ -81,11 +81,18 @@ function computer(): readonly MotionFixture[] {
 
 /** Write, sketch and sign in a notebook with a clicked or an uncapped pen. */
 function notebook(): readonly MotionFixture[] {
-  /** The top leaf of the open notebook, which lies to the writer's right. */
-  const page = { x: -0.1, y: TOP + 0.01205, z: 0.5 } as const;
+  const { REFERENCE } = AutoMovieArchetypeBook;
+  /**
+   * The top leaf of the open notebook, which lies to the writer's right. The turning leaf
+   * lies on the back half of the book, whose two halves close around it.
+   *
+   * @todo Waits for a site of the archetypes' book on the leaf that lies open. Then the pen
+   *   aims at that site and this height goes.
+   */
+  const page = { x: -0.1, y: TOP + (REFERENCE.thickness + REFERENCE.leaf) / 2, z: 0.5 } as const;
   const surface: IAutoMovieMotionFrameTarget = world(page.x, page.y, page.z);
   const book: IAutoMovieMotionPerformance.IProp = {
-    ...fixture("notebook", AutoMovieArchetypeBook.create({ location: LOCATION, id: "notebook", ...AutoMovieArchetypeBook.REFERENCE }), at(page.x, TOP, page.z)),
+    ...fixture("notebook", AutoMovieArchetypeBook.create({ location: LOCATION, id: "notebook", ...REFERENCE }), at(page.x, TOP, page.z)),
     travels: { hinge: 180 },
   };
   const pen: IAutoMovieMotionPerformance.IProp = inHand("pen", AutoMovieArchetypePen.create({
@@ -121,25 +128,23 @@ function board(): readonly MotionFixture[] {
   const whiteboard: IAutoMovieMotionPerformance.IProp = fixture("board", AutoMovieArchetypeBoard.create({
     location: LOCATION, id: "board", kind: "whiteboard", size: "48-15/32x72-1/2", mass: 15,
   }, 1), at(0, 0, 0.55, 180));
-  /** The front of the board stands its frame's 15.9 mm off the wall. */
-  const front: number = 0.55 - 0.015875;
-  /** +Y out of the board, +X to the writer's left and +Z up. */
-  const surface: IAutoMovieMotionFrameTarget = world(0, 1.4, front, -90, X);
+  /** 13 cm under the middle of the board, +Y out of it, +X to the writer's left and +Z up. */
+  const surface: IAutoMovieMotionFrameTarget = { type: "offset", of: siteOf("board", "face"), transform: at(0, 0, 0.13, 180) };
   const tools = AutoMovieArchetypePresentationTools.REFERENCE;
   /** The entered place of a foot, moved to the writer's right. */
   const aside = (site: "soleLeft" | "soleRight"): IAutoMovieMotionFrameTarget => ({
     type: "proportional", of: { type: "root" }, axes: "of",
     x: { from: { type: "site", site }, metres: -0.3 }, y: { from: { type: "site", site } }, z: { from: { type: "site", site } },
   });
-  const rest = at(-0.15, 0.925, 0.51);
+  /** On the tray to the writer's right, 4 cm behind its front edge. */
+  const rest = at(0.15, 0, -0.04, 180);
   return [
     work({
       props: [
         whiteboard,
-        // The marker of the archetypes cannot lose its cap, so a stylus writes.
-        inHand("marker", AutoMovieArchetypeStylus.create({
-          location: LOCATION, id: "marker", ...AutoMovieArchetypeStylus.REFERENCE,
-        }, 1), "right", "grip"),
+        inHand("marker", AutoMovieArchetypePresentationTools.create({
+          location: LOCATION, id: "marker", kind: "whiteboardMarker", ...tools.whiteboardMarker,
+        }), "right", "grip"),
       ],
       play: act("whiteboardPresentAndErase", {
         mode: "write", marker: "marker", tip: "tip", hand: "right", surface, approach: 0.8,
@@ -159,12 +164,16 @@ function board(): readonly MotionFixture[] {
     work({
       props: [
         whiteboard,
-        loose("eraser", AutoMovieArchetypePresentationTools.create({
-          location: LOCATION, id: "eraser", kind: "boardEraser", ...tools.boardEraser,
-        }), rest),
+        {
+          ...loose("eraser", AutoMovieArchetypePresentationTools.create({
+            location: LOCATION, id: "eraser", kind: "boardEraser", ...tools.boardEraser,
+          }), at(0, 0, 0)),
+          mounted: { prop: "board", point: "tray", offset: rest },
+        },
       ],
       play: act("whiteboardPresentAndErase", {
-        mode: "erase", eraser: "eraser", hand: "right", surface, rest: { type: "world", transform: rest },
+        mode: "erase", eraser: "eraser", hand: "right", surface,
+        rest: { type: "offset", of: siteOf("board", "tray"), transform: rest },
         sweep: [{ x: 0.1, y: 0, z: 0.1 }, { x: -0.3, y: 0, z: 0.1 }, { x: -0.3, y: 0, z: 0.03 }, { x: 0.1, y: 0, z: 0.03 }],
         reach: 0.7, carry: 0.7, wipe: 1.4, withdraw: 0.4,
       }),
@@ -277,8 +286,8 @@ function paperwork(): readonly MotionFixture[] {
   const tools = AutoMovieArchetypeDeskTools.REFERENCE;
   const folder = AutoMovieArchetypeDeskTools.create({ location: LOCATION, id: "folder", kind: "fileFolder", ...tools.fileFolder });
   const lying = at(0, TOP, 0.5);
-  /** On its near edge, with half of its 31 cm above the desk. */
-  const down = TOP + 0.155;
+  /** Where its middle is as it stands on its near edge. */
+  const down = TOP + tools.fileFolder.depth / 2;
   const pad = at(-0.05, TOP, 0.55);
   const stampRest = at(-0.25, TOP, 0.5);
   const mark = { x: 0.12, y: TOP, z: 0.48 } as const;

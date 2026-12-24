@@ -147,6 +147,8 @@ function bar(): readonly MotionFixture[] {
   const cup = fixture("cup", AutoMovieArchetypePourVessel.create({ location: LOCATION, id: "cup", kind: "cup" }, 1), at(0.12, TOP, 0.52));
   const pour = { mouth: siteOf("cup", "mouth"), gap: 0.05, tilt: 100, way: 0.6, tip: 0.6, flow: 1 } as const;
   // Only the group and the tamper are worked, so the machine stands low enough for both.
+  // @todo Waits for a reach of the engine that steps closer or leans when the arm is too
+  //   short. Then the machine stands on a counter of its usual height.
   const machine = fixture("machine", create({ location: LOCATION, id: "machine", kind: "espressoMachine", ...REFERENCE.espressoMachine }), at(0, TOP, 0.62, 180));
   return [
     work({

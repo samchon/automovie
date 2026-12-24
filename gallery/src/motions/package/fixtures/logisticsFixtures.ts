@@ -25,6 +25,7 @@ const BACK = { x: 0, y: 0, z: -1 } as const;
 
 const TABLE = 0.72;
 const HEIGHT = 0.2;
+const WIDTH = 0.36;
 const LID = TABLE + HEIGHT;
 const Z = 0.52;
 
@@ -34,7 +35,7 @@ const table = () => fixture("table", AutoMovieArchetypeTable.create({ kind: "des
 function carton(open: number) {
   return {
     ...fixture("box", AutoMovieArchetypeBox.create({
-      location: LOCATION, id: "box", width: 0.36, height: HEIGHT, depth: 0.26, mass: 0.35, flaps: { board: 0.004, minorReach: 0.12 },
+      location: LOCATION, id: "box", width: WIDTH, height: HEIGHT, depth: 0.26, mass: 0.35, flaps: { board: 0.004, minorReach: 0.12 },
     }), at(0, TABLE, Z)),
     ...(open === 0 ? {} : { travels: { flapFront: open, flapBack: open, flapLeft: open, flapRight: open } }),
   };
@@ -74,10 +75,17 @@ function unbox(): MotionFixture {
 function pack(): MotionFixture {
   const { REFERENCE, create } = AutoMovieArchetypePackingTools;
   const rest = at(-0.42, TABLE, 0.45);
-  const radius: number = 0.0102;
+  const { rollerDiameter, tapeThickness } = REFERENCE.packingTapeDispenser;
+  /** From the axle of the roller to the box, with the tape between them. */
+  const radius: number = rollerDiameter / 2 + tapeThickness;
+  /** Half of the carton's width, and how far the tape goes down each wall. */
+  const half: number = WIDTH / 2;
+  const down = { near: 0.08, far: 0.05 } as const;
+  /** Degrees the roller turns over this many metres of the box without a slip. A negative turn feeds tape. */
+  const fed = (metres: number): number => -(metres / radius) * (180 / Math.PI);
   /** The axle lies along the depth of the box, and the handle goes ahead of the roller. */
   const roller = (x: number, y: number, lead: Parameters<typeof facing>[4]) => facing(x, y, Z, BACK, lead);
-  const wall = { left: 0.18 + radius, right: -0.18 - radius } as const;
+  const wall = { left: half + radius, right: -half - radius } as const;
   const top: number = LID + radius;
   const fold = (name: string, flaps: Logistics.IFold["flaps"]): Logistics.IFold => ({ name, flaps, travel: "rest", ...FOLD });
   return work({
@@ -91,12 +99,12 @@ function pack(): MotionFixture {
         dispenser: "dispenser",
         // The frame's +Z is where the handle does not point.
         laid: [
-          { name: "stuck", roller: roller(wall.left, LID - 0.08, DOWN), turned: 0, seconds: 0.9 },
-          { name: "atEdge", roller: roller(wall.left, LID, DOWN), turned: -450, seconds: 0.4 },
-          { name: "onLid", roller: roller(0.18, top, X), turned: -450, seconds: 0.3 },
-          { name: "acrossLid", roller: roller(-0.18, top, X), turned: -2470, seconds: 1 },
-          { name: "overEdge", roller: roller(wall.right, LID, UP), turned: -2470, seconds: 0.3 },
-          { name: "down", roller: roller(wall.right, LID - 0.05, UP), turned: -2750, seconds: 0.3 },
+          { name: "stuck", roller: roller(wall.left, LID - down.near, DOWN), turned: 0, seconds: 0.9 },
+          { name: "atEdge", roller: roller(wall.left, LID, DOWN), turned: fed(down.near), seconds: 0.4 },
+          { name: "onLid", roller: roller(half, top, X), turned: fed(down.near), seconds: 0.3 },
+          { name: "acrossLid", roller: roller(-half, top, X), turned: fed(down.near + WIDTH), seconds: 1 },
+          { name: "overEdge", roller: roller(wall.right, LID, UP), turned: fed(down.near + WIDTH), seconds: 0.3 },
+          { name: "down", roller: roller(wall.right, LID - down.far, UP), turned: fed(down.near + WIDTH + down.far), seconds: 0.3 },
         ],
         flick: { roller: facing(-0.21, LID - 0.04, Z, BACK, { x: 0.42, y: 0.9, z: 0 }), seconds: 0.2 },
         rest: { type: "rest", on: { type: "world", transform: rest } }, reach: 0.7, way: 0.7, withdraw: 0.4,

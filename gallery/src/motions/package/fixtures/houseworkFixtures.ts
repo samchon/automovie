@@ -104,7 +104,12 @@ function bed(): MotionFixture {
   });
 }
 
-/** The hands alone: no bed is staged, since a hand under a mattress needs one that yields. */
+/**
+ * The hands alone: no bed is staged.
+ *
+ * @todo Waits for a mattress that yields to a hand, a soft body with contacts. Then the
+ *   sheet is tucked between it and the frame of the bed.
+ */
 function corner(): MotionFixture {
   const below = (x: number, y: number, z: number): IAutoMovieMotionFrameTarget => facing(x, y, z, DOWN, { x: 0, y: 0, z: 1 });
   return work({

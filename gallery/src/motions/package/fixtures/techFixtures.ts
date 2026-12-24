@@ -80,13 +80,16 @@ function calls(): readonly MotionFixture[] {
 /** Flick the case open in the left hand, seat both buds with the right one, and put them back. */
 function earbuds(): readonly MotionFixture[] {
   const { earbud, chargingCase } = AutoMovieArchetypeEarbuds.REFERENCE;
+  /** How deep a pocket of the case is: from the seam of the lid down to the floor's wall. */
+  const pocket: number =
+    chargingCase.caseHeight - chargingCase.lidHeight * (1 + AutoMovieArchetypeEarbuds.BUILDS.chargingCase.wall);
   const box: IAutoMovieMotionPerformance.IProp = inHand("case", AutoMovieArchetypeEarbuds.create({
     location: LOCATION, id: "case", kind: "chargingCase", ...chargingCase,
   }), "left", "caseGrip");
   const bud = (side: AutoMovieHumanSide): IAutoMovieMotionPerformance.IProp => ({
     ...loose(side, AutoMovieArchetypeEarbuds.create({ location: LOCATION, id: side, kind: "earbud", side, ...earbud }), at(0, 0, 0)),
-    // The stem stands on the floor of its pocket, 29.25 mm under the mouth.
-    mounted: { prop: "case", point: `${side}Slot`, offset: at(0, -0.02925, 0) },
+    // The stem stands on the floor of its pocket.
+    mounted: { prop: "case", point: `${side}Slot`, offset: at(0, -pocket, 0) },
   });
   const down = { before: { x: 0, y: -0.6, z: 0.8 }, seated: { x: 0, y: -0.95, z: 0.3 } } as const;
   // The +Z of a right tip runs up its stem.
