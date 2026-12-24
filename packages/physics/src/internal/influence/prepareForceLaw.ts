@@ -18,7 +18,7 @@ export function prepareForceLaw(
   const place: Float64Array = new Float64Array(FRAME);
   const frame: Float64Array = new Float64Array(FRAME);
   return {
-    statement, during, links: [link], doubts: [0], even: false, signs: [], carry: null, fault: null, entry: null, parts: null,
+    statement, during, links: [link], doubts: [0], even: false, signs: [], carry: null, inside: null, entry: null, parts: null,
     seconds: [size, at, axes].flatMap(listFrameSeconds),
     act: (second, links, out): void => {
       const share: number = readSize(size, second);

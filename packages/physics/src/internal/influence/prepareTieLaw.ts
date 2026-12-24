@@ -24,7 +24,7 @@ export function prepareTieLaw(
   const read = (second: number, links: readonly Float64Array[]): ITieWay => readTieWay(law, readers, second, links);
   const reached: readonly number[] = [...new Set(own.map(([, link]) => link))];
   return {
-    statement: law.statement, during: law.during, links: reached, doubts: reached.map(() => 0), even: false, carry: null, fault: null, entry: null,
+    statement: law.statement, during: law.during, links: reached, doubts: reached.map(() => 0), even: false, carry: null, inside: null, entry: null,
     seconds: [law.size, law.length, ...frames].flatMap(listFrameSeconds),
     signs: [(second, links): number => read(second, links).excess],
     parts: law.breaks === null ? null : { most: law.breaks, pull: (second, links): number => read(second, links).pull },

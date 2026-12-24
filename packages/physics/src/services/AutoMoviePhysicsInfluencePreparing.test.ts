@@ -188,11 +188,26 @@ describe("Forces as a function of the state", (): void => {
   test("a fluid with a surface takes the place of one that fills all space", (): void => {
     const [air, water] = [fluid({ bounded: false, density: 1.2 }), fluid({ statement: 4 })];
     near(read(prepare([sphere(0.5)], [air, water]), state())[1], (9.81 * 1001.2 * Math.PI) / 12, 1e-8);
-    for (const laws of [[air, { ...air, statement: 4 }], [water, { ...water, statement: 3 }]]) {
-      const refused = ask([sphere(0.5)], laws);
-      assert.ok(!refused.success);
-      assert.equal(refused.errors[0].kind, "conflict");
-    }
+    // Of two at one place the first one stays, and the other acts when that one has ended.
+    const two = ask([sphere(0.5)], [{ ...air, during: { start: 0, end: 300 } }, { ...air, statement: 4, density: 2, during: { start: 200, end: 600 } }]);
+    assert.ok(!two.success);
+    assert.deepEqual(two.errors.map(({ kind, value }) => [kind, value]), [["conflict", [3, 4, 200, 300]]]);
+    for (const [second, density] of [[100, 1.2], [250, 1.2], [299.9, 1.2], [300, 2], [500, 2]] as const)
+      near(read(two.value, state(), second)[1], (9.81 * density * Math.PI) / 6, 1e-8);
+    assert.ok(two.value.jumps.includes(300) && !two.value.jumps.includes(200));
+  });
+
+  test("two fluids that meet for two seconds only are found to meet", (): void => {
+    // The upper one hangs 0.001 (t - 180)^2 - 0.001 metres above the lower one, turned over.
+    const hangs = (deep: number): AutoMoviePhysicsInfluencePreparing.IFrameMoving => ({ type: "moves", move: {
+      place: { kind: "place", width: 3, times: Float64Array.of(0, 600), coefficients: Float64Array.of(0, 0, 0, 0, 32.4 - deep, -0.36, 0.001, 0, 0, 0, 0, 0) },
+      attitude: curve("attitude", [1, 0, 0, 0]),
+    } });
+    const pair = (deep: number): ReturnType<typeof ask> => ask([sphere(0.5)], [fluid(), fluid({ statement: 4, surface: hangs(deep) })]);
+    const met = pair(0.001);
+    assert.ok(!met.success);
+    assert.equal(met.errors[0].kind, "conflict");
+    assert.ok(pair(-0.001).success);
   });
 
   test("gusts keep the stated mean and spread and grow with the height", (): void => {
@@ -232,9 +247,20 @@ describe("Forces as a function of the state", (): void => {
     assert.ok(pair.success);
     near(read(pair.value, state([0, 2, 0]))[5], 0, 1e-12);
     near(read(pair.value, state([1, 2, 0]))[5], (-40 * 2) / Math3.pow(8, 1.5) + (40 * 2) / 8, 1e-12);
-    const refused = ask([], [field({ even: vector(2) })], null, null);
-    assert.ok(!refused.success);
-    assert.equal(refused.errors[0].kind, "missing");
+    // A mass that nobody stated is that of the volume in water, or one kilogram without one.
+    for (const [solids, mass] of [[[box(0.1, 0.1, 0.1)], 8], [[], 1]] as const) {
+      const assumed = ask(solids, [field({ even: vector(2) })], null, null);
+      assert.ok(assumed.success);
+      assert.equal(assumed.warnings?.[0]?.kind, "missing");
+      near(read(assumed.value, state())[0], 2 * mass, 1e-9);
+    }
+    // Its limit tells how deep the centre is inside of a link.
+    const reader = prepare([sphere(0.5)], [field({ central: 40 })]);
+    const [limit] = reader.limits;
+    assert.equal(limit.type, "inside");
+    near(limit.over(1, state([0.2, 0, 0])), 0.3, 1e-12);
+    near(limit.over(1, state([0.9, 0, 0])), -0.4, 1e-12);
+    near(read(reader, state([0.2, 0, 0]))[0], (-40 * 0.2) / 0.125, 1e-9);
   });
 
   test("a cord pulls only when it is too long, alike in all its parts", (): void => {
@@ -252,6 +278,17 @@ describe("Forces as a function of the state", (): void => {
     // It is wound in by 0.1 m/s: 2.5 - 0.1 at the second 1, with its rate in the damping.
     const strain = 3 / 2.4 - 1;
     near(read(prepare([], [tie(curve("scalar", [2.5], [-0.1]), [], 30)]), state())[1], 500 * strain + (30 * 3 * 0.1) / (2.4 * 2.4), 1e-9);
+    // It parts at its bound, and released it does nothing. One without a length is left out.
+    const weak = prepare([], [{ ...tie(curve("scalar", [2.5])), breaks: 80 } as Law]);
+    near(weak.limits[0].over(1, state()), 20, 1e-9);
+    near(weak.limits[0].over(1, state([0, 0.2, 0])), -20, 1e-9);
+    const loose = weak.release(3);
+    assert.equal(loose.limits.length, 0);
+    assert.equal(read(loose, state())[1], 0);
+    const none = ask([], [tie(curve("scalar", [1], [-1]))]);
+    assert.ok(!none.success);
+    assert.equal(none.errors[0].kind, "range");
+    assert.equal(read(none.value, state())[1], 0);
   });
 
   test("a force acts in its time, by its size and at its place", (): void => {
@@ -277,17 +314,23 @@ describe("Forces as a function of the state", (): void => {
     assert.ok(read(other, state([0, -3, 0], [4, 4, 4])).every((value) => value === 0));
   });
 
-  test("an open surface has no volume to be borne by, but a wind pushes it", (): void => {
+  test("an open surface displaces nothing, and a wind pushes it", (): void => {
     const sheet: IAutoMovieRigSolid = { ...at, kind: "mesh", id: "sail", closed: false, positions: Float64Array.of(0, 0, 0, 2, 0, 0, 0, 0, 2), indices: Uint32Array.of(0, 2, 1) };
-    const refused = ask([sheet], [fluid()]);
-    assert.ok(!refused.success);
-    assert.equal(refused.errors[0].kind, "missing");
+    const sunk = ask([sheet], [fluid()]);
+    assert.ok(sunk.success);
+    assert.equal(sunk.warnings?.[0]?.kind, "missing");
+    near(read(sunk.value, state([0, -3, 0]))[1], 0, 1e-12);
     near(read(prepare([sheet], [fluid({ bounded: false, density: 1.2, flow: vector(0, 5, 0) })], { face: 1.2 }), state())[1], 0.5 * 1.2 * 1.2 * 2 * 25, 1e-9);
   });
 
-  test("a frame on a body that is not given is refused", (): void => {
-    const refused = ask([], [{ ...base, type: "tie", a: { ...link(0, 0, 0), body: 8 }, over: [], b: link(0, 0, 0), length: curve("scalar", [1]), stretch: 5, damping: 0, breaks: null }]);
-    assert.ok(!refused.success);
-    assert.equal(refused.errors[0].kind, "missing");
+  test("what cannot be read is left out, and the rest still acts", (): void => {
+    const push: Law = { ...base, statement: 1, type: "force", at: link(0, 0, 0), in: world, force: vector(7), moment: null };
+    const left = ask([], [
+      { ...base, type: "tie", a: { ...link(0, 0, 0), body: 8 }, over: [], b: link(0, 0, 0), length: curve("scalar", [1]), stretch: 5, damping: 0, breaks: null },
+      { ...push, statement: 4, at: world }, push,
+    ]);
+    assert.ok(!left.success);
+    assert.deepEqual(left.errors.map(({ kind }) => kind), ["reference", "unsupported"]);
+    assert.deepEqual([...read(left.value, state())], [7, 0, 0, 0, 0, 0]);
   });
 });

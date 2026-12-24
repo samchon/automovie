@@ -30,8 +30,11 @@ export interface IInfluenceLaw {
   /** The mass of a fluid that moves along, or `null`. */
   readonly carry: IInfluenceLaw.ICarry | null;
 
-  /** The link inside of which its law does not hold at a second, or -1. */
-  readonly fault: ((second: number, links: readonly Float64Array[]) => number) | null;
+  /**
+   * The link that a point is deepest inside of where its law only holds outside, and metres
+   * of that depth. Not above 0 while it is outside of every link.
+   */
+  readonly inside: ((second: number, links: readonly Float64Array[]) => readonly [link: number, depth: number]) | null;
 
   /** Height of the lowest point of the body above the surface of a fluid, or `null`. */
   readonly entry: ((second: number, links: readonly Float64Array[]) => number) | null;

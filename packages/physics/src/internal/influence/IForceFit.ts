@@ -5,17 +5,17 @@ export interface IForceFit {
 
   /** Four coefficients for each number of each piece. */
   readonly coefficients: readonly Float64Array[];
+
+  /** The worst piece that misses the forces by more than is allowed, or `null` for none. */
+  readonly miss: IForceFit.IMiss | null;
 }
 export namespace IForceFit {
-  /** Why no pieces were found. */
-  export interface IFault {
-    /** Whether the pieces became too short or too many. */
-    readonly kind: "undecided" | "budget";
-
-    /** Where. */
+  /** How far a piece misses. */
+  export interface IMiss {
+    /** Where it begins. */
     readonly second: number;
 
-    /** The error that remained, as a multiple of what is allowed. */
+    /** Its error as a multiple of what is allowed. */
     readonly error: number;
   }
 }

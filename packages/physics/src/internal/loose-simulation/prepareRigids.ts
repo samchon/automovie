@@ -137,7 +137,7 @@ export function prepareRigids(props: AutoMoviePhysicsLooseSimulation.IProps, mov
           const prepared = AutoMoviePhysicsInfluencePreparing.prepare({
             body: { body, links: [{ mass: mass.mass, centre: mass.centre, solids: declared.solids, flow: flow ?? null, moves: null }] }, laws: acting, gravity, interval,
           });
-          if (!prepared.success) return prepared;
+          if (!prepared.success) return { ...prepared, value: null };
           reader = prepared.value;
         }
         const child: number = rigids.push({

@@ -107,7 +107,7 @@ export function prepareFluidLaw(
       return readDepths(solid, normal, height);
     }));
   return {
-    statement, during, links: reached, even: false, parts: null, fault: null,
+    statement, during, links: reached, even: false, parts: null, inside: null,
     doubts: reached.map((link) => solids.reduce((most, solid) => {
       const stated: boolean = own[link].flow !== null && !solid.rod && (solid.rounds.length === 0 || own[link].flow?.round !== undefined);
       return solid.link !== link || stated ? most : Math.max(most, solid.doubt);

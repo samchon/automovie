@@ -211,6 +211,22 @@ export namespace AutoMoviePhysicsInfluencePreparing {
    */
   export type Read = (second: number, state: Float64Array, out: Float64Array) => void;
 
+  /** A bound that the body may pass on its way. */
+  export interface ILimit {
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /**
+     * What it bounds. A tie `parts` at its bound and is released by whoever moves the body.
+     * When the centre of a field is `inside` a link, the pull is that on an even ball of the
+     * volume of the link and no longer that on its shape.
+     */
+    readonly type: "parts" | "inside";
+
+    /** How far a state is beyond it: newtons or metres above 0, and not above 0 before. */
+    readonly over: (second: number, state: Float64Array) => number;
+  }
+
   /** The forces on one body as functions of its state. */
   export interface IReader {
     /** Seconds at which a force jumps, in rising order. */
@@ -218,6 +234,12 @@ export namespace AutoMoviePhysicsInfluencePreparing {
 
     /** Whether no force depends on place or speed, so that a flight is a formula. */
     readonly even: boolean;
+
+    /** Where a law stops to hold. Whoever moves the body watches them. */
+    readonly limits: readonly ILimit[];
+
+    /** Give the functions as they are without one statement, such as a tie that parted. */
+    readonly release: (statement: number) => IReader;
 
     /** Write newtons and newton metres about the origin of the root. */
     readonly read: Read;
@@ -241,11 +263,15 @@ export namespace AutoMoviePhysicsInfluencePreparing {
    * push follows from the speed of each face against the stream, so a stone and a
    * leaf fall differently by their shapes alone.
    *
-   * It refuses an acceleration of an unknown mass and a fluid around a surface that
-   * bounds no volume. The functions keep nothing between calls. Preparing costs a
-   * walk over the faces, a reading costs one over the faces that are wetted.
+   * There are functions for every request, and findings tell beside them what differs
+   * from it. A mass that nobody stated is assumed, and an open mesh displaces nothing.
+   * Of two fluids at one place the first one stays. A statement that cannot be read is
+   * left out.
+   *
+   * The functions keep nothing between calls. Preparing costs a walk over the faces, a
+   * reading costs one over the faces that are wetted.
    */
-  export function prepare(props: IProps): IAutoMovieStagingResult<IReader> {
+  export function prepare(props: IProps): IAutoMovieStagingResult<IReader, IReader> {
     return prepareInfluence(props);
   }
 }

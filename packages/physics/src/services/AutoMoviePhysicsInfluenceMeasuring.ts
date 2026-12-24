@@ -134,8 +134,11 @@ export namespace AutoMoviePhysicsInfluenceMeasuring {
    * Between the seconds that were computed the curves stay within the tolerance. A
    * tie that is pulled beyond its limit parts and does nothing afterwards. The cost
    * grows with the faces, with the pieces of the movements and with the tolerance.
+   *
+   * There are curves for every request. Findings tell beside them what was assumed or
+   * left out, and where a curve misses its force by more than the tolerance.
    */
-  export function measure(props: IProps): IAutoMovieStagingResult<IMeasured> {
+  export function measure(props: IProps): IAutoMovieStagingResult<IMeasured, IMeasured> {
     return measureInfluence(props);
   }
 }

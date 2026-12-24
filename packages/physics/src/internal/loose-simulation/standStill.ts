@@ -1,6 +1,7 @@
 import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
 
+import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { ILooseCase } from "./ILooseCase";
 
 /**
@@ -17,6 +18,19 @@ export function standStill(one: ILooseCase, second: number): ILooseCase {
   }
   function keep({ start, end }: IAutoMovieMotionInterval): IAutoMovieMotionInterval {
     return second >= start && second < end ? { start: -Infinity, end: Infinity } : { start: Infinity, end: Infinity };
+  }
+  /** What acts at the second, for ever. What it does by itself in motion does not happen. */
+  function still(outside: AutoMoviePhysicsInfluencePreparing.IReader): AutoMoviePhysicsInfluencePreparing.IReader {
+    return {
+      jumps: [], even: outside.even,
+      limits: outside.limits.map(({ statement, type, over }) => ({ statement, type, over: (_second, state): number => over(second, state) })),
+      release: (statement) => still(outside.release(statement)),
+      read: (_second, state, out): void => outside.read(second, state, out),
+      carried: (_second, state, out): void => outside.carried(second, state, out),
+      driven: (_second, _state, out): void => {
+        out.fill(0);
+      },
+    };
   }
   return {
     ...one,
@@ -35,14 +49,7 @@ export function standStill(one: ILooseCase, second: number): ILooseCase {
             out.fill(0, 12);
           },
         },
-        outside: outside && {
-          jumps: [], even: outside.even,
-          read: (_second: number, state: Float64Array, out: Float64Array): void => outside.read(second, state, out),
-          carried: (_second: number, state: Float64Array, out: Float64Array): void => outside.carried(second, state, out),
-          driven: (_second: number, _state: Float64Array, out: Float64Array): void => {
-            out.fill(0);
-          },
-        },
+        outside: outside && still(outside),
       };
     }),
     holds: one.holds.map((hold) => ({ ...hold, during: keep(hold.during) })),
