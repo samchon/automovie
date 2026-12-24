@@ -8,6 +8,7 @@ import type { AutoMovieKinematicsHolderReading, AutoMovieKinematicsStretchOrder 
 
 import type { IAskedDuration } from "./IAskedDuration";
 import type { ICut } from "./ICut";
+import type { IFreeContact } from "./IFreeContact";
 import type { IPassState } from "./IPassState";
 import type { IPasses } from "./IPasses";
 import type { IPlayedWay } from "./IPlayedWay";
@@ -18,10 +19,12 @@ import { boundKeys } from "./boundKeys";
 import { boundRateKeys } from "./boundRateKeys";
 import { boundWays } from "./boundWays";
 import { cutSchedule } from "./cutSchedule";
+import { findFree } from "./findFree";
 import { freeWay } from "./freeWay";
 import { leadsOfRolling } from "./leadsOfRolling";
 import { listFound } from "./listFound";
 import { listRates } from "./listRates";
+import { openContact } from "./openContact";
 import { openMoments } from "./openMoments";
 import { placeFinding } from "./placeFinding";
 import { playWay } from "./playWay";
@@ -49,6 +52,9 @@ type Times = ReturnType<IPasses["solveTimes"]>;
  *
  * How fast a way banks, and how fast a rate changes, is known only at some seconds. So these are
  * set a second time where one of both needs longer.
+ *
+ * A contact with something that moves gets the earliest second that its bounds allow. Who goes there
+ * waits for its target until a round has found where both meet.
  *
  * No event and no choice is judged yet, so their moments never come. What waits for one does
  * not happen, and the answer holds the staging as it is played without it.
@@ -119,13 +125,6 @@ export function setTimes(props: {
     schedule,
   });
   if (!holders.success) return holders;
-  const steps: IAutoMovieStagingResult<readonly AutoMovieKinematicsStretchOrder.IStep[]> = passes.orderStretches({
-    staging: settled,
-    schedule,
-    reads: reads.value,
-    open: [],
-  });
-  if (!steps.success) return steps;
   const still: ITimed = {
     passes,
     staging: settled,
@@ -133,7 +132,8 @@ export function setTimes(props: {
     schedule,
     ways: played,
     holders: holders.value,
-    steps: steps.value,
+    steps: [],
+    open: [],
     rolling: { layers: [], written: [], led: [] },
     hurried: Array.from(
       new Set(
@@ -142,8 +142,19 @@ export function setTimes(props: {
     ),
     told,
   };
+  const contacts: readonly IFreeContact[] = findFree(still).map((statement) => openContact(still, statement));
+  const isFound = ({ statement, open: { moment } }: IFreeContact): boolean =>
+    state.durations.some((one) => one.statement === statement && one.bound.to === moment);
+  const steps: IAutoMovieStagingResult<readonly AutoMovieKinematicsStretchOrder.IStep[]> = passes.orderStretches({
+    staging: settled,
+    schedule,
+    reads: reads.value,
+    open: contacts.filter((one) => !isFound(one)).map((one) => one.open),
+  });
+  if (!steps.success) return steps;
+  const ordered: ITimed = { ...still, steps: steps.value, open: contacts };
   // Who leads what rolls follows from everything else that is known by now.
-  return { success: true, value: { ...still, rolling: leadsOfRolling(still) } };
+  return { success: true, value: { ...ordered, rolling: leadsOfRolling(ordered) } };
 
   /** Bounds of what turns or changes too fast at some seconds. */
   function boundRates(present: Float64Array): readonly IAskedDuration[] {

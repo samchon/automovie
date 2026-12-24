@@ -15,12 +15,14 @@ import { collectHeld } from "./collectHeld";
 import { firstWay } from "./firstWay";
 import { layBase } from "./layBase";
 import { leadTargets } from "./leadTargets";
+import { meetContacts } from "./meetContacts";
 import { nameSwings } from "./nameSwings";
 import { placeRests } from "./placeRests";
 import { playMovement } from "./playMovement";
 import { settleSeconds } from "./settleSeconds";
 import { settleStep } from "./settleStep";
 import { stretchTimes } from "./stretchTimes";
+import { tellFree } from "./tellFree";
 import { tellUnplaced } from "./tellUnplaced";
 
 /**
@@ -32,6 +34,9 @@ import { tellUnplaced } from "./tellUnplaced";
  * Within a step the first way of each root that its mass will carry says where the touches
  * rest, and from then on they are held there. The poses at the targets come next, then the
  * masses over the touches, and last the joints that follow both.
+ *
+ * Before a step sets off, the second of each contact to which it goes is found from the finished
+ * movement of its target.
  *
  * A step that asks for other times ends the work at once. The later steps would stand on seconds
  * that no longer hold. The ways between its poses ask first, before its masses, and what its
@@ -54,7 +59,14 @@ export function playSteps(
   const held: IAutoMovieStagingHeld[] = [];
   const rounds: IAutoMovieStagingReportRound[] = [];
   const assumed: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
+  const met: Set<number> = new Set();
   for (const step of timed.steps.keys()) {
+    if (solve !== null) {
+      const meeting: ReturnType<typeof meetContacts> = meetContacts(timed, state, step, movement, solve);
+      if (meeting.next !== null) return { success: true, value: meeting.next };
+      meeting.met.forEach((statement) => met.add(statement));
+      rounds.push(...meeting.rounds);
+    }
     const opened: IAutoMovieStagingResult<IMovement> = firstWay(timed, movement, step);
     if (!opened.success) return opened;
     const rested: IAutoMovieStagingResult<ITimed> = placeRests(timed, opened.value, step);
@@ -104,6 +116,8 @@ export function playSteps(
     if (!only.success) return only;
     checked = only.value.checked;
   }
+  // At seconds that stand nobody has looked for a contact.
+  if (solve !== null) tellFree(timed, met).forEach(timed.passes.tell);
   movement.added.findings.forEach(timed.passes.tell);
   movement.slips.forEach(timed.passes.tell);
   held.push(...collectHeld(knots));

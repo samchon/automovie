@@ -1,6 +1,7 @@
 import type { IAutoMovieResolvedReads, IAutoMovieResolvedSchedule, IAutoMovieResolvedStaging } from "@automovie/interface";
 import type { AutoMovieKinematicsHolderReading, AutoMovieKinematicsStretchOrder } from "@automovie/kinematics";
 
+import type { IFreeContact } from "./IFreeContact";
 import type { IPasses } from "./IPasses";
 import type { IPlayedWay } from "./IPlayedWay";
 import type { IRollingPlan } from "./IRollingPlan";
@@ -27,6 +28,9 @@ export interface ITimed {
 
   /** Which bodies are worked on together, and in which order. */
   readonly steps: readonly AutoMovieKinematicsStretchOrder.IStep[];
+
+  /** Contacts with something that moves whose second nobody states. Their steps find it. */
+  readonly open: readonly IFreeContact[];
 
   /** What follows from rolling, and what rolling follows from. */
   readonly rolling: IRollingPlan;

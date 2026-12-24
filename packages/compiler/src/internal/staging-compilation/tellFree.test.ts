@@ -21,7 +21,7 @@ import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 /** Number of the goal in the list of statements. */
 const GOAL = 3;
 
-/** A box that shall be above a cart, which drives or stands. */
+/** A box that shall be above a cart at a moment. The cart drives or stands. */
 const stage = (drives: boolean, met: IAutoMovieStagingInstant): IAutoMovieStaging => {
   const block = (id: string) => createBlockRig({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
   const way: IAutoMovieStagingStatement = {
@@ -58,13 +58,27 @@ const uncalculated = (staging: IAutoMovieStaging): readonly string[] => {
   return compiled.success ? [] : compiled.errors.flatMap(({ kind, segments }) => (kind === "uncalculated" ? [segments.join(".")] : []));
 };
 
+/** The box shall come near the cart, wherever it does. It is free, or it stands. */
+const apart = (drives: boolean, met: IAutoMovieStagingInstant, stands: boolean = false): IAutoMovieStaging => {
+  const own: IAutoMovieStaging = stage(drives, met);
+  return {
+    ...own,
+    bodies: own.bodies.map((body) => (body.id === "box" ? { ...body, fixed: stands } : body)),
+    statements: own.statements.map((statement) =>
+      statement.type === "goal"
+        ? { ...statement, aim: { type: "measure", measure: { type: "distance", from: onBody("cart"), to: onBody("box") }, within: { most: 1 } } }
+        : statement,
+    ),
+  };
+};
+
 describe("A contact whose second nobody states", (): void => {
   const bounded = (bounds: NonNullable<IAutoMovieStagingInstant["bounds"]>): IAutoMovieStagingInstant => ({ type: "instant", id: "met", location: TRIAL_LOCATION, bounds });
   const early = bounded([{ after: atMoment("begin"), least: 1 }]);
 
-  test("it is told with a target that drives and not with one that stands", (): void => {
-    assert.deepEqual(uncalculated(stage(true, early)), [`statements.${GOAL}`]);
-    assert.ok(!uncalculated(stage(false, early)).includes(`statements.${GOAL}`));
+  test("a frame that comes to one that drives finds its second, so nothing is told", (): void => {
+    assert.deepEqual(uncalculated(stage(true, early)), []);
+    assert.deepEqual(uncalculated(stage(false, early)), []);
   });
 
   test("a given, a fixed and a wanted time all state the second", (): void => {
@@ -73,33 +87,23 @@ describe("A contact whose second nobody states", (): void => {
       bounded([{ after: atMoment("begin"), least: 1, most: 1 }]),
       bounded([{ after: atMoment("begin"), least: 0, prefers: 1 }]),
     ];
-    for (const met of stated) assert.ok(!uncalculated(stage(true, met)).includes(`statements.${GOAL}`), JSON.stringify(met));
+    assert.deepEqual(uncalculated(apart(true, early)), [`statements.${GOAL}`]);
+    for (const met of stated) assert.ok(!uncalculated(apart(true, met)).includes(`statements.${GOAL}`), JSON.stringify(met));
   });
 
   test("a target that a goal moves is no target that stands", (): void => {
-    const still: IAutoMovieStaging = stage(false, early);
+    const still: IAutoMovieStaging = apart(false, early);
     const shoved: IAutoMovieStagingStatement = {
       type: "goal", id: "shoved", location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("end") },
       aim: { type: "frame", in: TRIAL_WORLD, frame: onBody("cart"), hold: { z: { type: "held", value: 2 } } },
     };
+    assert.deepEqual(uncalculated(still), []);
     assert.deepEqual(uncalculated({ ...still, statements: [...still.statements, shoved] }), [`statements.${GOAL}`]);
   });
 
   test("a distance between two things that move is told, and one to a thing that stands is not", (): void => {
-    const apart = (stands: boolean): IAutoMovieStaging => {
-      const own: IAutoMovieStaging = stage(true, early);
-      return {
-        ...own,
-        bodies: own.bodies.map((body) => (body.id === "box" ? { ...body, fixed: stands } : body)),
-        statements: own.statements.map((statement) =>
-          statement.type === "goal"
-            ? { ...statement, aim: { type: "measure", measure: { type: "distance", from: onBody("cart"), to: onBody("box") }, within: { most: 1 } } }
-            : statement,
-        ),
-      };
-    };
-    assert.deepEqual(uncalculated(apart(false)), [`statements.${GOAL}`]);
-    assert.ok(!uncalculated(apart(true)).includes(`statements.${GOAL}`));
+    assert.deepEqual(uncalculated(apart(true, early)), [`statements.${GOAL}`]);
+    assert.ok(!uncalculated(apart(true, early, true)).includes(`statements.${GOAL}`));
   });
 
   test("a target on the same body is told when a joint moves it and not on its root", (): void => {

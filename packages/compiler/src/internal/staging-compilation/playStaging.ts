@@ -19,7 +19,6 @@ import { playMovement } from "./playMovement";
 import { playSteps } from "./playSteps";
 import { setTimes } from "./setTimes";
 import { stiffLoose } from "./stiffLoose";
-import { tellFree } from "./tellFree";
 import { tellMissed } from "./tellMissed";
 
 /**
@@ -58,7 +57,6 @@ export function playStaging(
     }
     ({ timed, state } = one.value);
   }
-  findings.push(...tellFree(timed));
 
   const written: ReturnType<typeof writeMovement> = writeMovement(timed, played.movement, "");
   const motion: IAutoMovieStagedMotion | null = written.value;
