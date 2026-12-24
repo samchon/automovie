@@ -57,11 +57,8 @@ export interface IAutoMoviePropRelation {
    * The prop's own affordance that meets the cited one, for `"attached"` and
    * `"suspended"` to another prop. An attached prop's frame coincides with the
    * cited frame but for {@link free}; a suspended prop's point lies on the cited
-   * point.
-   *
-   * @todo Waits for the engine to turn a hanging body until its centre of mass
-   *   lies below its point. Then a suspended prop's turn follows instead of being
-   *   taken as staged.
+   * point. The turn of a suspended prop is the one that its place states. A body of
+   * a staging that hangs by a loose joint finds its own.
    */
   site?: string;
 

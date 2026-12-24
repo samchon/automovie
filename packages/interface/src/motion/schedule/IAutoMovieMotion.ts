@@ -12,8 +12,8 @@ import type { IAutoMovieKeyframe } from "../frame/IAutoMovieKeyframe";
  * The clip is frame-rate independent: `duration` and keyframe `time`s are in
  * seconds, sampled at whatever fps the consumer renders.
  *
- * @todo Waits for the engine's goal with a start instant, a frame, bounds and a
- *   tolerance. Then that goal replaces the human defaults here.
+ * It holds poses that are given, such as captured ones. What a body is to do is
+ * stated by the voices of a staging.
  */
 export interface IAutoMovieMotion {
   /** Stable id so scenes and exports can cite this clip. */

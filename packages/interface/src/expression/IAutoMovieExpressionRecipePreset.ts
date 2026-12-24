@@ -2,10 +2,6 @@ import type { AutoMovieExpressionPreset } from "./AutoMovieExpressionPreset";
 
 /**
  * A preset an expression recipe builds on.
- *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
  */
 export interface IAutoMovieExpressionRecipePreset {
   /** The variant's tag. */

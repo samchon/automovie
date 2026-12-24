@@ -137,8 +137,6 @@ export namespace IAutoMovieExportSource {
      * rigid. For a weighted stretch helper append "stretch" and the helper
      * name to the model or placement path and address only its scale.
      *
-     * @todo Waits for the engine to skin every body by joints and correctives of
-     *   any coordinate; then the path of a stretch helper goes.
      * @minItems 1
      */
     readonly source: readonly string[];

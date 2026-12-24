@@ -11,9 +11,6 @@
  * Nothing accumulates between frames: the same cue list and the same time
  * always produce the same segments, so a re-render is byte-identical and a seek
  * is exact.
- *
- * @todo Waits for the engine to play a periodic schedule of contacts for any
- *   number of ends. Then that schedule replaces this gait.
  */
 export interface IAutoMovieFormationCadenceSegment {
   /**

@@ -1,8 +1,6 @@
 /**
- * Independently negotiable features of a portable delivery.
- *
- * @todo Waits for the engine to carry fire, smoke and dust as one volume of
- *   fields; then `flames` goes, and a delivery negotiates that volume.
+ * Independently negotiable features of a portable delivery. `medium` is matter in
+ * the air, and `flames` are the flames that a shot states.
  */
 export type AutoMovieExportFeature =
   | "geometry"

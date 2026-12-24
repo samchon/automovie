@@ -23,9 +23,9 @@ import type { IAutoMovieStaging } from "../staging";
  * nodes, including the empty forest. Inline declarations belong to their
  * enclosing occurrence. References resolve in the same entry.
  *
- * @todo Waits for the engine's one declaration of a model by a registered
- *   generator, and its contacts that begin. Then those replace the human fields
- *   here.
+ * Whatever has a rig is a body for a staging: a model that is declared or supplied,
+ * a realistic person, whose generator takes measures in place of parts, or a rig
+ * without a picture.
  */
 export type IAutoMovieDeclaration =
   | IAutoMovieModelDeclaration

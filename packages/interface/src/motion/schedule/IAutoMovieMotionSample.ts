@@ -6,9 +6,6 @@ import type { IAutoMoviePose } from "../../pose/IAutoMoviePose";
  * sampleMotion retargets pose.skeleton to the motion id, interpolates clinical
  * joint degrees and root TRS, and uses null when neither endpoint expresses.
  * Endpoint expressions and nested endpoint pose data may alias the clip.
- *
- * @todo Waits for the engine's goal with a start instant, a frame, bounds and a
- *   tolerance. Then that goal replaces the human defaults here.
  */
 export interface IAutoMovieMotionSample {
   /** Interpolated body pose at the sampled instant. */

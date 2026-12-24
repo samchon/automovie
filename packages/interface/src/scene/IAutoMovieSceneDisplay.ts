@@ -7,11 +7,9 @@ import type { IAutoMovieSceneNode } from "./IAutoMovieSceneNode";
 import type { IAutoMovieSpace } from "./IAutoMovieSpace";
 
 /**
- * Detached stage for drawing and exchange. Preserve an absent authored label.
- *
- * @todo Waits for the compiler to publish a compiled scene and a compiled edit
- *   in the form that the drawing and the exchange read. Then that published
- *   form replaces this type.
+ * A stage as it is drawn and written into a file: every node, camera, light and
+ * medium in its place, apart from what declared it. A scene without a label keeps
+ * `null` as its name.
  */
 export interface IAutoMovieSceneDisplay {
   id: string;

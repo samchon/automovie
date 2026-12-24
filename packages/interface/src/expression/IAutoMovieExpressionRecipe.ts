@@ -10,7 +10,9 @@ import type { IAutoMovieFacialAsymmetry } from "./IAutoMovieFacialAsymmetry";
  * It flattens to one weight per channel. The bases add, each at its own
  * weight, then `channels` adds its signed offsets, then `asymmetry` scales the
  * two sides, and every channel stops at 0 and at 1. A recipe that reaches itself
- * through its bases is a finding that names the recipes of the cycle.
+ * through its bases is a finding that names the recipes of the cycle. The
+ * weights are values for the channels of the face's rig, which a motion moves like
+ * any other channel.
  *
  * @example
  *   A smile that rises on the left alone.
@@ -22,9 +24,6 @@ import type { IAutoMovieFacialAsymmetry } from "./IAutoMovieFacialAsymmetry";
  *     asymmetry: { left: 0, right: -1 },
  *   };
  *   ```
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
  */
 export interface IAutoMovieExpressionRecipe {
   /** What it shows, for its findings. */

@@ -43,13 +43,9 @@ export interface IAutoMoviePose {
   helpers?: IAutoMovieHelperPose[];
 
   /**
-   * The chest wall's compression, metres along the chest's inward normal, as
-   * a chest yields under CPR compressions; 0 when absent. It moves no bone:
-   * a drawing deforms the chest by it.
-   *
-   * @todo Waits for the engine to drive a model's scalar channel, in metres, by
-   *   the normal force of a contact. Then such a channel, which any model can
-   *   declare for any soft place, replaces this field.
+   * How far the chest wall is pressed in along the chest's inward normal, metres;
+   * 0 when absent. It moves no bone: a drawing deforms the chest by it. The rig of
+   * a person has it as the channel `compression`, which a staging moves.
    */
   compression?: number;
 }

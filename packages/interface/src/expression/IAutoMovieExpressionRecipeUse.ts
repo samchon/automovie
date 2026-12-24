@@ -2,10 +2,6 @@ import type { IAutoMovieExpressionRecipe } from "./IAutoMovieExpressionRecipe";
 
 /**
  * Another recipe an expression recipe builds on.
- *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
  */
 export interface IAutoMovieExpressionRecipeUse {
   /** The variant's tag. */

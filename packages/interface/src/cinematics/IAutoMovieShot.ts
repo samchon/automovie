@@ -28,8 +28,8 @@ import type {
  *
  * OpenTimelineIO 363d71e8a986 clip.cpp:161–189 and Blender a9adc6870907 DNA_camera_types.h:177–269.
  *
- * @todo Waits for the compiler to compile a shot from one declaration into one
- *   record. Then that declaration or that record replaces this type.
+ * It is all that is stated about a shot. The film compiles the camera, the
+ * tracks and the sounds of the shot from it.
  */
 export interface IAutoMovieShot extends IAutoMovieCompilerNode {
   readonly type: "shot";
