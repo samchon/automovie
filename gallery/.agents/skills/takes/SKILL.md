@@ -19,10 +19,11 @@ Store each custody span with its exact closing and release seconds and the prop'
 
 ## Judge every take
 
-Play every take of every playing scene in a check, including the takes the bake does not store. Run every check even after one fails. A take that no check registered in `sceneChecks.CHECKS` judged fails.
+Play every take of every playing scene in a check, including the takes the bake does not store. Run every check even after one fails. Fail a take that no check in `sceneChecks.CHECKS` judged.
 
 - Judge the decoded stored placements. Take only contact windows and cue times from the original performance.
 - Read what the take declares, such as its contacts and custody, so that a check reads every scene without a list. Report a declaration that the check cannot read as a failure.
+- A test of part of a scene's cast or actions speaks for the scene only if another test shows the same motion in the whole cast.
 - Give each check a negative control: a stored take that breaks its invariant must fail it.
 - The player interpolates between stored frames, so a limb can cross an obstacle that both frames clear. Request the compiler's interval clearance certificate and fail an interval that it leaves undecided.
 
