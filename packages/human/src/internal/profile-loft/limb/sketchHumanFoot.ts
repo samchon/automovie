@@ -4,12 +4,15 @@ import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automo
 import { HUMAN_FOOT_FORM } from "./HUMAN_FOOT_FORM";
 import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
 import type { HumanLimbTape } from "./HumanLimbTape";
+import type { IHumanDigitForm } from "./IHumanDigitForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { drawHumanDigit } from "./drawHumanDigit";
 import { drawHumanTube } from "./drawHumanTube";
 import { layHumanDigit } from "./layHumanDigit";
 import { layHumanTrunkBesideLimbs } from "./layHumanTrunkBesideLimbs";
+import { partHumanToes } from "./partHumanToes";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
+import { raiseHumanDigit } from "./raiseHumanDigit";
 
 const UP: AutoMovieVector3Tuple = [0, 1, 0];
 
@@ -46,9 +49,11 @@ export function sketchHumanFoot(
   const turns: number[] = Array.from({ length: POINTS }, (_, i) => 360 * i / POINTS);
   const foot: IHumanLimbTube = prepareHumanLimbTube(HUMAN_FOOT_FORM, [heel, ball!], UP, body, V.sub(big!, little!));
   const parts: Record<string, AutoMovieGeometryLoftAssembly.ISketch> = {};
-  for (const [name, form] of Object.entries(HUMAN_TOE_FORMS)) {
-    const tube: IHumanLimbTube = prepareHumanLimbTube(form.skin, ...layHumanDigit(form, { ...joints, leftCalcaneus: heel }, UP), body);
-    const { skin, nail } = drawHumanDigit(form, tube);
+  const forms: readonly (readonly [string, IHumanDigitForm])[] = Object.entries(HUMAN_TOE_FORMS);
+  const toes: readonly IHumanLimbTube[] = partHumanToes(forms.map(([, form]) =>
+    prepareHumanLimbTube(form.skin, ...layHumanDigit(form, { ...joints, leftCalcaneus: heel }, UP), body)));
+  for (const [i, [name, form]] of forms.entries()) {
+    const { skin, nail } = drawHumanDigit(form, raiseHumanDigit(toes[i]!, foot));
     parts[name] = skin;
     parts[`${name}Nail`] = nail;
   }

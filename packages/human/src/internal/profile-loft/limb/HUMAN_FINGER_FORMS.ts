@@ -32,7 +32,7 @@ export const HUMAN_FINGER_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
         nailBed: { place: 2.7521, direction: 104.7179, height: -0.5765, above: 0.3964, below: 0.2035, width: 114.7737 },
         tipSide: { place: 2.4882, direction: 356.3714, height: 0.1038, above: 0.3971, below: 0.3834, width: 38.7609 },
       },
-      reach: { from: -0.4, root: -0.1, to: 3, depth: 0.2, near: 0, round: [{ from: -0.1, to: -0.4, power: 2 }, { from: 2.38, to: 3, power: 2.3 }] },
+      reach: { from: -0.4, root: -0.1, to: 3, depth: 0.2, near: 0, band: { from: -0.1, to: 0.45 }, round: [{ from: -0.1, to: -0.4, power: 2 }, { from: 2.38, to: 3, power: 2.3 }] },
     },
   },
   index: {
@@ -61,7 +61,7 @@ export const HUMAN_FINGER_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
         tipSide: { place: 3.4949, direction: 0.0988, height: 0.0817, above: 0.4146, below: 0.3747, width: 36.773 },
         tipSideFar: { place: 3.5563, direction: 214.66, height: 0.1924, above: 0.5759, below: 0.5153, width: 37.027 },
       },
-      reach: { from: 0.62, root: 0.85, to: 4, depth: 0.2, near: 0, round: [{ from: 0.85, to: 0.62, power: 2 }, { from: 3.38, to: 4, power: 2.3 }] },
+      reach: { from: 0.62, root: 0.85, to: 4, depth: 0.1, near: 0, band: { from: 0.66, to: 1.1 }, round: [{ from: 0.85, to: 0.62, power: 2 }, { from: 3.38, to: 4, power: 2.3 }] },
     },
   },
   middle: {
@@ -87,7 +87,7 @@ export const HUMAN_FINGER_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
         tipPad: { place: 3.4991, direction: 268.8533, height: 0.0089, above: 0.3428, below: 0.3445, width: 46.943 },
         nailBed: { place: 3.6426, direction: 95.1478, height: -0.3781, above: 0.2901, below: 0.313, width: 93.5942 },
       },
-      reach: { from: 0.62, root: 0.85, to: 4, depth: 0.2, near: 0, round: [{ from: 0.85, to: 0.62, power: 2 }, { from: 3.38, to: 4, power: 2.3 }] },
+      reach: { from: 0.62, root: 0.85, to: 4, depth: 0.1, near: 0, band: { from: 0.66, to: 1.1 }, round: [{ from: 0.85, to: 0.62, power: 2 }, { from: 3.38, to: 4, power: 2.3 }] },
     },
   },
   ring: {
@@ -113,7 +113,7 @@ export const HUMAN_FINGER_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
         tipPad: { place: 3.5023, direction: 266.7031, height: 0.0159, above: 0.321, below: 0.3343, width: 48.8216 },
         nailBed: { place: 3.6617, direction: 102.8193, height: -0.3447, above: 0.266, below: 0.2948, width: 91.3644 },
       },
-      reach: { from: 0.62, root: 0.85, to: 4, depth: 0.2, near: 0, round: [{ from: 0.85, to: 0.62, power: 2 }, { from: 3.38, to: 4, power: 2.3 }] },
+      reach: { from: 0.62, root: 0.85, to: 4, depth: 0.1, near: 0, band: { from: 0.66, to: 1.1 }, round: [{ from: 0.85, to: 0.62, power: 2 }, { from: 3.38, to: 4, power: 2.3 }] },
     },
   },
   pinky: {
@@ -139,7 +139,7 @@ export const HUMAN_FINGER_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
         tipPad: { place: 3.4986, direction: 283.7736, height: 0.0747, above: 0.3107, below: 0.3265, width: 52.6222 },
         nailBed: { place: 3.6396, direction: 84.1658, height: -0.3557, above: 0.1839, below: 0.3048, width: 89.3518 },
       },
-      reach: { from: 0.62, root: 0.85, to: 4, depth: 0.2, near: 0, round: [{ from: 0.85, to: 0.62, power: 2 }, { from: 3.38, to: 4, power: 2.3 }] },
+      reach: { from: 0.62, root: 0.85, to: 4, depth: 0.1, near: 0, band: { from: 0.66, to: 1.1 }, round: [{ from: 0.85, to: 0.62, power: 2 }, { from: 3.38, to: 4, power: 2.3 }] },
     },
   },
 };

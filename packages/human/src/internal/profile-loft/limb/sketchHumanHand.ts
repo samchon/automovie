@@ -8,6 +8,7 @@ import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { drawHumanDigit } from "./drawHumanDigit";
 import { layHumanDigit } from "./layHumanDigit";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
+import { raiseHumanDigit } from "./raiseHumanDigit";
 
 /**
  * Lay the left hand of one person: the palm round the third metacarpal and the
@@ -32,7 +33,7 @@ export function sketchHumanHand(
   const palm: IHumanLimbTube = prepareHumanLimbTube(HUMAN_PALM_FORM, [wrist!, middle!], back, body, line);
   const digits: Record<string, AutoMovieGeometryLoftAssembly.ISketch> = {};
   for (const [name, form] of Object.entries(HUMAN_FINGER_FORMS)) {
-    const tube: IHumanLimbTube = prepareHumanLimbTube(form.skin, ...layHumanDigit(form, joints, back), body);
+    const tube: IHumanLimbTube = raiseHumanDigit(prepareHumanLimbTube(form.skin, ...layHumanDigit(form, joints, back), body), palm);
     const { skin, nail } = drawHumanDigit(form, tube);
     digits[name] = skin;
     digits[`${name}Nail`] = nail;
