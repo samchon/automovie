@@ -18,5 +18,4 @@ description: Selects, builds and verifies models for a production.
 | [Environments](environments.md) | Build any place, indoors or outdoors |
 | [Places in a production](../development/modules.md#places) | Merge a place's views with the production's, or cite its frames |
 | [Inspecting a form](inspection.md) | Check or export a form |
-| [Correction rounds](../visual-debugging/correction-rounds.md) | Inspect and correct every form you made or changed |
 | [Crafting](crafting/SKILL.md) | Build a form in code when no model, source or generator gives it |

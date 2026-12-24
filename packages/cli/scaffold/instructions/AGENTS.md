@@ -50,15 +50,15 @@ Stay honest.
 
 | Skill | Use when |
 | --- | --- |
-| [3d-modeling](.agents/skills/3d-modeling/SKILL.md) | Build, rig or detail a 3D subject |
-| [audio](.agents/skills/audio/SKILL.md) | Make sound or preview a voice |
-| [development](.agents/skills/development/SKILL.md) | Change code or tests |
-| [image](.agents/skills/image/SKILL.md) | Make appearance references, shot frames or set views |
-| [motion](.agents/skills/motion/SKILL.md) | Author or verify motion, staging, camera or channels |
-| [multi-agent](.agents/skills/multi-agent/SKILL.md) | Coordinate authorized subagents or resume one |
-| [production](.agents/skills/production/SKILL.md) | Set scope, plan checks, manage media, assemble or hand off |
-| [prompting](.agents/skills/prompting/SKILL.md) | Write documents, doc comments or instructions |
-| [review](.agents/skills/review/SKILL.md) | Review work or estimate quality |
+| [production](.agents/skills/production/SKILL.md) | Set scope, choose a generation model, plan checks, manage media, assemble or hand off |
 | [story](.agents/skills/story/SKILL.md) | Plan, write or repair narrative |
+| [3d-modeling](.agents/skills/3d-modeling/SKILL.md) | Choose, find, generate, rig, place or build a 3D subject |
+| [motion](.agents/skills/motion/SKILL.md) | Choose actions, stage a beat, frame it or align control channels |
+| [development](.agents/skills/development/SKILL.md) | Build subjects, effects, shots and films in code, or test them |
+| [image](.agents/skills/image/SKILL.md) | Make appearance references, shot frames or set views |
 | [video](.agents/skills/video/SKILL.md) | Finish a direct 3D or generated film |
+| [audio](.agents/skills/audio/SKILL.md) | Make sound or preview a voice |
 | [visual-debugging](.agents/skills/visual-debugging/SKILL.md) | Inspect or capture pictures, or repair the instrument |
+| [review](.agents/skills/review/SKILL.md) | Review work or estimate quality |
+| [multi-agent](.agents/skills/multi-agent/SKILL.md) | Coordinate authorized subagents or resume one |
+| [prompting](.agents/skills/prompting/SKILL.md) | Write documents, doc comments or instructions |
