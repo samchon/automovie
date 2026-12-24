@@ -5,7 +5,6 @@ import {
   AutoMovieGeometryRigOperations as Rig,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHelperBone,
   IAutoMovieMesh,
   IAutoMovieMeshContact,
@@ -16,7 +15,6 @@ import type {
 import type { IHumanContactBakeContext } from "./IHumanContactBakeContext";
 import type { IHumanContactBakeJob } from "./IHumanContactBakeJob";
 import type { IHumanContactSampleResult } from "./IHumanContactSampleResult";
-import { prepareHumanKneeFold } from "./prepareHumanKneeFold";
 
 /**
  * Prepare a stateful contact-bake evaluator over one immutable bake
@@ -26,7 +24,6 @@ import { prepareHumanKneeFold } from "./prepareHumanKneeFold";
  */
 export function createHumanContactBakeEvaluator(
   context: IHumanContactBakeContext,
-  onBindJob?: (bone: AutoMovieHumanoidBone) => void,
 ): (jobIndex: number, angle: number) => IHumanContactSampleResult {
   const helpers: readonly IAutoMovieHelperBone[] =
     context.skeleton.helpers ?? [];
@@ -82,7 +79,6 @@ export function createHumanContactBakeEvaluator(
       | undefined = projectors[jobIndex];
     if (projector === undefined) {
       const job: IHumanContactBakeJob = context.jobs[jobIndex]!;
-      onBindJob?.(job.bone);
       projector = AutoMovieGeometryImplicitSkinning.prepareMeshContact(
         {
           ...baseMesh,
@@ -102,7 +98,6 @@ export function createHumanContactBakeEvaluator(
     return projector;
   }
 
-  const folds = context.jobs.map((job) => prepareHumanKneeFold(context, job));
   return (jobIndex: number, angle: number): IHumanContactSampleResult => {
     const job: IHumanContactBakeJob = context.jobs[jobIndex]!;
     const project: AutoMovieGeometryImplicitSkinning.IProjectMeshContact =
@@ -129,7 +124,6 @@ export function createHumanContactBakeEvaluator(
       undefined,
       undefined,
       corrected,
-      folds[jobIndex]?.(angle),
     );
     return { vertices, shifts: positions };
   };

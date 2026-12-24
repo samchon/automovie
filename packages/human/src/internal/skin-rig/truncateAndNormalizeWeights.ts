@@ -9,10 +9,9 @@ import type {
  * discarded weight mass before renormalization, and normalize the kept weights
  * to sum to one.
  *
- * Given `mirror`, the joint's other side, a pair of sides tied at the cut, one
- * kept and one dropped, is dropped together, so a point on the plane of
- * symmetry keeps symmetric weights: kept alone, the side the name order
- * prefers pulled the midline toward it (Own).
+ * Own: joints that weigh the same on both sides of the cut are dropped together,
+ * unless nothing would be left. One of them kept alone would pull the point
+ * toward it for no reason but its name, as at the middle of a tongue.
  *
  * @param fallback The joint that holds a row without weight. The caller names it, because a
  *   guessed one tears the skin when that joint moves.
@@ -20,7 +19,6 @@ import type {
 export function truncateAndNormalizeWeights(
   accumulated: Iterable<readonly [AutoMovieSkinJoint, number]>,
   fallback: AutoMovieSkinJoint,
-  mirror?: (joint: AutoMovieSkinJoint) => AutoMovieSkinJoint,
 ): IAutoMovieHumanSkinWeightBinding {
   const entries: [AutoMovieSkinJoint, number][] = [];
   let totalAll: number = 0;
@@ -44,19 +42,12 @@ export function truncateAndNormalizeWeights(
     ): number =>
       b[1] - a[1] || AutoMovieGeometryText.compareCodeUnits(a[0], b[0]),
   );
-  const kept: [AutoMovieSkinJoint, number][] = entries.slice(0, 4);
-  if (mirror !== undefined)
-    while (kept.length > 1) {
-      const [joint, w] = kept.at(-1)!;
-      const other: AutoMovieSkinJoint = mirror(joint);
-      const tied: boolean =
-        other !== joint &&
-        entries
-          .slice(4)
-          .some(([j, v]): boolean => j === other && Math.abs(v - w) <= 1e-12 * w);
-      if (!tied) break;
-      kept.pop();
-    }
+  const next: number = entries[4]?.[1] ?? 0;
+  const apart: [AutoMovieSkinJoint, number][] = entries.slice(0, 4).filter(
+    ([, w]: [AutoMovieSkinJoint, number]): boolean => w - next > 1e-12 * w,
+  );
+  const kept: [AutoMovieSkinJoint, number][] =
+    apart.length > 0 ? apart : entries.slice(0, 4);
   let keptSum: number = 0;
   for (const [, w] of kept) keptSum += w;
   const discardedMass: number = Math.max(0, (totalAll - keptSum) / totalAll);

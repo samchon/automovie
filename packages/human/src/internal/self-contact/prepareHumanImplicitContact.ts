@@ -24,12 +24,10 @@ import { HUMAN_CONTACT_WORK } from "./HUMAN_CONTACT_WORK";
 import type { IHumanContactBakeContext } from "./IHumanContactBakeContext";
 import type { IHumanContactBakeJob } from "./IHumanContactBakeJob";
 import type { IHumanContactFieldTask } from "./IHumanContactFieldTask";
-import type { IHumanContactMirror } from "./IHumanContactMirror";
 import type { IHumanContactSampleRequest } from "./IHumanContactSampleRequest";
 import type { IHumanContactSampleResult } from "./IHumanContactSampleResult";
 import type { IHumanImplicitContact } from "./IHumanImplicitContact";
 import type { IHumanWorkDivision } from "./IHumanWorkDivision";
-import { prepareHumanContactMirror } from "./prepareHumanContactMirror";
 import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
 
 /**
@@ -45,8 +43,8 @@ import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
  * Own: the skeleton gives the pairs (`declarePairs`). A hinge folds its two
  * regions together by one angle, so their contact is baked over that angle.
  * Every other contact depends on more than one angle and is resolved per pose.
- * Each baked contact is sampled from extension to the joint's flexion limit
- * until linear interpolation between samples stays within `TOLERANCE`.
+ * Each baked contact is sampled from rest to the end of each side on which the
+ * joint folds, until linear interpolation between samples stays within `TOLERANCE`.
  *
  * @param input.mesh The body mesh, skinned, with its rest normals and the
  *   targets preparation gave it so far.
@@ -220,34 +218,17 @@ export function prepareHumanImplicitContact(input: {
   };
 
   const targets: IAutoMovieMeshMorphTarget[] = [];
-  // Verified bilateral joints copy the mirrored left bake; anything the
-  // structural checks reject bakes independently on both sides.
-  const mirrors: (IHumanContactMirror | null)[] = prepareHumanContactMirror({
-    positions: mesh.positions,
-    vertexRegions: base.vertexRegions,
-    numbers,
-    skeleton,
-    restBones,
-    jointAxes: input.jointAxes,
-    restFrames: input.restFrames,
-    hasField: (bone: AutoMovieHumanoidBone): boolean =>
-      fields[numbers.get(bone)!] !== null,
-    baked: declared.baked,
-  });
   type IBakedSample = AutoMovieGeometryImplicitSkinning.IInBetweenSample;
-  const keptByJoint: (IBakedSample[] | undefined)[] = new Array<
-    IBakedSample[] | undefined
-  >(declared.baked.length).fill(undefined);
   const jobs: IHumanContactBakeJob[] = [];
-  for (let joint: number = 0; joint < declared.baked.length; ++joint) {
-    const baked = declared.baked[joint]!;
-    const pairs: [number, number][] = baked.pairs
-      .filter(fitted)
-      .map(indexPair);
-    const limit: number | undefined = bones.get(baked.bone)?.constraint
-      ?.flexion?.max;
-    if (pairs.length === 0 || limit === undefined || !(limit > 0)) continue;
-    jobs.push({ joint, bone: baked.bone, pairs, limit });
+  for (const { bone, pairs } of declared.baked) {
+    const active: [number, number][] = pairs.filter(fitted).map(indexPair);
+    if (active.length === 0) continue;
+    const { min, max }: IAutoMovieAngleRange = bones.get(bone)!.constraint!.flexion!;
+    jobs.push({
+      bone,
+      pairs: active,
+      range: [-min > FOLD ? min : 0, max > FOLD ? max : 0],
+    });
   }
 
   const bakeContext: IHumanContactBakeContext = {
@@ -266,88 +247,38 @@ export function prepareHumanImplicitContact(input: {
     jobs,
   };
 
-  const independentIndices: number[] = [];
-  for (let jobIndex: number = 0; jobIndex < jobs.length; ++jobIndex)
-    if (mirrors[jobs[jobIndex]!.joint] === null)
-      independentIndices.push(jobIndex);
-
   // A step asks for every joint at once, so it holds enough for each thread.
   const evaluate: (
     requests: readonly IHumanContactSampleRequest[],
   ) => IHumanContactSampleResult[] = work("contactSample", bakeContext);
-  function bakeJobs(indices: readonly number[]): void {
+  for (const { bone } of jobs) {
+    input.onProgress?.(`bind.${bone}`);
+    input.onProgress?.(`bake.${bone}`);
+  }
+  const keptByJob: IBakedSample[][] =
     AutoMovieGeometryImplicitSkinning.bakeInBetweensBatch(
-      indices.map((
-        index: number,
+      jobs.map((
+        { range: [from, to] }: IHumanContactBakeJob,
       ): AutoMovieGeometryImplicitSkinning.IInBetweenSpec => ({
-        from: 0,
-        to: jobs[index]!.limit,
+        from,
+        to,
         tolerance: TOLERANCE,
         limit: SAMPLES,
       })),
       (requests): IHumanContactSampleResult[] =>
         evaluate(
           requests.map(({ specIndex, angle }): IHumanContactSampleRequest => ({
-            job: indices[specIndex]!,
+            job: specIndex,
             angle,
           })),
         ),
-    ).forEach((kept, at: number): void => {
-      keptByJoint[jobs[indices[at]!]!.joint] = kept;
-    });
-  }
-  function report(index: number): void {
-    const { bone }: IHumanContactBakeJob = jobs[index]!;
-    input.onProgress?.(`bind.${bone}`);
-    input.onProgress?.(`bake.${bone}`);
-  }
-  independentIndices.forEach(report);
-  bakeJobs(independentIndices);
-
-  // A mirrored bake is kept where the other side's own samples agree with it.
-  const copies: { index: number; kept: IBakedSample[]; probes: number[] }[] = [];
-  jobs.forEach(({ joint }: IHumanContactBakeJob, index: number): void => {
-    const mirror: IHumanContactMirror | null = mirrors[joint]!;
-    if (mirror === null) return;
-    report(index);
-    const source: IBakedSample[] | undefined = keptByJoint[mirror.source];
-    const kept: IBakedSample[] =
-      source === undefined ? [] : mirrorKeptSamples(source, mirror.vertexMirror);
-    copies.push({
-      index,
-      kept,
-      probes: source === undefined ? [] : [...new Set([kept.length >> 1, kept.length - 1])],
-    });
-  });
-  const probed: IHumanContactSampleResult[] = evaluate(
-    copies.flatMap(({ index, kept, probes }): IHumanContactSampleRequest[] =>
-      probes.map(
-        (at: number): IHumanContactSampleRequest => ({
-          job: index,
-          angle: kept[at]!.angle,
-        }),
-      ),
-    ),
-  );
-  let read: number = 0;
-  bakeJobs(
-    copies.flatMap(({ index, kept, probes }): number[] => {
-      const own: IHumanContactSampleResult[] = probed.slice(read, (read += probes.length));
-      if (
-        probes.length === 0 ||
-        !probes.every((at: number, i: number): boolean => mirrorProbeHolds(kept[at]!, own[i]!))
-      )
-        return [index];
-      keptByJoint[jobs[index]!.joint] = kept;
-      return [];
-    }),
-  );
+    );
 
   // A shift counts by the whole steps in which the skin stores it.
   const steps: number = skinShapeSteps("positions");
   const stored = (shift: number): number => Math.round(shift * steps) / steps;
-  for (const job of jobs) {
-    const kept: IBakedSample[] = keptByJoint[job.joint]!;
+  jobs.forEach((job: IHumanContactBakeJob, index: number): void => {
+    const kept: IBakedSample[] = keptByJob[index]!;
     kept.forEach((sample, k: number): void => {
       // Keep the original knots, including a neighbour that drops out entirely.
       // MPFB2 d9648f3, faceservice.py: SIGNIFICANT_SHIFT_MINIMUM is 0.0001
@@ -378,7 +309,7 @@ export function prepareHumanImplicitContact(input: {
         driver: { factors: [{ type: "joint", bone: job.bone, axis: "flexion", curve: { points } }] },
       });
     });
-  }
+  });
 
   input.onProgress?.("pairs");
   const resolved: [number, number][] = declared.resolved
@@ -585,81 +516,6 @@ function declarePairs(
  * only stretch and shorten the skin across them.
  */
 const FOLD: number = 40;
-
-/**
- * Copy one joint's kept bake samples onto its verified mirror side: vertices
- * renumbered by the weld bijection and re-sorted ascending, x and y shifts
- * copied bit-exactly, z negated (an exact IEEE operation, sign flip only).
- */
-function mirrorKeptSamples(
-  kept: readonly {
-    angle: number;
-    vertices: Int32Array;
-    shifts: Float64Array;
-  }[],
-  vertexMirror: Int32Array,
-): { angle: number; vertices: Int32Array; shifts: Float64Array }[] {
-  return kept.map(
-    (sample: {
-      angle: number;
-      vertices: Int32Array;
-      shifts: Float64Array;
-    }): { angle: number; vertices: Int32Array; shifts: Float64Array } => {
-      const count: number = sample.vertices.length;
-      const order: Int32Array = new Int32Array(count);
-      for (let i: number = 0; i < count; ++i) order[i] = i;
-      order.sort(
-        (a: number, b: number): number =>
-          vertexMirror[sample.vertices[a]!]! - vertexMirror[sample.vertices[b]!]!,
-      );
-      const vertices: Int32Array = new Int32Array(count);
-      const shifts: Float64Array = new Float64Array(3 * count);
-      for (let i: number = 0; i < count; ++i) {
-        const at: number = order[i]!;
-        vertices[i] = vertexMirror[sample.vertices[at]!]!;
-        shifts[3 * i] = sample.shifts[3 * at]!;
-        shifts[3 * i + 1] = sample.shifts[3 * at + 1]!;
-        shifts[3 * i + 2] = -sample.shifts[3 * at + 2]!;
-      }
-      return { angle: sample.angle, vertices, shifts };
-    },
-  );
-}
-
-/**
- * Whether one mirrored copy agrees with the mirror side's own pipeline output
- * at the same angle. The vertex sets must coincide exactly; the shifts
- * compare within one nanometre, because the field fit does not reproduce
- * bit-exactly under reflection (its least-squares solve rounds mirrored
- * inputs a few ulps apart even in the unmirrored components), while genuine
- * asymmetry — different weights, axes or frames — moves shifts by orders of
- * magnitude more. The copy itself stays a bit-exact mirror of the source
- * bake, so output determinism is unaffected either way.
- */
-function mirrorProbeHolds(
-  copied: { vertices: Int32Array; shifts: Float64Array },
-  raw: { vertices: Int32Array; shifts: Float64Array },
-): boolean {
-  if (copied.vertices.length !== raw.vertices.length) return false;
-  for (let i: number = 0; i < copied.vertices.length; ++i) {
-    if (copied.vertices[i] !== raw.vertices[i]) return false;
-    if (
-      Math.abs(copied.shifts[3 * i]! - raw.shifts[3 * i]!) > PROBE_TOLERANCE ||
-      Math.abs(copied.shifts[3 * i + 1]! - raw.shifts[3 * i + 1]!) >
-        PROBE_TOLERANCE ||
-      Math.abs(copied.shifts[3 * i + 2]! - raw.shifts[3 * i + 2]!) >
-        PROBE_TOLERANCE
-    )
-      return false;
-  }
-  return true;
-}
-
-/**
- * Own: probe agreement bound, one nanometre — six orders above the reflected
- * fit's ulp noise (~1e-15 relative) and four below the 1e-5 m emission keeps.
- */
-const PROBE_TOLERANCE: number = 1e-9;
 
 /**
  * Own: each side stops half the contact tolerance short of the crease, so the

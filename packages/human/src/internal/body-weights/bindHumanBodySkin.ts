@@ -1,14 +1,9 @@
-import type { AutoMovieSkinJoint } from "@automovie/interface";
-
 import { deriveSkinFolds } from "../body-correctives/deriveSkinFolds";
-import { reflectsHumanRest } from "../body-rig/reflectsHumanRest";
 import type { IHumanSkinStageObserver } from "../skin-rig/IHumanSkinStageObserver";
 import type { IHumanBodySkin } from "./IHumanBodySkin";
 import type { IHumanBodySkinInput } from "./IHumanBodySkinInput";
 import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
-import { mirrorHumanSkinWeights } from "./mirrorHumanSkinWeights";
 import { packHumanBodySkinWeights } from "./packHumanBodySkinWeights";
-import { pairHumanSkinSides } from "./pairHumanSkinSides";
 import { weighSkinRows } from "./weighSkinRows";
 
 /**
@@ -22,11 +17,8 @@ export function bindHumanBodySkin(
   input: IHumanBodySkinInput,
   { lap, onSubStage }: IHumanSkinStageObserver,
 ): IHumanBodySkin {
-  const { positions, coincident, palette, restBones, bones, given } = input;
+  const { coincident, palette, restBones, bones, given } = input;
   const start: number = onSubStage === undefined ? 0 : performance.now();
-  const paletteIndex: ReadonlyMap<AutoMovieSkinJoint, number> = new Map(
-    palette.map((joint, slot): [AutoMovieSkinJoint, number] => [joint, slot]),
-  );
   const rows: IHumanBodyWeightDenseRows = weighSkinRows({
     ...input,
     rest: restBones,
@@ -37,18 +29,9 @@ export function bindHumanBodySkin(
   const { boneIndices, weights } = packHumanBodySkinWeights({
     coincident,
     palette,
-    paletteIndex,
     rows,
     slots: 8,
   });
-  // Vertices of the two sides answer for each other only on a symmetric rest.
-  if (reflectsHumanRest(restBones))
-    mirrorHumanSkinWeights(
-      { ...input, paletteIndex },
-      pairHumanSkinSides(positions, coincident),
-      boneIndices,
-      weights,
-    );
   onSubStage?.({
     stage: "bodyWeights",
     subStage: "heat",

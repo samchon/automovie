@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanMassGroups } from "../canonical-body/canonical-profile/humanMassGroups";
-import { HUMAN_CANONICAL_SOLIDS_DIGIT } from "../canonical-body/canonical-solids/HUMAN_CANONICAL_SOLIDS_DIGIT";
+import { HUMAN_PHALANGES } from "./HUMAN_PHALANGES";
 import { humanFinding } from "./humanFinding";
 import { humanJointTurns } from "./humanJointTurns";
 import type { humanSegmentMasses } from "./humanSegmentMasses";
@@ -144,8 +144,8 @@ function distribute(geometry: Geometry): Map<AutoMovieHumanoidBone, number> {
     geometry.map(({ carrier, properties }) => [carrier.bone, properties.mass]),
   );
   const hands = (["left", "right"] as const).map((side) =>
-    [...volume.keys()].filter((bone) => bone.startsWith(side) &&
-      (bone.endsWith("Hand") || HUMAN_CANONICAL_SOLIDS_DIGIT.test(bone))));
+    [...volume.keys()].filter((bone) =>
+      bone === `${side}Hand` || HUMAN_PHALANGES.get(bone) === side));
   const masses = new Map<AutoMovieHumanoidBone, number>();
   for (const { share, bones } of humanMassGroups(hands)) {
     const own = bones.filter((bone) => volume.has(bone));

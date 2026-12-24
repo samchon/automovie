@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieSkinJoint } from "@automovie/interface";
 
-import { swapSkinJointSide } from "./swapSkinJointSide";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
 
 describe("truncateAndNormalizeWeights", (): void => {
@@ -15,7 +14,10 @@ describe("truncateAndNormalizeWeights", (): void => {
   ];
 
   test("keeps the four heaviest and normalizes them", (): void => {
-    const binding = truncateAndNormalizeWeights(tied, "jaw");
+    const binding = truncateAndNormalizeWeights(
+      [...tied.slice(0, 4), ["rightTongueBladeMargin", 0.04]],
+      "jaw",
+    );
     assert.deepEqual(binding.joints, [
       "tongueTip",
       "tongueBlade",
@@ -25,8 +27,8 @@ describe("truncateAndNormalizeWeights", (): void => {
     assert.ok(Math.abs(binding.weights.reduce((a, b) => a + b) - 1) < 1e-15);
   });
 
-  test("drops a pair of sides tied at the cut together, given the mirror", (): void => {
-    const binding = truncateAndNormalizeWeights(tied, "jaw", swapSkinJointSide);
+  test("drops joints that tie across the cut together", (): void => {
+    const binding = truncateAndNormalizeWeights(tied, "jaw");
     assert.deepEqual(binding.joints, [
       "tongueTip",
       "tongueBlade",
@@ -39,7 +41,7 @@ describe("truncateAndNormalizeWeights", (): void => {
     assert.ok(Math.abs(binding.discardedMass - 0.1) < 1e-12);
   });
 
-  test("keeps a pair both inside the cut, and a lone side, given the mirror", (): void => {
+  test("keeps a tie inside the cut, a lone joint and a row of equal joints", (): void => {
     const inside = truncateAndNormalizeWeights(
       [
         ["tongueTip", 0.5],
@@ -48,7 +50,6 @@ describe("truncateAndNormalizeWeights", (): void => {
         ["tongueBlade", 0.1],
       ],
       "jaw",
-      swapSkinJointSide,
     );
     assert.deepEqual([...inside.joints].sort(), [
       "leftTongueBladeMargin",
@@ -59,9 +60,13 @@ describe("truncateAndNormalizeWeights", (): void => {
     const lone = truncateAndNormalizeWeights(
       [...tied.slice(0, 4), ["rightTongueBladeMargin", 0.01]],
       "jaw",
-      swapSkinJointSide,
     );
     assert.equal(lone.joints[3], "leftTongueBladeMargin");
+    const even = truncateAndNormalizeWeights(
+      tied.map(([joint]): [AutoMovieSkinJoint, number] => [joint, 0.2]),
+      "jaw",
+    );
+    assert.equal(new Set(even.joints).size, 4);
   });
 
   test("gives a row without weight to the named joint", (): void => {

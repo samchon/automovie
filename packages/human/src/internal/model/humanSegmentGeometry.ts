@@ -13,8 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_CANONICAL_SOLIDS_DIGIT } from "../canonical-body/canonical-solids/HUMAN_CANONICAL_SOLIDS_DIGIT";
 import { humanPhalanxCapsule } from "../canonical-body/canonical-solids/humanPhalanxCapsule";
+import { HUMAN_PHALANGES } from "./HUMAN_PHALANGES";
 import type { IHumanRings } from "./IHumanRings";
 import { humanFinding } from "./humanFinding";
 import type { humanSegmentLayout } from "./humanSegmentLayout";
@@ -31,10 +31,10 @@ export function humanSegmentGeometry(
   );
   const radii: Map<string, number> = new Map();
   for (const { bone, radius } of bones)
-    if (HUMAN_CANONICAL_SOLIDS_DIGIT.test(bone)) radii.set(bone, radius);
+    if (HUMAN_PHALANGES.has(bone)) radii.set(bone, radius);
   const ends: Map<AutoMovieHumanoidBone, Point> = new Map();
   for (const { parent, origin } of layout)
-    if (parent && HUMAN_CANONICAL_SOLIDS_DIGIT.test(parent))
+    if (parent && HUMAN_PHALANGES.has(parent))
       ends.set(parent, origin);
   const carriers = new Map(layout.map((row) => [row.bone, row]));
   const shapes = new Map<AutoMovieHumanoidBone, IAutoMoviePhysicalShape[]>();
@@ -62,7 +62,7 @@ export function humanSegmentGeometry(
     const { bone } = carrier;
     const pieces = shapes.get(bone) ?? [];
     shapes.set(bone, pieces);
-    if (HUMAN_CANONICAL_SOLIDS_DIGIT.test(bone)) {
+    if (HUMAN_PHALANGES.has(bone)) {
       const radius: number | undefined = radii.get(bone);
       const { tip } = joint;
       const end: Point | undefined = tip

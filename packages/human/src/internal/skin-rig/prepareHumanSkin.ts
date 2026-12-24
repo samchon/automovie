@@ -60,7 +60,6 @@ import { prepareHumanFaceSkin } from "./prepareHumanFaceSkin";
 import { prepareHumanSkinWelds } from "./prepareHumanSkinWelds";
 import { restoreHumanSkin } from "./restoreHumanSkin";
 import { splitHumanMouthLining } from "./splitHumanMouthLining";
-import { swapSkinJointSide } from "./swapSkinJointSide";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
 
 /**
@@ -746,7 +745,7 @@ function skinnedMesh(
     point[1] = positions[3 * v + 1]!;
     point[2] = positions[3 * v + 2]!;
     const binding: IAutoMovieHumanSkinWeightBinding =
-      truncateAndNormalizeWeights(tongue.weigh(point), seat, swapSkinJointSide);
+      truncateAndNormalizeWeights(tongue.weigh(point), seat);
     for (let k: number = 0; k < 4; ++k) {
       const joint: AutoMovieSkinJoint = binding.joints[k];
       let index: number | undefined = jointIndex.get(joint);

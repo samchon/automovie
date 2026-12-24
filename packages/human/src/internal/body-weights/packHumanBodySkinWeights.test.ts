@@ -23,14 +23,6 @@ function rowsOf(
   return rows;
 }
 
-function indexOf(
-  palette: readonly AutoMovieSkinJoint[],
-): Map<AutoMovieSkinJoint, number> {
-  return new Map(palette.map(
-    (name: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [name, i],
-  ));
-}
-
 /** Pack rows, every vertex on its own unless told otherwise. */
 function pack(
   palette: readonly AutoMovieSkinJoint[],
@@ -39,7 +31,7 @@ function pack(
   coincident: Int32Array = Int32Array.from(entries, (_, v) => v),
 ): ReturnType<typeof packHumanBodySkinWeights> {
   return packHumanBodySkinWeights({
-    coincident, palette, paletteIndex: indexOf(palette), rows: rowsOf(palette, entries), slots,
+    coincident, palette, rows: rowsOf(palette, entries), slots,
   });
 }
 

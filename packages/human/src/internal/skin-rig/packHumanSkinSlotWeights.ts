@@ -1,14 +1,13 @@
-import type { IHumanSkinSlotTables } from "./IHumanSkinSlotTables";
-
 /**
  * Sparsemax-project, truncate and normalize one vertex's slot-indexed skin
  * weights into `slots` (4 or 8) packed outputs with zero heap allocations.
  *
  * Executes the exact projection of Martins and Astudillo, "From Softmax to
- * Sparsemax" (ICML 2016), Proposition 1, and mirror-aware packing
- * (`truncateAndNormalizeWeights`) directly over
+ * Sparsemax" (ICML 2016), Proposition 1, directly over
  * `accumulated[used[0..usedCount-1]]`. Clears every touched slot of
- * `accumulated` before returning.
+ * `accumulated` before returning. The projection takes the first weight beyond
+ * the slots from all of them, so joints that tie across the cut leave together.
+ * Equal weights stand in the order of the palette.
  *
  * @returns Whether the vertex has weight. Without any, nothing is written.
  */
@@ -17,7 +16,6 @@ export function packHumanSkinSlotWeights(
   used: Int32Array,
   usedCount: number,
   slots: 4 | 8,
-  tables: IHumanSkinSlotTables,
   largest: Float64Array,
   entrySlots: Int32Array,
   entryWeights: Float64Array,
@@ -25,7 +23,6 @@ export function packHumanSkinSlotWeights(
   outWeights: number[],
   outOff: number,
 ): boolean {
-  const { mirrorSlot, nameRank }: IHumanSkinSlotTables = tables;
   // Compact strictly positive active slots and apply sparsemax when > slots.
   let activeCount: number = 0;
   for (let i: number = 0; i < usedCount; ++i) {
@@ -80,16 +77,15 @@ export function packHumanSkinSlotWeights(
   }
   if (entryCount === 0 || totalAll <= 1e-12) return false;
 
-  // Insertion sort by weight descending, then precomputed code-unit rank ascending.
+  // Insertion sort by weight descending, then slot ascending.
   for (let i: number = 1; i < entryCount; ++i) {
     const s: number = entrySlots[i]!;
     const w: number = entryWeights[i]!;
-    const r: number = nameRank[s]!;
     let j: number = i - 1;
     while (
       j >= 0 &&
       (entryWeights[j]! < w ||
-        (entryWeights[j] === w && nameRank[entrySlots[j]!]! > r))
+        (entryWeights[j] === w && entrySlots[j]! > s))
     ) {
       entrySlots[j + 1] = entrySlots[j]!;
       entryWeights[j + 1] = entryWeights[j]!;
@@ -99,29 +95,7 @@ export function packHumanSkinSlotWeights(
     entryWeights[j + 1] = w;
   }
 
-  let keptCount: number = entryCount < slots ? entryCount : slots;
-  // Drop symmetric pairs tied across the slot cut.
-  while (keptCount > 1 && entryCount > slots) {
-    const jointSlot: number = entrySlots[keptCount - 1]!;
-    const w: number = entryWeights[keptCount - 1]!;
-    const other: number = mirrorSlot[jointSlot]!;
-    let tied: boolean = false;
-    if (other !== jointSlot) {
-      const limit: number = 1e-12 * w;
-      for (let i: number = slots; i < entryCount; ++i) {
-        if (
-          entrySlots[i] === other &&
-          Math.abs(entryWeights[i]! - w) <= limit
-        ) {
-          tied = true;
-          break;
-        }
-      }
-    }
-    if (!tied) break;
-    --keptCount;
-  }
-
+  const keptCount: number = entryCount < slots ? entryCount : slots;
   let keptSum: number = 0;
   for (let k: number = 0; k < keptCount; ++k) keptSum += entryWeights[k]!;
   const primary: number = entrySlots[0]!;

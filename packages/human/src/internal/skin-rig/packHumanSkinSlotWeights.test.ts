@@ -3,14 +3,11 @@ import type { AutoMovieSkinJoint } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { packHumanSkinSlotWeights } from "./packHumanSkinSlotWeights";
-import { prepareHumanSkinSlotTables } from "./prepareHumanSkinSlotTables";
 
 const palette: readonly AutoMovieSkinJoint[] = [
   "hips", "spine", "chest", "neck", "head", "jaw",
   "leftShoulder", "rightShoulder", "leftUpperArm", "rightUpperArm",
 ];
-const tables: ReturnType<typeof prepareHumanSkinSlotTables> =
-  prepareHumanSkinSlotTables(palette, new Map(palette.map((joint, i) => [joint, i])));
 
 describe("the packed skin weights", (): void => {
   test("are the sparsemax of the scores scaled by their surviving excess", (): void => {
@@ -36,7 +33,7 @@ describe("the packed skin weights", (): void => {
     assert.deepEqual([...pack([0.5, 0.25, 0.125, 0.125], 4).values()], [0.5, 0.25, 0.125, 0.125]);
   });
 
-  test("drop both sides of a pair tied across the last slot", (): void => {
+  test("drop joints that tie across the last slot together", (): void => {
     const packed: ReadonlyMap<AutoMovieSkinJoint, number> =
       pack([0.3, 0.2, 0.15, 0.1, 0.08, 0.06, 0.02, 0.02, 0.05], 8);
     assert.ok(!packed.has("leftShoulder") && !packed.has("rightShoulder"));
@@ -51,7 +48,7 @@ function pack(scores: readonly number[], slots: 4 | 8): ReadonlyMap<AutoMovieSki
   const bones: number[] = [];
   const weights: number[] = [];
   packHumanSkinSlotWeights(
-    accumulated, Int32Array.from(scores, (_, i) => i), scores.length, slots, tables,
+    accumulated, Int32Array.from(scores, (_, i) => i), scores.length, slots,
     new Float64Array(slots + 1), new Int32Array(palette.length), new Float64Array(palette.length),
     bones, weights, 0,
   );

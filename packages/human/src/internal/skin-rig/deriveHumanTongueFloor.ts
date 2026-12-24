@@ -14,7 +14,6 @@ import { readHumanTongueSection } from "../head/mouth-construction/readHumanTong
 import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import { deriveHumanMouthRelief } from "./deriveHumanMouthRelief";
-import { swapSkinJointSide } from "./swapSkinJointSide";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
 
 /**
@@ -76,11 +75,7 @@ export function deriveHumanTongueFloor(input: {
       ];
       resting.push(point);
       const { joints, weights }: IAutoMovieHumanSkinWeightBinding =
-        truncateAndNormalizeWeights(
-          weigh(point),
-          "tongueBase",
-          swapSkinJointSide,
-        );
+        truncateAndNormalizeWeights(weigh(point), "tongueBase");
       const held: number[] = weights.flatMap((weight, k) => (weight === 0
         ? []
         : [k]));
