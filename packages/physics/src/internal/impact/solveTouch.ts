@@ -1,9 +1,10 @@
 import type { IDiskFriction } from "./IDiskFriction";
 import type { IImpactContact } from "./IImpactContact";
+import { STILL } from "./STILL";
 import { solveDiskFriction } from "./solveDiskFriction";
 
-/** Relative step below which a push changes no more than rounding. */
-const SETTLED: number = 1 / 281_474_976_710_656;
+/** Greatest number of steps for the push of a touch that slides. */
+const STEPS: number = 10;
 
 /** Part of the mobility along the normal below which sticking leaves none. */
 const LOCKED: number = 1 / 1_099_511_627_776;
@@ -13,7 +14,7 @@ const LOCKED: number = 1 / 1_099_511_627_776;
  *
  * Sticking is tried first and is one linear system. Else friction is a function of the
  * push along the normal, and the speed along the normal has one root in it, between
- * nothing and a push that is doubled until they part. Newton steps look for it, and a
+ * nothing and a push that is doubled until they part. A few Newton steps give it, and a
  * step that leaves the bracket halves it.
  *
  * @param speeds Speeds along the three rows without this touch.
@@ -72,7 +73,7 @@ export function solveTouch(
   let low: number = 0;
   let high: number = Infinity;
   let push: number = -lack / normal;
-  for (;;) {
+  for (let step: number = 1;; ++step) {
     const { push: rubbed, slip } = rub(push);
     const speed: number = lack +
       normal * push +
@@ -96,11 +97,11 @@ export function solveTouch(
       - coupling[0] * (coupling[0] + loosened * rubbed[0]) * soft[0]
       - coupling[1] * (coupling[1] + loosened * rubbed[1]) * soft[1];
     let next: number = push - speed / slope;
-    if (Math.abs(next - push) <= SETTLED * push) return write(push, rubbed);
+    const settled: boolean = Math.abs(next - push) <= STILL * push;
     if (!(next > low &&
       next < high))
       next = high === Infinity ? 2 * push : (low + high) / 2;
-    if (next === low || next === high) return write(push, rubbed);
     push = next;
+    if (settled || step === STEPS) return write(push, rub(push).push);
   }
 }

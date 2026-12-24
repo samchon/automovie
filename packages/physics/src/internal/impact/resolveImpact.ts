@@ -10,18 +10,15 @@ import type {
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
 import type { IFinding } from "../findings/IFinding";
 import { answerWith } from "../findings/answerWith";
-import { takeAnswer } from "../findings/takeAnswer";
 import type { IImpactBody } from "./IImpactBody";
 import type { IImpactContact } from "./IImpactContact";
 import type { IImpactSystem } from "./IImpactSystem";
 import type { IImpactTouch } from "./IImpactTouch";
 import type { IProjectedJoins } from "./IProjectedJoins";
-import { checkDeparture } from "./checkDeparture";
 import { composeImpactSystem } from "./composeImpactSystem";
 import { directTouch } from "./directTouch";
 import { dropJoin } from "./dropJoin";
 import { findLoosenedJoin } from "./findLoosenedJoin";
-import { invertTouch } from "./invertTouch";
 import { prepareContacts } from "./prepareContacts";
 import { prepareImpactBody } from "./prepareImpactBody";
 import { projectJoins } from "./projectJoins";
@@ -44,34 +41,15 @@ import { writeImpactRows } from "./writeImpactRows";
  * something acts, so rounding does not grow with the distance from the world's origin.
  *
  * Every request has an answer. Of two joins that exclude each other the first in the list
- * holds. A departure that nothing gives is left out, and the bodies then meet with the speeds
- * that they have.
+ * holds.
  *
- * @reference RBDL 7dfbd4b1e8ce (zlib), src/Constraints.cc, `ComputeConstraintImpulsesDirect`:
- *   impulses and speeds from one symmetric system, method only; https://github.com/rbdl/rbdl
+ * @reference [RBDL](https://github.com/rbdl/rbdl): impulses and speeds from one symmetric system, method only
  */
 export function resolveImpact(
   props: AutoMoviePhysicsImpact.IProps,
 ): IAutoMovieStagingResult<AutoMoviePhysicsImpact.IImpact, AutoMoviePhysicsImpact.IImpact> {
-  const { bodies, joins, pushes, wanted } = props;
+  const { bodies, joins, pushes } = props;
   const told: IFinding[] = [];
-  /** Answer what the bodies do without the wish, beside why it is left out. */
-  function dropWish(
-    finding: IFinding | null,
-  ): ReturnType<typeof resolveImpact> {
-    const own: IFinding[] = finding ? [...told, finding] : [...told];
-    const beside: IFinding[] = [];
-    const value: AutoMoviePhysicsImpact.IImpact = takeAnswer(
-      resolveImpact({ ...props, wanted: null }),
-      beside,
-    );
-    // What stands against the request itself is found again without the wish.
-    return answerWith(value, [
-      ...own,
-      ...beside.filter(({ reason }) => !own.some((one) => one.reason === reason)),
-    ]);
-  }
-
   const places: readonly Vector[] = [...props.touches, ...joins, ...pushes].map(
     ({ point }) => point,
   );
@@ -112,27 +90,11 @@ export function resolveImpact(
     return asked && moves ? prepareImpactBody(body, index, origin, told) : null;
   });
 
-  const strike: IImpactTouch | null = wanted && (touches[wanted.touch] ?? null);
-  const struck: IImpactBody | null = strike &&
-    (prepared[strike.source.b.body] ??
-    null);
-  if (wanted && !(
-    strike && struck?.movements.length === 6 && struck.source.root === "answers" && strike.source.response
-    && strike.source.b.answers && strike.source.a.body !== strike.source.b.body
-  ))
-    return dropWish(tellImpact(
-      "unsupported", wanted.touch, "A struck body that moves freely and as one",
-      `Touch ${wanted.touch} cannot give a departure: its side b is led, has joints that give way, goes on as it was, or is passed through. The wish is left out.`,
-      "Ask for the departure of a loose body without free joints, or state the speeds of both sides.",
-    ));
-
   const [rows, free] = writeImpactRows(
     { ...props, touches: touches.map(({ source }) => source) },
     prepared,
     touches,
     origin,
-    strike ? strike.source.a.body : -1,
-    strike,
   );
   const whole: IImpactSystem = composeImpactSystem(rows);
   let work: number = pushBodies(props, prepared, whole, origin);
@@ -164,45 +126,8 @@ export function resolveImpact(
     whole,
     system,
     touches,
-    strike ? strike.row : -1,
     told,
   );
-
-  let needed: Vector | null = null;
-  let missed: boolean = false;
-  if (wanted && strike && struck) {
-    const contact: IImpactContact | undefined = contacts.find(
-      ({ row }) => row === strike.row,
-    );
-    if (!contact)
-      return dropWish(tellImpact(
-        "conflict", wanted.touch, "A struck body that its joins let go",
-        `What holds the struck body leaves it no way along the normal of touch ${wanted.touch}. The wish is left out.`,
-        "End the hold at the second of the touch, or ask for no departure.",
-      ));
-    const before: number = told.length;
-    const arrival: readonly [number, number, number] | null = invertTouch(
-      wanted,
-      struck,
-      contact,
-      strike.axes,
-      strike.source.point,
-      origin,
-      told,
-    );
-    if (!arrival) return dropWish(null);
-    missed = told.length > before;
-    needed = V.create();
-    for (const [at, speed] of arrival.entries()) {
-      const row: number = strike.row + at;
-      const own: number = system.speeds[row] - speed;
-      needed = V.addScaled(needed, strike.axes[at], own);
-      system.speeds[row] = speed;
-      system.scales[row] = Math.max(system.scales[row], Math.abs(own));
-      rows[row] =
-        rows[row].map((side) => (side.body === strike.source.a.body ? { ...side, speed: -own } : side));
-    }
-  }
 
   const before: Float64Array = system.speeds.slice();
   const labels: readonly number[] = Sets.labelDisjointSet(
@@ -223,7 +148,7 @@ export function resolveImpact(
     if (rest > 0)
       told.push(tellImpact(
         "undecided", rest, "Touches that part, or stay together",
-        `The touches of the bodies around body ${label} still approach each other with ${rest.toPrecision(4)} of the speeds there after the last round. They go on with the speeds of that round.`,
+        `The touches of the bodies around body ${label} still approach each other with ${rest.toPrecision(4)} of the speeds there after the last step. They go on with the speeds of that step.`,
         "Give one of the bodies between them no rebound, or join those that move as one.",
       ));
   }
@@ -245,11 +170,6 @@ export function resolveImpact(
       `Statement ${statements[loosened]} holds two sides of which one answers only the join and the other only a touch, so the touch moves one against the other.`,
       "Let the sides of the join answer the same touches, or let it go at this second.",
     ));
-  // A departure that no push gives is told already.
-  const departure: IFinding | null = wanted && strike && struck && needed && !missed
-    ? checkDeparture(wanted, struck, needed, strike.source.point, origin)
-    : null;
-  if (departure) told.push(departure);
 
   const energy: number = prepared.reduce(
     (sum, one) => sum + (one ? one.push.reduce((part, push, at) => part + push * one.change[at], 0) : 0),
@@ -276,7 +196,6 @@ export function resolveImpact(
         return own;
       }),
       lost: 0 - (work + energy / 2),
-      needed,
     },
     told,
   );

@@ -279,7 +279,7 @@ export function strikeRigids(
         links: [{ origin: vector(frame, 0), centre: vector(frame, 0), mass: null, inertia: new Float64Array(6), linear: vector(frame, 12), angular: vector(frame, 15, degrees) }],
       })),
     ],
-    touches, joins: joins.map(({ join }) => join), pushes: [], wanted: null,
+    touches, joins: joins.map(({ join }) => join), pushes: [],
   }));
   // The same is wrong in every impact of the same things, so the first one tells it.
   if (

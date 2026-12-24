@@ -25,9 +25,6 @@ export namespace AutoMoviePhysicsImpact {
 
     /** Pushes that are stated for this second. */
     readonly pushes: readonly IPush[];
-
-    /** Speeds that are wanted afterwards, or `null` when none are. */
-    readonly wanted: IWanted | null;
   }
 
   /** One body at the second of the impact, in world axes. */
@@ -229,21 +226,6 @@ export namespace AutoMoviePhysicsImpact {
     readonly moment: IAutoMovieVector3 | null;
   }
 
-  /**
-   * What a struck body shall do afterwards. The speeds of the side `a` of its touch are
-   * then not read.
-   */
-  export interface IWanted {
-    /** Number of the touch by which it is struck. */
-    readonly touch: number;
-
-    /** Speed of the centre of mass of `b` afterwards, metres per second. */
-    readonly linear: IAutoMovieVector3;
-
-    /** Its turning speed afterwards, degrees per second, or `null` when free. */
-    readonly angular: IAutoMovieVector3 | null;
-  }
-
   /** What follows. */
   export interface IImpact {
     /** Speeds afterwards, in the order of `bodies`. */
@@ -260,14 +242,6 @@ export namespace AutoMoviePhysicsImpact {
      * push, a side that does not answer, or a rebound that is reached exactly.
      */
     readonly lost: number;
-
-    /**
-     * Speed that the point of `a` must have before the impact so that `wanted`
-     * follows, metres per second. It follows from the masses and the pose of `a`, and
-     * what `bodies` tells of `a` counts for nothing then. `null` when nothing was
-     * wanted, or when no arrival gives it.
-     */
-    readonly needed: IAutoMovieVector3 | null;
   }
 
   /** One body afterwards. */
@@ -318,16 +292,17 @@ export namespace AutoMoviePhysicsImpact {
    * touch follows from the pose and from which joints are firm, and is no number
    * that somebody sets.
    *
-   * With `wanted` it answers the reverse: which arrival of the striking point gives the
-   * wanted departure. Which joints give that arrival is not decided here, so a second
-   * call with their speeds tells what the striking body does afterwards.
+   * The touches that approach are resolved together, so their order changes nothing, and
+   * what this drives together follows in the next round. Ten rounds are the most. What
+   * still approaches then is stopped without a rebound.
+   *
+   * A body whose departure the author states is no matter of this service: it gets that
+   * departure at the second of the touch, and the striking side keeps its movement.
    *
    * Every request has an answer, and what differs from it is told beside. An unknown
-   * mass that has to answer is assumed. A wish outside the friction gets the nearest
-   * push inside it, and one that no arrival gives is left out. Of two joins that
-   * exclude each other the first holds. Touches are resolved together, so their order
-   * changes nothing. The cost grows with the freedoms and with the cube
-   * of the touches that depend on each other. Nothing is stepped in time.
+   * mass that has to answer is assumed. Of two joins that exclude each other the first
+   * holds. The cost grows with the freedoms and with the cube of the touches that depend on
+   * each other. Nothing is stepped in time.
    */
   export function resolve(
     props: IProps,
