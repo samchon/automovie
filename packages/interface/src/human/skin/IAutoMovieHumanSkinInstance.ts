@@ -1,7 +1,8 @@
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMoviePose } from "../../pose/IAutoMoviePose";
 import type { IAutoMovieResolvedBone } from "../../pose/IAutoMovieResolvedBone";
+import type { IAutoMovieRigCoordinate } from "../../rig/IAutoMovieRigCoordinate";
+import type { IAutoMovieRigPose } from "../../rig/IAutoMovieRigPose";
 import type { IAutoMovieHumanPreparedSkin } from "./IAutoMovieHumanPreparedSkin";
 import type { IAutoMovieHumanSkinInstancePatch } from "./IAutoMovieHumanSkinInstancePatch";
 import type { IAutoMovieHumanSkinInstanceSnapshot } from "./IAutoMovieHumanSkinInstanceSnapshot";
@@ -14,7 +15,7 @@ import type { IAutoMovieHumanSkinPoint } from "./IAutoMovieHumanSkinPoint";
  * {@link IAutoMovieHumanPreparedSkin}.
  *
  * Multiple instances share rest geometry, bind weights and morph targets while
- * maintaining independent poses, root placements, expression weights and posed
+ * maintaining independent poses, which hold the root and the channels of the face too, and posed
  * vertex buffers without regenerating anatomy or rebinding.
  */
 export interface IAutoMovieHumanSkinInstance {
@@ -36,20 +37,16 @@ export interface IAutoMovieHumanSkinInstance {
   /**
    * Replace the active pose atomically.
    *
-   * Every pose is drawn. A joint or helper past its limit turns as asked, but a
-   * helper that follows a moving joint stops at its limit. One that this skin
-   * does not have is left out, and of a repeated one the last counts. A root
-   * without a rotation stands upright, and a helper asked for no size keeps its
-   * own. Of a pose for another skeleton the joints that both have are drawn. A
-   * warning names each joint and how far it is past its limit. Only a disposed
-   * instance refuses.
+   * Every pose is drawn. A value past what the rig admits stops there, and one for something that
+   * this skin does not have is left out. Of two values for one coordinate the last counts. What the
+   * pose leaves out rests, or follows as the rig states. A channel that this face lacks plays on
+   * its neighbours. A root without a rotation stands upright. A warning names each value that is
+   * not drawn as asked. Only a disposed instance refuses.
    */
-  applyPose(pose: IAutoMoviePose): IAutoMovieHumanSkinInstanceUpdateResult;
+  applyPose(pose: IAutoMovieRigPose): IAutoMovieHumanSkinInstanceUpdateResult;
 
   /**
-   * Apply a partial update atomically. The updated pose is drawn as
-   * {@link applyPose} draws one, and a weight that the skin cannot follow is
-   * not drawn. Each is named by a warning.
+   * Apply a partial update atomically. The updated pose is drawn as {@link applyPose} draws one.
    */
   patch(
     patch: IAutoMovieHumanSkinInstancePatch,
@@ -86,15 +83,19 @@ export interface IAutoMovieHumanSkinInstance {
   missed(): readonly IAutoMovieGeometryError[];
 
   /**
-   * Read the resolved world transforms of all skeleton bones for the active
-   * pose.
+   * Read the world transforms of every link of the rig for the active pose, in the order of
+   * {@link IAutoMovieHumanPreparedSkin.restBones}.
    */
   resolvedBones(): readonly IAutoMovieResolvedBone[];
 
   /**
-   * Read the combined driven and expression morph weights for the active pose.
+   * Read what a coordinate of the rig comes to in the active pose, also one that follows others.
+   * `null` when the rig has no such coordinate.
    */
-  morphWeights(): readonly (number | undefined)[];
+  valueOf(coordinate: IAutoMovieRigCoordinate): number | null;
+
+  /** Read the weight of each morph target of the body for the active pose. */
+  morphWeights(): readonly number[];
 
   /**
    * Place a located point of the skin (`IAutoMovieHumanPreparedSkin.locate`)

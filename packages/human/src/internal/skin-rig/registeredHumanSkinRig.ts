@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieHumanJointName,
   AutoMovieVector3Tuple,
-  IAutoMovieBone,
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieModelProducts,
   IAutoMovieQuaternion,
@@ -15,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanHumanoid } from "../model/humanHumanoid";
+import type { IHumanBone } from "./IHumanBone";
 import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
 
 // humanBindFindings pairs paths and stations before construction. Read them
@@ -70,7 +70,7 @@ export function registeredHumanSkinRig(
     bindings.set(carrier, { ...bindings.get(bone)!, joint: carrier });
     jointPositions.set(carrier, jointPositions.get(bone)!);
   }
-  const bones: IAutoMovieBone[] = [];
+  const bones: IHumanBone[] = [];
   function pivotPosition(name: string): IAutoMovieVector3 {
     const [x, y, z] = jointPositions.get(name)!;
     return { x, y, z };
@@ -84,7 +84,7 @@ export function registeredHumanSkinRig(
     const translation = entry.parent === null
       ? point
       : V.subtract(point, pivotPosition(entry.parent));
-    const bone: IAutoMovieBone = {
+    const bone: IHumanBone = {
       ...entry,
       rest: { ...entry.rest, translation },
     };

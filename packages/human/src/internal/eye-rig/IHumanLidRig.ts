@@ -1,18 +1,15 @@
-import type {
-  IAutoMovieExpressionJoint,
-  IAutoMovieHelperBone,
-} from "@automovie/interface";
-
+import type { IHumanChannelMotion } from "../skin-rig/IHumanChannelMotion";
+import type { IHumanHelper } from "../skin-rig/IHumanHelper";
 import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
 import type { IHumanLidSurface } from "./IHumanLidSurface";
 
 /** The bound eyes' lid helpers, their channel rows and their skin shares. */
 export interface IHumanLidRig {
   /** Each bound pair of helpers, upper lid before lower lid. */
-  helpers: IAutoMovieHelperBone[];
+  helpers: IHumanHelper[];
 
   /** The lid channels' rows on the helpers. */
-  expressionJoints: IAutoMovieExpressionJoint[];
+  expressionJoints: IHumanChannelMotion[];
 
   /** The bound eyes' lids in input order. */
   sides: IHumanLidRig.ISide[];

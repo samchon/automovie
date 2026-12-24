@@ -1,4 +1,4 @@
-import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
+import type { IAutoMovieConstructionDiagnostic, IAutoMovieMeshMorphTarget } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -13,8 +13,9 @@ describe("moveHumanFaceSkin", (): void => {
   const sheet: ReturnType<typeof createHumanFaceSheet> = createHumanFaceSheet();
   const count: number = sheet.region.vertices.length;
   const whole: Float64Array = new Float64Array(count).fill(1);
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
   const targets: Map<string, IAutoMovieMeshMorphTarget> = byName(
-    moveHumanFaceSkin({ ...sheet, mobility: whole }),
+    moveHumanFaceSkin({ ...sheet, mobility: whole }, notes),
   );
 
   test("moves the skin at a stated place by the stated shift", (): void => {
@@ -47,7 +48,7 @@ describe("moveHumanFaceSkin", (): void => {
   test("moves a smaller face by smaller shifts", (): void => {
     const small: ReturnType<typeof createHumanFaceSheet> = createHumanFaceSheet(0.8);
     const target: IAutoMovieMeshMorphTarget = byName(
-      moveHumanFaceSkin({ ...small, mobility: whole }),
+      moveHumanFaceSkin({ ...small, mobility: whole }, []),
     ).get("mouthStretchRight")!;
     Array.from(target.indices!).forEach((v: number, n: number): void => {
       near([0, 1, 2].map((k: number): number => target.positions[3 * n + k]! / 0.8), shiftOf("mouthStretchRight", v), 1e-6);
@@ -60,14 +61,26 @@ describe("moveHumanFaceSkin", (): void => {
       ...sheet,
       region: { ...sheet.region, vertices: Int32Array.from(rows), lips: new Int8Array(rows.length) },
       mobility: new Float64Array(rows.length).fill(1),
-    });
+    }, []);
     assert.equal(coarse.length, targets.size);
     for (const { positions } of coarse) assert.ok(Array.from(positions).every(Number.isFinite));
   });
 
+  test("takes places that are one on a face as one and names them", (): void => {
+    assert.deepEqual(notes, []);
+    const told: IAutoMovieConstructionDiagnostic[] = [];
+    // The chin stands at the fold above it.
+    const stations = { ...sheet.stations, pogonion: sheet.stations.sublabiale };
+    const moved: IAutoMovieMeshMorphTarget[] = moveHumanFaceSkin({ ...sheet, stations, mobility: whole }, told);
+    assert.equal(moved.length, targets.size);
+    assert.deepEqual(told.map(({ node }): string => node).sort(), ["mouthLowerDownLeft", "mouthLowerDownRight", "mouthRollLower"]);
+    for (const { detail } of told) assert.match(detail, /^sublabial and chin are one place/u);
+    for (const { positions } of moved) assert.ok(Array.from(positions).every(Number.isFinite));
+  });
+
   test("leaves what the skin may not follow at rest", (): void => {
     const held: Float64Array = Float64Array.from(whole, (_: number, v: number): number => (v % 2 === 0 ? 1 : 0));
-    for (const { indices } of moveHumanFaceSkin({ ...sheet, mobility: held }))
+    for (const { indices } of moveHumanFaceSkin({ ...sheet, mobility: held }, []))
       assert.ok(Array.from(indices!).every((v: number): boolean => v % 2 === 0));
   });
 

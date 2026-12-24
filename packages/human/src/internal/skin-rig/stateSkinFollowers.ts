@@ -1,12 +1,12 @@
 import type {
-  IAutoMovieExpressionJoint,
-  IAutoMovieHelperBone,
   IAutoMovieRigAxis,
   IAutoMovieRigCoupling,
   IAutoMovieRigCouplingSum,
   IAutoMovieRigJoint,
 } from "@automovie/interface";
 
+import type { IHumanChannelMotion } from "./IHumanChannelMotion";
+import type { IHumanHelper } from "./IHumanHelper";
 import { SKIN_SLIDES } from "./SKIN_SLIDES";
 
 type ITerm = IAutoMovieRigCouplingSum.ITerm;
@@ -25,8 +25,8 @@ type ITerm = IAutoMovieRigCouplingSum.ITerm;
  */
 export function stateSkinFollowers({ joints, expressionJoints, helpers }: {
   readonly joints: readonly IAutoMovieRigJoint[];
-  readonly expressionJoints: readonly IAutoMovieExpressionJoint[];
-  readonly helpers: readonly IAutoMovieHelperBone[];
+  readonly expressionJoints: readonly IHumanChannelMotion[];
+  readonly helpers: readonly IHumanHelper[];
 }): readonly IAutoMovieRigCoupling[] {
   const terms: Map<string, ITerm[]> = new Map();
   const give = (of: string, axis: string, term: ITerm): void => {

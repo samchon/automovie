@@ -24,6 +24,7 @@ export function blendHumanSkinMotions(
   const count: number = weights.length;
   for (let i: number = 0; i < count; ++i) still -= weights[i]!;
 
+  let real0: number = 0;
   let real1: number = 0;
   let real2: number = 0;
   let real3: number = still;

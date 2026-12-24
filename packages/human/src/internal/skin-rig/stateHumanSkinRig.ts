@@ -1,33 +1,32 @@
 import { AutoMovieGeometryDefaultJointAxes } from "@automovie/geometry";
 import type {
   AutoMovieClinicalAxis,
-  IAutoMovieBone,
-  IAutoMovieExpressionJoint,
   IAutoMovieJointAxes,
-  IAutoMovieJointFollow,
-  IAutoMovieMeshMorphTarget,
   IAutoMovieRestFrame,
   IAutoMovieRigAxis,
   IAutoMovieRigCoupling,
   IAutoMovieRigFreedom,
   IAutoMovieRigJoint,
   IAutoMovieRigLink,
-  IAutoMovieSkeleton,
   IAutoMovieSkinReading,
   IAutoMovieSkinRig,
   IAutoMovieSkinTwist,
 } from "@automovie/interface";
 
+import { HUMAN_FACE_BASE_CHANNELS } from "../face-channels/HUMAN_FACE_BASE_CHANNELS";
 import type { IGirdleLaw } from "../figure-rig/IGirdleLaw";
 import { clinicalAxes } from "../figure-rig/clinicalAxes";
 import { encloseRange } from "../figure-rig/encloseRange";
 import { figureCouplings } from "../figure-rig/figureCouplings";
 import { girdleLaw } from "../figure-rig/girdleLaw";
+import type { IHumanJointFollow } from "../humanoid-rom/IHumanJointFollow";
 import type { IClinicalFrame } from "./IClinicalFrame";
+import type { IHumanBone } from "./IHumanBone";
+import type { IHumanChannelMotion } from "./IHumanChannelMotion";
+import type { IHumanSkeleton } from "./IHumanSkeleton";
 import { clinicalFrame } from "./clinicalFrame";
 import { skinReadingId } from "./skinReadingId";
 import { stateSkinArm } from "./stateSkinArm";
-import { stateSkinFloor } from "./stateSkinFloor";
 import { stateSkinFollowers } from "./stateSkinFollowers";
 import { stateSkinHelper } from "./stateSkinHelper";
 
@@ -42,20 +41,25 @@ import { stateSkinHelper } from "./stateSkinHelper";
  * Beside the joints of the figure it has the links that only carry skin: the parts of a segment
  * that spread its twist, the lids and the tongue. The channels of the face move those, the jaw and
  * the eyes.
+ *
+ * It has every channel that all faces have, also one that moves nothing on this face, so a pose
+ * may always state it.
+ *
+ * @param channels Channels that move a shape of this skin and no joint.
  */
-export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJoints, shapes }: {
-  readonly skeleton: IAutoMovieSkeleton;
+export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJoints, channels = [] }: {
+  readonly skeleton: IHumanSkeleton;
   readonly jointAxes: Readonly<Partial<Record<string, IAutoMovieJointAxes>>>;
   readonly restFrames: Readonly<Partial<Record<string, IAutoMovieRestFrame>>>;
-  readonly expressionJoints: readonly IAutoMovieExpressionJoint[];
-  readonly shapes: readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[];
+  readonly expressionJoints: readonly IHumanChannelMotion[];
+  readonly channels?: readonly string[];
 }): IAutoMovieSkinRig {
-  const { id, bones, helpers = [], floors = [], follows = [] } = skeleton;
-  const root: IAutoMovieBone | undefined = bones.find(({ parent }) => parent === null);
+  const { id, bones, helpers, floors, follows } = skeleton;
+  const root: IHumanBone | undefined = bones.find(({ parent }) => parent === null);
   if (root === undefined) throw new Error("The skeleton of a skin has no root.");
   const girdles: readonly { readonly arm: string; readonly bone: string; readonly law: IGirdleLaw }[] =
     ARMS.flatMap(({ bone: arm, side }) => {
-      const follow: IAutoMovieJointFollow | undefined = follows.find(({ of }) => of === arm);
+      const follow: IHumanJointFollow | undefined = follows.find(({ of }) => of === arm);
       return follow && bones.some(({ bone }) => bone === follow.bone)
         ? [{ arm, bone: follow.bone, law: girdleLaw(toFigure(follow), side) }]
         : [];
@@ -105,7 +109,13 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
       id,
       links,
       joints,
-      channels: channelsOf().map((channel) => ({
+      channels: [
+        ...new Set([
+          ...HUMAN_FACE_BASE_CHANNELS,
+          ...expressionJoints.map(({ channel }) => channel),
+          ...channels,
+        ]),
+      ].map((channel) => ({
         id: channel,
         unit: "share",
         range: { least: 0, most: 1 },
@@ -115,13 +125,13 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
     },
     root: { position: root.rest.translation, rotation: root.rest.rotation },
     twists,
-    floors: floors.map((floor) => stateSkinFloor(floor, skeleton)),
+    floors,
     readings: bones.flatMap(readingOf),
   };
 
   /** The clinical zero of a bone. An axis without a range keeps the posture of the skin. */
   function frameOf(
-    { bone, axes, rest, constraint }: IAutoMovieBone,
+    { bone, axes, rest, constraint }: IHumanBone,
     moves: (name: AutoMovieClinicalAxis) => boolean = (name) => constraint === null || constraint[name] !== null,
   ): IClinicalFrame {
     return clinicalFrame(
@@ -132,7 +142,7 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
     );
   }
 
-  function jointOf(bone: IAutoMovieBone, parent: string): IAutoMovieRigJoint {
+  function jointOf(bone: IHumanBone, parent: string): IAutoMovieRigJoint {
     const { bone: name, rest, constraint } = bone;
     const girdle = girdles.find((one) => one.bone === name);
     const frame: IClinicalFrame = girdle
@@ -162,8 +172,8 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
   }
 
   /** The angles of a joint that turns otherwise than by one turn for each of them. */
-  function readingOf(bone: IAutoMovieBone): readonly IAutoMovieSkinReading[] {
-    const { bone: name, constraint }: IAutoMovieBone = bone;
+  function readingOf(bone: IHumanBone): readonly IAutoMovieSkinReading[] {
+    const { bone: name, constraint }: IHumanBone = bone;
     const motion = joints.find((joint) => joint.id === name)?.motion;
     const { order, directionOf, restOf }: IClinicalFrame = frameOf(bone);
     if (!motion || !constraint || (motion.type === "axes" &&
@@ -185,20 +195,6 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
           };
         }),
       },
-    ];
-  }
-
-  /** What moves a link or a shape and is no joint. */
-  function channelsOf(): readonly string[] {
-    return [
-      ...new Set([
-        ...expressionJoints.map(({ channel }) => channel),
-        ...shapes.flatMap(({ name, driver }): readonly string[] =>
-          driver
-            ? driver.factors.flatMap((factor) => factor.type === "expression" ? [factor.target] : [])
-            : [name],
-        ),
-      ]),
     ];
   }
 
@@ -240,7 +236,7 @@ function girdleAxes(
 }
 
 /** The skin counts forward, up and right, and the figure left, up and forward. */
-function toFigure({ from: { x, y, z }, ...follow }: IAutoMovieJointFollow): IAutoMovieJointFollow {
+function toFigure({ from: { x, y, z }, ...follow }: IHumanJointFollow): IHumanJointFollow {
   return { ...follow, from: { x: 0 - z, y, z: x } };
 }
 

@@ -51,15 +51,17 @@ test("a rotated T station carries the same point through a limb and its twist he
   const origin: IAutoMovieVector3 = { x: 3, y: 2, z: -1 };
   assert.deepEqual(rig.skeleton.bones[0]!.rest.translation, origin);
   const entries: IAutoMovieModelProducts.IBindJoint[] = registeredSkinJoints(rig, {
-    restBones: [{
-      bone: "leftUpperArm", worldPosition: origin,
-      localRotation: rest.rotation, worldRotation: rest.rotation,
-    }],
-    skeleton: { ...rig.skeleton, helpers: [{
-      bone: "leftUpperArmTwist1", parent: "leftUpperArm",
-      rest: { ...rest, translation: { x: 0.5, y: 0, z: 0 } },
-      constraint: { flexion: null, abduction: null, twist: null },
-    }] },
+    restBones: [
+      {
+        bone: "leftUpperArm", parent: null, worldPosition: origin,
+        localRotation: rest.rotation, worldRotation: rest.rotation,
+      },
+      {
+        bone: "leftUpperArmTwist1", parent: "leftUpperArm",
+        worldPosition: { ...origin, x: origin.x + 0.5 },
+        localRotation: rest.rotation, worldRotation: rest.rotation,
+      },
+    ],
   }, ["leftUpperArm", "leftUpperArmTwist1"]);
   const point: IAutoMovieVector3 = { x: 3.5, y: 2.25, z: -1.125 };
   // The native -Z, +Y and +X directions become +Y, -X and +Z in T.

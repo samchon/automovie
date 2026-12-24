@@ -8,7 +8,7 @@ import { storeHumanSkinRows } from "./storeHumanSkinRows";
 
 /**
  * Give the stored form of a mesh, and state what the preparation made of the numbers
- * of its arrays. What a shape reads of the rig is stated again with the rig.
+ * of its arrays.
  *
  * @param forms Takes the form of each array.
  */
@@ -36,7 +36,6 @@ export function storeHumanMesh(
   const stored: IHumanStoredMesh = {
     ...mesh,
     ...rest,
-    ...(rest.targets && { targets: rest.targets.map(({ weight: _weight, ...target }) => target) }),
     skin: null,
     physicalVertices: undefined,
   };

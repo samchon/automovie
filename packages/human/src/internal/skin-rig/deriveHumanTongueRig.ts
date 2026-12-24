@@ -2,20 +2,20 @@ import { AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
-  IAutoMovieAngleRange,
-  IAutoMovieExpressionJoint,
-  IAutoMovieHelperBone,
-  IAutoMovieHelperFloor,
   IAutoMovieHumanFace,
   IAutoMovieHumanTongueMotion,
   IAutoMovieHumanTonguePose,
   IAutoMovieHumanTongueRest,
+  IAutoMovieSkinFloor,
 } from "@automovie/interface";
 
 import type { IHumanTongueSection } from "../head/mouth-construction/IHumanTongueSection";
 import { humanTongueSections } from "../head/mouth-construction/humanTongueSections";
 import { readHumanTongueSection } from "../head/mouth-construction/readHumanTongueSection";
+import type { IHumanAngleRange } from "../humanoid-rom/IHumanAngleRange";
 import { HUMAN_TONGUE_LAW } from "./HUMAN_TONGUE_LAW";
+import type { IHumanChannelMotion } from "./IHumanChannelMotion";
+import type { IHumanHelper } from "./IHumanHelper";
 import type { IHumanTongueLaw } from "./IHumanTongueLaw";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import { deriveHumanTongueFloor } from "./deriveHumanTongueFloor";
@@ -173,8 +173,8 @@ export function deriveHumanTongueRig(
       );
   }
 
-  const helpers: IAutoMovieHelperBone[] = placed.map(
-    (p: IPlaced): IAutoMovieHelperBone => {
+  const helpers: IHumanHelper[] = placed.map(
+    (p: IPlaced): IHumanHelper => {
       const parent = frameOf(p.parent);
       const back: AutoMovieQuaternionTuple = inverse(parent.rotation);
       const offset: AutoMovieVector3Tuple = Q.rotate(back, [
@@ -191,7 +191,7 @@ export function deriveHumanTongueRig(
       );
       const reach = (
         read: (m: IAutoMovieHumanTongueMotion) => number,
-      ): IAutoMovieAngleRange | null => {
+      ): IHumanAngleRange | null => {
         let min: number = 0;
         let max: number = 0;
         for (const field of new Set(
@@ -205,7 +205,7 @@ export function deriveHumanTongueRig(
         }
         return min === 0 && max === 0 ? null : { min, max };
       };
-      const slide = (key: "x" | "y" | "z"): IAutoMovieAngleRange =>
+      const slide = (key: "x" | "y" | "z"): IHumanAngleRange =>
         reach((m: IAutoMovieHumanTongueMotion): number => m.translation![key]) ?? {
           min: 0,
           max: 0,
@@ -242,20 +242,22 @@ export function deriveHumanTongueRig(
 
   const weigh: IHumanTongueRig["weigh"] =
     prepareHumanTongueWeights(tongue.back, length, sections, law.joints);
-  const floor: IAutoMovieHelperFloor = deriveHumanTongueFloor({
+  const floor: IAutoMovieSkinFloor = deriveHumanTongueFloor({
     tongue,
     mouth,
     sections,
     weigh,
     jaw,
     chain: placed.flatMap(
-      ({ helper, position, clearance }): IAutoMovieHelperFloor.IJoint[] =>
-        position[2] === 0 ? [{ bone: helper, clearance }] : [],
+      ({ helper, position, clearance }): IAutoMovieSkinFloor.IJoint[] =>
+        position[2] === 0
+          ? [{ coordinate: { of: helper, axis: "flexion" }, clearance }]
+          : [],
     ),
   });
 
   // Each channel of the face: every control that it sets at its weight.
-  const expressionJoints: IAutoMovieExpressionJoint[] = [];
+  const expressionJoints: IHumanChannelMotion[] = [];
   for (const [channel, fields] of Object.entries(law.channels) as [
     string,
     Partial<Record<keyof IAutoMovieHumanTonguePose, number>>,
@@ -290,7 +292,7 @@ export function deriveHumanTongueRig(
     });
   }
 
-  const base: IAutoMovieHelperBone = {
+  const base: IHumanHelper = {
     bone: "tongueBase",
     parent: "jaw",
     rest: {

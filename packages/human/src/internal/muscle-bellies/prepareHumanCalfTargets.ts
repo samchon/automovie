@@ -201,10 +201,10 @@ function legOf(
     return {
       name: `${side}LowerLeg_${belly.name}`,
       ...stored,
-      driver: {
+      weight: {
         factors: [
-          { type: "joint", bone: `${side}Foot`, axis: "flexion", curve: far },
-          { type: "joint", bone: `${side}LowerLeg`, axis: "flexion", curve: near },
+          { coordinate: { of: `${side}Foot`, axis: "flexion" }, curve: far },
+          { coordinate: { of: `${side}LowerLeg`, axis: "flexion" }, curve: near },
         ],
       },
     };

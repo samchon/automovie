@@ -622,7 +622,7 @@ export function prepareHumanJawTargets(
       soft[vOff + 1] = 0;
       soft[vOff + 2] = 0;
     }
-    // The driver's two or three control points lie on the same line. It
+    // The two or three points of the curve below lie on the same line. It
     // holds the endpoint outputs outside the interval.
     const weight: number = opening === undefined || open === undefined
       ? 0
@@ -685,12 +685,10 @@ export function prepareHumanJawTargets(
     targets.push({
       name: "jaw_open_corrective",
       ...stored,
-      driver: {
+      weight: {
         factors: [
           {
-            type: "joint",
-            bone: "jaw",
-            axis: "flexion",
+            coordinate: { of: "jaw", axis: "flexion" },
             curve: {
               points:
                 jaw.flexionLimit > full

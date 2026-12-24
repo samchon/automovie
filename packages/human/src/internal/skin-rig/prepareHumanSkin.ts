@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryPrimitiveMeshingOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
@@ -8,12 +7,9 @@ import type {
   AutoMovieHumanSkinPreparationStageName,
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
-  IAutoMovieBone,
   IAutoMovieColor,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieConstructionRealization,
-  IAutoMovieExpressionJoint,
-  IAutoMovieHelperBone,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinEye,
   IAutoMovieHumanPreparedSkinMouthPart,
@@ -40,6 +36,8 @@ import { HUMAN_USUAL_PIGMENTS } from "../skin-appearance/HUMAN_USUAL_PIGMENTS";
 import { humanSkinReflectance } from "../skin-appearance/humanSkinReflectance";
 import { paintHumanIris } from "../skin-appearance/paintHumanIris";
 import { resolveHumanEye } from "../skin-appearance/resolveHumanEye";
+import type { IHumanBone } from "./IHumanBone";
+import type { IHumanChannelMotion } from "./IHumanChannelMotion";
 import type { IHumanSkinWeightBinding } from "./IHumanSkinWeightBinding";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import { admitHumanSkinRows } from "./admitHumanSkinRows";
@@ -49,6 +47,7 @@ import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanFaceSkin } from "./IHumanFaceSkin";
 import type { IHumanFaceSkinInput } from "./IHumanFaceSkinInput";
+import type { IHumanHelper } from "./IHumanHelper";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import type { IHumanSkinStageObserver } from "./IHumanSkinStageObserver";
 import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
@@ -63,7 +62,9 @@ import { compactHumanSkin } from "./compactHumanSkin";
 import { deriveHumanJawRig } from "./deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
+import { placeHumanBones } from "./placeHumanBones";
 import { prepareHumanFaceSkin } from "./prepareHumanFaceSkin";
+import { prepareHumanSkinPoser } from "./prepareHumanSkinPoser";
 import { restoreHumanSkin } from "./restoreHumanSkin";
 import { splitHumanMouthLining } from "./splitHumanMouthLining";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
@@ -136,16 +137,7 @@ export function prepareHumanSkin(
   );
   const rig: IHumanDerivedSkinRig = registered === undefined
     ? native : alignHumanSkinJoints(native, registered);
-  const resolveRest: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
-    rig.skeleton,
-    rig.jointAxes,
-    rig.restFrames,
-  );
-  const restBones: readonly IAutoMovieResolvedBone[] = resolveRest({
-    skeleton: skeletonId,
-    root: null,
-    joints: [],
-  });
+  const restBones: readonly IAutoMovieResolvedBone[] = placeHumanBones(rig.skeleton.bones);
   // The tongue's helpers ride the jaw, on which its base lies.
   const jawRest: IAutoMovieResolvedBone = restBones.find(
     (b: IAutoMovieResolvedBone): boolean => b.bone === "jaw",
@@ -170,14 +162,10 @@ export function prepareHumanSkin(
     mouth,
     options.gains,
   );
-  const gaze: readonly IAutoMovieExpressionJoint[] = humanGazeJoints(options.eyeTurn);
-  const body: IAutoMovieHelperBone[] = deriveHumanBodyRig(restBones);
+  const gaze: readonly IHumanChannelMotion[] = humanGazeJoints(options.eyeTurn);
+  const body: IHumanHelper[] = deriveHumanBodyRig(restBones);
   // The lids' helpers join once the skin shows where the lids meet.
-  const helpers: IAutoMovieHelperBone[] = [
-    ...(rig.skeleton.helpers ?? []),
-    ...tongue.helpers,
-    ...body,
-  ];
+  const helpers: IHumanHelper[] = [...tongue.helpers, ...body];
   lap("skeleton");
 
   // All following fields address the vertices of the surviving surface.
@@ -198,9 +186,9 @@ export function prepareHumanSkin(
   lap("coordinates");
 
   const palette: string[] = [
-    ...rig.skeleton.bones.map((bone: IAutoMovieBone): string => bone.bone),
+    ...rig.skeleton.bones.map((bone: IHumanBone): string => bone.bone),
     ...body.map(
-      (helper: IAutoMovieHelperBone): string => helper.bone,
+      (helper: IHumanHelper): string => helper.bone,
     ),
   ];
   const paletteIndex: Map<string, number> = new Map(
@@ -291,8 +279,8 @@ export function prepareHumanSkin(
   lap("eyes");
 
   const {
-    palette: joints, boneIndices, weights, skeleton, physicalVertices, targets: faceTargets,
-    expressionJoints, notes: faceNotes,
+    palette: joints, boneIndices, weights, rig: skinRig, physicalVertices, targets: faceTargets,
+    notes: faceNotes,
   }: IHumanFaceSkin = keep(
     "face",
     (input: IHumanFaceSkinInput): IHumanFaceSkin => prepareHumanFaceSkin(input, observer),
@@ -305,7 +293,6 @@ export function prepareHumanSkin(
       weights: bodyWeights,
       rig,
       helpers,
-      restBones,
       correctives,
       eyeMeshes,
       jaw,
@@ -356,10 +343,7 @@ export function prepareHumanSkin(
       });
     const input: IInput = {
       mesh: boundMesh,
-      skeleton,
-      restBones,
-      jointAxes: rig.jointAxes,
-      restFrames: rig.restFrames,
+      rig: skinRig,
       coordinates: mesh.coordinates,
       owners: mesh.owners,
       lining: HUMAN_MOUTH_LINING_OWNERS,
@@ -542,8 +526,8 @@ export function prepareHumanSkin(
     origin: "generated",
     asset: null,
     parts,
-    skeleton,
-    expressionJoints: [...expressionJoints, ...gaze],
+    skeleton: null,
+    rig: skinRig,
     body: null,
     materials: [
       {
@@ -588,10 +572,7 @@ export function prepareHumanSkin(
   > = {
     revision,
     stages,
-    skeleton,
-    jointAxes: rig.jointAxes,
-    restFrames: rig.restFrames,
-    restBones,
+    restBones: prepareHumanSkinPoser(skinRig).rest,
     model,
     bodyMesh,
     eyeMeshes,

@@ -6,7 +6,6 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieClinicalAxis,
-  IAutoMovieBone,
   IAutoMovieJointAxes,
   IAutoMovieQuaternion,
   IAutoMovieRestFrame,
@@ -15,6 +14,7 @@ import type {
 
 import { HUMANOID_JOINT_AXES } from "../humanoid-rom/HUMANOID_JOINT_AXES";
 import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
+import type { IHumanBone } from "./IHumanBone";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
 
@@ -48,8 +48,8 @@ export function alignHumanSkinJoints(
 ): IHumanDerivedSkinRig {
   const jointAxes: IHumanDerivedSkinRig["jointAxes"] = { ...rig.jointAxes };
   const restFrames: IHumanDerivedSkinRig["restFrames"] = { ...rig.restFrames };
-  const places: Map<string, IAutoMovieBone> = new Map(
-    humanoid.bones.map((bone): [string, IAutoMovieBone] => [
+  const places: Map<string, IHumanBone> = new Map(
+    humanoid.bones.map((bone): [string, IHumanBone] => [
       bone.bone,
       bone,
     ]),
@@ -59,14 +59,14 @@ export function alignHumanSkinJoints(
   }
   const worlds: Map<string, IAutoMovieQuaternion> = new Map();
   const done: Set<string> = new Set();
-  const bones: IAutoMovieBone[] = rig.skeleton.bones.map((
+  const bones: IHumanBone[] = rig.skeleton.bones.map((
     entry,
-  ): IAutoMovieBone => {
-    const { bone, parent, rest, constraint }: IAutoMovieBone = entry;
+  ): IHumanBone => {
+    const { bone, parent, rest, constraint }: IHumanBone = entry;
     const world: IAutoMovieQuaternion = parent === null
       ? rest.rotation : Q.multiply(worlds.get(parent)!, rest.rotation);
     worlds.set(bone, world);
-    const place: IAutoMovieBone | undefined = places.get(bone);
+    const place: IHumanBone | undefined = places.get(bone);
     if (place === undefined || place.parent === null || FACE.has(bone))
       return entry;
 

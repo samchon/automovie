@@ -1,5 +1,4 @@
-import type { IAutoMovieExpressionJoint } from "@automovie/interface";
-
+import type { IHumanChannelMotion } from "../skin-rig/IHumanChannelMotion";
 import type { HumanLidMotion } from "./HumanLidMotion";
 import { listHumanLidKeyRows } from "./listHumanLidKeyRows";
 
@@ -12,7 +11,7 @@ import { listHumanLidKeyRows } from "./listHumanLidKeyRows";
  */
 export function listHumanLidMotions(
   eye: "leftEye" | "rightEye",
-  joints: readonly IAutoMovieExpressionJoint[],
+  joints: readonly IHumanChannelMotion[],
 ): readonly HumanLidMotion[] {
   const suffix: string = eye === "leftEye" ? "Left" : "Right";
   const motions: Map<string, HumanLidMotion> = new Map();

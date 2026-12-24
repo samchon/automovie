@@ -37,7 +37,7 @@ export function createHumanCaptureTubeFigure(
     }),
   };
   const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(model);
-  const instance: IAutoMovieRenderModelInstance = template.instantiate(prepared.jointAxes, prepared.restFrames);
+  const instance: IAutoMovieRenderModelInstance = template.instantiate();
   const { root, scene, camera, centre, size, light }: ReturnType<typeof createHumanMatrixStage> =
     createHumanMatrixStage("tube", instance.model.object);
   return {

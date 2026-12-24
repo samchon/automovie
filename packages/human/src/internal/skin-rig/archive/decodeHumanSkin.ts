@@ -71,7 +71,6 @@ export function decodeHumanSkin(
     stages: [],
     model: {
       ...stored.model,
-      skeleton: stored.skeleton,
       parts: stored.model.parts.map(
         (part, i): IAutoMovieModelPart => ({
           ...part,

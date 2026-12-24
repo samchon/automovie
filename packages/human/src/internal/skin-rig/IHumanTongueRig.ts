@@ -1,23 +1,24 @@
 import type {
-  IAutoMovieExpressionJoint,
-  IAutoMovieHelperBone,
-  IAutoMovieHelperFloor,
   IAutoMovieHumanTongueMotion,
+  IAutoMovieSkinFloor,
 } from "@automovie/interface";
+
+import type { IHumanChannelMotion } from "./IHumanChannelMotion";
+import type { IHumanHelper } from "./IHumanHelper";
 
 /** A Human's tongue helpers, their motions, their floor and their weights. */
 export interface IHumanTongueRig {
   /** The tongue helpers under `jaw`, each after its parent, `tongueBase` first. */
-  helpers: IAutoMovieHelperBone[];
+  helpers: IHumanHelper[];
 
   /** Each tongue pose field's motions of the helpers. */
   motions: IAutoMovieHumanTongueMotion[];
 
   /** The motions of the helpers by the tongue's channels. */
-  expressionJoints: IAutoMovieExpressionJoint[];
+  expressionJoints: IHumanChannelMotion[];
 
   /** The floor of the mouth, which stops every pose of the helpers. */
-  floor: IAutoMovieHelperFloor;
+  floor: IAutoMovieSkinFloor;
 
   /**
    * The weights a rest point of the tongue carries.

@@ -1,12 +1,12 @@
 import { AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
-  IAutoMovieHelperSlide,
-  IAutoMovieJointMotion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HUMAN_LEAST_SHIFT } from "./HUMAN_LEAST_SHIFT";
+import type { IHumanChannelMotion } from "./IHumanChannelMotion";
+import type { IHumanHelper } from "./IHumanHelper";
 import type { IHumanJawRig } from "./IHumanJawRig";
 
 /**
@@ -26,10 +26,10 @@ import type { IHumanJawRig } from "./IHumanJawRig";
 export function deriveHumanTongueSlides(
   jaws: readonly IHumanJawRig.IMotion[],
   jaw: AutoMovieQuaternionTuple,
-): { motions: Map<string, IAutoMovieJointMotion>; range: IAutoMovieHelperSlide } {
+): { motions: Map<string, IHumanChannelMotion>; range: IHumanHelper.ISlide } {
   const min: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const max: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const motions: Map<string, IAutoMovieJointMotion> = new Map();
+  const motions: Map<string, IHumanChannelMotion> = new Map();
   for (const { channel, rotation, residual } of jaws) {
     if (Math.hypot(...residual) <= HUMAN_LEAST_SHIFT) continue;
     const [x, y, z, w]: AutoMovieQuaternionTuple = Q.multiply(
@@ -47,6 +47,7 @@ export function deriveHumanTongueSlides(
       max[axis] += Math.max(0, translation[axis]);
     }
     motions.set(channel, {
+      channel,
       joint: "tongueBase",
       flexion: 0,
       abduction: 0,

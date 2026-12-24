@@ -1,20 +1,11 @@
-import {
-  AutoMovieGeometryKinematicsOperations,
-  AutoMovieGeometryMeshInspectionOperations,
-  AutoMovieGeometryRigOperations as Rig,
-} from "@automovie/geometry";
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieBone,
   IAutoMovieConstructionDiagnostic,
-  IAutoMovieExpressionJoint,
-  IAutoMovieHelperBone,
   IAutoMovieHumanPreparedSkinEye,
-  IAutoMovieJointMotion,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshPhysicalVertices,
-  IAutoMovieResolvedBone,
-  IAutoMovieSkeleton,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 
 import { HUMAN_LID_LAW } from "../eye-rig/HUMAN_LID_LAW";
@@ -29,19 +20,23 @@ import { readHumanFaceRegion } from "../face-motion/readHumanFaceRegion";
 import { shareHumanJawSkin } from "../face-motion/shareHumanJawSkin";
 import { shareHumanLidSkin } from "../face-motion/shareHumanLidSkin";
 import { HUMAN_EYE_POCKET_OWNERS } from "./HUMAN_EYE_POCKET_OWNERS";
+import type { IHumanBone } from "./IHumanBone";
+import type { IHumanChannelMotion } from "./IHumanChannelMotion";
 import type { IHumanFaceSkin } from "./IHumanFaceSkin";
 import type { IHumanFaceSkinInput } from "./IHumanFaceSkinInput";
+import type { IHumanHelper } from "./IHumanHelper";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import type { IHumanJawTargets } from "./IHumanJawTargets";
 import type { IHumanLipSeal } from "./IHumanLipSeal";
 import type { IHumanMouthLiningField } from "./IHumanMouthLiningField";
+import type { IHumanSkeleton } from "./IHumanSkeleton";
+import type { IHumanSkinPoser } from "./IHumanSkinPoser";
 import type { IHumanSkinStageObserver } from "./IHumanSkinStageObserver";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import { quantizeSkinWeightRowU16 } from "./archive/quantizeSkinWeightRowU16";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
 import { deriveHumanTongueSlides } from "./deriveHumanTongueSlides";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
-import { prepareHumanExpression } from "./prepareHumanExpression";
 import { prepareHumanJawPose } from "./prepareHumanJawPose";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
@@ -50,8 +45,10 @@ import { prepareHumanLipSeal } from "./prepareHumanLipSeal";
 import { prepareHumanMixTargets } from "./prepareHumanMixTargets";
 import { prepareHumanMouthTargets } from "./prepareHumanMouthTargets";
 import { prepareHumanPhysicalVertices } from "./prepareHumanPhysicalVertices";
+import { prepareHumanSkinPoser } from "./prepareHumanSkinPoser";
 import { readHumanGain } from "./readHumanGain";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
+import { stateHumanSkinRig } from "./stateHumanSkinRig";
 
 /**
  * Bind the face: the lids, the jaw and the mouth's lining, and the targets and
@@ -65,7 +62,7 @@ export function prepareHumanFaceSkin(
   { lap, onSubStage: emitSubStage }: IHumanSkinStageObserver,
 ): IHumanFaceSkin {
   const {
-    mesh, normals, coincident, rig, helpers, restBones, correctives, eyeMeshes,
+    mesh, normals, coincident, rig, helpers, correctives, eyeMeshes,
     jaw, jawFrame, mouth, faceLandmarks, gains, gaze,
   } = input;
   const { positions, indices } = mesh;
@@ -89,12 +86,6 @@ export function prepareHumanFaceSkin(
     mouth,
     gains,
   );
-  const resolveRest: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
-    AutoMovieGeometryKinematicsOperations.prepareResolvePose(
-      rig.skeleton,
-      rig.jointAxes,
-      rig.restFrames,
-    );
 
   // The skin of the head, and what of it the jaw moves.
   const tRim: number = emitSubStage === undefined ? 0 : performance.now();
@@ -167,7 +158,7 @@ export function prepareHumanFaceSkin(
               return [{
                 bone,
                 rest: rig.skeleton.bones.find(
-                  (b: IAutoMovieBone): boolean => b.bone === bone,
+                  (b: IHumanBone): boolean => b.bone === bone,
                 )!.rest,
                 centre: rig.jointPositions.get(bone)!,
                 globe: globe.mesh.positions,
@@ -214,7 +205,7 @@ export function prepareHumanFaceSkin(
       });
     }
   }
-  const skeletonHelpers: IAutoMovieHelperBone[] = [
+  const skeletonHelpers: IHumanHelper[] = [
     ...helpers,
     ...(lids?.helpers ?? []),
   ];
@@ -266,10 +257,10 @@ export function prepareHumanFaceSkin(
   const slides: ReturnType<typeof deriveHumanTongueSlides> =
     deriveHumanTongueSlides(jaw.channels, jawFrame.rotation);
 
-  const skeleton: IAutoMovieSkeleton = {
+  const skeleton: IHumanSkeleton = {
     ...rig.skeleton,
     helpers: skeletonHelpers.map(
-      (helper: IAutoMovieHelperBone): IAutoMovieHelperBone =>
+      (helper: IHumanHelper): IHumanHelper =>
         helper.bone === "tongueBase"
           ? { ...helper, slide: slides.range }
           : helper,
@@ -295,7 +286,7 @@ export function prepareHumanFaceSkin(
       hidden[mesh.coordinates[3 * v]!]
         ? 0
         : region.head[row]! * (1 - (lids?.influence.get(v) ?? 0))),
-  });
+  }, notes);
   if (emitSubStage !== undefined) {
     emitSubStage({
       stage: "faceUnits",
@@ -324,6 +315,25 @@ export function prepareHumanFaceSkin(
       contract: "a strength belongs to a motion of the skin, the lids or the tongue",
       detail: `The face has no motion ${name} whose strength could change. The jaw and the eyeballs move by their own measures.`,
     });
+  // The rig is stated once, with all that a channel moves, so that every shape below is made in
+  // the poses that are drawn.
+  const skinRig: IAutoMovieSkinRig = stateHumanSkinRig({
+    skeleton,
+    jointAxes: rig.jointAxes,
+    restFrames: rig.restFrames,
+    expressionJoints: [
+      ...jaw.channels.map(
+        ({ channel, flexion, abduction, twist }: IHumanJawRig.IChannel): IHumanChannelMotion =>
+          ({ channel, joint: "jaw", flexion, abduction, twist }),
+      ),
+      ...slides.motions.values(),
+      ...tongue.expressionJoints,
+      ...(lids?.expressionJoints ?? []),
+      ...gaze,
+    ],
+    channels: carried.map(({ name }): string => name),
+  });
+  const skinPoser: IHumanSkinPoser = prepareHumanSkinPoser(skinRig);
   const tShapeFan: number = emitSubStage === undefined ? 0 : performance.now();
   const jawPalette: number = paletteIndex.get("jaw")!;
   const jawWeights: Float64Array = new Float64Array(vertexCount);
@@ -345,22 +355,16 @@ export function prepareHumanFaceSkin(
   }
   // The lids' and the gaze's motion is the lid helpers' and their
   // correctives; the lid channels' targets keep the face beyond the lids.
-  const follow: ReturnType<typeof Rig.prepareResolveHelperFollow> =
-    Rig.prepareResolveHelperFollow(skeleton, rig.jointAxes, rig.restFrames);
   const lidTargets: IAutoMovieMeshMorphTarget[] =
     lids === null
       ? []
       : prepareHumanLidTargets({
           rig: lids,
+          skin: skinPoser,
           positions,
           palette,
           boneIndices,
           weights,
-          head: restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "head")!,
-          eyes: restBones,
-          resolve: resolveRest,
-          follow,
-          skeleton,
           carried,
           gaze,
           shape,
@@ -476,10 +480,7 @@ export function prepareHumanFaceSkin(
             limit: jaw.flexionLimit,
             pose: prepareHumanJawPose({
               mesh: boundMesh,
-              skeleton,
-              restBones,
-              resolve: resolveRest,
-              follow,
+              rig: skinPoser,
               // A closed mouth moves the seal and the lips' own targets, and the
               // shade of a moved vertex reaches the ring round it.
               vertices: AutoMovieGeometryMeshInspectionOperations.spreadMeshVertices(
@@ -508,36 +509,13 @@ export function prepareHumanFaceSkin(
     ...lidTargets,
     ...articulation,
   ];
-  const expressionJoints: IAutoMovieExpressionJoint[] = jaw.channels.map(
-    (channel: IHumanJawRig.IChannel): IAutoMovieExpressionJoint => ({
-      channel: channel.channel,
-      joint: "jaw",
-      flexion: channel.flexion,
-      abduction: channel.abduction,
-      twist: channel.twist,
-    }),
-  );
-  for (const { channel } of jaw.channels) {
-    const slide: IAutoMovieJointMotion | undefined = slides.motions.get(
-      channel,
-    );
-    if (slide !== undefined) expressionJoints.push({ channel, ...slide });
-  }
-  expressionJoints.push(
-    ...tongue.expressionJoints,
-    ...(lids?.expressionJoints ?? []),
-  );
   // A pair of expressions can fold skin that neither folds alone.
   const tMix: number = emitSubStage === undefined ? 0 : performance.now();
   const mixed: IAutoMovieMeshMorphTarget[] = targets.length === 0
     ? []
     : prepareHumanMixTargets({
         mesh: { ...boundMesh, targets },
-        skeleton,
-        restBones,
-        resolve: resolveRest,
-        follow,
-        express: prepareHumanExpression(skeleton, { expressionJoints }),
+        rig: skinPoser,
         channels: jaw.channels.map(
           ({ channel }: IHumanJawRig.IChannel): string => channel,
         ),
@@ -582,10 +560,9 @@ export function prepareHumanFaceSkin(
     palette,
     boneIndices,
     weights,
-    skeleton,
+    rig: skinRig,
     physicalVertices,
     targets,
-    expressionJoints,
     notes,
   };
 }

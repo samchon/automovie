@@ -5,10 +5,8 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieBone,
   IAutoMovieHumanEyeTurn,
   IAutoMovieJointAxes,
-  IAutoMovieJointConstraint,
   IAutoMovieRestFrame,
   IAutoMovieRigidTransform,
   IAutoMovieSkeleton,
@@ -18,9 +16,12 @@ import type {
 
 import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 import { HUMAN_EYE_LIMIT } from "../eye-rig/HUMAN_EYE_LIMIT";
+import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import { humanSegmentFrameMirror } from "../kinematics/segment-frame/humanSegmentFrameMirror";
+import type { IHumanBone } from "./IHumanBone";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanJawRig } from "./IHumanJawRig";
+import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
 import { humanJawConstraint } from "./humanJawConstraint";
 import { HUMAN_SKIN_FACE_AXES } from "./HUMAN_SKIN_FACE_AXES";
 import { placeHumanTemplateJoints } from "./placeHumanTemplateJoints";
@@ -66,7 +67,7 @@ export function deriveHumanSkinSkeleton(
   jaw: IHumanJawRig,
   skeletonId: string = "human-realistic",
   leftFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
-  registered?: Pick<IHumanDerivedSkinRig, "skeleton" | "jointPositions">,
+  registered?: Pick<IRegisteredHumanSkinRig, "skeleton" | "jointPositions">,
   eyeTurn?: IAutoMovieHumanEyeTurn,
 ): IHumanDerivedSkinRig {
   const { down, up, outer, inner }: Required<IAutoMovieHumanEyeTurn> = { ...HUMAN_EYE_LIMIT, ...eyeTurn };
@@ -416,8 +417,8 @@ export function deriveHumanSkinSkeleton(
     entry.frame = { ...entry.frame, origin };
     return entry;
   }) : worldBones;
-  const bones: IAutoMovieBone[] = retained.map(
-    (entry: IWorldBoneFrame): IAutoMovieBone => {
+  const bones: IHumanBone[] = retained.map(
+    (entry: IWorldBoneFrame): IHumanBone => {
       const parentEntry: IWorldBoneFrame | null =
         entry.parent === null ? null : (byName.get(entry.parent) ?? null);
       return {
@@ -446,7 +447,8 @@ export function deriveHumanSkinSkeleton(
     });
   return {
     skeleton: {
-      ...stated,
+      id: skeletonId,
+      bones,
       // The skin is bound with its arms a little raised, and rests as bound.
       follows: AutoMovieGeometryPoseResolutionOperations.settleJointFollows(stated),
     },
@@ -530,8 +532,8 @@ const FINGERS: readonly {
 ];
 
 /** A bone's limits in the table that motion reads. */
-function limitsOf(bone: string): IAutoMovieJointConstraint {
-  const found: IAutoMovieJointConstraint | undefined =
+function limitsOf(bone: string): IHumanJointLimits {
+  const found: IHumanJointLimits | undefined =
     DEFAULT_HUMANOID_ROM[bone];
   if (found === undefined) throw new Error(`The humanoid bounds no ${bone}.`);
   return found;
@@ -542,7 +544,7 @@ interface IWorldBoneFrame {
   parent: string | null;
   frame: IAutoMovieHumanSegmentFrame; // origin in metres
   axes: IAutoMovieJointAxes;
-  constraint: IAutoMovieJointConstraint;
+  constraint: IHumanJointLimits;
 }
 
 function mmToMetresFrame(

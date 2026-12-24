@@ -212,7 +212,7 @@ export function prepareHumanMouthTargets(
         correctives.push({
           name: `${pair[0].name}_${pair[1].name}`,
           ...stored,
-          driver: {
+          weight: {
             factors: [
               weighHumanExpression(pair[0].name),
               weighHumanExpression(pair[1].name),
@@ -264,10 +264,10 @@ export function prepareHumanMouthTargets(
       keys.push({
         name: `${CLOSE}_jaw_${n + 1}`,
         ...stored,
-        driver: {
+        weight: {
           factors: [
             weighHumanExpression(CLOSE),
-            { type: "joint", bone: "jaw", axis: "flexion", curve: { points } },
+            { coordinate: { of: "jaw", axis: "flexion" }, curve: { points } },
           ],
         },
       });

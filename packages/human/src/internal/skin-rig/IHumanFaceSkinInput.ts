@@ -1,14 +1,13 @@
 import type {
   AutoMovieQuaternionTuple,
   IAutoMovieConstructionRealization,
-  IAutoMovieExpressionJoint,
-  IAutoMovieHelperBone,
   IAutoMovieHumanPreparedSkinEye,
   IAutoMovieMeshSkinCorrectives,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import type { IHumanChannelMotion } from "./IHumanChannelMotion";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
+import type { IHumanHelper } from "./IHumanHelper";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 
@@ -39,10 +38,7 @@ export interface IHumanFaceSkinInput extends Pick<
   readonly rig: IHumanDerivedSkinRig;
 
   /** The helpers of the skeleton, the tongue and the body. */
-  readonly helpers: readonly IAutoMovieHelperBone[];
-
-  /** The resolved bones of the rest skeleton. */
-  readonly restBones: readonly IAutoMovieResolvedBone[];
+  readonly helpers: readonly IHumanHelper[];
 
   /** The correctives of the body's poses. */
   readonly correctives: IAutoMovieMeshSkinCorrectives | undefined;
@@ -51,7 +47,7 @@ export interface IHumanFaceSkinInput extends Pick<
   readonly eyeMeshes: readonly IAutoMovieHumanPreparedSkinEye[];
 
   /** How the channels of the gaze turn the eyes. */
-  readonly gaze: readonly IAutoMovieExpressionJoint[];
+  readonly gaze: readonly IHumanChannelMotion[];
 
   /** The jaw's joint and channels. */
   readonly jaw: IHumanJawRig;

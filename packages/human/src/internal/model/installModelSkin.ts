@@ -286,7 +286,7 @@ export function installModelSkin(
     if (!neutral.success) return neutral;
     const registered = query(current, { input: preparation });
     if (!registered.success) return registered;
-    const { bodyMesh, restBones, skeleton } = restore(
+    const { bodyMesh, restBones } = restore(
       registered.value.archive,
       preparation,
     );
@@ -295,7 +295,8 @@ export function installModelSkin(
       value: {
         mesh: bodyMesh,
         rest: restBones,
-        helpers: skeleton.helpers ?? [],
+        // Every link that the weights name has its place in `rest`.
+        helpers: [],
         frames: neutral.value.neutral.frames!,
         ...surface.value,
         deviation: WEARER_DEVIATION,

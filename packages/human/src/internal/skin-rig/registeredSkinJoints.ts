@@ -2,35 +2,31 @@ import { AutoMovieGeometryRigidTransform as R } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieModelProducts,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
 
+/**
+ * List how each joint of a palette binds.
+ *
+ * A link without a native bind, such as a roll or a lid, binds where it rests
+ * and pivots where its parent does. The lids pivot at their eye.
+ */
 export function registeredSkinJoints(
   rig: IRegisteredHumanSkinRig,
-  prepared: Pick<IAutoMovieHumanPreparedSkin, "restBones" | "skeleton">,
+  prepared: Pick<IAutoMovieHumanPreparedSkin, "restBones">,
   palette: readonly string[],
 ): IAutoMovieModelProducts.IBindJoint[] {
   const bindings: Map<string, IAutoMovieModelProducts.IBindJoint> = new Map(
     rig.bindings,
   );
-  const world: Map<string, IAutoMovieRigidTransform> = new Map();
-  for (const entry of prepared.restBones) world.set(entry.bone, R.bone(entry));
-  // Helper rest transforms are relative to the native carrier or an earlier
-  // helper. Roll origins lie along their segment and lid origins at the eye.
-  for (const { bone, parent, rest } of prepared.skeleton.helpers ?? []) {
-    const frame: IAutoMovieRigidTransform | undefined = world.get(parent);
+  for (const entry of prepared.restBones) {
+    const { bone, parent } = entry;
+    if (!parent || bindings.has(bone)) continue;
     const ancestor: IAutoMovieModelProducts.IBindJoint | undefined = bindings.get(
       parent,
     );
-    if (!frame || !ancestor)
-      throw new Error(`Unknown parent ${parent} of ${bone}.`);
-    const transform: IAutoMovieRigidTransform = R.prepareCompose(frame)({
-      position: rest.translation,
-      rotation: rest.rotation,
-    });
-    world.set(bone, transform);
+    if (!ancestor) throw new Error(`Unknown parent ${parent} of ${bone}.`);
     bindings.set(bone, {
       joint: bone,
       pivot: bone === "leftUpperLid" || bone === "leftLowerLid"
@@ -38,7 +34,7 @@ export function registeredSkinJoints(
         : bone === "rightUpperLid" || bone === "rightLowerLid"
           ? "rightEye"
           : ancestor.pivot,
-      inverseBind: R.inverse(transform),
+      inverseBind: R.inverse(R.bone(entry)),
     });
   }
   return palette.map(

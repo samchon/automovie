@@ -2,9 +2,6 @@ import type { IAutoMovieConstructionDiagnostic } from "../../construction/assemb
 import type { IAutoMovieMesh } from "../../model/IAutoMovieMesh";
 import type { IAutoMovieModel } from "../../model/IAutoMovieModel";
 import type { IAutoMovieResolvedBone } from "../../pose/IAutoMovieResolvedBone";
-import type { IAutoMovieRestFrame } from "../../pose/IAutoMovieRestFrame";
-import type { IAutoMovieJointAxes } from "../../skeleton/IAutoMovieJointAxes";
-import type { IAutoMovieSkeleton } from "../../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieHumanOralAnatomy } from "../face/IAutoMovieHumanOralAnatomy";
 import type { IAutoMovieHumanTongueMotion } from "../face/IAutoMovieHumanTongueMotion";
 import type { IAutoMovieHumanMaterialCoordinate } from "./IAutoMovieHumanMaterialCoordinate";
@@ -28,25 +25,16 @@ export interface IAutoMovieHumanPreparedSkin {
   /** Shape input revision identifier keying this prepared immutable shape. */
   readonly revision: string;
 
-  /** Canonical 55-bone humanoid skeleton derived from this shape's rest frames. */
-  readonly skeleton: IAutoMovieSkeleton;
-
-  /** Per-bone clinical joint axes (ISB conventions where defined). */
-  readonly jointAxes: Readonly<
-    Partial<Record<string, IAutoMovieJointAxes>>
-  >;
-
-  /** Per-bone clinical rest frames mapping clinical angles into rig space. */
-  readonly restFrames: Readonly<
-    Partial<Record<string, IAutoMovieRestFrame>>
-  >;
-
-  /** Resolved rest-pose bone transforms (parent before child, metres). */
+  /**
+   * The world transform of every link of `model.rig` at rest, a parent before its children,
+   * metres. The links that only carry skin are among them.
+   */
   readonly restBones: readonly IAutoMovieResolvedBone[];
 
   /**
    * Complete consumer-ready model carrying the skinned body mesh, rigidly
-   * attached eye globes and mouth parts, skeleton and materials.
+   * attached eye globes and mouth parts, materials and the rig. The rig states every joint with
+   * its axes, its range and its place at rest.
    */
   readonly model: IAutoMovieModel;
 

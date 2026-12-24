@@ -1,7 +1,5 @@
 import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type {
-  IAutoMovieHelperBone,
-  IAutoMovieHelperPose,
   IAutoMovieMesh,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
@@ -18,15 +16,13 @@ import type {
 export function prepareHumanSkinTurnBack(
   mesh: IAutoMovieMesh,
   restBones: readonly IAutoMovieResolvedBone[],
-  helpers: readonly IAutoMovieHelperBone[] | undefined,
 ): (
   bones: readonly IAutoMovieResolvedBone[],
-  poses: readonly IAutoMovieHelperPose[] | undefined,
   vertices: readonly number[],
 ) => (v: number, shift: readonly number[], out: number[]) => void {
   const read: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinJacobians> =
-    AutoMovieGeometrySkinning.prepareSkinJacobians(mesh, restBones, helpers);
-  return (bones, poses, vertices) => {
+    AutoMovieGeometrySkinning.prepareSkinJacobians(mesh, restBones);
+  return (bones, vertices) => {
     const rows: Map<number, number> = new Map(
       vertices.map((v: number, row: number): [number, number] => [v, row]),
     );
@@ -35,7 +31,7 @@ export function prepareHumanSkinTurnBack(
     // Cramer's rule on the turn's columns.
     return (v: number, shift: readonly number[], out: number[]): void => {
       turns ??=
-        read(bones, vertices, new Float64Array(9 * vertices.length), poses);
+        read(bones, vertices, new Float64Array(9 * vertices.length));
       const o: number = 9 * rows.get(v)!;
       const [a, b, c, d, e, f, g, h, i]: number[] = Array.from(
         turns.subarray(o, o + 9),

@@ -1,27 +1,13 @@
-import type { IAutoMovieTransform } from "../../geometry/primitive/IAutoMovieTransform";
-import type { IAutoMovieHelperPose } from "../../pose/IAutoMovieHelperPose";
-import type { IAutoMovieJointPose } from "../../pose/IAutoMovieJointPose";
+import type { IAutoMovieRigPose } from "../../rig/IAutoMovieRigPose";
 
 /** Partial mutable update applied atomically to one realistic Human instance. */
 export interface IAutoMovieHumanSkinInstancePatch {
-  /** Optional root transform replacement; `null` resets root to identity. */
-  root?: IAutoMovieTransform | null;
-
-  /** Optional sparse joint overrides merged onto the current pose. */
-  joints?: readonly IAutoMovieJointPose[];
-
-  /** Optional sparse helper overrides merged onto the current pose. */
-  helpers?: readonly IAutoMovieHelperPose[];
+  /** A new place of the root link. `null` puts it back to rest. Absent, it stays. */
+  root?: IAutoMovieRigPose["root"];
 
   /**
-   * Optional weights keyed by ARKit channel or undriven body target name.
-   * A weight of any other name is not drawn, which a warning names. A channel can
-   * move both its bound joints and its matching shapes. Bone gaze consumes
-   * its eye channels before shapes are evaluated. A silent viseme leaves the
-   * active expression intact.
+   * Values of single coordinates, each in place of the one that the pose holds. The others stay. A
+   * channel of the face can move joints and shapes at once.
    */
-  expressionWeights?: Readonly<Record<string, number>>;
-
-  /** Optional chest compression override, metres. */
-  compression?: number;
+  values?: readonly IAutoMovieRigPose.IValue[];
 }

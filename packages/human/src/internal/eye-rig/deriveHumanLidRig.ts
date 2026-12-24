@@ -1,12 +1,12 @@
 import type {
   IAutoMovieConstructionDiagnostic,
-  IAutoMovieExpressionJoint,
-  IAutoMovieHelperBone,
   IAutoMovieHumanFace,
-  IAutoMovieJointAxes,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
+import type { IHumanChannelMotion } from "../skin-rig/IHumanChannelMotion";
+import type { IHumanHelper } from "../skin-rig/IHumanHelper";
 import { readHumanGain } from "../skin-rig/readHumanGain";
 import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
 import type { IHumanLidRig } from "./IHumanLidRig";
@@ -59,8 +59,8 @@ export function deriveHumanLidRig(input: {
   const vertexCount: number = input.positions.length / 3;
   const upperShare: Float64Array = new Float64Array(vertexCount);
   const lowerShare: Float64Array = new Float64Array(vertexCount);
-  const helpers: IAutoMovieHelperBone[] = [];
-  const expressionJoints: IAutoMovieExpressionJoint[] = [];
+  const helpers: IHumanHelper[] = [];
+  const expressionJoints: IHumanChannelMotion[] = [];
   const sides: IHumanLidRig.ISide[] = [];
   for (const eye of input.eyes) {
     const left: boolean = eye.bone === "leftEye";
@@ -248,7 +248,7 @@ export function deriveHumanLidRig(input: {
       bone: string,
       share: number,
       flexion: { min: number; max: number },
-    ): IAutoMovieHelperBone => ({
+    ): IHumanHelper => ({
       bone,
       parent: "head",
       rest: eye.rest,
@@ -308,7 +308,7 @@ export function deriveHumanLidRig(input: {
  * The lids turn on the eye's clinical axes: flexion about -Z closes the upper
  * lid, abduction about +X and twist about +Y.
  */
-const LID_AXES: IAutoMovieJointAxes = {
+const LID_AXES: IHumanJointAxes = {
   flexion: { x: 0, y: 0, z: -1 },
   abduction: { x: 1, y: 0, z: 0 },
   twist: { x: 0, y: 1, z: 0 },

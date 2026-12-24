@@ -1,8 +1,8 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHelperFloor,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanToothPlacement,
+  IAutoMovieSkinFloor,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -32,7 +32,7 @@ export function deriveHumanMouthRelief(input: {
   readonly resting: readonly AutoMovieVector3Tuple[];
   readonly place: (point: AutoMovieVector3Tuple) => IAutoMovieVector3;
   readonly turn: (direction: AutoMovieVector3Tuple) => IAutoMovieVector3;
-}): IAutoMovieHelperFloor.IRelief {
+}): IAutoMovieSkinFloor.IRelief {
   const { mouth, jaw, plane, resting, place, turn } = input;
   const side: 1 | -1 = jaw === "lower" ? 1 : -1;
   const wall: ReturnType<typeof readHumanMouthWall> = readHumanMouthWall(

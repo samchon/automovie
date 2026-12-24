@@ -2,8 +2,9 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieJointAxes,
   IAutoMovieRestFrame,
-  IAutoMovieSkeleton,
 } from "@automovie/interface";
+
+import type { IHumanSkeleton } from "./IHumanSkeleton";
 
 /** Complete 55-bone humanoid skeleton derived from rest frames. */
 export interface IHumanDerivedSkinRig {
@@ -11,7 +12,7 @@ export interface IHumanDerivedSkinRig {
   bilateral?: true;
 
   /** Canonical 55-bone skeleton in parent-before-child order, metres. */
-  skeleton: IAutoMovieSkeleton;
+  skeleton: Pick<IHumanSkeleton, "id" | "bones" | "follows">;
 
   /** Clinical joint axes keyed by humanoid bone (matching `skeleton.bones`). */
   jointAxes: Partial<Record<string, IAutoMovieJointAxes>>;

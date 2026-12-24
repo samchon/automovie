@@ -1,130 +1,65 @@
 import {
-  AutoMovieGeometryKinematicsOperations,
-  AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigPoseOperations as RigPose,
   AutoMovieGeometrySkinning,
-  AutoMovieGeometryRigOperations as Rig,
   type AutoMovieGeometryImplicitSkinning,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieBlendshapeChannel,
-  IAutoMovieExpression,
   IAutoMovieGeometryError,
-  IAutoMovieHelperBone,
-  IAutoMovieHelperPose,
   IAutoMovieHumanPreparedSkin,
-  IAutoMovieHumanPreparedSkinEye,
-  IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstancePatch,
   IAutoMovieHumanSkinInstanceSnapshot,
   IAutoMovieHumanSkinInstanceStats,
   IAutoMovieHumanSkinInstanceUpdateResult,
   IAutoMovieHumanSkinPoint,
-  IAutoMovieJointPose,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
-  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieRigCoordinate,
+  IAutoMovieRigPose,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_FACE_BASE_CHANNELS } from "../face-channels/HUMAN_FACE_BASE_CHANNELS";
-import { readHumanFaceStandIn } from "../face-channels/readHumanFaceStandIn";
 import { humanResultFailure } from "../result/humanResultFailure";
 import { nameHumanSkinMiss } from "./nameHumanSkinMiss";
 import { prepareAdmitHumanSkinPose } from "./prepareAdmitHumanSkinPose";
-import { prepareHumanExpression } from "./prepareHumanExpression";
 
 /**
  * Create an independent mutable pose instance backed by an immutable prepared
  * realistic Human shape.
  *
- * The instance places its pose as a film does: each
- * channel of `expressionWeights` moves the joints the model binds to it by its
- * weight clamped to `[0, 1]`, the skeleton's helpers add the shares of the
- * bones they follow, and the placed pose drives the skin, its correctives and
- * the helper frames. Each channel also drives the undriven shape of its name on
- * the body and mouth.
- *
- * A weight that the skin cannot follow is not drawn, and motions that the jaw
- * does not reach together are drawn at their nearest place. The update then
- * succeeds with a warning for each. The snapshot keeps the weights as asked.
- * What of a pose is drawn, `prepareAdmitHumanSkinPose` tells.
+ * The rig of the skin takes the pose as any other rig does: it settles the
+ * values, places the links and weighs the shapes, and these drive the body and
+ * its parts. What of a pose is drawn, `prepareAdmitHumanSkinPose` tells. The
+ * snapshot keeps the pose as asked.
  */
 export function createHumanSkinInstance(
   prepared: IAutoMovieHumanPreparedSkin,
   body: (() => AutoMovieGeometryImplicitSkinning.IMeshPlacement) | undefined,
   tongue?: () => AutoMovieGeometryImplicitSkinning.IMeshPlacement,
 ): IAutoMovieHumanSkinInstance {
-  const admitPose: ReturnType<typeof prepareAdmitHumanSkinPose> = prepareAdmitHumanSkinPose(
-    prepared,
-  );
-  const resolvePose: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
-    prepared.skeleton,
-    prepared.jointAxes,
-    prepared.restFrames,
-  );
-  const helpers: readonly IAutoMovieHelperBone[] =
-    prepared.skeleton.helpers ?? [];
+  const { bodyMesh, restBones } = prepared;
+  const poser: RigPose.IRigPoser = RigPose.prepareRigPoser(prepared.model.rig!);
+  const admitPose: ReturnType<typeof prepareAdmitHumanSkinPose> = prepareAdmitHumanSkinPose(poser.rig);
+  const weighBody: IWeighShapes = prepareWeighShapes(bodyMesh.targets ?? [], poser);
   let skinInto: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> | undefined;
   let contact: AutoMovieGeometryImplicitSkinning.IMeshPlacement | undefined;
-  const express: ReturnType<typeof prepareHumanExpression> = prepareHumanExpression(
-    prepared.skeleton,
-    prepared.model,
-  );
-  // Body and mouth parts read the same resolved channels per pose revision.
-  const resolvedWeights: Map<string, number> = new Map();
-  // The drivers read their sources' clinical angles through the same axes
-  // and rest frames the pose resolves with.
-  const follow: ReturnType<
-    typeof Rig.prepareResolveHelperFollow
-  > = Rig.prepareResolveHelperFollow(
-    prepared.skeleton,
-    prepared.jointAxes,
-    prepared.restFrames,
-  );
-  const targets: readonly IAutoMovieMeshMorphTarget[] =
-    prepared.bodyMesh.targets ?? [];
-  const readDrivenMorphs: ReturnType<typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights> =
-    AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets);
-  const targetIndexByName: Map<string, number> = new Map(
-    targets.map(
-      (t: IAutoMovieMeshMorphTarget, index: number): [string, number] => [
-        t.name,
-        index,
-      ],
-    ),
-  );
-  const weightOf = (name: string): number | undefined => resolvedWeights.get(
-    name,
-  );
-  const drivenTargetNames: Set<string> = new Set(
-    targets
-      .filter((t: IAutoMovieMeshMorphTarget): boolean => t.driver !== undefined && t.driver !== null)
-      .map((t: IAutoMovieMeshMorphTarget): string => t.name),
-  );
   let disposed: boolean = false;
   let poseRevision: number = 0;
   let poseUpdates: number = 0;
-  let currentPose: IAutoMoviePose = {
-    skeleton: prepared.skeleton.id,
-    root: null,
-    joints: [],
-  };
-  let expressionWeights: Record<string, number> = {};
-  let drawnWeights: Readonly<Record<string, number>> = expressionWeights;
+  let currentPose: IAutoMovieRigPose = STILL;
+  let drawnPose: IAutoMovieRigPose = STILL;
 
   // Cached per poseRevision; allocated once per instance, released on dispose.
   let cachedRevision: number = -1;
-  let cachedPlaced: IAutoMoviePose = currentPose;
-  let cachedBones: readonly IAutoMovieResolvedBone[] = prepared.restBones;
+  let cachedPosed: RigPose.IPosedRig = poser.rest;
+  let cachedBones: readonly IAutoMovieResolvedBone[] = restBones;
   let morphRevision: number = -1;
   let bodyRevision: number = -1;
   let bodyMiss: AutoMovieGeometryImplicitSkinning.IMiss | undefined;
-  let cachedDriven: (number | undefined)[] = [];
-  let cachedMorphs: (number | undefined)[] = [];
+  let cachedMorphs: IShapeWeights = { driven: [], all: [] };
   let positionBuffer: Float64Array | null = null;
   // A bone-only caller needs no part buffers or copies of mouth weights.
   // Allocate the reader on first use, as Three.js r187 does for the bone
@@ -132,95 +67,49 @@ export function createHumanSkinInstance(
   const parts: Map<string, IPosedPart> = new Map();
 
   function preparePart(name: string): IPosedPart {
-    const eye: IAutoMovieHumanPreparedSkinEye | undefined = prepared.eyeMeshes.find(
-      (item: IAutoMovieHumanPreparedSkinEye): boolean => item.name === name,
-    );
+    const eye = prepared.eyeMeshes.find((item) => item.name === name);
     if (eye !== undefined) {
-      // prepareResolvePose keeps the parent-first order across revisions.
-      const index: number = cachedBones.findIndex(
-        (bone: IAutoMovieResolvedBone): boolean => bone.bone === eye.bone,
-      );
-      const rest: IAutoMovieResolvedBone = prepared.restBones.find(
-        (bone: IAutoMovieResolvedBone): boolean => bone.bone === eye.bone,
-      )!;
-      const inverse: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(rest.worldRotation);
-      const local: ArrayLike<number> =
-        eye.mesh.positions;
+      const index: number = restBones.findIndex(({ bone }) => bone === eye.bone);
+      const inverse: IAutoMovieQuaternion = Q.inverse(restBones[index]!.worldRotation);
+      const local: ArrayLike<number> = eye.mesh.positions;
       return {
         revision: -1,
         buffer: new Float64Array(local.length),
         pose: (out: Float64Array): undefined => {
           // The globe rides its bone rigidly, carried from the bone's rest
           // frame to its posed frame about the rest origin.
-          const posed: IAutoMovieResolvedBone = cachedBones[index]!;
-          const turn: IAutoMovieQuaternion =
-            AutoMovieGeometryQuaternion.multiply(posed.worldRotation, inverse);
-          const qx: number = turn.x;
-          const qy: number = turn.y;
-          const qz: number = turn.z;
-          const qw: number = turn.w;
-          const wx: number = posed.worldPosition.x;
-          const wy: number = posed.worldPosition.y;
-          const wz: number = posed.worldPosition.z;
+          const { worldPosition: at, worldRotation }: IAutoMovieResolvedBone = cachedBones[index]!;
+          const turn: IAutoMovieQuaternion = Q.multiply(worldRotation, inverse);
           for (let v: number = 0; v < local.length; v += 3) {
-            const px: number = local[v]!;
-            const py: number = local[v + 1]!;
-            const pz: number = local[v + 2]!;
-            const tx: number = 2 * (qy * pz - qz * py);
-            const ty: number = 2 * (qz * px - qx * pz);
-            const tz: number = 2 * (qx * py - qy * px);
-            out[v] = wx + (px + qw * tx + (qy * tz - qz * ty));
-            out[v + 1] = wy + (py + qw * ty + (qz * tx - qx * tz));
-            out[v + 2] = wz + (pz + qw * tz + (qx * ty - qy * tx));
+            const point: IAutoMovieVector3 = Q.rotateVector(
+              turn,
+              { x: local[v]!, y: local[v + 1]!, z: local[v + 2]! },
+            );
+            out[v] = at.x + point.x;
+            out[v + 1] = at.y + point.y;
+            out[v + 2] = at.z + point.z;
           }
         },
       };
     }
 
-    const part: IAutoMovieHumanPreparedSkinMouthPart | undefined =
-      prepared.mouthMeshes.find(
-        (item: IAutoMovieHumanPreparedSkinMouthPart): boolean => item.name === name,
-      );
-    if (part === undefined)
+    const mesh: IAutoMovieMesh | undefined = prepared.mouthMeshes.find((item) => item.name === name)?.mesh;
+    if (mesh === undefined)
       throw new Error(
         `IAutoMovieHumanSkinInstance.partPositions: no eye or mouth part "${name}"`,
       );
-    const mesh: IAutoMovieMesh = part.mesh;
     const placement: AutoMovieGeometryImplicitSkinning.IMeshPlacement | undefined =
-      part.name === "mouth.tongue" ? tongue?.() : undefined;
+      mesh.skin?.strain ? tongue?.() : undefined;
     const skin: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> | undefined =
-      placement
-        ? undefined
-        : AutoMovieGeometrySkinning.prepareSkinMeshInto(
-            mesh,
-            prepared.restBones,
-            helpers,
-          );
-    const partTargets: readonly IAutoMovieMeshMorphTarget[] =
-      mesh.targets ?? [];
-    const readPartMorphs: ReturnType<typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights> =
-      AutoMovieGeometrySkinning.prepareMorphTargetWeights(partTargets);
+      placement ? undefined : AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, restBones);
+    const weigh: IWeighShapes = prepareWeighShapes(mesh.targets ?? [], poser);
     return {
       revision: -1,
-      buffer: new Float64Array(
-        mesh.positions.length,
-      ),
-      pose: (
-        out: Float64Array,
-      ): AutoMovieGeometryImplicitSkinning.IMiss | undefined => {
-        const driven: (number | undefined)[] = readPartMorphs(cachedPlaced, weightOf);
-        let morphs: (number | undefined)[] = driven;
-        partTargets.forEach(
-          (target: IAutoMovieMeshMorphTarget, index: number): void => {
-            const value: number | undefined = resolvedWeights.get(target.name);
-            if (value === undefined || (target.driver ?? null) !== null) return;
-            if (placement && morphs === driven) morphs = driven.slice();
-            morphs[index] = value;
-          },
-        );
-        if (placement)
-          return placement.project(cachedBones, out, driven, cachedPlaced.helpers, morphs);
-        skin!(cachedBones, out, morphs, cachedPlaced.helpers);
+      buffer: new Float64Array(mesh.positions.length),
+      pose: (out: Float64Array): AutoMovieGeometryImplicitSkinning.IMiss | undefined => {
+        const { driven, all }: IShapeWeights = weigh(cachedPosed);
+        if (placement) return placement.project(cachedBones, out, driven, undefined, all);
+        skin!(cachedBones, out, all);
         return undefined;
       },
     };
@@ -234,42 +123,15 @@ export function createHumanSkinInstance(
   function ensureEvaluated(): void {
     assertAlive();
     if (cachedRevision === poseRevision) return;
-    // Resolve joints and helper follow in the player's order.
-    const blendshapes: IAutoMovieBlendshapeChannel[] = [];
-    resolvedWeights.clear();
-    for (const [name, weight] of Object.entries(drawnWeights))
-      if (HUMAN_FACE_BASE_CHANNELS.has(name) || readHumanFaceStandIn(name))
-        blendshapes.push({ channel: name, weight });
-      else
-        resolvedWeights.set(
-          name,
-          AutoMovieGeometryMath.clampUnitInterval(weight),
-        );
-    const expression: IAutoMovieExpression = {
-      preset: "neutral",
-      intensity: 0,
-      blendshapes,
-    };
-    const { sample, weights } = express({ pose: currentPose, expression });
-    cachedPlaced = follow(sample.pose);
-    cachedBones = resolvePose(cachedPlaced);
-    for (const [name, weight] of weights) resolvedWeights.set(name, weight);
+    cachedPosed = poser.pose(drawnPose);
+    cachedBones = RigPose.linkBones(poser.rig, cachedPosed.frames);
     cachedRevision = poseRevision;
   }
 
-  /** Keep driver-only weights for strain and the full surface for contact. */
   function ensureMorphs(): void {
     ensureEvaluated();
     if (morphRevision === poseRevision) return;
-    cachedDriven = readDrivenMorphs(cachedPlaced, weightOf);
-    cachedMorphs = cachedDriven;
-    for (const [name, value] of resolvedWeights) {
-      const idx: number | undefined = targetIndexByName.get(name);
-      if (idx === undefined || drivenTargetNames.has(name)) continue;
-      if (body && cachedMorphs === cachedDriven)
-        cachedMorphs = cachedDriven.slice();
-      cachedMorphs[idx] = value;
-    }
+    cachedMorphs = weighBody(cachedPosed);
     morphRevision = poseRevision;
   }
 
@@ -277,95 +139,34 @@ export function createHumanSkinInstance(
   function bodyPositions(): Float64Array {
     ensureMorphs();
     if (bodyRevision === poseRevision) return positionBuffer!;
-    positionBuffer ??= new Float64Array(
-      prepared.bodyMesh.positions.length,
-    );
+    positionBuffer ??= new Float64Array(bodyMesh.positions.length);
+    const { driven, all }: IShapeWeights = cachedMorphs;
     if (body) {
       contact ??= body();
-      bodyMiss = contact.project(
-        cachedBones,
-        positionBuffer,
-        cachedDriven,
-        cachedPlaced.helpers,
-        cachedMorphs,
-      );
+      bodyMiss = contact.project(cachedBones, positionBuffer, driven, undefined, all);
     } else {
-      skinInto ??= AutoMovieGeometrySkinning.prepareSkinMeshInto(
-        prepared.bodyMesh,
-        prepared.restBones,
-        helpers,
-      );
-      skinInto(cachedBones, positionBuffer, cachedMorphs, cachedPlaced.helpers);
+      skinInto ??= AutoMovieGeometrySkinning.prepareSkinMeshInto(bodyMesh, restBones);
+      skinInto(cachedBones, positionBuffer, all);
     }
     bodyRevision = poseRevision;
     return positionBuffer;
   }
 
-  /** Whether a name moves something of this face, by itself or through its neighbours. */
-  function shows(name: string): boolean {
-    return HUMAN_FACE_BASE_CHANNELS.has(name) ||
-      targetIndexByName.has(name) ||
-      prepared.model.expressionJoints?.some(({ channel }) => channel === name) === true ||
-      (readHumanFaceStandIn(name)?.length ?? 0) > 0;
-  }
-
-  /** The weights that the skin draws of those asked for, and what it does not draw. */
-  function admitExpressions(
-    weights: Readonly<Record<string, number>>,
-  ): { drawn: Record<string, number>; warnings: IAutoMovieGeometryError[] } {
-    const drawn: Record<string, number> = {};
-    const warnings: IAutoMovieGeometryError[] = [];
-    const warn = (reason: string, value: unknown, expected: string): void => {
-      const [finding] = humanResultFailure(
-        reason,
-        "$input.expressionWeights",
-        value,
-        expected,
-        "mesh",
-      ).errors;
-      warnings.push({ ...finding!, severity: "warning" });
-    };
-    for (const [name, value] of Object.entries(weights)) {
-      if (!shows(name))
-        warn(`"${name}" names neither a channel that this face shows nor a shape of this skin, so nothing of it is drawn.`, value, "a channel of the face or a shape of this skin");
-      else if (drivenTargetNames.has(name))
-        warn(`The shape "${name}" follows the pose, so its weight is not drawn.`, value, "a shape that no joint drives");
-      else drawn[name] = value;
-    }
-    return { drawn, warnings };
-  }
-
-  function refuseUpdate(
-    reason: string,
-    path: string,
-    value: unknown,
-    expected: string,
-  ): IAutoMovieHumanSkinInstanceUpdateResult {
-    return {
-      ...humanResultFailure(
-        reason,
-        path,
-        value,
-        expected,
-        "mesh",
-      ),
-      value: { revision: poseRevision },
-    };
-  }
-
-  function commitState(
-    nextPose: IAutoMoviePose,
-    nextExpressions: Record<string, number>,
-  ): IAutoMovieHumanSkinInstanceUpdateResult {
+  function commitPose(pose: IAutoMovieRigPose): IAutoMovieHumanSkinInstanceUpdateResult {
     if (disposed)
-      return refuseUpdate("instance has been disposed", "$instance.disposed", disposed, "an active skin instance");
-    const posed: ReturnType<typeof admitPose> = admitPose(nextPose);
-    const { drawn, warnings: unmoved } = admitExpressions(nextExpressions);
-    const warnings: IAutoMovieGeometryError[] = [...posed.warnings, ...unmoved];
-    // The patch merge and snapshot reader already own the weight record.
-    if (nextPose !== currentPose) currentPose = clonePose(posed.drawn);
-    expressionWeights = nextExpressions;
-    drawnWeights = drawn;
+      return {
+        ...humanResultFailure(
+          "instance has been disposed",
+          "$instance.disposed",
+          disposed,
+          "an active skin instance",
+          "mesh",
+        ),
+        value: { revision: poseRevision },
+      };
+    const { drawn, warnings }: ReturnType<typeof admitPose> = admitPose(pose);
+    currentPose = clonePose(pose);
+    drawnPose = clonePose(drawn);
     poseRevision += 1;
     poseUpdates += 1;
     return {
@@ -394,50 +195,25 @@ export function createHumanSkinInstance(
     },
     snapshot(): IAutoMovieHumanSkinInstanceSnapshot {
       assertAlive();
-      return {
-        revision: poseRevision,
-        pose: clonePose(currentPose),
-        expressionWeights: { ...expressionWeights },
-      };
+      return { revision: poseRevision, pose: clonePose(currentPose) };
     },
-    applyPose(pose: IAutoMoviePose): IAutoMovieHumanSkinInstanceUpdateResult {
-      return commitState(pose, expressionWeights);
-    },
+    applyPose: commitPose,
     patch(
-      patch: IAutoMovieHumanSkinInstancePatch,
+      { root = currentPose.root, values = [] }: IAutoMovieHumanSkinInstancePatch,
     ): IAutoMovieHumanSkinInstanceUpdateResult {
-      if (disposed)
-        return refuseUpdate("instance has been disposed", "$instance.disposed", disposed, "an active skin instance");
-      const nextPose: IAutoMoviePose = patch.root === undefined &&
-        patch.compression === undefined && patch.helpers === undefined && patch.joints === undefined
-        ? currentPose
-        : { ...currentPose };
-      if (patch.root !== undefined) nextPose.root = patch.root;
-      if (patch.compression !== undefined)
-        nextPose.compression = patch.compression;
-      if (patch.helpers !== undefined) {
-        // Entries of one name replace the held one. The admission names a name given twice.
-        const given: ReadonlySet<string> = new Set(patch.helpers.map((
-          { bone },
-        ) => bone));
-        nextPose.helpers = [...(nextPose.helpers ?? []).filter(({ bone }) => !given.has(bone)), ...patch.helpers];
-      }
-      if (patch.joints !== undefined) {
-        const given: ReadonlySet<string> = new Set(patch.joints.map((
-          { bone },
-        ) => bone));
-        nextPose.joints = [...nextPose.joints.filter(({ bone }) => !given.has(bone)), ...patch.joints];
-      }
-      const nextExpressions: Record<string, number> =
-        patch.expressionWeights === undefined
-          ? expressionWeights
-          : { ...expressionWeights, ...patch.expressionWeights };
-      return commitState(nextPose, nextExpressions);
+      const given: ReadonlySet<string> = new Set(values.map(({ coordinate }) => keyOf(coordinate)));
+      return commitPose({
+        root,
+        values: [
+          ...currentPose.values.filter(({ coordinate }) => !given.has(keyOf(coordinate))),
+          ...values,
+        ],
+      });
     },
     restore(
       snapshot: IAutoMovieHumanSkinInstanceSnapshot,
     ): IAutoMovieHumanSkinInstanceUpdateResult {
-      return commitState(snapshot.pose, { ...snapshot.expressionWeights });
+      return commitPose(snapshot.pose);
     },
     positions: bodyPositions,
     partPositions(name: string): Float64Array {
@@ -467,9 +243,13 @@ export function createHumanSkinInstance(
       ensureEvaluated();
       return cachedBones;
     },
-    morphWeights(): readonly (number | undefined)[] {
+    valueOf(coordinate: IAutoMovieRigCoordinate): number | null {
+      ensureEvaluated();
+      return poser.valueOf(coordinate)?.(cachedPosed) ?? null;
+    },
+    morphWeights(): readonly number[] {
       ensureMorphs();
-      return cachedMorphs;
+      return cachedMorphs.all;
     },
     skinPoint(point: IAutoMovieHumanSkinPoint): IAutoMovieVector3 {
       // The skin draws the triangle flat between its posed corners.
@@ -489,13 +269,35 @@ export function createHumanSkinInstance(
       disposed = true;
       contact = undefined;
       parts.clear();
-      resolvedWeights.clear();
       positionBuffer = null;
       skinInto = undefined;
-      cachedDriven = [];
       cachedBones = [];
-      cachedMorphs = [];
+      cachedMorphs = { driven: [], all: [] };
     },
+  };
+}
+
+const STILL: IAutoMovieRigPose = { root: null, values: [] };
+
+/** The weights of the shapes of one mesh in one pose. */
+interface IShapeWeights {
+  /** Those that the pose drives. The strain of the skin is solved with them alone. */
+  readonly driven: readonly (number | undefined)[];
+
+  /** Those of every shape, with which contact is met. */
+  readonly all: readonly number[];
+}
+
+type IWeighShapes = (posed: RigPose.IPosedRig) => IShapeWeights;
+
+function prepareWeighShapes(
+  targets: readonly IAutoMovieMeshMorphTarget[],
+  poser: RigPose.IRigPoser,
+): IWeighShapes {
+  const weigh: ReturnType<typeof RigPose.prepareShapeWeights> = RigPose.prepareShapeWeights(targets, poser);
+  return (posed) => {
+    const all: readonly number[] = weigh(posed);
+    return { all, driven: all.map((weight, i) => targets[i]!.weight ? weight : undefined) };
   };
 }
 
@@ -516,46 +318,14 @@ interface IPosedPart {
   ) => AutoMovieGeometryImplicitSkinning.IMiss | undefined;
 }
 
-function clonePose(pose: IAutoMoviePose): IAutoMoviePose {
+/** Own the pose that a caller may go on changing. */
+function clonePose({ root, values }: IAutoMovieRigPose): IAutoMovieRigPose {
   return {
-    skeleton: pose.skeleton,
-    root:
-      pose.root === null
-        ? null
-        : {
-            translation: { ...pose.root.translation },
-            rotation: { ...pose.root.rotation },
-            scale: { ...pose.root.scale },
-          },
-    joints: pose.joints.map(
-      (j: IAutoMovieJointPose): IAutoMovieJointPose => ({
-        bone: j.bone,
-        flexion: j.flexion,
-        abduction: j.abduction,
-        twist: j.twist,
-      }),
-    ),
-    ...(pose.compression === undefined ? {} : { compression: pose.compression }),
-    ...(pose.helpers === undefined
-      ? {}
-      : { helpers: pose.helpers.map(cloneHelperPose) }),
+    root: root && { position: { ...root.position }, rotation: { ...root.rotation } },
+    values: values.map(({ coordinate, value }) => ({ coordinate: { ...coordinate }, value })),
   };
 }
 
-function cloneHelperPose(pose: IAutoMovieHelperPose): IAutoMovieHelperPose {
-  return {
-    bone: pose.bone,
-    flexion: pose.flexion,
-    abduction: pose.abduction,
-    twist: pose.twist,
-    ...(pose.scale === undefined
-      ? {}
-      : { scale: pose.scale === null ? null : { ...pose.scale } }),
-    ...(pose.translation === undefined
-      ? {}
-      : {
-          translation:
-            pose.translation === null ? null : { ...pose.translation },
-        }),
-  };
+function keyOf({ of, axis }: IAutoMovieRigCoordinate): string {
+  return JSON.stringify([of, axis ?? null]);
 }

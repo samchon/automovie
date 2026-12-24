@@ -3,13 +3,13 @@ import {
   AutoMovieGeometryQuaternion as Q,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieHelperBone,
   IAutoMovieRigAxis,
   IAutoMovieRigJoint,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IClinicalFrame } from "./IClinicalFrame";
+import type { IHumanHelper } from "./IHumanHelper";
 import { SKIN_SLIDES } from "./SKIN_SLIDES";
 import { clinicalFrame } from "./clinicalFrame";
 
@@ -20,7 +20,7 @@ import { clinicalFrame } from "./clinicalFrame";
  * a range. A link that spreads the twist of a segment turns about the segment alone.
  */
 export function stateSkinHelper(
-  { bone, parent, rest, constraint, slide, axes, segmentTwist }: IAutoMovieHelperBone,
+  { bone, parent, rest, constraint, slide, axes, segmentTwist }: IHumanHelper,
 ): IAutoMovieRigJoint {
   const joint: Omit<IAutoMovieRigJoint, "motion"> = {
     id: bone,

@@ -1,22 +1,15 @@
 import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
-import type {
-  IAutoMovieMesh,
-  IAutoMoviePose,
-  IAutoMovieResolvedBone,
-  IAutoMovieSkeleton,
-} from "@automovie/interface";
+import type { IAutoMovieMesh } from "@automovie/interface";
 
-import type { prepareHumanExpression } from "./prepareHumanExpression";
+import type { IHumanSkinPoser } from "./IHumanSkinPoser";
 
 /** What the correctives of mixed expressions read (`prepareHumanMixTargets`). */
 export interface IHumanMixTargetInput {
   /** The bound skin at rest in metres with every target there is. */
   mesh: IAutoMovieMesh;
-  skeleton: IAutoMovieSkeleton;
-  restBones: readonly IAutoMovieResolvedBone[];
-  resolve: (pose: IAutoMoviePose) => readonly IAutoMovieResolvedBone[];
-  follow: (pose: IAutoMoviePose) => IAutoMoviePose;
-  express: ReturnType<typeof prepareHumanExpression>;
+
+  /** Its rig, with a channel for every expression. */
+  rig: IHumanSkinPoser;
 
   /** Expressions that move joints alone and have no target of their own. */
   channels: readonly string[];

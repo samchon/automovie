@@ -1,5 +1,9 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieMeshMorphTarget } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
+  IAutoMovieMeshMorphTarget,
+} from "@automovie/interface";
 
 import { HUMAN_LEAST_SHIFT } from "../skin-rig/HUMAN_LEAST_SHIFT";
 import { HUMAN_FACE_MOTIONS } from "./HUMAN_FACE_MOTIONS";
@@ -33,6 +37,8 @@ import { sideHumanFaceStations } from "./sideHumanFaceStations";
  *
  * @param input The skin of the head, the positions of the whole skin in metres, the stations of the
  *   face and what each vertex of the region keeps of a shift, 0 to 1.
+ * @param notes Hears of each motion whose places are not all apart on this face. Places that are one
+ *   move together by the mean of their shifts.
  * @returns The shifts of each channel, named by it, by rising vertex.
  */
 export function moveHumanFaceSkin({ region, positions, stations, mobility }: {
@@ -40,7 +46,7 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility }: {
   readonly positions: ArrayLike<number>;
   readonly stations: IHumanFaceStations;
   readonly mobility: Float64Array;
-}): IAutoMovieMeshMorphTarget[] {
+}, notes: IAutoMovieConstructionDiagnostic[]): IAutoMovieMeshMorphTarget[] {
   const sides: Readonly<Record<1 | -1, IHumanFaceSideStations>> = {
     [1]: sideHumanFaceStations(stations, 1),
     [-1]: sideHumanFaceStations(stations, -1),
@@ -97,7 +103,21 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility }: {
 
   /** One field through the shifts of some places, written as a target. */
   function move(name: string, stated: readonly IStated[]): IAutoMovieMeshMorphTarget {
-    const centres: ICentre[] = stated.map(({ place, side }): ICentre => find(place, side));
+    const groups: IGroup[] = [];
+    for (const one of stated) {
+      const centre: ICentre = find(one.place, one.side);
+      const same: IGroup | undefined = groups.find((group: IGroup): boolean =>
+        Math.hypot(...centre.map((x: number, k: number): number => x - group.centre[k]!)) < HUMAN_LEAST_SHIFT);
+      if (same === undefined) groups.push({ centre, stated: [one] });
+      else same.stated.push(one);
+    }
+    for (const { stated: met } of groups)
+      if (met.length > 1) notes.push({
+        node: name,
+        contract: "the places of a motion lie apart",
+        detail: `${met.map(({ place }): string => place).join(" and ")} are one place on this face, which moves by the mean of their shifts.`,
+      });
+    const centres: ICentre[] = groups.map(({ centre }): ICentre => centre);
     const near = (at: ArrayLike<number>, row: number, centre: ICentre): number => {
       const d: number = Math.hypot(
         at[4 * row]! - centre[0], at[4 * row + 1]! - centre[1],
@@ -108,10 +128,10 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility }: {
     const solve: ((right: readonly number[]) => number[]) | null = AutoMovieGeometryMath.prepareLinearSystem(
       centres.map((a: ICentre): number[] => centres.map((b: ICentre): number => near(a, 0, b))),
     );
-    if (solve === null)
-      throw new Error(`Two places of ${name} are one on this face: ${stated.map(({ place }) => place).join(", ")}.`);
+    // The system of places that lie apart always has a solution.
     const pulls: number[][] = [0, 1, 2].map((k: number): number[] =>
-      solve(stated.map(({ shift }): number => unit * shift[k]!)),
+      solve!(groups.map(({ stated: met }): number =>
+        unit * met.reduce((sum: number, { shift }): number => sum + shift[k]!, 0) / met.length)),
     );
     const moved: number[] = [];
     const shifts: number[] = [];
@@ -146,6 +166,12 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility }: {
 
 /** A place forward, up and to the right, and its way off the line between the lips, metres. */
 type ICentre = readonly [number, number, number, number];
+
+/** The places of a motion that are one on this face. */
+interface IGroup {
+  readonly centre: ICentre;
+  readonly stated: IStated[];
+}
 
 /** A place on one side of the face and its shift in the figure's frame. */
 interface IStated {
