@@ -217,7 +217,7 @@ export namespace AutoMoviePhysicsImpact {
      * Speed that the point of `a` must have before the impact so that `wanted`
      * follows, metres per second. It follows from the masses and the pose of `a`, and
      * what `bodies` tells of `a` counts for nothing then. `null` when nothing was
-     * wanted.
+     * wanted, or when no arrival gives it.
      */
     readonly needed: IAutoMovieVector3 | null;
   }
@@ -271,12 +271,14 @@ export namespace AutoMoviePhysicsImpact {
    * wanted departure. Which joints give that arrival is not decided here, so a second
    * call with their speeds tells what the striking body does afterwards.
    *
-   * It refuses an unknown mass that has to answer, and a wish that no push inside
-   * the friction gives, with what is missing. Touches are resolved together, so
-   * their order changes nothing. The cost grows with the freedoms and with the cube
+   * Every request has an answer, and what differs from it is told beside. An unknown
+   * mass that has to answer is assumed. A wish outside the friction gets the nearest
+   * push inside it, and one that no arrival gives is left out. Of two joins that
+   * exclude each other the first holds. Touches are resolved together, so their order
+   * changes nothing. The cost grows with the freedoms and with the cube
    * of the touches that depend on each other. Nothing is stepped in time.
    */
-  export function resolve(props: IProps): IAutoMovieStagingResult<IImpact> {
+  export function resolve(props: IProps): IAutoMovieStagingResult<IImpact, IImpact> {
     return resolveImpact(props);
   }
 }

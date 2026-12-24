@@ -13,6 +13,7 @@ import type { ILooseState } from "./ILooseState";
 import type { ILooseStrike } from "./ILooseStrike";
 import type { ILooseSystem } from "./ILooseSystem";
 import { LOOSE } from "./LOOSE";
+import { RISES } from "./RISES";
 import { namePart } from "./namePart";
 import { readEnd } from "./readEnd";
 import { readHinge } from "./readHinge";
@@ -20,9 +21,6 @@ import { readMomenta } from "./readMomenta";
 import { readMomentum } from "./readMomentum";
 import { readMover } from "./readMover";
 import { readSpeed } from "./readSpeed";
-
-/** Share of the tolerance that a rebound has to rise so that it is one. */
-const RISES: number = 1 / 10;
 
 /** Three directions of the world. */
 const AXES: readonly (readonly [number, number, number])[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
@@ -116,7 +114,7 @@ export function strikeRigids(
     ],
     touches, joins: joins.map(({ join }) => join), pushes: [], wanted: null,
   });
-  if (!resolved.success) return resolved;
+  if (!resolved.success) return { ...resolved, value: null };
 
   const after: Float64Array = state.rigids.slice();
   for (const number of rigids.keys()) {

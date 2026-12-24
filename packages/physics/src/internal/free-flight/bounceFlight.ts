@@ -65,7 +65,7 @@ export function bounceFlight(
     joins: stick ? [{ statement: -1, a: { body: 1, link: 0, answers: false }, b: flyer, point, rows, speeds: new Float64Array(6) }] : [],
     pushes: [], wanted: null,
   });
-  if (!met.success) return met;
+  if (!met.success) return { ...met, value: null };
   const [{ linear, angular }] = met.value.bodies;
   const after: Float64Array = root.slice();
   after.set([linear.x, linear.y, linear.z, angular.x / degrees, angular.y / degrees, angular.z / degrees], 7);

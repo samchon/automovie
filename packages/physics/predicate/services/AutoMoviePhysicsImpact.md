@@ -16,7 +16,9 @@
 
 Constants, all without a unit and relative to the terms of the same number, so they hold for every size: `2^-30` counts as no approach, from the 10 of 52 bits that 60 joints and 32 touches lose; `2^-34` ends the sweeps; `2^-40` marks a dependent condition, half way in bits between rounding and a true pivot; `2^-48` ends Newton steps in one unknown. A mass matrix whose pivot falls below `size 2^-52` has no mass behind a movement. Eight Newton steps make one trial, which only decides the cost.
 
-At most 1,024 rounds with 1,024 sweeps each are done. A light body between a heavy one and a wall needs about `π / 2` times the root of their ratio. When they are used up the call is refused as `undecided` with the greatest share of approach that remains.
+At most 1,024 rounds with 1,024 sweeps each are done. A light body between a heavy one and a wall needs about `π / 2` times the root of their ratio. When they are used up the speeds of the last round are answered, with an `undecided` finding that gives the greatest share of approach that remains.
+
+Two numbers are guesses and are told whenever they count: a link without a mass weighs the mean of the other links of its body, or 1 kilogram where none is known.
 
 - satisfied: true
 
@@ -31,8 +33,17 @@ At most 1,024 rounds with 1,024 sweeps each are done. A light body between a hea
 - Pose and firmness decide the mass behind a touch: two bars and one arm, by hand.
 - The reverse: 300 wishes, each checked by the forward call.
 
-Refusals and why they are impossible: a mass that is unknown and has to answer gives no speed; a movement without mass has none; a normal without a length has no direction; two joins that hold one direction at two speeds contradict each other; a push outside the friction cannot act, and the missing angle is returned; a wish for a body that has joints or is led has more unknown speeds than it states. A body that answers a touch and is joined to the other side of it, which does not answer, is refused, because its push has no common line of action.
+Nothing is refused. Each request has an answer, and what differs from it is told by a finding:
 
-The tests are written and were not run here. Trials of the same laws outside the repository gave: 1,000 spheres within 1e-14 m/s, 4,000 pairs of boxes and 300 trees with energy and momentum within 1e-12, no gain of energy, and the reverse within 2e-12.
+- An unknown mass that has to answer is assumed, and only this one is a warning.
+- A movement without mass is held, because no push finds a resistance there.
+- A normal without a length is taken along the line between both centres. Without such a line the pair passes.
+- Of two joins that hold one direction at two speeds the first in the list holds.
+- A push outside the friction is replaced by the nearest one inside, and the missing angle is given. A wish that no arrival gives is left out, and so is one for a body that has joints or is led.
+- A body that answers a touch and is joined to the other side of it, which does not answer, gets the mean of both ways of its push, because they have no common line of action.
 
-- satisfied: true
+The tests are written and were never run in this form. Trials of the same laws outside the repository gave: 1,000 spheres within 1e-14 m/s, 4,000 pairs of boxes and 300 trees with energy and momentum within 1e-12, no gain of energy, and the reverse within 2e-12.
+
+Not satisfied until the tests have run. Repair: run them and set this clause by the result.
+
+- satisfied: false
