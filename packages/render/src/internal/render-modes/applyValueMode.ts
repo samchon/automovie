@@ -3,25 +3,26 @@ import * as THREE from "three";
 import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
-import { makeInverseDepthMaterial } from "./makeInverseDepthMaterial";
 import { overrideRenderModeMaterials } from "./overrideRenderModeMaterials";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
 
 /**
- * Inverse-depth pass materials over a black (infinitely far) background: every
- * mesh writes the reciprocal of its camera-space depth. The picture is
- * meaningful only after the per-frame normalization the draw pipeline applies;
- * a plain render of the applied scene holds unbounded reciprocals.
+ * A pass whose colours are values: every mesh renders with `make`'s material
+ * over a black background, where there is no surface to have a value.
  *
  * A clipping plane assigned to a pass material cuts the pass, so a section of
- * the scene is a section of its depth. Restoring the returned handle restores
- * borrowed materials/background and retires pass materials. Active or failed
- * scene retirement refuses before background mutation; failed restoration
- * retains its owned callback and original cause through that scene.
+ * the scene is a section of its values.
+ *
+ * Restoring the returned handle restores borrowed materials and background and
+ * retires pass materials. Active or failed scene retirement refuses before
+ * background mutation; failed restoration retains its owned callback and
+ * original cause through that scene.
  */
-export function applyInverseDepthMode(
+export function applyValueMode(
   scene: THREE.Scene,
+  mode: string,
+  make: () => THREE.ShaderMaterial,
 ): IAutoMovieRenderModeHandle {
   guardRenderModeRetirement(scene);
   const background:
@@ -30,12 +31,12 @@ export function applyInverseDepthMode(
     | null = scene.background;
   const materials: IAutoMovieRenderModeHandle = overrideRenderModeMaterials(
     scene,
-    "depth",
-    (): THREE.ShaderMaterial => makeInverseDepthMaterial(),
+    mode,
+    make,
   );
   scene.background = new THREE.Color(0x000000);
   return {
-    mode: "depth",
+    mode,
     effects: AutoMovieRenderInspectionEffect.MATERIAL,
     semantic: null,
     restore: restoreSceneRenderModeOnce((): void => {

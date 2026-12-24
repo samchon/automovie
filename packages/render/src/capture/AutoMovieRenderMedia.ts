@@ -1,18 +1,26 @@
-import type { AutoMovieGuidePass } from "@automovie/interface";
+import type { IAutoMovieInspectionPass } from "@automovie/interface";
 
 import { describeFrames as describeFramesInternal } from "../internal/capture-guides/describeFrames";
 import { findFrame as findFrameInternal } from "../internal/capture-guides/findFrame";
 import { framePath as framePathInternal } from "../internal/capture-guides/framePath";
 import { framePattern as framePatternInternal } from "../internal/capture-guides/framePattern";
 import { passFrames as passFramesInternal } from "../internal/capture-guides/passFrames";
-import { readCaptureGuidePasses } from "../internal/capture-guides/readCaptureGuidePasses";
+import { describeRenderPasses } from "../internal/render-passes/describeRenderPasses";
+import type { IAutoMovieRenderPass } from "../scene/viewer/IAutoMovieRenderPass";
 import type { IAutoMovieRenderFrameSequence } from "./IAutoMovieRenderFrameSequence";
 
 /** Utilities that name rendered media and output locations. */
 export namespace AutoMovieRenderMedia {
-  /** The ordered runtime registry of admitted guide passes. */
-  export function guidePasses(): readonly AutoMovieGuidePass[] {
-    return readCaptureGuidePasses();
+  /**
+   * Ids of the passes a sequence can be drawn in, `beauty` first: the built-in
+   * ones, then a subject's own.
+   */
+  export function guidePasses(
+    own?: readonly IAutoMovieRenderPass[],
+  ): readonly string[] {
+    return describeRenderPasses(own).map(
+      ({ id }: IAutoMovieInspectionPass): string => id,
+    );
   }
 
   /**
@@ -34,10 +42,10 @@ export namespace AutoMovieRenderMedia {
     return describeFramesInternal(props);
   }
 
-  /** The sequence of a guide pass beside the beauty one, tagged by its name. */
+  /** The sequence of a pass beside the beauty one, tagged by the pass's id. */
   export function passFrames(
     beauty: IAutoMovieRenderFrameSequence,
-    pass: AutoMovieGuidePass,
+    pass: string,
   ): IAutoMovieRenderFrameSequence {
     return passFramesInternal(beauty, pass);
   }

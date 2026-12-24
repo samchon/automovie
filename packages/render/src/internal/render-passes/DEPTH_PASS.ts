@@ -8,12 +8,13 @@ import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRe
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 import { DEFAULT_DEPTH_RANGE } from "../render-modes/DEFAULT_DEPTH_RANGE";
 import type { IRelativeDepthScratch } from "../render-modes/IRelativeDepthScratch";
-import { applyDepthMode } from "../render-modes/applyDepthMode";
-import { applyInverseDepthMode } from "../render-modes/applyInverseDepthMode";
 import { applyStructuralMode } from "../render-modes/applyStructuralMode";
+import { applyValueMode } from "../render-modes/applyValueMode";
 import { createRelativeDepthScratch } from "../render-modes/createRelativeDepthScratch";
 import { disposeRelativeDepthScratch } from "../render-modes/disposeRelativeDepthScratch";
 import { drawRelativeDepthPass } from "../render-modes/drawRelativeDepthPass";
+import { makeInverseDepthMaterial } from "../render-modes/makeInverseDepthMaterial";
+import { makeNormalizedDepthMaterial } from "../render-modes/makeNormalizedDepthMaterial";
 import { readDepthGrey } from "../render-modes/readDepthGrey";
 
 /**
@@ -71,9 +72,14 @@ export const DEPTH_PASS: IAutoMovieRenderPass = {
   ): IAutoMovieRenderModeHandle =>
     applyStructuralMode(scene, (): IAutoMovieRenderModeHandle => {
       const range: IAutoMovieDepthRange | null = rangeOf(values);
-      return range === null
-        ? applyInverseDepthMode(scene)
-        : applyDepthMode(scene, range);
+      return applyValueMode(
+        scene,
+        "depth",
+        (): THREE.ShaderMaterial =>
+          range === null
+            ? makeInverseDepthMaterial()
+            : makeNormalizedDepthMaterial(range),
+      );
     }),
   open: (): IAutoMovieRenderPass.IDrawer => {
     const scratch: IRelativeDepthScratch = createRelativeDepthScratch();

@@ -1,32 +1,31 @@
 import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type {
-  AutoMovieGuidePass,
   IAutoMovieControlRecord,
+  IAutoMovieInspectionPass,
 } from "@automovie/interface";
 
 import { framePattern } from "../capture-guides/framePattern";
 import { passFrames } from "../capture-guides/passFrames";
 import { controlConvention } from "../encoded-media/controlConvention";
-import { findRenderPass } from "../render-passes/findRenderPass";
+import { readPassSettings } from "../render-passes/readPassSettings";
+import type { IControlChannelReport } from "./IControlChannelReport";
 import type { IControlChannelWriter } from "./IControlChannelWriter";
 import { readSha256Hex } from "./readSha256Hex";
 
 /**
  * The channels written, in pass order, each with its convention, its input
  * pattern, its frames and its sequence digest.
- *
- * The `mask` pass's convention is taken from the palette the first mask frame
- * reported, or the positional ramp when none was written.
  */
 export function finishControlChannels(
   writer: IControlChannelWriter,
 ): IAutoMovieControlRecord.IChannel[] {
   return writer.passes.map(
     (
-      pass: Exclude<AutoMovieGuidePass, "beauty">,
+      pass: IAutoMovieInspectionPass,
       slot: number,
     ): IAutoMovieControlRecord.IChannel => {
       const frames: IAutoMovieControlRecord.IFrame[] = writer.frames[slot]!;
+      const report: IControlChannelReport = writer.reports[slot]!;
 
       // The sequence digest hashes the frame digests as text lines, so a
       // reader recomputes it from the record alone.
@@ -37,22 +36,22 @@ export function finishControlChannels(
         )
         .join("");
       return {
-        pass,
-        convention: controlConvention(pass, writer.mask ?? null, {
+        pass: pass.id,
+        convention: controlConvention(pass, {
+          values: readPassSettings(pass, writer.settings?.[pass.id]),
+          semanticMask: report.mask,
           depth: writer.depth,
-          pose: writer.pose,
           landmarks: writer.landmarks,
-          landmarkSet: writer.landmarkSet,
+          landmarkSet: report.landmarkSet,
         }),
-        ...(writer.transparent === true &&
-        findRenderPass(pass).transparent !== true
+        ...(writer.transparent === true && pass.transparent !== true
           ? { alpha: "coverage" as const }
           : {}),
-        ...(writer.undrawn[slot]!.size === 0
+        ...(report.undrawn.size === 0
           ? {}
-          : { undrawn: [...writer.undrawn[slot]!] }),
+          : { undrawn: [...report.undrawn] }),
         inputPattern: framePattern(
-          passFrames({ ...writer.files, folder: "" }, pass),
+          passFrames({ ...writer.files, folder: "" }, pass.id),
         ),
         frameCount: frames.length,
         sequenceSha256: readSha256Hex(

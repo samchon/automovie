@@ -32,7 +32,6 @@ export function compositeTransitionDisplays(
       ? [...layers, { type: "color", weight: rest,
           color: { r: 0, g: 0, b: 0, a: transparent ? 0 : 1, hex: "#000000" } }]
       : layers,
-    "beauty",
     (layer: { slot: number; weight: number }): void =>
       replayTransitionDisplay(displays, renderer, layer.slot),
     undefined,

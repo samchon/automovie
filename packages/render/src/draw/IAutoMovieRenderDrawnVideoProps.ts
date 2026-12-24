@@ -82,8 +82,9 @@ export namespace IAutoMovieRenderDrawnVideoProps {
   /** The guide passes drawn beside the film and where they are written. */
   export interface IControlOutput {
     /**
-     * The control passes, admitted by `AutoMovieRenderDraw.admitControlPasses`
-     * before any frame is drawn.
+     * Ids of the passes to draw beside the film, the subject's own among them,
+     * admitted by `AutoMovieRenderDraw.admitControlPasses` before any frame is
+     * drawn.
      */
     passes: readonly string[];
     /**
@@ -106,6 +107,12 @@ export namespace IAutoMovieRenderDrawnVideoProps {
      * absent. Written to the channel's convention record.
      */
     pose?: string;
+    /**
+     * Settings of the other passes by pass id, in the text of a request, such
+     * as `{ outline: "0.01" }`; the defaults of a pass that is left out.
+     * Written to each channel's convention record.
+     */
+    settings?: Readonly<Record<string, string>>;
     /**
      * Points to follow through the film, recorded beside the channels. They
      * need at least one pass.

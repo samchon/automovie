@@ -1,7 +1,4 @@
-import type {
-  AutoMovieGuidePass,
-  IAutoMovieSceneEnvironment,
-} from "@automovie/interface";
+import type { IAutoMovieSceneEnvironment } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRendererEnvironmentHandle } from "../../scene/assembly/IAutoMovieRendererEnvironmentHandle";
@@ -10,8 +7,9 @@ import { rendererShadowType } from "./rendererShadowType";
 import { TONE_CURVES } from "./TONE_CURVES";
 
 /**
- * Configure exposure, tone mapping and shadow policy for one pass. Structural
- * passes bypass all three so their values remain geometric facts.
+ * Configure exposure, tone mapping and shadow policy for one pass. A pass that
+ * is not `lit`, the film's own picture, bypasses all three so its values remain
+ * geometric facts.
  *
  * Precedence, settled once here so no caller has to decide it: a scene that
  * declares an `environment` owns the renderer's curve, exposure and shadow
@@ -33,7 +31,7 @@ export function applyRendererEnvironment(
     "shadowMap" | "toneMapping" | "toneMappingExposure"
   >,
   environment: IAutoMovieSceneEnvironment | null | undefined,
-  pass: AutoMovieGuidePass,
+  lit: boolean,
   delivery?: IAutoMovieSceneEnvironment["toneMapping"],
 ): IAutoMovieRendererEnvironmentHandle {
   const prior: IRendererEnvironmentPrior = {
@@ -44,15 +42,15 @@ export function applyRendererEnvironment(
   };
   // The environment that owns this pass: a beauty pass's own, never a
   // structural pass's.
-  const lit: IAutoMovieSceneEnvironment | null =
-    pass === "beauty" ? (environment ?? null) : null;
+  const owner: IAutoMovieSceneEnvironment | null =
+    lit ? (environment ?? null) : null;
   // Resolve every potentially refusing policy before mutating renderer state.
   const curve: THREE.ToneMapping =
-    pass === "beauty"
-      ? TONE_CURVES[lit?.toneMapping ?? delivery ?? "none"].renderer
+    lit
+      ? TONE_CURVES[owner?.toneMapping ?? delivery ?? "none"].renderer
       : THREE.NoToneMapping;
   const filter: THREE.ShadowMapType | null =
-    lit === null ? null : rendererShadowType(lit.shadows.type);
+    owner === null ? null : rendererShadowType(owner.shadows.type);
   let restored: boolean = false;
   function restore(): void {
     if (restored) return;
@@ -87,8 +85,8 @@ export function applyRendererEnvironment(
   }
   try {
     renderer.toneMapping = curve;
-    renderer.toneMappingExposure = lit?.exposure ?? 1;
-    renderer.shadowMap.enabled = lit?.shadows.enabled ?? false;
+    renderer.toneMappingExposure = owner?.exposure ?? 1;
+    renderer.shadowMap.enabled = owner?.shadows.enabled ?? false;
     if (filter !== null) renderer.shadowMap.type = filter;
   } catch (error) {
     try {

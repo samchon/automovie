@@ -1,5 +1,4 @@
 import type {
-  AutoMovieGuidePass,
   IAutoMovieGuidePassOutput,
   IAutoMoviePlanGuidePassOutputsProps,
 } from "@automovie/interface";
@@ -16,7 +15,7 @@ import { passFrames } from "./passFrames";
  * one capture per pass per frame, at pass-tagged paths.
  *
  * Passes are normalized by `normalizeGuidePasses`, so repeats fold and an
- * unknown name throws; an empty request yields an empty plan. Throws when
+ * id outside `offered` throws; an empty request yields an empty plan. Throws when
  * `frameCount` is not a positive integer. The files are PNG and are numbered
  * from zero with the digits of the last one.
  */
@@ -31,8 +30,8 @@ export function planGuidePassOutputs(
     folder: props.frameDir,
     count: props.frameCount,
   });
-  return normalizeGuidePasses(props.passes).map(
-    (pass: AutoMovieGuidePass): IAutoMovieGuidePassOutput => {
+  return normalizeGuidePasses(props.passes, props.offered).map(
+    (pass: string): IAutoMovieGuidePassOutput => {
       const frames: IAutoMovieRenderFrameSequence = passFrames(beauty, pass);
       return {
         pass,

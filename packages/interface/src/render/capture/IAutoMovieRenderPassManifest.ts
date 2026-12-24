@@ -1,5 +1,3 @@
-import type { AutoMovieGuidePass } from "../../cinematics/AutoMovieGuidePass";
-
 /**
  * One guide pass's whole-timeline walk order across the chunks: how a host
  * visits every frame of the pass without a video concatenation.
@@ -9,8 +7,8 @@ import type { AutoMovieGuidePass } from "../../cinematics/AutoMovieGuidePass";
  * one per chunk.
  */
 export interface IAutoMovieRenderPassManifest {
-  /** The guide pass this manifest walks. */
-  pass: AutoMovieGuidePass;
+  /** Id of the pass this manifest walks. */
+  pass: string;
 
   /** Chunk frame directories in play order. */
   chunkFrameDirs: string[];

@@ -1,5 +1,4 @@
 import type {
-  AutoMovieGuidePass,
   IAutoMoviePlanChunkedSequenceRenderProps,
   IAutoMovieRenderChunk,
   IAutoMovieRenderChunkPlan,
@@ -55,8 +54,10 @@ export function planChunkedRenderSequence(
     throw new Error(
       `chunkFrames must be a positive integer, but was ${chunkFrames}`,
     );
-  const passes: AutoMovieGuidePass[] | undefined =
-    props.passes === undefined ? undefined : normalizeGuidePasses(props.passes);
+  const passes: string[] | undefined =
+    props.passes === undefined
+      ? undefined
+      : normalizeGuidePasses(props.passes, props.offered);
 
   const chunkCount: number = Math.ceil(plan.frames.length / chunkFrames);
   const folders: IAutoMovieRenderFrameSequence = describeFrames({
@@ -125,6 +126,9 @@ export function planChunkedRenderSequence(
                 frameDir,
                 frameCount: frames.length,
                 passes,
+                ...(props.offered === undefined
+                  ? {}
+                  : { offered: props.offered }),
               }),
             }),
       };
@@ -152,7 +156,7 @@ export function planChunkedRenderSequence(
       ? {}
       : {
           passManifests: passes.map(
-            (pass: AutoMovieGuidePass): IAutoMovieRenderPassManifest => ({
+            (pass: string): IAutoMovieRenderPassManifest => ({
               pass,
               chunkFrameDirs: chunks.map(
                 (chunk: IAutoMovieRenderChunk): string => chunk.frameDir,

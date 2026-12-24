@@ -25,6 +25,13 @@ describe("guide pass output plan", () => {
       expected,
     );
     assert.deepEqual(planGuidePassOutputs({ frameDir: "frames", frameCount: 1, passes: [] }), []);
+    assert.equal(
+      planGuidePassOutputs({
+        frameDir: "frames", frameCount: 1, passes: ["speed"],
+        offered: [{ id: "speed", label: "Speed", description: "Speed of each part.", colors: false, parameters: [] }],
+      })[0]?.firstFrame,
+      "frames/frame_0.speed.png",
+    );
   });
 
   test("refuses an empty frame range or unknown pass", () => {

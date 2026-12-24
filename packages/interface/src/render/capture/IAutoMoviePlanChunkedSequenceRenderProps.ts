@@ -1,4 +1,5 @@
 import type { IAutoMovieRenderSpec } from "../../cinematics/IAutoMovieRenderSpec";
+import type { IAutoMovieInspectionPass } from "../inspection/IAutoMovieInspectionPass";
 import type { IAutoMovieSequenceRenderPlan } from "./IAutoMovieSequenceRenderPlan";
 
 /**
@@ -28,4 +29,10 @@ export interface IAutoMoviePlanChunkedSequenceRenderProps {
 
   /** Guide passes to plan per chunk; omit for a beauty-only render. */
   passes?: readonly string[];
+
+  /**
+   * The passes to choose from, such as a subject's own with the built-in ones;
+   * the built-in ones when absent.
+   */
+  offered?: readonly IAutoMovieInspectionPass[];
 }

@@ -1,9 +1,7 @@
-import type {
-  AutoMovieGuidePass,
-  IAutoMovieSceneEnvironment,
-} from "@automovie/interface";
+import type { IAutoMovieSceneEnvironment } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 import type { IAutoMovieRenderScenePassRenderer } from "../../scene/viewer/IAutoMovieRenderScenePassRenderer";
 import { applyRendererEnvironment } from "../environment-lighting/applyRendererEnvironment";
 import { assertSceneShadowProfile } from "../environment-lighting/assertSceneShadowProfile";
@@ -13,6 +11,8 @@ import { resetSceneShadowTargets } from "../environment-lighting/resetSceneShado
 import { applyRenderMode } from "../render-modes/applyRenderMode";
 import { guardRenderModeRetirement } from "../render-modes/guardRenderModeRetirement";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+import { findRenderPass } from "../render-passes/findRenderPass";
+import { readPassTraits } from "../render-passes/readPassTraits";
 import { readSceneMedium } from "../volumetric-lighting/readSceneMedium";
 import type { IRenderScenePassImplementationPriorShadows } from "./IRenderScenePassImplementationPriorShadows";
 import { drawBeautyScene } from "./drawBeautyScene";
@@ -31,8 +31,9 @@ export function renderScenePass(
   scene: THREE.Scene,
   camera: THREE.Camera,
   environment: IAutoMovieSceneEnvironment | null | undefined,
-  pass: AutoMovieGuidePass,
+  pass: string,
   delivery?: IAutoMovieSceneEnvironment["toneMapping"],
+  passes?: readonly IAutoMovieRenderPass[],
 ): void {
   guardShadowRetirement(scene, renderer);
   guardRenderModeRetirement(scene);
@@ -40,13 +41,15 @@ export function renderScenePass(
     enabled: renderer.shadowMap.enabled,
     type: renderer.shadowMap.type,
   };
-  // Only a beauty pass's own environment draws shadow maps.
+  // The film's own picture alone has the scene's light: its environment, its
+  // shadow maps and its medium.
+  const lit: boolean = readPassTraits(findRenderPass(pass, passes)).samples;
   assertSceneShadowProfile(
     scene,
-    pass === "beauty" ? (environment?.shadows ?? null) : null,
+    lit ? (environment?.shadows ?? null) : null,
   );
   const handle: ReturnType<typeof applyRendererEnvironment> =
-    applyRendererEnvironment(renderer, environment, pass, delivery);
+    applyRendererEnvironment(renderer, environment, lit, delivery);
   const shadowProgramsChanged: boolean =
     priorShadows.enabled !== renderer.shadowMap.enabled ||
     priorShadows.type !== renderer.shadowMap.type;
@@ -73,9 +76,13 @@ export function renderScenePass(
   try {
     if (shadowProgramsChanged) invalidateShadowPrograms(scene);
     if (shadowTargetsChanged) retireShadowTargets();
-    mode = applyRenderMode(scene, pass);
+    mode = applyRenderMode(
+      scene,
+      pass,
+      passes === undefined ? {} : { passes },
+    );
     // Structural passes ignore a medium, as they ignore fog.
-    if (pass !== "beauty") renderer.render(scene, camera);
+    if (!lit) renderer.render(scene, camera);
     else if (readSceneMedium(scene) !== null) drawSceneMedium(renderer, scene, camera);
     else drawBeautyScene(renderer, scene, camera);
   } catch (error) {

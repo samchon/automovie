@@ -9,6 +9,7 @@ import { MASK_PASS } from "./MASK_PASS";
 import { NORMAL_PASS } from "./NORMAL_PASS";
 import { OUTLINE_PASS } from "./OUTLINE_PASS";
 import { POSE_PASS } from "./POSE_PASS";
+import { POSITION_PASS } from "./POSITION_PASS";
 
 /**
  * Every built-in pass, in the order they are offered. The first is drawn when a
@@ -19,6 +20,7 @@ export const RENDER_PASSES: readonly IAutoMovieRenderPass[] = [
   DEPTH_PASS,
   MASK_PASS,
   NORMAL_PASS,
+  POSITION_PASS,
   OUTLINE_PASS,
   POSE_PASS,
   ALBEDO_PASS,

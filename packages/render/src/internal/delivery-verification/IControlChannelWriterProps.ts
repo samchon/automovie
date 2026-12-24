@@ -1,5 +1,5 @@
 import type {
-  AutoMovieGuidePass,
+  IAutoMovieInspectionPass,
   IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 
@@ -11,7 +11,7 @@ export interface IControlChannelWriterProps {
   /**
    * Admitted control passes, in request order.
    */
-  passes: readonly Exclude<AutoMovieGuidePass, "beauty">[];
+  passes: readonly IAutoMovieInspectionPass[];
 
   /**
    * The files of the picture the passes stand beside, one for each output
@@ -31,18 +31,19 @@ export interface IControlChannelWriterProps {
   transparent?: boolean;
 
   /**
-   * The depth pass's normalization the channels are drawn with; the `linear`
-   * preset when absent.
+   * The ranges measured for the depth pass; the pass's settings hold when
+   * absent.
    */
   depth?: "relative" | IControlDepth;
 
   /**
-   * The settings the pose pass was drawn with, which name what it drew.
+   * The settings the passes are drawn with by pass id, in the text of a
+   * request; the defaults of a pass that is left out.
    */
-  pose?: string;
+  settings?: Readonly<Record<string, string>>;
 
   /**
-   * The whole-body landmarks the pose pass was given, whose indices tell its
+   * The points bound to skins that a pass was given, whose indices tell its
    * convention whether face points and toes were drawn.
    */
   landmarks?: readonly IAutoMovieWholeBodyLandmark[];

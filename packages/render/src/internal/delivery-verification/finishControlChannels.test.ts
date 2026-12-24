@@ -2,9 +2,12 @@ import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { IAutoMovieControlRecord } from "@automovie/interface";
+import type { IAutoMovieControlRecord, IAutoMovieInspectionPass } from "@automovie/interface";
 
 import { describeFrames } from "../capture-guides/describeFrames";
+import { admitDrawControlPasses } from "../draw-session/admitDrawControlPasses";
+import { describeRenderPasses } from "../render-passes/describeRenderPasses";
+import { requireVideoValue } from "../test/requireVideoValue";
 import { createControlChannelWriter } from "./createControlChannelWriter";
 import { finishControlChannels } from "./finishControlChannels";
 import type { IControlChannelWriter } from "./IControlChannelWriter";
@@ -16,7 +19,7 @@ function hexOf(text: string): string {
 describe("finishControlChannels", (): void => {
   test("lists the channels in pass order with convention, pattern, count and the digest of their frame lines", (): void => {
     const writer: IControlChannelWriter = createControlChannelWriter({
-      passes: ["normal", "depth"],
+      passes: requireVideoValue(admitDrawControlPasses(["normal", "depth"])),
       files: describeFrames({ folder: "c", count: 2 }),
       write: async (): Promise<void> => {},
     });
@@ -42,14 +45,14 @@ describe("finishControlChannels", (): void => {
 
   test("reads the mask convention from the adopted palette, or colours by name without one", (): void => {
     const open = (): IControlChannelWriter =>
-      createControlChannelWriter({ passes: ["mask"], files: describeFrames({ folder: "c", count: 2 }), write: async (): Promise<void> => {} });
+      createControlChannelWriter({ passes: requireVideoValue(admitDrawControlPasses(["mask"])), files: describeFrames({ folder: "c", count: 2 }), write: async (): Promise<void> => {} });
     const unwritten: IControlChannelWriter = open();
     assert.deepEqual(finishControlChannels(unwritten)[0]?.convention, { pass: "mask", kind: "by-name" });
     const ramp: IControlChannelWriter = open();
-    ramp.mask = null;
+    ramp.reports[0]!.mask = null;
     assert.deepEqual(finishControlChannels(ramp)[0]?.convention, { pass: "mask", kind: "by-name" });
     const semantic: IControlChannelWriter = open();
-    semantic.mask = {
+    semantic.reports[0]!.mask = {
       version: 2,
       protocol: "automovie.semantic-mask.v2",
       background: "#000000",
@@ -63,5 +66,22 @@ describe("finishControlChannels", (): void => {
       digest: "sha256:cc",
       entries: [],
     });
+  });
+
+  test("records a subject's pass in its own words and every pass at the settings it was drawn with", (): void => {
+    const speed: IAutoMovieInspectionPass = {
+      id: "speed", label: "Speed", description: "Speed of each part, white at the limit.", colors: false,
+      parameters: [{ type: "number", id: "limit", label: "White at", unit: "m/s", minimum: 0, default: 10 }],
+    };
+    const writer: IControlChannelWriter = createControlChannelWriter({
+      passes: requireVideoValue(admitDrawControlPasses(["speed", "outline"], [...describeRenderPasses(), speed])),
+      files: describeFrames({ count: 1 }),
+      write: async (): Promise<void> => {},
+      settings: { speed: "25", outline: "0.005" },
+    });
+    const [own, outline] = finishControlChannels(writer);
+    assert.deepEqual(own?.convention, { pass: "speed", kind: "declared", description: speed.description, parameters: speed.parameters, values: { limit: 25 } });
+    assert.equal(own?.inputPattern, "frame_%01d.speed.png");
+    assert.deepEqual(outline?.convention, { pass: "outline", kind: "inverted-hull", edgeWidth: 0.005 });
   });
 });

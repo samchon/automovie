@@ -1,4 +1,3 @@
-import type { AutoMovieGuidePass } from "../../cinematics/AutoMovieGuidePass";
 import type { IAutoMovieControlRecordCamera } from "../camera/IAutoMovieControlRecordCamera";
 import type { IAutoMovieControlRecordDepthInverse } from "../camera/IAutoMovieControlRecordDepthInverse";
 import type { IAutoMovieControlRecordDepthLinear } from "../camera/IAutoMovieControlRecordDepthLinear";
@@ -6,6 +5,7 @@ import type { IAutoMovieControlRecordDepthRelativeInverse } from "../camera/IAut
 import type { IAutoMovieControlRecordNormalCamera } from "../camera/IAutoMovieControlRecordNormalCamera";
 import type { IAutoMovieDeliveryContentAudit } from "../inspection/IAutoMovieDeliveryContentAudit";
 import type { IAutoMovieControlRecordAlbedoBaseColour } from "./IAutoMovieControlRecordAlbedoBaseColour";
+import type { IAutoMovieControlRecordDeclared } from "./IAutoMovieControlRecordDeclared";
 import type { IAutoMovieControlRecordFlow } from "./IAutoMovieControlRecordFlow";
 import type { IAutoMovieControlRecordGraphicsPlate } from "./IAutoMovieControlRecordGraphicsPlate";
 import type { IAutoMovieControlRecordLandmark } from "./IAutoMovieControlRecordLandmark";
@@ -96,8 +96,11 @@ export namespace IAutoMovieControlRecord {
 
   /** One pass's frames, as written under `controls/`. */
   export interface IChannel {
-    /** The guide pass drawn; never `beauty`, which is the film itself. */
-    pass: Exclude<AutoMovieGuidePass, "beauty">;
+    /**
+     * Id of the pass drawn, a built-in one or one of the subject's own; never
+     * `beauty`, which is the film itself.
+     */
+    pass: string;
 
     /** What the pass's pixel values mean, as the pass drew them. */
     convention: IConvention;
@@ -171,5 +174,6 @@ export namespace IAutoMovieControlRecord {
     | IAutoMovieControlRecordPoseSegments
     | IAutoMovieControlRecordPoseWholeBody
     | IAutoMovieControlRecordAlbedoBaseColour
-    | IAutoMovieControlRecordGraphicsPlate;
+    | IAutoMovieControlRecordGraphicsPlate
+    | IAutoMovieControlRecordDeclared;
 }

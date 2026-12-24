@@ -854,6 +854,37 @@ describe("renderDrawnVideo", (): void => {
     }
   });
 
+  test("draws the passes at their settings and refuses one that is not drawn or takes no such value", async (): Promise<void> => {
+    const { props }: IHost = host(SUBJECT, {
+      controls: { passes: ["outline"], frameDir: "controls", settings: { outline: "0.005" } },
+    });
+    const given: (Readonly<Record<string, string>> | undefined)[] = [];
+    const result: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo({
+      ...props,
+      session: {
+        ...props.session,
+        frame: async (...args): Promise<IAutoMovieDrawnPass[]> => {
+          given.push(args[5]?.settings);
+          return props.session.frame(...args);
+        },
+      },
+    }));
+    assert.deepEqual(given, [{ outline: "0.005" }, { outline: "0.005" }]);
+    assert.deepEqual(result.controls?.[0]?.convention, { pass: "outline", kind: "inverted-hull", edgeWidth: 0.005 });
+    const wrong: readonly Readonly<Record<string, string>>[] = [
+      { outline: "wide" },
+      { normal: "1" },
+      { depth: "linear:0,5" },
+    ];
+    for (const settings of wrong) {
+      const bare: IHost = host(SUBJECT, { controls: { passes: ["outline", "depth"], frameDir: "controls", settings } });
+      const refused: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(bare.props);
+      assert.equal(refused.success, false);
+      assert.equal(refused.errors[0]?.path, `$input.controls.settings.${Object.keys(settings)[0]}`);
+      assert.deepEqual(bare.events, []);
+    }
+  });
+
   test("writes each frame's flow to the next beside the channels and digests it", async (): Promise<void> => {
     const { events, files, props }: IHost = host(SUBJECT, {
       controls: { passes: ["depth"], frameDir: "controls", flow: true },

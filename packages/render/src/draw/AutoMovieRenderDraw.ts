@@ -1,5 +1,4 @@
 import type {
-  AutoMovieGuidePass,
   IAutoMovieCaptureCell,
   IAutoMovieCaptureLayout,
   IAutoMovieCaptureSubject,
@@ -8,6 +7,7 @@ import type {
   IAutoMovieDrawCall,
   IAutoMovieFilmColorLayer,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionPass,
   IAutoMovieInspectionRequest,
   IAutoMovieInspectionTrail,
   IAutoMoviePlaybackLayer,
@@ -76,15 +76,19 @@ export namespace AutoMovieRenderDraw {
     layout: Pick<IAutoMovieCaptureLayout, "cell">;
   }
 
-  /** Admit control passes in requested order. */
+  /**
+   * Admit the passes to draw beside a film, in requested order. `offered` are
+   * the passes of the subject, the built-in ones when absent.
+   */
   export function admitControlPasses(
     passes: readonly string[],
+    offered?: readonly IAutoMovieInspectionPass[],
   ): IAutoMovieResult<
-    Exclude<AutoMovieGuidePass, "beauty">[],
+    IAutoMovieInspectionPass[],
     IAutoMovieVideoEncodingError,
     null
   > {
-    return admitDrawControlPasses(passes);
+    return admitDrawControlPasses(passes, offered);
   }
 
   /**

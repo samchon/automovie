@@ -56,6 +56,7 @@ In a pattern, `*` matches within one name and `**` across names. `!<path>` selec
 | `depth` | Distance from the camera as grey, near bright | The range `linear` (the default), `inverse` or `relative`; for the first two the metres drawn white and black, 0 and 20 by default |
 | `mask` | One flat colour for each object | None |
 | `normal` | The direction each surface faces | None |
+| `position` | World x, y and z as red, green and blue, so a still surface keeps its colours while the camera moves | The metres after which the colours repeat, 1 by default |
 | `outline` | White contours on black | The width in metres of the model, 0.02 by default |
 | `pose` | The skeletons of the scene | The keypoints `coco18` (the default), `coco-wholebody` or `bone-segments`, or a landmark set that the subject adds for its own bodies |
 | `albedo` | Each surface in its material's base colour | None |

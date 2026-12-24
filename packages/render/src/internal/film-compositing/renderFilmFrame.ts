@@ -1,5 +1,4 @@
 import type {
-  AutoMovieGuidePass,
   IAutoMovieFilmBeautyComposition,
   IAutoMovieFilmColorLayer,
 } from "@automovie/interface";
@@ -36,17 +35,12 @@ export function renderFilmFrame<Layer extends { weight: number }>(
   renderer: THREE.WebGLRenderer,
   compositors: IFilmFrameCompositors,
   layers: readonly (Layer | IAutoMovieFilmColorLayer)[],
-  pass: AutoMovieGuidePass,
-  renderLayer: (
-    layer: Omit<Layer, "weight"> & { weight: number },
-    pass: AutoMovieGuidePass,
-  ) => void,
+  renderLayer: (layer: Omit<Layer, "weight"> & { weight: number }) => void,
   prepareLayer?: (layer: Omit<Layer, "weight"> & { weight: number }) => void,
   transparent: boolean = false,
 ): void {
   const { sources }: IAutoMovieFilmBeautyComposition<Layer> =
     resolveFilmBeautyCompositionImplementation<Layer>(layers, transparent);
-  if (pass !== "beauty") throw new Error("Structural passes draw the selected production layer directly.");
   const frames: IDisplayFrame[] = [];
   const flats: IDisplayFlat[] = [];
   for (const source of sources)
@@ -55,7 +49,7 @@ export function renderFilmFrame<Layer extends { weight: number }>(
         weight: source.weight,
         draw: (): void => {
           prepareLayer?.(source.layer);
-          renderLayer(source.layer, pass);
+          renderLayer(source.layer);
         },
       });
     else if (frames.length === 0 && sources.every(isColor))

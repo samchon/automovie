@@ -3,18 +3,19 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type {
-  AutoMovieGuidePass,
   IAutoMovieDrawnPass,
   IAutoMovieSemanticMask,
 } from "@automovie/interface";
 
 import { describeFrames } from "../capture-guides/describeFrames";
+import { admitDrawControlPasses } from "../draw-session/admitDrawControlPasses";
+import { requireVideoValue } from "../test/requireVideoValue";
 import { createControlChannelWriter } from "./createControlChannelWriter";
 import type { IControlChannelWriter } from "./IControlChannelWriter";
 import { writeControlChannelFrame } from "./writeControlChannelFrame";
 
 function drawn(
-  pass: Exclude<AutoMovieGuidePass, "beauty">,
+  pass: string,
   semanticMask?: IAutoMovieSemanticMask | null,
 ): IAutoMovieDrawnPass {
   return {
@@ -25,11 +26,11 @@ function drawn(
 }
 
 function open(
-  passes: Exclude<AutoMovieGuidePass, "beauty">[],
+  passes: string[],
 ): { writer: IControlChannelWriter; files: Map<string, Uint8Array> } {
   const files: Map<string, Uint8Array> = new Map();
   const writer: IControlChannelWriter = createControlChannelWriter({
-    passes,
+    passes: requireVideoValue(admitDrawControlPasses(passes)),
     files: describeFrames({ folder: "out/controls", count: 43 }),
     write: async (path: string, data: Uint8Array): Promise<void> => {
       files.set(path, data);
@@ -85,7 +86,7 @@ describe("writeControlChannelFrame", (): void => {
     });
     const { writer } = open(["mask"]);
     await writeControlChannelFrame(writer, 0, 0, [drawn("mask", mask("sha256:a"))]);
-    assert.equal(writer.mask?.digest, "sha256:a");
+    assert.equal(writer.reports[0]?.mask?.digest, "sha256:a");
     await assert.rejects(
       writeControlChannelFrame(writer, 1, 0.5, [drawn("mask")]),
       /^Error: Control frame 1 painted its mask with another palette than frame 0$/,
@@ -109,7 +110,7 @@ describe("writeControlChannelFrame", (): void => {
 
   test("rejects with the host's write failure and records no frame for it", async (): Promise<void> => {
     const writer: IControlChannelWriter = createControlChannelWriter({
-      passes: ["depth"],
+      passes: requireVideoValue(admitDrawControlPasses(["depth"])),
       files: describeFrames({ folder: "x", count: 1 }),
       write: async (): Promise<void> => {
         throw new Error("disk full");

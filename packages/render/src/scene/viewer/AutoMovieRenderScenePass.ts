@@ -1,13 +1,11 @@
-import type {
-  AutoMovieGuidePass,
-  IAutoMovieSceneEnvironment,
-} from "@automovie/interface";
+import type { IAutoMovieSceneEnvironment } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IFilmResponseStage } from "../../internal/film-compositing/IFilmResponseStage";
 import { SCENE_PASS_STAGES } from "../../internal/film-compositing/SCENE_PASS_STAGES";
 import { disposeFilmResponseStage } from "../../internal/film-compositing/disposeFilmResponseStage";
 import { renderScenePass } from "../../internal/film-compositing/renderScenePass";
+import type { IAutoMovieRenderPass } from "./IAutoMovieRenderPass";
 import type { IAutoMovieRenderScenePassRenderer } from "./IAutoMovieRenderScenePassRenderer";
 
 /** Public operations for Auto Movie Render Scene Pass. */
@@ -19,16 +17,21 @@ export namespace AutoMovieRenderScenePass {
    * restored independently, even after drawing or one restore fails. The primary
    * failure remains first rather than being replaced by a secondary restoration
    * error. Caller-owned scene and renderer are retained.
+   *
+   * @param pass Id of the pass.
+   * @param delivery The curve of a lit pass whose scene declares none.
+   * @param passes Passes to choose from beside the built-in ones.
    */
   export function render(
     renderer: IAutoMovieRenderScenePassRenderer,
     scene: THREE.Scene,
     camera: THREE.Camera,
     environment: IAutoMovieSceneEnvironment | null | undefined,
-    pass: AutoMovieGuidePass,
+    pass: string,
     delivery?: IAutoMovieSceneEnvironment["toneMapping"],
+    passes?: readonly IAutoMovieRenderPass[],
   ): void {
-    renderScenePass(renderer, scene, camera, environment, pass, delivery);
+    renderScenePass(renderer, scene, camera, environment, pass, delivery, passes);
   }
 
   /** Free the targets and programs that scenes with haze left with a renderer. */
