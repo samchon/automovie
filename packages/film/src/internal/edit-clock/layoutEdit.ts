@@ -270,8 +270,12 @@ export function layoutEdit(
         layers: sequence.layers.map(
           ({ id }, i: number): IAutoMovieSequenceDisplay.ILayer => ({
             id,
-            clips: layers.flatMap(({ segments, entry }) =>
-              segments[1] === i && entry.type === "play" ? [entry] : [],
+            clips: layers.flatMap((
+              { segments, entry, weights },
+            ): IAutoMovieSequenceDisplay.IClip[] =>
+              segments[1] === i && entry.type === "play"
+                ? [weights ? { ...entry, weights } : entry]
+                : [],
             ),
           }),
         ),

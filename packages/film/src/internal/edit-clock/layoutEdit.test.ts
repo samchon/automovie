@@ -171,8 +171,8 @@ test("lays clips over plays and gaps by their weights without changing the lengt
   const result: ReturnType<typeof layoutEdit> = layoutEdit({ ...base, layers: [{ id: "top", clips: [clip] }] }, all);
   assert.ok(result.success);
   assert.equal(result.value.display.duration, 2);
-  assert.deepEqual(result.value.display.layers?.map(({ id, clips }) => [id, clips.map(({ start, end }) => [start, end])]),
-    [["top", [[0.5, 1.5]]]]);
+  assert.deepEqual(result.value.display.layers?.map(({ id, clips }) => [id, clips.map(({ start, end, weights }) => [start, end, weights])]),
+    [["top", [[0.5, 1.5, clip.weights]]]]);
   const frames = scheduleEdit(result.value).value!.frames;
   assert.deepEqual(frames.map(({ live, shown, weights }) => [live, shown, weights]), [
     ["a", "a", undefined], ["a", "a", undefined], ["a", "a", [1, 0]], ["a", "a", [0.75, 0.25]],

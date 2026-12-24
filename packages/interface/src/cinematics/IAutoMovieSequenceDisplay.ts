@@ -1,4 +1,5 @@
 import type { IAutoMovieProductionFrameRate } from "../production";
+import type { IAutoMovieSequenceClipKey } from "./IAutoMovieSequenceClipKey";
 import type { IAutoMovieSequenceDisplayGap } from "./IAutoMovieSequenceDisplayGap";
 import type { IAutoMovieSequenceDisplayPlay } from "./IAutoMovieSequenceDisplayPlay";
 import type { IAutoMovieTransition } from "./IAutoMovieTransition";
@@ -31,7 +32,14 @@ export namespace IAutoMovieSequenceDisplay {
   /** One level above the entries. */
   export interface ILayer {
     readonly id: string;
-    readonly clips: readonly IAutoMovieSequenceDisplayPlay[];
+    /** Clips in playback order that do not overlap. */
+    readonly clips: readonly IAutoMovieSequenceDisplay.IClip[];
+  }
+
+  /** A play above the entries, with the part of the picture that it covers. */
+  export interface IClip extends IAutoMovieSequenceDisplayPlay {
+    /** Coverage over the clip, as declared. Omitted, it covers all under it. */
+    readonly weights?: readonly IAutoMovieSequenceClipKey[];
   }
 
   export interface ISpan {

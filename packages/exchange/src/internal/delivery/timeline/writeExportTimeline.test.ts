@@ -4,6 +4,7 @@ import type {
   IAutoMovieExportTimeline,
   IAutoMovieExportTimelineShots,
   IAutoMovieProductionFrameRate,
+  IAutoMovieSequenceClipKey,
   IAutoMovieSequenceDisplay,
   IAutoMovieTransition,
 } from "@automovie/interface";
@@ -321,6 +322,63 @@ describe("AutoMovieExport.timeline", (): void => {
         ["Clip.2", "2:b", 0, 24, 24, 24],
       ],
     );
+  });
+
+  test("lays each layer on a video track of its own above the entries", (): void => {
+    function layer(id: string, laid: readonly [string, number, number, object?][]): IAutoMovieSequenceDisplay.ILayer {
+      return {
+        id,
+        clips: laid.map(([shotId, first, end, more], index): IAutoMovieSequenceDisplay.IClip => {
+          const [start, close]: readonly [number, number] = [first / 24, end / 24];
+          const range = { start: 1, end: 1 + close - start, duration: close - start };
+          return {
+            type: "play", entryId: `${id}-${index}`, filler: null, start, end: close, activeStart: start, activeEnd: close,
+            play: { shotId, playbackRate: 1, central: range, trim: range, played: close - start, transition: null },
+            ...more,
+          };
+        }),
+      };
+    }
+    const weights: readonly IAutoMovieSequenceClipKey[] = [{ at: 0, weight: 0.5 }];
+    function written(media: IAutoMovieExportTimeline["media"], layers: IAutoMovieSequenceDisplay.ILayer[]) {
+      const plain = propsOf([{ shot: "a", frames: 48 }], media);
+      const { timeline, losses } = write({ ...plain, sequence: { ...plain.sequence, layers } });
+      return {
+        losses: losses.map(({ kind, path }) => [kind, path]),
+        tracks: timeline.tracks.children.map((track: any): unknown => [
+          track.kind, track.name,
+          track.children.map((item: any): unknown => [item.OTIO_SCHEMA, item.name, ...rangeOf(item.source_range), item.metadata]),
+        ]),
+      };
+    }
+    const shots: IAutoMovieExportTimelineShots = { type: "shots", shots: { a: take(48), b: take(72) } };
+    const layers = [
+      layer("title", [["b", 6, 18], ["b", 24, 48, { weights: [{ at: 0, weight: 1 }] }]]),
+      layer("inset", [["b", 0, 12, { weights }]]),
+    ];
+    assert.deepEqual(written(shots, layers), {
+      losses: [["layer", "sequence.layers[1].clips[0]"]],
+      tracks: [
+        ["Video", "Video", [["Clip.2", "0:a", 0, 24, 48, 24, {}]]],
+        ["Video", "title", [
+          ["Gap.1", "", 0, 24, 6, 24, {}], ["Clip.2", "1:b", 24, 24, 12, 24, {}],
+          ["Gap.1", "", 0, 24, 6, 24, {}], ["Clip.2", "2:b", 24, 24, 24, 24, {}],
+        ]],
+        ["Video", "inset", [["Clip.2", "3:b", 24, 24, 12, 24, { automovie: { weights } }]]],
+      ],
+    });
+    // The film shows the layers already, so their clips read its own frames without a loss.
+    const film = written({ type: "delivered", path: "film.mp4" }, layers);
+    assert.deepEqual(film.losses, []);
+    assert.deepEqual(film.tracks.map(([kind, name]: string[]) => [kind, name]),
+      [["Video", "Video"], ["Video", "title"], ["Video", "inset"], ["Audio", "Audio"]]);
+    assert.deepEqual(film.tracks[2][2], [["Clip.2", "3:b", 0, 24, 12, 24, {}]]);
+    // A clip is seen from where its layer is free, further into its shot, and one that is hidden whole is left out.
+    const crossing = written(shots, [layer("title", [["b", 0, 12], ["b", 6, 24], ["b", 6, 12]])]);
+    assert.deepEqual(crossing.losses, [
+      ["layer", "sequence.layers[0].clips[1]"], ["layer", "sequence.layers[0].clips[2]"],
+    ]);
+    assert.deepEqual(crossing.tracks[1][2].map((item: unknown[]) => item.slice(1, 5)), [["1:b", 24, 24, 12], ["2:b", 30, 24, 12]]);
   });
 
   test("states a fade and a missing take as losses", (): void => {

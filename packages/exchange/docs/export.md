@@ -401,6 +401,8 @@ pnpm exec automovie export --module cut.ts --out cut --report audit.json
 | `delivered` | Each entry's own frames of the one film, on a video and an audio track | Already in the picture, so none are written |
 | `shots` | Each entry's range of its shot's take, with handles, on one video track | Written as editable transitions and time warps |
 
+Each layer of the sequence becomes a video track above the entries, named after the layer. OpenTimelineIO states no opacity, window or outline of a clip. Over `shots` a clip that covers a part of the picture is therefore written over all of it and listed in `losses`, with its coverage in the metadata of the clip.
+
 Give media paths relative to the directory that will hold the `.otio` file. A take states the shot second of its first frame, its length and its rate. Set `playbackRate` on a take rendered with the retime already applied.
 
 The file states each schema at its newest version. For an older reader pass `{ schemas: { Clip: 1 } }` as the second argument. A marker keeps the `color` and `comment` that the edit gives it. Pass `marker: (play) => ({ color: "RED", comment: "Too early" })` to state others for this file.
