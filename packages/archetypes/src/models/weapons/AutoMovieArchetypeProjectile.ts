@@ -12,10 +12,8 @@ import { PROJECTILE_BALLS } from "../../internal/projectile-geometry/PROJECTILE_
 import { PROJECTILE_BANDS } from "../../internal/projectile-geometry/PROJECTILE_BANDS";
 import { PROJECTILE_SHAFTS } from "../../internal/projectile-geometry/PROJECTILE_SHAFTS";
 import { createProjectileArchetype } from "../../internal/projectile-geometry/createProjectileArchetype";
-import { PROJECTILE_ASH } from "../../internal/stage-prop-geometry/PROJECTILE_ASH";
 import { PROJECTILE_FLIGHT } from "../../internal/stage-prop-geometry/PROJECTILE_FLIGHT";
 import { PROJECTILE_MODELS } from "../../internal/stage-prop-geometry/PROJECTILE_MODELS";
-import { PROJECTILE_STEEL_OVER_ASH } from "../../internal/stage-prop-geometry/PROJECTILE_STEEL_OVER_ASH";
 import { PROJECTILE_UNITS } from "../../internal/stage-prop-geometry/PROJECTILE_UNITS";
 import { AutoMovieArchetypeStageBallProp } from "./AutoMovieArchetypeStageBallProp";
 import { AutoMovieArchetypeStageCartridgeProp } from "./AutoMovieArchetypeStageCartridgeProp";
@@ -197,19 +195,6 @@ export namespace AutoMovieArchetypeProjectile {
     cartridge: true,
     stone: true,
   });
-
-  /**
-   * European ash's density at 12 % moisture, kilograms per cubic metre (The
-   * Wood Database, https://www.wood-database.com/european-ash/), the Met's
-   * bolts being steel on oak and ash.
-   */
-  export const ASH: number = PROJECTILE_ASH;
-
-  /**
-   * A bolt's steel head's density (`AutoMovieArchetypeDensity.STEEL`) over its
-   * ash shaft's, which places the bolt's balance toward its head.
-   */
-  export const STEEL_OVER_ASH: number = PROJECTILE_STEEL_OVER_ASH;
 
   /** Measured flight coefficients. */
   export const FLIGHT: Readonly<IFlight> = PROJECTILE_FLIGHT;

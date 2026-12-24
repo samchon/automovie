@@ -8,8 +8,8 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-import { PROJECTILE_STEEL_OVER_ASH } from "../stage-prop-geometry/PROJECTILE_STEEL_OVER_ASH";
 import { PROJECTILE_COLORS } from "./PROJECTILE_COLORS";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 
 type Dimension = AutoMovieArchetypeProjectile.Dimension;
 
@@ -55,6 +55,7 @@ export function declareProjectileShaft(
         color:
           params.material === undefined ? colors.shaft : params.colors?.shaft,
         surface: material,
+        density: MATERIAL_DENSITIES.ash,
         shape: { type: "cylinder", radius, height: wood },
       },
       ...(headed
@@ -64,7 +65,7 @@ export function declareProjectileShaft(
               color: colors.head,
               surface: "steel",
               ...(params.headMass === undefined
-                ? { density: PROJECTILE_STEEL_OVER_ASH }
+                ? { density: MATERIAL_DENSITIES.steel }
                 : { mass: quantity<Dimension>("headMass") }),
               shape: {
                 type: "convex",
