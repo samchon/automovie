@@ -4,6 +4,7 @@ import { AutoMovieMotionHumanMeeting, AutoMovieMotionHumanProxemics } from "@aut
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { SceneTakes } from "./SceneTakes";
+import { StageBuild } from "./StageBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { at, to }: typeof SceneBuild = SceneBuild;
@@ -216,121 +217,6 @@ const MEETING: SceneBuild.Composition = {
   mutuals: [],
 };
 
-const FALL: SceneBuild.Composition = {
-  version: 3,
-  seed: "fall",
-  performers: [
-    {
-      subject: "dee",
-      body: "m1",
-      x: 0,
-      z: 0,
-      yaw: 0,
-      proficiency: "trained",
-      actions: [
-        { name: "walk", params: { to: to(0, 1) } },
-        // A shove from behind that the feet catch with recovery steps: about
-        // 0.75 to 0.9 m/s on either checked body, which carries the
-        // extrapolated centre some 0.25 m forward, past what the base
-        // absorbs and well inside one step's reach.
-        {
-          name: "balanceRecovery",
-          params: { impulse: { x: 0, y: 0, z: 70 }, wait: 0.2, recover: 1.2 },
-        },
-        { name: "knockdown", params: { seated: 0.45, roll: 0.65, hold: 1 } },
-        {
-          name: "getUp",
-          params: {
-            lead: "right",
-            route: [
-              { stage: "sit", seconds: 1.2, posture: { both: { hip: 90, knee: 90 } } },
-              {
-                stage: "squat",
-                seconds: 1.2,
-                posture: { trunk: { pitch: 30 }, both: { hip: 110, knee: 115 } },
-              },
-              { stage: "stood", seconds: 1.2, posture: { trunk: { pitch: 0 } } },
-            ],
-          },
-        },
-      ],
-    },
-    {
-      subject: "eve",
-      body: "f2",
-      x: 1.6,
-      z: 1.2,
-      yaw: 270,
-      proficiency: "trained",
-      actions: [
-        { name: "stand", params: { hold: 1.2 } },
-        { name: "brace", params: { kind: "impact", prepare: 0.5, hold: 0.6 } },
-        {
-          name: "crouch",
-          params: {
-            depth: { type: "knee", degrees: 75 },
-            pitch: 20,
-            descend: 0.6,
-            hold: 1,
-            ascend: 0.6,
-          },
-        },
-        {
-          name: "kneel",
-          params: {
-            kind: "one",
-            knee: "right",
-            step: 0.5,
-            lower: 0.5,
-            settle: 0.5,
-            hands: 0.5,
-            hold: 1.2,
-            rise: true,
-            posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
-          },
-        },
-        {
-          name: "touch",
-          params: {
-            // The palm rests on the hip region's own central site, the point
-            // the scene's hip-hold check reads.
-            approach: 0.4,
-            hold: 1,
-            withdraw: 0.4,
-            hands: [
-              {
-                side: "right",
-                surface: "palm",
-                target: { type: "site", site: "hipRight" },
-              },
-            ],
-          },
-        },
-        {
-          name: "wipe",
-          params: {
-            on: {
-              type: "proportional",
-              of: { type: "root" },
-              axes: "heading",
-              x: { shares: { shoulderHalfWidth: -0.9 } },
-              y: { shares: { shoulderHeight: 0.6 } },
-              z: { shares: { forearm: 1.2 } },
-            },
-            hand: "right",
-            count: 2,
-            radius: 0.12,
-            speed: 0.45,
-            approachSeconds: 0.45,
-            recoverSeconds: 0.45,
-          },
-        },
-      ],
-    },
-  ],
-  mutuals: [],
-};
-
 /** Every site body standing side by side, for the Human page's lineup. */
 const LINEUP: SceneBuild.Composition = {
   version: 3,
@@ -368,21 +254,19 @@ export const SCENES_EVERYDAY: readonly IScene[] = [
     needs: [],
     featured: 1,
   },
-  {
-    id: "fall-and-rise",
-    title: "A fall",
-    summary:
-      "One person staggers, goes down and gets back up; another braces, crouches and kneels, then rises, rests a hand on her hip and wipes down an imagined counter.",
-    setting: "everyday",
-    cast: [
-      { subject: "dee", role: "the one who falls" },
-      { subject: "eve", role: "bystander" },
+  StageBuild.scene(
+    {
+      id: "fall-and-rise",
+      title: "A fall",
+      summary: "One person staggers, goes down and gets back up; another crouches, kneels, rises, puts her hands on her hips and wipes down a counter.",
+      setting: "everyday",
+      roles: { dee: "the one who falls", eve: "bystander" },
+    },
+    [
+      ...StageBuild.shows("dee", "m-average", { x: -1 }, ["reaction-stagger-ahead", "floor-get-up"]),
+      ...StageBuild.shows("eve", "f-average", { x: 1 }, ["crouch-full", "transition-kneel-briefly", "rest-hands-on-hips-assertive", "surface-wipe-counter"]),
     ],
-    composition: FALL,
-    takes: SceneTakes.of(FALL),
-    camera: { view: "three-quarter" },
-    needs: [],
-  },
+  ),
   {
     id: "lineup",
     title: "The site's bodies",

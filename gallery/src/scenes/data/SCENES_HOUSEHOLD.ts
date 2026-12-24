@@ -1,8 +1,6 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetWorld,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanPace } from "@automovie/motions";
 
@@ -11,31 +9,13 @@ import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
 import { prepareTabletop } from "./prepareTabletop";
 import { SceneBuild } from "./SceneBuild";
-import { sceneFrame } from "./sceneFrame";
+import { StageBuild } from "./StageBuild";
 
 const { act, object, person, staged, to }: typeof SceneBuild = SceneBuild;
-
-/** The world frame the mop's stroke poses are authored in. */
-const MOP_FRAME: IAutoMovieMotionFrameTargetWorld = {
-  type: "world",
-  transform: {
-    position: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  },
-};
-
-/** The mop standing upright on its pad where the scene places it. */
-const MOP_PARKED: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0.35 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};
+const { scene, shows }: typeof StageBuild = StageBuild;
 
 /** A spoon lying flat and transverse (+X) on the counter, bowl up, palm-down grip. */
 const SPOON_TRANSVERSE = { x: -0.5, y: -0.5, z: -0.5, w: 0.5 } as const;
-
-/** The rigid 120 mm pad of createMopArchetype pivots on its trailing edge. */
-const MOP_TILT: number = 20;
-const MOP_LIFT: number = 0.06 * Math.sin((MOP_TILT * Math.PI) / 180);
 
 /** A fixture keeps its authored frame while hands use its contacts. */
 function fixture(
@@ -75,8 +55,7 @@ function washerDoor(
  * Three played household sequences with real object handoffs.
  *
  * Charades supplies the everyday task taxonomy and ParaHome shows connected
- * stages and operated household fixtures. The floor pass is a straight
- * two-handed push, one documented mopping pattern.
+ * stages and operated household fixtures.
  *
  * https://arxiv.org/abs/1604.01753 https://jlogkim.github.io/parahome/
  * https://pubmed.ncbi.nlm.nih.gov/2753016/
@@ -273,55 +252,14 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
       };
     },
   ),
-  staged(
+  scene(
     {
       id: "mop-the-floor",
       title: "Mop the floor",
-      summary:
-        "A resident takes the mop in both hands, pushes the pad across the floor and draws it back upright.",
+      summary: "A resident takes the mop in both hands, pushes its head across the floor and draws it back, the second time half a step farther.",
       setting: "everyday",
       roles: { resident: "resident" },
-      needs: [],
     },
-    "mop-the-floor",
-    { resident: "f1" },
-    ({ resident }) => {
-      const { shoulderHeight, upperArm, forearm } = resident.measure;
-      // The upper hand closes a little below the hanging elbow and the lower
-      // one a good forearm further down. The scene's choice.
-      const upperGripHeight: number = 0.98 * (shoulderHeight - upperArm);
-      const lowerGripHeight: number = upperGripHeight - 1.1 * forearm;
-      return { performers: [
-      person("resident", resident.body, 0, 0, 0, [
-        // Both hands take the stationary shaft before the pad moves 0.25 m.
-        act("mop", {
-          tool: "mop",
-          approachSeconds: 0.8,
-          frame: MOP_FRAME,
-          ready: MOP_PARKED,
-          far: {
-            position: { x: MOP_PARKED.position.x, y: MOP_LIFT, z: MOP_PARKED.position.z + 0.25 },
-            rotation: sceneFrame.axisAngle({ x: 1, y: 0, z: 0 }, -MOP_TILT),
-          },
-          recovered: MOP_PARKED,
-          strokeSeconds: 1,
-          recoverSeconds: 0.8,
-          leftGrip: "upperGrip",
-          rightGrip: "lowerGrip",
-        }),
-        act("stand", { hold: 0.35 }),
-      ]),
-    ],
-    objects: [
-      object("mop", "createLongTool", "mop", MOP_PARKED.position.x, MOP_PARKED.position.z, 0, 0, {
-        length: 1.4,
-        mass: 0.9,
-        width: 0.35,
-        shaftDiameter: 0.025,
-        upperGripHeight,
-        lowerGripHeight,
-      }),
-    ] };
-    },
+    shows("resident", "f-average", {}, ["housework-mop-way"]),
   ),
 ];

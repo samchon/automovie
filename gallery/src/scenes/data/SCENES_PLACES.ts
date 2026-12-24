@@ -4,6 +4,7 @@ import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
 import { prepareTabletop } from "./prepareTabletop";
 import { SceneBuild } from "./SceneBuild";
+import { StageBuild } from "./StageBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, object, person, scene, site, staged, to, toes, world }: typeof SceneBuild = SceneBuild;
@@ -273,116 +274,15 @@ export const SCENES_PLACES: readonly IScene[] = [
     ],
     [object("door", "createDoor", "hinged", 0, 1, 0, 0, { hinge: "right", hardware: "lever" })],
   ),
-  staged(
+  StageBuild.scene(
     {
       id: "dressing-room",
       title: "Dressing room",
-      summary:
-        "An actor puts on a hat, checks a mirror, takes a knee and squares her shoulders.",
+      summary: "An actor crouches, puts on a hat, takes a knee and squares her shoulders.",
       setting: "everyday",
       roles: { cyd: "actor" },
-      needs: [],
     },
-    "dressing",
-    { cyd: "f2" },
-    ({ cyd }, compiler) => {
-      const length: number = 1.8;
-      const hatWidth: number = 0.333;
-      // The end of the counter lies to the left of her left leg, so that she
-      // crouches and steps out to kneel past it and the bag stands clear of it.
-      const end: number = cyd.measure.shoulderHalfWidth + 0.08;
-      const aside: number = end + length / 2;
-      const counter = SceneBuild.before(object("counter", "createTable", "counter", 0, 0, 0, 0, { length, mass: 65 }),
-        { x: 0, z: 0, yaw: 0, measure: cyd.measure }, { left: aside }, compiler);
-      return {
-        performers: [
-          person("cyd", cyd.body, 0, 0, 0, [
-            act("crouch", {
-              depth: { type: "knee", degrees: 110 },
-              pitch: 22,
-              descend: 0.5,
-              hold: 0.4,
-              ascend: 0.5,
-            }),
-            act("pickUp", {
-              prop: "hat",
-              handle: "hold",
-              hand: "left",
-              lift: 0.08,
-              reach: 0.45,
-              gripClosed: 0.12,
-              liftOff: 0.2,
-              lifted: 0.35,
-              carry: SceneBuild.carryTarget("left"),
-              use: {
-                tip: "wear",
-                line: "worn",
-                at: { type: "region", region: "crown" },
-                round: true,
-              },
-            }),
-            act("dress", {
-              item: "hat",
-              prop: "hat",
-              hand: "left",
-              setback: 0.08,
-              retreat: 0.08,
-              approach: 0.5,
-              stroke: 0.45,
-              hold: 0.2,
-              recover: 0.45,
-              ready: {
-                type: "proportional",
-                of: { type: "site", site: "crown" },
-                axes: "of",
-                y: { shares: { handBreadth: 1.75 } },
-                z: { shares: { handBreadth: 0.5 } },
-              },
-            }),
-            act("look", {
-              target: {
-                // A mirror ahead and to the left, looked into at eye height.
-                type: "proportional",
-                of: { type: "root" },
-                axes: "of",
-                x: { metres: 0.3 },
-                y: { shares: { eyeHeight: 1 } },
-                z: { metres: 1.5 },
-              },
-              rise: 0.3,
-              hold: 0.4,
-              fall: 0.3,
-            }),
-            act("kneel", {
-              kind: "one",
-              knee: "right",
-              step: 0.45,
-              lower: 0.5,
-              settle: 0.35,
-              hands: 0.5,
-              hold: 0.6,
-              rise: true,
-              posture: {},
-            }),
-            act("casualStretch", SCENE_GESTURES.shoulderRoll),
-            act("rest", { left: "hip", right: "hip", hold: 1, approach: 0.35 }),
-            act("squareShoulders", SCENE_GESTURES.squareShoulders),
-          ]),
-        ],
-        objects: [
-          object("bag", "createBag", "tote", -0.3, 0.55, 0, 0, {
-            width: 0.36, height: 0.34, depth: 0.12, handleDiameter: 0.016, handleDrop: 0.12, strapDrop: 0.28, mass: 0.45,
-          }),
-          // The hat lies whole on the near end of the counter, by its front
-          // edge, so the left hand takes it standing.
-          counter,
-          prepareTabletop(counter, compiler).lay({
-            subject: "hat", producer: "createHat",
-            params: { style: "brimHat", width: hatWidth, depth: 0.188, height: 0.105, thickness: 0.004, mass: 0.12 },
-          }, (hatWidth - length) / 2, 0.0875),
-        ],
-      };
-    },
+    StageBuild.shows("cyd", "f-average", {}, ["crouch-full", "dress-hat", "transition-kneel-briefly", "gesture-square-shoulders"]),
   ),
   SceneBuild.staged(
     {

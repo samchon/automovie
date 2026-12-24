@@ -12,9 +12,9 @@ import {
 } from "@automovie/motions";
 
 import type { IScene } from "../structures/IScene";
-import { HUSH } from "./HUSH";
 import { prepareTabletop } from "./prepareTabletop";
 import { SceneBuild } from "./SceneBuild";
+import { StageBuild } from "./StageBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, object, person, scene, seat, staged, to, worn }: typeof SceneBuild =
@@ -213,31 +213,15 @@ const FAREWELL_SEAL = {
 
 /** The everyday scenes composed from shipped templates and placed objects. */
 export const SCENES_DAILY: readonly IScene[] = [
-  scene(
+  StageBuild.scene(
     {
       id: "balance-rehearsal",
       title: "Balance rehearsal",
-      summary:
-        "A performer braces for a jolt and stumbles back twice, then nods and steps clear.",
+      summary: "A performer flinches from a threat ahead, gives way to a blow and finds the balance again, twice, and nods.",
       setting: "everyday",
       roles: { passenger: "passenger" },
-      needs: [],
     },
-    "balance-rehearsal",
-    [
-      person("passenger", "m1", 0, 0, 0, [
-        act("braceForImpact", BRACE_IMPACT),
-        act("balanceRecovery", STUMBLE_BACK),
-        act("shakeHead", SCENE_GESTURES.shakeHead),
-        // The stumble's recovery step took him back; he walks back onto his
-        // mark (the bound step is the fighting guard's).
-        act("walk", { to: to(0, 0) }),
-        act("braceForImpact", BRACE_IMPACT),
-        act("balanceRecovery", STUMBLE_BACK),
-        act("nod", SCENE_GESTURES.nod),
-        act("walk", { to: to(1, 0) }),
-      ]),
-    ],
+    StageBuild.shows("passenger", "m-average", {}, ["reaction-flinch-ahead", "reaction-balance-recovery", "head-gesture-shake-left", "reaction-flinch-ahead", "reaction-balance-recovery", "head-gesture-nod"]),
   ),
   scene(
     {
@@ -626,72 +610,15 @@ export const SCENES_DAILY: readonly IScene[] = [
       };
     },
   ),
-  scene(
+  StageBuild.scene(
     {
       id: "morning-routine",
       title: "Morning routine",
-      summary:
-        "Someone wakes up: a big stretch, rubbing the eyes, a shave and a look at the watch.",
+      summary: "Someone wakes up: a big stretch, a rub of an eye, a shave and a look at the watch.",
       setting: "everyday",
       roles: { fay: "early riser" },
-      needs: [],
     },
-    "morning",
-    [
-      person("fay", "f1", 0, 0, 0, [
-        // The waking stretch: both arms overhead, bending to one side.
-        act("stretch", {
-          kind: "overheadSide",
-          side: "right",
-          share: 0.35,
-          shoulder: 155,
-          elbow: 15,
-          enter: 0.7,
-          hold: 1,
-          release: 0.7,
-        }),
-        act("rubEyes", {
-          approach: 0.45,
-          hold: 0.3,
-          recover: 0.45,
-          hand: "right",
-          strokes: 2,
-          strokeSeconds: 0.7,
-        }),
-        act("touch", {
-          approach: 0.35,
-          hold: 0.9,
-          withdraw: 0.35,
-          hands: [
-            {
-              side: "right",
-              surface: "palm",
-              target: { type: "site", site: "jawRight" },
-              repeat: {
-                count: 3,
-                stroke: {
-                  type: "between",
-                  from: {
-                    effector: { type: "hand", side: "right", surface: "palm" },
-                    target: { type: "site", site: "jawRight" },
-                  },
-                  to: {
-                    effector: { type: "hand", side: "right", surface: "palm" },
-                    target: {
-                      type: "proportional",
-                      of: { type: "site", site: "jawRight" },
-                      axes: "heading",
-                      y: { shares: { handBreadth: 0.35 } },
-                    },
-                  },
-                },
-              },
-            },
-          ],
-        }),
-        act("checkWatch", SCENE_GESTURES.watch),
-      ]),
-    ],
+    StageBuild.shows("fay", "m-average", {}, ["distress-morning-stretch", "face-rub-eyes", "grooming-shave", "face-read-watch-neutral"]),
   ),
   staged(
     {
@@ -1289,47 +1216,18 @@ export const SCENES_DAILY: readonly IScene[] = [
       ]),
     ],
   ),
-  scene(
+  StageBuild.scene(
     {
       id: "charades",
       title: "Charades",
-      summary:
-        "Three friends talk with their hands only: thumbs up, counting to three and air quotes; I don't know, a facepalm, okay and a victory sign; come here, halt, hush, a finger snap and hands up.",
+      summary: "Three friends talk with their hands only: thumbs up, counting to three and air quotes; I don't know, a facepalm, okay and a victory sign; come here, halt, hush, a finger snap and hands up.",
       setting: "everyday",
       roles: { wes: "friend", xan: "friend", yui: "friend" },
-      needs: [],
     },
-    "charades",
     [
-      person("wes", "m1", 0, 0, 30, [
-        act("gestureThumbsUp", SCENE_GESTURES.sign),
-        act("enumerate", SCENE_GESTURES.enumerate),
-        act("gestureAirQuotes", SCENE_GESTURES.airQuotes),
-      ]),
-      person("xan", "f1", 1.1, 0.4, 270, [
-        act("shrug", SCENE_GESTURES.shrug),
-        act("touch", {
-          approach: 0.35,
-          hold: 0.8,
-          withdraw: 0.35,
-          hands: [
-            {
-              side: "right",
-              surface: "palm",
-              target: { type: "site", site: "forehead" },
-            },
-          ],
-        }),
-        act("gestureOkSign", SCENE_GESTURES.sign),
-        act("gestureVictorySign", SCENE_GESTURES.victorySign),
-      ]),
-      person("yui", "m2", 0.4, 1.1, 200, [
-        act("beckon", SCENE_GESTURES.beckon),
-        act("stopPalm", SCENE_GESTURES.stopPalm),
-        act("gesture", HUSH),
-        act("snapFingers", SCENE_GESTURES.snapFingers),
-        act("cheer", SCENE_GESTURES.cheer),
-      ]),
+      ...StageBuild.shows("wes", "m-average", { yaw: 30 }, ["gesture-thumbs-up", "co-speech-enumerate-extend-index-first", "co-speech-air-quotes"]),
+      ...StageBuild.shows("xan", "f-average", { x: 1.1, z: 0.4, yaw: 270 }, ["gesture-palms-up", "gesture-facepalm", "gesture-ok-sign", "gesture-victory-chest-out"]),
+      ...StageBuild.shows("yui", "m-tall", { x: 0.4, z: 1.1, yaw: 200 }, ["gesture-beckon-palmUpIndex", "gesture-stop-palm", "gesture-shush-gentle", "gesture-snap-attention", "gesture-cheer"]),
     ],
   ),
 ];

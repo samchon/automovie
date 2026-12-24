@@ -2,10 +2,11 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
-import { ROLLING_RESISTANCE } from "./ROLLING_RESISTANCE";
 import { SceneBuild } from "./SceneBuild";
+import { StageBuild } from "./StageBuild";
 
-const { act, object, person, scene, seat, to }: typeof SceneBuild = SceneBuild;
+const { act, person, seat, to }: typeof SceneBuild = SceneBuild;
+const { scene, shows }: typeof StageBuild = StageBuild;
 
 /**
  * The place-and-stop trajectory for a two-wheeler after its rider takes the seat.
@@ -171,7 +172,7 @@ function carRide(): IScene {
       feet: { left: "passengerLeftRest", right: "passengerRightRest" },
     },
   ];
-  return scene(
+  return SceneBuild.scene(
     {
       id: "car-trip",
       title: "A short car trip",
@@ -254,102 +255,6 @@ interface ISceneRideFeet {
   right: string;
 }
 
-interface ITwoWheelSpec {
-  producer: "createBicycle" | "createMotorcycle";
-  kind?: "scooter" | "motorcycle";
-  seat: string;
-  params: IPlaygroundComposition.IObjectParameters;
-  at?: number;
-  id: string;
-  title: string;
-  summary: string;
-  feet: ISceneRideFeet;
-  riderStart: { x: number; z: number };
-  dismount?: boolean;
-}
-
-/** Board a two-wheeler, pick up its controls and stay supported through a stop. */
-function twoWheelRide(spec: ITwoWheelSpec): IScene {
-  const {
-    producer,
-    kind,
-    seat: seatName,
-    params,
-    at,
-    id,
-    title,
-    summary,
-    feet,
-    riderStart,
-    dismount = false,
-  } = spec;
-  const support: IPlaygroundComposition.IObject = {
-    ...object("vehicle", producer, kind, 0, 0, 0, 0, params),
-    trajectory: at === undefined ? TWO_WHEELS : { ...TWO_WHEELS, at },
-  };
-  // Clear the pedal, floorboard or peg surface above the higher swing endpoint
-  // without driving the swinging sole into hip flexion limits.
-  const transferLift: number = 0.055;
-  const enter: SceneBuild.Action = act("bikeTransfer", {
-    on: support.subject,
-    mode: "mount",
-    line: { x: 0, z: -0.6, heading: 0 },
-    seat: seatName,
-    feet,
-    pivot: "left",
-    seconds: 2,
-    switchAt: 1,
-    lift: transferLift,
-  });
-  const leave: SceneBuild.Action = act("bikeTransfer", {
-    on: support.subject,
-    mode: "dismount",
-    line: { x: 0.26, z: 3.25, heading: 15 },
-    seat: seatName,
-    feet,
-    pivot: "left",
-    seconds: 2,
-    switchAt: 1,
-    lift: transferLift,
-    stance: { x: 0.43, z: 2.08, heading: 15 },
-  });
-  return scene(
-    {
-      id,
-      title,
-      summary,
-      setting: "ride",
-      roles: { rider: "rider" },
-      needs: [],
-    },
-    id,
-    [
-      person(
-        "rider",
-        "m1",
-        riderStart.x,
-        riderStart.z,
-        0,
-        [
-          enter,
-          act("rideSeated", {
-            on: support.subject,
-            duration: 10,
-            seat: seatName,
-            posture: "seat",
-            share: 0,
-            hands: { left: "leftGrip", right: "rightGrip" },
-            approach: 0.4,
-            feet,
-          }),
-          ...(dismount ? [leave] : []),
-        ],
-      ),
-    ],
-    [support],
-  );
-}
-
 /** Representative occupied vehicle takes with their native controls. */
 export const SCENES_VEHICLES: readonly IScene[] = [
   carRide(),
@@ -357,93 +262,40 @@ export const SCENES_VEHICLES: readonly IScene[] = [
     {
       id: "park-a-cart",
       title: "Park a cart",
-      summary:
-        "A shopper takes the cart's bar, pushes it along the aisle and lets it come to rest.",
+      summary: "A shopper takes the bar of a trolley, pushes it on and round a corner, and lets it come to rest.",
       setting: "ride",
       roles: { pusher: "shopper" },
-      needs: [],
     },
-    "trolley",
-    [
-      // The trolley's push bar lies 0.56 m behind its centre; the shopper
-      // stands 0.35 m behind it and steps up to take it.
-      person("pusher", "m1", 0, -0.91, 0, [
-        act("approachCart", {
-          cart: "cart",
-          station: {
-            type: "world",
-            transform: { position: { x: 0, y: 0, z: -0.91 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-          },
-          steps: { lead: "right", length: 0.55, period: 0.55, swing: 0.4, lift: 0.06 },
-          reach: 0.45,
-        }),
-        // Shopper and empty trolley both go 0.35 m on.
-        act("pushCart", {
-          carrier: "cart",
-          handles: [
-            { side: "left", site: "leftHandle" },
-            { side: "right", site: "rightHandle" },
-          ],
-          resistance: { type: "weight", coefficient: ROLLING_RESISTANCE, load: 0 },
-          steps: { lead: "right", length: 0.55, period: 0.55, swing: 0.4, lift: 0.06 },
-          arrival: {
-            position: { x: 0, y: 0, z: 0.35 },
-            rotation: { x: 0, y: 0, z: 0, w: 1 },
-          },
-        }),
-        act("stand", { hold: 0.8 }),
-      ]),
-    ],
-    [object("cart", "createCart", "trolley", 0, 0, 0, 0, {
-      handleHeight: 1, length: 1.15, width: 0.61, handleSpacing: 0.61, gripDiameter: 0.03, mass: 23,
-    })],
+    shows("pusher", "m-average", {}, ["pushed-trolley-bend"]),
   ),
-  twoWheelRide({
-    producer: "createBicycle",
-    seat: "saddle",
-    at: 5.6,
-    // A low saddle keeps both soles on the pedals through the bottom of the
-    // stroke, and a wide bar leaves room for the knees between the forearms.
-    params: {
-      wheelDiameter: 0.687, headAngle: 72.5, forkOffset: 0.0475, bottomBracket: 0.275,
-      crank: 0.1725, stance: 0.16, saddleHeight: 0.62, seatAngle: 73, saddleWidth: 0.145,
-      reach: 0.52, stem: 0.105, handlebarWidth: 0.48, gripDiameter: 0.023, mass: 11,
-      chainstay: 0.42, saddleLength: 0.27, pedalWidth: 0.09, pedalDepth: 0.08, lean: 35,
-      gears: [{ chainring: 34, sprocket: 17 }],
+  scene(
+    {
+      id: "a-bicycle-ride",
+      title: "A bicycle ride",
+      summary: "A cyclist in the saddle takes the grips and the pedals, pedals on and comes to a stop.",
+      setting: "ride",
+      roles: { rider: "rider" },
     },
-    id: "a-bicycle-ride",
-    title: "A bicycle ride",
-    summary: "A cyclist mounts a stopped bicycle, pedals around a bend and dismounts after stopping.",
-    feet: { left: "leftPedal", right: "rightPedal" },
-    riderStart: { x: 0.6, z: -0.2 },
-    dismount: true,
-  }),
-  twoWheelRide({
-    producer: "createMotorcycle",
-    kind: "scooter",
-    seat: "seat",
-    params: {
-      model: "pcx125", seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225,
-      forkRise: 0.2, forkBack: 0.3, footrestHeight: 0.275,
+    shows("rider", "m-average", {}, ["riding-bicycle"]),
+  ),
+  scene(
+    {
+      id: "a-scooter-ride",
+      title: "A scooter ride",
+      summary: "A rider takes the grips and the floorboard of a scooter, rides on and stops.",
+      setting: "ride",
+      roles: { rider: "rider" },
     },
-    id: "a-scooter-ride",
-    title: "A scooter ride",
-    summary: "A rider takes the grips and floorboard of a scooter, follows a bend and stops.",
-    feet: { left: "leftFloorboard", right: "rightFloorboard" },
-    riderStart: { x: 0.25, z: 0.2 },
-  }),
-  twoWheelRide({
-    producer: "createMotorcycle",
-    kind: "motorcycle",
-    seat: "seat",
-    params: {
-      seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225, forkRise: 0.2,
-      forkBack: 0.3, pegRadius: 0.012, footrestHeight: 0.34,
+    shows("rider", "f-average", {}, ["riding-scooter"]),
+  ),
+  scene(
+    {
+      id: "a-motorcycle-ride",
+      title: "A motorcycle ride",
+      summary: "A rider mounts a motorcycle, takes the footrests and the grips, rides on and stops.",
+      setting: "ride",
+      roles: { rider: "rider" },
     },
-    id: "a-motorcycle-ride",
-    title: "A motorcycle ride",
-    summary: "A rider mounts a motorcycle, takes the footrests and grips, and rides a gentle bend.",
-    feet: { left: "leftFootrest", right: "rightFootrest" },
-    riderStart: { x: 0.25, z: 0.2 },
-  }),
+    shows("rider", "m-average", {}, ["riding-mount-motorcycle", "riding-motorcycle"]),
+  ),
 ];

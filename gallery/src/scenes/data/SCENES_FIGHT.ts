@@ -1,9 +1,8 @@
-import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 import { AutoMovieMotionHumanPace } from "@automovie/motions";
 
-import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { StageBuild } from "./StageBuild";
 import { ScenePistol } from "./ScenePistol";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
@@ -23,12 +22,8 @@ const BLU_SWORD = { blade: "swordB", side: "right" } as const;
 /** The full-size pistol of both gunmen, metres. */
 const SERVICE_PISTOL = { model: "g17", triggerTravel: 0.0125, gripDepth: 0.052 } as const;
 
-/** The shooters of the range from right to left, each with their place, bench and gun. */
-const LANES = [
-  { subject: "f1", x: -2.2, bench: "bench1", gun: "gun1" },
-  { subject: "f2", x: 0, bench: "bench2", gun: "gun2" },
-  { subject: "f3", x: 2.2, bench: "bench3", gun: "gun3" },
-] as const;
+/** What each shooter of the range does. */
+const RANGE = ["firearm-draw", "firearm-present-lowReady", "firearm-present-aim", "firearm-fire-round", "firearm-present-highReady"] as const;
 
 /** The combat scenes of the lexicon's blade, stage-fight and firearm families. */
 export const SCENES_FIGHT: readonly IScene[] = [
@@ -307,75 +302,18 @@ export const SCENES_FIGHT: readonly IScene[] = [
       ] };
     },
   ),
-  staged(
+  StageBuild.scene(
     {
       id: "firing-range",
       title: "Firing range",
-      summary:
-        "Three shooters each take a handgun off their bench: low ready, an aim, a shot, the support palm pressed once to the magazine well, and high ready.",
+      summary: "Three shooters side by side each draw a handgun: low ready, an aim, a shot and high ready.",
       setting: "combat",
       roles: { f1: "shooter", f2: "shooter", f3: "shooter" },
-      needs: [],
-      skill: "novice",
     },
-    "range",
-    { f1: "m1", f2: "f1", f3: "m2" },
-    (cast, compiler) => ({ performers: LANES.map(
-      ({ subject, x, gun }): SceneBuild.Performer => {
-        const mark: IAutoMovieMotionFrameTarget = SceneBuild.world(x, 1.4, 10);
-        return person(subject, cast[subject].body, x, 0, 0, [
-          act("draw", { prop: gun, hand: "right", lift: 0.15, reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-          act("present", {
-            gun,
-            hand: "right",
-            goal: ScenePistol.sight("lowReady", mark),
-            raise: 0.7,
-            hold: 1,
-          }),
-          act("present", {
-            gun,
-            hand: "right",
-            goal: ScenePistol.sight("aim", mark),
-            raise: 0.7,
-            hold: 1,
-          }),
-          act("fire", {
-            gun,
-            hand: "right",
-            goal: ScenePistol.sight("aim", mark),
-            recoil: ScenePistol.sight("recoil", mark),
-            press: 0.1,
-            rise: 0.07,
-            recover: 0.25,
-          }),
-          act("touch", {
-            approach: 0.35,
-            hold: 0.25,
-            withdraw: 0.35,
-            hands: [
-              {
-                side: "left",
-                surface: "palm",
-                shape: "flat",
-                target: { type: "site", entity: gun, site: "magazine" },
-              },
-            ],
-          }),
-          act("present", {
-            gun,
-            hand: "right",
-            goal: ScenePistol.sight("highReady", mark),
-            raise: 0.7,
-            hold: 1,
-          }),
-        ]);
-      },
-    ),
-    objects: LANES.flatMap(({ subject, x, bench, gun }): IPlaygroundComposition.IObject[] =>
-      counter(bench, { x, z: 0, yaw: 0, measure: cast[subject].measure }, [{
-        subject: gun, producer: "createHandgun", kind: "compact",
-        params: { model: "g19", triggerTravel: 0.0125, gripDepth: 0.05 },
-      }], compiler),
-    ) }),
+    [
+      ...StageBuild.shows("f1", "m-average", { x: -2.2 }, RANGE),
+      ...StageBuild.shows("f2", "f-average", { x: 0 }, RANGE),
+      ...StageBuild.shows("f3", "m-tall", { x: 2.2 }, RANGE),
+    ],
   ),
 ];

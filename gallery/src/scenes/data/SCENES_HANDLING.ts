@@ -1,14 +1,13 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
-import { AutoMovieMotionHumanFrame, AutoMovieMotionHumanPace } from "@automovie/motions";
 
 import type { IScene } from "../structures/IScene";
-import { prepareTabletop } from "./prepareTabletop";
 import { SceneBuild } from "./SceneBuild";
-import { TAKE_OFF } from "./TAKE_OFF";
+import { StageBuild } from "./StageBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, counter, object, person, scene, staged, to, world }: typeof SceneBuild =
+const { act, counter, object, person, staged, to, world }: typeof SceneBuild =
   SceneBuild;
+const { scene, shows }: typeof StageBuild = StageBuild;
 
 /** The bottles that are sorted, metres and kilograms. */
 const BOTTLE = {
@@ -72,117 +71,28 @@ function buttonPost(z: number, side: number, y: number = 0) {
 /** The density of the material that the wall declares, kilograms per cubic metre. */
 const CONCRETE: number = 2400;
 
-/**
- * A world point, as a look's or a touch's target.
- *
- * @param x To the left of a person facing +Z.
- * @param y Height.
- * @param z Forward.
- * @returns The target.
- */
-function point(x: number, y: number, z: number): SceneBuild.PointTarget {
-  return {
-    kind: "point",
-    at: { x, y, z },
-    frame: "world",
-  };
-}
-
-/** Where the athlete's run to the low table ends, metres along the way. */
-const TABLE_RUN_UP: number = 0.04;
-
 /** Everyday handling with reachable supports, controls, grips and receptacles. */
 export const SCENES_HANDLING: readonly IScene[] = [
-  staged(
+  scene(
     {
       id: "low-table-scramble",
       title: "Low table scramble",
-      summary:
-        "An athlete scrambles onto a low table, pumps a fist and jumps down the far side.",
+      summary: "An athlete scrambles onto a knee-high top, pumps a fist and lands deep out of a jump.",
       setting: "gym",
       roles: { ath: "athlete" },
-      needs: [],
       view: "side",
     },
-    "low-table-scramble",
-    { ath: "m1" },
-    ({ ath }, compiler) => ({ performers: [
-      person("ath", ath.body, 0, -3, 0, [
-        act("casualStretch", SCENE_GESTURES.shoulderRoll),
-        act("run", { to: to(0, TABLE_RUN_UP), pace: AutoMovieMotionHumanPace.JOG, face: 0 }),
-        act("scramble", {
-          knee: "right",
-          on: { kind: "prop", subject: "table", point: "front" },
-          durations: [0.6, 0.3, 0.5, 0.6, 0.3, 0.5, 0.4, 0.4],
-          lift: 0.12,
-          insets: { palms: 0.7, knee: 0.25, feet: 0.15 },
-        }),
-        act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 2 } }),
-        // Off the table to the floor 1.7 m on, at `TAKE_OFF`'s timing; the
-        // 0.25 m apex is the scene's choice.
-        act("aerialJump", {
-          apex: 0.25,
-          push: TAKE_OFF.push,
-          to: {
-            type: "world",
-            transform: {
-              position: { x: 0, y: 0, z: 1.7 },
-              rotation: { x: 0, y: 0, z: 0, w: 1 },
-            },
-          },
-        }),
-        act("land", { recover: TAKE_OFF.recover }),
-        act("cheer", SCENE_GESTURES.cheer),
-      ]),
-    ],
-    // The front edge lies a little over half an arm ahead of where the run ends.
-    objects: [{
-      ...SceneBuild.before(object("table", "createTable", "coffee", 0, 0, 0, 0, { height: 0.425, mass: 14 }),
-        { x: 0, z: TABLE_RUN_UP, yaw: 0, measure: ath.measure }, { distance: 0.56 * SceneBuild.arm(ath.measure) }, compiler),
-      fixed: true,
-    }] }),
+    shows("ath", "m-average", {}, ["climb-scramble-ledge", "gesture-fist-pump", "aerial-land-deep"]),
   ),
-  staged(
+  scene(
     {
       id: "typing-at-the-counter",
       title: "Typing at the counter",
-      summary:
-        "A receptionist types a guest's check-in, looking up to nod between entries.",
+      summary: "A receptionist types a line at a counter, nods, types again with a rest in the middle and signs that all is well.",
       setting: "work",
       roles: { rec: "receptionist" },
-      needs: [],
     },
-    "typing-at-the-counter",
-    { rec: "f1" },
-    ({ rec }, compiler) => {
-      // The top of a bar counter, 42 in high, brings a standing typist's home row
-      // to the elbows (ANSI/HFES 100-2007).
-      const counter = SceneBuild.before(object("counter", "createTable", "bar", 0, 0, 0, 0, { length: 1.8, mass: 79 }),
-        { x: 0, z: 0, yaw: 0, measure: rec.measure }, {}, compiler);
-      return {
-        performers: [
-          person("rec", rec.body, 0, 0, 0, [
-            act("typeText", { keyboard: "keyboard", text: "good morning" }),
-            act("look", lookAt(0.3, 1.6, 1.6, 0.4)),
-            act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
-            act("typeText", { keyboard: "keyboard", text: "checking in mr lee" }),
-            act("look", lookAt(0.3, 1.6, 1.6, 0.25)),
-            act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
-            act("typeText", { keyboard: "keyboard", text: "room twelve" }),
-            act("gestureOkSign", SCENE_GESTURES.sign),
-          ]),
-        ],
-        objects: [
-          counter,
-
-          // The keyboard's front faces local +Z; turning it toward the
-          // receptionist makes its home-row layout face the approaching hands.
-          prepareTabletop(counter, compiler).lay({
-            subject: "keyboard", producer: "createDesktopKeyboard", yaw: 180, params: { margin: 0.01 },
-          }, 0, 0.15),
-        ],
-      };
-    },
+    shows("rec", "f-average", {}, ["everyday-type-standing", "head-gesture-nod", "everyday-type-pause", "gesture-ok-sign"]),
   ),
   staged(
     {
@@ -239,34 +149,11 @@ export const SCENES_HANDLING: readonly IScene[] = [
     {
       id: "entry-gate",
       title: "At the entry gate",
-      summary:
-        "An attendant presses the entry button twice, using a stop signal and a beckon between presses.",
+      summary: "An attendant beckons, presses the button twice with a stop signal between, and waves.",
       setting: "everyday",
       roles: { attendant: "attendant" },
-      needs: [],
     },
-    "entry-gate",
-    [
-      person("attendant", "f1", 0, 0, 0, [
-        act("look", lookAt(1.4, 1.6, 2.5, 0.4)),
-        act("beckon", { ...SCENE_GESTURES.beckon, side: "left" }),
-        act("operate", pressButton("control")),
-        act(
-          "gesture",
-          { ...SCENE_GESTURES.point, target: AutoMovieMotionHumanFrame.of({ target: point(1, 1, 0.35) }), side: "left" },
-        ),
-        act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
-        act("stopPalm", { ...SCENE_GESTURES.stopPalm, side: "left", hold: 0.4 }),
-        act("beckon", { ...SCENE_GESTURES.beckon, side: "left" }),
-        act("operate", pressButton("control")),
-        act("wave", { ...SCENE_GESTURES.wave, sides: ["left"], repeat: { ...SCENE_GESTURES.wave.repeat, count: 1 } }),
-      ]),
-    ],
-    [
-      object("control", "createSwitch", "button", 0, 0.35, 180, 0, CONTROL),
-      buttonPost(0.35, 0.12),
-      object("turnstile", "createGate", "turnstile", 1, 0.35, 0, 0, { mass: 60 }),
-    ],
+    shows("attendant", "f-average", {}, ["gesture-beckon-palmUpAllFingers", "access-doorbell", "gesture-stop-palm", "access-doorbell", "gesture-wave-friendly"]),
   ),
   staged(
     {
