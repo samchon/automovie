@@ -13,6 +13,7 @@ import { createHumanHairRandom } from "./createHumanHairRandom";
 import { drawHumanHairNormal } from "./drawHumanHairNormal";
 import { easeHumanHair as ease } from "./easeHumanHair";
 import { fallHumanHair } from "./fallHumanHair";
+import { measureHumanHairPart } from "./measureHumanHairPart";
 import { partHumanHair } from "./partHumanHair";
 import { prepareHumanHairComb } from "./prepareHumanHairComb";
 import { raiseHumanHair } from "./raiseHumanHair";
@@ -45,13 +46,14 @@ import { windHumanHair } from "./windHumanHair";
  *
  * Cards of many hairs give the cover, and their cut edges read as blades where
  * they lie on top. So one hair in ten lies alone over its lock, and along the
- * face every hair of the soft hairline does. A hair alone is as wide as one real
+ * face every hair of the soft hairline does. Beside the part a larger share does,
+ * so that the scalp ends in hairs and not in the heads of cards. A hair alone is as wide as one real
  * hair. A root before the ear and under its top grows a sideburn, no longer than
  * the shortest baby hair.
  *
  * `outsideSkin` of Humanoit's src/hair-studio/render.js at ab8ca9cf (MIT) keeps
- * the result off the skin. The ends of the locks step by the stagger of a bob in
- * its design/library.js, and `strandLight` of its strand-detail.js thins them.
+ * the result off the skin. `strandLight` of its strand-detail.js thins the ends
+ * of the locks.
  *
  * @param cranium Head that carries the hair.
  * @param shell Skin the hair stays outside.
@@ -161,7 +163,9 @@ export function hangHumanHair(
     const thin: number = Math.max(0.02, 0.055 + 0.34 * thins[strand]! ** 2 + 0.068 * (own.next() - 0.5));
     const frequency: number = 1.35 + 0.25 * (lock % 3);
     tones[i] = (0.58 + 0.9 * own.next()) * (loose ? 1.23 : 1);
-    const over: boolean = !baby && !loose && own.next() < OVER;
+    // How far the follicle lies from bare skin: the hairline, or the part over the crown.
+    const beside: number = sides[i] === 0 ? Infinity : Math.abs(measureHumanHairPart(x, y, z));
+    const over: boolean = !baby && !loose && own.next() < OVER + (PARTED - OVER) * (1 - ease(0.002, 0.012, beside));
     const bare: boolean = roots.edges[i]! < SOFT && x > -0.01;
     singles[i] = baby || loose || over || bare ? 1 : 0;
     // A baby hair is too short to reach the surface of the style.
@@ -175,7 +179,7 @@ export function hangHumanHair(
       fall += Math.hypot(path[at]! - path[at - 3]!, path[at + 1]! - path[at - 2]!, path[at + 2]! - path[at - 1]!);
     const swing: number = Math.min(1, fall / WAVED);
     // HumanGenProc gives a hair at the line two thirds of the width of one farther in.
-    const inside: number = ease(0, 0.01, roots.edges[i]!);
+    const inside: number = ease(0, 0.01, Math.min(roots.edges[i]!, beside));
     const radius: number = RADIUS * (0.67 + 0.33 * inside) * (singles[i] === 1 ? 1 : roots.stands[i]!) * (baby ? rangeHumanHair(own, 20, 26) : rangeHumanHair(own, 28, 39)) / 33.5;
 
     for (let k: number = 0; k < points; ++k) {
@@ -229,8 +233,11 @@ const LOCKS: number = 44;
 /** `n_sub` of the source, four to a lock. */
 const STRANDS: number = 4 * LOCKS;
 
-/** Share of the way to the middle of its strand that a tip is drawn. */
-const GATHER: number = 0.58;
+/**
+ * ESTIMATE: share of the way to the middle of its strand that a tip is drawn. The
+ * source's 0.58 opens the hem between two strands and leaves it in tufts.
+ */
+const GATHER: number = 0.3;
 
 /** Longest hair of a sideburn, the source's shortest baby hair, metres. */
 const SIDEBURN: number = 0.018;
@@ -238,8 +245,11 @@ const SIDEBURN: number = 0.018;
 /** Share of the hairs that lie alone over their locks. */
 const OVER: number = 0.1;
 
-/** Steps between the ends of the locks, those of a bob in Humanoit's library.js, metres. */
-const STAGGER: number = 0.008;
+/** ESTIMATE: share of them that does so right beside the part. */
+const PARTED: number = 0.45;
+
+/** ESTIMATE: steps between the ends of the strands of a level cut, metres. */
+const STAGGER: number = 0.004;
 
 /** Fall of the source's hair from eye height to its cut, which its waves suit, metres. */
 const WAVED: number = 0.118;

@@ -251,7 +251,7 @@ export function growHumanHairDesign(
               sum += weights[j]! / total * (read(other.path, 3, share, axis) + root - other.path[axis]!);
             });
             const share: number = arc / lock.span;
-            const middle: number = read(lock.path, 3, share, axis) + 0.12 * (root - lock.path[axis]!);
+            const middle: number = read(lock.path, 3, share, axis) + PACKED * (root - lock.path[axis]!);
             const pull: number = tail === null ? (loose ? 0.2 : 1) * lead.gather * ease(0, 0.85, t) : 0;
             place[axis] = sum + pull * (middle - sum);
           }
@@ -606,6 +606,13 @@ const WAVE: number = 0.03;
 
 /** Half of the thickness of the hair over a lock's middle, metres. */
 const DEPTH: number = 0.005;
+
+/**
+ * ESTIMATE: breadth of a gathered lock over the breadth of its follicles. Hairs of
+ * 67 um at 200 on a square centimetre fill 0.11 of it when packed without a gap,
+ * and lie looser.
+ */
+const PACKED: number = 0.28;
 
 /** Half width of a hair, metres. */
 const RADIUS: number = 0.0000335;

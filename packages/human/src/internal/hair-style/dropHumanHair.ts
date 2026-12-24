@@ -41,6 +41,8 @@ export function dropHumanHair(
   const way: Float64Array = new Float64Array(3);
   let side: number = 0;
   let rests: boolean = false;
+  // Way along the body since the hair first met it, metres.
+  let rested: number = 0;
   for (let k: number = from; k <= last; ++k) {
     const at: number = 3 * k;
     const x: number = path[at - 3]!;
@@ -74,8 +76,9 @@ export function dropHumanHair(
       if (side !== 0 && body.clear(path, at, margin, side)) {
         met = true;
         rests = true;
-        // On the shoulder the hair slides to its side.
-        path[at]! += 0.5 * step * side;
+        // On the shoulder the hair slides to its side, ever less. At one pace long
+        // hair would open like a fan and bare the middle.
+        path[at]! += 0.5 * step * side * (CREEP + (1 - CREEP) * Math.max(0, 1 - rested / SLIDE));
       }
       for (let axis: number = 0; axis < 3; ++axis) way[axis] = path[at + axis]! - path[at - 3 + axis]!;
       unit(way);
@@ -84,6 +87,7 @@ export function dropHumanHair(
     // The body only holds the hair off. It gives it no way of its own. An ear
     // likewise, or a short end would stand out below it.
     if (met) {
+      rested += step;
       heading[0]! *= 0.5;
       heading[1] = 0.5 * heading[1]! - 0.5;
       heading[2]! *= 0.5;
@@ -123,6 +127,12 @@ function unit(v: Float64Array): void {
   v[1]! /= size;
   v[2]! /= size;
 }
+
+/** ESTIMATE: share of its slide that hair on a shoulder keeps, so that long hair still passes over the edge. */
+const CREEP: number = 0.35;
+
+/** Way over which hair on a shoulder slows down, that of Humanoit's src/hair-studio at ab8ca9cf (MIT), metres. */
+const SLIDE: number = 0.18;
 
 /** Length at which a hair bends under its own weight, metres. */
 const BENDING: number = 0.046;

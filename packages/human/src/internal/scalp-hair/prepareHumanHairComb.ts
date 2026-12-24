@@ -22,7 +22,11 @@ import { easeHumanHair } from "./easeHumanHair";
  *   where they pile up to a ridge over the ear. Here the hair of the whole side
  *   shares the way from there to the nape evenly, in the order of its roots. No
  *   hair is held farther from the skin than it can have risen, or a short one
- *   would stand up and curl over. The
+ *   would stand up and curl over. The source pulls hair flat to the head up to
+ *   the end of the face and pushes it out to the breadth of the style just
+ *   behind, which stands as a step down the side of the head. Here the breadth
+ *   grows smoothly round the head and with the fall over the skull, and hair
+ *   that is not yet free of it lies on the skin. The
  *   source's shell of a photographed style is the bob's own breadth here, and
  *   its nearest skin vertex is the shell of the head. The photographed style
  *   also held the hair down over the crown. Without one, its weight does.
@@ -134,10 +138,13 @@ export function prepareHumanHairComb(
           ? 0.85 + 0.95 * t
           : (0.06 + 0.22 * (1 - face)) * (1 - cleared) +
             (0.60 + 1.15 * AutoMovieGeometryMath.pow(t, 0.75)) * cleared;
+        const free: number = easeHumanHair(FREE[0], FREE[1], away) * easeHumanHair(0, 0.7, (high[1]! - y) / (high[1]! - cy));
+        const far: number = Math.hypot(x, y, z);
+        const lies: number = (shell.radius(x, y, z) + 0.0035 + loft * crown * 0.55) * r / far;
+        const breadth: number = lies + free * (Math.max(lies, reach * (0.76 + 0.22 * loft)) - lies);
+        const swell: number = Math.sin(Math.PI * Math.min(0.92, Math.max(0.05, t)));
         const out: number =
-          Math.min(0.55, Math.max(-0.75, (reach * (0.76 + 0.22 * loft) - r) / 0.040)) * cleared *
-            Math.sin(Math.PI * Math.min(0.92, Math.max(0.05, t))) -
-          1.45 * face * clip((r - 0.082 - 0.55 * loft * crown) / 0.018) -
+          Math.min(0.55, Math.max(-0.75 - 0.7 * (1 - free), (breadth - r) / 0.040)) * (1 - free * (1 - swell)) -
           0.24 * cleared * AutoMovieGeometryMath.pow(clip((t - 0.70) / 0.30), 1.4);
         let fx: number = lift * nx - around * s + out * c;
         let fy: number = lift * ny + up - down;
@@ -266,6 +273,9 @@ const FRONT: number = 76;
 
 /** Bearing up to which the comb keeps hair up off the face, degrees. */
 const FACE: number = 82;
+
+/** ESTIMATE: bearings between which hair comes free of the skull, degrees, from the temple to behind the ear. */
+const FREE: readonly [number, number] = [55, 125];
 
 /** Rise of a hair over the skin for its way from the root, as steep as it starts. */
 const RISE: number = 0.45 / Math.hypot(0.45, 0.85);

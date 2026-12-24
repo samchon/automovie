@@ -12,11 +12,13 @@ import { humanHairTint } from "./humanHairTint";
  * Surface of one hair colour, for a head of strands or a single shaft.
  *
  * Ported from the combed hair material of `hair` in Humanoit's
- * src/portrait/hair.js at 7c9c898 (MIT): roughness 0.669 at an index of 1.39, a
+ * src/portrait/hair.js at 7c9c898 (MIT): roughness 0.669, a
  * lobe stretched by 0.39 across the strands, and a sheen at roughness 0.54 of
  * 0.12 of the hair's own colour. The strands hold their shades in their vertex
  * colours, which only darken, so the colour here is that of the lightest one.
- * In a mixture it is the white strand's.
+ * In a mixture it is the white strand's. The index is the 1.55 of keratin (Marschner
+ * et al. 2003, "Light Scattering from Human Hair Fibers", SIGGRAPH) and not the
+ * source's 1.39.
  *
  * A shaft reflects 0.288 of the source's lobe, after `shadeFiber` in its
  * src/hair-studio/strand-detail.js at ab8ca9cf: a gloss of 0.45 times
@@ -49,7 +51,7 @@ export function humanHairMaterial(
     },
     metallic: 0,
     roughness: 0.669,
-    ior: 1.39,
+    ior: 1.55,
     // U runs across a strand, the way its round side spreads the light.
     ...(strands
       ? { anisotropy: { strength: 0.39, rotationDeg: 0, texture: null } }
