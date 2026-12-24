@@ -16,6 +16,6 @@ Read the fix's diff before it lands. A diff that adds code around unchanged defe
 
 ## Verification
 
-Run each regression test the repair adds or changes on the unrepaired code before the fix lands. Record the failure it showed where the change records its verification, such as its pull request or commit message. A test that passes there does not guard the defect, so change it until it fails. A test of new behavior that repairs nothing needs no such run.
+Run each regression test the repair adds or changes on the unrepaired code before the fix lands. Record the failure it showed where the change records its verification, such as its pull request or commit message. A test that passes there does not guard the defect, so change it until it fails.
 
 Check the corrected and preserved behavior of every affected case in the next round.
