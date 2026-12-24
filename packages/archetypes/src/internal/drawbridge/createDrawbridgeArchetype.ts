@@ -159,9 +159,14 @@ export function createDrawbridgeArchetype(
     sites: touching([
       {
         id: "deck",
-        at: { part: "middleBeam", align: { y: "max" }, offset: { y: plank } },
+        // From the heel on, over the round timber too.
+        at: {
+          part: "middleBeam",
+          align: { y: "max" },
+          offset: { y: plank, z: scaled<Dimension>(-1, radius) },
+        },
         width,
-        depth: run,
+        depth: length,
       },
       { id: "heel", at: { part: null } },
       {

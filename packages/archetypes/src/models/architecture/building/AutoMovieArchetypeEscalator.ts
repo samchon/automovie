@@ -9,6 +9,7 @@ import type {
 import { ESCALATOR_BANDS } from "../../../internal/passenger-conveyance/ESCALATOR_BANDS";
 import { ESCALATOR_BUILD } from "../../../internal/passenger-conveyance/ESCALATOR_BUILD";
 import { ESCALATOR_COLORS } from "../../../internal/passenger-conveyance/ESCALATOR_COLORS";
+import { ESCALATOR_GROUNDS } from "../../../internal/passenger-conveyance/ESCALATOR_GROUNDS";
 import { ESCALATOR_UNITS } from "../../../internal/passenger-conveyance/ESCALATOR_UNITS";
 import { createEscalatorArchetype } from "../../../internal/passenger-conveyance/createEscalatorArchetype";
 import { declareEscalatorWay } from "../../../internal/passenger-conveyance/declareEscalatorWay";
@@ -62,6 +63,19 @@ export namespace AutoMovieArchetypeEscalator {
     return declareEscalatorWay(props);
   }
 
+  /** A site of the escalator on which a body walks. */
+  export type Ground =
+    | "lowerLanding"
+    | "lowerRun"
+    | "lowerBend"
+    | "incline"
+    | "upperBend"
+    | "upperRun"
+    | "upperLanding";
+
+  /** Both landings and the steps between them, for `grounds` of the object that places it. */
+  export const GROUNDS: readonly Ground[] = ESCALATOR_GROUNDS;
+
   /** What a way over an escalator joins. */
   export interface IWayProps {
     /** Name of the way, `steps` when absent. */
@@ -109,6 +123,10 @@ export namespace AutoMovieArchetypeEscalator {
    * - `lowerCurve`, `inclineFoot`, `inclineHead`, `upperCurve`: the places on the
    *   middle line of the steps where they leave the lower floor's level, begin the
    *   straight incline, end it, and reach the upper floor's level.
+   * - `lowerRun`, `lowerBend`, `incline`, `upperBend`, `upperRun`: the ground that the
+   *   steps are to a body that walks over them, a surface each, the steps' `width`
+   *   across. They follow one another through the middles of the treads: level, up the
+   *   lower curve, up the straight incline, up the upper curve and level.
    */
   export type Affordance =
     | "lowerLanding"
@@ -119,6 +137,7 @@ export namespace AutoMovieArchetypeEscalator {
     | "inclineFoot"
     | "inclineHead"
     | "upperCurve"
+    | Exclude<Ground, "lowerLanding" | "upperLanding">
     | `step${number}`
     | `leftGrip${number}`
     | `rightGrip${number}`;

@@ -7,6 +7,7 @@ import type {
 
 import { DRAWBRIDGE_BUILD } from "../../../internal/drawbridge/DRAWBRIDGE_BUILD";
 import { DRAWBRIDGE_COLORS } from "../../../internal/drawbridge/DRAWBRIDGE_COLORS";
+import { DRAWBRIDGE_GROUNDS } from "../../../internal/drawbridge/DRAWBRIDGE_GROUNDS";
 import { DRAWBRIDGE_REFERENCE } from "../../../internal/drawbridge/DRAWBRIDGE_REFERENCE";
 import { DRAWBRIDGE_UNITS } from "../../../internal/drawbridge/DRAWBRIDGE_UNITS";
 import { createDrawbridgeArchetype } from "../../../internal/drawbridge/createDrawbridgeArchetype";
@@ -53,6 +54,9 @@ export namespace AutoMovieArchetypeDrawbridge {
     return declareDrawbridgeWay(props);
   }
 
+  /** The top of the lowered leaf, for `grounds` of the object that places the bridge. */
+  export const GROUNDS: readonly Affordance[] = DRAWBRIDGE_GROUNDS;
+
   /** What a way over the bridge joins; its name is `deck` when absent. */
   export interface IWayProps
     extends Pick<IAutoMovieEnvironmentWay, "from" | "to" | "height" | "direction">,
@@ -63,8 +67,8 @@ export namespace AutoMovieArchetypeDrawbridge {
    *
    * - `leaf`: the hinge at the heel. 0 is down, and a positive travel raises the toe
    *   by as many degrees, up to `raise`.
-   * - `deck`: the top of the planks, a surface frame at its middle with `+Y` up, the
-   *   leaf's `width` across and its run along `Z` deep.
+   * - `deck`: the top of the leaf from heel to toe, a surface frame at its middle with
+   *   `+Y` up, the leaf's `width` across and its `length` along `Z` deep.
    * - `heel`: the middle of the leaf's near edge, on the sill. It stays.
    * - `toe`: the middle of the far edge.
    * - `leftCorner`, `rightCorner`: the tops of the planks over the ends of the outer

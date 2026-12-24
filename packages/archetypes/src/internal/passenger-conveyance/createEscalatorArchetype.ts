@@ -119,6 +119,24 @@ export function createEscalatorArchetype(
       scaled(1 - Math.cos(slope), sum(lower, upper)),
     ),
   );
+  // The line through the middles of the treads, in pieces that are straight, each with
+  // its middle, its length and its climb in radians.
+  const chord = (radius: Value): Value => scaled(2 * Math.sin(slope / 2), radius);
+  const treads: readonly (readonly [AutoMovieArchetypeEscalator.Ground, Anchor, Value, number])[] = [
+    ["lowerRun", low(scaled(0.5, flat))(0, 0), flat, 0],
+    ["lowerBend", low(sum(flat, scaled(0.5, climbing.along)), scaled(0.5, climbing.lift))(0, 0), chord(lower), slope / 2],
+    [
+      "incline",
+      low(
+        sum(flat, sum(climbing.along, scaled(0.5 * Math.cos(slope), climb))),
+        sum(climbing.lift, scaled(0.5 * Math.sin(slope), climb)),
+      )(0, 0),
+      climb,
+      slope,
+    ],
+    ["upperBend", high(scaled(-0.5, easing.along), scaled(0.5, easing.lift))(0, 0), chord(upper), slope / 2],
+    ["upperRun", high(scaled(0.5, flat))(0, 0), flat, 0],
+  ];
   return {
     type: "model",
     location: params.location,
@@ -328,6 +346,18 @@ export function createEscalatorArchetype(
             aperture: railDiameter,
           }) as const,
       ),
+      ...treads.map(([id, at, depth, tilt]) => ({
+        id,
+        at: {
+          ...at,
+          facing: {
+            out: { x: 0, y: Math.cos(tilt), z: -Math.sin(tilt) },
+            along: { x: 1, y: 0, z: 0 },
+          },
+        },
+        width,
+        depth,
+      })),
       // Where the middle line of the steps bends, which a way over them follows.
       { id: "lowerCurve", at: low(flat)(0, 0) },
       { id: "inclineFoot", at: low(sum(flat, climbing.along), climbing.lift)(0, 0) },
