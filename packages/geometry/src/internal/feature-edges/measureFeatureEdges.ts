@@ -8,6 +8,8 @@ import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVe
 import * as AutoMovieGeometrySegmentGeometryOperations from "../../operations/AutoMovieGeometrySegmentGeometryOperations";
 import type { IMeasureFeatureEdgesSide } from "./IMeasureFeatureEdgesSide";
 import type { IMeasureFeatureEdgesSidesEntry } from "./IMeasureFeatureEdgesSidesEntry";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { prepareNearEdges } from "./prepareNearEdges";
 import { prepareSegmentTriangleDistance } from "./prepareSegmentTriangleDistance";
 
 const prepareClosestSegment = AutoMovieGeometrySegmentGeometryOperations.prepareClosestSegment;
@@ -74,7 +76,7 @@ export function measureFeatureEdges(
       ];
     corners.push([a, b, c]);
     const n: IAutoMovieVector3 = cross(subtract(b, a), subtract(c, a));
-    const length: number = Math.hypot(n.x, n.y, n.z);
+    const length: number = hypotBinary64(n.x, n.y, n.z);
     normals.push(length > 0 ? scale(n, 1 / length) : null);
   }
 
@@ -127,6 +129,8 @@ export function measureFeatureEdges(
     distance: preparePointSegmentLength(a, b),
     convex,
   }));
+  const nearEdges: (triangle: readonly IAutoMovieVector3[]) => number[] =
+    prepareNearEdges(edges, reach);
   const triangles: number[][] = corners.map(
     (triangle: IAutoMovieVector3[]): number[] => {
       const distanceToTriangle: ReturnType<
@@ -135,17 +139,15 @@ export function measureFeatureEdges(
       let convexBound: number = reach;
       let concaveBound: number = reach;
       const near: [number, number][] = [];
-      segments.forEach((
-        { segment, end, distance, convex },
-        index: number,
-      ): void => {
+      for (const index of nearEdges(triangle)) {
+        const { segment, end, distance, convex } = segments[index]!;
         const least: number = distanceToTriangle(segment, end);
-        if (least > (convex ? convexBound : concaveBound)) return;
+        if (least > (convex ? convexBound : concaveBound)) continue;
         near.push([least, index]);
         const most: number = Math.max(...triangle.map(distance));
         if (convex) convexBound = Math.min(convexBound, most);
         else concaveBound = Math.min(concaveBound, most);
-      });
+      }
       return near
         .filter(
           ([least, index]: [number, number]): boolean =>
