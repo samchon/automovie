@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -7,8 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_HEAD_ANATOMY_FACE } from "../head/head-anatomy/HUMAN_HEAD_ANATOMY_FACE";
-import { humanSkeletonMathFromAxisAngle } from "../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
-import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
 import { HUMAN_CONDYLE_LAW } from "./HUMAN_CONDYLE_LAW";
 import { HUMAN_JAW_LAW } from "./HUMAN_JAW_LAW";
 import type { IHumanJawLaw } from "./IHumanJawLaw";
@@ -137,10 +136,10 @@ export function deriveHumanJawRig(
   const channels: IHumanJawRig.IChannel[] = guided.channels.map(
     (row: IHumanJawLaw["channels"][number]): IHumanJawRig.IChannel => {
       const rotation: AutoMovieQuaternionTuple =
-        humanSkeletonMathFromAxisAngle(turn(row.axis), row.degrees);
+        Q.fromAxisAngle(turn(row.axis), row.degrees);
       // r = (R - I)(pivot - centre) + slide: what turning about the joint
       // misses of turning about the law's centre and sliding.
-      const turned: AutoMovieVector3Tuple = humanSkeletonMathRotate(
+      const turned: AutoMovieVector3Tuple = Q.rotate(
         rotation,
         offset,
       );
@@ -150,7 +149,7 @@ export function deriveHumanJawRig(
         turned[1] - offset[1] + slide[1],
         turned[2] - offset[2] + slide[2],
       ];
-      const arm: AutoMovieVector3Tuple = humanSkeletonMathRotate(rotation, lever);
+      const arm: AutoMovieVector3Tuple = Q.rotate(rotation, lever);
       const [flexion, abduction, twist]: ReturnType<typeof humanJawAngles> =
         humanJawAngles(rotation);
       return {

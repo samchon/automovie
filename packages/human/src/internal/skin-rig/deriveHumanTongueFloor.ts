@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -11,7 +12,6 @@ import type {
 import { HUMAN_TONGUE_ROUND } from "../head/mouth-construction/HUMAN_TONGUE_ROUND";
 import type { IHumanTongueSection } from "../head/mouth-construction/IHumanTongueSection";
 import { readHumanTongueSection } from "../head/mouth-construction/readHumanTongueSection";
-import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import { deriveHumanMouthRelief } from "./deriveHumanMouthRelief";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
@@ -46,7 +46,7 @@ export function deriveHumanTongueFloor(input: {
   const { tongue, mouth, sections, chain, weigh, jaw } = input;
   const [x, y, z, w]: AutoMovieQuaternionTuple = jaw.rotation;
   const turn = (v: AutoMovieVector3Tuple): IAutoMovieVector3 => {
-    const local: AutoMovieVector3Tuple = humanSkeletonMathRotate(
+    const local: AutoMovieVector3Tuple = Q.rotate(
       [-x, -y, -z, w],
       v,
     );

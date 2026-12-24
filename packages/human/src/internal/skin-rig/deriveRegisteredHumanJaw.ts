@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidQuaternion as Q,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -7,8 +10,6 @@ import type {
   IAutoMovieHumanPreparedSkinJaw,
 } from "@automovie/interface";
 
-import { humanSkeletonMathFromAxisAngle } from "../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
-import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import { humanJawAngles } from "./humanJawAngles";
 import { humanJawCircle } from "./humanJawCircle";
@@ -138,10 +139,10 @@ export function deriveRegisteredHumanJaw(
     humanJawCircle(axes, lever, V.sub(upper, pivot));
   const flexionLimit: number = angle * (180 / Math.PI);
   const rotation: AutoMovieQuaternionTuple =
-    humanSkeletonMathFromAxisAngle(V.scale(right, -1), flexionLimit);
+    Q.fromAxisAngle(V.scale(right, -1), flexionLimit);
   const opened: AutoMovieVector3Tuple = V.add(
     pivot,
-    humanSkeletonMathRotate(rotation, lever),
+    Q.rotate(rotation, lever),
   );
   if (!(angle > metric.phase && angle - metric.phase <= Math.PI &&
         V.dot(V.sub(upper, opened), up) > 0))
@@ -194,11 +195,11 @@ export function deriveRegisteredHumanJaw(
       return null;
     }
     const shift: AutoMovieVector3Tuple = V.add(
-      V.sub(humanSkeletonMathRotate(q, arm), arm),
+      V.sub(Q.rotate(q, arm), arm),
       endpoint.slide,
     );
     const residual: AutoMovieVector3Tuple = V.add(
-      V.sub(humanSkeletonMathRotate(q, offset), offset),
+      V.sub(Q.rotate(q, offset), offset),
       endpoint.slide,
     );
     const distance: number = channel === "jawForward"

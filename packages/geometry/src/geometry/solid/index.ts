@@ -17,6 +17,7 @@ export * from "./AutoMovieGeometrySolidMeshIncidence";
 export * from "./AutoMovieGeometrySolidMeshLoop";
 export * from "./AutoMovieGeometrySolidMeshTessellate";
 export * from "./AutoMovieGeometrySolidMeshWrite";
+export * from "./AutoMovieGeometrySolidQuaternion";
 export * from "./AutoMovieGeometrySolidSharedCurve";
 export * from "./AutoMovieGeometrySolidSplit";
 export * from "./AutoMovieGeometrySolidTraceSolve";

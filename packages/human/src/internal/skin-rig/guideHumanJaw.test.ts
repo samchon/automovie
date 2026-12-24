@@ -1,9 +1,8 @@
+import { AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 
-import { humanSkeletonMathFromAxisAngle } from "../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
-import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
 import type { IHumanCondyleLaw } from "./IHumanCondyleLaw";
 import type { IHumanJawLaw } from "./IHumanJawLaw";
 import { guideHumanJaw } from "./guideHumanJaw";
@@ -27,8 +26,8 @@ const CONDYLES: IHumanCondyleLaw = {
 /** How far a channel carries a point given from the eyes' midpoint. */
 function shift(row: Channel, p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   const arm: AutoMovieVector3Tuple = [p[0] - LAW.pivot[0], p[1] - LAW.pivot[1], p[2]];
-  const turned: AutoMovieVector3Tuple = humanSkeletonMathRotate(
-    humanSkeletonMathFromAxisAngle([...row.axis], row.degrees), arm,
+  const turned: AutoMovieVector3Tuple = Q.rotate(
+    Q.fromAxisAngle([...row.axis], row.degrees), arm,
   );
   return [
     turned[0] - arm[0] + row.slide[0],

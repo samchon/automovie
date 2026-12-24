@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -7,8 +8,6 @@ import type {
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
-import { humanSkeletonMathFromAxisAngle } from "../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
-import { humanSkeletonMathMultiply } from "../kinematics/skeleton-math/humanSkeletonMathMultiply";
 import { HUMAN_JAW_LAW } from "./HUMAN_JAW_LAW";
 import type { IHumanJawLaw } from "./IHumanJawLaw";
 import type { IHumanJawRig } from "./IHumanJawRig";
@@ -110,12 +109,12 @@ describe("deriveHumanJawRig", (): void => {
 
   test("splits each turn into the jaw's angles in the engine's order", (): void => {
     for (const channel of rig.channels) {
-      const q: AutoMovieQuaternionTuple = humanSkeletonMathMultiply(
-        humanSkeletonMathMultiply(
-          humanSkeletonMathFromAxisAngle([1, 0, 0], channel.twist),
-          humanSkeletonMathFromAxisAngle([0, -1, 0], channel.abduction),
+      const q: AutoMovieQuaternionTuple = Q.multiply(
+        Q.multiply(
+          Q.fromAxisAngle([1, 0, 0], channel.twist),
+          Q.fromAxisAngle([0, -1, 0], channel.abduction),
         ),
-        humanSkeletonMathFromAxisAngle([0, 0, -1], channel.flexion),
+        Q.fromAxisAngle([0, 0, -1], channel.flexion),
       );
       const sign: number =
         q[3] * channel.rotation[3] < 0 ? -1 : 1;

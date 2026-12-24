@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   IAutoMovieHelperSlide,
@@ -5,8 +6,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanSkeletonMathMultiply } from "../kinematics/skeleton-math/humanSkeletonMathMultiply";
-import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
 import type { IHumanJawRig } from "./IHumanJawRig";
 
 /**
@@ -32,11 +31,11 @@ export function deriveHumanTongueSlides(
   const motions: Map<string, IAutoMovieJointMotion> = new Map();
   for (const { channel, rotation, residual } of jaws) {
     if (Math.hypot(...residual) <= SIGNIFICANT_SHIFT) continue;
-    const [x, y, z, w]: AutoMovieQuaternionTuple = humanSkeletonMathMultiply(
+    const [x, y, z, w]: AutoMovieQuaternionTuple = Q.multiply(
       rotation,
       jaw,
     );
-    const shift = humanSkeletonMathRotate([-x, -y, -z, w], residual);
+    const shift = Q.rotate([-x, -y, -z, w], residual);
     const translation: IAutoMovieVector3 = {
       x: shift[0],
       y: shift[1],

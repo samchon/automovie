@@ -1,12 +1,10 @@
+import { AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
 } from "@automovie/interface";
 
-import { humanSkeletonMathFromAxisAngle } from "../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
-import { humanSkeletonMathMultiply } from "../kinematics/skeleton-math/humanSkeletonMathMultiply";
-import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
 import type { IHumanCondyleLaw } from "./IHumanCondyleLaw";
 import type { IHumanJawLaw } from "./IHumanJawLaw";
 
@@ -65,16 +63,16 @@ export function guideHumanJaw(
     const roll: number = Math.asin(
       (side * down) / (condyles.width * Math.cos(yaw)),
     );
-    const rotation: AutoMovieQuaternionTuple = humanSkeletonMathMultiply(
-      humanSkeletonMathFromAxisAngle([1, 0, 0], roll * DEGREES),
-      humanSkeletonMathFromAxisAngle([0, 1, 0], yaw * DEGREES),
+    const rotation: AutoMovieQuaternionTuple = Q.multiply(
+      Q.fromAxisAngle([1, 0, 0], roll * DEGREES),
+      Q.fromAxisAngle([0, 1, 0], yaw * DEGREES),
     );
     const goal: AutoMovieVector3Tuple = [
       forward,
       -down,
       side * (half - forward * inward),
     ];
-    const [x, y, z]: AutoMovieVector3Tuple = humanSkeletonMathRotate(rotation, [
+    const [x, y, z]: AutoMovieVector3Tuple = Q.rotate(rotation, [
       0,
       0,
       side * half,
@@ -82,7 +80,7 @@ export function guideHumanJaw(
     return {
       rotation,
       place: (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
-        const [px, py, pz]: AutoMovieVector3Tuple = humanSkeletonMathRotate(
+        const [px, py, pz]: AutoMovieVector3Tuple = Q.rotate(
           rotation,
           p,
         );

@@ -13,7 +13,7 @@
  * printed lengths are millimetres. Both sides are averaged in the left one's
  * frame, so the laws are mirror images of each other.
  */
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -24,7 +24,6 @@ import { HUMAN_FACE_UNITS_HM08 } from "../internal/face-units/HUMAN_FACE_UNITS_H
 import type { IHumanFaceUnits } from "../internal/face-units/IHumanFaceUnits";
 import { decodeHumanFaceUnits } from "../internal/face-units/decodeHumanFaceUnits";
 import { HUMAN_MOUTH_PRIOR_LOWER } from "../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_LOWER";
-import { humanSkeletonMathRotate } from "../internal/kinematics/skeleton-math/humanSkeletonMathRotate";
 import { humanJawAngles } from "../internal/skin-rig/humanJawAngles";
 
 const UNITS: IHumanFaceUnits = decodeHumanFaceUnits(HUMAN_FACE_UNITS_HM08);
@@ -249,7 +248,7 @@ function apply(
 ): AutoMovieVector3Tuple {
   const { rotation: q, referenceCenter: a, targetCenter: b } = motion;
   return plus(
-    humanSkeletonMathRotate([q.x, q.y, q.z, q.w], minus(p, [a.x, a.y, a.z])),
+    Q.rotate([q.x, q.y, q.z, q.w], minus(p, [a.x, a.y, a.z])),
     [b.x, b.y, b.z],
   );
 }

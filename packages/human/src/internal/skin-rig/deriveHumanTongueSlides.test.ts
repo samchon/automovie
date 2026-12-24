@@ -1,17 +1,16 @@
+import { AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { humanSkeletonMathFromAxisAngle } from "../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
-import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import { deriveHumanTongueSlides } from "./deriveHumanTongueSlides";
 
 function motion(channel: string, degrees: number, residual: AutoMovieVector3Tuple): IHumanJawRig.IMotion {
   return {
     channel, residual, flexion: degrees, abduction: 0, twist: 0, incisorShift: [0, 0, 0],
-    rotation: humanSkeletonMathFromAxisAngle([0, 0, 1], -degrees),
+    rotation: Q.fromAxisAngle([0, 0, 1], -degrees),
   };
 }
 
@@ -23,15 +22,15 @@ describe("deriveHumanTongueSlides", (): void => {
 
   test("carries the residual slide under the turned jaw, whatever the bone's rest turn", (): void => {
     for (const rest of [0, 35]) {
-      const frame: AutoMovieQuaternionTuple = humanSkeletonMathFromAxisAngle([0, 0, 1], rest);
+      const frame: AutoMovieQuaternionTuple = Q.fromAxisAngle([0, 0, 1], rest);
       const { motions } = deriveHumanTongueSlides(jaws, frame);
       assert.deepEqual([...motions.keys()], ["jawOpen", "jawLeft", "jawRight"]);
       for (const { channel, flexion, residual } of jaws.slice(0, 3)) {
         const { joint, translation } = motions.get(channel)!;
         assert.equal(joint, "tongueBase");
         // Both turns are about +Z, so their angles add.
-        const world = humanSkeletonMathRotate(
-          humanSkeletonMathFromAxisAngle([0, 0, 1], rest - flexion),
+        const world = Q.rotate(
+          Q.fromAxisAngle([0, 0, 1], rest - flexion),
           [translation!.x, translation!.y, translation!.z],
         );
         world.forEach((value, k): void => assert.ok(Math.abs(value - residual[k]!) <= 1e-15, `${channel} axis ${k}`));

@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
 import type {
   AutoMovieFacialControlChannel,
   AutoMovieQuaternionTuple,
@@ -16,9 +17,6 @@ import type {
 import type { IHumanTongueSection } from "../head/mouth-construction/IHumanTongueSection";
 import { humanTongueSections } from "../head/mouth-construction/humanTongueSections";
 import { readHumanTongueSection } from "../head/mouth-construction/readHumanTongueSection";
-import { humanSkeletonMathFromAxisAngle } from "../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
-import { humanSkeletonMathMultiply } from "../kinematics/skeleton-math/humanSkeletonMathMultiply";
-import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
 import { HUMAN_TONGUE_LAW } from "./HUMAN_TONGUE_LAW";
 import type { IHumanTongueLaw } from "./IHumanTongueLaw";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
@@ -83,7 +81,7 @@ export function deriveHumanTongueRig(
     helper.replace(/^left/, "right") as AutoMovieSkinHelperBone;
 
   // Each helper's rest world place (metres) and turn, the left mirrored.
-  const rotation: AutoMovieQuaternionTuple = humanSkeletonMathFromAxisAngle(
+  const rotation: AutoMovieQuaternionTuple = Q.fromAxisAngle(
     z,
     headTurn,
   );
@@ -138,9 +136,9 @@ export function deriveHumanTongueRig(
   // frame, which the frame of the jaw bone and the base can differ from.
   const slideFrame = (p: IPlaced): AutoMovieQuaternionTuple =>
     p.parent === "tongueBase"
-      ? humanSkeletonMathMultiply(
+      ? Q.multiply(
           inverse(jaw.rotation),
-          humanSkeletonMathFromAxisAngle(z, headTurn),
+          Q.fromAxisAngle(z, headTurn),
         )
       : [0, 0, 0, 1];
 
@@ -160,7 +158,7 @@ export function deriveHumanTongueRig(
       side: 1 | -1,
     ): void => {
       const [flexion, abduction, twist, x, y, sz] = row.values;
-      const slide: AutoMovieVector3Tuple = humanSkeletonMathRotate(
+      const slide: AutoMovieVector3Tuple = Q.rotate(
         slideFrame(p),
         [(x * scale) / 1000, (y * scale) / 1000, (side * sz * scale) / 1000],
       );
@@ -187,12 +185,12 @@ export function deriveHumanTongueRig(
     (p: IPlaced): IAutoMovieHelperBone => {
       const parent = frameOf(p.parent);
       const back: AutoMovieQuaternionTuple = inverse(parent.rotation);
-      const offset: AutoMovieVector3Tuple = humanSkeletonMathRotate(back, [
+      const offset: AutoMovieVector3Tuple = Q.rotate(back, [
         p.position[0] - parent.position[0]!,
         p.position[1] - parent.position[1]!,
         p.position[2] - parent.position[2]!,
       ]);
-      const local: AutoMovieQuaternionTuple = humanSkeletonMathMultiply(
+      const local: AutoMovieQuaternionTuple = Q.multiply(
         back,
         p.rotation,
       );

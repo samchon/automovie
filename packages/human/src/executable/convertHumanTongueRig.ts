@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
 /**
  * Generate the tongue's rig from MakeHuman's HM08 tongue bones and face pose
  * units.
@@ -26,9 +27,6 @@ import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 
 import { prepareHumanSkinContours } from "../internal/garment-wearer/prepareHumanSkinContours";
-import { humanSkeletonMathFromAxisAngle } from "../internal/kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
-import { humanSkeletonMathMultiply } from "../internal/kinematics/skeleton-math/humanSkeletonMathMultiply";
-import { humanSkeletonMathRotate } from "../internal/kinematics/skeleton-math/humanSkeletonMathRotate";
 import type { IHumanTongueLaw } from "../internal/skin-rig/IHumanTongueLaw";
 import type { IHumanHm08Body } from "./IHumanHm08Body";
 import { fetchHumanHm08Bodies } from "./fetchHumanHm08Bodies";
@@ -198,20 +196,20 @@ function measure(
         for (const { bone, head } of [...turns].reverse()) {
           const angles: readonly number[] = units[i]!.get(bone)!;
           const own: AutoMovieQuaternionTuple = axes.reduce<AutoMovieQuaternionTuple>(
-            (sum, axis, k) => humanSkeletonMathMultiply(sum, humanSkeletonMathFromAxisAngle(axis, angles[k]!)),
+            (sum, axis, k) => Q.multiply(sum, Q.fromAxisAngle(axis, angles[k]!)),
             [0, 0, 0, 1],
           );
           const pivot: AutoMovieVector3Tuple = centre(head);
-          const arm: AutoMovieVector3Tuple = humanSkeletonMathRotate(own, [
+          const arm: AutoMovieVector3Tuple = Q.rotate(own, [
             moved[0] - pivot[0], moved[1] - pivot[1], moved[2] - pivot[2],
           ]);
           moved = [pivot[0] + arm[0], pivot[1] + arm[1], pivot[2] + arm[2]];
-          turn = humanSkeletonMathMultiply(own, turn);
+          turn = Q.multiply(own, turn);
         }
         // Rz(-flexion) Ry(abduction) Rx(twist), read off the turned axes.
-        const x: AutoMovieVector3Tuple = humanSkeletonMathRotate(turn, [1, 0, 0]);
-        const y: AutoMovieVector3Tuple = humanSkeletonMathRotate(turn, [0, 1, 0]);
-        const z: AutoMovieVector3Tuple = humanSkeletonMathRotate(turn, [0, 0, 1]);
+        const x: AutoMovieVector3Tuple = Q.rotate(turn, [1, 0, 0]);
+        const y: AutoMovieVector3Tuple = Q.rotate(turn, [0, 1, 0]);
+        const z: AutoMovieVector3Tuple = Q.rotate(turn, [0, 0, 1]);
         const degrees: number = 180 / Math.PI;
         const values: IHumanTongueLaw.IMotion["values"] = [
           -Math.atan2(x[1], x[0]) * degrees,

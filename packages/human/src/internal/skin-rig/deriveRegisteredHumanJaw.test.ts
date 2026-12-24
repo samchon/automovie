@@ -1,4 +1,8 @@
-import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometrySolidQuaternion as Q,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
@@ -15,7 +19,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieHumanJawPose } from "../../skeleton/pose/AutoMovieHumanJawPose";
-import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
@@ -312,7 +315,7 @@ test("the resolved jaw reproduces both condyles and the incisor in a tilted fram
     const { x, y, z, w }: IAutoMovieQuaternion = bone.worldRotation;
     const pivot: AutoMovieVector3Tuple = V.scale(jaw.pivot, 1000);
     function moved(site: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-      return V.add(pivot, humanSkeletonMathRotate([x, y, z, w], V.sub(site, pivot)));
+      return V.add(pivot, Q.rotate([x, y, z, w], V.sub(site, pivot)));
     }
     assert.ok(V.distance(moved(lower), end) < 1e-10);
     assert.ok(V.distance(moved(input.leftCondyle), point(8, -4, -45)) < 1e-10);
@@ -426,7 +429,7 @@ test("registered guidance turns about the working condyle", (): void => {
   const lever: AutoMovieVector3Tuple = V.sub(jaw.incisor, jaw.pivot);
   for (const channel of jaw.channels) {
     const delta: AutoMovieVector3Tuple = V.add(
-      V.sub(humanSkeletonMathRotate(channel.rotation, lever), lever),
+      V.sub(Q.rotate(channel.rotation, lever), lever),
       channel.residual,
     );
     assert.ok(V.distance(delta, channel.incisorShift) < 1e-12);
