@@ -13,6 +13,7 @@ import type {
 import { JOINT_TRAITS } from "../affordance-admission/JOINT_TRAITS";
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
 import { compose } from "../rigid-transforms/transform";
+import { axis } from "../rigid-transforms/transform/axis";
 import { inverse, rotateVector } from "../rotation/quaternion";
 import { cross, length, normalize, scale, subtract } from "../vectors/vector3";
 import type { IJointMaking } from "./IJointMaking";
@@ -29,10 +30,10 @@ import { jointMoves } from "./jointMoves";
 import { makeBends } from "./makeBends";
 import { makeFormedSites } from "./makeFormedSites";
 import { makeTravels } from "./makeTravels";
-import { measuredFlexion } from "./measuredFlexion";
 import { modelCouplings } from "./modelCouplings";
 import { modelPartName } from "./modelPartName";
 import type { placeModel } from "./placeModel";
+import { rangeFromRest } from "./rangeFromRest";
 import { slideToPlane } from "./slideToPlane";
 import { turnToPlane } from "./turnToPlane";
 
@@ -241,15 +242,16 @@ export function modelJoints(
       const side: IAutoMovieVector3 = normalize(cross(lateral, y));
       if (!length(side))
         throw new RangeError(`Joint ${id} requires an independent lateral axis`);
-      if (joint.flexion && "type" in joint.flexion) {
-        const measured = joint.flexion;
+      if (joint.flexion && "from" in joint.flexion) {
+        const { from, ...limit } = joint.flexion;
         // A bend that cannot be read leaves the joint free about this axis.
         const range = issues.attempt("model.assembly", [...path, "flexion"], (): IAutoMovieAngleRange => {
-          if ((measured.type === "included" || measured.parent !== undefined) &&
-            (!parent || inputs.get(parent)?.kind !== "ball"))
-            throw new RangeError(`Measured bend ${id} needs a parent ball joint`);
+          if (from === "above" && (!parent || inputs.get(parent)?.kind !== "ball"))
+            throw new RangeError(`The bend of joint ${id} from the bone above needs a ball joint there`);
           try {
-            return measuredFlexion(measured, joint.lateral, frame, mount);
+            return rangeFromRest(
+              limit, joint.lateral, axis(frame, "y"), from === "above" ? axis(mount!, "y") : from,
+            );
           } catch (error) {
             throw new RangeError(`Flexion of joint ${id}: ${(error as Error).message}`);
           }

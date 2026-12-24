@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 /**
- * A bar's range about each clinical axis: degrees from rest, or a limit the
- * compiler reads against the rest bars. All three are stated, since a ball joint
+ * A bar's range about each clinical axis: degrees from rest, or from another
+ * direction that the limit states. All three are stated, since a ball joint
  * turns freely about an axis without a range.
  */
 export interface IQuadrupedJointRanges {

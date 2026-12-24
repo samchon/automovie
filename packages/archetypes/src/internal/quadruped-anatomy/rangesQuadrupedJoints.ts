@@ -9,6 +9,7 @@ import type { IQuadrupedIncludedAngles } from "./IQuadrupedIncludedAngles";
 import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
 import type { IQuadrupedJointRanges } from "./IQuadrupedJointRanges";
 import { QUADRUPED_CAUDAL_LIMIT } from "./QUADRUPED_CAUDAL_LIMIT";
+import type { QuadrupedChainOffsets } from "./QuadrupedChainOffsets";
 
 /**
  * The range of every bar's joint, for an author who states none.
@@ -18,8 +19,8 @@ import { QUADRUPED_CAUDAL_LIMIT } from "./QUADRUPED_CAUDAL_LIMIT";
  * species. An author who knows an animal's own range states it in the body's
  * `ranges`, which take the place of these joint by joint and axis by axis.
  *
- * The goniometric tables give included angles, which the compiler reads against
- * the bars' rest directions. Every other range is the dm_control dog's
+ * The goniometric tables give included angles, which count from the bar above.
+ * Every other range is the dm_control dog's
  * (`dm_control/suite/dog.xml`, Apache-2.0), the one open four-legged rig that
  * declares a range on every joint, stated with the directions of that dog's
  * zero pose that the range is measured about. A coarse axial bar stands for a
@@ -91,53 +92,33 @@ export function rangesQuadrupedJoints(
   const ear: IQuadrupedJointRanges = {
     // Read against a head that hangs straight down with its ears straight up.
     flexion: standing
-      ? { type: "rig", range: range(-95, 95), bone: 180, parent: 0 }
+      ? about(range(-95, 95), { ahead: 0, down: -1 }, { ahead: 0, down: 1 })
       : range(-120, 120),
     abduction: range(-120, 120),
     twist: range(-90, 90),
   };
-  const blade: IAutoMovieModelJointLimit = {
-    type: "rig",
-    range: range(-30, 30),
-    bone: scapula,
-  };
+  const blade: IAutoMovieModelJointLimit = about(range(-30, 30), scapula);
   const shoulder: IAutoMovieModelJointLimit =
     angles.shoulder === undefined
-      ? {
-          type: "rig",
-          range: range(-40, 60),
-          bone: fore.offsets[0],
-          parent: scapula,
-        }
+      ? about(range(-40, 60), fore.offsets[0], scapula)
       : included(angles.shoulder);
   const elbow: IQuadrupedJointRanges = hinge(included(angles.elbow));
   const carpus: IQuadrupedJointRanges = hinge(included(angles.carpus));
   const foreFetlock: IQuadrupedJointRanges = hinge(
     angles.foreFetlock === undefined
-      ? {
-          type: "rig",
-          range: range(-15, 100),
-          bone: fore.offsets[3],
-          parent: fore.offsets[2],
-        }
+      ? about(range(-15, 100), fore.offsets[3], fore.offsets[2])
       : included(angles.foreFetlock),
   );
-  const hip: IAutoMovieModelJointLimit = {
-    type: "rig",
-    range: range(-130, 60),
-    bone: hind.offsets[0],
-  };
+  const hip: IAutoMovieModelJointLimit = about(
+    range(-130, 60),
+    hind.offsets[0],
+  );
   const inward: number = 13 + 2 * 3.7;
   const outward: number = 6 + 2 * 2.7;
   const tarsus: IQuadrupedJointRanges = hinge(included(angles.tarsus));
   const hindFetlock: IQuadrupedJointRanges = hinge(
     angles.hindFetlock === undefined
-      ? {
-          type: "rig",
-          range: range(-15, 70),
-          bone: hind.offsets[3],
-          parent: hind.offsets[2],
-        }
+      ? about(range(-15, 70), hind.offsets[3], hind.offsets[2])
       : included(angles.hindFetlock),
   );
   return {
@@ -216,11 +197,43 @@ export function rangesQuadrupedJoints(
   };
 }
 
-/** A goniometric included angle, read by the compiler against the rest bars. */
-function included(
-  angles: Readonly<IQuadrupedIncludedAngles>,
+/**
+ * A goniometric included angle as the turn from the bar above. It is 180 degrees
+ * where the two run straight on, and positive flexion closes the limb's back.
+ */
+function included({
+  side,
+  flexion,
+  extension,
+}: Readonly<IQuadrupedIncludedAngles>): IAutoMovieModelJointLimit {
+  return {
+    from: "above",
+    ...(side === "caudal"
+      ? range(180 - extension, 180 - flexion)
+      : range(flexion - 180, extension - 180)),
+  };
+}
+
+/**
+ * A range that another rig states about its own rest, from the bar above, or from
+ * straight down where that rig swings the bar against the trunk.
+ *
+ * @param bar The bar at that rig's rest, seen from the side.
+ * @param above The bar above it there.
+ */
+function about(
+  { min, max }: IAutoMovieAngleRange,
+  bar: QuadrupedChainOffsets[number],
+  above?: QuadrupedChainOffsets[number],
 ): IAutoMovieModelJointLimit {
-  return { type: "included", ...angles };
+  const lean = ({ ahead, down }: QuadrupedChainOffsets[number]): number =>
+    Math.atan2(ahead, down) * (180 / Math.PI);
+  const rest: number = (above === undefined ? 0 : lean(above)) - lean(bar);
+  return {
+    from: above === undefined ? { x: 0, y: -1, z: 0 } : "above",
+    min: min + rest,
+    max: max + rest,
+  };
 }
 
 /** A stated range of degrees. */

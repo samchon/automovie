@@ -1258,10 +1258,10 @@ test("one scale grounds a slanted sole and excludes the hemispheres from the anc
     ],
     joints: [{ id: "a", kind: "ball", at: { part: "a", align: { y: "min" } }, carries: ["a"],
       lateral: { x: 1, y: 0, z: 0 }, rides: null,
-      flexion: { type: "rig", range: { min: -10, max: 20 }, bone: 0 } },
+      flexion: { min: -10, max: 20, from: { x: 0, y: -1, z: 0 } } },
     { id: "b", kind: "ball", at: { part: "b", align: { y: "min" } }, carries: ["b"],
       lateral: { x: 1, y: 0, z: 0 }, rides: "a",
-      flexion: { type: "included", flexion: 30, extension: 180, side: "cranial" } }],
+      flexion: { min: -150, max: 0, from: "above" } }],
   });
   const entity = record.model.entity!;
   assert.equal(entity.bodies[0]!.body, null);

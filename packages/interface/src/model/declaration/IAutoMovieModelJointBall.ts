@@ -33,7 +33,7 @@ export interface IAutoMovieModelJointBall<Id extends string = string> {
    */
   lateral: Readonly<IAutoMovieVector3>;
 
-  /** Flexion about `lateral`, right-handed, or the bones' measured limits. */
+  /** Flexion about `lateral`, right-handed, from rest or from a stated direction. */
   flexion?: Readonly<IAutoMovieAngleRange> | Readonly<IAutoMovieModelJointLimit>;
 
   /** Abduction about `lateral` cross the bone, right-handed. */

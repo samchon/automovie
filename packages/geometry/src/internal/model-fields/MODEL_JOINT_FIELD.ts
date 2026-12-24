@@ -1,7 +1,6 @@
 import type {
   IAutoMovieAngleRange,
   IAutoMovieModelJoint,
-  IAutoMovieModelJointLimit,
   IAutoMovieModelJointTravel,
   IAutoMovieRigFactor,
   IAutoMovieRigStrength,
@@ -28,11 +27,6 @@ const TRAVEL: ModelField.ISlots<
 
 const RANGE: ModelField.IRecord<IAutoMovieAngleRange> = {
   fields: { min: MODEL_PLACE.degrees, max: MODEL_PLACE.degrees },
-};
-
-const DIRECTION: ModelField.ISlots<IAutoMovieModelJointLimit.IDirection> = {
-  number: "degrees",
-  fields: { ahead: MODEL_PLACE.metres, down: MODEL_PLACE.metres },
 };
 
 const FACTORS: ModelField<readonly IAutoMovieRigFactor[]> = {
@@ -77,18 +71,7 @@ export const MODEL_JOINT_FIELD: ModelField.IRecord<IAutoMovieModelJoint> = {
       },
     },
     lateral: modelAxesField(null),
-    flexion: {
-      fields: {
-        ...RANGE.fields,
-        type: MODEL_PLACE.fixed,
-        side: MODEL_PLACE.fixed,
-        flexion: MODEL_PLACE.degrees,
-        extension: MODEL_PLACE.degrees,
-        range: RANGE,
-        bone: DIRECTION,
-        parent: DIRECTION,
-      },
-    },
+    flexion: { fields: { ...RANGE.fields, from: modelAxesField(null) } },
     abduction: RANGE,
     twist: RANGE,
   },
