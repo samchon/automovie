@@ -24,9 +24,9 @@ export namespace SceneFacts {
       performer.actions.forEach(visit);
     for (const mutual of scene.composition?.mutuals ?? [])
       names.add(mutual.name);
-    for (const law of scene.composition?.entityMotion?.laws ?? [])
-      names.add(law.name);
-    for (const law of scene.composition?.entityMotion?.groups ?? [])
+    for (const movement of scene.composition?.entityMotion?.movements ?? [])
+      names.add(movement.name);
+    for (const law of scene.composition?.entityMotion?.fractures ?? [])
       names.add(law.name);
     for (const law of scene.composition?.entityMotion?.water ?? [])
       names.add(law.name);

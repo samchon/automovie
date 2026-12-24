@@ -14,7 +14,7 @@ import { measureStoredTurns } from "./measureStoredTurns";
 
 /**
  * Hold everything an entity study moves to the bound that any motion keeps, whatever
- * law moves it: no part, surface or droplet jumps from one place to another.
+ * movement moves it: no part, surface or droplet jumps from one place to another.
  *
  * A thing that moves covers less ground in less time. One that jumps covers the same
  * ground however short the time, so each interval between stored frames is halved
@@ -23,7 +23,7 @@ import { measureStoredTurns } from "./measureStoredTurns";
  *
  * A joint must also turn by less than half a turn between two stored frames, because
  * the player shows no more. And what moves live by more than the storage rounds away
- * must move in the stored take, while a thing that its law leaves standing may stand.
+ * must move in the stored take, while a thing that its movement leaves standing may stand.
  *
  * @todo The compiler audits only people. Once its audit reads contacts, clearance and
  *   custody of every subject, it judges these studies and this search goes.

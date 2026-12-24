@@ -54,7 +54,7 @@ function names(composition: IPlaygroundComposition, canonical: ReadonlyMap<strin
       for (const part of parts.value) include(part.act.name);
   }
   const entity: IPlaygroundComposition.IEntityMotion | undefined = composition.entityMotion;
-  for (const row of [...(entity?.laws ?? []), ...(entity?.groups ?? []), ...(entity?.water ?? [])])
+  for (const row of [...(entity?.movements ?? []), ...(entity?.fractures ?? []), ...(entity?.water ?? [])])
     found.add(row.name);
   if (entity?.cloth) found.add(entity.cloth.name);
   for (const object of composition.objects ?? []) {

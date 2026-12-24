@@ -2,7 +2,7 @@ import type { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type { IAutoMovieMotionTravelTrack } from "@automovie/interface";
 import { prepareGalleryModel } from "../../archetypes/prepareGalleryModel";
-import { playgroundEntityLaw } from "./playgroundEntityLaw";
+import { playgroundEntityPlan } from "./playgroundEntityPlan";
 import type { AutoMovieKinematicsRigidCarrierSample } from "@automovie/kinematics";
 import type {
   IAutoMovieMotionMovement,
@@ -283,7 +283,7 @@ function drive(
   if (begins === undefined)
     return playgroundVehicleDrive.ride({
       type: "entity", model: playMovement.reference(object.subject),
-      course: { type: "placement", placement: playgroundEntityLaw.placement(object) },
+      course: { type: "placement", placement: playgroundEntityPlan.placement(object) },
       travels,
     }, object.subject, [model.declaration], compiler);
   const trajectory: IAutoMovieMotionTrajectory.ITrajectory = {

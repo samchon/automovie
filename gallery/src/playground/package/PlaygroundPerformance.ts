@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { playMovement } from "./playMovement";
-import { playgroundEntityLaw } from "./playgroundEntityLaw";
+import { playgroundEntityPlan } from "./playgroundEntityPlan";
 import { playgroundFigureBones } from "./playgroundFigureBones";
 
 import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
@@ -210,7 +210,7 @@ export namespace PlaygroundPerformance {
       source: {
         // Performers without a model were left out with a finding.
         type: "spawn", subject: performerModel(person.body, person.subject)!,
-        frame: playgroundEntityLaw.placement(person),
+        frame: playgroundEntityPlan.placement(person),
       },
       profile: { proficiency: { type: "level", level: person.proficiency } },
       actions: node.value.get(person.subject)?.actions ?? [],

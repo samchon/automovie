@@ -7,7 +7,7 @@ import type { ITake } from "../takes/structures/ITake";
 import { checkEntityMotion } from "./checkEntityMotion";
 import { checkTakeChannels } from "./checkTakeChannels";
 
-/** A car that a law of any name drives past a parked one, beside a fountain. */
+/** A car that a movement of any name drives past a parked one, beside a fountain. */
 function study(): IPlaygroundComposition {
   const object = (subject: string, x: number): IPlaygroundComposition.IObject =>
     ({ subject, producer: "createCar", x, z: 0, yaw: 0 });
@@ -19,7 +19,7 @@ function study(): IPlaygroundComposition {
     objects: [object("driven", 0), object("parked", 3), object("fountain", 6)],
     entityMotion: {
       end: 0.5,
-      laws: [{ name: "Any.law", subject: "driven", params: {} }],
+      movements: [{ name: "Any.law", subjects: ["driven"], movement: { type: "entity" } }],
       water: [{ name: "Any.jet", subject: "fountain", params: {} }],
     },
   } as unknown as IPlaygroundComposition;
@@ -62,8 +62,8 @@ function report(change: (take: ITake) => void): string[] {
 }
 
 /**
- * 1. One moving and one parked car are admitted, whatever the law is called.
- * 2. A lost object, law or water surface is named.
+ * 1. One moving and one parked car are admitted, whatever the movement is called.
+ * 2. A lost object, motion or water surface is named.
  * 3. A channel with a sample too few and water that stands still are named.
  * 4. What a finding of the take names is not told again.
  */
@@ -73,12 +73,12 @@ describe("checkTakeChannels", () => {
     assert.deepEqual([...checkEntityMotion.stored(drawn())].sort(), ["prop:driven", "water:fountain"]);
   });
 
-  test("names a lost object, law and water", () => {
+  test("names a lost object, motion and water", () => {
     assert.deepEqual(report((take) => { take.props = ["driven", "other", "fountain"]; }), [
       "object parked is declared and missing from the take",
     ]);
     assert.deepEqual(report((take) => { take.timeline.tracks.shift(); }), [
-      "the law of driven is declared and missing from the take",
+      "the motion of driven is declared and missing from the take",
     ]);
     assert.deepEqual(report((take) => { delete take.water; }), [
       "water fountain is declared and missing from the take",
@@ -99,7 +99,7 @@ describe("checkTakeChannels", () => {
     assert.deepEqual(report((take) => {
       take.timeline.tracks.shift();
       take.errors = [PlaygroundConstraintRefusal.finding(
-        "driven", "entityMotion.laws[0]", null, "The law cannot be played.", "Correct the law.",
+        "driven", "entityMotion.movements[0]", null, "The movement cannot be played.", "Correct the movement.",
       )];
     }), []);
   });

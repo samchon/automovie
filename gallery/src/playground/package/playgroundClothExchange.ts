@@ -9,11 +9,11 @@ import type {
 import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
-import { playgroundEntityLaw } from "./playgroundEntityLaw";
+import { playgroundEntityPlan } from "./playgroundEntityPlan";
 
 /** The two readers produced by the staged cloth exchange. */
 interface IClothExchange {
-  prop: playgroundEntityLaw.IPlan;
+  prop: playgroundEntityPlan.IPlan;
   at: (seconds: number) => IAutoMovieRenderSoftPropFrame;
 }
 
@@ -36,12 +36,12 @@ export function playgroundClothExchange(
         subject: cloth.subject,
         textile: {
           model: textile.model,
-          placement: playgroundEntityLaw.placement(cloth),
+          placement: playgroundEntityPlan.placement(cloth),
         },
         prop: {
           subject: capsule.subject,
           model: fixture.model,
-          placement: playgroundEntityLaw.placement(capsule),
+          placement: playgroundEntityPlan.placement(capsule),
           velocity,
         },
         end,
@@ -54,11 +54,11 @@ export function playgroundClothExchange(
   if (!attempt.success) return { ...attempt, value: null };
   const { prop: reader, readCloth } = attempt.value;
   const driven: ReadonlySet<string> = new Set(reader.drivenParts);
-  const prop: playgroundEntityLaw.IPlan = {
+  const prop: playgroundEntityPlan.IPlan = {
     start: reader.start,
     end: reader.end,
     instants: reader.instants,
-    at: (seconds: number): playgroundEntityLaw.ISample => {
+    at: (seconds: number): playgroundEntityPlan.ISample => {
       const sampled = reader.read(seconds);
       if (!sampled.success)
         throw new Error(sampled.errors.map((error) => error.reason).join("\n"));

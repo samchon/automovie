@@ -15,7 +15,7 @@ import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { prepareGalleryModel } from "../../archetypes/prepareGalleryModel";
 import { performerModel } from "../../playground/package/performerModel";
 import { PlaygroundConstraintRefusal } from "../../playground/package/PlaygroundConstraintRefusal";
-import { playgroundEntityLaw } from "../../playground/package/playgroundEntityLaw";
+import { playgroundEntityPlan } from "../../playground/package/playgroundEntityPlan";
 import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
 import { playgroundRefusal } from "../../playground/package/playgroundRefusal";
 import type { playgroundVehicleTrajectory } from "../../playground/package/playgroundVehicleTrajectory";
@@ -331,7 +331,7 @@ export namespace TakeCompute {
             performers: ReadonlyMap<string, IAutoMoviePerformanceReader.ISubject>,
           ) => SceneTrack.IPlacement[])[] =
             objects.map((object) => {
-              const rest: IAutoMovieRigidTransform = playgroundEntityLaw.placement(object);
+              const rest: IAutoMovieRigidTransform = playgroundEntityPlan.placement(object);
               return holdPlacements(
                 propReader(ready, sample)(object),
                 () => [{ bone: PROP, ...rest }],

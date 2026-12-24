@@ -169,22 +169,28 @@ export namespace PlaygroundAddress {
     return kept;
   }
 
-  /** Read the entity motion, law by law. */
+  /** Read the entity motion, movement by movement. */
   function motion(value: unknown, lose: Lose): Fields | null {
     if (!record(value) || !numeric(value.end)) return null;
-    const { laws, groups, water, ...rest } = value;
+    const { movements, fractures, water, ...rest } = value;
     const law = (one: Fields): boolean => token(one.name) && token(one.subject) && record(one.params);
     return {
       ...members(rest, "entityMotion", lose, [["cloth", cloth]]),
-      laws: each(laws, "entityMotion.laws", lose, (one) => admit(one, law)),
-      ...(groups === undefined ? {} : {
-        groups: each(groups, "entityMotion.groups", lose, (one) => admit(one, ({ name, subjects, params }) =>
-          token(name) && Array.isArray(subjects) && subjects.every(token) && record(params))),
+      movements: each(movements, "entityMotion.movements", lose, (one) => admit(one, moving)),
+      ...(fractures === undefined ? {} : {
+        fractures: each(fractures, "entityMotion.fractures", lose, (one) => admit(one, law)),
       }),
       ...(water === undefined ? {} : {
         water: each(water, "entityMotion.water", lose, (one) => admit(one, law)),
       }),
     };
+  }
+
+  /** Whether a record declares a movement of placed objects. The compiler judges what it declares. */
+  function moving({ name, subjects, movement, mounts }: Fields): boolean {
+    return token(name) && Array.isArray(subjects) && subjects.every(token) &&
+      record(movement) && token(movement.type) &&
+      (mounts === undefined || (Array.isArray(mounts) && mounts.every(offset)));
   }
 
   /** Whether a value is the exchange of a cloth with a capsule. */

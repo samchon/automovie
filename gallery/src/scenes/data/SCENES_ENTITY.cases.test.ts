@@ -16,6 +16,7 @@ import { checkEntityMotion } from "../../checks/checkEntityMotion";
 import { checkTakeChannels } from "../../checks/checkTakeChannels";
 import { compareBakedTake } from "../../checks/compareBakedTake";
 import { PlaygroundAddress } from "../../playground/PlaygroundAddress";
+import { playMovement } from "../../playground/package/playMovement";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import { TakeCompute } from "../../takes/package/TakeCompute";
 import type { IComputeTakeRequest } from "../../takes/structures/ITakeRequest";
@@ -32,8 +33,8 @@ test("each public entity and legged law has a composition or a reason", (): void
   const staged: Set<string> = new Set();
   for (const scene of SCENES) {
     const motion = scene.composition?.entityMotion;
-    for (const law of [...(motion?.laws ?? []), ...(motion?.groups ?? []), ...(motion?.water ?? [])])
-      staged.add(law.name);
+    for (const { name } of [...(motion?.movements ?? []), ...(motion?.fractures ?? []), ...(motion?.water ?? [])])
+      staged.add(name);
     if (motion?.cloth !== undefined) staged.add(motion.cloth.name);
     if (scene.composition?.garments !== undefined) staged.add("AutoMovieMotionGarmentPose.follow");
     for (const object of scene.composition?.objects ?? []) {
@@ -66,12 +67,14 @@ test("each public entity and legged law has a composition or a reason", (): void
   assert.deepEqual([...declared].sort(), [...publicLaws].sort());
 });
 
-/** The compositions survive the share-link format without losing law data. */
+/** The compositions survive the share-link format without losing a declared value. */
 test("entity studies stay intact across the playground address", (): void => {
   assert.ok(SCENES_ENTITY.length > 0);
   for (const scene of SCENES_ENTITY) {
     const composition = scene.composition!;
-    assert.deepEqual(PlaygroundAddress.decode(PlaygroundAddress.encode(composition)), { success: true, value: composition }, scene.id);
+    // A builder may leave an option undefined or give -0, and JSON has neither.
+    const written: unknown = JSON.parse(JSON.stringify(composition));
+    assert.deepEqual(PlaygroundAddress.decode(PlaygroundAddress.encode(composition)), { success: true, value: written }, scene.id);
   }
 });
 
@@ -80,10 +83,10 @@ test("a stock pose with unordered keys names the placed animal and authored key,
   const scene = SCENES_ENTITY.find(({ id }) => id === "entity-quadruped-pose");
   const composition = scene?.composition;
   const motion = composition?.entityMotion;
-  const law = motion?.laws[0];
-  assert.ok(composition && motion && law?.name === "AutoMovieMotionLegged.pose");
-  const dog = composition.objects?.find(({ subject }) => subject === law.subject);
-  const first = law.params.keys[0];
+  const declared = motion?.movements[0];
+  assert.ok(composition && motion && declared?.movement.type === "leggedPose");
+  const dog = composition.objects?.find(({ subject }) => subject === declared.subjects[0]);
+  const first = declared.movement.keys[0];
   assert.ok(dog && first);
   const subject = "named-dog";
   const response = structuredClone(TakeCompute.answer({
@@ -94,7 +97,11 @@ test("a stock pose with unordered keys names the placed animal and authored key,
       objects: [{ ...dog, subject }],
       entityMotion: {
         ...motion,
-        laws: [{ ...law, subject, params: { ...law.params, keys: [first, first] } }],
+        movements: [{
+          ...declared,
+          subjects: [subject],
+          movement: { ...declared.movement, model: playMovement.reference(subject), keys: [first, first] },
+        }],
       },
     },
   }));
@@ -119,8 +126,11 @@ test("a malformed road names its car and both authored constraints", (): void =>
   const scene = SCENES_ENTITY.find(({ id }) => id === "entity-vehicle-drift");
   const composition = scene?.composition;
   const motion = composition?.entityMotion;
-  const law = motion?.laws[0];
-  assert.ok(composition && motion && law?.name === "AutoMovieMotionVehicle.drift");
+  const declared = motion?.movements[0];
+  assert.ok(composition && motion && declared?.movement.type === "vehicle");
+  const { movement } = declared;
+  assert.ok(movement.guide.type === "trajectory" && "legs" in movement.guide.trajectory);
+  const car = declared.subjects[0]!;
   const response = TakeCompute.answer({
     kind: "take",
     fps: 12,
@@ -128,19 +138,19 @@ test("a malformed road names its car and both authored constraints", (): void =>
       ...composition,
       entityMotion: {
         ...motion,
-        laws: [{
-          ...law,
-          params: {
-            ...law.params,
-            trajectory: { ...law.params.trajectory, legs: [], cruise: 0 },
+        movements: [{
+          ...declared,
+          movement: {
+            ...movement,
+            guide: { ...movement.guide, trajectory: { ...movement.guide.trajectory, legs: [], cruise: 0 } },
           },
         }],
       },
     },
   });
   assert.ok(response.kind === "refusal" && response.value !== null);
-  assert.ok(response.value.props.includes(law.subject), "the car stays drawn where it is placed");
-  assert.equal(response.refusal.performer, law.subject);
+  assert.ok(response.value.props.includes(car), "the car stays drawn where it is placed");
+  assert.equal(response.refusal.performer, car);
   assert.equal(response.refusal.axis, "$input.trajectory.legs");
   assert.deepEqual(
     response.refusal.errors?.map(({ domain, path, value }) => [domain, path, value]),
@@ -154,9 +164,12 @@ test("a malformed road names its car and both authored constraints", (): void =>
 test("a missing model and subject preserve an independent road take", (): void => {
   const composition = SCENES_ENTITY.find(({ id }) => id === "entity-vehicle-drift")?.composition;
   const motion = composition?.entityMotion;
-  const law = motion?.laws[0];
-  const car = composition?.objects?.find(({ subject }) => subject === law?.subject);
-  assert(composition && motion && car && law?.name === "AutoMovieMotionVehicle.drift");
+  const declared = motion?.movements[0];
+  const car = composition?.objects?.find(({ subject }) => subject === declared?.subjects[0]);
+  assert(composition && motion && car && declared?.movement.type === "vehicle");
+  const { movement } = declared;
+  const drive = (subject: string): IPlaygroundComposition.IMovement =>
+    ({ ...declared, subjects: [subject], movement: { ...movement, model: playMovement.reference(subject) } });
   const broken = "missing-producer-prop";
   const absent = "absent-car";
   const original = TakeCompute.answer({ kind: "take", fps: 12, composition });
@@ -167,7 +180,7 @@ test("a missing model and subject preserve an independent road take", (): void =
     composition: {
       ...composition,
       objects: [car, { ...car, subject: broken, producer: "unpublished-vehicle-producer" }],
-      entityMotion: { ...motion, laws: [law, { ...law, subject: broken }, { ...law, subject: absent }] },
+      entityMotion: { ...motion, movements: [declared, drive(broken), drive(absent)] },
     },
   };
   const response = TakeCompute.answer(request);
@@ -175,7 +188,7 @@ test("a missing model and subject preserve an independent road take", (): void =
   assert.deepEqual(response.value.errors, response.refusal.errors);
   assert.deepEqual(response.refusal.errors?.map(({ path, location }) => [path, location?.subject]), [
     ["producer", broken],
-    ["entityMotion.laws[2].subject", absent],
+    ["entityMotion.movements[2].subjects[0]", absent],
   ]);
   assert.deepEqual(response.value.props, [car.subject]);
   assert.deepEqual(SceneTrack.sample(response.value.track, 1)[0], SceneTrack.sample(original.take.track, 1)[0]);
@@ -185,8 +198,8 @@ test("a missing model and subject preserve an independent road take", (): void =
 /** The certified first flight leg is drawn, and the finding tells where it stops. */
 test("an aircraft course with a leg out of reach plays its reachable prefix", (): void => {
   const composition = SCENES_ENTITY.find(({ id }) => id === "entity-aircraft-climb")?.composition;
-  const law = composition?.entityMotion?.laws[0];
-  assert(composition && law?.name === "AutoMovieMotionAircraft.flight");
+  const declared = composition?.entityMotion?.movements[0];
+  assert(composition && declared?.movement.type === "entity");
   const request: IComputeTakeRequest = {
     kind: "take",
     fps: 12,
@@ -194,11 +207,12 @@ test("an aircraft course with a leg out of reach plays its reachable prefix", ()
       ...composition,
       entityMotion: {
         end: 3,
-        laws: [{
-          ...law,
-          params: {
-            ...law.params,
+        movements: [{
+          ...declared,
+          movement: {
+            ...declared.movement,
             course: {
+              type: "flight",
               start: { time: 0, position: { x: 0, y: 2, z: 0 }, heading: 0, climb: 0, speed: 4 },
               legs: [
                 { type: "climb", length: 8, angle: 0, speed: 4 },
@@ -224,8 +238,8 @@ test("an aircraft course with a leg out of reach plays its reachable prefix", ()
 
 test("a position beyond the track's storage range trims the displayed take", (): void => {
   const composition = SCENES_ENTITY.find(({ id }) => id === "entity-aircraft-climb")?.composition;
-  const law = composition?.entityMotion?.laws[0];
-  assert(composition && law?.name === "AutoMovieMotionAircraft.flight");
+  const declared = composition?.entityMotion?.movements[0];
+  assert(composition && declared?.movement.type === "entity");
   const startZ = 2_147_483;
   const request: IComputeTakeRequest = {
     kind: "take",
@@ -234,11 +248,12 @@ test("a position beyond the track's storage range trims the displayed take", ():
       ...composition,
       entityMotion: {
         end: 2,
-        laws: [{
-          ...law,
-          params: {
-            ...law.params,
+        movements: [{
+          ...declared,
+          movement: {
+            ...declared.movement,
             course: {
+              type: "flight",
               start: { time: 0, position: { x: 0, y: 2, z: startZ }, heading: 0, climb: 0, speed: 4 },
               legs: [{ type: "climb", length: 8, angle: 0, speed: 4 }],
               acceleration: 2,
@@ -253,7 +268,7 @@ test("a position beyond the track's storage range trims the displayed take", ():
   assert(response.kind === "refusal" && response.value !== null);
   const [finding] = response.refusal.errors ?? [];
   assert.equal(finding?.path, "track.frames[2].groups[0].frame.position.z");
-  assert.equal(finding?.location?.subject, law.subject);
+  assert.equal(finding?.location?.subject, declared.subjects[0]);
   assert.equal(finding?.location?.filmTime, 2 / 12);
   const { duration, track, timeline } = response.value;
   assert.equal(duration, 1 / 12);
@@ -404,15 +419,14 @@ function checkArticulation(take: ITake, subject: string, parts: readonly string[
   }
 }
 
-/** Every law of these studies moves its subject, which another study need not ask. */
+/** Everything these studies move does move, which another study need not ask. */
 function checkStudy(composition: IPlaygroundComposition, baked: ITake): void {
   assert.deepEqual(checkTakeChannels(composition, baked), []);
   assert.ok(baked.track.frames > 1);
-  const { laws, groups, water, cloth } = composition.entityMotion!;
+  const { movements, water, cloth } = composition.entityMotion!;
   const moving: ReadonlySet<string> = checkEntityMotion.stored(baked);
   const channels: string[] = [
-    ...laws.map(({ subject }) => `prop:${subject}`),
-    ...(groups ?? []).flatMap(({ subjects }) => subjects.map((subject) => `prop:${subject}`)),
+    ...movements.flatMap(({ subjects }) => subjects.map((subject) => `prop:${subject}`)),
     ...(water ?? []).map(({ subject }) => `water:${subject}`),
     ...(cloth === undefined ? [] : [`cloth:${cloth.subject}`, `prop:${cloth.capsule}`]),
   ];

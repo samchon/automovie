@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import { playMovement } from "./playMovement";
-import { playgroundEntityLaw } from "./playgroundEntityLaw";
+import { playgroundEntityPlan } from "./playgroundEntityPlan";
 import { describe, test } from "vitest";
 
 import { MotionInventory } from "../../motions/package/MotionInventory";
@@ -107,7 +107,7 @@ describe("PlaygroundObjects", (): void => {
         id: person.subject, location: playMovement.location, actions: [],
         source: {
           type: "spawn" as const,
-          frame: playgroundEntityLaw.placement(person),
+          frame: playgroundEntityPlan.placement(person),
           subject: performerModel.person(person.body, person.subject),
         },
       }));
@@ -328,7 +328,7 @@ describe("PlaygroundObjects", (): void => {
           id: person.subject, location: playMovement.location, actions: [],
           source: {
             type: "spawn", subject: performerModel.person(person.body, person.subject),
-            frame: playgroundEntityLaw.placement(person),
+            frame: playgroundEntityPlan.placement(person),
           },
         })),
         props: result.value.props,

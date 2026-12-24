@@ -34,8 +34,8 @@ test("the intact carton lands, separates and rests on the padded surface", (): v
   const baked = BakedTake.decode(bytes);
   assert.equal(compareBakedTake(take, baked), null);
   assert.deepEqual(checkTakeChannels(composition, baked), []);
-  assert.deepEqual(baked.fractures?.map(({ subject }) => subject), motion.laws.map(({ subject }) => subject));
-  assert.deepEqual([...checkEntityMotion.stored(baked)], motion.laws.map(({ subject }) => `prop:${subject}`));
+  assert.deepEqual(baked.fractures?.map(({ subject }) => subject), motion.fractures!.map(({ subject }) => subject));
+  assert.deepEqual([...checkEntityMotion.stored(baked)], motion.fractures!.map(({ subject }) => `prop:${subject}`));
   const alternate = TakeCompute.take(SceneTake.apply(composition, SCENE_BREAKAWAY.takes[1]!), 24);
   assert("track" in alternate);
   assert.deepEqual(alternate.fractures, take.fractures);
@@ -43,9 +43,7 @@ test("the intact carton lands, separates and rests on the padded surface", (): v
 
   const [fracture] = baked.fractures!;
   assert(fracture && "impact" in fracture);
-  const [law] = motion.laws;
-  assert(law?.name === "AutoMovieMotionProp.fracture");
-  assert.equal(fracture.parts.length, law.params.geometry.sites.length);
+  assert.equal(fracture.parts.length, motion.fractures![0]!.params.geometry.sites.length);
   const track = baked.timeline.tracks.find(({ subject }) => subject === fracture.subject);
   const events = track?.spans[0]?.events ?? [];
   assert.equal(events.find(({ name }) => name === "fracture")?.seconds, fracture.impact);
@@ -81,8 +79,7 @@ test("the intact carton lands, separates and rests on the padded surface", (): v
 test("unusable fracture sites leave the prop intact and name the fault", (): void => {
   const composition = SCENE_BREAKAWAY.composition!;
   const motion = composition.entityMotion!;
-  const [law] = motion.laws;
-  assert(law?.name === "AutoMovieMotionProp.fracture");
+  const law = motion.fractures![0]!;
   const site = law.params.geometry.sites[0]!;
   const response = TakeCompute.answer({
     kind: "take",
@@ -91,7 +88,7 @@ test("unusable fracture sites leave the prop intact and name the fault", (): voi
       ...composition,
       entityMotion: {
         ...motion,
-        laws: [{ ...law, params: {
+        fractures: [{ ...law, params: {
           ...law.params,
           geometry: { ...law.params.geometry, sites: [site, site] },
         } }],

@@ -14,7 +14,7 @@ import { wornSurface } from "../../scenes/package/wornSurface";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { performerModel } from "./performerModel";
-import { playgroundEntityLaw } from "./playgroundEntityLaw";
+import { playgroundEntityPlan } from "./playgroundEntityPlan";
 import { playMovement } from "./playMovement";
 import { playgroundVehicleTrajectory } from "./playgroundVehicleTrajectory";
 import { playgroundWaterLaw } from "./playgroundWaterLaw";
@@ -421,7 +421,7 @@ export namespace PlaygroundObjects {
     return {
       id: object.subject, location: playMovement.location,
       subject: playMovement.reference(object.subject),
-      frame: playgroundEntityLaw.placement(object),
+      frame: playgroundEntityPlan.placement(object),
       ...(object.fixed === true ? { fixed: true } : {}),
       ...(object.mounted ? { mounted: object.mounted } : {}),
     };

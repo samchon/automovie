@@ -2,7 +2,7 @@ import type { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieAffordance, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
-import { playgroundEntityLaw } from "../../playground/package/playgroundEntityLaw";
+import { playgroundEntityPlan } from "../../playground/package/playgroundEntityPlan";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "../package/SceneArchetype";
 import { sceneFrame } from "./sceneFrame";
@@ -20,7 +20,7 @@ export function preparePlacedObject(
   compiler?: AutoMovieCompiler,
 ): preparePlacedObject.IContacts {
   const rest: SceneArchetype.Model = SceneArchetype.model(object, undefined, compiler);
-  const root: IAutoMovieRigidTransform = playgroundEntityLaw.placement(object);
+  const root: IAutoMovieRigidTransform = playgroundEntityPlan.placement(object);
   return {
     travel(id: string): number {
       const { travel }: IAutoMovieAffordance = rest.affordance(id);

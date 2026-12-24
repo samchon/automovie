@@ -13,14 +13,15 @@ import type {
   IAutoMovieMotionHumanImpulse,
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionMovement,
   IAutoMovieMotionMovementClothFollow,
   IAutoMovieMotionRowing,
   IAutoMovieMotionTrajectory,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { AutoMovieMotionHumanObject } from "@automovie/motions";
-import type { IPlaygroundEntityGroupLaw } from "./IPlaygroundEntityGroupLaw";
-import type { IPlaygroundEntityLaw } from "./IPlaygroundEntityLaw";
+import type { IPlaygroundFracture } from "./IPlaygroundFracture";
 import type { IPlaygroundOcean, IPlaygroundWaterLaw } from "./IPlaygroundWaterLaw";
 
 /**
@@ -56,7 +57,7 @@ export interface IPlaygroundComposition {
    */
   garments?: IPlaygroundComposition.IGarment[];
 
-  /** Entity laws for a scene with no human chain. */
+  /** The motion of placed objects in a scene with no human chain. */
   entityMotion?: IPlaygroundComposition.IEntityMotion;
 
   /** Displayed ocean fields available to hull trajectories in a human scene. */
@@ -90,17 +91,41 @@ export namespace IPlaygroundComposition {
     /** The shot's end on the film clock, in seconds. */
     end: number;
 
-    /** The laws that move the placed objects. */
-    laws: IPlaygroundEntityLaw[];
+    /** The movements of the placed objects. */
+    movements: IMovement[];
 
-    /** Laws prepared once for a group of objects. */
-    groups?: IPlaygroundEntityGroupLaw[];
+    /** Objects that drop and break where they land. */
+    fractures?: IPlaygroundFracture[];
 
     /** Surface laws placed on compatible water archetypes. */
     water?: IPlaygroundWaterLaw[];
 
     /** One projected cloth surface on the study clock. */
     cloth?: IClothExchange;
+  }
+
+  /**
+   * A movement of one or more placed objects, as a builder of `@automovie/motions`
+   * declares it. Its rigs are the placed objects, referred to by their subject ids.
+   */
+  export interface IMovement {
+    /** The motion's name on the timeline, that of the builder that declared it. */
+    name: string;
+
+    /**
+     * The placed objects it moves, each once. Bodies that name no model of their own, as
+     * those of a flock, move the objects in this order.
+     */
+    subjects: string[];
+
+    /** The declaration. */
+    movement: IAutoMovieMotionMovement;
+
+    /**
+     * Where each object's model stands in the frame of a body that names no model, in the
+     * order of the subjects. The body's own frame when absent.
+     */
+    mounts?: IAutoMovieRigidTransform[];
   }
 
   /** One garment, worn from the film's start. */

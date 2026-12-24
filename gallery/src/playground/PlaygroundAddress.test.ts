@@ -122,8 +122,9 @@ describe("PlaygroundAddress", (): void => {
       [composition(3, [], { objects: [{ ...fish, params: { length: 1, widths: ["bad"] } }] }), composition(3, [], { objects: [{ ...fish, params: { length: 1 } }] }), "objects[0].params.widths"],
       [composition(3, [], { objects: [{ ...scull, trajectory: { ...path, row: { stroke: 2.4, driveEnd: 0.7, recoveryStart: 0.25, bladeClearance: 0.04 } } }] }), composition(3, [], { objects: [scull] }), "objects[0].trajectory"],
       [composition(3, [], { objects: [{ ...cart, tow: { leader: "horse", site: "hitch" }, trajectory: path }] }), composition(3, [], { objects: [{ ...cart, trajectory: path }] }), "objects[0].tow"],
-      [composition(3, [], { water: [], entityMotion: { end: 1, laws: [] } }), composition(3, [], { entityMotion: { end: 1, laws: [] } }), "water"],
-      [composition(3, [], { entityMotion: { end: 1, laws: [{ name: "swim" }] } }), composition(3, [], { entityMotion: { end: 1, laws: [] } }), "entityMotion.laws[0]"],
+      [composition(3, [], { water: [], entityMotion: { end: 1, movements: [] } }), composition(3, [], { entityMotion: { end: 1, movements: [] } }), "water"],
+      [composition(3, [], { entityMotion: { end: 1, movements: [{ name: "swim", subjects: ["fish"] }] } }), composition(3, [], { entityMotion: { end: 1, movements: [] } }), "entityMotion.movements[0]"],
+      [composition(3, [], { entityMotion: { end: 1, movements: [], fractures: [{ name: "break" }] } }), composition(3, [], { entityMotion: { end: 1, movements: [], fractures: [] } }), "entityMotion.fractures[0]"],
     ];
     for (const [value, kept, lost] of cases) assert.deepEqual(rest(value), { value: kept, lost: [lost] });
   });
@@ -154,7 +155,7 @@ describe("PlaygroundAddress", (): void => {
       ] })),
       { value: worn, lost: ["garments[0]", "garments[2]"] },
     );
-    const still = { ...composition(3, []), performers: [], entityMotion: { end: 1, laws: [] } };
+    const still = { ...composition(3, []), performers: [], entityMotion: { end: 1, movements: [] } };
     assert.deepEqual(
       rest({ ...still, entityMotion: {
         ...still.entityMotion, cloth: { name: "AutoMovieMotionGarmentPose.carry", subject: "trousers", lift: 0.3 },

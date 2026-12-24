@@ -45,11 +45,11 @@ export function checkTakeChannels(composition: IPlaygroundComposition, take: ITa
     expect("performer", named(composition.performers), named(take.figures));
     expect("garment", named(composition.garments), named(take.textiles));
   } else {
-    const { cloth, groups, laws } = motion;
+    const { cloth, fractures, movements } = motion;
     if (cloth !== undefined) expect("cloth", [cloth.subject], named(take.cloth && [take.cloth]));
-    expect("the law of", [
-      ...laws.map(({ subject }) => subject),
-      ...(groups ?? []).flatMap(({ subjects }) => subjects),
+    expect("the motion of", [
+      ...movements.flatMap(({ subjects }) => subjects),
+      ...(fractures ?? []).map(({ subject }) => subject),
       ...(cloth === undefined ? [] : [cloth.subject, cloth.capsule]),
       ...(water ?? []),
     ], named(take.timeline.tracks));

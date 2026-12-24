@@ -13,7 +13,7 @@ import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { performerModel } from "./performerModel";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
-import { playgroundEntityLaw } from "./playgroundEntityLaw";
+import { playgroundEntityPlan } from "./playgroundEntityPlan";
 
 const LOCATION: IAutoMovieCompilerLocation = {
   file: "gallery/src/playground/package/playgroundGarments.ts",
@@ -134,5 +134,5 @@ function placed(
   wearer: string,
 ): IAutoMovieRigidTransform | null {
   const at = [...performers, ...(objects ?? [])].find(({ subject }) => subject === wearer);
-  return at === undefined ? null : playgroundEntityLaw.placement(at);
+  return at === undefined ? null : playgroundEntityPlan.placement(at);
 }
