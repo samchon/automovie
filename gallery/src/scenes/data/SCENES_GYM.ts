@@ -102,11 +102,14 @@ const BOXING_MEMBERS = { m1: "f1", m2: "m1", m3: "f2" } as const;
 const BOXING_SPREAD: number = 40;
 
 /**
- * How far a member stands from the coach, in their own arm's length: the fist
- * of a straight arm goes through the coach's face, and a bent one still
- * reaches the jaw.
+ * How far a member stands from the coach, in the length of the shorter arm that
+ * strikes between them: the fist of a straight arm goes through the face, and a
+ * bent one still reaches the jaw.
  */
 const BOXING_DISTANCE: number = 1.25;
+
+/** The member whom the coach strikes. */
+const BOXING_PARTNER: keyof typeof BOXING_MEMBERS = "m2";
 
 /** The gym scenes composed from the workout rows and the gym archetypes of #3392. */
 export const SCENES_GYM: readonly IScene[] = [
@@ -420,10 +423,10 @@ export const SCENES_GYM: readonly IScene[] = [
     { coa: "m2", ...BOXING_MEMBERS },
     (cast) => ({ performers: [
       person("coa", cast.coa.body, 0, 1.0, 180, [
-        act("jab", { ...BOXING, ...hit("m2", "face") }),
-        act("cross", { ...BOXING, ...hit("m2", "face") }),
+        act("jab", { ...BOXING, ...hit(BOXING_PARTNER, "face") }),
+        act("cross", { ...BOXING, ...hit(BOXING_PARTNER, "face") }),
         act("fightingGuard", { ...BOXING, hold: 1 }),
-        act("kick", { technique: "push", leg: "lead", ...ORTHODOX, ...hit("m2", "abdomen") }),
+        act("kick", { technique: "push", leg: "lead", ...ORTHODOX, ...hit(BOXING_PARTNER, "abdomen") }),
         act("fightingGuard", { ...BOXING, hold: 0.6 }),
         SceneExercise.jumpingJacks(4),
         SceneExercise.legs("highKnees", 4, 0.6),
@@ -431,7 +434,9 @@ export const SCENES_GYM: readonly IScene[] = [
       ...(["m1", "m2", "m3"] as const satisfies readonly (keyof typeof BOXING_MEMBERS)[]).map(
         (member, i, members): SceneBuild.Performer => {
           const angle: number = BOXING_SPREAD * (i - (members.length - 1) / 2);
-          const radius: number = BOXING_DISTANCE * arm(cast[member].measure);
+          const reach: number = arm(cast[member].measure);
+          const radius: number =
+            BOXING_DISTANCE * (member === BOXING_PARTNER ? Math.min(reach, arm(cast.coa.measure)) : reach);
           return person(
             member,
             cast[member].body,
