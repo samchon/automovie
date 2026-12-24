@@ -21,7 +21,8 @@ const TEXTS: Readonly<Record<States, readonly [expected: string, reason: string,
  *
  * @param tolerance Distance that counts as none, metres. A speed and an acceleration count by the
  *   way that they make in the time constant of the mass.
- * @returns Nothing where it passes it by no more than that.
+ * @returns Nothing where it passes it by no more than that. Otherwise a finding whose `segments` name
+ *   the phase among those that were asked, where that is known.
  */
 export function tellMassBreach(
   { phases }: Pick<ILevelGroup, "phases">,
@@ -38,5 +39,6 @@ export function tellMassBreach(
   const { interval, phase } = first?.source ?? { interval: null, phase: null };
   const where: string = interval
     ? ` in phase ${phase}, from ${interval.start} to ${interval.end} s${first!.contacts.length ? `, on relation ${first!.contacts.map(({ relation }) => relation).join(", ")}` : ""}` : "";
-  return [tellMass("missed", size, expected, `${reason} ${size} ${kind === "load" ? "N" : kind === "speed" ? "m/s" : "m"}${where}.`, fix)];
+  const told: StagedFinding = tellMass("missed", size, expected, `${reason} ${size} ${kind === "load" ? "N" : kind === "speed" ? "m/s" : "m"}${where}.`, fix);
+  return [first ? { ...told, segments: ["phases", first.index] } : told];
 }

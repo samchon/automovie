@@ -31,6 +31,9 @@ type IWish = AutoMovieKinematicsMassMovement.IWish;
  * says where the mass has to be then. When both ask at one second, the one for the mass
  * counts alone.
  *
+ * Behind what is finished now no pose was solved yet. A wish for the root there tells where the way
+ * leads that the body has so far, so the mass sets off towards it.
+ *
  * A wish that leaves axes of its frame open leaves the mass free along these, however they lie
  * in the world.
  *
@@ -39,7 +42,7 @@ type IWish = AutoMovieKinematicsMassMovement.IWish;
 export function wishMass(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
-  { body, phases }: IMassGroup,
+  { body, phases, until }: IMassGroup,
   targets: readonly IPosedTarget[],
 ): IAutoMovieStagingResult<readonly IWish[]> {
   const { passes, staging, schedule } = timed;
@@ -74,6 +77,24 @@ export function wishMass(
       (staging.statements[one]!.rank ?? Infinity) < (staging.statements[best]!.rank ?? Infinity) ? one : best,
     );
     wishes.push({ second, along: massAlong(mass.value.centre), statement, rank: staging.statements[statement]!.rank, weight: 1 });
+  }
+  for (const [number, wish] of staging.statements.entries()) {
+    const { statement, frames, rank } = wish;
+    if (statement.type !== "goal" || statement.aim.type !== "frame") continue;
+    const own = frames[1]!;
+    if (own.type !== "fixed" || own.body !== body || own.link !== 0 || ownersOfFrame(frames[0]!).includes(body)) continue;
+    const second: number = statementInterval(staging, schedule.seconds, number).start;
+    if (second <= until || !isInside(second) || wishes.some((one) => one.second === second)) continue;
+    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
+      passes, staging, pieces, bodies: bodiesAt(second), second, side: sideAt(second),
+    });
+    if (!pose.success) return pose;
+    const mass: IAutoMovieStagingResult<IMassState> = massAt(passes, staging, pose.value, bodiesAt(second));
+    if (!mass.success) return mass;
+    const along: IAutoMovieStagingResult<IWish["along"]> = alongOf(second, wish, mass.value.centre);
+    if (!along.success) return along;
+    // One that states an attitude alone wants no place.
+    if (along.value.length > 0) wishes.push({ second, along: along.value, statement: number, rank, weight: 1 });
   }
   return { success: true, value: wishes.sort((a, b) => a.second - b.second || a.statement - b.statement) };
 

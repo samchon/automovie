@@ -59,6 +59,10 @@ interface IMassed {
  * Move the common masses that one step works on over their contacts and through the air, and
  * place the roots that only a mass carries.
  *
+ * One call covers all phases to the end of a time, because what comes later decides how a mass sets off.
+ * What lies behind the seconds that this step finishes is found again by a later one. So only the way up to
+ * there is laid, and only what stands against that one is told.
+ *
  * Masses that hold each other are moved by one call, and any other one by its own. The joints
  * stay as they are in `pieces`. So the call can be repeated with the joints as they were
  * corrected, until both fit. Masses for which a call finds nothing stay on their first way, and
@@ -139,19 +143,27 @@ export function moveMasses(
       `${staging.staging.id}/${names}/${first.phases[0]!.phase}${part}`,
       { gravity, groups: inputs, holds: joined, tolerance: tolerance.distance },
     );
-    findingsOf(moved).forEach((finding) => told.passes.tell(finding));
+    for (const finding of findingsOf(moved)) {
+      const [part, phase] = finding.segments;
+      // The call names a phase by its number in its group. In doubt it is told.
+      const isLater: boolean = part === "phases" && typeof phase === "number"
+        && members.every((index) => !finishedOf(groups[index]!).phases[phase]);
+      if (!isLater) told.passes.tell({ ...finding, segments: [] });
+    }
 
     const answer: IMovedGroup[] = [];
     for (const [at, index] of members.entries()) {
-      const group: IMassGroup = groups[index]!;
+      const group: IMassGroup = finishedOf(groups[index]!);
       // The step that moves it writes its record.
-      if (group.isAhead) continue;
+      if (group.isAhead || group.phases.length === 0) continue;
       const { masses: records, missed, held: against } = moved.value.groups[at]!;
       // The call speaks of all bodies of a group, and each record of those that are in it then.
-      const own: readonly IAutoMovieResolvedMass[] = records.map((record) => ({ ...record, bodies: bodiesDuring(group, record.interval) }));
+      const own: readonly IAutoMovieResolvedMass[] = records
+        .filter(({ interval }) => (interval.start + interval.end) / 2 < group.until)
+        .map((record) => ({ ...record, bodies: bodiesDuring(group, record.interval) }));
       // Without a movement of its mass a body stays on its first way.
       const root: IAutoMovieStagingResult<IRootCurves | null> = group.isLed && own.length > 0
-        ? rootUnderMass(told, pieces, group, own, (second) => isHeld(index, second))
+        ? rootUnderMass(told, pieces, groups[index]!, own, (second) => isHeld(index, second))
         : { success: true, value: null };
       if (!root.success) return blame(root, group.body);
       answer.push({
@@ -159,7 +171,7 @@ export function moveMasses(
         own,
         root: root.value,
         held: inputs[at]!.wishes.flatMap(({ statement, second }, number): readonly IAutoMovieStagingHeld[] =>
-          statement === -1 || missed[number]! <= tolerance.distance
+          statement === -1 || second > group.until || missed[number]! <= tolerance.distance
             ? []
             : [
                 {
@@ -183,8 +195,11 @@ export function moveMasses(
 
   function prepare(told: ITimed, group: IMassGroup, isHeldAt: (second: number) => boolean): IAutoMovieStagingResult<IGroup> {
     const phases: AutoMovieKinematicsMassMovement.IPhase[] = [];
-    for (const index of group.phases.keys()) {
-      const phase: IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IPhase> = weighPhase(told, pieces, group, index, outside);
+    const silent: ITimed = { ...told, passes: { ...passes, tell: () => undefined } };
+    for (const [index, { interval }] of group.phases.entries()) {
+      const phase: IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IPhase> = weighPhase(
+        interval.start < group.until ? told : silent, pieces, group, index, outside,
+      );
       if (!phase.success) return phase;
       phases.push(phase.value);
     }
@@ -237,6 +252,11 @@ export function moveMasses(
       errors: result.errors.map((error) => (error.segments.length === 0 ? { ...error, segments: ["bodies", body] } : error)),
     };
   }
+}
+
+/** A group with the phases alone that this step finishes. */
+function finishedOf(group: IMassGroup): IMassGroup {
+  return { ...group, phases: group.phases.filter(({ interval }) => interval.end <= group.until) };
 }
 
 function firstOf({ width, coefficients }: IAutoMovieStagedCurve): Float64Array {

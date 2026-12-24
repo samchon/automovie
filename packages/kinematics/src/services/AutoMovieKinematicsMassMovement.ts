@@ -396,6 +396,9 @@ export namespace AutoMovieKinematicsMassMovement {
    * friction that nobody states counts as one that never slips, which is a warning. So is an axle
    * of unknown strength that has to pass on a force.
    *
+   * Where one phase tells what is missed, the `segments` of the finding are `phases` and its number
+   * among those of its group.
+   *
    * It is computed once for groups that depend on each other. The unknowns are a few
    * numbers for each phase, whatever the bodies are, so the cost grows with the
    * phases and with the corners of the contacts.

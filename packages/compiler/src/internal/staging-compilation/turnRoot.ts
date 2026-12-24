@@ -58,12 +58,15 @@ interface ITurned {
  * something is taken as it is, with what it misses told. An impact ends a flight, and what it gives
  * begins the next one. Without any flight it turns as in the movement so far.
  *
+ * A flight that is finished only in part now is led to its landing all the same, because nothing can
+ * turn it later. What begins behind the last finished second is left to the step that finishes it.
+ *
  * @param isHeld Whether another group holds this one at a second.
  */
 export function turnRoot(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
-  { body, phases }: IMassGroup,
+  { body, phases, until }: IMassGroup,
   isHeld: (second: number) => boolean,
 ): IAutoMovieStagingResult<ITurned> {
   const { passes, staging, schedule } = timed;
@@ -84,6 +87,7 @@ export function turnRoot(
   let flying: IAutoMovieVector3 | null = null;
   for (let index: number = 0; index < phases.length; ++index) {
     const first: IMassGroup.IPhase = phases[index]!;
+    if (first.interval.start >= until) break;
     if (!isFree(first)) {
       parts.push({ interval: first.interval, by });
       flying = null;

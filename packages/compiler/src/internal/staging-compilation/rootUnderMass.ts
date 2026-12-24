@@ -35,7 +35,7 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * @param pieces The movement from which the mass was read.
  * @param masses The records of this group alone, in order of time.
  * @param isHeld Whether another group holds this one at a second.
- * @returns Its curves in the world over the time of the group.
+ * @returns Its curves in the world over the time of the group that is finished now.
  */
 export function rootUnderMass(
   timed: ITimed,
@@ -45,8 +45,8 @@ export function rootUnderMass(
   isHeld: (second: number) => boolean,
 ): IAutoMovieStagingResult<IRootCurves> {
   const { passes, staging } = timed;
-  const { body, phases } = group;
-  const interval: IAutoMovieMotionInterval = { start: phases[0]!.interval.start, end: phases.at(-1)!.interval.end };
+  const { body, phases, until } = group;
+  const interval: IAutoMovieMotionInterval = { start: phases[0]!.interval.start, end: until };
   const turned: ReturnType<typeof turnRoot> = turnRoot(timed, pieces, group, isHeld);
   if (!turned.success) return turned;
 

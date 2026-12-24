@@ -18,7 +18,10 @@ export interface IMassGroup {
    */
   readonly isAhead: boolean;
 
-  /** What acts in each phase, in order of time and without a gap. */
+  /** The last second that is finished now. The phases behind it a later step finds again. */
+  readonly until: number;
+
+  /** What acts in each phase, in order of time and without a gap. One of them ends at `until`. */
   readonly phases: readonly IMassGroup.IPhase[];
 }
 export namespace IMassGroup {

@@ -19,7 +19,7 @@ export function checkEndTurning(
   tolerance: number,
 ): { readonly untested: readonly IAutoMovieStagingAnswer[]; readonly findings: readonly StagedFinding[] } {
   if (!end?.turning) return { untested: [], findings: [] };
-  const { interval, phase, mass } = phases[phases.length - 1]!.source;
+  const { source: { interval, phase, mass }, index } = phases[phases.length - 1]!;
   if (!turning)
     return {
       findings: [],
@@ -28,10 +28,10 @@ export function checkEndTurning(
   const away: number = V.distance(turning, end.turning);
   return {
     untested: [],
-    findings: away <= tolerance * mass * (size.length / size.time) ? [] : [tellMass(
+    findings: away <= tolerance * mass * (size.length / size.time) ? [] : [{ ...tellMass(
       "missed", away, "A flight that ends with the angular momentum that is asked",
       `The flight of phase ${phase} ends with an angular momentum that misses the asked one by ${away} kg m^2/s, and nothing in a flight can change it.`,
       "Ask for the angular momentum that the bodies have at the take-off.",
-    )],
+    ), segments: ["phases", index] }],
   };
 }

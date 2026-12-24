@@ -5,7 +5,6 @@ import type { IMassGroup } from "./IMassGroup";
 import type { IMassState } from "./IMassState";
 import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
-import { findLed } from "./findLed";
 import { massAlong } from "./massAlong";
 import { massOver } from "./massOver";
 import { rootSections } from "./rootSections";
@@ -26,7 +25,6 @@ const OPEN: IEnd = { state: null, wishes: [] };
  *
  * Where a base, a way or a relation takes the root over, the mass arrives as that one begins,
  * so nothing jumps. Out of the air no force can bring it there, so the place is a wish then.
- * Where only the work of a step ends, nobody knows yet what comes, and the end is open.
  *
  * @param isHeld Whether another group holds this one just before the end.
  */
@@ -51,8 +49,6 @@ export function endMass(
     return state.success ? { success: true, value: { state: state.value, wishes: [] } } : state;
   }
   if (end === schedule.seconds[staging.bodies[body]!.to]!) return { success: true, value: OPEN };
-  if (findLed(timed).some((one) => one.body === body && one.interval.start < end && end < one.interval.end))
-    return { success: true, value: OPEN };
   const next: IRootSection | undefined = rootSections(timed, true).find((one) => one.body === body && one.interval.start === end);
   // A thing that comes to rest on something stays where its flight has left it.
   if (next === undefined || next.by === "rest") return { success: true, value: OPEN };

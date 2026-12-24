@@ -11,6 +11,7 @@ import type { IMassAsked } from "./IMassAsked";
 import type { IMassGroup } from "./IMassGroup";
 import type { IMovement } from "./IMovement";
 import type { IOutside } from "./IOutside";
+import type { IPasses } from "./IPasses";
 import type { ITimed } from "./ITimed";
 import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
 import { activeAt } from "./activeAt";
@@ -77,7 +78,8 @@ interface ILink {
  *
  * One that weighs nothing bears like the ground does, and one that no contact can push up counts as
  * borne. Both are told, and so is each mass that nobody states and that is assumed, and what is
- * wrong with a contact.
+ * wrong with a contact. Behind the last second that is finished now nothing is told, because the step
+ * that finishes it looks at it again.
  *
  * @param outside What pushes the bodies. A phase is divided where one of them gets a push.
  * @param asked The bodies whose mass is moved, or whose balance is asked on a known way.
@@ -94,7 +96,8 @@ export function findMassGroups(
   const weighed: Set<number> = new Set();
   const all: readonly IMovement.ILed[] = findLed(timed);
   const simulated: ReturnType<typeof simulatedIn> = simulatedIn(timed);
-  const groups: IOpenGroup[] = asked.map(({ body, isLed }) => ({ body, isLed, isAhead: false, phases: [] }));
+  const until: number = Math.max(...asked.map(untilOf));
+  const groups: IOpenGroup[] = asked.map((one) => ({ body: one.body, isLed: one.isLed, isAhead: false, until: untilOf(one), phases: [] }));
   const holds: IMassGroup.IHold[] = [];
 
   for (const { phase, relations, interval } of cutPhases(schedule, asked, influences.pushes)) {
@@ -105,6 +108,7 @@ export function findMassGroups(
       (index) => asked[index]!.interval.start < middle && middle < asked[index]!.interval.end,
     );
     if (now.length === 0) continue;
+    const tell: IPasses["tell"] = now.some((index) => interval.start < untilOf(asked[index]!)) ? passes.tell : () => undefined;
     const order: IAutoMovieStagingResult<IAutoMovieResolvedOrder> = passes.orderSolve({
       staging, reads, active: activeAt(staging, schedule.seconds, middle), open: null, rows: new Int32Array(0),
     });
@@ -133,7 +137,7 @@ export function findMassGroups(
       };
       const read = passes.readContacts({ staging, schedule: narrowed, pieces, bodies: Int32Array.from(bodies), phase });
       for (const finding of findingsOf(read))
-        passes.tell(placeFinding(staging, bonds.find(({ relation }) => relation === finding.value)?.relation ?? bonds[0]!.relation, finding));
+        tell(placeFinding(staging, bonds.find(({ relation }) => relation === finding.value)?.relation ?? bonds[0]!.relation, finding));
       return read.value;
     };
 
@@ -150,7 +154,7 @@ export function findMassGroups(
         if (other === undefined || (beside === undefined && isLed(other) && stepOf(other, middle) < step)) node.bearing.push(bond);
         else if (beside === undefined) {
           if (!isWeighed(staging.bodies[other]!.rig)) {
-            tellWeight(other);
+            tellWeight(other, tell);
             node.bearing.push(bond);
             continue;
           }
@@ -176,9 +180,9 @@ export function findMassGroups(
         const isBorne: IAutoMovieStagingResult<boolean> =
           known.length < own.length
             ? { success: true, value: true }
-            : canBear({ ...timed, passes: { ...passes, tell: tellAt(passes, ["bodies", node.body]) } }, pieces, bodies, known, interval);
+            : canBear({ ...timed, passes: { ...passes, tell: tellAt({ tell }, ["bodies", node.body]) } }, pieces, bodies, known, interval);
         if (!isBorne.success) return isBorne;
-        if (!isBorne.value) tellBurden(node.body, bearers.map(({ body }) => body), interval);
+        if (!isBorne.value) tellBurden(node.body, bearers.map(({ body }) => body), interval, tell);
       }
       if (bearers.length > 1) continue;
       bearers[0]!.burdens.push({ relation: own[0]!.relation, bodies });
@@ -197,7 +201,7 @@ export function findMassGroups(
           (one, number) =>
             number >= asked.length && one.body === body && one.isAhead === isAhead && one.phases.at(-1)?.interval.end === interval.start,
         );
-      if (index === -1) index = groups.push({ body, isLed: false, isAhead, phases: [] }) - 1;
+      if (index === -1) index = groups.push({ body, isLed: false, isAhead, until, phases: [] }) - 1;
       numbers.set(node, index);
       groups[index]!.phases.push({ phase, interval, bodies, contacts, burdens });
     }
@@ -226,9 +230,9 @@ export function findMassGroups(
     else holds[before] = { relation, a, b, interval: { start: holds[before]!.interval.start, end } };
   }
 
-  function tellWeight(body: number): void {
+  function tellWeight(body: number, tell: IPasses["tell"]): void {
     const { id } = staging.bodies[body]!;
-    passes.tell(
+    tell(
       stagingFinding({
         kind: "missing",
         severity: "warning",
@@ -241,10 +245,10 @@ export function findMassGroups(
     );
   }
 
-  function tellBurden(body: number, bearers: readonly number[], { start, end }: IAutoMovieMotionInterval): void {
+  function tellBurden(body: number, bearers: readonly number[], { start, end }: IAutoMovieMotionInterval, tell: IPasses["tell"]): void {
     const { id } = staging.bodies[body]!;
     const names: string = [...new Set(bearers.map((one) => staging.bodies[one]!.id))].join(" and ");
-    passes.tell(
+    tell(
       stagingFinding({
         kind: "conflict",
         segments: ["bodies", body],
@@ -257,7 +261,12 @@ export function findMassGroups(
   }
 }
 
-/** The phases with a length, divided where an asked time begins or ends inside of one, and at each push. */
+/** The last second that is finished of an asked time. */
+function untilOf({ interval, until }: IMassAsked): number {
+  return until ?? interval.end;
+}
+
+/** The phases with a length, divided where an asked time begins or ends or is finished inside of one, and at each push. */
 function cutPhases(
   { phases }: IAutoMovieResolvedSchedule,
   asked: readonly IMassAsked[],
@@ -267,7 +276,7 @@ function cutPhases(
   readonly relations: Int32Array;
   readonly interval: IAutoMovieMotionInterval;
 }[] {
-  const cuts: readonly number[] = [...asked.flatMap(({ interval }) => [interval.start, interval.end]), ...pushes.map(({ second }) => second)];
+  const cuts: readonly number[] = [...asked.flatMap((one) => [one.interval.start, untilOf(one), one.interval.end]), ...pushes.map(({ second }) => second)];
   return phases.flatMap(({ interval: { start, end }, relations }, phase) => {
     const borders: readonly number[] = [
       ...new Set([start, ...cuts.filter((second) => start < second && second < end), end]),

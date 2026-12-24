@@ -12,7 +12,7 @@ interface ILedNow extends IMovement.ILed {
  * The times in which one step has to find how the mass of a body moves.
  *
  * What an earlier step has finished is left out, so the mass goes on from the state there.
- * It does not know what begins behind the cut, as nobody prepares for what is not known.
+ * What an event decides later is in none of them, as nobody prepares for what is not known.
  */
 export function ledInStep(timed: ITimed, step: number): readonly ILedNow[] {
   const { schedule, steps } = timed;

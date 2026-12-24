@@ -20,15 +20,18 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { near } from "../test/trial/near";
 import { turnBy } from "../test/trial/turnBy";
+import type { IMassAsked } from "./IMassAsked";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
 import { findLed } from "./findLed";
 import { firstWay } from "./firstWay";
 import { layBase } from "./layBase";
 import { layWays } from "./layWays";
+import { massDuring } from "./massDuring";
 import { moveMasses } from "./moveMasses";
 import { placeMasses } from "./placeMasses";
 import { readDeclaration } from "./readDeclaration";
+import { readMass } from "./readMass";
 import { registerPasses } from "./registerPasses";
 import { setTimes } from "./setTimes";
 import { weighTargets } from "./weighTargets";
@@ -75,6 +78,28 @@ describe("What a solve hears of a common mass", (): void => {
       near(asked[0]!.centre[2]!, 0, 0.1, "over the sole along Z");
       assert.ok(places.some(({ edges }) => edges.length > 0));
     }
+  });
+});
+
+describe("A mass of which a step finishes only a part", (): void => {
+  test("it is found over its whole time and laid up to there", (): void => {
+    for (const [height, mass] of [[0.6, 30], [2.5, 400]] as const)
+      for (const until of [0.3, 0.5])
+        onFirstWay(standing(height, mass, true), (timed, first, step) => {
+          const move = (asked: IMassAsked): IMovement["masses"] =>
+            valueOf(moveMasses(timed, first, first.pieces, step, [], [asked], "")).movement.masses;
+          const whole = move({ body: POST, interval: { start: 0, end: 1 }, isLed: false });
+          const part = move({ body: POST, interval: { start: 0, end: 1 }, until, isLed: false });
+          assert.equal(part.at(-1)!.interval.end, until);
+          for (const second of [0, until]) {
+            const [one, other] = [whole, part].map((masses) => {
+              const record = massDuring(masses, POST, second, second === 0 ? "right" : "left")!;
+              return readMass(record, record.centre, second).value;
+            });
+            for (const axis of ["x", "y", "z"] as const)
+              near(other![axis], one![axis], 2 * TRIAL_SETTING.tolerance.distance, `${axis} at ${second} s`);
+          }
+        });
   });
 });
 
