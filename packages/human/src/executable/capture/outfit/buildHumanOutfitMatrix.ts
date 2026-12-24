@@ -11,6 +11,7 @@ import type { IAutoMovieRenderDrawScene } from "@automovie/render";
 import * as THREE from "three";
 
 import { AutoMovieHumanGarmentWearer } from "../../../generation/body/measurement/AutoMovieHumanGarmentWearer";
+import { takeHumanProduct } from "../../takeHumanProduct";
 import { HUMAN_CAPTURE_BODY_VIEWS } from "../HUMAN_CAPTURE_BODY_VIEWS";
 import type { IHumanCaptureBodyView } from "../IHumanCaptureBodyView";
 import { humanCaptureSphereDistance } from "../humanCaptureSphereDistance";
@@ -61,28 +62,26 @@ export function buildHumanOutfitMatrix(
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     tellHumanSkinStage(person, `wear the ${outfit}`);
     try {
-      const layers = compiler.model.product(dressing, { type: "layers" });
-      if (!layers.success)
-        throw new Error(`Cannot wear the ${outfit}: ${layers.errors.map(({ path, reason }) => `${path}: ${reason}`).join(" ")}`,
-          { cause: layers.errors });
+      const layers = takeHumanProduct(`the worn ${outfit}`, compiler.model.product(dressing, { type: "layers" }));
       const { surfaces, place, shade } = AutoMovieGeometryGarment.prepareFinish(
-        layers.value.map(({ cut: { topology }, support: { fabric } }) => ({ topology: topology!, thickness: fabric.thickness })),
+        layers.map(({ cut: { topology }, support: { fabric } }) => ({ topology: topology!, thickness: fabric.thickness })),
         { levels: DIVISIONS, tolerance: ROUND },
       );
-      const placed: Float64Array[] = place(layers.value.map(({ cut: { topology }, surface: { mesh } }) => {
+      const placed: Float64Array[] = place(layers.map(({ cut: { topology }, surface: { mesh } }) => {
         const points: number[] = new Array<number>(3 * topology!.masses.length);
         for (const [vertex, point] of topology!.particles.entries())
           for (let axis: number = 0; axis < 3; ++axis) points[3 * point + axis] = mesh.positions[3 * vertex + axis]!;
         return points;
       }));
       const normals: number[][] = shade(placed);
-      for (const [i, { id }] of layers.value.entries()) {
+      for (const [i, { id }] of layers.entries()) {
         const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
         geometry.setAttribute("position", new THREE.Float32BufferAttribute(placed[i]!, 3));
         geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals[i]!, 3));
         geometry.setIndex(surfaces[i]!.indices);
+        const { color } = dressing.layers.find((layer) => layer.id === id)!;
         const drawn: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> = new THREE.Mesh(geometry,
-          new THREE.MeshStandardMaterial({ color: new THREE.Color(dressing.layers[i]!.color), roughness: 0.88, side: THREE.DoubleSide }));
+          new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: 0.88, side: THREE.DoubleSide }));
         drawn.name = `${outfit}.${id}`;
         instance.model.object.add(drawn);
         worn.push(drawn);
