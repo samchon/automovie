@@ -30,7 +30,7 @@ export function declareRoundHead(
 ): IHairbrushHead {
   const rings = Array.from(
     { length: count },
-    (_, index) => `bristle${String.fromCharCode(65 + index)}`,
+    (_, index) => `bristle${index + 1}`,
   );
   const handleLength = quantity<Dimension>("handleLength");
   const headLength = quantity<Dimension>("headLength");

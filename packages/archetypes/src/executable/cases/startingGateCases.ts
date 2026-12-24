@@ -122,11 +122,18 @@ export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "starting-gate-stalls-not-a-count": {
     create: () => AutoMovieArchetypeStartingGate.create({ location: { file: "src/executable/cases/startingGateCases.ts", line: 78, column: 19 },  ...SPORT_INPUTS.startingGate, stalls: 2.5 }, 1),
-    faults: "up to twenty stalls for racing gates",
+    faults: "A gate has stalls.",
   },
-  "starting-gate-too-many-stalls": {
+  "starting-gate-of-24-stalls": {
     create: () =>
-      AutoMovieArchetypeStartingGate.create({ location: { file: "src/executable/cases/startingGateCases.ts", line: 83, column: 7 },  ...SPORT_INPUTS.startingGate, stalls: AutoMovieArchetypeStartingGate.MOST_STALLS + 1, }, 1),
-    faults: "up to twenty stalls for racing gates",
+      AutoMovieArchetypeStartingGate.create({ location: { file: "src/executable/cases/startingGateCases.ts", line: 83, column: 7 },  ...SPORT_INPUTS.startingGate, stalls: 24 }, 1),
+    promises: [
+      {
+        name: "24 stalls stand a pitch apart",
+        read: { type: "distance", from: { site: "stall0" }, to: { site: "stall23" }, along: "x" },
+        equals: 23 * PITCH,
+        within: 1e-9,
+      },
+    ],
   },
 };

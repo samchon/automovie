@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeLongCane } from "../../models/props/equipment/AutoMovieArchetypeLongCane";
 import { touching } from "../contact-surfaces/touching";
-import { LONG_CANE_BANDS } from "./LONG_CANE_BANDS";
 import { LONG_CANE_UNITS } from "./LONG_CANE_UNITS";
 
 /** An authored length of the red foot, metres. */
@@ -35,8 +34,7 @@ export function createLongCaneArchetype(
     draw: {
       family: "longCane", units: LONG_CANE_UNITS, seed, fixed: { foot: FOOT, ...params },
       limits: {
-        length: { required: true, unit: "m", minimum: LONG_CANE_BANDS.length.minimum,
-          maximum: LONG_CANE_BANDS.length.maximum, source: LONG_CANE_BANDS.length.source },
+        length: { ...span, source: "A cane has a length." },
         mass: { ...span, unit: "kg", source: "Weighed cane." },
         diameter: span,
         gripDiameter: { ...span, minimum: "diameter", open: undefined },

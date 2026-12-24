@@ -20,9 +20,9 @@ export namespace AutoMovieArchetypeWeaponRack {
    *
    * The base lies on the floor centred over the origin, its row of slots along
    * `X` and its front toward `+Z`; two end posts carry the top rail at the
-   * drawn height. `slot1` to `slot6`, counted from `-X`, are each slot's floor
+   * drawn height. `slot1` onward, counted from `-X`, are each slot's floor
    * sunk into the base, facing up, where a weapon's lower end (a sword's point,
-   * a bat's barrel, a club's tip) rests; `rail1` to `rail6` the bottom of the
+   * a bat's barrel, a club's tip) rests; `rail1` onward the bottom of the
    * notch above it in the top rail's front, facing `+Z`, against which the weapon
    * leans between two teeth. A
    * weapon set in a slot keeps its own `grip` for a hand to reach.
@@ -42,28 +42,16 @@ export namespace AutoMovieArchetypeWeaponRack {
     return createWeaponRackArchetype(params, seed);
   }
 
-  /** The slots along the base: the makers' six. */
+  /** The slots along the base until the author states another count: the makers' six. */
   export const SLOTS: number = WEAPON_RACK_SLOTS;
 
   /**
    * The affordance ids:
    *
-   * - `slot1` to `slot6`: each slot's floor in the base, facing up, from `-X`.
-   * - `rail1` to `rail6`: the notch over each in the rail's front, facing `+Z`.
+   * - `slot1` to `slot<slots>`: each slot's floor in the base, facing up, from `-X`.
+   * - `rail1` to `rail<slots>`: the notch over each in the rail's front, facing `+Z`.
    */
-  export type Affordance =
-    | "slot1"
-    | "slot2"
-    | "slot3"
-    | "slot4"
-    | "slot5"
-    | "slot6"
-    | "rail1"
-    | "rail2"
-    | "rail3"
-    | "rail4"
-    | "rail5"
-    | "rail6";
+  export type Affordance = `slot${number}` | `rail${number}`;
 
   /**
    * The rack dimensions, metres unless stated:
@@ -74,6 +62,8 @@ export namespace AutoMovieArchetypeWeaponRack {
    * - `base`: base height; cited at 3 cm on `medievalExtreme`, required on `gladney`.
    * - `post`: post diameter and top-rail square section.
    * - `mass`: kilograms.
+   * - `slots`: how many weapons stand side by side, a count; {@link SLOTS} until
+   *   stated.
    */
   export type Dimension =
     | "width"
@@ -81,7 +71,8 @@ export namespace AutoMovieArchetypeWeaponRack {
     | "height"
     | "base"
     | "post"
-    | "mass";
+    | "mass"
+    | "slots";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

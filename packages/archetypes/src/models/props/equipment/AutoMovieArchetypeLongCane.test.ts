@@ -11,7 +11,7 @@ const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 describe("AutoMovieArchetypeLongCane", (): void => {
   test("holds the cane round the middle of the handle that tops its length", (): void => {
-    for (const length of [36 * INCH, 48 * INCH, 60 * INCH]) {
+    for (const length of [0.7, 36 * INCH, 60 * INCH, 1.8]) {
       const cane = prepareStationery(AutoMovieArchetypeLongCane.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeLongCane.test.ts", line: 15, column: 38 }, ...MOBILITY_INPUTS.LongCane, length }, 2));
       const y = archetypeExtent(cane.reader, "y");
       assert.ok(Math.abs(y.low) <= 1e-12 && Math.abs(y.high - length) <= 1e-12, `${length} long`);

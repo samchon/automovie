@@ -2,7 +2,7 @@ import type { AutoMovieModelUnit } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
 
-/** Metres for every size, degrees for the recline, kilograms for a place. */
+/** Metres for every size, degrees for the recline, kilograms for a place; places are counted. */
 export const SEAT_UNITS: Readonly<
   Record<AutoMovieArchetypeSeat.Dimension, AutoMovieModelUnit>
 > = {
@@ -37,4 +37,5 @@ export const SEAT_UNITS: Readonly<
   cornerSpan: "m",
   cornerSide: "m",
   mass: "kg",
+  places: "",
 };

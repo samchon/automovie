@@ -20,7 +20,7 @@ export function declarePaddleHead(
   counts: readonly number[],
 ): IHairbrushHead {
   const columns = counts.map((count, index) => ({
-    id: `bristle${String.fromCharCode(65 + index)}`,
+    id: `bristle${index + 1}`,
     share:
       counts.length === 1
         ? 0

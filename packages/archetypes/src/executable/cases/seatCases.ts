@@ -378,20 +378,20 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
-  "seat-bench-eight-places": {
+  "seat-bench-fourteen-places": {
     create: () =>
       AutoMovieArchetypeSeat.create({
         location,
         kind: "bench",
         ...FURNITURE_INPUTS.seat.bench,
-        places: 8,
+        places: 14,
       }),
     promises: [
       RESTING_PROMISE,
       {
-        name: "a pew seats eight side by side",
+        name: "a pew seats fourteen side by side",
         read: { type: "size", site: "seat", of: "width" },
-        equals: { read: { type: "dimension", id: "seatWidth" }, times: 8 },
+        equals: { read: { type: "dimension", id: "seatWidth" }, times: 14 },
         within: 1e-12,
       },
     ],
@@ -420,6 +420,7 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   ...faultyCases(bench, {
+    "seat-bench-half-a-place": [{ places: 2.5 }, "Each sitter has a place."],
     "seat-bench-grips-past-each-other": [
       { gripOffset: 0.3 },
       "The front and the rear grips of a side lie apart.",

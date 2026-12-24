@@ -37,7 +37,7 @@ export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE, MASS_PROMISE, facingPromise("grip", "y", 0), facingPromise("bristleFace", "y", 0),
       spanPromise("x", "headWidth", ["head"]), spanPromise("z", "headLength", ["head"]),
-      { name: "the bristles end in the working face", read: { type: "distance", from: { parts: ["bristleD-0"], align: { y: "max" } }, to: { site: "bristleFace" }, along: "y" }, equals: 0, within: 1e-6 },
+      { name: "the bristles end in the working face", read: { type: "distance", from: { parts: ["bristle4-0"], align: { y: "max" } }, to: { site: "bristleFace" }, along: "y" }, equals: 0, within: 1e-6 },
     ],
   },
   "hair-care-round": {
@@ -45,7 +45,7 @@ export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE, MASS_PROMISE,
       { name: "the butt lies on the table beside the bristles", read: { type: "extent", parts: ["handle"], along: "y", end: "min" }, most: 2e-3 },
-      { name: "bristles stand out all round the barrel", read: { type: "extent", parts: ["bristleD-0", "bristleD-6"], along: "x" }, least: R.round.headWidth + 2 * R.round.bristleLength },
+      { name: "bristles stand out all round the barrel", read: { type: "extent", parts: ["bristle4-0", "bristle4-6"], along: "x" }, least: R.round.headWidth + 2 * R.round.bristleLength },
       { name: "the handle runs along the barrel", read: { type: "angle", from: { site: "grip", axis: "x" }, to: { site: "bristleFace", axis: "y" } }, equals: 90, within: 1e-5 },
     ],
   },
@@ -71,15 +71,15 @@ export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeHairCare.create({ location: { file: FILE, line: 84, column: 19 }, kind: "hairbrush", ...OWN.paddle }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("x", "headWidth", ["head"]),
-      { name: "the middle column's bristles reach its seven steps", read: { type: "extent", parts: ["bristleC-0", "bristleC-7"], along: "z" }, equals: 7 * OWN.paddle.bristleSpacing + 2 * OWN.paddle.bristleRadius, within: 1e-6 },
-      { name: "the bristles end in the working face", read: { type: "distance", from: { parts: ["bristleC-0"], align: { y: "max" } }, to: { site: "bristleFace" }, along: "y" }, equals: 0, within: 1e-6 },
+      { name: "the middle column's bristles reach its seven steps", read: { type: "extent", parts: ["bristle3-0", "bristle3-7"], along: "z" }, equals: 7 * OWN.paddle.bristleSpacing + 2 * OWN.paddle.bristleRadius, within: 1e-6 },
+      { name: "the bristles end in the working face", read: { type: "distance", from: { parts: ["bristle3-0"], align: { y: "max" } }, to: { site: "bristleFace" }, along: "y" }, equals: 0, within: 1e-6 },
     ],
   },
   "hair-care-round-own-sizes": {
     create: () => AutoMovieArchetypeHairCare.create({ location: { file: FILE, line: 92, column: 19 }, kind: "hairbrush", ...OWN.round }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE,
-      { name: "opposite bristles of the last ring span the brush", read: { type: "extent", parts: ["bristleE-0", "bristleE-4"], along: "x" }, least: OWN.round.headWidth + 2 * OWN.round.bristleLength },
+      { name: "opposite bristles of the last ring span the brush", read: { type: "extent", parts: ["bristle5-0", "bristle5-4"], along: "x" }, least: OWN.round.headWidth + 2 * OWN.round.bristleLength },
     ],
   },
   "hair-care-dryer-own-sizes": {

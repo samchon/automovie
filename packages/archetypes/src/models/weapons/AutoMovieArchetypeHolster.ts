@@ -399,7 +399,8 @@ export namespace AutoMovieArchetypeHolster {
     kind: "pouch";
 
     /**
-     * How many cartridges the box holds, 1 to its `SLOTS` capacity.
+     * How many cartridges the box holds, up to the places of its tins: the
+     * `SLOTS` capacity, or as many as the `tins` of the author's own `build` have.
      */
     slots: number;
 

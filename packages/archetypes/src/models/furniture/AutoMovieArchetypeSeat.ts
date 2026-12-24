@@ -204,9 +204,10 @@ export namespace AutoMovieArchetypeSeat {
   /**
    * Every dimension: the author's, and what the compiler measures on a sofa or
    * armchair, the side of the square between arm and back, `cornerSpan`, and of
-   * the largest square turned to face out of that corner, `cornerSide`.
+   * the largest square turned to face out of that corner, `cornerSide`. A bench
+   * and a sofa also count their `places`.
    */
-  export type Dimension = AuthoredDimension | "cornerSpan" | "cornerSide";
+  export type Dimension = AuthoredDimension | "places" | "cornerSpan" | "cornerSide";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -224,16 +225,16 @@ export namespace AutoMovieArchetypeSeat {
     places?: never;
   }
 
-  /** A bench or sofa with one to twelve places. */
+  /** A bench or sofa with its count of places. */
   export interface ISharedSeatParams extends ISharedParams {
     /** A bench or sofa, whose one shared contact seats several. */
     kind: "bench" | "backlessBench" | "sofa";
 
     /**
-     * How many sit side by side, 1 to 12.
+     * How many sit side by side.
      *
+     * @type uint32
      * @minimum 1
-     * @maximum 12
      */
     places: number;
   }

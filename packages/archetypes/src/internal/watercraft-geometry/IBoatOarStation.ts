@@ -8,7 +8,7 @@ export interface IBoatOarStation {
    * The thwart the pair is pulled from, which its ids end with; empty for the one
    * rower who pulls both oars.
    */
-  bench: "" | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  bench: "" | number;
 
   /** The locks' place along the boat, metres ahead of its middle. */
   at: IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeBoat.Dimension>;

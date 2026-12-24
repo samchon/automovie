@@ -57,6 +57,7 @@ const BLINDS_LIMITS: ReturnType<typeof authoredLimits<Dimension>> = {
     unit: "",
     minimum: 1,
     maximum: null,
+    whole: true,
     source: "The number of slats between the head rail and the bottom bar.",
   },
   tiltTravel: {

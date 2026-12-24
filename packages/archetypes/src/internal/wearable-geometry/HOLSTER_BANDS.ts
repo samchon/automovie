@@ -3,7 +3,6 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
-import { HOLSTER_SLOTS } from "../costume-fittings/HOLSTER_SLOTS";
 import { HOLSTER_BOX_SOURCE } from "./HOLSTER_BOX_SOURCE";
 
 /**
@@ -44,12 +43,5 @@ export const HOLSTER_BANDS: Readonly<
       8.5 * AutoMovieArchetypeUnits.INCH,
       `${HOLSTER_BOX_SOURCE}: the flap's width at its bottom`,
     ),
-    slots: {
-      unit: "",
-      minimum: 1,
-      maximum: HOLSTER_SLOTS.pouch!.capacity,
-      whole: true,
-      source: HOLSTER_BOX_SOURCE,
-    },
   },
 };

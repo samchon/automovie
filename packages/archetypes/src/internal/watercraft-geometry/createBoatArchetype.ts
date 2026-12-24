@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { countLimit } from "../authored-measures/countLimit";
 import { openLaws } from "../authored-measures/openLaws";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { BOAT_BANDS } from "./BOAT_BANDS";
@@ -28,6 +29,13 @@ const ROWBOAT: readonly Dimension[] = ["length", "beam", "depth", "draft", "mass
 
 /** An own canoe's hull; its draft and seats are the kind's. */
 const CANOE: readonly Dimension[] = ["length", "beam", "depth", "endHeight", "mass"];
+
+/** What a part's size may be where it is more than "above zero". */
+const SPECIAL: Limits = {
+  // The two locks may stand level.
+  lockStep: { minimum: 0, maximum: null, unit: "m", source: "One lock may stand over the other." },
+  thwarts: countLimit<Dimension>(1, "The crew sits on thwarts."),
+};
 
 /** A blade for an own rowboat until stated: Fyne Boat Kits' standard oar's. */
 const BLADE = { bladeLength: 0.6, bladeWidth: 0.115 } as const;
@@ -65,7 +73,6 @@ export function createBoatArchetype(
                 model: { value: params.model, options: listRowboats(params) },
                 ...oared,
                 ...lacking("layup", params.layup),
-                ...lacking("thwarts", params.thwarts),
               },
             },
             canoe: {
@@ -73,18 +80,11 @@ export function createBoatArchetype(
               choices: {
                 model: { value: params.model, options: listCanoes(params) },
                 ...lacking("oars", params.oars),
-                ...lacking("thwarts", params.thwarts),
               },
             },
             launch: {
               ...form("launch", params),
               choices: {
-                thwarts: {
-                  value: `${thwarts}`,
-                  options: Object.fromEntries(
-                    [1, 2, 3, 4, 5, 6, 7, 8].map((count) => [`${count}`, {}]),
-                  ),
-                },
                 ...oared,
                 ...lacking("model", params.model),
                 ...lacking("layup", params.layup),
@@ -110,11 +110,8 @@ function form(
   const authored: Limits = { ...limits };
   const fixed: Partial<Record<Dimension, number>> = {};
   for (const [key, size] of Object.entries(BOAT_REFERENCE[kind]) as [Dimension, number][]) {
-    // The two locks may stand level.
     authored[key] =
-      key === "lockStep"
-        ? { minimum: 0, maximum: null, unit: "m", source: "One lock may stand over the other." }
-        : authoredLimit<Dimension>(BOAT_RECIPE_UNITS[key], `The boat has a ${key}.`);
+      SPECIAL[key] ?? authoredLimit<Dimension>(BOAT_RECIPE_UNITS[key], `The boat has a ${key}.`);
     if (params[key] === undefined) fixed[key] = size;
   }
   for (const key of Object.keys(BOAT_LAWS[kind]) as Dimension[])
@@ -191,6 +188,6 @@ function required(dimensions: readonly Dimension[]): Limits {
 }
 
 /** Report a stated choice that a kind does not offer. */
-function lacking(axis: string, value: string | number | undefined): Choices {
-  return value === undefined ? {} : { [axis]: { value: `${value}`, options: {} } };
+function lacking(axis: string, value: string | undefined): Choices {
+  return value === undefined ? {} : { [axis]: { value, options: {} } };
 }

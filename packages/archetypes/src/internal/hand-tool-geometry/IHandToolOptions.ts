@@ -21,8 +21,13 @@ export interface IHandToolOptions {
     tip?: "cross" | "slot";
   };
   fork: {
-    /** Tines of the fork; 4 when absent. */
-    tines?: 2 | 3 | 4 | 5;
+    /**
+     * Tines of the fork; 4 when absent.
+     *
+     * @type uint32
+     * @minimum 2
+     */
+    tines?: number;
   };
   spoon: object;
   ladle: object;

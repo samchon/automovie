@@ -15,8 +15,7 @@ import { authoredLimit } from "./authoredLimit";
  * author states takes any positive value, inside the range or not.
  *
  * A range that begins at zero or below it keeps that side: there a stated size
- * may be zero, or fall below it. A count keeps its range, since only a range
- * says that a value is whole.
+ * may be zero, or fall below it. A count stays a whole number.
  *
  * @param draw The family's own draw, in which a published range refuses.
  * @returns The draw, in which a stated size has a limit in its range's place.
@@ -68,7 +67,7 @@ function opened<D extends string>(
       | IAutoMovieModelFigures<D>
       | undefined = level.bands?.[key];
     if (band === undefined) continue;
-    if (!stated.has(key) || ("whole" in band && band.whole === true)) {
+    if (!stated.has(key)) {
       bands[key] = band;
       continue;
     }
@@ -112,13 +111,17 @@ function limitOf<D extends string>(
   band: IAutoMovieModelBand | IAutoMovieModelFigures<D>,
 ): IAutoMovieModelLimit<D> {
   const source = `The object has a ${key}.`;
-  if (!("minimum" in band) || band.minimum > 0)
-    return authoredLimit<D>(unit, source);
+  if (!("minimum" in band)) return authoredLimit<D>(unit, source);
   return {
-    required: true,
-    minimum: band.minimum === 0 ? 0 : null,
-    maximum: null,
-    unit,
-    source,
+    ...(band.minimum > 0
+      ? authoredLimit<D>(unit, source)
+      : {
+          required: true,
+          minimum: band.minimum === 0 ? 0 : null,
+          maximum: null,
+          unit,
+          source,
+        }),
+    ...(band.whole === true ? { whole: true } : {}),
   };
 }

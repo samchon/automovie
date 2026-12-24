@@ -10,7 +10,6 @@ import { STAIRS_CLEARANCE } from "../../../internal/building-access/STAIRS_CLEAR
 import { STAIRS_EXTENSION } from "../../../internal/building-access/STAIRS_EXTENSION";
 import { STAIRS_LANDING } from "../../../internal/building-access/STAIRS_LANDING";
 import { STAIRS_OCCUPANCIES } from "../../../internal/building-access/STAIRS_OCCUPANCIES";
-import { STAIRS_STEPS } from "../../../internal/building-access/STAIRS_STEPS";
 import { STAIRS_UNITS } from "../../../internal/building-access/STAIRS_UNITS";
 import { createStairsArchetype } from "../../../internal/building-access/createStairsArchetype";
 
@@ -49,9 +48,6 @@ export namespace AutoMovieArchetypeStairs {
 
   /** Accepted `rail` values in the order `left`, `right`, `both`, `none`. */
   export const RAILS: readonly Rail[] = ["left", "right", "both", "none"];
-
-  /** Maximum riser count per flight, 20. The minimum is 2. */
-  export const STEPS: number = STAIRS_STEPS;
 
   /** Horizontal gap from the flight edge to the outside of its rail, 0.038 m. */
   export const CLEARANCE: number = STAIRS_CLEARANCE;
@@ -161,11 +157,9 @@ export namespace AutoMovieArchetypeStairs {
     occupancy?: Occupancy;
 
     /**
-     * Integer number of risers, 2 through 20, including the final rise onto the
-     * landing.
+     * Number of risers, two at least, including the final rise onto the landing.
      *
      * @minimum 2
-     * @maximum 20
      * @multipleOf 1
      */
     steps: number;
@@ -184,9 +178,10 @@ export namespace AutoMovieArchetypeStairs {
    * Inclusive intervals for dimensions that callers may fix or let the seed
    * draw.
    *
-   * Supply the tread depth and mass per riser. The compiler measures the slant.
+   * Supply the riser count, the tread depth and the mass per riser. The
+   * compiler measures the slant.
    */
   export const BANDS: Readonly<
-    Record<"steps" | "riser" | "railHeight" | "railDiameter", IAutoMovieModelBand>
+    Record<"riser" |"railHeight" | "railDiameter", IAutoMovieModelBand>
   > = STAIRS_BANDS;
 }

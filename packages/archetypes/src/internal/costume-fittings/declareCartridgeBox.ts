@@ -10,6 +10,7 @@ import { CARTRIDGE_BOX_BUILD } from "./CARTRIDGE_BOX_BUILD";
 import { FACING_WEARER } from "./FACING_WEARER";
 import { HOLSTER_COLORS } from "./HOLSTER_COLORS";
 import { UPRIGHT } from "./UPRIGHT";
+import { countCartridgePlaces } from "./countCartridgePlaces";
 import { declareSleeve } from "./declareSleeve";
 import { drawHolster } from "./drawHolster";
 
@@ -78,7 +79,7 @@ export function declareCartridgeBox(
     location: params.location,
     id: params.id ?? "holster",
     name: "cartridge box",
-    draw: drawHolster("pouch", params, seed),
+    draw: drawHolster("pouch", params, seed, countCartridgePlaces(tins)),
     parts: [
       declareSleeve(
         "box",

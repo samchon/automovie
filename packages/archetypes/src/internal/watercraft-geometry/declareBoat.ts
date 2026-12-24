@@ -402,21 +402,19 @@ function seating(kind: AutoMovieArchetypeBoat.Kind, count: number): readonly ITh
       ];
     case "launch":
       // The thwarts stand whole rooms apart, as many ahead of the middle as astern.
-      return ([0, 1, 2, 3, 4, 5, 6, 7] as const)
-        .slice(0, count)
-        .map((bench): IThwart => {
-          const rooms: number = bench - (count - 1) / 2;
-          return {
-            id: `thwart${bench}`,
-            edge: difference(
-              scaled(rooms, own("thwartRoom")),
-              scaled(0.5, own("thwartDepth")),
-            ),
-            faces: "stern",
-            narrows: rooms < 0 ? "astern" : "ahead",
-            works: bench,
-          };
-        });
+      return Array.from({ length: count }, (_, bench): IThwart => {
+        const rooms: number = bench - (count - 1) / 2;
+        return {
+          id: `thwart${bench}`,
+          edge: difference(
+            scaled(rooms, own("thwartRoom")),
+            scaled(0.5, own("thwartDepth")),
+          ),
+          faces: "stern",
+          narrows: rooms < 0 ? "astern" : "ahead",
+          works: bench,
+        };
+      });
     case "rowboat":
       return [
         {

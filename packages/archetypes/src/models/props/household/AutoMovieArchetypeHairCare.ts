@@ -178,7 +178,6 @@ export namespace AutoMovieArchetypeHairCare {
      * columns of 5, 7, 9, 9, 9, 7 and 5 when left out.
      *
      * @minItems 1
-     * @maxItems 26
      */
     bristleField?: readonly number[];
   }
@@ -199,7 +198,6 @@ export namespace AutoMovieArchetypeHairCare {
      *
      * @type uint32
      * @minimum 2
-     * @maximum 26
      */
     rings?: number;
     /**

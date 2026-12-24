@@ -8,7 +8,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
-import { AutoMovieArchetypeStairs } from "../models/architecture/building/AutoMovieArchetypeStairs";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 
@@ -60,14 +59,6 @@ describe("AutoMovieArchetypeEnvironment.passage faults", (): void => {
     ],
     ["stairs between level landings", AHEAD, { kind: "stairs", steps: 3, ...ENDS }, "to"],
     ["stairs of no step", RAISED, { kind: "stairs", steps: 0, ...ENDS }, "form.steps.count"],
-    // A flight takes the 2 to 20 risers that the stairs family takes.
-    ["stairs of one step", RAISED, { kind: "stairs", steps: 1, ...ENDS }, "form.steps.count"],
-    [
-      "stairs of more steps than a flight takes",
-      RAISED,
-      { kind: "stairs", steps: AutoMovieArchetypeStairs.STEPS + 1, ...ENDS },
-      "form.steps.count",
-    ],
     ["a deck of no width", AHEAD, { kind: "bridge", ...DECK, width: 0 }, "width"],
     ["a deck of no thickness", AHEAD, { kind: "bridge", thickness: 0, ...ENDS }, "form.thickness"],
     ["a deck of no headroom", AHEAD, { kind: "bridge", clearHeight: 0, ...DECK }, "headroom"],
@@ -229,7 +220,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
       assert.ok(nclose(top, (step + 1) / 4, 1e-9), `${tops}`);
   });
 
-  test("takes one flight of 2 to AutoMovieArchetypeStairs.STEPS steps and reports others with that range", (): void => {
+  test("takes one flight of as many steps as its author states", (): void => {
     const flight = (steps: number) =>
       compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 229, column: 7 },
         id: "town",
@@ -267,7 +258,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
           },
         ],
       });
-    for (const steps of [2, AutoMovieArchetypeStairs.STEPS]) {
+    for (const steps of [1, 2, 26]) {
       const result = flight(steps);
       assert.ok(result.success, JSON.stringify(result));
       assert.equal(
@@ -275,22 +266,6 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
           .length,
         steps,
       );
-    }
-    for (const steps of [1, AutoMovieArchetypeStairs.STEPS + 1]) {
-      const result = flight(steps);
-      const faults = requireDrawnFaults(result, `${steps} steps`);
-      assert.deepEqual(
-        faults.map(({ path, value }) => [path, value]),
-        [["$.entries.span.content.form.steps.count", steps]],
-      );
-      const [error] = faults;
-      assert.deepEqual("feasible" in error! && error.feasible, {
-        kind: "range",
-        minimum: 2,
-        maximum: AutoMovieArchetypeStairs.STEPS,
-        unit: "",
-        whole: true,
-      });
     }
   });
 

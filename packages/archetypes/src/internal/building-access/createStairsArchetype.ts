@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { countLimit } from "../authored-measures/countLimit";
 import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { STAIRS_BANDS } from "./STAIRS_BANDS";
 import { STAIRS_BUILD } from "./STAIRS_BUILD";
@@ -37,6 +38,7 @@ export function createStairsArchetype(
     },
     bands: STAIRS_BANDS,
     limits: {
+      steps: countLimit(2, "A flight has a step below its landing."),
       tread: authoredLimit("m", "A tread has a depth."),
       mass: {
         required: true,

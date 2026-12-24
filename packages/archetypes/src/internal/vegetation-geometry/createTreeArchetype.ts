@@ -7,10 +7,10 @@ import type {
 
 import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { countLimit } from "../authored-measures/countLimit";
 import { ruleLimit } from "../authored-measures/ruleLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { TREE_BANDS } from "./TREE_BANDS";
-import { TREE_COUNT_BANDS } from "./TREE_COUNT_BANDS";
 import { TREE_UNITS } from "./TREE_UNITS";
 import { declareTree } from "./declareTree";
 
@@ -62,16 +62,18 @@ export function createTreeArchetype(
       dryMass: species?.dryMass,
       dryStem: species?.dryStem,
     },
-    // A tree without lower branches has no count to draw.
-    ...(branches === undefined ? {} : { bands: TREE_COUNT_BANDS }),
-    ...(species === undefined
-      ? {}
-      : {
-          limits: authoredLimits<Dimension>(TREE_UNITS, {
+    limits: {
+      // A tree without lower branches has no count to state.
+      ...(branches === undefined
+        ? {}
+        : { branches: countLimit<Dimension>(0, "Lower branches are counted.") }),
+      ...(species === undefined
+        ? {}
+        : authoredLimits<Dimension>(TREE_UNITS, {
             dryMass: "The dry mass of the tree above the ground.",
             dryStem: "The dry mass of its trunk, wood and bark.",
-          }),
-        }),
+          })),
+    },
     choices: {
       kind: {
         value: kind,

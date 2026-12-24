@@ -127,6 +127,23 @@ describe("AutoMovieArchetypeWeaponRack", (): void => {
     }
   });
 
+  test("stands as many slots as its author states, and reports more than fit", (): void => {
+    const rack = (slots: number): IAutoMovieModelDeclaration =>
+      AutoMovieArchetypeWeaponRack.create({
+        location, sizes: "specimen", width: 1.08, depth: 0.25, height: 0.9, base: 0.04,
+        ...COSTUME_INPUTS.weaponRack, slots,
+      });
+    const { model } = build(rack(10));
+    const x = (id: string): number =>
+      model.affordances.find((site) => site.id === id)!.frame.translation.x;
+    // Ten bays of 0.1 m between posts of 0.04 m.
+    near(x("slot1"), -0.45, "slot1");
+    near(x("slot10"), 0.45, "slot10");
+    near(x("rail10"), 0.45, "rail10");
+    for (const slots of [2.5, 15])
+      assert.ok(!compiler.model.compile(rack(slots)).success, `${slots} slots`);
+  });
+
   test("reports omitted unmeasured dimensions and impossible post or base sizes", (): void => {
     assert.ok(
       !compiler.model.compile(

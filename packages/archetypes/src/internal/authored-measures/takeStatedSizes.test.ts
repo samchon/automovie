@@ -26,6 +26,7 @@ const limit = (
   key: Dimension,
   minimum: number | null,
   open?: "minimum",
+  whole?: true,
 ): IAutoMovieModelLimit<Dimension> => ({
   required: true,
   minimum,
@@ -33,6 +34,7 @@ const limit = (
   unit: "m",
   source: `The object has a ${key}.`,
   ...(open === undefined ? {} : { open }),
+  ...(whole === undefined ? {} : { whole }),
 });
 
 const draw = (
@@ -55,16 +57,14 @@ test("leaves a draw alone whose author states nothing", (): void => {
   assert.equal(takeStatedSizes(free), free);
 });
 
-test("a stated size takes a limit where its range stood, and a count keeps it", (): void => {
-  const taken = takeStatedSizes(draw({ length: 9, slope: 0, lean: -3, steps: 4 }));
-  assert.deepEqual(taken.bands, {
-    steps: band(2, 20, true),
-    width: band(3, 4),
-  });
+test("a stated size takes a limit where its range stood, and a count a whole one", (): void => {
+  const taken = takeStatedSizes(draw({ length: 9, slope: 0, lean: -3, steps: 40 }));
+  assert.deepEqual(taken.bands, { width: band(3, 4) });
   assert.deepEqual(taken.limits, {
     length: limit("length", 0, "minimum"),
     slope: limit("slope", 0),
     lean: limit("lean", null),
+    steps: limit("steps", 0, "minimum", true),
   });
 });
 

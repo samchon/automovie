@@ -47,7 +47,7 @@ export namespace AutoMovieArchetypeLongCane {
    */
   export type Affordance = "grip" | "tip";
 
-  /** The dimensions the author may fix inside their bands. */
+  /** The sizes the author states, metres, and `mass`, kilograms. */
   export type Dimension =
     | "length"
     | "diameter"
@@ -69,7 +69,7 @@ export namespace AutoMovieArchetypeLongCane {
     foot?: number;
   }
 
-  /** Manufacturer envelope. */
+  /** The lengths one maker offers. The author may state any other. */
   export const BANDS: Readonly<Record<"length", IAutoMovieModelBand>> = LONG_CANE_BANDS;
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = LONG_CANE_UNITS;
 }

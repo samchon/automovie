@@ -1,15 +1,12 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { STARTING_GATE_REFERENCE } from "../../../internal/track-apparatus/STARTING_GATE_REFERENCE";
 import { STARTING_GATE_UNITS } from "../../../internal/track-apparatus/STARTING_GATE_UNITS";
 import { createStartingGateArchetype } from "../../../internal/track-apparatus/createStartingGateArchetype";
-import { STARTING_GATE_MOST_STALLS } from "../../../internal/track-apparatus/STARTING_GATE_MOST_STALLS";
-import { STARTING_GATE_BANDS } from "../../../internal/track-apparatus/STARTING_GATE_BANDS";
 
 /** Constructs the starting gate archetype from its recipe. */
 export namespace AutoMovieArchetypeStartingGate {
@@ -99,13 +96,6 @@ export namespace AutoMovieArchetypeStartingGate {
     STARTING_GATE_REFERENCE;
 
   /**
-   * The most stalls a racing gate carries: "up to twenty stalls for racing
-   * gates" (US RE40763, Horse race starting gate,
-   * https://patents.google.com/patent/USRE40763).
-   */
-  export const MOST_STALLS: number = STARTING_GATE_MOST_STALLS;
-
-  /**
    * The parameters: the stalls, and any free dimension the author states.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -121,7 +111,6 @@ export namespace AutoMovieArchetypeStartingGate {
      * The number of stalls.
      *
      * @minimum 1
-     * @maximum 20
      * @multipleOf 1
      */
     stalls: number;
@@ -129,9 +118,4 @@ export namespace AutoMovieArchetypeStartingGate {
     /** The model's id, unique in a scene; `startingGate` when absent. */
     id?: string;
   }
-
-  /** The supported stall counts. */
-  export const BANDS: Readonly<
-    Record<"stalls", IAutoMovieModelBand>
-  > = STARTING_GATE_BANDS;
 }

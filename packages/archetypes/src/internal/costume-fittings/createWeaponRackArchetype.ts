@@ -5,8 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
+import { countLimit } from "../authored-measures/countLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { WEAPON_RACK_BUILD } from "./WEAPON_RACK_BUILD";
 import { WEAPON_RACK_MODELS } from "./WEAPON_RACK_MODELS";
+import { WEAPON_RACK_SLOTS } from "./WEAPON_RACK_SLOTS";
 import { WEAPON_RACK_UNITS } from "./WEAPON_RACK_UNITS";
 import { declareWeaponRack } from "./declareWeaponRack";
 
@@ -47,16 +50,25 @@ export function createWeaponRackArchetype(
   AutoMovieArchetypeWeaponRack.Affordance,
   AutoMovieArchetypeWeaponRack.Dimension
 > {
-  const { width, depth, height, base, post, mass } = params;
+  const { width, depth, height, base, post, mass, slots = WEAPON_RACK_SLOTS } = params;
+  const { seat, notch } = { ...WEAPON_RACK_BUILD, ...params.build };
   const draw: IAutoMovieModelDraw<Dimension> = {
     family: "weaponRack",
     units: WEAPON_RACK_UNITS,
     ...(seed === undefined ? {} : { seed }),
-    fixed: { width, depth, height, base, post, mass },
+    fixed: { width, depth, height, base, post, mass, slots },
     limits: {
       post: POST_SECTION,
       mass: POSITIVE_MASS,
+      slots: countLimit(1, "Each weapon has its slot."),
     },
+    constraints: [
+      {
+        terms: { width: 1, post: -2 },
+        minimum: slots * Math.max(seat.width, notch.width),
+        reason: "The slots stand side by side between the posts.",
+      },
+    ],
     choices: {
       sizes: specimenChoice(
         params.sizes,
@@ -81,5 +93,5 @@ export function createWeaponRackArchetype(
       ),
     },
   };
-  return declareWeaponRack(draw, params);
+  return declareWeaponRack(draw, params, slots);
 }
