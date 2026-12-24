@@ -2,6 +2,7 @@ import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import { keyRows } from "./keyRows";
+import { linesToward } from "./linesToward";
 import { movePose } from "./movePose";
 import { prepareBalance } from "./prepareBalance";
 import { prepareSeries } from "./prepareSeries";
@@ -79,7 +80,7 @@ export function tryDirect(problem: IPoseProblem, start: IPoseState, limit: numbe
     const free: Uint8Array = Uint8Array.from(pressed, (side: number): number => (side === 0 ? 1 : 0));
     const fixed: Float64Array = Float64Array.from(pressed, (side: number, unknown: number): number => (side === 0 ? -ease.offsets[unknown]! : side < 0 ? box.least[unknown]! : box.most[unknown]!));
     const solve = (sense: Float64Array | null): { readonly step: Float64Array; readonly loads: Float64Array; readonly pulls: Float64Array } => {
-      const matrix: readonly Float64Array[] = equations.map(({ row }): Float64Array => (row.growing !== null && sense !== null && sense[row.growing.unknown]! > 0 ? row.growing.change : row.change));
+      const matrix: readonly Float64Array[] = equations.map(({ row }): Float64Array => (sense === null ? null : row.along?.(sense)) ?? row.change);
       const balance = prepareBalance(matrix, ease.weights, free);
       const loads: Float64Array = balance.load(Float64Array.from(equations, ({ target }, index: number): number =>
         fixed.reduce((left: number, change: number, unknown: number): number => left - matrix[index]![unknown]! * change, target)));
@@ -91,7 +92,7 @@ export function tryDirect(problem: IPoseProblem, start: IPoseState, limit: numbe
     };
     let answer = solve(null);
     const { step: first } = answer;
-    if (equations.some(({ row }) => row.growing !== null && first[row.growing.unknown]! > 0)) answer = solve(first);
+    if (equations.some(({ row: { along } }) => along !== null && along(first) !== null)) answer = solve(first);
     const { step, loads, pulls } = answer;
 
     const within: boolean = now.misses.every(({ most }) => most <= 1);
@@ -111,7 +112,7 @@ export function tryDirect(problem: IPoseProblem, start: IPoseState, limit: numbe
       const { kind, body } = freedoms[unknown]!;
       return Math.abs(change) > (kind === "shift" || kind === "slide" ? SHIFT * bodies[body]!.reach : TURN);
     });
-    const beyond: boolean = box.lines.some(({ terms, room }) => terms.reduce((sum: number, [unknown, share]) => sum + share * step[unknown]!, 0) > room + SMALL);
+    const beyond: boolean = linesToward(box, step).some(({ terms, room }) => terms.reduce((sum: number, [unknown, share]) => sum + share * step[unknown]!, 0) > room + SMALL);
     if (far || beyond) return { state: null, rounds: round };
 
     const next: IPoseState = readState(problem, movePose(problem, now.pose, step), spared);

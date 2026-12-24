@@ -7,11 +7,13 @@ import type { IComparison } from "../statement-measuring/IComparison";
 import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
 import { measureHold } from "../statement-measuring/measureHold";
 import { relateHold } from "../statement-measuring/relateHold";
+import type { IFollower } from "./IFollower";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
+import { coupledFollowers } from "./coupledFollowers";
 import { nearestEdge } from "./nearestEdge";
 import { poseRow } from "./poseRow";
-import { readFollowers } from "./readFollowers";
+import { sharedFollowers } from "./sharedFollowers";
 
 /** What a rig keeps between its own values is kept to this part of the tolerances. */
 const KEPT: number = 0.1;
@@ -26,26 +28,37 @@ export function rigRows({ bodies, freedoms, joints, props }: IPoseProblem, scene
   const rows: IPoseRow[] = [];
   const own = (unit: AutoMovieStagingUnit): number => KEPT * (unit === "m" ? tolerance.distance : tolerance.angle);
   const plain: Omit<IPoseRow, "tolerance" | "unit" | "limit" | "value" | "lower" | "upper" | "change"> = {
-    statement: -1, pair: -1, part: null, weight: 1, growing: null, rate: 0, drift: 0,
+    statement: -1, pair: -1, part: null, weight: 1, along: null, rate: 0, drift: 0,
   };
   for (const body of bodies) {
     const { rig, columns } = body;
     const { id } = staging.bodies[body.body]!;
     const { values, rates } = pose.bodies.find((one) => one.body === body.body)!;
-    for (const { follower, leader, value, slopes, part } of readFollowers(body, values)) {
+    for (const { follower, value, slopes, part } of [...coupledFollowers(body, values), ...sharedFollowers(body, values)]) {
       const { unit } = rig.coordinates[follower]!;
-      const change = (slope: number): Float64Array => {
+      /** The follower less what its leaders make of it. */
+      const termsOf = (step: ArrayLike<number> | null): readonly IFollower.ISlope[] =>
+        [{ leader: follower, slope: 1 }, ...slopes(step).map(({ leader, slope }): IFollower.ISlope => ({ leader, slope: -slope }))];
+      const changeOf = (step: ArrayLike<number> | null): Float64Array => {
         const row: Float64Array = new Float64Array(freedoms.length);
-        row[columns[follower]!] = freedoms[columns[follower]!]!.scale / own(unit);
-        if (columns[leader]! >= 0) row[columns[leader]!] = (-slope * freedoms[columns[leader]!]!.scale) / own(unit);
+        for (const { leader, slope } of termsOf(step)) {
+          const unknown: number = columns[leader]!;
+          if (unknown >= 0) row[unknown] = row[unknown]! + (slope * freedoms[unknown]!.scale) / own(unit);
+        }
         return row;
       };
-      const [falling, growing] = slopes;
+      const change: Float64Array = changeOf(null);
+      const known: readonly IFollower.ISlope[] = rates === undefined ? [] : termsOf(rates).filter(({ leader }): boolean => columns[leader]! < 0);
       const off: number = (value - values[follower]!) / own(unit);
       rows.push({
-        ...plain, tolerance: own(unit), unit, value: values[follower]!, lower: off, upper: off, change: change(falling),
-        growing: falling === growing || columns[leader]! < 0 ? null : { unknown: columns[leader]!, change: change(growing) },
-        drift: columns[leader]! >= 0 ? 0 : rates && (-falling * rates[leader]!) / own(unit),
+        ...plain, tolerance: own(unit), unit, value: values[follower]!, lower: off, upper: off, change,
+        along: (step: Float64Array): Float64Array | null => {
+          const wanted: Float64Array = Float64Array.from(columns, (unknown: number): number => (unknown < 0 ? 0 : step[unknown]! * freedoms[unknown]!.scale));
+          const other: Float64Array = changeOf(wanted);
+          return other.every((one: number, unknown: number): boolean => one === change[unknown]) ? null : other;
+        },
+        drift: termsOf(null).every(({ leader }): boolean => columns[leader]! >= 0) ? 0
+          : rates && known.reduce((sum: number, { leader, slope }): number => sum + (slope * rates[leader]!) / own(unit), 0),
         limit: { type: "limit", body: id, part, field: "rows", limit: { value, unit } },
       });
     }

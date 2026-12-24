@@ -110,8 +110,45 @@ describe("The search of a pose", (): void => {
     // A tenth of the angle's tolerance is one error, and the follower gives one for each degree.
     const degree: number = 180 / Math.PI / 0.01;
     [-degree, degree].forEach((wanted, unknown) => assert.ok(Math.abs(row!.change[unknown]! - wanted) < 1e-6 * degree));
-    assert.equal(row!.growing?.unknown, 0);
-    [-0.2 * degree, degree].forEach((wanted, unknown) => assert.ok(Math.abs(row!.growing!.change[unknown]! - wanted) < 1e-6 * degree));
+    // Whether the follower moves does not matter, only the side to which the leader goes.
+    for (const other of [-1, 0, 1]) {
+      assert.equal(row!.along!(Float64Array.of(-1, other)), null);
+      const grown: Float64Array = row!.along!(Float64Array.of(1, other))!;
+      [-0.2 * degree, degree].forEach((wanted, unknown) => assert.ok(Math.abs(grown[unknown]! - wanted) < 1e-6 * degree));
+    }
+  });
+
+  test("beyond a measured border the nearest place on it is found, also where the border bends inward", (): void => {
+    const freedom = { range: { least: -170, most: 170 }, rest: 0 } as const;
+    /** Azimuth from `+X` toward `-Z` and greatest angle from `+Y`, with a dent at the second row. */
+    const border: readonly (readonly [at: number, most: number])[] = [[0, 60], [90, 40], [180, 60], [270, 55]];
+    const rig: IAutoMovieRig = drawChain("hitch", [{ length: 1, motion: {
+      type: "ball", axis: { x: 0, y: 1, z: 0 }, side: { x: 1, y: 0, z: 0 }, x: freedom, y: freedom, twist: freedom,
+      border: { pole: { x: 0, y: 1, z: 0 }, from: { x: 1, y: 0, z: 0 }, rows: border.map(([at, most]) => ({ at, most })) },
+    } }]);
+    const pointAt = (at: number, angle: number): readonly [x: number, y: number, z: number] => {
+      const [azimuth, polar] = [(at * Math.PI) / 180, (angle * Math.PI) / 180];
+      return [Math.sin(polar) * Math.cos(azimuth), Math.cos(polar), -Math.sin(polar) * Math.sin(azimuth)];
+    };
+    const edge = (at: number): readonly [x: number, y: number, z: number] => {
+      const row: number = border.filter(([begin]) => begin <= at).length - 1;
+      const [[from, less], [to, more]] = [border[row]!, border[row + 1] ?? [360, border[0]![1]]];
+      return pointAt(at, less + ((more - less) * (at - from)) / (to - from));
+    };
+    for (const at of [20, 80, 90, 95, 160, 250]) {
+      const [x, y, z] = pointAt(at, 75);
+      const stated: stateBodies.IStated = stateBodies({ bodies: [{ rig, fixed: true }], statements: [wishFrame({ id: "asked", of: { type: "body", body: "hitch", frame: "tip" }, hold: { x, y, z } })] });
+      const { pose } = acceptStaged(solvePose({ ...askPose(stated), rounds: 200 }));
+      const [turnX, turnY] = pose.bodies[0]!.values;
+      const size: number = Math.hypot(turnX!, turnY!);
+      const share: number = Math.sin((size * Math.PI) / 180) / size;
+      // The swing about `+X` leads the axis from `+Y` to `+Z`, and the one about `-Z` leads it to `+X`.
+      const reached: readonly number[] = [turnY! * share, Math.cos((size * Math.PI) / 180), turnX! * share];
+      const away = (one: readonly number[]): number => Math.hypot(one[0]! - x, one[1]! - y, one[2]! - z);
+      const nearest: number = Math.min(...Array.from({ length: 3600 }, (_, step) => away(edge(step / 10))));
+      const { distance } = stated.staging.staging.tolerance;
+      assert.ok(Math.abs(away(reached) - nearest) <= 2 * distance, `${at} degrees: ${away(reached)} in place of ${nearest}`);
+    }
   });
 
   test("the first try and the full solver find one pose", (): void => {

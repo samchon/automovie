@@ -1,9 +1,9 @@
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedPose } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { coordinateFreedomOf } from "../motion-measuring/coordinateFreedomOf";
 import type { IPoseProblem } from "./IPoseProblem";
-import { coordinateRange } from "./coordinateRange";
 import { prepareComfort } from "./prepareComfort";
 import { reachOfRig } from "./reachOfRig";
 
@@ -50,7 +50,7 @@ export function listFreedoms(
     }
     const inside: Float64Array = start.values.slice();
     for (const coordinate of coordinates) {
-      const range = coordinateRange(rig, coordinate, inside);
+      const range = AutoMovieGeometryRigRoomOperations.roomOf(rig, coordinate, inside);
       inside[coordinate] = Math.min(Math.max(inside[coordinate]!, range.least), range.most);
     }
     bodies.push({ body, rig, root, first, columns, reach, near: inside });
