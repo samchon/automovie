@@ -12,17 +12,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryHumanoidRomOperations } from "../../../operations/AutoMovieGeometryHumanoidRomOperations";
 import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
 import { DEFAULT_JOINT_AXES } from "../joint-axes/DEFAULT_JOINT_AXES";
-import { HUMANOID_JOINT_AXES } from "../joint-axes/HUMANOID_JOINT_AXES";
+import { LEVEL_ARM_AXES } from "../../test/pose/LEVEL_ARM_AXES";
+import { LEVEL_ARM_FRAME } from "../../test/pose/LEVEL_ARM_FRAME";
 import { indexSkeletonTopology } from "./indexSkeletonTopology";
 import { preparePoseResolution } from "./preparePoseResolution";
 import { prepareSkeletonPoseResolution } from "./prepareSkeletonPoseResolution";
 
-const HUMANOID_REST_FRAMES = AutoMovieGeometryHumanoidRomOperations.HUMANOID_REST_FRAMES;
-const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
 // The canonical-index reader the public `prepareResolvePoseMap` returns.
@@ -490,7 +487,7 @@ describe("prepared pose overlays", () => {
   });
 });
 
-describe("humanoid clinical frames", () => {
+describe("mirrored rest frames", () => {
   test("raises and lowers both T-pose arms using the same clinical angle", () => {
     const skeleton: IAutoMovieSkeleton = {
       id: "arms",
@@ -504,8 +501,14 @@ describe("humanoid clinical frames", () => {
     };
     const rig = prepareSkeletonPoseResolution(
       skeleton,
-      HUMANOID_JOINT_AXES,
-      HUMANOID_REST_FRAMES,
+      { leftUpperArm: LEVEL_ARM_AXES, rightUpperArm: LEVEL_ARM_AXES },
+      {
+        leftUpperArm: LEVEL_ARM_FRAME,
+        rightUpperArm: {
+          abduction: { sign: -1, neutral: 90 },
+          twist: { sign: -1, neutral: 0 },
+        },
+      },
     );
     const demand = rig.prepareBones(["leftHand", "rightHand"]);
     for (const [angle, height, spread] of [
@@ -533,66 +536,4 @@ describe("humanoid clinical frames", () => {
       );
     }
   });
-
-  const motions = [
-    ["Shoulder", "flexion", "x", 1, "z", 1, "protraction"],
-    ["Shoulder", "abduction", "x", 1, "y", 1, "elevation"],
-    ["UpperArm", "flexion", "x", 1, "z", 1, "forward raise"],
-    ["UpperArm", "twist", "z", 1, "y", 1, "shoulder external rotation"],
-    ["LowerArm", "flexion", "x", 1, "z", 1, "elbow flexion"],
-    ["LowerArm", "twist", "y", -1, "z", -1, "pronation"],
-    ["Hand", "flexion", "x", 1, "y", -1, "palmar flexion"],
-    ["Hand", "abduction", "x", 1, "z", 1, "radial deviation"],
-    ["IndexProximal", "flexion", "x", 1, "y", -1, "finger flexion"],
-    ["IndexProximal", "abduction", "x", 1, "z", 1, "index spread"],
-    ["RingProximal", "abduction", "x", 1, "z", -1, "ring spread"],
-    ["ThumbProximal", "flexion", "x", 1, "y", -1, "thumb flexion"],
-    ["UpperLeg", "flexion", "y", -1, "z", 1, "hip flexion"],
-    ["UpperLeg", "abduction", "y", -1, "x", 1, "hip abduction"],
-    ["UpperLeg", "twist", "z", 1, "x", 1, "hip external rotation"],
-    ["LowerLeg", "flexion", "y", -1, "z", -1, "knee flexion"],
-    ["Foot", "flexion", "z", 1, "y", 1, "ankle dorsiflexion"],
-    ["Foot", "abduction", "y", -1, "x", 1, "eversion"],
-    ["Foot", "twist", "z", 1, "x", 1, "toe-out"],
-    ["Toes", "flexion", "z", 1, "y", 1, "toe dorsiflexion"],
-  ] as const;
-  for (const [suffix, axis, start, from, toward, to, name] of motions)
-    test(`mirrors ${name} for the same clinical angle`, () => {
-      const left = `left${suffix}` as const;
-      const right = `right${suffix}` as const;
-      const skeleton: IAutoMovieSkeleton = {
-        id: "paired",
-        bones: [link("hips", null), link(left, "hips"), link(right, "hips")],
-      };
-      const rig = prepareSkeletonPoseResolution(
-        skeleton,
-        HUMANOID_JOINT_AXES,
-        HUMANOID_REST_FRAMES,
-      );
-      const frames = rig.resolveMap(
-        pose(skeleton, [
-          joint(left, { [axis]: 30 }),
-          joint(right, { [axis]: 30 }),
-        ]),
-      );
-      for (const [bone, side] of [
-        [left, 1],
-        [right, -1],
-      ] as const) {
-        const probe: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-        const expected: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-        probe[start] = from * (start === "x" ? side : 1);
-        expected[start] = (probe[start] * Math.sqrt(3)) / 2;
-        expected[toward] = (to * (toward === "x" ? side : 1)) / 2;
-        position(
-          rotateVector(
-            frames[BONE_INDEX[bone]]!.localRotation,
-            probe,
-          ),
-          expected.x,
-          expected.y,
-          expected.z,
-        );
-      }
-    });
 });

@@ -8,14 +8,14 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { DEFAULT_HUMANOID_ROM } from "../../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { gatedRange } from "../../joint-rom/gatedRange";
 import { prepareAxisAngle } from "../../rotation/quaternion/prepareAxisAngle";
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
+import { LEVEL_ARM_RANGE } from "../../test/pose/LEVEL_ARM_RANGE";
 import { prepareSwingTwistRange } from "./prepareSwingTwistRange";
 
 describe("prepareSwingTwistRange", (): void => {
-  const constraint: IAutoMovieJointConstraint = DEFAULT_HUMANOID_ROM.leftUpperArm!;
+  const constraint: IAutoMovieJointConstraint = LEVEL_ARM_RANGE;
   const frame: IAutoMovieJointRotationFrame = { axes: constraint.swingTwist!.axes!, frame: constraint.swingTwist!.frame };
   const canonical: IAutoMoviePreparedJointRotationFrame = gatedRange(constraint)!;
 
@@ -60,22 +60,11 @@ describe("prepareSwingTwistRange", (): void => {
     assert.equal(rig.region.greatest, 160);
   });
 
-  test("reads the measured direction envelope on both calibrated shoulders", (): void => {
-    const right: IAutoMoviePreparedJointRotationFrame = gatedRange(DEFAULT_HUMANOID_ROM.rightUpperArm!)!;
-    // Direct spherical-coordinate sums of Chen's equations 3.6.1 and 3.6.2
-    // with the published sample mean and variance rows of Table 3.3.
-    const expected: [number, number][] = [
-      [0, 97.4566214], [45, 119.4608024], [90, 132.4305805],
-      [135, 122.4147828], [180, 93.3903888], [225, 96.5941329],
-      [270, 60.4497934], [315, 63.1054315],
-    ];
-    for (const [ray, radius] of expected)
-      assert.ok(Math.abs(canonical.region.table[ray]! - radius) < 1e-5, `ray ${ray}`);
-    assert.ok(canonical.region.greatest > 130 && canonical.region.greatest < 180);
-    for (const [ray, radius] of canonical.region.table.entries())
-      assert.ok(Math.abs(radius - right.region.table[(ray + 180) % 360]!) < 1e-5, `mirrored ray ${ray}`);
-    assert.ok(canonical.region.table[180]! > 90 && right.region.table[0]! > 90, "hanging arms");
-    assert.ok(canonical.region.table[90]! > 90 && right.region.table[270]! > 90, "forward arms");
+  test("reads the stated border on every ray, linear between its entries", (): void => {
+    const { table, greatest } = canonical.region;
+    for (const [ray, radius] of [[0, 150], [45, 135], [90, 120], [135, 110], [180, 100], [270, 120], [315, 135]] as const)
+      assert.ok(Math.abs(table[ray]! - radius) < 1e-9, `ray ${ray}`);
+    assert.equal(greatest, 150);
   });
 
   test("prepares a separate region for a tighter reach on the same basis", (): void => {

@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
+  IAutoMovieJointConstraint,
   IAutoMovieJointFollow,
   IAutoMovieJointPose,
   IAutoMoviePose,
@@ -15,24 +16,42 @@ import { describe, test } from "vitest";
 
 import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
-import { DEFAULT_HUMANOID_FOLLOWS } from "../humanoid-rom/DEFAULT_HUMANOID_FOLLOWS";
-import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
-import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
 import { prepareClampJointToSkeleton } from "../joint-rom/prepareClampJointToSkeleton";
 import { prepareScanJointRom } from "../joint-rom/prepareScanJointRom";
-import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
+import { LEVEL_ARM_AXES } from "../test/pose/LEVEL_ARM_AXES";
+import { LEVEL_ARM_FRAME } from "../test/pose/LEVEL_ARM_FRAME";
+import { LEVEL_ARM_RANGE } from "../test/pose/LEVEL_ARM_RANGE";
 import { jointFollowTurn } from "./jointFollowTurn";
 import { prepareFollowPose as prepare } from "./prepareFollowPose";
 import { prepareResolvePose } from "./prepareResolvePose";
 import { settleJointFollows } from "./settleJointFollows";
 
-/** The completion on a rig whose ranges are those of a person, so read by a person's axes. */
+const { twistPlacement: _, ...girdle } = LEVEL_ARM_AXES;
+const AXES: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> = {
+  leftShoulder: girdle, leftUpperArm: LEVEL_ARM_AXES, leftLowerArm: LEVEL_ARM_AXES,
+};
+const FRAMES: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>> = {
+  leftShoulder: { flexion: { sign: -1, neutral: 0 } },
+  leftUpperArm: LEVEL_ARM_FRAME,
+  leftLowerArm: { flexion: { sign: -1, neutral: 0 } },
+};
+const RANGES: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointConstraint>> = {
+  leftShoulder: { flexion: { min: -15, max: 30 }, abduction: { min: -30, max: 30 }, twist: null },
+  leftUpperArm: LEVEL_ARM_RANGE,
+  leftLowerArm: { flexion: { min: 0, max: 150 }, abduction: null, twist: { min: -90, max: 90 } },
+};
+const LAW: IAutoMovieJointFollow = {
+  bone: "leftShoulder", axis: "abduction", of: "leftUpperArm", toward: "leftLowerArm",
+  from: { x: 0, y: -1, z: 0 }, after: 30, share: 0.2, ease: 10,
+};
+
+/** The completion on an arm whose ranges are read by its own axes. */
 function prepareFollowPose(
   skeleton: IAutoMovieSkeleton,
   axes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   frames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
 ): (pose: IAutoMoviePose) => IAutoMoviePose {
-  return prepare(skeleton, axes, frames, HUMANOID_JOINT_AXES);
+  return prepare(skeleton, axes, frames, AXES);
 }
 
 /** Turn about the forward axis Z. */
@@ -44,7 +63,7 @@ function roll(degrees: number): IAutoMovieQuaternion {
 /**
  * A left arm that hangs `raised` degrees from the plumb line at rest. Its joints
  * turn about Z to raise it, and `lean` tilts the shoulder's own frame. It states
- * the ranges and follows of a person.
+ * its ranges, and that its first joint follows the raise.
  */
 function rig(raised: number, lean: number = 0): IAutoMovieSkeleton {
   function bone(
@@ -57,12 +76,12 @@ function rig(raised: number, lean: number = 0): IAutoMovieSkeleton {
       bone: name,
       parent,
       rest: { translation, rotation, scale: { x: 1, y: 1, z: 1 } },
-      constraint: DEFAULT_HUMANOID_ROM[name] ?? null,
+      constraint: RANGES[name] ?? null,
     };
   }
   return {
     id: "rig",
-    follows: [...DEFAULT_HUMANOID_FOLLOWS],
+    follows: [LAW],
     bones: [
       bone("upperChest", null, { x: 0, y: 1, z: 0 }),
       bone("leftShoulder", "upperChest", { x: 0, y: 0.1, z: 0 }, roll(lean)),
@@ -92,7 +111,6 @@ function angle(
 function near(actual: number, expected: number): void {
   assert.ok(Math.abs(actual - expected) < 1e-6, `${actual} is not ${expected}`);
 }
-const LAW: IAutoMovieJointFollow = DEFAULT_HUMANOID_FOLLOWS[0]!;
 
 describe("prepareFollowPose", (): void => {
   test("turns the carrying joint by the share of the raise", (): void => {
@@ -161,7 +179,7 @@ describe("prepareFollowPose", (): void => {
   });
 
   test("turns a segment less about itself where its joint ends, and keeps its direction", (): void => {
-    // The canonical humanoid, whose arm points aside at rest.
+    // An arm that points aside at rest.
     const level: IAutoMovieSkeleton = rig(0);
     const skeleton: IAutoMovieSkeleton = {
       ...level,
@@ -171,9 +189,9 @@ describe("prepareFollowPose", (): void => {
           : entry,
       ),
     };
-    const frames = [HUMANOID_JOINT_AXES, HUMANOID_REST_FRAMES] as const;
+    const frames = [AXES, FRAMES] as const;
     const resolve = prepareResolvePose(skeleton, ...frames);
-    const clamp = prepareClampJointToSkeleton(skeleton, HUMANOID_JOINT_AXES);
+    const clamp = prepareClampJointToSkeleton(skeleton, AXES);
     function read(input: IAutoMoviePose): {
       along: IAutoMovieVector3;
       turn: IAutoMovieQuaternion;
@@ -206,7 +224,7 @@ describe("prepareFollowPose", (): void => {
   test("gives an arm with axes of its own no angles that the checks of a pose refuse", (): void => {
     // A body bound with its arm low states the same clinical axes in a turned frame.
     const low: IAutoMovieQuaternion = roll(-50);
-    const { flexion, abduction, twist } = HUMANOID_JOINT_AXES.leftUpperArm!;
+    const { flexion, abduction, twist } = LEVEL_ARM_AXES;
     const axes: IAutoMovieJointAxes = {
       flexion: Q.rotateVector(low, flexion),
       abduction: Q.rotateVector(low, abduction),
@@ -219,10 +237,10 @@ describe("prepareFollowPose", (): void => {
         entry.bone === "leftUpperArm" ? { ...entry, axes } : entry,
       ),
     };
-    const clamp = prepareClampJointToSkeleton(level, HUMANOID_JOINT_AXES);
-    const follow = prepareFollowPose(skeleton, HUMANOID_JOINT_AXES, HUMANOID_REST_FRAMES);
+    const clamp = prepareClampJointToSkeleton(level, AXES);
+    const follow = prepareFollowPose(skeleton, AXES, FRAMES);
     const scan = prepareScanJointRom(
-      DEFAULT_HUMANOID_ROM.leftUpperArm!,
+      LEVEL_ARM_RANGE,
     );
     let followed: number = 0;
     for (const f of [-60, 0, 60, 120, 180])

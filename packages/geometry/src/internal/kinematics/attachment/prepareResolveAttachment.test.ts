@@ -13,12 +13,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryHumanoidRomOperations } from "../../../operations/AutoMovieGeometryHumanoidRomOperations";
 import { prepareSkeletonPoseResolution } from "../forward-kinematics/prepareSkeletonPoseResolution";
-import { HUMANOID_JOINT_AXES } from "../joint-axes/HUMANOID_JOINT_AXES";
+import { LEVEL_ARM_AXES } from "../../test/pose/LEVEL_ARM_AXES";
+import { LEVEL_ARM_FRAME } from "../../test/pose/LEVEL_ARM_FRAME";
 import { prepareResolveAttachment } from "./prepareResolveAttachment";
 
-const HUMANOID_REST_FRAMES = AutoMovieGeometryHumanoidRomOperations.HUMANOID_REST_FRAMES;
 
 const YAW: IAutoMovieQuaternion = {
   x: 0,
@@ -186,8 +185,8 @@ describe("prepareResolveAttachment", () => {
     const attach = prepareResolveAttachment(
       skeleton,
       attachment,
-      HUMANOID_JOINT_AXES,
-      HUMANOID_REST_FRAMES,
+      { leftUpperArm: LEVEL_ARM_AXES },
+      { leftUpperArm: LEVEL_ARM_FRAME },
     );
     position(attach(source).translation, 0, 3, 0);
   });

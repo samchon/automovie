@@ -3,15 +3,18 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieGeometryTransform as Transform } from "../../math/algebra/AutoMovieGeometryTransform";
-import { DEFAULT_HUMANOID_TURNS } from "../humanoid-rom/DEFAULT_HUMANOID_TURNS";
 import { validateJointTurns } from "./validateJointTurns";
+
+const TURN: IAutoMovieJointTurn = {
+  bone: "leftLowerLeg", axis: "twist", by: "flexion", rows: [{ at: 0, turn: 0 }, { at: 90, turn: -15 }],
+};
 
 function paths(over: Partial<IAutoMovieJointTurn>): unknown[] {
   const output: unknown[] = [];
   validateJointTurns(
     {
       bones: [{ bone: "leftLowerLeg", parent: null, rest: Transform.identity(), constraint: null }],
-      turns: [{ ...DEFAULT_HUMANOID_TURNS[0]!, ...over }],
+      turns: [{ ...TURN, ...over }],
     },
     "$s",
     { push: (_: unknown, path: unknown): void => void output.push(path) } as unknown as IAutoMovieViolationAppendSink,
@@ -20,7 +23,7 @@ function paths(over: Partial<IAutoMovieJointTurn>): unknown[] {
 }
 
 describe("validateJointTurns", (): void => {
-  test("admits the turn of a person's shin", (): void => {
+  test("admits a joint that turns as it bends", (): void => {
     assert.deepEqual(paths({}), []);
   });
 

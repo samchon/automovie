@@ -7,7 +7,6 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { DEFAULT_HUMANOID_SUM_LIMITS } from "../humanoid-rom/DEFAULT_HUMANOID_SUM_LIMITS";
 import type { IJointSumFault } from "./IJointSumFault";
 import { prepareJointSumLimits } from "./prepareJointSumLimits";
 
@@ -47,7 +46,10 @@ function faults(
 }
 
 const TRUNK: AutoMovieHumanoidBone[] = ["hips", "spine", "chest", "upperChest"];
-const LIMITS: IAutoMovieJointSumLimit[] = [...DEFAULT_HUMANOID_SUM_LIMITS];
+const LIMITS: IAutoMovieJointSumLimit[] = [{
+  of: TRUNK.slice(1).map((bone) => ({ bone, axis: "twist", weight: 1 })),
+  bounds: [{ at: 0, min: -45, max: 45 }],
+}];
 
 describe("prepareJointSumLimits", (): void => {
   test("holds the stated turn of a whole trunk, to either side", (): void => {

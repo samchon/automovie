@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
-import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
-import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
+import { LEVEL_ARM_AXES } from "../test/pose/LEVEL_ARM_AXES";
+import { LEVEL_ARM_FRAME } from "../test/pose/LEVEL_ARM_FRAME";
 import { prepareJointToQuaternion } from "./prepareJointToQuaternion";
 
 const close = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-15;
@@ -46,8 +46,8 @@ describe("prepareJointToQuaternion", (): void => {
     orientation(prepareJointToQuaternion()({ flexion: 90, abduction: null, twist: 90 }), { x: 0.5, y: 0.5, z: -0.5, w: 0.5 });
   });
 
-  test("puts the humanoid shoulder at rest at 90 degrees of clinical abduction", (): void => {
-    const compose = prepareJointToQuaternion(HUMANOID_JOINT_AXES.leftUpperArm, HUMANOID_REST_FRAMES.leftUpperArm);
+  test("puts a limb that rests level at 90 degrees of clinical abduction", (): void => {
+    const compose = prepareJointToQuaternion(LEVEL_ARM_AXES, LEVEL_ARM_FRAME);
     orientation(compose({ flexion: null, abduction: 90, twist: null }), { x: 0, y: 0, z: 0, w: 1 });
     orientation(compose({ flexion: null, abduction: 180, twist: null }), { x: 0, y: 0, z: HALF, w: HALF });
   });

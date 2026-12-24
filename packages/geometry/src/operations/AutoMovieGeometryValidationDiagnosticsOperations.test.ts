@@ -11,7 +11,6 @@ import { makePose } from "../internal/test/engine/makePose";
 
 import { validateDeclaredReferences } from "../internal/model-validation/validateDeclaredReferences";
 import { validateExpression } from "../internal/validation-shared/validateExpression";
-import { stateHumanoid } from "../internal/humanoid-rom/stateHumanoid";
 import { validatePose } from "../internal/rig/validatePose";
 import { validateRange } from "../internal/validation-diagnostics/validateRange";
 import { validateTransformScalars } from "../internal/model-validation/validateTransformScalars";
@@ -113,7 +112,13 @@ describe("validatePose", (): void => {
    *    `$input.root.scale.y`.
    */
   test("validatePoseResult admits a pose against its target rig: skeleton identity, bone membership and uniqueness, range of motion and the root transform", (): void => {
-    const skeleton: IAutoMovieSkeleton = stateHumanoid(createSkeleton());
+    const plain: IAutoMovieSkeleton = createSkeleton();
+    const skeleton: IAutoMovieSkeleton = {
+      ...plain,
+      bones: plain.bones.map((b: IAutoMovieBone): IAutoMovieBone => b.bone === "leftLowerArm"
+        ? { ...b, constraint: { flexion: { min: 0, max: 150 }, abduction: null, twist: null } }
+        : b),
+    };
     assert.deepEqual(validatePose(createValidPose(), skeleton)
         .success, true, "valid");
 

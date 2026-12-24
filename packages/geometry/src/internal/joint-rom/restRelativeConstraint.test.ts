@@ -1,11 +1,8 @@
-import { AutoMovieGeometryHumanoidRomOperations } from "../../operations/AutoMovieGeometryHumanoidRomOperations";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieJointConstraint } from "@automovie/interface";
 
 import { restRelativeConstraint } from "./restRelativeConstraint";
-
-const HUMANOID_REST_FRAMES = AutoMovieGeometryHumanoidRomOperations.HUMANOID_REST_FRAMES;
 
 void test("projects abduction to each shoulder frame and keeps unframed constraints", () => {
   const clinical: IAutoMovieJointConstraint = {
@@ -13,16 +10,11 @@ void test("projects abduction to each shoulder frame and keeps unframed constrai
     abduction: { min: -30, max: 180 },
     twist: null,
   };
-  const left = HUMANOID_REST_FRAMES.leftUpperArm!;
-  const right = HUMANOID_REST_FRAMES.rightUpperArm!;
-  assert.deepEqual(left.abduction, { sign: 1, neutral: 90 });
-  assert.deepEqual(right.abduction, { sign: -1, neutral: 90 });
-
   assert.deepEqual(
-    restRelativeConstraint(clinical, { abduction: left.abduction! }).abduction,
+    restRelativeConstraint(clinical, { abduction: { sign: 1, neutral: 90 } }).abduction,
     { min: -120, max: 90 },
   );
-  const mirrored = restRelativeConstraint(clinical, { abduction: right.abduction! });
+  const mirrored = restRelativeConstraint(clinical, { abduction: { sign: -1, neutral: 90 } });
   assert.deepEqual(mirrored.abduction, { min: -90, max: 120 });
   assert.equal(mirrored.flexion, clinical.flexion);
   assert.equal(mirrored.twist, null);

@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieGeometryTransform as Transform } from "../../math/algebra/AutoMovieGeometryTransform";
-import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { prepareClampJointToSkeleton } from "../joint-rom/prepareClampJointToSkeleton";
-import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import { prepareAxisAngle, rotateVector } from "../rotation/quaternion";
+import { LEVEL_ARM_AXES } from "../test/pose/LEVEL_ARM_AXES";
+import { LEVEL_ARM_RANGE } from "../test/pose/LEVEL_ARM_RANGE";
 import { validatePose } from "./validatePose";
 
 test("sparse poses retain independent ROM, membership and scalar findings", () => {
@@ -47,10 +47,10 @@ test("a joint without a range holds any angle, and one warning names all such jo
 });
 
 test("a shoulder that states its own axes is checked against the border it is clamped to", () => {
-  const { flexion, abduction, twist, ...others } = HUMANOID_JOINT_AXES.leftUpperArm!;
+  const { flexion, abduction, twist, ...others } = LEVEL_ARM_AXES;
   const quarter = prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
   const skeleton: IAutoMovieSkeleton = { id: "actor", bones: [
-    { bone: "leftUpperArm", parent: null, rest: Transform.identity(), constraint: DEFAULT_HUMANOID_ROM.leftUpperArm!, axes: {
+    { bone: "leftUpperArm", parent: null, rest: Transform.identity(), constraint: LEVEL_ARM_RANGE, axes: {
       ...others,
       flexion: rotateVector(quarter, flexion),
       abduction: rotateVector(quarter, abduction),

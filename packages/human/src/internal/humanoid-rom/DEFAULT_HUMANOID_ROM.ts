@@ -80,7 +80,7 @@ export const DEFAULT_HUMANOID_ROM: Partial<
     range(-40, 40),
     range(-47, 47),
   ),
-  // The jaw and eyes have no `AutoMovieGeometryHumanoidJointAxes` entry, so they read the
+  // The jaw and eyes have no `AutoMovieHumanoidJointAxes` entry, so they read the
   // default basis: flexion about X (jaw opening, gaze down), twist about Y (a
   // sideways jaw shift, a horizontal gaze) and abduction about Z, a roll
   // neither performs.

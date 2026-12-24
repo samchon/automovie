@@ -7,7 +7,6 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { DEFAULT_HUMANOID_FOLLOWS } from "../humanoid-rom/DEFAULT_HUMANOID_FOLLOWS";
 import { validateJointFollows } from "./validateJointFollows";
 
 const CHAIN: AutoMovieHumanoidBone[] = [
@@ -27,10 +26,15 @@ const bones: IAutoMovieSkeleton["bones"] = CHAIN.map((bone, i) => ({
   constraint: null,
 }));
 
+const FOLLOW: IAutoMovieJointFollow = {
+  bone: "leftShoulder", axis: "abduction", of: "leftUpperArm", toward: "leftLowerArm",
+  from: { x: 0, y: -1, z: 0 }, after: 30, share: 0.2, ease: 10,
+};
+
 function paths(over: Partial<IAutoMovieJointFollow>): unknown[] {
   const output: unknown[] = [];
   validateJointFollows(
-    { bones, follows: [{ ...DEFAULT_HUMANOID_FOLLOWS[0]!, ...over }] },
+    { bones, follows: [{ ...FOLLOW, ...over }] },
     "$s",
     {
       push: (_: unknown, path: unknown): void => void output.push(path),

@@ -23,7 +23,6 @@ export * from "./AutoMovieGeometryFormCheckOperations";
 export * from "./AutoMovieGeometryFrameRuleOperations";
 export * from "./AutoMovieGeometryGazeAimOperations";
 export * from "./AutoMovieGeometryGradedGroundOperations";
-export * from "./AutoMovieGeometryHumanoidRomOperations";
 export * from "./AutoMovieGeometryInterpolationOperations";
 export * from "./AutoMovieGeometryJointRomOperations";
 export * from "./AutoMovieGeometryKeyframesOperations";

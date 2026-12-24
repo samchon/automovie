@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieGeometryTransform as Transform } from "../../math/algebra/AutoMovieGeometryTransform";
-import { DEFAULT_HUMANOID_TURNS } from "../humanoid-rom/DEFAULT_HUMANOID_TURNS";
 import { prepareJointTurns } from "./prepareJointTurns";
 
 const bones: IAutoMovieSkeleton["bones"] = (["leftLowerLeg", "rightLowerLeg"] as const).map((bone) => ({
@@ -17,12 +16,12 @@ function knee(flexion: number | null, twist: number | null = null): IAutoMovieJo
 }
 
 describe("prepareJointTurns", (): void => {
-  test("a bent knee turns its shin inward on both sides", (): void => {
-    const turn = prepareJointTurns({ bones, turns: [...DEFAULT_HUMANOID_TURNS] });
+  test("turns each joint by its rows, linear between them and held beyond", (): void => {
+    const turn = prepareJointTurns({ bones, turns: [TURN, { ...TURN, bone: "rightLowerLeg" }] });
     for (const bone of ["leftLowerLeg", "rightLowerLeg"] as const)
-      for (const [flexion, inward] of [[0, 0], [10, 3.41], [45, 11.29], [90, 14.88], [150, 14.99]] as const) {
+      for (const [flexion, expected] of [[0, 1], [10, 5], [20, 7], [30, 9], [150, 9]] as const) {
         const [joint] = turn([{ ...knee(flexion), bone }]);
-        assert.ok(Math.abs((joint!.twist ?? 0) + inward) < 1e-9, `${bone} ${flexion} ${joint!.twist}`);
+        assert.ok(Math.abs(joint!.twist! - expected) < 1e-9, `${bone} ${flexion} ${joint!.twist}`);
       }
   });
 

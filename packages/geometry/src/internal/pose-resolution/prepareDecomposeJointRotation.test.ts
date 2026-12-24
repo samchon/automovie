@@ -1,12 +1,11 @@
-import { AutoMovieGeometryHumanoidRomOperations } from "../../operations/AutoMovieGeometryHumanoidRomOperations";
 import { AutoMovieGeometryPoseResolutionOperations } from "../../operations/AutoMovieGeometryPoseResolutionOperations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { LEVEL_ARM_AXES } from "../test/pose/LEVEL_ARM_AXES";
+import { LEVEL_ARM_FRAME } from "../test/pose/LEVEL_ARM_FRAME";
 import { prepareDecomposeJointRotation } from "./prepareDecomposeJointRotation";
 
-const HUMANOID_REST_FRAMES = AutoMovieGeometryHumanoidRomOperations.HUMANOID_REST_FRAMES;
-import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 const prepareJointToQuaternion = AutoMovieGeometryPoseResolutionOperations.prepareJointToQuaternion;
 
 const close = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-9;
@@ -31,8 +30,8 @@ describe("prepareDecomposeJointRotation", (): void => {
     }
   });
 
-  test("reads a quarter turn about +z on the humanoid shoulder as 180 degrees of clinical abduction", (): void => {
-    const angles = prepareDecomposeJointRotation(HUMANOID_JOINT_AXES.leftUpperArm, HUMANOID_REST_FRAMES.leftUpperArm)({
+  test("reads a quarter turn about +z on a limb that rests level as 180 degrees of clinical abduction", (): void => {
+    const angles = prepareDecomposeJointRotation(LEVEL_ARM_AXES, LEVEL_ARM_FRAME)({
       x: 0,
       y: 0,
       z: Math.SQRT1_2,

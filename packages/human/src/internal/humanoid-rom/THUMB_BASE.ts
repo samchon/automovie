@@ -7,7 +7,7 @@ import { range } from "./range";
  * Cooney, Lucca, Chao and Linscheid 1981 (J Bone Joint Surg Am 63:1371-1381)
  * measured total arcs of 53 degrees of flexion-extension, 42 of
  * abduction-adduction and 17 of axial rotation on biplane radiographs of 19
- * subjects. The rig reads the thumb on the hand's basis (`AutoMovieGeometryHumanoidJointAxes`,
+ * subjects. The rig reads the thumb on the hand's basis (`AutoMovieHumanoidJointAxes`,
  * "as an approximation"), so its flexion, about the axis across the hand, moves
  * the thumb out of the palm's plane toward the palm: anatomical palmar
  * abduction, the 42-degree arc, from the rest (0) to 42. The rig's rest thumb
