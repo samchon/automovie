@@ -649,6 +649,13 @@ export function createDrumKitArchetype(
         width: scaled(cymbal.struck, hiHatDiameter),
         depth: scaled(cymbal.struck, hiHatDiameter),
       },
+      ...(["kick", "hiHat"] as const).map((of) => ({
+        id: `${of}Plate` as const,
+        kind: "surface" as const,
+        at: { part: `${of}PedalPlate`, align: { y: "max" as const }, facing: UP },
+        width: scaled(pedal.plate, pedalLength),
+        depth: pedalLength,
+      })),
       ...hung.map(({ id, tilt }) => ({
         id,
         kind: "surface" as const,

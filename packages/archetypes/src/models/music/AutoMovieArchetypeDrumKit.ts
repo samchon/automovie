@@ -36,6 +36,8 @@ export namespace AutoMovieArchetypeDrumKit {
    * - `hiHat`, `rideCymbal`, `crashCymbal`: the bow of each cymbal on the
    *   drummer's side, between its bell and its edge.
    * - `kickPedal`, `hiHatPedal`: hinges at the heels, pressing the toes down.
+   * - `kickPlate`, `hiHatPlate`: the top of each pedal's plate, where the sole
+   *   lies, `+X` to the drummer's left. It goes down with its hinge.
    * - `kickBeater`: the beater's swing onto the batter head; follows
    *   `kickPedal`.
    * - `hiHatRod`: the upper hi-hat's way down onto the lower one; follows
@@ -54,6 +56,8 @@ export namespace AutoMovieArchetypeDrumKit {
     | "crashCymbal"
     | "kickPedal"
     | "hiHatPedal"
+    | "kickPlate"
+    | "hiHatPlate"
     | "kickBeater"
     | "hiHatRod"
     | "rideTilt"
