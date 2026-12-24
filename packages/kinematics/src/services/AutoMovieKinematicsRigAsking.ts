@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigRange,
@@ -6,6 +5,8 @@ import type {
   IAutoMovieStagingOutcome,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { askRig } from "../internal/rig-asking/askRig";
 
 /** Prove what the parts of a rig keep to each other, without a motion. */
 export namespace AutoMovieKinematicsRigAsking {
@@ -101,9 +102,6 @@ export namespace AutoMovieKinematicsRigAsking {
    * doubles with each halving of each joint that counts.
    */
   export function ask(props: IProps): IAutoMovieStagingResult<readonly IAnswer[]> {
-    // @todo Find the joints between both sides, bound their motion and prove the
-    // distances over the box of their ranges. Models state ranges and clearances of
-    // their parts, and nothing else can prove them without a motion.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsRigAsking.ask", props);
+    return askRig(props);
   }
 }
