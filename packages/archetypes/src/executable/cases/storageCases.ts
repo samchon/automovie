@@ -365,4 +365,62 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "storage-bookcase-swing": [{ swing: 90 }, OTHER_KIND_REASON],
   }),
+
+  // A cupboard with one door on a base board, which has no name here.
+  "storage-own-parts-door-and-plinth": {
+    create: () =>
+      AutoMovieArchetypeStorage.create({
+        form: {
+          ...AutoMovieArchetypeStorage.FORMS.bookcase,
+          name: "cupboard",
+          front: "doors",
+          hinges: "left",
+          shelves: 2,
+        },
+        ...AutoMovieArchetypeStorage.REFERENCE.wardrobe,
+        width: 0.5,
+        height: 1.2,
+        plinth: 0.08,
+        pullHeight: 0.8,
+        swing: 110,
+        mass: 28,
+      }),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("y", "height"),
+      // The door ends over the base board, and the lowest shelf lies on it.
+      partReaches("door", "y", "min", 0.08, 1e-6),
+      partReaches("shelf-1", "y", "min", 0.08, 1e-6),
+      ...placedAt("doorPull", { y: 0.8 }),
+      travelPromise("door"),
+      MASS_PROMISE,
+    ],
+  },
+  // Drawers on legs, which have no name here either.
+  "storage-own-parts-drawers-on-legs": {
+    create: () =>
+      AutoMovieArchetypeStorage.create({
+        form: {
+          ...AutoMovieArchetypeStorage.FORMS.chest,
+          name: "lowboy",
+          base: "legs",
+          drawers: 2,
+        },
+        ...AutoMovieArchetypeStorage.REFERENCE.chest,
+        height: 0.5,
+        legs: 0.2,
+        legWidth: 0.04,
+        travel: 0.35,
+        mass: 24,
+      }),
+    promises: [
+      RESTING_PROMISE,
+      // Two bays of 0.25 m over legs of 0.2 m.
+      ...placedAt("drawer1", { y: 0.325 }),
+      ...placedAt("drawer2", { y: 0.575 }),
+      ...placedAt("top", { y: 0.7 }),
+      travelPromise("drawer1"),
+      MASS_PROMISE,
+    ],
+  },
 };

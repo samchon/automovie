@@ -1,5 +1,3 @@
-import type { IAutoMovieModelOption } from "@automovie/interface";
-
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
 
@@ -7,6 +5,7 @@ const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /**
  * What a named model fixes: a wardrobe's hinge, a chest's slide, a locker's body.
+ * A kind that is not here has no catalogue.
  *
  * The slides are the three that fit a chest 450 mm deep.
  *
@@ -21,30 +20,28 @@ const INCH: number = AutoMovieArchetypeUnits.INCH;
  *   the widths and depths of the 72 in single tier.
  */
 export const STORAGE_MODELS: Readonly<{
-  [K in AutoMovieArchetypeStorage.Kind]: Readonly<
+  [K in AutoMovieArchetypeStorage.Kind]?: Readonly<
     Record<
       Exclude<AutoMovieArchetypeStorage.IKindModels[K], "specimen">,
-      IAutoMovieModelOption<AutoMovieArchetypeStorage.Dimension>
+      Readonly<Partial<Record<AutoMovieArchetypeStorage.Dimension, number>>>
     >
   >;
 }> = {
   wardrobe: {
-    "CLIP top 95": { figures: { swing: 95 } },
-    "CLIP top 110": { figures: { swing: 110 } },
+    "CLIP top 95": { swing: 95 },
+    "CLIP top 110": { swing: 110 },
   },
   chest: {
-    "3832-E12": { figures: { travel: 12 * INCH } },
-    "3832-E14": { figures: { travel: 14 * INCH } },
-    "3832-E16": { figures: { travel: 16 * INCH } },
+    "3832-E12": { travel: 12 * INCH },
+    "3832-E14": { travel: 14 * INCH },
+    "3832-E16": { travel: 16 * INCH },
   },
-  filingCabinet: {},
   locker: {
-    "12x12": { figures: { width: 12 * INCH, depth: 12 * INCH } },
-    "12x15": { figures: { width: 12 * INCH, depth: 15 * INCH } },
-    "12x18": { figures: { width: 12 * INCH, depth: 18 * INCH } },
-    "15x18": { figures: { width: 15 * INCH, depth: 18 * INCH } },
-    "18x18": { figures: { width: 18 * INCH, depth: 18 * INCH } },
-    "18x21": { figures: { width: 18 * INCH, depth: 21 * INCH } },
+    "12x12": { width: 12 * INCH, depth: 12 * INCH },
+    "12x15": { width: 12 * INCH, depth: 15 * INCH },
+    "12x18": { width: 12 * INCH, depth: 18 * INCH },
+    "15x18": { width: 15 * INCH, depth: 18 * INCH },
+    "18x18": { width: 18 * INCH, depth: 18 * INCH },
+    "18x21": { width: 18 * INCH, depth: 21 * INCH },
   },
-  bookcase: {},
 };

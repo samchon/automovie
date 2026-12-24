@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { STORAGE_FORMS } from "../../internal/storage-mechanisms/STORAGE_FORMS";
 import { STORAGE_REFERENCE } from "../../internal/storage-mechanisms/STORAGE_REFERENCE";
 import { STORAGE_UNITS } from "../../internal/storage-mechanisms/STORAGE_UNITS";
 import { createStorageArchetype } from "../../internal/storage-mechanisms/createStorageArchetype";
@@ -12,10 +13,11 @@ import { AutoMovieArchetypeBookcase } from "./AutoMovieArchetypeBookcase";
 import { AutoMovieArchetypeDrawerUnit } from "./AutoMovieArchetypeDrawerUnit";
 import { AutoMovieArchetypeHingedCabinet } from "./AutoMovieArchetypeHingedCabinet";
 
-/** Replays saved storage selectors through the named furniture producers. */
+/** Declares furniture to store things in, by its name or by its parts. */
 export namespace AutoMovieArchetypeStorage {
   /**
-   * Replay a saved wardrobe, chest, filing cabinet, locker or bookcase.
+   * Declare a wardrobe, chest, filing cabinet, locker or bookcase, or a piece of
+   * storage of the author's own parts.
    *
    * The selected producer uses the same draw namespace as the saved recipe. All
    * variants expose `push` and `top` in the model's floor-based frame.
@@ -28,7 +30,27 @@ export namespace AutoMovieArchetypeStorage {
    *     mass: 35,
    *   });
    *
-   * @param params Saved kind, optional scene ID and the applicable sizes, count
+   * @example
+   *   // A cupboard with one door on a base board has no name here.
+   *   const cupboard = AutoMovieArchetypeStorage.create({
+   *     location,
+   *     form: {
+   *       ...AutoMovieArchetypeStorage.FORMS.bookcase,
+   *       name: "cupboard",
+   *       front: "doors",
+   *       hinges: "left",
+   *       shelves: 2,
+   *     },
+   *     ...AutoMovieArchetypeStorage.REFERENCE.wardrobe,
+   *     width: 0.5,
+   *     height: 1.2,
+   *     plinth: 0.08,
+   *     pullHeight: 0.8,
+   *     swing: 110,
+   *     mass: 28,
+   *   });
+   *
+   * @param params The kind or the parts, optional scene ID and the applicable sizes, count
    *   and catalogue choice. Defaults to ID `storage`.
    * @param seed Numeric seed for the catalogue choice. Without it a choice left
    *   free is reported.
@@ -129,6 +151,102 @@ export namespace AutoMovieArchetypeStorage {
     | "filingCabinet"
     | "locker"
     | "bookcase";
+
+  /** The parts and the look of each named kind, to state another piece from. */
+  export const FORMS: Readonly<IForms> = STORAGE_FORMS;
+
+  /** The form of each named kind. */
+  export interface IForms {
+    /** Two doors before an empty case. */
+    wardrobe: Readonly<IDoorForm>;
+
+    /** Wooden drawers. */
+    chest: Readonly<IDrawerForm>;
+
+    /** Steel drawers. */
+    filingCabinet: Readonly<IDrawerForm>;
+
+    /** One door before a hat shelf, on legs. */
+    locker: Readonly<IDoorForm>;
+
+    /** Shelves over a base board, open to the front. */
+    bookcase: Readonly<IOpenForm>;
+  }
+
+  /**
+   * What a piece of storage is by its parts. Its sizes, limits, contacts and
+   * joints follow from them, whether or not it has a name among the kinds.
+   */
+  export type IForm = IOpenForm | IDoorForm | IDrawerForm;
+
+  /** A case that is open toward `+Z`. */
+  export interface IOpenForm extends ICaseForm {
+    /** Nothing closes it. */
+    front: "open";
+
+    /** What stands in it. */
+    shelves: Shelves;
+  }
+
+  /** A case behind doors, which cover its whole front. */
+  export interface IDoorForm extends ICaseForm {
+    /** Doors close it. */
+    front: "doors";
+
+    /**
+     * The side a single door hangs on, `left` on `+X` and `right` on `-X`, or
+     * `both` for two that meet at the middle.
+     */
+    hinges: "left" | "right" | "both";
+
+    /** What stands behind them. */
+    shelves: Shelves;
+  }
+
+  /** A case of drawers, which share its whole front. */
+  export interface IDrawerForm extends ICaseForm {
+    /** Drawers fill it. */
+    front: "drawers";
+
+    /** How many there are until `drawers` states another count. */
+    drawers: number;
+  }
+
+  /**
+   * What stands in a case: `hat` for one shelf at `shelfHeight`, or a count of
+   * shelves in equal bays until `shelves` states another; 0 for none. The lowest
+   * of them lies on a `plinth`; over a case's own bottom they stand between it
+   * and the roof.
+   */
+  export type Shelves = number | "hat";
+
+  interface ICaseForm {
+    /** What it is called, which is the model's name. */
+    name: string;
+
+    /**
+     * What the case stands on: its sides and bottom flat on the `floor`, its
+     * sides with a base board between them, the `plinth`, or four `legs`.
+     */
+    base: "floor" | "plinth" | "legs";
+
+    /** What its boards are, which gives their surface and their sound. */
+    matter: "wood" | "steel";
+
+    /** The color of each part. */
+    colors: Readonly<Record<Colored, string>>;
+  }
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `case`: the sides, back, bottom, roof, shelves, base board and legs.
+   * - `front`: the doors, or the drawers' fronts.
+   * - `lining`: the drawers' boxes.
+   * - `slides`: the members the drawers run on.
+   * - `pulls`: every pull with its feet.
+   */
+  export type Colored = "case" | "front" | "lining" | "slides" | "pulls";
 
   /** Lists the saved kind values accepted by `create`. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
@@ -264,15 +382,47 @@ export namespace AutoMovieArchetypeStorage {
   }
 
   /**
-   * Saved storage recipe with the kind and what its author states.
+   * A named kind or the author's own parts, with the sizes the author states.
    *
-   * A size another kind has is reported. Supply the model name for
+   * A size of a part that the piece does not have is reported. Supply the model name for
    * catalogue-owned figures such as drawer travel on a chest or locker width and
    * depth.
    */
-  export type IParams = {
-    [K in Kind]: IKindParams<K>;
-  }[Kind];
+  export type IParams =
+    | {
+        [K in Kind]: IKindParams<K>;
+      }[Kind]
+    | IFormedParams;
+
+  /**
+   * A piece of storage by its own parts. It has no reference sizes, so each size
+   * its parts need is stated, or taken from {@link REFERENCE} by its author.
+   */
+  export interface IFormedParams extends Partial<Record<Dimension, number>> {
+    /** Where the production declares this model. */
+    readonly location?: IAutoMovieCompilerLocation;
+
+    /** The parts it has. */
+    form: Readonly<IForm>;
+
+    /** Never present: the parts are stated instead. */
+    kind?: never;
+
+    /** Never present: only a named kind has a catalogue. */
+    model?: never;
+
+    /** Count of drawers in place of that of the form. */
+    drawers?: number;
+
+    /** Count of equal shelves in place of that of the form. */
+    shelves?: number;
+
+    /** What differs from the colors of its form, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Scene object ID for the generated model. Defaults to `storage`. */
+    id?: string;
+  }
 
   /** One kind's recipe, offering only the catalogue names that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
@@ -281,6 +431,9 @@ export namespace AutoMovieArchetypeStorage {
     readonly location?: IAutoMovieCompilerLocation;
     /** Chooses the saved construction, catalogue and applicable dimensions. */
     kind: K;
+
+    /** Never present: the kind states the parts. */
+    form?: never;
 
     /**
      * Selects a wardrobe hinge, a chest slide or a locker width by depth. When
@@ -301,6 +454,9 @@ export namespace AutoMovieArchetypeStorage {
      * @default 5
      */
     shelves?: K extends "bookcase" ? number : never;
+
+    /** What differs from the colors of its form, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Scene object ID for the generated model. Defaults to `storage`. */
     id?: string;

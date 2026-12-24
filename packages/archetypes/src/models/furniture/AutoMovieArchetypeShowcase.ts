@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { SHOWCASE_MODELS } from "../../internal/storage-mechanisms/SHOWCASE_MODELS";
+import { SHOWCASE_COLORS } from "../../internal/storage-mechanisms/SHOWCASE_COLORS";
 import { SHOWCASE_REFERENCE } from "../../internal/storage-mechanisms/SHOWCASE_REFERENCE";
 import { SHOWCASE_UNITS } from "../../internal/storage-mechanisms/SHOWCASE_UNITS";
 import { createShowcaseArchetype } from "../../internal/storage-mechanisms/createShowcaseArchetype";
@@ -81,6 +82,18 @@ export namespace AutoMovieArchetypeShowcase {
     | "slotInset"
     | "mass";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `base`: the closed base.
+   * - `frame`: the four corner posts.
+   * - `glass`: every pane and shelf.
+   */
+  export type Colored = "base" | "frame" | "glass";
+
+  /** The authored colors of a showcase whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SHOWCASE_COLORS;
+
   /** The unit of each dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SHOWCASE_UNITS;
@@ -138,6 +151,9 @@ export namespace AutoMovieArchetypeShowcase {
      * Required without a seed.
      */
     model?: Model;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /**
      * Shelves over the base, which share its height evenly.

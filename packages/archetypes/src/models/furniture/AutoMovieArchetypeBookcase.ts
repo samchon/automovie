@@ -59,6 +59,6 @@ export namespace AutoMovieArchetypeBookcase {
    */
   export type IParams = Pick<
     AutoMovieArchetypeStorage.IParams,
-    "location" | "id" | "shelves" | Dimension
+    "location" | "id" | "colors" | "shelves" | Dimension
   >;
 }

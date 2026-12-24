@@ -119,7 +119,7 @@ export namespace AutoMovieArchetypeHingedCabinet {
   /** Optional scene ID and the sizes both kinds have. */
   export type IBaseParams = Pick<
     AutoMovieArchetypeStorage.IParams,
-    "location" | "id" | SharedDimension
+    "location" | "id" | "colors" | SharedDimension
   >;
 
   /**

@@ -13,6 +13,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { SHOWCASE_COLORS } from "./SHOWCASE_COLORS";
 import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeShowcase.Dimension;
@@ -59,6 +60,7 @@ export function declareShowcase(
   params: AutoMovieArchetypeShowcase.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<Id, Dimension> {
+  const colors = { ...SHOWCASE_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const depth = quantity<Dimension>("depth");
   const base = quantity<Dimension>("base");
@@ -90,7 +92,7 @@ export function declareShowcase(
   ): Node<IAutoMovieModelElement> => ({
     id,
     shape: { type: "box", width, height, depth: deep },
-    color: "#d9e4e8",
+    color: colors.glass,
     surface: "glass",
     density: MATERIAL_DENSITIES.glass,
   });
@@ -111,16 +113,13 @@ export function declareShowcase(
     type: "model",
     location: params.location,
     id: params.id ?? "showcase",
-    name:
-      params.model === undefined || params.model === "specimen"
-        ? "glass showcase"
-        : `glass showcase ${params.model}`,
+    name: "glass showcase",
     draw,
     parts: [
       {
         id: "base",
         shape: { type: "box", width: length, height: base, depth },
-        color: "#5a4a3c",
+        color: colors.base,
         surface: "wood",
         density: MATERIAL_DENSITIES.birch,
       },
@@ -128,7 +127,7 @@ export function declareShowcase(
         ([id]): Node<IAutoMovieModelElement> => ({
           id,
           shape: { type: "box", width: post, height: tall, depth: post },
-          color: "#b9bcc2",
+          color: colors.frame,
           surface: "aluminium",
           density: MATERIAL_DENSITIES.aluminium,
         }),
@@ -147,7 +146,7 @@ export function declareShowcase(
             outer: rectangle(0, pane, tall),
             holes: [rectangle(scaled(sign, slot), slotWidth, slotHeight)],
           },
-          color: "#d9e4e8",
+          color: colors.glass,
           surface: "glass",
           density: MATERIAL_DENSITIES.glass,
         }),

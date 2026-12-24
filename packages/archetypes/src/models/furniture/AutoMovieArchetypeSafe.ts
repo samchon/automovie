@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { SAFE_BUILD } from "../../internal/storage-mechanisms/SAFE_BUILD";
+import { SAFE_COLORS } from "../../internal/storage-mechanisms/SAFE_COLORS";
 import { SAFE_REFERENCE } from "../../internal/storage-mechanisms/SAFE_REFERENCE";
 import { SAFE_UNITS } from "../../internal/storage-mechanisms/SAFE_UNITS";
 import { createSafeArchetype } from "../../internal/storage-mechanisms/createSafeArchetype";
@@ -106,6 +107,18 @@ export namespace AutoMovieArchetypeSafe {
     | "dialTurn"
     | "mass";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `body`: the walls, the door's frame and the shelves.
+   * - `door`: the door.
+   * - `fittings`: the lever with its spindle, and the dial.
+   */
+  export type Colored = "body" | "door" | "fittings";
+
+  /** The authored colors of a safe whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SAFE_COLORS;
+
   /** The unit of each dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SAFE_UNITS;
@@ -130,6 +143,9 @@ export namespace AutoMovieArchetypeSafe {
 
     /** How its lock is made; what is absent is as in {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The lock of a safe. */

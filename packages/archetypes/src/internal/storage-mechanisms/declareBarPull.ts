@@ -17,6 +17,7 @@ import type { IBarPullSize } from "./IBarPullSize";
  * @param on The part it stands on and the middle of the bar on that part.
  * @param along The axis the bar runs along.
  * @param size The bar's sizes.
+ * @param color The color of the bar and its feet.
  * @returns Its parts, the site a hand takes it by, without the site's name, and
  *   the relation that keeps its feet on the face.
  */
@@ -30,6 +31,7 @@ export function declareBarPull<D extends string>(
   }>,
   along: "x" | "y",
   size: IBarPullSize<D>,
+  color: string,
 ): {
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
   handle: IAutoMovieModelDeclaration.INode<
@@ -58,7 +60,7 @@ export function declareBarPull<D extends string>(
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D> => ({
     id: part,
     shape: { type: "strut", radius, from, to },
-    color: "#55595f",
+    color,
   });
   const inset: Value<D> = scaled<D>(
     0.5,

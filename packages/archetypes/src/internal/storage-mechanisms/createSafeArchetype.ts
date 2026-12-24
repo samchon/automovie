@@ -16,7 +16,6 @@ export function createSafeArchetype(
   params: AutoMovieArchetypeSafe.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSafe.Affordance, Dimension> {
-  const { build: _build, ...sizes } = params;
   return declareSafe(
     params,
     withReference<Dimension>(
@@ -24,7 +23,7 @@ export function createSafeArchetype(
         family: "safe",
         units: SAFE_UNITS,
         seed,
-        fixed: sizes,
+        fixed: params,
         limits: {
           swing: turn(180, "The door opens until it lies along the front."),
           handleTurn: turn(180, "The handle is thrown at most half a turn."),
