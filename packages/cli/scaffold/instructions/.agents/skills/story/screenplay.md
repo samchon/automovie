@@ -6,9 +6,9 @@ Write for the [representation](../production/project-context.md#what-to-record) 
 
 ## From the layers before it
 
-On the short route, derive the events from the instructions and the [brief](settings.md#brief), and cite the brief.
+For a short with passes, derive events, consequences, setups, payoffs and ending from the instructions, decide when the audience and characters learn dangers and secrets, and cite the [brief](settings.md#brief).
 
-On the long route, extract choices, states, chronology, space and audience knowledge from treatments and scripts into notes. Draft in a fresh session from those notes, the requirements and the fixed quotations, so that the script's wording does not carry over. Without such a session, close the script before you draft. Then check the draft against both layers.
+For long work with passes, extract identities, choices, states, chronology, space and audience knowledge from treatments and scripts into notes. Draft in a [fresh context](../multi-agent/assignments.md#independent-review) from those notes, the requirements and fixed quotations. Keep the event order, compose pictures and sound afresh, and write dialogue from each exchange's intent, information and outcome. Then check the draft against both layers.
 
 ## Beats
 
@@ -17,6 +17,8 @@ On the long route, extract choices, states, chronology, space and audience knowl
 - Carry visible background groups through each beat.
 - For silent 3D motion hints, pair dialogue with physical and facial acting that conveys it without speech.
 - For skilled practice, write in the cues, pace and reactions the outcome depends on, and cite the [performance study](research.md#performance-study).
+
+Reread the film in viewing order before any required review.
 
 ## Format
 

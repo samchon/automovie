@@ -4,9 +4,14 @@ Keep derivatives beside originals under [media records](../../production/media-r
 
 ## Partial repair
 
-Resynchronize a face to accepted dialogue with a [dubbing model](models.md#speech-and-motion-transfer), then recheck identity, camera and contacts.
+Repair locally only when you can check boundaries, continuity and unaffected cues. Retake on failure.
 
-Compare untouched frames at matched times and step through the repair boundaries, because re-encoding can affect both. If the repair fails or its effect cannot be checked, retake.
+- Regenerate a time range and retain the rest.
+- Regenerate a masked region across its frames.
+- Specify what changes and what must persist in an edit prompt.
+- Resynchronize the face to accepted dialogue with a [dubbing model](models.md#speech-and-motion-transfer), then recheck identity, camera, resolution and contacts.
+
+Compare untouched frames at matched times and step through the repair boundaries, because re-encoding can affect both.
 
 ## Seams
 
@@ -14,7 +19,7 @@ Compare untouched frames at matched times and step through the repair boundaries
 
 ## Upscaling
 
-Upscale the selected take only if the approved delivery size requires it, and check identity on stills afterwards.
+Upscale the selected take only if the approved delivery size requires it. Verify identity on stills after generative upscaling.
 
 ## Frame-rate conform
 
@@ -28,7 +33,9 @@ Generate at native rate, and conform each take to the delivery profile with the 
 
 ## Take matching
 
-Read each take's color tags and bring it into the film's one working color space before grading, and keep the tags across encoding. Grade neighboring takes to match. Repair or retake if grading cannot correct lighting or recover a clipped cue.
+Read take color tags, assign each take's input space to the film's one working color space before grading, preserve tags across encoding and account for SDR clipping.
+
+Grade neighboring takes to match. Repair or retake if grading cannot correct lighting or recover a clipped cue. Share grain when it suits the look.
 
 ## Compositing
 

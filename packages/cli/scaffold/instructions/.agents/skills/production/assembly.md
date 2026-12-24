@@ -2,15 +2,17 @@
 
 ## Film assembly
 
-Build one film per screenplay folder, and repeat the [motion preflight](../motion/playback.md#before-capture) on it. Compare the assembled scenes with the screenplay in viewing order for omissions, unintended repeats and changes in what the audience knows.
+Build one film per screenplay folder, and repeat the [motion preflight](../motion/playback.md#before-capture) on the assembled film. Compare the assembled scenes with the screenplay in viewing order for omissions, unintended repeats and changes in what the audience knows. Carry the composed cuts, pauses, transitions, titles and [control channels](../motion/shot.md#preserve-the-cue) into assembly.
 
 ## Render
 
 <!-- @reference `AutoMovieRenderVideo.planVideoEncoding`, `AutoMovieRenderProductionAacProfile` and `AutoMovieRenderMp4SrgbColour` in `@automovie/render` define the native profile. -->
 
-Check the [delivery profile](project-context.md#the-delivery-profile) against the encoder before committing to a render. By default it writes H.264 in MP4 with full-range samples tagged as sRGB, at a positive even raster and an exact frame rate, and one 48 kHz stereo AAC track when the film has a soundtrack. Set a duration that yields whole frames. Plan separate assembly for what no delivery can write, and check the decoded file after any conversion.
+Check the [delivery profile](project-context.md#the-delivery-profile) against the encoder before committing to a render. By default it writes H.264 in MP4 with full-range samples tagged as sRGB, at a positive even raster and an exact frame rate, and one 48 kHz stereo AAC track when the film has a soundtrack. Set a duration that yields whole frames. Plan separate assembly for what no delivery can write, and check the decoded final file after any conversion.
 
-Render the whole hint or direct 3D film with `pnpm run render --subject <name>` after [passage review](../motion/playback.md#passage-review). On a new host or changed export, first decode one shot through a join. For a generated film, assemble finished takes with the film's cuts, pauses, transitions and titles, and any [composited elements](../video/diffusion/finishing.md#compositing).
+For a new host or changed export, decode a shot through a join before scaling. Compare matched frames with the delivery renderer or graded take and on both sides of any conversion or lossy intermediate, and verify darks, highlights and colors under the declared color range.
+
+Render the whole hint or direct 3D film with `pnpm run render --subject <name>` after [passage review](../motion/playback.md#passage-review). For a generated film, assemble finished takes and any [composited elements](../video/diffusion/finishing.md#compositing).
 
 Leave the production unchanged while frames are drawn, and finish other edits before resuming a render from `--checkpoint-dir`, because any changed file, even a note, starts new frames.
 
@@ -43,11 +45,15 @@ For another file of the same film, such as a smaller one for the web, declare it
 
 ## Captions
 
-<!-- @reference [DCMP's captioning guidance](https://dcmp.org/learn/225-captioning-tip-sheet) on essential sounds and using the information available to hearing viewers. [Netflix timed text guides](https://partnerhelp.netflixstudios.com/hc/en-us/articles/217350977) give distributor- and language-specific examples. -->
+<!-- @reference [DCMP's captioning guidance](https://dcmp.org/learn/225-captioning-tip-sheet) on essential sounds and using the information available to hearing viewers. -->
 
-Caption the words of the accepted cut, aligned to its decoded audio, in the format and style guide of the delivery profile, such as [WebVTT](https://www.w3.org/TR/webvtt1/), [IMSC](https://www.w3.org/TR/ttml-imsc1.2/) or SRT. Burn them into the picture only where required. Never reveal a line, speaker or source before the audience knows it. For accessibility, include the sounds needed to understand the scene.
+Caption the words in the accepted cut, aligned to its decoded audio, and return an unapproved change of words to its owner. Use a nearby cut for a caption boundary only if it keeps the timing of speech and reveals. For accessibility, include the sounds needed to understand the scene, and identify a speaker or source using only what the audience knows at that moment.
 
-Play the delivered file with the tracks enabled, and check placement against screen text and action.
+<!-- @reference [Netflix timed text guides](https://partnerhelp.netflixstudios.com/hc/en-us/articles/217350977) give distributor- and language-specific examples. -->
+
+Follow the delivery profile's style guide for line length and count, reading speed, duration, speaker identification, bracketed sounds and lyric markers. Deliver the required format, such as [WebVTT](https://www.w3.org/TR/webvtt1/), [IMSC](https://www.w3.org/TR/ttml-imsc1.2/) or SRT, and burn captions into the picture only where required.
+
+Play the delivered picture and audio with the tracks enabled, and check placement against screen text and action and the first and last cues.
 
 ## Handoff
 
@@ -55,7 +61,7 @@ Play the delivered file with the tracks enabled, and check placement against scr
 
 - the revision, media IDs, fixed inputs, source, dependencies and rerun commands
 - checks, observers and outstanding limits
-- shot names, frame ranges, cameras and lenses for a hint, and the cut as OpenTimelineIO from `AutoMovieExport.timeline` where an editor continues it
+- shot names, frame ranges, cameras and lenses for a hint
 - rights, attribution, generation requests and their derivatives
 - takes with content credentials and the locked cut's required disclosures
 - a cue sheet when music rights or the release require one

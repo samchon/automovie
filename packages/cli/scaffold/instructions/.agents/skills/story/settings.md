@@ -22,4 +22,6 @@ In `outline/index.md`, list domains as H2s and files as H3s in reading order. An
 
 ## Brief
 
-Before the screenplay, record each individual character, each planned location, and each prop that recurs, drives an event or has a commissioned appearance reference. A crowd can have one record. One brief can serve several shorts.
+The brief serves the short route, and one brief can serve several shorts. Before the screenplay, record each individually cast character, each planned location, recurring props, props whose identity or operation drives an event and subjects with commissioned appearance references. A crowd can have one record.
+
+Settle the rules, group roles, layouts and prop behavior the premise depends on. The short screenplay decides events.
