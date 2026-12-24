@@ -67,10 +67,9 @@ export function modelProduct(
     case "moment":
     case "restExtent":
     case "restLinks":
-    // The table of contents pairs each type with what it reads.
-    case "runningGear": return contentProduct({
-      type: demand.type, content: MODEL_CONTENTS[demand.type](record), demand,
-    } as IContentAsk);
+    case "runningGear":
+      // The table of contents pairs each type with what it reads.
+      return contentProduct({ type: demand.type, content: MODEL_CONTENTS[demand.type](record), demand } as IContentAsk);
     case "dimensions": return model.dimensions;
     case "provenance": return model.provenance;
     case "acoustic": return model.acoustic;
