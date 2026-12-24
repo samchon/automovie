@@ -40,6 +40,27 @@ describe("applySubsurfaceShading", (): void => {
     assert.deepEqual(order, [...order].sort((a: number, b: number): number => a - b));
   });
 
+  test("adds the light through thin parts to the diffuse sums, by the thickness it has", (): void => {
+    const material: THREE.MeshPhysicalMaterial = new THREE.MeshPhysicalMaterial({ thickness: 0.004 });
+    applySubsurfaceShading(material, { r: 1, g: 1, b: 1 });
+    assert.equal(material.shadowSide, THREE.FrontSide);
+    const plain: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(material);
+    assert.equal(plain.uniforms.subsurfaceThickness.value, 0.004);
+    assert.ok(!plain.fragmentShader.includes("#define USE_SUBSURFACE_THICKNESSMAP"));
+    const place: number = plain.fragmentShader.indexOf("reflectedLight.directDiffuse += subsurfaceBehind");
+    assert.ok(place > plain.fragmentShader.indexOf("#include <lights_fragment_maps>"));
+    assert.ok(place < plain.fragmentShader.indexOf(SHADER_LINES.diffuseSum.text));
+
+    material.thicknessMap = new THREE.Texture();
+    material.thicknessMap.repeat.set(3, 1);
+    applySubsurfaceShading(material, { r: 1, g: 1, b: 1 });
+    const mapped: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(material);
+    assert.equal(mapped.uniforms.subsurfaceThicknessMap.value, material.thicknessMap);
+    assert.equal(mapped.uniforms.subsurfaceThicknessTransform.value.elements[0], 3);
+    assert.ok(mapped.fragmentShader.includes("#define USE_SUBSURFACE_THICKNESSMAP"));
+    assert.ok(mapped.vertexShader.includes("vSubsurfaceThicknessUv ="));
+  });
+
   test("refuses a program that lost the diffuse sum", (): void => {
     const material: THREE.MeshPhysicalMaterial = new THREE.MeshPhysicalMaterial();
     applySubsurfaceShading(material, { r: 1, g: 1, b: 1 });

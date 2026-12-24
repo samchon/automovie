@@ -127,7 +127,6 @@ export const MATERIAL_INPUTS: {
     },
   },
   volumeAttenuation: { write: applyVolumeAttenuation },
-  subsurfaceRadius: { write: applySubsurfaceShading },
   procedural: { write: applyProceduralSurfaceShading },
   baseColorTexture: {
     textures: (binding) => [binding],
@@ -203,6 +202,10 @@ export const MATERIAL_INPUTS: {
     write: (target, binding, { texture }) => {
       target.thicknessMap = texture(binding, "linear");
     },
+  },
+  // It reads the thickness and its texture, so it stands below their rows.
+  subsurfaceRadius: {
+    write: (target, radius) => applySubsurfaceShading(target, radius),
   },
   specularIntensityTexture: {
     textures: (binding) => [binding],

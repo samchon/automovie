@@ -227,7 +227,7 @@ describe("detail normal maps", (): void => {
       resolve,
     );
     assert.deepEqual(translucent.customProgramCacheKey(),
-      "automovie-subsurface+automovie-detail-normal+automovie-slope-variance",
+      "automovie-detail-normal+automovie-subsurface+automovie-slope-variance",
     );
 
     const alone: THREE.MeshPhysicalMaterial = AutoMovieRenderMaterial.build(
