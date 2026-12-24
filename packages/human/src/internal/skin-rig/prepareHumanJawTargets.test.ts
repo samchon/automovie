@@ -464,14 +464,12 @@ describe("prepareHumanJawTargets", (): void => {
       shape,
     }).articulation;
     assert.equal(open!.name, "jaw_open_corrective");
-    const [factor, ...others] = open!.driver!.factors;
+    const [factor, ...others] = open!.weight!.factors;
     assert.deepEqual(others, []);
-    assert.ok(factor?.type === "joint");
-    assert.equal(factor.bone, "jaw");
-    assert.equal(factor.axis, "flexion");
-    assert.equal(factor.curve.points.length, 3);
+    assert.deepEqual(factor!.coordinate, { of: "jaw", axis: "flexion" });
+    assert.equal(factor!.curve.points.length, 3);
     for (const [i, degrees] of [0, 20, 32].entries()) {
-      const { source, output }: IAutoMovieDrivenCurvePoint = factor.curve.points[i]!;
+      const { source, output }: IAutoMovieDrivenCurvePoint = factor!.curve.points[i]!;
       near([source, output], [degrees, degrees / 20], 1e-12);
     }
   });

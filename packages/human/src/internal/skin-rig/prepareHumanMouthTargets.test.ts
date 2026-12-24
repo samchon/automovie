@@ -82,7 +82,7 @@ describe("prepareHumanMouthTargets", (): void => {
     for (const target of [raise, brow, drop]) assert.equal(targets.get(target.name), target);
     const corrective: IAutoMovieMeshMorphTarget = targets.get("raise_drop")!;
     assert.deepEqual(
-      corrective.driver!.factors.map((factor) => factor.type === "expression" ? factor.target : null),
+      corrective.weight!.factors.map(({ coordinate }) => coordinate.of),
       ["raise", "drop"],
     );
     assert.ok(Math.abs(SEAL.crossing(mix([raise, 1], [drop, 1])) - 0.001) < 1e-9);
@@ -119,17 +119,17 @@ describe("prepareHumanMouthTargets", (): void => {
       "mouthClose", "mouthClose_jaw_1", "mouthClose_jaw_2", "mouthClose_jaw_3",
     ]);
     const close: IAutoMovieMeshMorphTarget = targets.get("mouthClose")!;
-    assert.equal(close.driver, undefined);
+    assert.equal(close.weight, undefined);
     assert.ok(open(mix([close, 1])) < 1e-9);
     const keys: number[] = [5, 10, 15];
     keys.forEach((flexion: number, n: number): void => {
       const key: IAutoMovieMeshMorphTarget = targets.get(`mouthClose_jaw_${n + 1}`)!;
       assert.ok(open(fall(flexion, mix([close, 1], [key, 1]))) < 1e-9, `at ${flexion} degrees`);
-      const [channel, turn] = key.driver!.factors;
-      assert.ok(channel?.type === "expression" && channel.target === "mouthClose");
-      assert.ok(turn?.type === "joint" && turn.bone === "jaw");
+      const [channel, turn] = key.weight!.factors;
+      assert.deepEqual(channel!.coordinate, { of: "mouthClose" });
+      assert.deepEqual(turn!.coordinate, { of: "jaw", axis: "flexion" });
       assert.deepEqual(
-        turn.curve.points.filter(({ output }): boolean => output === 1).map(({ source }): number => source),
+        turn!.curve.points.filter(({ output }): boolean => output === 1).map(({ source }): number => source),
         [flexion],
       );
     });

@@ -1,8 +1,4 @@
-import {
-  AutoMovieGeometryRigOperations,
-  AutoMovieGeometrySkinning,
-  AutoMovieGeometrySolidQuaternion as Q,
-} from "@automovie/geometry";
+import { AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -10,22 +6,26 @@ import { nclose } from "@automovie/config";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
-  IAutoMovieHelperBone,
-  IAutoMovieHelperPose,
   IAutoMovieHumanTonguePose,
   IAutoMovieHumanTongueRest,
   IAutoMovieHumanToothPlacement,
-  IAutoMoviePose,
+  IAutoMovieRigPose,
+  IAutoMovieSkinFloor,
+  IAutoMovieSkinRig,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanTongueSections } from "../head/mouth-construction/humanTongueSections";
 import { readHumanTongueSection } from "../head/mouth-construction/readHumanTongueSection";
 import { humanTonguePosePrepare } from "../head/tongue-pose/humanTonguePosePrepare";
+import type { IHumanHelper } from "./IHumanHelper";
+import type { IHumanSkinPoser } from "./IHumanSkinPoser";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import { HUMAN_TONGUE_LAW } from "./HUMAN_TONGUE_LAW";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
+import { prepareHumanSkinPoser } from "./prepareHumanSkinPoser";
 import { readHumanMouthWall } from "./readHumanMouthWall";
+import { stateSkinHelper } from "./stateSkinHelper";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
 
 /** A tongue 50 mm long and 22 mm high inside a lower arch, scaled by `k`. */
@@ -77,33 +77,81 @@ const JAW: IFrame = {
   rotation: [0, 0, 0, 1],
 };
 
-/** Each helper's world frame under a jaw frame, posed by `helpers`. */
-function place(
-  rig: IHumanTongueRig,
-  jaw: IFrame,
-  helpers: readonly IAutoMovieHelperPose[] = [],
-): Map<string, IFrame> {
-  const locals = AutoMovieGeometrySkinning.prepareHelperLocals(rig.helpers)({
-    helpers: [...helpers],
-  });
-  const frames: Map<string, IFrame> = new Map([["jaw", jaw]]);
-  rig.helpers.forEach((helper: IAutoMovieHelperBone, i: number): void => {
-    const parent: IFrame = frames.get(helper.parent)!;
-    const { translation: t, rotation: r } = locals[i]!;
-    const offset: AutoMovieVector3Tuple = Q.rotate(
-      parent.rotation,
-      [t.x, t.y, t.z],
-    );
-    frames.set(helper.bone, {
-      position: [
-        parent.position[0] + offset[0],
-        parent.position[1] + offset[1],
-        parent.position[2] + offset[2],
+type IValues = readonly IAutoMovieRigPose.IValue[];
+
+/** Farthest that the base slides with its jaw either way in these tests, metres. */
+const SLIDE: number = 0.02;
+
+/** The rig of a tongue whose base slides on a jaw that opens under a head. */
+function stateTongue(
+  { helpers: [base, ...helpers] }: IHumanTongueRig,
+  { position, rotation }: IFrame,
+  floors: readonly IAutoMovieSkinFloor[] = [],
+): IAutoMovieSkinRig {
+  const carried: readonly IHumanHelper[] = [
+    {
+      ...base!,
+      slide: { min: { x: -SLIDE, y: -SLIDE, z: -SLIDE }, max: { x: SLIDE, y: SLIDE, z: SLIDE } },
+    },
+    ...helpers,
+  ];
+  return {
+    rig: {
+      type: "rig",
+      id: "tongue",
+      links: ["head", "jaw", ...carried.map(({ bone }) => bone)].map((id) => ({ id, mass: null, solids: [] })),
+      joints: [
+        {
+          id: "jaw",
+          parent: "head",
+          child: "jaw",
+          frame: {
+            position: { x: position[0], y: position[1], z: position[2] },
+            rotation: { x: rotation[0], y: rotation[1], z: rotation[2], w: rotation[3] },
+          },
+          motion: {
+            type: "axes",
+            axes: [{ id: "flexion", motion: "turn", direction: { x: 0, y: 0, z: -1 }, range: null, rest: 0 }],
+          },
+        },
+        ...carried.map(stateSkinHelper),
       ],
-      rotation: Q.multiply(parent.rotation, [r.x, r.y, r.z, r.w]),
-    });
-  });
-  return frames;
+      channels: [],
+      couplings: [],
+    },
+    root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    floors,
+  };
+}
+
+/** The slide of the base in the frame of the jaw. */
+function slideOf({ x, y, z }: IAutoMovieVector3): IValues {
+  return Object.entries({ slideX: x, slideY: y, slideZ: z })
+    .map(([axis, value]) => ({ coordinate: { of: "tongueBase", axis }, value }));
+}
+
+/** Prepare the frames of the jaw and of each helper in a pose, as they stand on the jaw at rest. */
+function placeOf(skin: IAutoMovieSkinRig): (values?: IValues) => Map<string, IFrame> {
+  const poser: IHumanSkinPoser = prepareHumanSkinPoser(skin);
+  const framesOf = (bones: IHumanSkinPoser["rest"]): Map<string, IFrame> =>
+    new Map(bones.flatMap(({ bone, worldPosition: p, worldRotation: r }): [string, IFrame][] =>
+      bone === "head" ? [] : [[bone, { position: [p.x, p.y, p.z], rotation: [r.x, r.y, r.z, r.w] }]]));
+  const still: IFrame = framesOf(poser.rest).get("jaw")!;
+  return (values = []) => {
+    const frames: Map<string, IFrame> = framesOf(poser.place(values).bones);
+    const jaw: IFrame = frames.get("jaw")!;
+    const [x, y, z, w]: AutoMovieQuaternionTuple = jaw.rotation;
+    const back: AutoMovieQuaternionTuple = Q.multiply(still.rotation, [-x, -y, -z, w]);
+    return new Map([...frames].map(([bone, { position, rotation }]): [string, IFrame] => {
+      const arm: AutoMovieVector3Tuple = Q.rotate(back, [
+        position[0] - jaw.position[0], position[1] - jaw.position[1], position[2] - jaw.position[2],
+      ]);
+      return [bone, {
+        position: [still.position[0] + arm[0], still.position[1] + arm[1], still.position[2] + arm[2]],
+        rotation: Q.multiply(back, rotation),
+      }];
+    }));
+  };
 }
 
 /** World place of the front end of a tongue scaled by `k`, carried by the tip helper, mm. */
@@ -112,11 +160,10 @@ function tipAt(
   tongue: IAutoMovieHumanTonguePose,
   k: number = 1,
 ): AutoMovieVector3Tuple {
-  const read = humanTonguePosePrepare({
-    skeleton: { id: "tongue", bones: [], helpers: rig.helpers },
-    tongueMotions: rig.motions,
-  });
-  const helper: IFrame = place(rig, JAW).get("tongueTip")!;
+  const skin: IAutoMovieSkinRig = stateTongue(rig, JAW);
+  const read = humanTonguePosePrepare(skin, rig.motions);
+  const place = placeOf(skin);
+  const helper: IFrame = place().get("tongueTip")!;
   const { tip, tipTop } = rest(k);
   // The helper rests unturned here, so the offset is already in its frame.
   const offset: AutoMovieVector3Tuple = [
@@ -124,7 +171,7 @@ function tipAt(
     tipTop / 1000 - helper.position[1],
     0,
   ];
-  const posed: IFrame = place(rig, JAW, read(tongue)).get("tongueTip")!;
+  const posed: IFrame = place(read(tongue)).get("tongueTip")!;
   const arm: AutoMovieVector3Tuple = Q.rotate(posed.rotation, offset);
   return [
     (posed.position[0] + arm[0]) * 1000,
@@ -135,6 +182,9 @@ function tipAt(
 
 describe("deriveHumanTongueRig", (): void => {
   const rig: IHumanTongueRig = deriveHumanTongueRig(rest(), JAW);
+  const skin: IAutoMovieSkinRig = stateTongue(rig, JAW);
+  const place = placeOf(skin);
+  const read = humanTonguePosePrepare(skin, rig.motions);
 
   test("dorsal thickness alone does not change the chain's reach", (): void => {
     const thicker: IHumanTongueRig = deriveHumanTongueRig({ ...rest(), dorsum: 24 }, JAW);
@@ -265,7 +315,7 @@ describe("deriveHumanTongueRig", (): void => {
       assert.ok(seen.has(helper.parent), `${helper.bone} before ${helper.parent}`);
       seen.add(helper.bone);
     }
-    const frames = place(rig, JAW);
+    const frames = placeOf(stateTongue(rig, JAW))();
     for (const [left, right] of [
       ["leftTongueBodyMargin", "rightTongueBodyMargin"],
       ["leftTongueBladeMargin", "rightTongueBladeMargin"],
@@ -295,8 +345,8 @@ describe("deriveHumanTongueRig", (): void => {
       position: [0.01, -0.04, 0],
       rotation: Q.fromAxisAngle([0, 0, 1], 12),
     };
-    const a = place(rig, JAW);
-    const b = place(deriveHumanTongueRig(rest(), turned), turned);
+    const a = place();
+    const b = placeOf(stateTongue(deriveHumanTongueRig(rest(), turned), turned))();
     for (const [bone, frame] of a) {
       if (bone === "jaw" || bone === "tongueBase") continue;
       const other = b.get(bone)!;
@@ -342,22 +392,18 @@ describe("deriveHumanTongueRig", (): void => {
       for (const tipTop of [0.5, 4, 8, 14]) {
         const tongue: IAutoMovieHumanTongueRest = { ...rest(), tipTop, floor: -1.5 };
         const own: IHumanTongueRig = deriveHumanTongueRig(tongue, jaw);
-        const read = humanTonguePosePrepare({
-          skeleton: { id: "tongue", bones: [], helpers: own.helpers },
-          tongueMotions: own.motions,
-        });
-        const settle = AutoMovieGeometryRigOperations.prepareResolveHelperFollow({
-          bones: [], helpers: own.helpers, floors: [own.floor],
-        });
-        const still = place(own, jaw);
-        const lowest = (helpers: readonly IAutoMovieHelperPose[]): number => {
-          const frames = place(own, jaw, helpers);
-          return 1000 * Math.min(...own.floor.points.map(({ position: p, joints, weights }): number => {
+        const free: IAutoMovieSkinRig = stateTongue(own, jaw);
+        const read = humanTonguePosePrepare(free, own.motions);
+        const plain = placeOf(free);
+        const settle = placeOf(stateTongue(own, jaw, [own.floor]));
+        const still = plain();
+        const lowest = (frames: ReadonlyMap<string, IFrame>): number => {
+          return 1000 * Math.min(...own.floor.points.map(({ position: p, links, weights }): number => {
             const arm: AutoMovieVector3Tuple = Q.rotate(jaw.rotation, [p.x, p.y, p.z]);
             const point: AutoMovieVector3Tuple = [
               jaw.position[0] + arm[0], jaw.position[1] + arm[1], jaw.position[2] + arm[2],
             ];
-            return joints.reduce((height: number, joint: string, k: number): number => {
+            return links.reduce((height: number, joint: string, k: number): number => {
               const from: IFrame = still.get(joint)!;
               const to: IFrame = frames.get(joint)!;
               const [x, y, z, w]: AutoMovieQuaternionTuple = from.rotation;
@@ -369,7 +415,7 @@ describe("deriveHumanTongueRig", (): void => {
             }, 0);
           })) - tongue.floor;
         };
-        const bottom: number = Math.min(0, lowest([]));
+        const bottom: number = Math.min(0, lowest(still));
         assert.ok(bottom >= -rounding, `rests ${bottom} mm under its floor`);
 
         const lowered: IAutoMovieHumanTonguePose = { height: -1, tipElevation: -1, curl: -1 };
@@ -378,12 +424,11 @@ describe("deriveHumanTongueRig", (): void => {
           { ...lowered, protrusion: 1 }, { ...lowered, protrusion: -1 },
           { ...lowered, roll: 1, lateral: 1 }, { ...lowered, roll: -1, width: 1, tipLateral: 1 },
         ] satisfies IAutoMovieHumanTonguePose[]) {
-          const { helpers } = settle({ skeleton: "tongue", root: null, joints: [], helpers: read(pose) });
-          const least: number = lowest(helpers!);
+          const least: number = lowest(settle(read(pose)));
           assert.ok(least >= -rounding, `${JSON.stringify(pose)} at tip ${tipTop}: ${least} mm`);
         }
         // The plain sum passes the floor, so the floor is what stops it.
-        assert.ok(lowest(read(lowered)) < -1);
+        assert.ok(lowest(plain(read(lowered))) < -1);
       }
   });
 
@@ -391,19 +436,17 @@ describe("deriveHumanTongueRig", (): void => {
     const mouth = mouthOf();
     const own: IHumanTongueRig = deriveHumanTongueRig(rest(), JAW, undefined, mouth);
     const [lower, upper] = [readHumanMouthWall(mouth, "lower"), readHumanMouthWall(mouth, "upper")];
-    const read = humanTonguePosePrepare({
-      skeleton: { id: "tongue", bones: [], helpers: own.helpers }, tongueMotions: own.motions,
-    });
-    const settle = AutoMovieGeometryRigOperations.prepareResolveHelperFollow({
-      bones: [], helpers: own.helpers, floors: [own.floor],
-    }, { jaw: own.helpers[1]!.axes! });
-    /** The floor's points in the head's frame of a jaw open by some degrees, millimetres. */
-    const points = (helpers: readonly IAutoMovieHelperPose[]): AutoMovieVector3Tuple[] => {
-      const [still, frames] = [place(own, JAW), place(own, JAW, helpers)];
-      return own.floor.points.map(({ position: p, joints, weights }): AutoMovieVector3Tuple => {
+    const free: IAutoMovieSkinRig = stateTongue(own, JAW);
+    const read = humanTonguePosePrepare(free, own.motions);
+    const plain = placeOf(free);
+    const settle = placeOf(stateTongue(own, JAW, [own.floor]));
+    const rested = plain();
+    /** The floor's points as they stand on the jaw at rest, however far it is open, millimetres. */
+    const points = (frames: ReadonlyMap<string, IFrame>): AutoMovieVector3Tuple[] =>
+      own.floor.points.map(({ position: p, links, weights }): AutoMovieVector3Tuple => {
         const sum: AutoMovieVector3Tuple = [0, 0, 0];
-        joints.forEach((joint, k): void => {
-          const [from, to] = [still.get(joint)!, frames.get(joint)!];
+        links.forEach((joint, k): void => {
+          const [from, to] = [rested.get(joint)!, frames.get(joint)!];
           const [x, y, z, w]: AutoMovieQuaternionTuple = from.rotation;
           const arm: AutoMovieVector3Tuple = Q.rotate(
             Q.multiply(to.rotation, [-x, -y, -z, w]),
@@ -413,26 +456,21 @@ describe("deriveHumanTongueRig", (): void => {
         });
         return sum;
       });
-    };
     const pose = (
       opening: number, tongue: IAutoMovieHumanTonguePose, slide?: IAutoMovieVector3,
-    ): AutoMovieVector3Tuple[] => points(settle({
-      skeleton: "tongue", root: null,
-      helpers: [
-        ...(slide === undefined
-          ? [] : [{ bone: "tongueBase" as const, flexion: null, abduction: null, twist: null, translation: slide }]),
-        ...read(tongue),
-      ],
-      joints: [{ bone: "jaw", flexion: opening, abduction: null, twist: null }],
-    }).helpers!);
+    ): AutoMovieVector3Tuple[] => points(settle([
+      { coordinate: { of: "jaw", axis: "flexion" }, value: opening },
+      ...(slide === undefined ? [] : slideOf(slide)),
+      ...read(tongue),
+    ]));
     /** Greatest depth of a point in the lower wall, millimetres. */
     const depth = (at: readonly AutoMovieVector3Tuple[]): number =>
       Math.max(...at.map(([x, y, z]) => (lower(x, z) ?? -Infinity) - y));
     const front = (at: readonly AutoMovieVector3Tuple[]): number => Math.max(...at.map(([x]) => x));
 
     // A tongue at rest beside the crowns touches none, so no depth is granted.
-    assert.ok(depth(points([])) <= 0);
-    assert.ok(depth(points(read({ protrusion: 1 }))) > 3, "the plain sum passes the teeth");
+    assert.ok(depth(points(rested)) <= 0);
+    assert.ok(depth(points(plain(read({ protrusion: 1 })))) > 3, "the plain sum passes the teeth");
     const out = pose(40, { protrusion: 1 });
     assert.ok(depth(out) < 0.1, `${depth(out)} mm deep in the teeth`);
     assert.ok(front(out) > 85, `put out to ${front(out)} mm`);
@@ -461,13 +499,8 @@ describe("deriveHumanTongueRig", (): void => {
 
   test("no turn of the tongue turns the slide of its base", (): void => {
     const slide: IAutoMovieVector3 = { x: 0.016, y: -0.001, z: 0.005 };
-    const base: IAutoMovieHelperPose =
-      { bone: "tongueBase", flexion: null, abduction: null, twist: null, translation: slide };
-    const read = humanTonguePosePrepare({
-      skeleton: { id: "tongue", bones: [], helpers: rig.helpers }, tongueMotions: rig.motions,
-    });
     for (const tongue of [{}, { height: 1 }, { protrusion: 1, lateral: 1 }, { curl: 1, roll: -1 }]) {
-      const [still, slid] = [place(rig, JAW, read(tongue)), place(rig, JAW, [base, ...read(tongue)])];
+      const [still, slid] = [place(read(tongue)), place([...slideOf(slide), ...read(tongue)])];
       for (const [bone, { position, rotation }] of slid) {
         if (bone === "jaw") continue;
         const from: IFrame = still.get(bone)!;
@@ -479,24 +512,17 @@ describe("deriveHumanTongueRig", (): void => {
   });
 
   test("the floor leaves a tongue without a turn at rest", (): void => {
-    const settle = AutoMovieGeometryRigOperations.prepareResolveHelperFollow({
-      bones: [], helpers: rig.helpers, floors: [rig.floor],
-    });
-    const still: IAutoMoviePose = {
-      skeleton: "tongue", root: null, joints: [],
-      helpers: rig.helpers.map(({ bone }) => ({ bone, flexion: 0, abduction: 0, twist: 0 })),
-    };
-    assert.equal(settle(still), still);
+    const stopped: IAutoMovieSkinRig = stateTongue(rig, JAW, [rig.floor]);
+    const { poser, place: settle }: IHumanSkinPoser = prepareHumanSkinPoser(stopped);
+    const still: IValues = rig.helpers.flatMap(({ bone }) =>
+      ["flexion", "abduction", "twist"].map((axis) => ({ coordinate: { of: bone, axis }, value: 0 })));
+    assert.deepEqual(settle(still).posed, poser.rest);
   });
 
   test("rolls the dorsum toward the person's left at roll 1", (): void => {
-    const read = humanTonguePosePrepare({
-      skeleton: { id: "tongue", bones: [], helpers: rig.helpers },
-      tongueMotions: rig.motions,
-    });
     const up = (tongue: IAutoMovieHumanTonguePose): AutoMovieVector3Tuple =>
       Q.rotate(
-        place(rig, JAW, read(tongue)).get("tongueBlade")!.rotation,
+        place(read(tongue)).get("tongueBlade")!.rotation,
         [0, 1, 0],
       );
     assert.ok(up({ roll: 1 })[2] < -0.3);
@@ -517,7 +543,7 @@ describe("deriveHumanTongueRig", (): void => {
 
   test("ranges each helper over every field's full motion", (): void => {
     for (const m of rig.motions) {
-      const helper = rig.helpers.find((h: IAutoMovieHelperBone): boolean => h.bone === m.joint)!;
+      const helper = rig.helpers.find((h: IHumanHelper): boolean => h.bone === m.joint)!;
       for (const key of ["flexion", "abduction", "twist"] as const) {
         const range = helper.constraint[key];
         if (m[key] === 0) continue;
@@ -531,16 +557,16 @@ describe("deriveHumanTongueRig", (): void => {
   });
 
   test("binds the tongue's channels to its helpers, sliding the tip out and lifting it", (): void => {
-    const pose = (channel: string): IAutoMovieHelperPose[] => rig.expressionJoints.filter((j) => j.channel === channel).map((j) => ({
-      bone: j.joint as IAutoMovieHelperPose["bone"],
-      flexion: j.flexion,
-      abduction: j.abduction,
-      twist: j.twist,
-      translation: j.translation ?? null,
-    }));
-    const tip = place(rig, JAW, pose("tongueOut")).get("tongueTip")!.position;
-    const raised = place(rig, JAW, pose("tongueTipUp")).get("tongueTip")!.position;
-    const still = place(rig, JAW).get("tongueTip")!.position;
+    const pose = (channel: string): IValues => rig.expressionJoints
+      .filter((j) => j.channel === channel)
+      .flatMap(({ joint, flexion, abduction, twist, translation }) =>
+        Object.entries({
+          flexion, abduction, twist,
+          slideX: translation!.x, slideY: translation!.y, slideZ: translation!.z,
+        }).flatMap(([axis, value]) => value === 0 ? [] : [{ coordinate: { of: joint, axis }, value }]));
+    const tip = place(pose("tongueOut")).get("tongueTip")!.position;
+    const raised = place(pose("tongueTipUp")).get("tongueTip")!.position;
+    const still = place().get("tongueTip")!.position;
     assert.ok(tip[0] - still[0] > 0.01);
     assert.ok(Math.abs(tip[2] - still[2]) < 1e-12, "tongueOut stays on the midline");
     assert.ok(raised[1] > still[1], "tongueTipUp lifts the tip");

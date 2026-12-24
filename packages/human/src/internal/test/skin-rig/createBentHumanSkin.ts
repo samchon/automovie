@@ -1,23 +1,20 @@
 import {
-  AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as R,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieBone,
-  IAutoMovieJointPose,
-  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
-  IAutoMovieSkeleton,
 } from "@automovie/interface";
 
 import { HUMANOID_JOINT_AXES } from "../../humanoid-rom/HUMANOID_JOINT_AXES";
 import { HUMANOID_REST_FRAMES } from "../../humanoid-rom/HUMANOID_REST_FRAMES";
+import type { IHumanBone } from "../../skin-rig/IHumanBone";
 import type { IHumanDerivedSkinRig } from "../../skin-rig/IHumanDerivedSkinRig";
 import type { IRegisteredHumanSkinRig } from "../../skin-rig/IRegisteredHumanSkinRig";
 import { registeredHumanSkinRig } from "../../skin-rig/registeredHumanSkinRig";
 import { createRegisteredHumanSurvey } from "../people/createRegisteredHumanSurvey";
+import { placeClinicalBones } from "./placeClinicalBones";
 
 /**
  * Bind a synthetic skin in a posture of known clinical angles.
@@ -35,22 +32,17 @@ export function createBentHumanSkin(
 ): createBentHumanSkin.ISkin {
   const { skeleton, bind } = createRegisteredHumanSurvey();
   const { humanoid } = registeredHumanSkinRig(skeleton, bind!, "skin");
-  const body = K.prepareResolvePose(humanoid, HUMANOID_JOINT_AXES, HUMANOID_REST_FRAMES);
-  function poseOf(listed: createBentHumanSkin.IAngles): IAutoMoviePose {
-    return {
-      skeleton: "skin", root: null,
-      joints: humanoid.bones.filter(({ parent }) => parent !== null).map(({ bone }): IAutoMovieJointPose => {
-        const [flexion, abduction, twist] = listed[bone] ?? [0, 0, 0];
-        return { bone, flexion, abduction, twist };
-      }),
-    };
-  }
-  const placesOf = (pose: IAutoMoviePose): Map<string, IAutoMovieRigidTransform> =>
-    new Map(body(pose).map((bone) => [bone.bone, R.bone(bone)]));
+  const anglesOf = (listed: createBentHumanSkin.IAngles): createBentHumanSkin.IAngles =>
+    Object.fromEntries(humanoid.bones.flatMap(({ bone, parent }) =>
+      parent === null ? [] : [[bone, listed[bone] ?? [0, 0, 0]] as const]));
+  const placesOf = (angles: createBentHumanSkin.IAngles): Map<string, IAutoMovieRigidTransform> =>
+    new Map(placeClinicalBones(
+      { skeleton: humanoid, jointAxes: HUMANOID_JOINT_AXES, restFrames: HUMANOID_REST_FRAMES }, angles,
+    ).map((bone) => [bone.bone, R.bone(bone)]));
   // The humanoid faces +Z and the skin faces +X.
   const facing = R.prepareCompose({ position: { x: 0, y: 0, z: 0 }, rotation: QUARTER });
   const frames: Map<string, IAutoMovieRigidTransform> = new Map(
-    [...placesOf(poseOf(bound))].map(([bone, place]) => [bone, facing(place)]));
+    [...placesOf(anglesOf(bound))].map(([bone, place]) => [bone, facing(place)]));
 
   function turnOf(bone: string, i: number): IAutoMovieQuaternion {
     const free: IAutoMovieQuaternion = Q.normalize({ x: Math.sin(i), y: Math.cos(3 * i), z: Math.sin(2 * i), w: 1 });
@@ -66,7 +58,7 @@ export function createBentHumanSkin(
     }]),
   );
   return {
-    bound, humanoid, poseOf,
+    bound, humanoid, anglesOf,
     source: {
       humanoid,
       bindings: new Map([...frames].map(([bone, frame]) =>
@@ -74,7 +66,7 @@ export function createBentHumanSkin(
     },
     native: {
       jointAxes: {}, restFrames: {}, jointPositions: new Map(),
-      skeleton: { id: "skin", bones: humanoid.bones.map((bone): IAutoMovieBone => {
+      skeleton: { id: "skin", follows: [], bones: humanoid.bones.map((bone): IHumanBone => {
         const world: IAutoMovieRigidTransform = worlds.get(bone.bone)!;
         const { position, rotation } = bone.parent === null
           ? world : R.prepareRelative(worlds.get(bone.parent)!)(world);
@@ -89,8 +81,8 @@ export function createBentHumanSkin(
         };
       }) },
     },
-    expected: (pose) => {
-      const turned: Map<string, IAutoMovieRigidTransform> = placesOf(pose);
+    expected: (angles) => {
+      const turned: Map<string, IAutoMovieRigidTransform> = placesOf(angles);
       const toHips = R.prepareRelative(turned.get("hips")!);
       const onHips = R.prepareCompose(frames.get("hips")!);
       // A bone rides the humanoid's as it does where the skin was bound.
@@ -102,24 +94,22 @@ export function createBentHumanSkin(
 }
 
 export namespace createBentHumanSkin {
-  export type IAngles = Partial<Record<
-    string, readonly [flexion: number, abduction: number, twist: number]
-  >>;
+  export type IAngles = placeClinicalBones.IAngles;
 
   export interface ISkin {
     /** Clinical angles of the posture the skin is bound in. */
     readonly bound: IAngles;
-    readonly humanoid: IAutoMovieSkeleton;
+    readonly humanoid: IRegisteredHumanSkinRig["humanoid"];
     readonly source: Pick<IRegisteredHumanSkinRig, "humanoid" | "bindings">;
 
     /** The skin before its joints are read at the performance's angles. */
     readonly native: IHumanDerivedSkinRig;
 
-    /** A pose that names every bone but the root, at zero unless listed. */
-    readonly poseOf: (listed: IAngles) => IAutoMoviePose;
+    /** The angles of every bone but the root, at zero unless listed. */
+    readonly anglesOf: (listed: IAngles) => IAngles;
 
-    /** Where a pose of the humanoid puts the skin's bones, for hips that stay. */
-    readonly expected: (pose: IAutoMoviePose) => ReadonlyMap<string, IAutoMovieRigidTransform>;
+    /** Where the angles of the humanoid put the skin's bones, for hips that stay. */
+    readonly expected: (angles: IAngles) => ReadonlyMap<string, IAutoMovieRigidTransform>;
   }
 }
 

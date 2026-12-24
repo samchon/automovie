@@ -1,28 +1,17 @@
 import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
-import type {
-  IAutoMovieMeshMorphTarget,
-  IAutoMoviePose,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieSkeleton,
-} from "@automovie/interface";
+import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { createHumanFoldSheet } from "../test/skin-rig/createHumanFoldSheet";
-import { prepareHumanExpression } from "./prepareHumanExpression";
 import { prepareHumanMixTargets } from "./prepareHumanMixTargets";
+import { prepareHumanSkinPoser } from "./prepareHumanSkinPoser";
 import { weighHumanExpression } from "./weighHumanExpression";
 
 type Sheet = ReturnType<typeof createHumanFoldSheet>;
 
 const SHEET: Sheet = createHumanFoldSheet();
 const COUNT: number = SHEET.coincident.length;
-const STILL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-const BONES: IAutoMovieResolvedBone[] = [
-  { bone: "head", worldPosition: { x: 0, y: 0, z: 0 }, worldRotation: STILL, localRotation: STILL },
-];
-const SKELETON: IAutoMovieSkeleton = { id: "head", bones: [] } as unknown as IAutoMovieSkeleton;
 
 /** The correctives of a sheet on the head under some presses, each with its depth in millimetres. */
 function correct(
@@ -43,11 +32,17 @@ function correct(
       positions: SHEET.positions, normals: SHEET.normals, indices: SHEET.indices, uvs: null, targets,
       skin: { joints: ["head"], method: "linear", boneIndices: new Array<number>(4 * COUNT).fill(0), weights },
     },
-    skeleton: SKELETON,
-    restBones: BONES,
-    resolve: (): IAutoMovieResolvedBone[] => BONES,
-    follow: (pose: IAutoMoviePose): IAutoMoviePose => pose,
-    express: prepareHumanExpression(SKELETON, {}),
+    rig: prepareHumanSkinPoser({
+      rig: {
+        type: "rig",
+        id: "head",
+        links: [{ id: "head", mass: null, solids: [] }],
+        channels: Object.keys(presses).map((id) => ({
+          id, unit: "share", range: { least: 0, most: 1 }, rest: 0,
+        })),
+      },
+      root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    }),
     channels: [],
     coincident: SHEET.coincident,
     vertices: SHEET.coincident,
@@ -67,8 +62,8 @@ function gaps(...targets: readonly IAutoMovieMeshMorphTarget[]): number[] {
 }
 
 /** The names that drive a corrective. */
-function drivers({ driver }: IAutoMovieMeshMorphTarget): (string | null)[] {
-  return driver!.factors.map((factor): string | null => factor.type === "expression" ? factor.target : null);
+function drivers({ weight }: IAutoMovieMeshMorphTarget): string[] {
+  return weight!.factors.map(({ coordinate }): string => coordinate.of);
 }
 
 describe("prepareHumanMixTargets", (): void => {
@@ -89,7 +84,7 @@ describe("prepareHumanMixTargets", (): void => {
     const presses: Parameters<typeof correct>[0] = { browDownLeft: [1, 0.2], noseSneerLeft: [-1, 0.2] };
     const combined: IAutoMovieMeshMorphTarget = {
       name: "browDownLeft_noseSneerLeft", ...SHEET.press(1, 0.9),
-      driver: { factors: ["browDownLeft", "noseSneerLeft"].map(weighHumanExpression) },
+      weight: { factors: ["browDownLeft", "noseSneerLeft"].map(weighHumanExpression) },
     };
     assert.deepEqual(correct(presses).correctives, []);
     const { targets, correctives } = correct(presses, [combined]);

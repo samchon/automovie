@@ -1,7 +1,7 @@
 import type {
-  AutoMovieMorphTargetDriverFactor,
   AutoMovieVector3Tuple,
   IAutoMovieMeshMorphTarget,
+  IAutoMovieShapeWeight,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -132,10 +132,10 @@ test("the two legs answer as reflections and a larger leg in proportion", (): vo
 
 test("a bent knee hands the effort from the gastrocnemius to the soleus", (): void => {
   const weight = (target: IAutoMovieMeshMorphTarget, ankle: number, knee: number): number =>
-    target.driver!.factors.reduce((product: number, factor: AutoMovieMorphTargetDriverFactor): number => {
-      assert.ok(factor.type === "joint");
-      const x: number = factor.bone.endsWith("Foot") ? ankle : knee;
-      const [a, b] = factor.curve.points as [{ source: number; output: number }, { source: number; output: number }];
+    target.weight!.factors.reduce((product: number, { coordinate, curve }: IAutoMovieShapeWeight.IFactor): number => {
+      assert.equal(coordinate.axis, "flexion");
+      const x: number = coordinate.of.endsWith("Foot") ? ankle : knee;
+      const [a, b] = curve.points as [{ source: number; output: number }, { source: number; output: number }];
       const u: number = Math.min(1, Math.max(0, (x - a.source) / (b.source - a.source)));
       return product * (a.output + u * (b.output - a.output));
     }, 1);

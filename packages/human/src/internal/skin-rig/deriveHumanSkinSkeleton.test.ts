@@ -1,8 +1,6 @@
-import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieBone,
-  IAutoMovieJointConstraint,
   IAutoMovieResolvedBone,
+  IAutoMovieRigCoupling,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -10,10 +8,15 @@ import { test } from "vitest";
 import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
+import { placeClinicalBones } from "../test/skin-rig/placeClinicalBones";
+import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
+import type { IHumanBone } from "./IHumanBone";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import { deriveHumanJawRig } from "./deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
+import { placeHumanBones } from "./placeHumanBones";
+import { stateHumanSkinRig } from "./stateHumanSkinRig";
 import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 
 test("registered clinical turns keep native arm elevation across a collapsed thorax", () => {
@@ -31,12 +34,8 @@ test("registered clinical turns keep native arm elevation across a collapsed tho
   assert.ok(registered.restFrames.rightUpperArm?.abduction?.neutral);
   assert.equal(registered.skeleton.bones.some(({ bone }) => bone === "upperChest"), false);
   function resolve(rig: IHumanDerivedSkinRig, flexion: number) {
-    const pose = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
-      rig.skeleton, rig.jointAxes, rig.restFrames,
-    );
-    return pose({ skeleton: rig.skeleton.id, root: null, joints: [
-      { bone: "rightUpperArm", flexion, abduction: 0, twist: 0 },
-    ] }).find(({ bone }) => bone === "rightLowerArm")!.worldPosition;
+    return placeClinicalBones(rig, { rightUpperArm: [flexion, 0, 0] })
+      .find(({ bone }) => bone === "rightLowerArm")!.worldPosition;
   }
   for (const flexion of [0, 90, 180]) {
     const a = resolve(source, flexion);
@@ -54,8 +53,8 @@ test("the jaw turns to either side as far as its farthest channel", (): void => 
     }),
   );
   const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(frames, jaw);
-  const limits: IAutoMovieJointConstraint = rig.skeleton.bones.find(
-    (bone: IAutoMovieBone): boolean => bone.bone === "jaw",
+  const limits: IHumanJointLimits = rig.skeleton.bones.find(
+    (bone: IHumanBone): boolean => bone.bone === "jaw",
   )!.constraint!;
   assert.deepEqual(limits.abduction, { min: -7, max: 7 });
   assert.deepEqual(limits.twist, { min: -5, max: 5 });
@@ -70,11 +69,17 @@ test("the skin's body moves within the limits that motion reads", (): void => {
   for (const { bone, constraint } of rig.skeleton.bones)
     if (!["hips", "jaw", "leftEye", "rightEye"].includes(bone))
       assert.equal(constraint, DEFAULT_HUMANOID_ROM[bone]);
-  // The turn that the joints of the trunk share, and the girdles that rise with the arms.
-  assert.equal(rig.skeleton.sumLimits?.length, 1);
-  assert.deepEqual(rig.skeleton.follows?.map(({ bone }) => bone), ["leftShoulder", "rightShoulder"]);
+  assert.deepEqual(rig.skeleton.follows.map(({ bone }) => bone), ["leftShoulder", "rightShoulder"]);
+  const couplings: readonly IAutoMovieRigCoupling[] = stateHumanSkinRig({
+    ...rig, skeleton: { ...rig.skeleton, helpers: [], floors: [] }, expressionJoints: [],
+  }).rig.couplings!;
+  // The turn that the joints of the trunk share.
+  assert.equal(couplings.filter(({ id }) => id.startsWith("sum.")).length, 1);
   // The shins that turn with their knees.
-  assert.deepEqual(rig.skeleton.turns?.map(({ bone }) => bone), ["leftLowerLeg", "rightLowerLeg"]);
+  assert.deepEqual(
+    couplings.flatMap((one) => one.type === "table" && one.follower.of.endsWith("LowerLeg") ? [one.follower.of] : []),
+    ["leftLowerLeg", "rightLowerLeg"],
+  );
 });
 
 test("an oblique right wrist keeps its side and reflects its axial rotation", (): void => {
@@ -87,10 +92,7 @@ test("an oblique right wrist keeps its side and reflects its axial rotation", ()
     frames,
     deriveHumanJawRig(createHumanSkinTubeFace().mouth),
   );
-  const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
-    rig.skeleton, rig.jointAxes, rig.restFrames,
-  );
-  const bones: IAutoMovieResolvedBone[] = resolve({ skeleton: rig.skeleton.id, root: null, joints: [] });
+  const bones: readonly IAutoMovieResolvedBone[] = placeHumanBones(rig.skeleton.bones);
   for (const side of ["left", "right"] as const) {
     const sign: number = side === "right" ? 1 : -1;
     const hand: IAutoMovieResolvedBone = bones.find((bone: IAutoMovieResolvedBone): boolean => bone.bone === `${side}Hand`)!;
@@ -111,13 +113,6 @@ test("hip abduction carries the knee outward through seated flexion", (): void =
     frames,
     deriveHumanJawRig(createHumanSkinTubeFace().mouth),
   );
-  const resolve: ReturnType<
-    typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose
-  > = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
-    rig.skeleton,
-    rig.jointAxes,
-    rig.restFrames,
-  );
   for (const side of ["left", "right"] as const)
     for (const abduction of [-20, 0, 20]) {
       // A rotation about the pelvis lateral axis preserves lateral distance.
@@ -126,10 +121,8 @@ test("hip abduction carries the knee outward through seated flexion", (): void =
       const expected: number =
         0.43 * Math.sin(radians) + 0.015 * Math.cos(radians);
       for (const flexion of [0, 90, 95]) {
-        const bones: IAutoMovieResolvedBone[] = resolve({
-          skeleton: rig.skeleton.id,
-          root: null,
-          joints: [{ bone: `${side}UpperLeg`, flexion, abduction, twist: 0 }],
+        const bones: readonly IAutoMovieResolvedBone[] = placeClinicalBones(rig, {
+          [`${side}UpperLeg`]: [flexion, abduction, 0],
         });
         const hip: number = bones.find(
           (b: IAutoMovieResolvedBone): boolean => b.bone === `${side}UpperLeg`,
