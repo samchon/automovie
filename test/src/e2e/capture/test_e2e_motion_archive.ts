@@ -7,15 +7,28 @@ import { chromium, type Browser, type Page, type Route } from "playwright";
 import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
 import { loadPlainVite } from "./loadPlainVite";
 
-/** Resolve an independent motion module through Vite and read its exact samples twice. */
+/** Resolve each form of a prepared motion module through Vite and read it in a page, twice. */
 export async function test_e2e_motion_archive(): Promise<void> {
+  for (const { file, reader, expected } of [
+    { file: "track.ts", reader: "readMotionArchive", expected: [2, true, true, true, 1, -1, 1] },
+    { file: "staging.ts", reader: "readMotionStaging", expected: [0, 2, 3, 3, 3] },
+  ])
+    await readArchive(file, reader, expected);
+}
+
+/** Serve one module two times, and compare what a page reads from it each time. */
+async function readArchive(
+  file: string,
+  reader: string,
+  expected: readonly (boolean | number)[],
+): Promise<void> {
   const repo: string = repositoryRoot();
   const root: string = path.join(repo, "test");
   const vite: loadPlainVite.IVite = loadPlainVite("host");
-  const module: string = path.join(__dirname, "motion-tracks", "track.ts");
+  const module: string = path.join(__dirname, "motion-tracks", file);
   const script: string = (
     await build({
-      entryPoints: [path.join(__dirname, "readMotionArchive.ts")],
+      entryPoints: [path.join(__dirname, `${reader}.ts`)],
       bundle: true,
       platform: "browser",
       format: "iife",
@@ -65,9 +78,9 @@ export async function test_e2e_motion_archive(): Promise<void> {
         await page.addScriptTag({ content: script });
         assert.deepEqual(
           await page.evaluate(
-            `Motion.readMotionArchive(${JSON.stringify(url.href)})`,
+            `Motion.${reader}(${JSON.stringify(url.href)})`,
           ),
-          [2, true, true, true, 1, -1, 1],
+          expected,
         );
       } finally {
         await browser.close();
