@@ -19,7 +19,7 @@ Select exactly the hosts that owe a claim's references, with a separate claim fo
 | A parent divided differently from its children | Each child that realizes part of it | At least one child per parent, with no limit on either side |
 | An independent review | A review H2 per authored H2 | Its own claim family |
 
-- Permit an exclusion only when a truthful negative exists, such as a search that found nothing. Productions record exclusions in `work/discovery/results.md`.
+- Permit an exclusion only when a truthful negative exists, such as a search that found nothing.
 - Never put a second claim over a file whose answers another claim owns.
 - When one file answers both file and H2 references, give the file references their own address root, as [createLayerReference](../../../src/internal/contracts/references/createLayerReference.ts) does. Otherwise the checker offers a file answer to the H2 reference and refuses it.
 - Bind each review H2 to its authored H2 one to one, so that a change expires only the reviews it touched.
@@ -39,6 +39,5 @@ This package cannot migrate a production's files, so read every layout a support
 - Omit the claim of an absent optional contract. Refuse an installation with only one of the two settings outline contracts.
 - Refuse a retired contract location with an error naming its new path. Reading nothing there would drop its duties.
 - Read the highest-numbered legacy round only when no current file exists, and never fill a missing current counterpart from it.
-- Let filesystem errors and malformed entries propagate.
 
 Test the assembled claims exactly, with a layer and a folder no code names, each stage exception and every layout error.
