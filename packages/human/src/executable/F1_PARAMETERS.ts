@@ -17,7 +17,10 @@ export const F1_PARAMETERS: IAutoMovieHumanParameters = {
     anatomy: {
       ...F_AVERAGE_PARAMETERS.body.anatomy,
       stature: 1694.1,
-      inseam: 802.8,
+      // The crotch stands 802.8 mm over the floor and the outer ankle, where an inseam ends, 72.7 mm.
+      inseam: 730.1,
+      // The front of her knee bends in at 460 and at 504 mm over the floor, the ends of the kneecap.
+      midpatellaHeight: 482,
       cervicaleHeight: 1433.9,
       acromialHeight: 1393.9,
       biacromialBreadth: 327.5,
