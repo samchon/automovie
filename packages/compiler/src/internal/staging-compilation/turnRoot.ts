@@ -10,11 +10,11 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMoviePhysicsFlight } from "@automovie/physics";
 
 import type { IMassGroup } from "./IMassGroup";
 import type { ITimed } from "./ITimed";
 import { bendsOf } from "./bendsOf";
+import { findingsOf } from "./findingsOf";
 import { placeStarts } from "./placeStarts";
 import { readFrameCurves } from "./readFrameCurves";
 import { readPose } from "./readPose";
@@ -54,8 +54,9 @@ interface ITurned {
  * air nothing can: the momentum with which it leaves stays, whatever its parts do. So it
  * leaves in the way that brings it to where it is turned when the next contact begins, with as
  * many whole turns as the movement so far makes on the way there. When it is let go, its
- * momentum is given, and it goes on from the attitude at which it arrives. Where no flight is
- * found it turns as in the movement so far, and that is told.
+ * momentum is given, and it goes on from the attitude at which it arrives. A flight that misses
+ * something is taken as it is, with what it misses told. Without any flight it turns as in the
+ * movement so far.
  *
  * @param isHeld Whether another group holds this one at a second.
  */
@@ -115,7 +116,7 @@ export function turnRoot(
     const wanted: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(by, lands.value.rotation);
     const own: IAutoMovieStagedCurve | null = pieces.find((one) => one.body === body)!.attitude;
     const turns: IAutoMovieStagingAimFrame.ITurns | null = own && turnsOver(own, interval);
-    const flown: IAutoMovieStagingResult<AutoMoviePhysicsFlight.IFlight> = passes.fly(
+    const flown: ReturnType<typeof passes.fly> = passes.fly(
       `${staging.staging.id}/${id}/${first.phase}`,
       {
         // Only the attitude is asked here. The place of the mass is known, and no speed turns a body.
@@ -145,17 +146,18 @@ export function turnRoot(
         solids: [],
       },
     );
-    if (!flown.success) {
-      flown.errors.forEach((error) => passes.tell({ ...error, segments: ["bodies", body, ...error.segments] }));
+    findingsOf(flown).forEach((finding) => passes.tell({ ...finding, segments: ["bodies", body, ...finding.segments] }));
+    const attitude: IAutoMovieStagedCurve | null = flown.value?.pieces.attitude ?? null;
+    if (attitude === null) {
       parts.push({ interval, by });
       flying = null;
       continue;
     }
-    const attitude: IAutoMovieStagedCurve = flown.value.pieces.attitude!;
     parts.push({ interval, by: attitude });
     const arrived: ITurn = readTurn(attitude, interval.end, "left");
     flying = arrived.angular;
-    if (turning !== null)
+    // One that misses its landing arrives elsewhere too, and what follows must not jump.
+    if (turning !== null || !flown.success)
       by = AutoMovieGeometryQuaternion.multiply(arrived.rotation, AutoMovieGeometryQuaternion.inverse(lands.value.rotation));
   }
 
