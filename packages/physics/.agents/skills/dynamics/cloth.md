@@ -4,7 +4,7 @@ Derive rest lengths, angles and areas from the flat panel along warp and weft. W
 
 ## Measure strain
 
-Measure strain on whole faces through the deformation gradient, because a face can fail while every edge passes. Record the worst face for each limit and its distance from the nearest pin or seam. Leave out a face whose flat matrix is singular and name it. Name a collapsed face before division.
+Measure strain on whole faces through the deformation gradient, because a face can fail while every edge passes. Record the worst face for each limit and its distance from the nearest pin or seam. Leave out a face whose flat matrix is singular and name it. Name a collapsed face before division. Compute an area ratio from the cross product of the placed yarn directions, because subtracting nearly equal squared lengths loses precision on sheared cloth.
 
 ## Calibrate the response
 

@@ -5,7 +5,7 @@ description: Projects constraints, certifies contact and clearance, calibrates c
 
 # Dynamics
 
-Return the achieved state with its residuals and witnesses. Apply only a [declared alternative](../../../../interface/.agents/skills/findings/SKILL.md#causes) for a missing law.
+Contact, cloth and the motion they cause.
 
 | Task | Read |
 | --- | --- |

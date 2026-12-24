@@ -4,6 +4,8 @@ Separate proximity, contact and support. A prescribed attachment does not establ
 
 Check clearance over each [interval](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval), with the surface's own deformation. Report a proven collision with its pair, time and witnesses beside the motion, which is still drawn. Test cloth edges against triangle interiors, and check for cloth wholly inside a closed obstacle.
 
+Reuse a set of candidate pairs only while its widened bounds still contain every collider. After a failed sweep, go on from the last certified state and count the attempt against the same solve budget.
+
 ## Respond to a moving surface
 
 Resolve an impact response relative to the surface velocity at the contact point, then add that velocity back. A speed bound alone cannot supply the velocity.
