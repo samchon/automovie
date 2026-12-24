@@ -91,8 +91,8 @@ export function installModel(
         const content = contents(context, { type: "content", input: { record: result.value, type: demand.type } });
         return content.success ? beside(result, compute(context, content.value, demand)) : content;
       }
-      return beside(result, modelAttempt("model.product", () =>
-        context.service("model." + demand.type, (record: IModelRecord) => modelProduct(record, demand), result.value!)));
+      return beside(result, modelAttempt("model.product", (issues) =>
+        context.service("model." + demand.type, (record: IModelRecord) => modelProduct(record, demand, issues), result.value!)));
     },
   });
   const formCheck = registry.register<{
@@ -332,7 +332,7 @@ export function installModel(
         // keep only what is computed.
         if (!("record" in target)) return projection(context, { type: "content", input: { target, demand } });
         if (isContentDemand(demand)) return compute(context, target.contents[demand.type], demand);
-        return modelAttempt("model.product", () => structuredClone(modelProduct(target.record, demand)));
+        return modelAttempt("model.product", (issues) => structuredClone(modelProduct(target.record, demand, issues)));
       });
     }
 

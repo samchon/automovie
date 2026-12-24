@@ -605,13 +605,22 @@ test("running gear and dry friction are resolved independently of unavailable pa
     modelProduct({ ...record, joints: [] }, { type: "runningGear" }));
   assert.ok(!absent.success);
   assert.deepEqual(absent.errors.map((e) => e.value), ["left", "right"]);
-  const missing = modelAttempt("model.product", () =>
-    modelProduct(record, { type: "friction", part: "leaf", against: "glass" }));
+  // Nobody measured these pairs. Glass has nothing against itself, so wood on wood stands for
+  // the first. Steel on steel has 0.6 and 0.3, so the second is the mean of both.
+  for (const [against, still, kinetic] of [["glass", 0.5, 0.3], ["steel", 0.55, 0.3]] as const) {
+    const assumed = modelAttempt("model.product", (issues) =>
+      modelProduct(record, { type: "friction", part: "leaf", against }, issues));
+    assert.ok(assumed.success);
+    const value = assumed.value as IAutoMovieModelProducts.IFriction;
+    assert.ok(Math.abs(value.static - still) < 1e-15 && Math.abs(value.kinetic - kinetic) < 1e-15);
+    assert.deepEqual(assumed.warnings?.map(({ producer, kind, value, segments }) => [producer, kind, value, segments]),
+      [["model.friction", "missing", against, ["against"]]]);
+  }
+  const missing = modelAttempt("model.product", (issues) =>
+    modelProduct(record, { type: "friction", part: null, against: "glass" }, issues));
   assert.ok(!missing.success);
-  assert.equal(missing.errors[0]!.value, "glass");
-  assert.equal(missing.errors[0]!.producer, "model.friction");
-  assert.equal(missing.errors[0]!.kind, "unsupported");
-  assert.deepEqual(missing.errors[0]!.segments, ["against"]);
+  assert.deepEqual(missing.errors.map(({ producer, kind, segments }) => [producer, kind, segments]),
+    [["model.friction", "reference", ["part"]]]);
   const pair = modelProduct(record, { type: "friction", part: "leaf", against: "wood" });
   assert.ok(pair && typeof pair === "object" && "static" in pair && pair.static === 0.5);
 });
@@ -1684,9 +1693,12 @@ test("a stated material weighs, sounds, rubs and looks as its record says", (): 
   const glass = compile({ ...block, physics: { material: "glass", mass: 1,
     rests: { id: "ice cream", friction: [{ against: "cork", static: 0.2, kinetic: 0.1, source: "test" }] } } });
   assert.deepEqual(modelProduct(glass, { type: "friction", part: null, against: "cork" }), { static: 0.2, kinetic: 0.1, source: "test" });
-  const unmeasured = modelAttempt("model.product", () => modelProduct(glass, { type: "friction", part: null, against: "steel" }));
-  assert.ok(!unmeasured.success);
-  assert.match(unmeasured.errors[0]!.reason, /No measured friction for ice cream against steel/);
+  const unmeasured = modelAttempt("model.product", (issues) => modelProduct(glass, { type: "friction", part: null, against: "steel" }, issues));
+  assert.ok(unmeasured.success);
+  assert.match(unmeasured.warnings![0]!.reason, /No measured friction for ice cream against steel/);
+  const unknown = modelAttempt("model.product", (issues) => modelProduct(glass, { type: "friction", part: null, against: "felt" }, issues));
+  assert.ok(!unknown.success);
+  assert.deepEqual(unknown.errors.map(({ kind, value }) => [kind, value]), [["unsupported", "felt"]]);
   // A mass the model states comes before the density.
   assert.equal(compile({ ...block, physics: { material: cork, mass: 3 } }).model.properties!.mass, 3);
   // One identifier means one material.

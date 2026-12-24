@@ -2,6 +2,7 @@ import type {
   AutoMovieModelMaterial, IAutoMovieCompilerModel, IAutoMovieModelProducts, IAutoMovieModelSubstance,
 } from "@automovie/interface";
 
+import { familyFinding } from "../family/familyFinding";
 import { COMMON_MATERIALS } from "../physical-material/COMMON_MATERIALS";
 import { materialId } from "../physical-material/materialId";
 import { physicalMaterial } from "../physical-material/physicalMaterial";
@@ -9,11 +10,12 @@ import type { IContentAsk } from "./IContentAsk";
 import type { IModelRecord } from "./IModelRecord";
 import { MODEL_CONTENTS } from "./MODEL_CONTENTS";
 import { ModelIssues } from "./ModelIssues";
+import { assumedFriction } from "./assumedFriction";
 import { contentProduct } from "./contentProduct";
 import { modelFriction } from "./modelFriction";
 
 export function modelProduct(
-  record: IModelRecord, demand: IAutoMovieCompilerModel.IProduct[1],
+  record: IModelRecord, demand: IAutoMovieCompilerModel.IProduct[1], issues: ModelIssues = new ModelIssues(),
 ): IAutoMovieModelProducts[keyof IAutoMovieModelProducts] {
   const { model, scene } = record;
   switch (demand.type) {
@@ -45,10 +47,16 @@ export function modelProduct(
       if (own) return { static: own.static, kinetic: own.kinetic, source: own.source };
       const surface = demand.part === null ? record.rests
         : Object.hasOwn(model.surfaces, demand.part) && surfaceOf(demand.part);
-      if (!surface) return new ModelIssues().fail("model.friction", "reference", ["part"],
+      if (!surface) return issues.fail("model.friction", "reference", ["part"],
         demand.part === null ? "No resting material was declared." : "The selected part has no stated surface.", demand.part);
-      return modelFriction(surface, demand.against) ?? new ModelIssues().fail("model.friction", "unsupported", ["against"],
-        `No measured friction for ${materialId(surface)} against ${against}.`, against);
+      const measured = modelFriction(surface, demand.against);
+      if (measured) return measured;
+      const reason: string = `No measured friction for ${materialId(surface)} against ${against}.`;
+      const assumed = assumedFriction(surface, demand.against);
+      if (!assumed) return issues.fail("model.friction", "unsupported", ["against"], reason, against);
+      issues.warnings.push(familyFinding("model.friction", "missing", ["against"], against,
+        `${reason} ${assumed.source}.`, "State the measured pair on one of the two materials."));
+      return assumed;
     }
     case "surface":
       if (Object.hasOwn(model.surfaces, demand.part)) return surfaceOf(demand.part);

@@ -259,7 +259,8 @@ export declare namespace IAutoMovieCompilerModel {
     /**
      * A part id selects its surface or the model material when uncoated.
      * Use null for the model's declared support contact material (`physics.rests`).
-     * A missing contact material or unmeasured pair makes the query fail.
+     * A missing contact material has no answer, and neither has a pair of which nobody
+     * measured anything.
      */
     readonly part: string | null;
     /** Material of the actual opposing surface. */

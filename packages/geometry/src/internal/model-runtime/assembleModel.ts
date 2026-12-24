@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { familyFinding } from "../family/familyFinding";
 import { materialId } from "../physical-material/materialId";
 import type { IModelForm } from "../model-form/IModelForm";
 import { betweenForm } from "../model-form/betweenForm";
@@ -287,6 +288,9 @@ export function assembleModel(
   const [rests, ground] = [physics?.rests, physics?.ground]
     .map((material) => typeof material === "string" ? made(material) && material : made(material));
   const pair = rests && ground ? modelFriction(rests, ground) : null;
+  if (rests && ground && !pair) issues.warnings.push(familyFinding("model.friction", "missing", ["physics", "ground"], materialId(ground),
+    `No measured friction for ${materialId(rests)} against ${materialId(ground)}, so the model states none for its ground.`,
+    "State the measured pair on one of the two materials."));
   const impact = physics?.restitution;
   let restitution: number | null = null;
   if (typeof impact === "object") {

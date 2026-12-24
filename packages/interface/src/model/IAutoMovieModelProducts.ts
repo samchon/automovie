@@ -222,8 +222,10 @@ export interface IAutoMovieModelProducts {
   readonly yields: IAutoMovieCompiledModel["yields"];
 
   /**
-   * Measured dimensionless coefficients for the requested material pair. The
-   * part's own measured pair comes before the one its material states.
+   * Dimensionless coefficients for the requested material pair. The part's own
+   * measured pair comes before the one its material states. A pair that nobody
+   * measured gets the mean of what each material has against itself, or that of
+   * the one that states it, and a warning says so.
    */
   readonly friction: IAutoMovieModelProducts.IFriction;
 

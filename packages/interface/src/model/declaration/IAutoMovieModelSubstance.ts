@@ -4,8 +4,8 @@ import type { AutoMovieAcousticMaterial } from "../../material/AutoMovieAcoustic
 /**
  * What a body or a surface is made of, by its measured properties.
  *
- * An absent property is unknown: a weight, a friction pair or a sound that needs
- * it is then stated by its user or refused. The form is that of a physical
+ * An absent property is unknown. What needs it takes the statement of its user, or
+ * goes on without it and says so. The form is that of a physical
  * material which bodies bind, as OpenUSD's `UsdPhysics` has one.
  *
  * @example
@@ -29,7 +29,8 @@ export interface IAutoMovieModelSubstance {
 
   /**
    * Measured friction against other materials, each once. A pair stated by
-   * either of its two materials counts for both.
+   * either of its two materials counts for both. The one against itself also stands
+   * for a pair that nobody measured, as the mean of both materials.
    */
   readonly friction?: readonly IAutoMovieModelFriction[];
 
