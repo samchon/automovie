@@ -93,7 +93,7 @@ describe("Things that are taken, used and put down", (): void => {
     const played = playActs({
       seconds: 3.5, bodies: [arm(0.5), table, cube(LIES)],
       statements: [
-        AutoMovieMotionHandling.takeFromCarrier({ id: "takes", location, from: STAGE_START, grip, arrives: 1, loads: 0.2, closes: null, holds: null, stance: UNSTATED }),
+        AutoMovieMotionHandling.takeFromCarrier({ id: "takes", location, from: STAGE_START, grip, arrives: 1, loads: { ...STAGE_START, offset: 1.2 }, closes: null, holds: null, stance: UNSTATED }),
         // The carrier leaves the way along its normal open from the begin on, and the thing lies on its ground until it is drawn.
         AutoMovieMotionHandling.drawFromCarrier({
           id: "draws", location, from: { type: "instant", id: "takes/end" }, free: brings(free, 0.8), carry: brings(CARRIED, 0.7),

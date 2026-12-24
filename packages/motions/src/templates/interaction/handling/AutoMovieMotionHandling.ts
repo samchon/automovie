@@ -11,6 +11,7 @@ import { comes } from "../../../internal/statement/comes";
 import { comesLast } from "../../../internal/statement/comesLast";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
+import { follows } from "../../../internal/statement/follows";
 import type { IActParts } from "../../../internal/statement/IActParts";
 import { shifted } from "../../../internal/statement/shifted";
 import { standing } from "../../../internal/statement/standing";
@@ -54,12 +55,8 @@ export namespace AutoMovieMotionHandling {
     /** When the holder is there, counted from the begin. */
     readonly arrives: AutoMovieMotionWhen;
 
-    /**
-     * Seconds from there until the grip bears the thing. The members close in it.
-     *
-     * @minimum 0
-     */
-    readonly loads: number;
+    /** When the grip bears the thing, counted from there. The members close until then. Seconds hold exactly. */
+    readonly loads: AutoMovieMotionWhen;
 
     /** The members that close on the thing. `null`, further statements or nobody say it. */
     readonly closes: AutoMovieMotionClosing.IGrasp | null;
@@ -118,7 +115,7 @@ export namespace AutoMovieMotionHandling {
   export function takeFromCarrier(props: ITake): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, ({ grip, arrives, loads, closes, holds, stance }) => ({
-      moments: [after("contact", at("way/takes/contact"), 0), after("end", at("contact"), loads)],
+      moments: [after("contact", at("way/takes/contact"), 0), after("end", at("way/takes/parts"), 0)],
       lasting: borne(stance, at("end")),
       way: [
         AutoMovieMotionContact.handOver({
@@ -145,12 +142,8 @@ export namespace AutoMovieMotionHandling {
     /** When it lies there, counted from the begin. */
     readonly arrives: AutoMovieMotionWhen;
 
-    /**
-     * Seconds for which the holder still holds it there.
-     *
-     * @minimum 0
-     */
-    readonly releases: number;
+    /** How long the holder still holds it there. Seconds hold exactly. */
+    readonly releases: AutoMovieMotionWhen;
 
     /** Where the members open, counted from `contact`. `null`, further statements or nobody say it. */
     readonly opens: IOpens | null;
@@ -239,12 +232,8 @@ export namespace AutoMovieMotionHandling {
      */
     readonly brings: readonly [AutoMovieMotionReach.IThrough.IPlace, ...AutoMovieMotionReach.IThrough.IPlace[]];
 
-    /**
-     * Seconds for which all of them stay there.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly stays: number;
+    /** How long all of them stay there, more than 0. Seconds hold exactly. */
+    readonly stays: AutoMovieMotionWhen;
   }
 
   /**
@@ -256,7 +245,7 @@ export namespace AutoMovieMotionHandling {
   export function bring(props: IBring): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, ({ brings, stays }) => ({
-      moments: [comesLast("brought", brings.map((_: AutoMovieMotionReach.IThrough.IPlace, index: number) => at(`way/brings${index}/arrival`))), after("end", at("brought"), stays)],
+      moments: [comesLast("brought", brings.map((_: AutoMovieMotionReach.IThrough.IPlace, index: number) => at(`way/brings${index}/arrival`))), follows("end", at("brought"), stays)],
       way: brings.map((place: AutoMovieMotionReach.IThrough.IPlace, index: number): StatementDraft => brought(`brings${index}`, location, at("begin"), place, at("end"))),
     }));
   }
@@ -300,12 +289,8 @@ export namespace AutoMovieMotionHandling {
       /** It is tipped. */
       readonly tip: AutoMovieMotionWhen;
 
-      /**
-       * Seconds for which it stays tipped.
-       *
-       * @minimum 0
-       */
-      readonly flow: number;
+      /** It has stayed tipped long enough. */
+      readonly flow: AutoMovieMotionWhen;
 
       /** It is upright again. */
       readonly right: AutoMovieMotionWhen;

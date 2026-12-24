@@ -14,7 +14,7 @@ Grips, place, seconds, answer and stances are parameters. The author chooses the
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Three cases play the three answers: the partner holds the thing afterwards, stops short of it, or does nothing. A member of the giver is open before it lets go. Closing members and stances are not tested. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
+Three cases play the three answers: the partner holds the thing afterwards, stops short of it, or does nothing. A member of the giver is open before it lets go. Drawn seconds end the offer and the giver's hold at one moment. Closing members and stances are not tested. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
 
 - satisfied: false
 

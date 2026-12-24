@@ -7,6 +7,7 @@ import { at } from "../../../internal/statement/at";
 import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
 import { during } from "../../../internal/statement/during";
+import { follows } from "../../../internal/statement/follows";
 import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionCarrier } from "../../../primitives/act/IAutoMovieMotionCarrier";
@@ -35,12 +36,8 @@ export namespace AutoMovieMotionPropActs {
     /** Where the members open, counted from then. `null`, further statements or nobody say it. */
     readonly opens: Pick<AutoMovieMotionPosture.IShow, "bends" | "arrives"> | null;
 
-    /**
-     * Seconds for which the act goes on after the release.
-     *
-     * @minimum 0
-     */
-    readonly after: number;
+    /** When the act is over, counted from the release. Seconds hold exactly. */
+    readonly after: AutoMovieMotionWhen;
 
     /** How the body stands when it lets go. */
     readonly stance: IAutoMovieMotionStance;
@@ -54,7 +51,7 @@ export namespace AutoMovieMotionPropActs {
   export function release(props: IRelease): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, ({ grip, lets, opens, after: rest, stance }) => ({
-      moments: [after("open", at("way/holds/end"), 0), after("end", at("open"), rest)],
+      moments: [after("open", at("way/holds/end"), 0), follows("end", at("open"), rest)],
       lasting: borne(stance, at("end")),
       way: [
         AutoMovieMotionContact.hold({ ...grip, id: "holds", location, from: at("begin"), lasts: lets, stance: UNSTATED }),
@@ -108,12 +105,8 @@ export namespace AutoMovieMotionPropActs {
     /** Where each end goes then, counted from `release`. Empty, further statements or nobody say it. */
     readonly returns: readonly AutoMovieMotionReach.IThrough.IPlace[];
 
-    /**
-     * Seconds from the release to the end.
-     *
-     * @minimum 0
-     */
-    readonly recovers: number;
+    /** When the act is over, counted from the release. Seconds hold exactly. */
+    readonly recovers: AutoMovieMotionWhen;
   }
 
   /**
@@ -127,7 +120,7 @@ export namespace AutoMovieMotionPropActs {
   export function pushPull(props: IPushPull): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, ({ handles, arrives, work, stance, returns, recovers }) => ({
-      moments: [after("contact", at("way/works/contact"), 0), after("release", at("way/works/end"), 0), after("end", at("release"), recovers)],
+      moments: [after("contact", at("way/works/contact"), 0), after("release", at("way/works/end"), 0), follows("end", at("release"), recovers)],
       // On the way the steps bear the body from the contact on.
       lasting: borne(stance, at(work.type === "travels" ? "contact" : "end")),
       way: [

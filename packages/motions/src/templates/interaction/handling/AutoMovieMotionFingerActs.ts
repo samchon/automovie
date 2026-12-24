@@ -157,12 +157,8 @@ export namespace AutoMovieMotionFingerActs {
     /** The grip that it gets. */
     readonly to: IAutoMovieMotionJoin;
 
-    /**
-     * Seconds for which both hold it.
-     *
-     * @minimum 0
-     */
-    readonly overlap: number;
+    /** How long both hold it. Seconds hold exactly. */
+    readonly overlap: AutoMovieMotionWhen;
 
     /** How long the new grip holds it. `null`, to the end of the staging. */
     readonly holds: AutoMovieMotionWhen | null;

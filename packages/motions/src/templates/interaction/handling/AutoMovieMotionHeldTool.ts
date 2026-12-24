@@ -119,12 +119,8 @@ export namespace AutoMovieMotionHeldTool {
     /** When the joint is worked, counted from then. */
     readonly squeezes: AutoMovieMotionWhen;
 
-    /**
-     * Seconds for which it stays so.
-     *
-     * @minimum 0
-     */
-    readonly dwell: number;
+    /** How long it stays so. */
+    readonly dwell: AutoMovieMotionWhen;
 
     /** When it is back, counted from the end of that. */
     readonly releases: AutoMovieMotionWhen;

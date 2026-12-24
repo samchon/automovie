@@ -51,14 +51,30 @@ describe("What passes between partners", (): void => {
     assertNear(played.value("member", "bend", 1.25), -30, "it is open before the giver lets go", 0.51);
   });
 
+  test("seconds that are drawn are drawn once for all that ends with them", (): void => {
+    const played = playActs({
+      seconds: 3, bodies: [...both, cube],
+      statements: [AutoMovieMotionExchange.handOver({
+        ...offers, dwell: { type: "drawn", law: "even", mean: 0.5, deviation: 0.2, per: "occurrence", seed: 7 }, returns: [],
+        answer: { type: "takes", grip: { a: takerTip, b: onPart("cube", "bottom"), hold: OPEN }, closes: null, holds: null, opens: null },
+      })],
+    });
+    const leaves = played.second("gives/leaves");
+    assertNear(leaves, 1.5, "within the spread", 0.2);
+    for (const name of ["gives/way/offers/end", "gives/way/passes/parts", "gives/end"]) assertNear(played.second(name), leaves, name);
+  });
+
   test("a thing that is not taken stays with the giver", (): void => {
     const short: IAutoMovieVector3 = { x: 0, y: 0.8, z: 0.8 };
     const play = (answer: AutoMovieMotionExchange.IHandOver["answer"]) => playActs({
-      seconds: 2.5, bodies: [...both, cube], statements: [AutoMovieMotionExchange.handOver({ ...offers, answer, returns: [] })],
+      seconds: 2.5, bodies: [...both, cube],
+      // How long it is offered may come from elsewhere, such as from a word of the partner.
+      statements: [AutoMovieMotionExchange.handOver({ ...offers, dwell: { ...STAGE_START, offset: 1.3 }, answer, returns: [] })],
     });
     const stopped = play({ type: "stops", place: { end: takerTip, target: worldAt(short), stance: UNSTATED } });
     const declined = play({ type: "declines" });
     for (const played of [stopped, declined]) {
+      assertNear(played.second("gives/leaves"), 1.3, "leaves");
       assertNear(distanceOf(played.frame("cube", "middle", 1.2).position, MEETS), 0, "it is offered");
       for (const second of [0, 0.6, 1.3, 2.5]) assertNear(distanceOf(played.frame("giver", "tip", second).position, played.frame("cube", "top", second).position), 0, `giver at ${second}`);
     }

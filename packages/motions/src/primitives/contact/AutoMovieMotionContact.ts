@@ -22,6 +22,7 @@ import { borne } from "../../internal/statement/borne";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { facing } from "../../internal/statement/facing";
+import { follows } from "../../internal/statement/follows";
 import { joined } from "../../internal/statement/joined";
 import { lasts } from "../../internal/statement/lasts";
 import { leading } from "../../internal/statement/leading";
@@ -147,12 +148,8 @@ export namespace AutoMovieMotionContact {
     /** When the receiver has it, counted from the begin. */
     readonly arrives: AutoMovieMotionWhen;
 
-    /**
-     * Seconds for which both hold it.
-     *
-     * @minimum 0
-     */
-    readonly overlap: number;
+    /** How long both hold it. Seconds hold exactly, and 0 lets both change at one moment. */
+    readonly overlap: AutoMovieMotionWhen;
 
     /** How long the receiver holds it after the giver has let go. `null`, to the end of the staging. */
     readonly lasts: AutoMovieMotionWhen | null;
@@ -176,7 +173,7 @@ export namespace AutoMovieMotionContact {
     return act(props, ({ giver, receiver, arrives, overlap, lasts: stays, place, stance }) => {
       const { moments, end } = lasts("parts", stays);
       return {
-        moments: [comes("contact", at("begin"), arrives), after("parts", at("contact"), overlap), ...moments],
+        moments: [comes("contact", at("begin"), arrives), follows("parts", at("contact"), overlap), ...moments],
         lasting: borne(stance, end),
         way: [
           ...(giver === null ? [] : [joined("given", during(at("begin"), at("parts")), giver.a, giver.b, giver)]),
@@ -285,12 +282,8 @@ export namespace AutoMovieMotionContact {
       /** When the end is there, counted from when it left the place before. */
       readonly when: AutoMovieMotionWhen;
 
-      /**
-       * Seconds for which it stays.
-       *
-       * @exclusiveMinimum 0
-       */
-      readonly lasts: number;
+      /** How long it stays, more than 0. Seconds hold exactly. */
+      readonly lasts: AutoMovieMotionWhen;
     }
   }
 
@@ -307,7 +300,7 @@ export namespace AutoMovieMotionContact {
       moments: [
         ...sites.flatMap(({ when, lasts: stays }: IPress.ISite, index: number) => [
           comes(`contact${index}`, at(index === 0 ? "begin" : `leave${index - 1}`), when),
-          after(`leave${index}`, at(`contact${index}`), stays),
+          follows(`leave${index}`, at(`contact${index}`), stays),
         ]),
         after("end", at(`leave${sites.length - 1}`), 0),
       ],

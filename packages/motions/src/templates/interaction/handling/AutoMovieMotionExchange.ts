@@ -9,6 +9,7 @@ import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
 import { comesLast } from "../../../internal/statement/comesLast";
+import { follows } from "../../../internal/statement/follows";
 import { standing } from "../../../internal/statement/standing";
 import { stated } from "../../../internal/statement/stated";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
@@ -86,12 +87,10 @@ export namespace AutoMovieMotionExchange {
     readonly receives: AutoMovieMotionReach.IThrough.IPlace["stance"];
 
     /**
-     * Seconds for which the thing stays offered. Where the partner takes it, both hold it for
-     * that time.
-     *
-     * @minimum 0
+     * How long the thing stays offered. Where the partner takes it, both hold it for that time.
+     * Seconds hold exactly.
      */
-    readonly dwell: number;
+    readonly dwell: AutoMovieMotionWhen;
   }
 
   /**
@@ -104,30 +103,34 @@ export namespace AutoMovieMotionExchange {
    */
   export function handOver(props: IHandOver): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ grip, offers, answer, receives, dwell, bearings, balanced, returns }) => ({
-      moments: [after("offered", at("way/offers/arrival"), 0), after("leaves", at("offered"), dwell), ended(returns)],
-      lasting: borne({ bearings, balanced }, at("end")),
-      way: [
-        brought("offers", location, at("begin"), offers, dwell),
-        ...(answer.type === "takes"
-          ? [
-              AutoMovieMotionContact.handOver({
-                id: "passes", location, from: at("begin"), giver: grip, receiver: answer.grip, arrives: at("offers/arrival"), overlap: dwell,
-                lasts: answer.holds, place: null, stance: standing(receives),
-              }),
-              ...(answer.closes === null ? [] : [AutoMovieMotionClosing.close({
-                ...answer.closes, id: "closes", location, from: at("begin"), arrives: at("passes/contact"), closes: at("passes/parts"),
-                lasts: answer.holds === null ? null : at("passes/end"),
-              })]),
-              ...(answer.opens === null ? [] : [AutoMovieMotionPosture.show({ ...answer.opens, id: "opens", location, from: at("passes/contact"), lasts: 0 })]),
-            ]
-          : [
-              ...(grip === null ? [] : [AutoMovieMotionContact.hold({ ...grip, id: "keeps", location, from: at("begin"), lasts: null, stance: UNSTATED })]),
-              ...(answer.type === "declines" ? [] : [brought("stops", location, at("begin"), { ...answer.place, arrives: at("offers/arrival"), stance: receives }, dwell)]),
-            ]),
-        ...returning(props, returns),
-      ],
-    }));
+    return act(props, ({ grip, offers, answer, receives, dwell, bearings, balanced, returns }) => {
+      // One moment for all that ends then, so drawn seconds are drawn once.
+      const stays: AutoMovieMotionWhen = dwell === 0 ? 0 : at("leaves");
+      return {
+        moments: [after("offered", at("way/offers/arrival"), 0), follows("leaves", at("offered"), dwell), ended(returns)],
+        lasting: borne({ bearings, balanced }, at("end")),
+        way: [
+          brought("offers", location, at("begin"), offers, stays),
+          ...(answer.type === "takes"
+            ? [
+                AutoMovieMotionContact.handOver({
+                  id: "passes", location, from: at("begin"), giver: grip, receiver: answer.grip, arrives: at("offers/arrival"), overlap: stays,
+                  lasts: answer.holds, place: null, stance: standing(receives),
+                }),
+                ...(answer.closes === null ? [] : [AutoMovieMotionClosing.close({
+                  ...answer.closes, id: "closes", location, from: at("begin"), arrives: at("passes/contact"), closes: at("passes/parts"),
+                  lasts: answer.holds === null ? null : at("passes/end"),
+                })]),
+                ...(answer.opens === null ? [] : [AutoMovieMotionPosture.show({ ...answer.opens, id: "opens", location, from: at("passes/contact"), lasts: 0 })]),
+              ]
+            : [
+                ...(grip === null ? [] : [AutoMovieMotionContact.hold({ ...grip, id: "keeps", location, from: at("begin"), lasts: null, stance: UNSTATED })]),
+                ...(answer.type === "declines" ? [] : [brought("stops", location, at("begin"), { ...answer.place, arrives: at("offers/arrival"), stance: receives }, stays)]),
+              ]),
+          ...returning(props, returns),
+        ],
+      };
+    });
   }
 
   /** Ends that meet. */
@@ -141,22 +144,14 @@ export namespace AutoMovieMotionExchange {
     /** Each set of members that closes on the other end. Empty for ends that only touch. */
     readonly closes: readonly AutoMovieMotionClosing.IGrasp[];
 
-    /**
-     * Seconds from the touch until the members have closed and the shake begins.
-     *
-     * @minimum 0
-     */
-    readonly loads: number;
+    /** When the members have closed and the shake begins, counted from the touch. Seconds hold exactly. */
+    readonly loads: AutoMovieMotionWhen;
 
     /** The shake. `null`, both only hold. */
     readonly shake: IClasp.IShake | null;
 
-    /**
-     * Seconds for which both hold on behind the shake.
-     *
-     * @minimum 0
-     */
-    readonly dwell: number;
+    /** How long both hold on behind the shake. Seconds hold exactly. */
+    readonly dwell: AutoMovieMotionWhen;
   }
   export namespace IClasp {
     /** A movement that both ends make together. */
@@ -178,12 +173,8 @@ export namespace AutoMovieMotionExchange {
        */
       readonly amplitude: number;
 
-      /**
-       * Seconds it lasts, such as a whole number of periods.
-       *
-       * @exclusiveMinimum 0
-       */
-      readonly lasts: number;
+      /** How long it lasts, more than 0, such as a whole number of periods. Seconds hold exactly. */
+      readonly lasts: AutoMovieMotionWhen;
 
       /**
        * Seconds over which it grows and fades.
@@ -199,12 +190,8 @@ export namespace AutoMovieMotionExchange {
     /** The variant. */
     readonly type: "refuses";
 
-    /**
-     * Seconds for which the end stays offered.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly dwell: number;
+    /** How long the end stays offered, more than 0. Seconds hold exactly. */
+    readonly dwell: AutoMovieMotionWhen;
   }
 
   /** An end that is offered to a partner's. */
@@ -239,8 +226,8 @@ export namespace AutoMovieMotionExchange {
     const { location } = props;
     return act(props, ({ offers, arrives, answer, receives, bearings, balanced, returns }) => {
       const shaken = answer.type === "refuses" ? 0 : answer.shake?.lasts ?? 0;
-      const parted = answer.type === "refuses" ? [after("leaves", at("contact"), answer.dwell)] : [
-        after("closed", at("contact"), answer.loads), after("shaken", at("closed"), shaken), after("leaves", at("shaken"), answer.dwell),
+      const parted = answer.type === "refuses" ? [follows("leaves", at("contact"), answer.dwell)] : [
+        follows("closed", at("contact"), answer.loads), follows("shaken", at("closed"), shaken), follows("leaves", at("shaken"), answer.dwell),
       ];
       return {
         moments: [comes("contact", at("begin"), arrives), ...parted, ended(returns)],
@@ -262,9 +249,9 @@ export namespace AutoMovieMotionExchange {
     });
   }
 
-  function shaking({ location }: IOffer, { frames, along, amplitude, period, lasts, ramp, size }: IClasp.IShake): StatementDraft {
+  function shaking({ location }: IOffer, { frames, along, amplitude, period, ramp, size }: IClasp.IShake): StatementDraft {
     return AutoMovieMotionPosture.layOver(stated({
-      id: "shakes", location, from: at("closed"), lasts, ramp, size,
+      id: "shakes", location, from: at("closed"), lasts: at("shaken"), ramp, size,
       on: frames.map((frame: IAutoMovieFrameReference) => ({ type: "frame" as const, frame, in: { type: "world" as const }, move: along })),
       law: { type: "wave" as const, period, sines: [{ amplitude, phase: 0 }] },
     }));
