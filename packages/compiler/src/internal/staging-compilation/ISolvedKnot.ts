@@ -9,6 +9,9 @@ export interface ISolvedKnot {
   /** Every body that exists then, with its rates. */
   readonly pose: IAutoMovieResolvedPose;
 
+  /** The same places with the rates before the second. Absent, those of `pose` serve both sides. */
+  readonly before?: IAutoMovieResolvedPose;
+
   /** What was solved together, in the order of `parts`. */
   readonly asked: readonly IAutoMovieResolvedPart[];
 

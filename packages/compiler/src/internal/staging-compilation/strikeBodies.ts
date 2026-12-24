@@ -1,0 +1,30 @@
+import type { IAutoMovieMotionInterval } from "@automovie/interface";
+
+import type { ITimed } from "./ITimed";
+import { rigidFrame } from "./rigidFrame";
+import { statementInterval } from "./statementInterval";
+
+/**
+ * Numbers of the bodies whose speed may change at once at a second, because a relation begins or
+ * ends there.
+ *
+ * What strikes one body goes on through every other relation that holds then, but not through
+ * a body that stands fixed.
+ */
+export function strikeBodies({ staging, schedule }: Pick<ITimed, "staging" | "schedule">, second: number): ReadonlySet<number> {
+  const here = staging.statements.flatMap(({ statement, frames }, number) => {
+    if (statement.type !== "relation") return [];
+    const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, schedule.seconds, number);
+    if (second < start || end < second) return [];
+    const ends: readonly number[] = frames.slice(0, 2).flatMap((frame) => {
+      const body: number = rigidFrame(frame)?.body ?? -1;
+      return body < 0 ? [] : [body];
+    });
+    return [{ ends, changes: start === second || end === second }];
+  });
+  // The set is read on while it grows, so all that hangs together is reached.
+  const struck: Set<number> = new Set(here.filter(({ changes }) => changes).flatMap(({ ends }) => ends));
+  for (const body of struck)
+    if (!staging.bodies[body]!.fixed) for (const { ends } of here) if (ends.includes(body)) ends.forEach((other) => struck.add(other));
+  return struck;
+}

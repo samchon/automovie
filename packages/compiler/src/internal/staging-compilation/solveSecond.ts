@@ -16,6 +16,7 @@ import type { IStated } from "./IStated";
 import type { ITimed } from "./ITimed";
 import { activeAt } from "./activeAt";
 import { basesAt } from "./basesAt";
+import { countsOnSide } from "./countsOnSide";
 import { holdLocks } from "./holdLocks";
 import { isRated } from "./isRated";
 import { isRolled } from "./isRolled";
@@ -23,6 +24,7 @@ import { movedAt } from "./movedAt";
 import { openOwnMoment } from "./openOwnMoment";
 import { readPose } from "./readPose";
 import { rolledAt } from "./rolledAt";
+import { solidsAt } from "./solidsAt";
 import { solveMoment } from "./solveMoment";
 import { standLocked } from "./standLocked";
 import { waysAt } from "./waysAt";
@@ -35,6 +37,8 @@ import { waysAt } from "./waysAt";
  *
  * A coordinate that rolling or a stated rate moves there is none of the unknowns, and a round side
  * is asked for no more slip than it has already. One that is locked there stands at its value.
+ *
+ * With `rated` the places stay those of `near`, and only the rates are found that serve one side.
  *
  * @param pieces The movement that the answer departs from as little as it can.
  * @param solved Seconds that were solved before and that a statement may read.
@@ -58,9 +62,18 @@ export function solveSecond(
     readonly rates?: IRateBound;
     /** Frames that are led to where additions want them. Without them no addition on a frame is asked for. */
     readonly moved?: readonly IMovedFrame[];
+    /** Tells which solids are kept apart in the movement. Absent, it is asked for this second alone. */
+    readonly solids?: ReturnType<typeof solidsAt>;
+    /** The side whose rates alone are asked, for what counts on it. Absent, the pose of the second is solved. */
+    readonly rated?: AutoMovieCompilerSide;
   },
 ): IAutoMovieStagingResult<ISolvedKnot> {
-  const { passes, reads, schedule } = timed;
+  const { reads, schedule } = timed;
+  const { rated } = props;
+  // Without a round the pose that is given stays, and its rates are found all the same.
+  const passes: ITimed["passes"] = rated === undefined
+    ? timed.passes
+    : { ...timed.passes, solvePose: (unit, asked) => timed.passes.solvePose(unit, { ...asked, rounds: 0 }) };
   const { second, pieces } = props;
   const { seconds } = schedule;
   const bodies: readonly number[] = timed.staging.bodies.flatMap(({ from, to }, body) =>
@@ -69,14 +82,16 @@ export function solveSecond(
   const read = (at: number, side: AutoMovieCompilerSide): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
     readPose({ passes, staging: timed.staging, pieces, bodies: timed.staging.bodies.keys(), second: at, side });
 
-  const side: AutoMovieCompilerSide = second === seconds[1] ? "left" : "right";
+  const side: AutoMovieCompilerSide = rated ?? (second === seconds[1] ? "left" : "right");
   const moved: ReturnType<typeof movedAt> = movedAt(props.moved ?? [], second, side);
   const { staging, active } = openOwnMoment({
     staging: timed.staging,
     reads,
     seconds,
     second,
-    active: Int32Array.from(new Set([...activeAt(timed.staging, seconds, second), ...moved.map(({ statement }) => statement)])).sort(),
+    active: Int32Array.from(new Set([...activeAt(timed.staging, seconds, second), ...moved.map(({ statement }) => statement)]))
+      .filter((statement) => rated === undefined || countsOnSide(timed, statement, second, rated))
+      .sort(),
   });
   const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
   for (const moment of keptMoments(timed, active)) {
@@ -92,7 +107,7 @@ export function solveSecond(
     props.near === undefined ? read(second, side) : { success: true, value: props.near };
   if (!there.success) return there;
   const locked: readonly ILocked[] = holdLocks(timed, pieces).filter(
-    ({ interval: { start, end } }) => start < second && second <= end,
+    ({ interval: { start, end } }) => (rated === "right" ? start <= second && second < end : start < second && second <= end),
   );
   const near: IAutoMovieResolvedPose = standLocked({ bodies: there.value.bodies.filter(({ body }) => bodies.includes(body)) }, locked);
   const open: readonly IAutoMovieResolvedPart.IUnknown[] = props.open.map((one) => ({
@@ -123,6 +138,7 @@ export function solveSecond(
     rolled: rolledAt({ staging, schedule }, pieces, second, side),
     masses: props.masses ?? [],
     moved,
+    solids: (props.solids ?? solidsAt(timed, pieces, []))(second, side, open),
     ...(props.rates === undefined ? {} : { rates: props.rates }),
     stated: props.stated,
     bases: basesAt(staging, seconds, second),

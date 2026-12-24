@@ -34,6 +34,8 @@ interface IJoined {
  * A root is joined for each holder by itself, because its axes change with the holder. Where
  * nothing is solved at the second of that change, the difference is nothing there.
  *
+ * A second whose rate changes at once is left with another rate than it is reached.
+ *
  * There is always a difference. What the poses do not give for it is told, and an answer of a span
  * that is joined again takes its findings with it.
  *
@@ -82,7 +84,7 @@ export function joinSpan(
         base: unknown.root ? below.filter((entry) => entry.body !== body || covers(entry.interval, time)) : below,
         unknowns: [unknown],
         holders,
-        knots: own.map(({ second, pose }) => ({ second, before: null, after: pose })),
+        knots: own.map(({ second, pose, before }) => ({ second, before: before ?? null, after: pose })),
         ends,
       });
       findings.push(...findingsOf(one));

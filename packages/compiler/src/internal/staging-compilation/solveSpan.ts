@@ -16,8 +16,10 @@ import { isEdge } from "./isEdge";
 import { isSamePose } from "./isSamePose";
 import { joinSpan } from "./joinSpan";
 import { placeMasses } from "./placeMasses";
+import { rateSides } from "./rateSides";
 import { playMovement } from "./playMovement";
 import { readPose } from "./readPose";
+import { solidsAt } from "./solidsAt";
 import { solveSecond } from "./solveSecond";
 import { statementInterval } from "./statementInterval";
 
@@ -35,6 +37,9 @@ import { statementInterval } from "./statementInterval";
  * the masses that were moved behind it are borne in it and at their places, it is taken as it is.
  * Otherwise it is asked again. That solve begins at the pose, but its departure counts from where
  * that of the first solve did. From the pose itself each solve would add a departure of its own.
+ *
+ * What is met or let go at a second may change the rates there at once. Then the second has a rate for
+ * each side.
  *
  * A second inside of a lock comes behind those up to its begin, because the span itself may lead the
  * coordinate to the value at which it stands. So there is one more laying for each begin of a lock at most.
@@ -65,7 +70,16 @@ export function solveSpan(
     before: readonly ISolvedKnot[] = [],
   ): IAutoMovieStagingResult<readonly ISolvedKnot[]> => {
     const { pieces } = movement;
+    const solids: ReturnType<typeof solidsAt> = solidsAt(timed, pieces, below.gaps ?? []);
     const knots: ISolvedKnot[] = [];
+    const add = (second: number, knot: ISolvedKnot): IAutoMovieStagingResult<ISolvedKnot> => {
+      const rated: IAutoMovieStagingResult<ISolvedKnot> = rateSides(timed, {
+        unit: `${staging.staging.id}/${second}`, pieces, open: span.unknowns, solved: firsts ?? [...before, ...knots],
+        ...(layer === "raised" ? { moved: below.moved } : {}),
+      }, knot);
+      if (rated.success) knots.push(rated.value);
+      return rated;
+    };
     for (const second of seconds) {
       const stands: ISolvedKnot | undefined = known.find((knot) => knot.second === second);
       if (stands !== undefined) {
@@ -93,7 +107,8 @@ export function solveSpan(
           target.knot.asked.some((part) => part.statements.includes(statement)) || !holdsAt(statement, second),
         );
         if (isAnswered && fits.value && isSamePose(staging, target.knot.pose, there.value)) {
-          knots.push({ ...target.knot, pose: there.value });
+          const taken: IAutoMovieStagingResult<ISolvedKnot> = add(second, { ...target.knot, pose: there.value });
+          if (!taken.success) return taken;
           continue;
         }
         near = nearAgain(target, there.value);
@@ -106,11 +121,13 @@ export function solveSpan(
         stated: (body, freedom) => target === undefined || !isLaid(target, body, freedom) || target.stated(body, freedom),
         solved: firsts ?? [...before, ...knots],
         masses: masses.value,
+        solids,
         ...(layer === "raised" ? { moved: below.moved } : {}),
         ...(target === undefined || near === null ? {} : { guess: target.knot.pose, near }),
       });
       if (!knot.success) return knot;
-      knots.push(knot.value);
+      const added: IAutoMovieStagingResult<ISolvedKnot> = add(second, knot.value);
+      if (!added.success) return added;
     }
     return { success: true, value: knots };
   };
