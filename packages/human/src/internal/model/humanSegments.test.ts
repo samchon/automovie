@@ -40,15 +40,12 @@ function cube(bone: string, left: number): Module {
 test("measured masses scale compound hull inertia and preserve wrist centres", (): void => {
   const bones = ["leftLowerArm", "leftHand"] as const;
   const body: IAutoMovieModelProducts.IHumanoid = {
-    skeleton: {
-      id: "fixture",
-      bones: bones.map((bone, i) => ({
-        bone, parent: i ? "leftLowerArm" : null, constraint: null,
-        rest: {
-          translation: { x: 1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
-        },
-      })),
-    },
+    bones: bones.map((bone, i) => ({
+      bone, parent: i ? "leftLowerArm" : null,
+      rest: {
+        translation: { x: 1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
+      },
+    })),
     joints: bones.map((bone, i) => ({
       bone, parent: i ? "leftLowerArm" : null, carrier: bone, position: [i + 1, 0, 0], tip: null,
     })),

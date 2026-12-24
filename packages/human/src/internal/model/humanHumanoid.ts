@@ -2,25 +2,24 @@ import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
   IAutoMovieHumanSharedSkeleton,
-  IAutoMovieModelProducts,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stateHumanoid } from "../humanoid-rom/stateHumanoid";
+import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import type { IHumanBone } from "../skin-rig/IHumanBone";
 import { HUMAN_RIDING_JOINTS } from "./HUMAN_RIDING_JOINTS";
+import type { IHumanHumanoid } from "./IHumanHumanoid";
 import { humanDigitAxes } from "./humanDigitAxes";
 
 /**
- * Project a registered T onto the VRM hierarchy. Extra centres retain their
+ * Project a registered T onto the joints that move. Extra centres retain their
  * anatomical parents and offsets even when they have no independent channel.
  * The first toe of the path, the root of the hallux, defines the common toes pivot on each side. Fingers and thumbs
- * carry the axes of their own bones. Every joint states its range and axes.
+ * carry the axes of their own bones. Every joint but the hips states its range.
  */
 export function humanHumanoid(
   rig: IAutoMovieHumanSharedSkeleton,
-  id: string,
-): IAutoMovieModelProducts.IHumanoid {
+): IHumanHumanoid {
   const centres = new Map<AutoMovieHumanJointName, IAutoMovieVector3>();
   const tips = new Map<AutoMovieHumanJointName, IAutoMovieVector3>();
   const named: ReadonlySet<string> = new Set(rig.bones.map(({ bone }) => bone));
@@ -36,7 +35,7 @@ export function humanHumanoid(
   const pivots = new Map<string, IAutoMovieVector3>();
   const digits = humanDigitAxes(rig.bones);
   const bones: IHumanBone[] = [];
-  const joints: IAutoMovieModelProducts.IHumanoid["joints"][number][] = [];
+  const joints: IHumanHumanoid["joints"][number][] = [];
   for (const { bone, parent, rest } of rig.bones) {
     const ancestor = parent === null ? null : carriers.get(parent)!;
     const centre = centres.get(bone)!;
@@ -47,7 +46,7 @@ export function humanHumanoid(
       pivots.set(carrier, centre);
       const axes = digits.get(bone);
       bones.push({
-        bone: carrier, parent: ancestor, constraint: null,
+        bone: carrier, parent: ancestor, constraint: DEFAULT_HUMANOID_ROM[carrier] ?? null,
         // A direct parent already owns this relative transform. Only a
         // collapsed anatomical link changes the origin of the carrier.
         rest: parent === ancestor ? rest : {
@@ -65,13 +64,7 @@ export function humanHumanoid(
       tip: tip ? [tip.x, tip.y, tip.z] : null,
     });
   }
-  return {
-    skeleton: stateHumanoid({
-      id,
-      bones,
-    }),
-    joints,
-  };
+  return { bones, joints };
 }
 
 function slot(

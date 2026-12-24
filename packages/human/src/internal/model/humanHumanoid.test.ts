@@ -34,26 +34,26 @@ function path(names: AutoMovieHumanJointName[]): IAutoMovieHumanSharedSkeleton {
   };
 }
 
-test("every joint of a figure states its range and its axes", () => {
-  const { bones } = humanHumanoid(path(["hips", "spine", "chest", "leftUpperArm", "leftLowerArm"]), "figure").skeleton;
+test("every joint of a figure states its range, and a finger the axes of its own bone", () => {
+  const { bones } = humanHumanoid(path(["hips", "spine", "chest", "leftUpperArm", "leftLowerArm", "leftHand", "leftIndexProximal", "leftIndexIntermediate"]));
   assert.ok(bones.every(({ parent, constraint }) => (parent === null) === (constraint === null)));
-  assert.ok(bones.every(({ axes }) => axes !== undefined));
+  assert.deepEqual(bones.filter(({ axes }) => axes).map(({ bone }) => bone), ["leftIndexProximal"]);
 });
 
 test("unmapped centres retain offsets and the toes rotate about the hallux", () => {
-  const neck = humanHumanoid(path(["neck", "atlas", "head"]), "neck");
+  const neck = humanHumanoid(path(["neck", "atlas", "head"]));
   assert.equal(neck.joints[1]!.carrier, "neck");
   assert.deepEqual(neck.joints[1]!.position, [2, 0, 0]);
-  assert.equal(neck.skeleton.bones[1]!.parent, "neck");
-  assert.equal(neck.skeleton.bones[1]!.rest.translation.x, 2);
-  const foot = humanHumanoid(path(["leftFoot", "leftMidfoot", "leftHalluxProximal", "leftHalluxDistal"]), "foot");
+  assert.equal(neck.bones[1]!.parent, "neck");
+  assert.equal(neck.bones[1]!.rest.translation.x, 2);
+  const foot = humanHumanoid(path(["leftFoot", "leftMidfoot", "leftHalluxProximal", "leftHalluxDistal"]));
   assert.deepEqual(foot.joints.map((joint) => joint.carrier), ["leftFoot", "leftFoot", "leftToes", "leftToes"]);
-  assert.equal(foot.skeleton.bones[1]!.rest.translation.x, 2);
-  assert.equal(foot.skeleton.bones.length, 2);
+  assert.equal(foot.bones[1]!.rest.translation.x, 2);
+  assert.equal(foot.bones.length, 2);
 });
 
 test("each module of the polygon figure keeps its mesh and names the link that carries it", () => {
-  const foot = humanHumanoid(path(["leftFoot", "leftMidfoot"]), "foot");
+  const foot = humanHumanoid(path(["leftFoot", "leftMidfoot"]));
   const mesh: IAutoMovieModel = {
     id: "arm", name: "arm", origin: "generated", materials: [], asset: null, skeleton: null, body: null,
     parts: [{
@@ -68,7 +68,7 @@ test("each module of the polygon figure keeps its mesh and names the link that c
   assert.deepEqual(modules.value, [{
     bone: "leftMidfoot", carrier: "leftFoot", positions: [3, 0, 0, 4, 0, 0, 3, 1, 0], indices: [0, 1, 2],
   }]);
-  const other = humanPolygonModules(humanHumanoid(path(["leftUpperArm"]), "arm"), mesh);
+  const other = humanPolygonModules(humanHumanoid(path(["leftUpperArm"])), mesh);
   assert.ok(!other.success);
   assert.deepEqual(other.errors.map(({ value }) => value), ["leftMidfoot"]);
 });

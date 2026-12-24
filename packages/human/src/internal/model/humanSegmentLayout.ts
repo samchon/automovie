@@ -11,7 +11,7 @@ export function humanSegmentLayout(
   // humanHumanoid emits a carrier at its first anatomical station in
   // parent-first order. Later joints riding it retain their own centres.
   let station = 0;
-  for (const { bone, parent } of body.skeleton.bones) {
+  for (const { bone, parent } of body.bones) {
     while (body.joints[station]!.carrier !== bone) ++station;
     const [x, y, z] = body.joints[station++]!.position;
     const ancestor = parent === null ? null : links.get(parent)!;

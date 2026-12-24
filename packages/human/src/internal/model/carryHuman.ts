@@ -52,7 +52,7 @@ export function carryHuman(
     : take(product(person, { type: "humanoid" }));
   return answer({
     measured,
-    bones: rig && rig.skeleton.bones,
+    bones: rig && rig.bones,
     site: frame,
     unknown,
   });

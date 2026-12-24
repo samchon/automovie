@@ -13,6 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanHumanoid } from "../model/IHumanHumanoid";
 import { humanHumanoid } from "../model/humanHumanoid";
 import type { IHumanBone } from "./IHumanBone";
 import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
@@ -60,10 +61,7 @@ export function registeredHumanSkinRig(
   }
   // The transfer and face solvers use axes parallel to the neutral mesh.
   // Project the same native stations onto the motion carriers without a fit.
-  const projection: IAutoMovieModelProducts.IHumanoid = humanHumanoid(
-    { ...skeleton, centerlines: bind },
-    id,
-  );
+  const projection: IHumanHumanoid = humanHumanoid({ ...skeleton, centerlines: bind });
   for (const { bone, carrier } of projection.joints) {
     if (bone !== "leftHalluxProximal" && bone !== "rightHalluxProximal")
       continue;
@@ -76,7 +74,7 @@ export function registeredHumanSkinRig(
     return { x, y, z };
   }
   // The axes of a digit belong to T too. The skin's own are derived in its posture.
-  for (const { axes: _axes, ...entry } of projection.skeleton.bones) {
+  for (const { axes: _axes, ...entry } of projection.bones) {
     // The normalized mesh starts in the native posture. Direct-parent
     // translations on the shared skeleton describe T and are only correct
     // there. Rebase each native pivot against its retained motion parent.
@@ -93,7 +91,7 @@ export function registeredHumanSkinRig(
   return {
     bindings,
     jointPositions,
-    humanoid: projection.skeleton,
+    humanoid: { bones: [...projection.bones] },
     skeleton: { id, bones },
   };
 }

@@ -34,9 +34,11 @@ import { figureWarnings } from "../figure-rig/figureWarnings";
 import { skinHuman } from "../figure-rig/skinHuman";
 import { measureGarmentWearer } from "../garment-wearer/measureGarmentWearer";
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
+import { DEFAULT_HUMANOID_FOLLOWS } from "../humanoid-rom/DEFAULT_HUMANOID_FOLLOWS";
 import { settleHumanFollows } from "../humanoid-rom/settleHumanFollows";
 import { HUMAN_MEASURES } from "./HUMAN_MEASURES";
 import { HUMAN_REFERENCE_SAMPLING } from "./HUMAN_REFERENCE_SAMPLING";
+import type { IHumanHumanoid } from "./IHumanHumanoid";
 import type { IHumanJawJoint } from "./IHumanJawJoint";
 import type { IHumanRings } from "./IHumanRings";
 import type { IHumanSegments } from "./IHumanSegments";
@@ -177,13 +179,13 @@ export function installHumanModel(
       },
     },
   );
-  const humanoid: IQuery<IAutoMovieHumanSharedSkeleton, "humanoid"> = registry.register<
-    IAutoMovieHumanSharedSkeleton, IAutoMovieModelProducts.IHumanoid, IAutoMovieModelReader.Finding
+  const humanoid = registry.register<
+    IAutoMovieHumanSharedSkeleton, IHumanHumanoid, IAutoMovieModelReader.Finding
   >({
     name: "human.humanoid",
     execute: (_context, key) => ({
       success: true,
-      value: humanHumanoid(key.input, "human"),
+      value: humanHumanoid(key.input),
     }),
   });
   const solids = registry.register<
@@ -263,13 +265,13 @@ export function installHumanModel(
         ...(masses.warnings ?? []),
         ...(masses.success ? [] : masses.errors.map((error) => ({ ...error, severity: "warning" as const }))),
       ];
-      const axes = new Map(person.value.skeleton.bones.flatMap(({ bone, axes }): [string, IHumanJointAxes][] => axes ? [[bone, axes]] : []));
+      const axes = new Map(person.value.bones.flatMap(({ bone, axes }): [string, IHumanJointAxes][] => axes ? [[bone, axes]] : []));
       const palms = figurePalms({ joints, axes, solids: geometry.value });
       try {
         const made = figureRig("human", {
           joints, solids: geometry.value, palms: palms.regions, jaw: hinge, eyeTurn, segments: masses.value?.segments ?? null,
           axes,
-          follows: settleHumanFollows(person.value.skeleton.follows ?? [], (bone) => {
+          follows: settleHumanFollows(DEFAULT_HUMANOID_FOLLOWS, (bone) => {
             const [x, y, z] = joints.find((joint) => joint.bone === bone)?.position ?? [];
             return x === undefined || y === undefined || z === undefined ? undefined : { x, y, z };
           }),
@@ -699,9 +701,10 @@ export function installHumanModel(
               const rig = results.skeleton!();
               if (!rig.success) return rig;
               const result = humanoid(context, { input: rig.value });
-              if (!result.success) return result;
-              const id = find(context, source)!.id;
-              return { success: true, value: { ...result.value, skeleton: { ...result.value.skeleton, id } } };
+              return result.success ? { success: true, value: {
+                bones: result.value.bones.map(({ bone, parent, rest }) => ({ bone, parent, rest })),
+                joints: result.value.joints,
+              } } : result;
             },
             site: (): IProjection<"site"> => {
               if (demand.type !== "site" ||

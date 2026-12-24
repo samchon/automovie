@@ -47,7 +47,7 @@ function arm(upper: number, lower: number) {
   assert.deepEqual(humanBindFindings({ skeleton: rig.value, bind: native.value.centerlines }), []);
   const drawing = humanPolygonBind(rig.value, rows);
   assert.ok(drawing.success);
-  const body = humanHumanoid(rig.value, "arm");
+  const body = humanHumanoid(rig.value);
   const layout = humanSegmentLayout(body);
   assert.equal(layout.length, 6);
   for (const { bone, origin } of layout) {
@@ -56,8 +56,8 @@ function arm(upper: number, lower: number) {
   }
   assert.equal(rig.value.bones.find(({ bone }) => bone === "leftUpperArm")!.length, upper);
   assert.equal(rig.value.bones.find(({ bone }) => bone === "leftLowerArm")!.length, lower);
-  assert.equal(body.skeleton.bones.find(({ bone }) => bone === "leftUpperArm")!.rest.translation.x, 0.125);
-  assert.equal(body.skeleton.bones.find(({ bone }) => bone === "leftLowerArm")!.rest.translation.x, upper);
-  assert.equal(body.skeleton.bones.find(({ bone }) => bone === "leftHand")!.rest.translation.x, lower);
+  assert.equal(body.bones.find(({ bone }) => bone === "leftUpperArm")!.rest.translation.x, 0.125);
+  assert.equal(body.bones.find(({ bone }) => bone === "leftLowerArm")!.rest.translation.x, upper);
+  assert.equal(body.bones.find(({ bone }) => bone === "leftHand")!.rest.translation.x, lower);
   return { layout };
 }

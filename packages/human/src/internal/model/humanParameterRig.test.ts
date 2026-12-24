@@ -142,7 +142,7 @@ test.each(["averageMan", "smallWoman", "unequalWoman"] as const)("a generated sk
     const foot = humanFootSite({ site, observations });
     assert.ok(foot.success, foot.success ? "" : JSON.stringify(foot.errors));
   }
-  const person = humanHumanoid(skeleton, "generated");
+  const person = humanHumanoid(skeleton);
   const geometry = humanSegmentGeometry({
     layout: humanSegmentLayout(person), joints: person.joints,
     bones: drawing.value, modules: rings.value.modules,

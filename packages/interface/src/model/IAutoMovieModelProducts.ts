@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerModelProvider } from "../compiler/IAutoMovieCompilerModelProvider";
 import type { IAutoMovieSite } from "../entity/IAutoMovieSite";
 import type { IAutoMovieExportOptions } from "../export/IAutoMovieExportOptions";
 import type {
@@ -33,7 +34,6 @@ import type {
   IAutoMovieBodyMeasure,
   IAutoMovieFigureBone,
   IAutoMovieHelperBone,
-  IAutoMovieSkeleton,
 } from "../skeleton";
 import type { IAutoMovieSoftBodySurface } from "../soft";
 import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
@@ -343,8 +343,8 @@ export namespace IAutoMovieModelProducts {
 
   /** Canonical T-pose with one carrier for each retained anatomical joint. */
   export interface IHumanoid {
-    /** The motion and exchange skeleton in model metres. */
-    readonly skeleton: IAutoMovieSkeleton;
+    /** The joints that move, parents first, each with its frame in its parent. */
+    readonly bones: readonly IAutoMovieCompilerModelProvider.IBone[];
     /** Parent-first joints including those without their own canonical bone. */
     readonly joints: readonly IAutoMovieModelProducts.IAnatomicalJoint[];
   }
