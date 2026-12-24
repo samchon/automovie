@@ -38,9 +38,6 @@ export interface IHumanFaceSkinInput extends Pick<
   /** Influences per vertex as the body gave them. */
   readonly weights: readonly number[];
 
-  /** How the skin blends its joints. */
-  readonly method: "linear" | "dual-quaternion";
-
   /** The skeleton of the body with its axes and rest frames. */
   readonly rig: IHumanDerivedSkinRig;
 

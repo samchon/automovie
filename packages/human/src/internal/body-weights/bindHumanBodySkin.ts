@@ -27,6 +27,7 @@ export function bindHumanBodySkin(
     ),
   });
   const { boneIndices, weights } = packHumanBodySkinWeights({
+    positions: input.positions,
     coincident,
     palette,
     rows,

@@ -12,6 +12,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import { HUMAN_LEAST_SHIFT } from "./HUMAN_LEAST_SHIFT";
 import type { IHumanMixTargetInput } from "./IHumanMixTargetInput";
 import type { IHumanSkinOpening } from "./IHumanSkinOpening";
 import { prepareHumanSkinOpening } from "./prepareHumanSkinOpening";
@@ -146,7 +147,7 @@ export function prepareHumanMixTargets(
     for (let v: number = 0; v < moved.length; ++v)
       if (Math.hypot(
         skin[3 * v]! - rest[3 * v]!, skin[3 * v + 1]! - rest[3 * v + 1]!, skin[3 * v + 2]! - rest[3 * v + 2]!,
-      ) > SIGNIFICANT_SHIFT) moved[coincident[v]!] = 1;
+      ) > HUMAN_LEAST_SHIFT) moved[coincident[v]!] = 1;
     return {
       names,
       skin,
@@ -256,7 +257,7 @@ export function prepareHumanMixTargets(
       const opened: Float64Array = Float64Array.from(skin);
       const moved: number[] = [];
       for (const [first, shift] of shifts) {
-        if (Math.hypot(...shift) <= SIGNIFICANT_SHIFT) continue;
+        if (Math.hypot(...shift) <= HUMAN_LEAST_SHIFT) continue;
         for (const v of copies.get(first)!) {
           moved.push(v);
           for (let axis: number = 0; axis < 3; ++axis)
@@ -363,9 +364,3 @@ const TURNED: number = 1e-6;
 
 /** Area of the plain sum of two poses from which their mixture is posed, square metres. */
 const LOOK: number = 3e-7;
-
-/**
- * MPFB2 drops shifts below `SIGNIFICANT_SHIFT_MINIMUM`, 0.0001 HM08 units,
- * 1e-5 m (mpfb2 d9648f3, `src/mpfb/services/faceservice.py`).
- */
-const SIGNIFICANT_SHIFT: number = 1e-5;

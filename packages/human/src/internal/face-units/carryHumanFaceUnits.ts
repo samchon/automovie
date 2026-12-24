@@ -1,8 +1,8 @@
 import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 
+import { HUMAN_LEAST_SHIFT } from "../skin-rig/HUMAN_LEAST_SHIFT";
 import type { IHumanFaceUnits } from "./IHumanFaceUnits";
 import type { IHumanFaceUnitsBinding } from "./IHumanFaceUnitsBinding";
-import type { IHumanFaceUnitsFollowers } from "./IHumanFaceUnitsFollowers";
 import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
 
 /**
@@ -13,9 +13,7 @@ import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
  * the weighted sum of its subdivided vertices' shifts.
  *
  * Coincident skin vertices, the seam copies, take their mean shift so a seam
- * moves as one point. A follower then takes the weighted sum of its leaders'
- * shifts. Shifts below 1e-5 m are dropped, MPFB2's
- * `SIGNIFICANT_SHIFT_MINIMUM` of 0.0001 HM08 units, and each target stores
+ * moves as one point. Shifts below `HUMAN_LEAST_SHIFT` are dropped, and each target stores
  * its sparse displacement (#5086). A finished target also stores the
  * affected normal fan (`prepareHumanSkinTargetShape`).
  *
@@ -26,7 +24,6 @@ import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
  * @param units HM08's targets and region.
  * @param subdivision HM08's region subdivided.
  * @param binding The skin's face vertices bound to the warped region.
- * @param followers Rim followers or null for an independently solved lining.
  * @param transfer Turns a target's shifts of the region into the laid region's,
  *   dense, three per region vertex.
  * @param coincident The first coincident vertex of each skin vertex.
@@ -41,7 +38,6 @@ export function carryHumanFaceUnits(
   units: IHumanFaceUnits,
   subdivision: IHumanFaceUnitsSubdivision,
   binding: IHumanFaceUnitsBinding,
-  followers: IHumanFaceUnitsFollowers | null,
   transfer: (shifts: Float64Array) => Float64Array,
   coincident: Int32Array,
   shape?: (
@@ -187,10 +183,8 @@ export function carryHumanFaceUnits(
   const groups: Int32Array | null = identityCoincident
     ? null
     : new Int32Array(groupCount);
-  // Skip the whole-body 3 * vertexCount shift buffer when neither `shape` nor
-  // `followers` reads global vertex offsets.
-  const needGlobalShift: boolean = shape !== undefined || followers !== null;
-  const shift: Float64Array | null = needGlobalShift
+  // Skip the whole-body 3 * vertexCount shift buffer unless `shape` reads it.
+  const shift: Float64Array | null = shape !== undefined
     ? new Float64Array(3 * vertexCount)
     : null;
   const targets: IAutoMovieMeshMorphTarget[] = [];
@@ -268,7 +262,7 @@ export function carryHumanFaceUnits(
           const dx: number = sx * mob;
           const dy: number = sy * mob;
           const dz: number = sz * mob;
-          if (dx * dx + dy * dy + dz * dz < 1e-10) continue;
+          if (dx * dx + dy * dy + dz * dz < HUMAN_LEAST_SHIFT * HUMAN_LEAST_SHIFT) continue;
           movedVertices.push(bVertices[n]!);
           positions.push(dx, dy, dz);
         }
@@ -283,7 +277,7 @@ export function carryHumanFaceUnits(
           carried[cOff + 1] = 0;
           carried[cOff + 2] = 0;
           reached[n] = 0;
-          if (sx * sx + sy * sy + sz * sz < 1e-10) continue;
+          if (sx * sx + sy * sy + sz * sz < HUMAN_LEAST_SHIFT * HUMAN_LEAST_SHIFT) continue;
           movedVertices.push(bVertices[n]!);
           positions.push(sx, sy, sz);
         }
@@ -315,39 +309,13 @@ export function carryHumanFaceUnits(
         const dx: number = sx * mob;
         const dy: number = sy * mob;
         const dz: number = sz * mob;
-        if (dx * dx + dy * dy + dz * dz < 1e-10) continue;
+        if (dx * dx + dy * dy + dz * dz < HUMAN_LEAST_SHIFT * HUMAN_LEAST_SHIFT) continue;
         const v: number = bVertices[n]!;
         const vOff: number = 3 * v;
         shift[vOff] = dx;
         shift[vOff + 1] = dy;
         shift[vOff + 2] = dz;
         movedVertices.push(v);
-      }
-      if (followers !== null) {
-        const fVerts: Int32Array = followers.vertices;
-        const fStarts: Int32Array = followers.starts;
-        const fLeaders: Int32Array = followers.leaders;
-        const fWeights: Float64Array = followers.weights;
-        for (let n: number = 0; n < fVerts.length; ++n) {
-          const v: number = fVerts[n]!;
-          let dx: number = 0;
-          let dy: number = 0;
-          let dz: number = 0;
-          const end: number = fStarts[n + 1]!;
-          for (let k: number = fStarts[n]!; k < end; ++k) {
-            const leaderOff: number = 3 * fLeaders[k]!;
-            const w: number = fWeights[k]!;
-            dx += w * shift[leaderOff]!;
-            dy += w * shift[leaderOff + 1]!;
-            dz += w * shift[leaderOff + 2]!;
-          }
-          if (dx * dx + dy * dy + dz * dz < 1e-10) continue;
-          const vOff: number = 3 * v;
-          shift[vOff] = dx;
-          shift[vOff + 1] = dy;
-          shift[vOff + 2] = dz;
-          movedVertices.push(v);
-        }
       }
       if (movedVertices.length === 0) continue;
       if (shape !== undefined) {
@@ -417,7 +385,7 @@ export function carryHumanFaceUnits(
         sums![gOff + 1] = 0;
         sums![gOff + 2] = 0;
         grouped![g] = 0;
-        if (dx * dx + dy * dy + dz * dz < 1e-10) continue;
+        if (dx * dx + dy * dy + dz * dz < HUMAN_LEAST_SHIFT * HUMAN_LEAST_SHIFT) continue;
         for (let q: number = gStart; q < gEnd; ++q) {
           movedVertices.push(bVertices[groupMembers![q]!]!);
           positions.push(dx, dy, dz);
@@ -448,35 +416,9 @@ export function carryHumanFaceUnits(
       sums![gOff + 1] = 0;
       sums![gOff + 2] = 0;
       grouped![g] = 0;
-      if (dx * dx + dy * dy + dz * dz < 1e-10) continue;
+      if (dx * dx + dy * dy + dz * dz < HUMAN_LEAST_SHIFT * HUMAN_LEAST_SHIFT) continue;
       for (let q: number = gStart; q < gEnd; ++q) {
         const v: number = bVertices[groupMembers![q]!]!;
-        const vOff: number = 3 * v;
-        shift[vOff] = dx;
-        shift[vOff + 1] = dy;
-        shift[vOff + 2] = dz;
-        movedVertices.push(v);
-      }
-    }
-    if (followers !== null) {
-      const fVerts: Int32Array = followers.vertices;
-      const fStarts: Int32Array = followers.starts;
-      const fLeaders: Int32Array = followers.leaders;
-      const fWeights: Float64Array = followers.weights;
-      for (let n: number = 0; n < fVerts.length; ++n) {
-        const v: number = fVerts[n]!;
-        let dx: number = 0;
-        let dy: number = 0;
-        let dz: number = 0;
-        const end: number = fStarts[n + 1]!;
-        for (let k: number = fStarts[n]!; k < end; ++k) {
-          const leaderOff: number = 3 * fLeaders[k]!;
-          const w: number = fWeights[k]!;
-          dx += w * shift[leaderOff]!;
-          dy += w * shift[leaderOff + 1]!;
-          dz += w * shift[leaderOff + 2]!;
-        }
-        if (dx * dx + dy * dy + dz * dz < 1e-10) continue;
         const vOff: number = 3 * v;
         shift[vOff] = dx;
         shift[vOff + 1] = dy;

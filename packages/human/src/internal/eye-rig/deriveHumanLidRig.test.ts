@@ -795,7 +795,6 @@ describe("deriveHumanLidRig", (): void => {
       palette,
       boneIndices,
       weights,
-      method: "linear",
       head: restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "head")!,
       eyes: restBones,
       resolve,
@@ -898,7 +897,7 @@ describe("deriveHumanLidRig", (): void => {
         ...lids,
         sides: [{ ...side, vertices: [0], gaps: new Float64Array([0.0002]) }],
       },
-      positions, palette, boneIndices, weights, method: "dual-quaternion",
+      positions, palette, boneIndices, weights,
       head: restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "head")!,
       eyes: restBones, resolve, follow, skeleton,
       carried: [{ name, indices: [1], positions: [0.002, 0, 0], normals: null }],
@@ -1291,7 +1290,6 @@ describe("deriveHumanLidRig", (): void => {
       palette,
       boneIndices,
       weights,
-      method: "dual-quaternion",
       head: restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "head")!,
       eyes: restBones,
       resolve,
@@ -1399,7 +1397,7 @@ describe("deriveHumanLidRig", (): void => {
       Int32Array.from({ length: count }, (_: unknown, i: number): number => i),
     );
     const targets: IAutoMovieMeshMorphTarget[] = prepareHumanLidTargets({
-      rig: lids, positions, palette, boneIndices, weights, method: "dual-quaternion",
+      rig: lids, positions, palette, boneIndices, weights,
       head: restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "head")!,
       eyes: restBones, resolve, follow, skeleton, carried,
       // Store sparse shifts directly. These checks read positions only.
@@ -1609,25 +1607,24 @@ describe("blendHumanSkinMotions", (): void => {
     ];
     const point: number[] = [0.03, 1.6, -0.04];
     const shift: number[] = [0.002, -0.001, 0.0035];
-    for (const method of ["linear", "dual-quaternion"] as const)
-      for (const weights of [
-        [0.3, 0.2],
-        [0.9, 0.1],
-        [0, 0.6],
-      ]) {
-        const blend = blendHumanSkinMotions(motions, weights, method);
-        const back: number[] = [0, 0, 0];
-        blend.solve(shift, back);
-        const a: number[] = [0, 0, 0];
-        const b: number[] = [0, 0, 0];
-        blend.apply(point, a);
-        blend.apply(
-          point.map((c: number, k: number): number => c + back[k]!),
-          b,
-        );
-        for (let k: number = 0; k < 3; ++k)
-          assert.ok(Math.abs(b[k]! - a[k]! - shift[k]!) < 1e-12, `${method} ${weights}`);
-      }
+    for (const weights of [
+      [0.3, 0.2],
+      [0.9, 0.1],
+      [0, 0.6],
+    ]) {
+      const blend = blendHumanSkinMotions(motions, weights);
+      const back: number[] = [0, 0, 0];
+      blend.solve(shift, back);
+      const a: number[] = [0, 0, 0];
+      const b: number[] = [0, 0, 0];
+      blend.apply(point, a);
+      blend.apply(
+        point.map((c: number, k: number): number => c + back[k]!),
+        b,
+      );
+      for (let k: number = 0; k < 3; ++k)
+        assert.ok(Math.abs(b[k]! - a[k]! - shift[k]!) < 1e-12, `${weights}`);
+    }
   });
 
   test.each(Object.entries(EYES))("vertices far from the eye change nothing in its lids, %s eye", (_size, { radius }): void => {

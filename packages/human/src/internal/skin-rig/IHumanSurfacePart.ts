@@ -8,8 +8,8 @@ export interface IHumanSurfacePart {
   /** Region of the body that the part belongs to. */
   readonly region: "trunk" | "head" | "ear" | "arm" | "hand" | "leg" | "foot";
 
-  /** What lies in the opening whose wall the part is. Absent on outer skin. */
-  readonly opening?: "eye" | "nose" | "mouth";
+  /** The opening of the body whose wall the part is. Absent on outer skin. */
+  readonly opening?: "eye" | "nose" | "mouth" | "ear";
 
   /** Joint of the left and the right part that turns it apart from its neighbours, and the joint that carries them together. */
   readonly turn?: {

@@ -24,12 +24,10 @@ import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import { deriveHumanLidRig } from "../eye-rig/deriveHumanLidRig";
 import { prepareHumanLidTargets } from "../eye-rig/prepareHumanLidTargets";
 import { weighHumanLids } from "../eye-rig/weighHumanLids";
-import type { IHumanFaceUnitsFollowers } from "../face-units/IHumanFaceUnitsFollowers";
 import type { IHumanFaceUnitsRegion } from "../face-units/IHumanFaceUnitsRegion";
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import { carryHumanFaceUnitLids } from "../face-units/carryHumanFaceUnitLids";
 import { fitHumanFaceUnitJaw } from "../face-units/fitHumanFaceUnitJaw";
-import { followHumanMouthRims } from "../face-units/followHumanMouthRims";
 import { prepareHumanFaceUnitRegion } from "../face-units/prepareHumanFaceUnitRegion";
 import { prepareHumanFaceUnitTargets } from "../face-units/prepareHumanFaceUnitTargets";
 import { splitHumanFaceUnitJaw } from "../face-units/splitHumanFaceUnitJaw";
@@ -75,7 +73,7 @@ export function prepareHumanFaceSkin(
 ): IHumanFaceSkin {
   const {
     mesh, normals, micro, nano, rig, helpers, restBones, correctives, eyeMeshes,
-    jaw, jawFrame, mouth, faceLandmarks, method,
+    jaw, jawFrame, mouth, faceLandmarks,
   } = input;
   const { positions, indices } = mesh;
   const vertexCount: number = positions.length / 3;
@@ -325,23 +323,12 @@ export function prepareHumanFaceSkin(
   // MakeHuman's face targets, carried from HM08 onto the face; the jaw
   // channels' turn the jaw joint, and their targets keep what the turn leaves.
   const tCarry: number = emitSubStage === undefined ? 0 : performance.now();
-  const followers: IHumanFaceUnitsFollowers | null = liningField
-    ? null
-    : followHumanMouthRims({
-        positions,
-        indices,
-        coincident: nano,
-        lining: region.lining,
-        rims: region.rims,
-        mouth,
-      });
   const registeredJaw: IAutoMovieHumanPreparedSkin["jaw"] | undefined = jaw.registration?.metric;
   const carried: IAutoMovieMeshMorphTarget[] = prepareHumanFaceUnitTargets({
     region,
     keep: registeredJaw === undefined
       ? undefined
       : (name: string): boolean => supportsHumanJawChannel(registeredJaw, name),
-    followers,
     coincident: nano,
     coordinates: mesh.coordinates,
     owners: mesh.owners,
@@ -374,9 +361,6 @@ export function prepareHumanFaceSkin(
     targetReach.push(region.binding.vertices[i]!);
   for (let i: number = 0; i < region.lining.length; ++i)
     targetReach.push(region.lining[i]!);
-  if (followers !== null)
-    for (let i: number = 0; i < followers.vertices.length; ++i)
-      targetReach.push(followers.vertices[i]!);
   if (liningField !== null)
     for (let i: number = 0; i < liningField.vertices.length; ++i)
       targetReach.push(liningField.vertices[i]!);
@@ -435,7 +419,6 @@ export function prepareHumanFaceSkin(
           palette,
           boneIndices,
           weights,
-          method,
           head: restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "head")!,
           eyes: restBones,
           resolve: resolveRest,
@@ -484,7 +467,7 @@ export function prepareHumanFaceSkin(
       joints: palette,
       boneIndices,
       weights,
-      method,
+      method: "dual-quaternion",
       influences: stride,
       ...(correctives === undefined ? {} : { correctives }),
     },
@@ -501,7 +484,6 @@ export function prepareHumanFaceSkin(
           ),
       ),
       jaw,
-      method,
       positions,
       restPositions: Float32Array.from(positions),
       indices,
@@ -515,7 +497,6 @@ export function prepareHumanFaceSkin(
       lipSides: region.lipSides,
       lipContact,
       mouth,
-      followers,
       shape,
       onSubStage: emitSubStage,
       harmonicProfile: mouthHarmonicProfile,
@@ -524,11 +505,7 @@ export function prepareHumanFaceSkin(
   const tMouth: number = emitSubStage === undefined ? 0 : performance.now();
   const inside: Uint8Array = new Uint8Array(vertexCount);
   for (const v of region.lining) inside[v] = 2;
-  for (const v of liningField?.vertices ??
-    followers?.vertices ??
-    [])
-    inside[v] =
-    1;
+  for (const v of liningField?.vertices ?? []) inside[v] = 1;
   const seal: IHumanLipSeal | null = prepareHumanLipSeal({
     positions,
     indices,

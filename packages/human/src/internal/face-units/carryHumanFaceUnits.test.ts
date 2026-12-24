@@ -13,7 +13,6 @@ import { decodeHumanFaceUnits } from "./decodeHumanFaceUnits";
 import { fanHumanFacePolygons } from "./fanHumanFacePolygons";
 import { HUMAN_FACE_UNITS_HM08 } from "./HUMAN_FACE_UNITS_HM08";
 import type { IHumanFaceUnits } from "./IHumanFaceUnits";
-import type { IHumanFaceUnitsFollowers } from "./IHumanFaceUnitsFollowers";
 import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
 import { prepareHumanFaceUnitTransfer } from "./prepareHumanFaceUnitTransfer";
 import { subdivideHumanFaceUnits } from "./subdivideHumanFaceUnits";
@@ -71,13 +70,6 @@ const CLASSES: Uint8Array = Uint8Array.from(
     (UNITS.lowerLid[v]! > UNITS.upperLid[v]! ? 8 : 0),
 );
 
-const NO_FOLLOWERS: IHumanFaceUnitsFollowers = {
-  vertices: new Int32Array(0),
-  starts: Int32Array.of(0),
-  leaders: new Int32Array(0),
-  weights: new Float64Array(0),
-};
-
 describe("carryHumanFaceUnits", (): void => {
   test.each([false, true])("a donor moves only the free part of the orbit (bound %s)", (bound: boolean): void => {
     const { faceLandmarks }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
@@ -105,7 +97,6 @@ describe("carryHumanFaceUnits", (): void => {
       : undefined;
     const targets: ReturnType<typeof prepareHumanFaceUnitTargets> = prepareHumanFaceUnitTargets({
       region,
-      followers: NO_FOLLOWERS,
       coincident: Int32Array.of(0, 1, 2, 3, 4, 4, 6),
       coordinates,
       owners,
@@ -163,7 +154,6 @@ describe("carryHumanFaceUnits", (): void => {
       UNITS,
       subdivision,
       binding,
-      NO_FOLLOWERS,
       (shifts: Float64Array): Float64Array => shifts,
       mesh.coincident,
       prepareHumanSkinTargetShape(mesh),
@@ -361,7 +351,6 @@ describe("carryHumanFaceUnits", (): void => {
         symmetric,
         subdivision,
         binding,
-        NO_FOLLOWERS,
         prepareHumanFaceUnitTransfer(symmetric.positions, warped, [
           ...fanHumanFacePolygons(symmetric),
           ...fanHumanFacePolygons(symmetric, 1),
@@ -458,7 +447,6 @@ describe("carryHumanFaceUnits", (): void => {
         units,
         subdivision,
         binding,
-        null,
         (shifts: Float64Array): Float64Array => shifts,
         Int32Array.of(0, 1),
       );

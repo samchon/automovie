@@ -3,6 +3,7 @@ import type {
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
+import { HUMAN_LEAST_SHIFT } from "./HUMAN_LEAST_SHIFT";
 import { HUMAN_LIP_CLOSURE } from "./HUMAN_LIP_CLOSURE";
 import type { IHumanMouthTargetInput } from "./IHumanMouthTargetInput";
 import { weighHumanExpression } from "./weighHumanExpression";
@@ -125,7 +126,7 @@ export function prepareHumanMouthTargets(
     const back: number[] = [0, 0, 0];
     seal.vertices.forEach((v: number, i: number): void => {
       const own: number[] = [parting[3 * i]!, parting[3 * i + 1]!, parting[3 * i + 2]!];
-      if (Math.hypot(...own) <= SIGNIFICANT_SHIFT) return;
+      if (Math.hypot(...own) <= HUMAN_LEAST_SHIFT) return;
       if (turnBack) turnBack(v, own, back);
       moved.add(v);
       for (let axis: number = 0; axis < 3; ++axis)
@@ -154,7 +155,7 @@ export function prepareHumanMouthTargets(
         moved.size === 0 ? undefined : { name: CLOSE, ...store(moved, undefined, []) };
     } else {
       add(target);
-      if (seal.crossing(posed) > SIGNIFICANT_SHIFT) {
+      if (seal.crossing(posed) > HUMAN_LEAST_SHIFT) {
         seal.part(posed, parting);
         carry(target, 1, moved);
         gather(moved);
@@ -284,12 +285,6 @@ export function prepareHumanMouthTargets(
 
 /** The channel that seals the lips. */
 const CLOSE: string = "mouthClose";
-
-/**
- * MPFB2 drops shifts below `SIGNIFICANT_SHIFT_MINIMUM`, 0.0001 HM08 units,
- * 1e-5 m (mpfb2 d9648f3, `src/mpfb/services/faceservice.py`).
- */
-const SIGNIFICANT_SHIFT: number = 1e-5;
 
 function moves(
   target: IAutoMovieMeshMorphTarget,

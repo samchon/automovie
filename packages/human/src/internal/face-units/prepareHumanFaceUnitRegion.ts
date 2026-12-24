@@ -32,7 +32,7 @@ import { subdivideHumanFaceUnits } from "./subdivideHumanFaceUnits";
  * other within the warped region's bounds: the region's outer ring stays still
  * in every target, so a carried shift fades to zero there rather than stopping
  * where the head's weights end. The lining, by its surface owner, follows its
- * lips' rims instead (`followHumanMouthRims`). Beside the slit, in Farkas'
+ * lips' rims instead (`fillHumanMouthLining`). Beside the slit, in Farkas'
  * lips from the subnasale's height to the sublabiale's, between the cheilia
  * and in front of the tragia, a vertex names its lip: a rim vertex by the
  * lining it starts (`readHumanMouthRimSides`), another by its nearest rim along
@@ -193,7 +193,7 @@ export function prepareHumanFaceUnitRegion(input: {
   const classesBuf: Uint8Array = new Uint8Array(vertexCount);
   let faceCount: number = 0;
   const lining: number[] = [];
-  const rims: number[] = [];
+  let rimCount: number = 0;
   const stride: number =
     vertexCount > 0 ? input.boneIndices.length / vertexCount : 4;
   const inPositions: ArrayLike<number> = input.positions;
@@ -253,7 +253,7 @@ export function prepareHumanFaceUnitRegion(input: {
     }
     let c: number = 0;
     const rim: number = inRimSides[v]!;
-    if (rim !== 0) rims.push(v);
+    if (rim !== 0) ++rimCount;
     if (besideMouth(x, y, z)) {
       const near: number = rim !== 0 ? rim : lipSides[v]!;
       const side: number =
@@ -298,7 +298,7 @@ export function prepareHumanFaceUnitRegion(input: {
         hm08Vertices: units.vertexCount,
         faceVertices: faceCount,
         liningVertices: lining.length,
-        rimVertices: rims.length,
+        rimVertices: rimCount,
       },
     });
   }
@@ -370,7 +370,6 @@ export function prepareHumanFaceUnitRegion(input: {
     subdivision,
     binding,
     lining,
-    rims,
     lipSides,
   };
 }

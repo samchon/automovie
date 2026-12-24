@@ -18,7 +18,6 @@ export interface IHumanLidTargetInput {
   palette: readonly AutoMovieSkinJoint[];
   boneIndices: readonly number[];
   weights: readonly number[];
-  method: "linear" | "dual-quaternion";
   head: IAutoMovieResolvedBone;
   eyes: readonly IAutoMovieResolvedBone[];
   resolve: (pose: IAutoMoviePose) => readonly IAutoMovieResolvedBone[];

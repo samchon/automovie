@@ -3,7 +3,6 @@ import type {
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
-import type { IHumanFaceUnitsFollowers } from "../face-units/IHumanFaceUnitsFollowers";
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import type { IHumanHarmonicProfile } from "./IHumanHarmonicProfile";
 import type { IHumanJawTargetRig } from "./IHumanJawTargetRig";
@@ -14,7 +13,6 @@ import type { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape"
 /** Face-unit donors and the recipient's material and joint binding. */
 export interface IHumanJawTargetInput {
   jaw: IHumanJawTargetRig;
-  method: "linear" | "dual-quaternion";
   positions: ArrayLike<number>;
   /**
    * Compact runtime rest positions (for example `Float32Array`) used for
@@ -37,7 +35,6 @@ export interface IHumanJawTargetInput {
   /** Lip of each skin vertex beside the mouth, where the skin names one. */
   lipSides?: Int8Array;
   lipContact?: (z: number) => number;
-  followers: IHumanFaceUnitsFollowers | null;
   shape: ReturnType<typeof prepareHumanSkinTargetShape>;
   onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
   harmonicProfile?: IHumanHarmonicProfile;

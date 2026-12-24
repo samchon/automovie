@@ -31,6 +31,7 @@ function pack(
   coincident: Int32Array = Int32Array.from(entries, (_, v) => v),
 ): ReturnType<typeof packHumanBodySkinWeights> {
   return packHumanBodySkinWeights({
+    positions: entries.flatMap((_, v): number[] => [v, 2 * v, 0]),
     coincident, palette, rows: rowsOf(palette, entries), slots,
   });
 }
@@ -87,7 +88,7 @@ test("a symmetric pair tied across the fourth slot leaves the midline symmetric"
   assert.ok(boneIndices.every((index: number): boolean => index < 3));
 });
 
-test("a vertex that follows no joint is refused by its number", (): void => {
+test("a vertex that follows no joint is refused by its number and place", (): void => {
   for (const row of [[], [["hips", 0]], [["hips", 1e-13]]] as const)
-    assert.throws(() => pack(["hips"], [[["hips", 1]], row]), /Vertex 1/u);
+    assert.throws(() => pack(["hips"], [[["hips", 1]], row]), /Vertex 1 .*\(1, 2, 0\)/u);
 });

@@ -11,7 +11,9 @@ import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
  *
  * @throws {Error} If a first vertex has no row, or a row without weight.
  */
-export function packHumanBodySkinWeights({ coincident, palette, rows, slots }: {
+export function packHumanBodySkinWeights({ positions, coincident, palette, rows, slots }: {
+  /** Rest xyz triples in body metres, which place a refused vertex. */
+  readonly positions: ArrayLike<number>;
   readonly coincident: Int32Array;
   readonly palette: readonly AutoMovieSkinJoint[];
   readonly rows: IHumanBodyWeightDenseRows;
@@ -55,7 +57,9 @@ export function packHumanBodySkinWeights({ coincident, palette, rows, slots }: {
         slots * v,
       )
     )
-      throw new Error(`Vertex ${v} of the skin follows no joint.`);
+      throw new Error(
+        `Vertex ${v} of the skin at (${positions[3 * v]}, ${positions[3 * v + 1]}, ${positions[3 * v + 2]}) m follows no joint.`,
+      );
   }
   return { boneIndices, weights };
 }

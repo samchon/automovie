@@ -37,6 +37,7 @@ import { paintHumanIris } from "../skin-appearance/paintHumanIris";
 import type { IHumanSkinWeightBinding } from "./IHumanSkinWeightBinding";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import { alignHumanSkinJoints } from "./alignHumanSkinJoints";
+import { HUMAN_LEAST_SHIFT } from "./HUMAN_LEAST_SHIFT";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanFaceSkin } from "./IHumanFaceSkin";
@@ -84,9 +85,6 @@ export function prepareHumanSkin(
 ): IAutoMovieHumanPreparedSkin {
   const revision: string = options.revision ?? "default";
   const skeletonId: string = registered?.skeleton.id ?? options.skeletonId ?? "human-realistic";
-  // A place between two bones keeps its distance from their joint at every bend. A sum of
-  // matrices would pull it in by the cosine of half the angle: to a quarter in a deep knee bend.
-  const method = "dual-quaternion" as const;
   const stages: IAutoMovieHumanSkinPreparationStage[] = [];
   let clock: number = performance.now();
   function lap(stage: AutoMovieHumanSkinPreparationStageName): void {
@@ -315,7 +313,6 @@ export function prepareHumanSkin(
       palette,
       boneIndices: bodySlots,
       weights: bodyWeights,
-      method,
       rig,
       helpers,
       restBones,
@@ -337,7 +334,9 @@ export function prepareHumanSkin(
       joints,
       boneIndices,
       weights,
-      method,
+      // A place between two bones keeps its distance from their joint at every bend. A sum of
+      // matrices would pull it in by the cosine of half the angle: to a quarter in a deep knee bend.
+      method: "dual-quaternion",
       influences: 8,
       correctives,
     },
@@ -395,7 +394,7 @@ export function prepareHumanSkin(
   const shifts: IMouthSlide[] = jaw.channels
     .filter(
       (channel: IHumanJawRig.IMotion): boolean =>
-        Math.hypot(...channel.residual) > SIGNIFICANT_SHIFT_METRES,
+        Math.hypot(...channel.residual) > HUMAN_LEAST_SHIFT,
     )
     .map(
       (channel: IHumanJawRig.IMotion): IMouthSlide => {
@@ -434,7 +433,6 @@ export function prepareHumanSkin(
       mesh: skinnedMesh(
         piece,
         bone,
-        method,
         bone === "jaw" && binding === null ? shifts : [],
         binding,
       ),
@@ -712,12 +710,6 @@ interface IMouthSlide {
 }
 
 /**
- * MPFB2 drops shifts below `SIGNIFICANT_SHIFT_MINIMUM`, 0.0001 HM08 units,
- * 1e-5 m (mpfb2 d9648f3, `src/mpfb/services/faceservice.py`).
- */
-const SIGNIFICANT_SHIFT_METRES: number = 1e-5;
-
-/**
  * A mouth piece's rest mesh skinned to its bone, or to the joints `tongue.weigh`
  * gives each vertex, with smooth normals and a target per slide that shifts
  * every vertex alike.
@@ -725,7 +717,6 @@ const SIGNIFICANT_SHIFT_METRES: number = 1e-5;
 function skinnedMesh(
   piece: NonNullable<IPrepareHumanSkinOptions["mouthPieces"]>[number],
   bone: "head" | "jaw",
-  method: "linear" | "dual-quaternion",
   slides: readonly IMouthSlide[],
   tongue: IHumanTongueBinding | null,
 ): IAutoMovieMesh {
@@ -768,7 +759,7 @@ function skinnedMesh(
     uvs: null,
     indices,
     skin: {
-      joints, boneIndices, weights: compactWeights, method,
+      joints, boneIndices, weights: compactWeights, method: "dual-quaternion",
       // One screening length across the tongue, including the share of its base.
       ...(tongue === null ? {} : {
         strain: { maximum: 2, radii: new Array<number>(joints.length).fill(tongue.radius) },

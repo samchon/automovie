@@ -21,6 +21,7 @@ import type {
 
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import { humanEyelidPrepareSmoothstep } from "../head/eyelid/humanEyelidPrepareSmoothstep";
+import { HUMAN_LEAST_SHIFT } from "../skin-rig/HUMAN_LEAST_SHIFT";
 import { HUMAN_EYE_TURN } from "./HUMAN_EYE_TURN";
 import { HUMAN_LID_KEYS } from "./HUMAN_LID_KEYS";
 import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
@@ -115,7 +116,7 @@ export function prepareHumanLidTargets(
   const nearMask: Uint8Array = new Uint8Array(vertexCount);
   const faceWeight: Float64Array = new Float64Array(vertexCount).fill(1);
   const still: ReturnType<typeof blendHumanSkinMotions> =
-    blendHumanSkinMotions([], [], input.method);
+    blendHumanSkinMotions([], []);
   const carriedByName: Map<string, IAutoMovieMeshMorphTarget> = new Map();
   for (const t of input.carried) carriedByName.set(t.name, t);
 
@@ -376,7 +377,7 @@ export function prepareHumanLidTargets(
         for (let u: number = 0; u < uniqueCount; ++u) {
           pairScratch[0] = uniqueUpper[u]!;
           pairScratch[1] = uniqueLower[u]!;
-          blends[u] = blendHumanSkinMotions(motions, pairScratch, input.method);
+          blends[u] = blendHumanSkinMotions(motions, pairScratch);
         }
       };
       turn(placed, uniqueBlends);
@@ -559,7 +560,7 @@ export function prepareHumanLidTargets(
         // carried face outside the band uses MPFB2's sparse cutoff.
         if (
           Math.hypot(back[0]!, back[1]!, back[2]!) <=
-          (sample.conform === 1 || inSurfaceMask[v] === 1 ? 1e-9 : SIGNIFICANT_SHIFT)
+          (sample.conform === 1 || inSurfaceMask[v] === 1 ? 1e-9 : HUMAN_LEAST_SHIFT)
         )
           continue;
         const vOff: number = 3 * v;
@@ -663,13 +664,13 @@ export function prepareHumanLidTargets(
       if (surface !== undefined && field.size !== 0) {
         if (onSubStage !== undefined) ++surfaceExtends;
         for (const [v, delta] of surface.extend(field)) {
-          if (Math.hypot(delta[0], delta[1], delta[2]) > SIGNIFICANT_SHIFT)
+          if (Math.hypot(delta[0], delta[1], delta[2]) > HUMAN_LEAST_SHIFT)
             field.set(v, delta);
         }
       }
       const moved: number[] = [];
       for (const [v, [sx, sy, sz]] of field) {
-        if (Math.hypot(sx, sy, sz) <= SIGNIFICANT_SHIFT) continue;
+        if (Math.hypot(sx, sy, sz) <= HUMAN_LEAST_SHIFT) continue;
         shift[3 * v] = sx;
         shift[3 * v + 1] = sy;
         shift[3 * v + 2] = sz;
@@ -1044,9 +1045,3 @@ function conjugate(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
  * beyond `HUMAN_LID_OUTER`.
  */
 const INNER: number = 0.002;
-
-/**
- * MPFB2 drops shifts below `SIGNIFICANT_SHIFT_MINIMUM`, 0.0001 HM08 units,
- * 1e-5 m (mpfb2 d9648f3, `src/mpfb/services/faceservice.py`).
- */
-const SIGNIFICANT_SHIFT: number = 1e-5;

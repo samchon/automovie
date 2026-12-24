@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_LEAST_SHIFT } from "./HUMAN_LEAST_SHIFT";
 import type { IHumanJawRig } from "./IHumanJawRig";
 
 /**
@@ -30,7 +31,7 @@ export function deriveHumanTongueSlides(
   const max: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const motions: Map<string, IAutoMovieJointMotion> = new Map();
   for (const { channel, rotation, residual } of jaws) {
-    if (Math.hypot(...residual) <= SIGNIFICANT_SHIFT) continue;
+    if (Math.hypot(...residual) <= HUMAN_LEAST_SHIFT) continue;
     const [x, y, z, w]: AutoMovieQuaternionTuple = Q.multiply(
       rotation,
       jaw,
@@ -55,9 +56,3 @@ export function deriveHumanTongueSlides(
   }
   return { motions, range: { min, max } };
 }
-
-/**
- * MPFB2 drops shifts below `SIGNIFICANT_SHIFT_MINIMUM`, 0.0001 HM08 units,
- * 1e-5 m (mpfb2 d9648f3, `src/mpfb/services/faceservice.py`).
- */
-const SIGNIFICANT_SHIFT: number = 1e-5;

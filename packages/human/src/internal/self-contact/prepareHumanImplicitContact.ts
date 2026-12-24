@@ -19,6 +19,7 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import { HUMAN_LEAST_SHIFT } from "../skin-rig/HUMAN_LEAST_SHIFT";
 import { skinShapeSteps } from "../skin-rig/archive/skinShapeSteps";
 import { HUMAN_CONTACT_WORK } from "./HUMAN_CONTACT_WORK";
 import type { IHumanContactBakeContext } from "./IHumanContactBakeContext";
@@ -281,15 +282,13 @@ export function prepareHumanImplicitContact(input: {
     const kept: IBakedSample[] = keptByJob[index]!;
     kept.forEach((sample, k: number): void => {
       // Keep the original knots, including a neighbour that drops out entirely.
-      // MPFB2 d9648f3, faceservice.py: SIGNIFICANT_SHIFT_MINIMUM is 0.0001
-      // decimetres. All Human corrective targets store shifts in metres.
       const indices: number[] = [];
       const positions: number[] = [];
       for (let i: number = 0; i < sample.vertices.length; ++i) {
         const x: number = sample.shifts[3 * i]!;
         const y: number = sample.shifts[3 * i + 1]!;
         const z: number = sample.shifts[3 * i + 2]!;
-        if (Math.hypot(stored(x), stored(y), stored(z)) <= 1e-5) continue;
+        if (Math.hypot(stored(x), stored(y), stored(z)) <= HUMAN_LEAST_SHIFT) continue;
         indices.push(sample.vertices[i]!);
         positions.push(x, y, z);
       }

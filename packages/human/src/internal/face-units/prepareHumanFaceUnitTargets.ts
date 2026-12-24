@@ -10,7 +10,7 @@ import { prepareHumanFaceUnitTransfer } from "./prepareHumanFaceUnitTransfer";
 /**
  * Carry MakeHuman's 52 `faceunits01` targets from HM08 onto a prepared skin's
  * face (#5089) through the region bound to it (`prepareHumanFaceUnitRegion`):
- * each target's shifts are carried through the binding (`carryHumanFaceUnits`). With a harmonic oral field, the lining
+ * each target's shifts are carried through the binding (`carryHumanFaceUnits`). The lining
  * follows the complete skin motion later in `prepareHumanJawTargets`.
  *
  * @param input Bound skin, eyelid coverage and optional channel selection.
@@ -20,7 +20,7 @@ export function prepareHumanFaceUnitTargets(
   input: IHumanFaceUnitTargetInput,
 ): IAutoMovieMeshMorphTarget[] {
   const {
-    region, followers, coincident, keep, coordinates, owners, influence,
+    region, coincident, keep, coordinates, owners, influence,
   }: IHumanFaceUnitTargetInput = input;
   const { vertices }: IHumanFaceUnitsBinding = region.binding;
   // Blender 4.5.0 key.cc, key_evaluate_relative, uses shape-key masks
@@ -39,7 +39,6 @@ export function prepareHumanFaceUnitTargets(
     region.units,
     region.subdivision,
     binding,
-    followers,
     prepareHumanFaceUnitTransfer(
       region.units.positions,
       region.laid,

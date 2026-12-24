@@ -4,6 +4,7 @@ import type {
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
+import { HUMAN_LEAST_SHIFT } from "../skin-rig/HUMAN_LEAST_SHIFT";
 import { prepareHumanSkinTargetShape } from "../skin-rig/prepareHumanSkinTargetShape";
 import { HUMAN_CALF_BELLIES } from "./HUMAN_CALF_BELLIES";
 import type { IHumanMuscleBelly } from "./IHumanMuscleBelly";
@@ -50,9 +51,6 @@ export function prepareHumanCalfTargets(skin: {
     (side: "left" | "right"): IAutoMovieMeshMorphTarget[] => legOf(skin, side),
   );
 }
-
-/** Metres below which a shift is not stored. */
-const LEAST: number = 1e-5;
 
 function legOf(
   skin: Parameters<typeof prepareHumanCalfTargets>[0],
@@ -193,7 +191,7 @@ function legOf(
     const moved: number[] = [];
     for (const [v, { a, b, balance }] of points) {
       const own: number = lifts.get(v)! - (balance * added) / whole;
-      if (Math.abs(own) < LEAST) continue;
+      if (Math.abs(own) < HUMAN_LEAST_SHIFT) continue;
       moved.push(v);
       for (let k: number = 0; k < 3; ++k)
         shift[3 * v + k] = own * (a * out[k]! + b * front[k]!);

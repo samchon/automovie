@@ -29,7 +29,7 @@ export const HUMAN_SURFACE_PARTS: Readonly<Record<string, IHumanSurfacePart>> = 
   lips: { owners: ["lips"], region: "head" },
   lids: { owners: ["eyelid.left", "eyelid.right"], region: "head" },
   ear: { owners: ["auricle.left", "auricle.right"], region: "ear" },
-  earHollow: { owners: ["auricle.left.hollow", "auricle.right.hollow"], region: "ear" },
+  earHollow: { owners: ["auricle.left.hollow", "auricle.right.hollow"], region: "ear", opening: "ear" },
   globe: { owners: ["eye.pocket.mirror", "eye.pocket"], region: "head", opening: "eye" },
   nostril: { owners: ["nose.nostril.left", "nose.nostril.right"], region: "head", opening: "nose" },
   lipSlit: { owners: ["mouth.slit"], region: "head", opening: "mouth" },
