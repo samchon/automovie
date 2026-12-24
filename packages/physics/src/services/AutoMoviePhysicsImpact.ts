@@ -1,6 +1,14 @@
-import type { IAutoMovieRigMaterial, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieRigLink,
+  IAutoMovieRigMass,
+  IAutoMovieRigMaterial,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { readResponse } from "../internal/impact/readResponse";
 import { resolveImpact } from "../internal/impact/resolveImpact";
+import { assumeLinkMass } from "../internal/influence/assumeLinkMass";
 
 /** Find the speeds after bodies have met. */
 export namespace AutoMoviePhysicsImpact {
@@ -161,6 +169,30 @@ export namespace AutoMoviePhysicsImpact {
     readonly pressed?: IAutoMovieRigMaterial.IPressed | null;
   }
 
+  /** Two surfaces that meet, with what the author states of them. */
+  export interface IPair {
+    /** Material of one side, or `null` when it names none. */
+    readonly a: IAutoMovieRigMaterial | null;
+
+    /** Material of the other side, or `null`. */
+    readonly b: IAutoMovieRigMaterial | null;
+
+    /**
+     * Stated coefficient of friction. Absent, that of the materials.
+     *
+     * @minimum 0
+     */
+    readonly friction?: number;
+
+    /**
+     * Stated share of the closing speed with which they part. Absent, that of the
+     * materials.
+     *
+     * @minimum 0
+     */
+    readonly rebound?: number;
+  }
+
   /** Directions in which two links are held to each other. */
   export interface IJoin {
     /** Number of the relation, or -1 for a loop of a rig. */
@@ -299,5 +331,24 @@ export namespace AutoMoviePhysicsImpact {
    */
   export function resolve(props: IProps): IAutoMovieStagingResult<IImpact, IImpact> {
     return resolveImpact(props);
+  }
+
+  /**
+   * Tell what a pair does where it meets.
+   *
+   * What the author states counts first, then what the materials say of each other, then
+   * the mean of both. It is the answer that the same pair has when both move by
+   * themselves. A number that nobody tells is assumed and named by a warning.
+   */
+  export function respond(pair: IPair): IAutoMovieStagingResult<IResponse, IResponse> {
+    return readResponse(pair);
+  }
+
+  /**
+   * Tell the mass of a link in its own axes: the stated one, or else that of its solids in
+   * water, as every solve assumes it. A link without either weighs nothing.
+   */
+  export function weigh({ mass, solids }: Pick<IAutoMovieRigLink, "mass" | "solids">): IAutoMovieRigMass {
+    return mass ?? assumeLinkMass(solids);
   }
 }
