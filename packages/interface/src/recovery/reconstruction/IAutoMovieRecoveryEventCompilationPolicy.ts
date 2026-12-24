@@ -28,10 +28,4 @@ export interface IAutoMovieRecoveryEventCompilationPolicy {
    * @exclusiveMinimum 0
    */
   toleranceMm: number;
-
-  /**
-   * When true, external chart endpoints are evaluated from their declared
-   * native parents.
-   */
-  nativeParentBindings?: boolean;
 }

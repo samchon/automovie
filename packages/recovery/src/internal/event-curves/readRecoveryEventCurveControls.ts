@@ -14,13 +14,14 @@ import { readRecoveryFullParentControls } from "./readRecoveryFullParentControls
 
 /**
  * Derive oriented occurrence controls directly from their sole native curve.
- * Optional native endpoint evaluation preserves the compiler's declared
- * boundary policy while every interior control uses the same original-curve
- * restriction.
+ *
+ * Both end controls are the values of the native curve at the ends of the
+ * interval, so two occurrences that meet at one parameter share one exact point,
+ * whatever the rest of their intervals. The inner controls come from the
+ * restriction of the native curve.
  */
 export function readRecoveryEventCurveControls(
   piece: IAutoMovieRecoveryEventCurvePiece,
-  nativeEndpoints: boolean = false,
 ): AutoMovieCubicBezierControls3 {
   const parent: AutoMovieCubicBezierControls3 = readRecoveryFullParentControls(
     piece.source,
@@ -39,37 +40,24 @@ export function readRecoveryEventCurveControls(
       "invalid-input",
       "An occurrence requires a positive chart width and nonempty oriented normalized native interval",
     );
-  const reverse: boolean = start > end;
-  let controls: AutoMovieCubicBezierControls3;
-  if (Math.min(start, end) === 0 && Math.max(start, end) === 1)
-    controls = parent;
-  else {
-    const restricted: AutoMovieBernsteinPolynomial64 =
-      AutoMovieGeometryBernsteinSubdivision64.restrict(
-        parent.map(
-          (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => [...p],
-        ),
-        Math.min(start, end),
-        Math.max(start, end),
-      );
-    if (restricted.length !== 4)
-      throw new RecoveryRefusal(
-        "internal",
-        "Cubic restriction changed coefficient cardinality",
-      );
-    controls = [restricted[0]!, restricted[1]!, restricted[2]!, restricted[3]!];
-  }
-  if (reverse) controls = [controls[3], controls[2], controls[1], controls[0]];
-  if (nativeEndpoints) {
-    const net: AutoMovieBernsteinPolynomial64 = parent.map(
-      (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => [...p],
+  const low: number = Math.min(start, end),
+    high: number = Math.max(start, end);
+  if (low === 0 && high === 1)
+    return start < end ? parent : [parent[3], parent[2], parent[1], parent[0]];
+  const net: AutoMovieBernsteinPolynomial64 = parent.map(
+    (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => [...p],
+  );
+  const restricted: AutoMovieBernsteinPolynomial64 =
+    AutoMovieGeometryBernsteinSubdivision64.restrict(net, low, high);
+  if (restricted.length !== 4)
+    throw new RecoveryRefusal(
+      "internal",
+      "Cubic restriction changed coefficient cardinality",
     );
-    controls = [
-      AutoMovieGeometryBernsteinAlgebra64.value(net, start),
-      controls[1],
-      controls[2],
-      AutoMovieGeometryBernsteinAlgebra64.value(net, end),
-    ];
-  }
-  return controls;
+  return [
+    AutoMovieGeometryBernsteinAlgebra64.value(net, start),
+    start < end ? restricted[1]! : restricted[2]!,
+    start < end ? restricted[2]! : restricted[1]!,
+    AutoMovieGeometryBernsteinAlgebra64.value(net, end),
+  ];
 }

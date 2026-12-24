@@ -5,6 +5,7 @@ import type {
   IAutoMovieRecoveryEventRegionSource,
 } from "@automovie/interface";
 
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import type { IRecoveryEventRegionTriangle } from "./IRecoveryEventRegionTriangle";
 
 /**
@@ -55,8 +56,11 @@ export function createRecoveryEventRegionSource(
   const ranks: Uint8Array = new Uint8Array(source.triangles.length);
   const duplicate: Set<number> = new Set(),
     collapsed: Set<number> = new Set();
-  const firstFaces: Map<string, number> = new Map(),
-    sourceEdges: Map<string, number> = new Map();
+  const sourceEdges: Map<number, number> = new Map();
+  // Distinct faces stand in chains by the edge of their two lowest vertices.
+  const lastFaces: Map<number, number> = new Map(),
+    earlier: Int32Array = new Int32Array(source.triangles.length),
+    highest: Float64Array = new Float64Array(source.triangles.length);
   function address(vertex: number): number {
     return source.incidence === "raw" ? vertex : source.canon[vertex];
   }
@@ -70,18 +74,24 @@ export function createRecoveryEventRegionSource(
         "Private source faces require valid original vertex addresses",
       );
     const ids: number[] = t.map(address),
-      key: string = [...ids]
-        .sort((a: number, b: number): number => a - b)
-        .join(":");
+      sorted: number[] = [...ids].sort((a: number, b: number): number => a - b),
+      key: number = keyRecoveryMeshEdge(sorted[0], sorted[1]);
     for (let k: number = 0; k < 3; k++) {
-      const edge: string = `e:${pair(ids[k], ids[(k + 1) % 3])}`;
+      const edge: number = keyRecoveryMeshEdge(ids[k], ids[(k + 1) % 3]);
       sourceEdges.set(edge, (sourceEdges.get(edge) ?? 0) + 1);
     }
     if (new Set(ids).size !== 3) collapsed.add(i);
-    if (firstFaces.has(key)) {
-      duplicate.add(firstFaces.get(key)!);
+    const last: number = lastFaces.get(key) ?? -1;
+    let same: number = last;
+    while (same >= 0 && highest[same] !== sorted[2]) same = earlier[same];
+    if (same >= 0) {
+      duplicate.add(same);
       duplicate.add(i);
-    } else firstFaces.set(key, i);
+    } else {
+      earlier[i] = last;
+      highest[i] = sorted[2];
+      lastFaces.set(key, i);
+    }
     const p: bigint[] = encoded[t[0]],
       u: bigint[] = encoded[t[1]].map(
         (x: bigint, k: number): bigint => x - p[k],
@@ -100,7 +110,6 @@ export function createRecoveryEventRegionSource(
         : 0;
   }
   encoded.length = 0;
-  firstFaces.clear();
 
   return { size, ranks, duplicate, collapsed, sourceEdges, address, pair };
 }

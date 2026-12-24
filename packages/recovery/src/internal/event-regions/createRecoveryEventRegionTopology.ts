@@ -9,6 +9,7 @@ import type {
 import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
 import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
 import { classifyRecoveryVertexLink } from "../mesh-topology/classifyRecoveryVertexLink";
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import type { IRecoveryEventRegionCell } from "./IRecoveryEventRegionCell";
 import type { IRecoveryEventRegionNode } from "./IRecoveryEventRegionNode";
 
@@ -44,6 +45,8 @@ export function createRecoveryEventRegionTopology(
   const edges: Map<string, IAutoMovieRecoverySourceHalfedge[]> = new Map(),
     cellOccurrences: Map<number, IAutoMovieRecoverySourceHalfedge[]> =
       new Map();
+  // Edges that more than two original faces share.
+  const crowded: Set<string> = new Set();
   for (const cell of result.cells) {
     if (cell.dimension !== 2) continue;
     const nodes: IRecoveryEventRegionNode[] = cellNodes.get(cell.id)!;
@@ -57,10 +60,18 @@ export function createRecoveryEventRegionTopology(
           : a.scalar === upper && b.scalar === upper
             ? "after"
             : "physical";
-      const edge: string =
+      // A cut across a face has no original edge below it.
+      const ends: [number, number] | null =
         support.length <= 2
-          ? `e:${pair(address(support[0]), address(support.at(-1)!))}`
-          : `f:${cell.face}:${side}`;
+          ? [address(support[0]), address(support.at(-1)!)]
+          : null;
+      const edge: string = ends
+        ? `e:${pair(ends[0], ends[1])}`
+        : `f:${cell.face}:${side}`;
+      const uses: number = ends
+        ? (sourceEdges.get(keyRecoveryMeshEdge(ends[0], ends[1])) ?? 0)
+        : 0;
+      if (uses > 2) crowded.add(edge);
       const occurrence: IAutoMovieRecoverySourceHalfedge = {
         id: `${cell.id}.${i}`,
         cell: cell.id,
@@ -69,7 +80,7 @@ export function createRecoveryEventRegionTopology(
         to: b.id,
         edge,
         side,
-        physicalBoundary: sourceEdges.get(edge) === 1,
+        physicalBoundary: uses === 1,
         component: -1,
       };
       result.occurrences.push(occurrence);
@@ -165,7 +176,7 @@ export function createRecoveryEventRegionTopology(
     }
     for (const rows of byEdge.values()) {
       if (rows.length === 1) boundary.push(rows[0]);
-      if ((sourceEdges.get(rows[0].edge) ?? 0) > 2)
+      if (crowded.has(rows[0].edge))
         issue(
           "nonmanifold-source-edge",
           rows.map((r: IAutoMovieRecoverySourceHalfedge): number => r.cell),

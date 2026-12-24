@@ -168,10 +168,7 @@ export function compileRecoveryEventDomain(
     const previous: AutoMovieCubicBezierControls3 | undefined =
       derivedControls.get(p);
     if (previous) return previous;
-    const net: AutoMovieCubicBezierControls3 = readRecoveryEventCurveControls(
-      p,
-      policy.nativeParentBindings,
-    );
+    const net: AutoMovieCubicBezierControls3 = readRecoveryEventCurveControls(p);
     derivedControls.set(p, net);
     return net;
   }
@@ -292,15 +289,15 @@ export function compileRecoveryEventDomain(
       for (let y: number = 0; y < 4; y++)
         for (let x: number = 0; x < 4; x++) {
           const U: number =
-            policy.nativeParentBindings && x === 0
+            x === 0
               ? u[i]!
-              : policy.nativeParentBindings && x === 3
+              : x === 3
                 ? u[i + 1]!
                 : u[i]! + ((u[i + 1]! - u[i]!) * x) / 3;
           const V: number =
-            policy.nativeParentBindings && y === 0
+            y === 0
               ? v[j]!
-              : policy.nativeParentBindings && y === 3
+              : y === 3
                 ? v[j + 1]!
                 : v[j]! + ((v[j + 1]! - v[j]!) * y) / 3;
           const bu: Readonly<AutoMovieVector3Tuple> = mix(

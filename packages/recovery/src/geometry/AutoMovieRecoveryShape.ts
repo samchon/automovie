@@ -1,5 +1,6 @@
 import type {
   AutoMovieRecoveryBudgetCallback,
+  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieMeshCriticalVertex,
   IAutoMovieRecoveryChartBoundaryChordsRefinement,
@@ -89,12 +90,12 @@ export namespace AutoMovieRecoveryShape {
    *
    * Reports directed incidence, edge lengths and area in square millimetres.
    * Invalid geometry, disconnected faces or ambiguous links call the failure
-   * handler.
+   * handler with the reason and its code.
    */
   export function analyzeMultiBoundarySurface(
     vertices: readonly Readonly<AutoMovieVector3Tuple>[],
     triangles: readonly (readonly [number, number, number])[],
-    fail: (reason: string) => never,
+    fail: (reason: string, code: AutoMovieRecoveryRefusalCode) => never,
   ): IAutoMovieRecoveryMultiBoundarySurfaceAnalysis.IResult {
     return analyzeRecoveryMultiBoundarySurface(vertices, triangles, fail);
   }
@@ -275,11 +276,12 @@ export namespace AutoMovieRecoveryShape {
    * Choose a stable starting occurrence on an oriented private disk boundary
    * and measure its four physical perimeter quarters. Positions and measured
    * offsets use millimetres. Use the supplied corner threshold in degrees and
-   * preserve the boundary's coherent direction.
+   * preserve the boundary's coherent direction. A boundary without such
+   * quarters calls the failure handler with the reason and its code.
    */
   export function prepareDiskBoundary(
     input: IAutoMovieRecoveryDiskChart.IInput,
-    fail: (reason: string) => never,
+    fail: (reason: string, code: AutoMovieRecoveryRefusalCode) => never,
   ): IAutoMovieRecoveryDiskBoundaryPreparation.IResult {
     return prepareRecoveryDiskBoundary(input, fail);
   }

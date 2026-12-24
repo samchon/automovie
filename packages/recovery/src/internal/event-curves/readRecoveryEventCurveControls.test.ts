@@ -42,9 +42,19 @@ describe("readRecoveryEventCurveControls", (): void => {
     );
   });
 
-  test("pins the end controls to the native curve values on request", (): void => {
-    const pinned: AutoMovieCubicBezierControls3 = readRecoveryEventCurveControls(piece(0.25, 0.75), true);
+  test("gives occurrences that meet at one parameter one exact point", (): void => {
+    const pinned: AutoMovieCubicBezierControls3 = readRecoveryEventCurveControls(piece(0.25, 0.75));
     assert.deepEqual([pinned[0][0], pinned[3][0]], [0.75, 2.25]);
+    // The restriction alone rounds the same point differently for each interval.
+    for (const at of [0.1, 0.3, 0.7]) {
+      const ends: AutoMovieCubicBezierControls3[] = [
+        readRecoveryEventCurveControls(piece(0, at)),
+        readRecoveryEventCurveControls(piece(0.05, at)),
+        readRecoveryEventCurveControls(piece(1, at)),
+      ];
+      const next: AutoMovieCubicBezierControls3 = readRecoveryEventCurveControls(piece(at, 0.9));
+      for (const controls of ends) assert.deepEqual(controls[3], next[0]);
+    }
   });
 
   test("refuses an empty interval, an interval outside the chart and a nonpositive width", (): void => {

@@ -37,10 +37,7 @@ export function compileRecoveryNativeNamedChart(
     | IAutoMovieRecoveryChartPatchBudgetFailure
     | IAutoMovieRecoveryEventDomainCompilation = compileRecoveryEventDomain(
       input,
-      {
-        ...policy,
-        nativeParentBindings: true,
-      },
+      policy,
     );
   if (!result.complete) return result;
   const recipe: IAutoMovieBicubicAtlasGeometry = result.recipe;
