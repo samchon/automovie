@@ -3,12 +3,20 @@ import { test } from "vitest";
 
 import { exchangeBodies } from "./exchangeBodies";
 
-test("the two farthest bodies are exchanged first, then the farthest of the others", () => {
-  // On one line the farthest pair is 0 and 10; 4 and 5 remain.
+test("each body is exchanged for the other of its pair, and the squared distances sum to the most", () => {
+  // On one line 0 with 10 and 4 with 5 give 101; the two other ways to pair give 61 and 41.
   assert.deepEqual(
     [...exchangeBodies(new Map([["a", [0]], ["b", [4]], ["c", [5]], ["d", [10]]]))].sort(),
     [["a", "d"], ["b", "c"], ["c", "b"], ["d", "a"]],
   );
+});
+
+test("the two farthest bodies are not paired where that leaves the others nothing to exchange", () => {
+  // a and b lie apart by 8, and c and d are alike. Each of the four other distances is 6.
+  const exchanged = exchangeBodies(new Map([["a", [0, 0]], ["b", [10, 0]], ["c", [5, 8]], ["d", [5, 8]]]));
+  const [one, other] = [exchanged.get("a")!, exchanged.get("b")!];
+  assert.deepEqual([one, other].sort(), ["c", "d"]);
+  assert.deepEqual([exchanged.get(one), exchanged.get(other)], ["a", "b"]);
 });
 
 test("a measure counts by its spread and not by its unit", () => {
