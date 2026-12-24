@@ -39,12 +39,10 @@ export namespace raisedLedge {
   export const STAY: barFeatures.HangingEntry = {
     grip: "overhand",
     width: 0.6,
-    mount: { reach: 0.4, lift: 0.3, elevation: 20 },
+    mount: { reach: 0.4, lift: 0.3, shrug: 0.8 },
     out: 0.8,
     back: 0.7,
-    shoulder: 135,
-    elbow: 110,
-    spread: 45,
+    ...AutoMovieMotionHumanBar.PULLS.overhand,
   };
 
   /** The slab: its thickness, its way along and away from the edge, and the gap of the fingers behind the pipe. */

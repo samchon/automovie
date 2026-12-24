@@ -47,7 +47,7 @@ export function benchFeatures(input?: IPressEquipment): readonly IMotionFeatureC
           rise: 1,
           lower: 1,
           recover: 2,
-          loweredPitch: -60,
+          hipDegrees: 80,
         }),
       }),
       promises: [
@@ -62,6 +62,15 @@ export function benchFeatures(input?: IPressEquipment): readonly IMotionFeatureC
           to: "thrust1",
           measure: "height",
           minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
+        },
+        // The hips sink well under the edge of the bench and come up level with the chest.
+        {
+          type: "past", point: { type: "joint", bone: "hips" }, of: EDGE, along: UP, maximum: -0.12,
+          during: { type: "at", instants: ["rise1", "rise2"] },
+        },
+        {
+          type: "past", point: { type: "joint", bone: "hips" }, of: { type: "joint", bone: "upperChest" }, along: UP,
+          minimum: -0.06, maximum: 0.06, during: { type: "at", instants: ["thrust1", "thrust2"] },
         },
         ...(["back", "leftFoot", "rightFoot"] as const).map(
           (part): IMotionFeaturePromise => ({
@@ -210,6 +219,11 @@ function bench(): IAutoMovieMotionPerformance.IProp {
     },
   };
 }
+
+const UP = { x: 0, y: 1, z: 0 } as const;
+
+/** The edge of the thrust's bench. */
+const EDGE: IMotionFeaturePoint = { type: "site", prop: "bench", site: "edge" };
 
 const DEFAULT_EQUIPMENT: IPressEquipment = {
   bench: {

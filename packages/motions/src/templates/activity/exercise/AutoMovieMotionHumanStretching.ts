@@ -46,11 +46,9 @@ export namespace AutoMovieMotionHumanStretching {
       joints: {
         spine: { flexion: lumbar },
         chest: { flexion: thoracic },
-        leftLowerLeg: { flexion: hurdle?.side === "right" ? hurdle.bent[2] : 0 },
-        rightLowerLeg: { flexion: hurdle?.side === "left" ? hurdle.bent[2] : 0 },
-        ...(hurdle === undefined ? {} : {
-          [`${bent}UpperLeg`]: { abduction: hurdle.bent[0], twist: hurdle.bent[1] },
-        }),
+        ...(hurdle === undefined
+          ? { leftLowerLeg: { flexion: 0 }, rightLowerLeg: { flexion: 0 } }
+          : { [`${hurdle.side}LowerLeg`]: { flexion: 0 }, [`${bent}UpperLeg`]: { abduction: hurdle.open } }),
       },
     };
     return supported(name, "reached", [
@@ -154,7 +152,12 @@ export namespace AutoMovieMotionHumanStretching {
     elbow: number;
   }
 
-  /** Both feet stay planted while the upper body bends away from the named side. */
+  /**
+   * Both feet stay planted while the upper body bends away from the named side.
+   *
+   * @todo Waits for a full forward raise of an arm that keeps its neutral twist. Then the author
+   *   of an overhead bend also chooses whether the arms rise sideways, as now, or ahead.
+   */
   export function stretch(props: IOverhead | (ILateral & { kind: "neckSide" })): IAutoMovieMotionHumanPlay {
     const bend: IAutoMovieMotionHumanPose.IJointShape = {
       abduction: { type: "jointRange", share: props.side === "left" ? props.share : -props.share },

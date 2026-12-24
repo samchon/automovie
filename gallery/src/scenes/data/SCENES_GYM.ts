@@ -1,5 +1,5 @@
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanPose } from "@automovie/interface";
-import type { AutoMovieMotionHumanMat } from "@automovie/motions";
+import { AutoMovieMotionHumanBar, type AutoMovieMotionHumanMat } from "@automovie/motions";
 
 import type { IScene } from "../structures/IScene";
 import { MAT_SHAPES } from "./MAT_SHAPES";
@@ -140,9 +140,7 @@ export const SCENES_GYM: readonly IScene[] = [
           mount: { reach: 0.4, lift: 0.3 },
           out: 0.8,
           back: 0.7,
-          shoulder: 135,
-          elbow: 110,
-          spread: 45,
+          ...AutoMovieMotionHumanBar.PULLS.overhand,
         }),
         act("hangingKneeRaise", {
           bar: { type: "site", entity: "pullBar", site: "bar" },

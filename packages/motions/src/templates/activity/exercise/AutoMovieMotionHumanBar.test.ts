@@ -2,6 +2,7 @@ import type { IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { rangeShare } from "../../../internal/exercise/shapes/rangeShare";
 import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanBar as Bar } from "./AutoMovieMotionHumanBar";
@@ -13,16 +14,16 @@ const LEFT: IAutoMovieMotionFrameTargetSite = { type: "site", entity: "parallel"
 const RIGHT: IAutoMovieMotionFrameTargetSite = { type: "site", entity: "parallel", site: "right" };
 
 describe("AutoMovieMotionHumanBar", () => {
-  test("pullUp places overhead grips at ±half-width, uses abduction 180 for straight overhead arms, releases hands at landed and forwards explicit shoulder elevation only when authored", () => {
+  test("pullUp places overhead grips at ±half-width, uses abduction 180 for straight overhead arms, releases hands at landed and draws the shoulders up by a share of their range only when authored", () => {
     const elevated = Bar.pullUp({
       bar: BAR,
       grip: "overhand",
       width: 0.6,
       count: 2,
-      mount: { reach: 0.4, lift: 0.3, elevation: 15 },
+      mount: { reach: 0.4, lift: 0.3, shrug: 0.5 },
       out: 0.8,
       back: 0.7,
-      exit: { land: 0.4, release: 0.3, elevation: 15 },
+      exit: { land: 0.4, release: 0.3, shrug: 0.5 },
       shoulder: 135,
       elbow: 110,
       spread: 45,
@@ -62,8 +63,8 @@ describe("AutoMovieMotionHumanBar", () => {
         rightUpperArm: { abduction: 180, flexion: 0 },
         leftLowerArm: { flexion: 0 },
         rightLowerArm: { flexion: 0 },
-        leftShoulder: { abduction: 15 },
-        rightShoulder: { abduction: 15 },
+        leftShoulder: { abduction: rangeShare(0.5) },
+        rightShoulder: { abduction: rangeShare(0.5) },
       },
     });
     assert.equal(byTime.get("hang")?.stop, true);
@@ -77,14 +78,14 @@ describe("AutoMovieMotionHumanBar", () => {
         rightLowerLeg: { flexion: 0 },
         leftUpperArm: { abduction: 180, flexion: 0 },
         rightUpperArm: { abduction: 180, flexion: 0 },
-        leftShoulder: { abduction: 0 },
-        rightShoulder: { abduction: 0 },
+        leftShoulder: { abduction: rangeShare(0) },
+        rightShoulder: { abduction: rangeShare(0) },
       },
     });
     assert.deepEqual(byTime.get("bottom")?.posture, byTime.get("hang")?.posture);
     assert.deepEqual(byTime.get("landed")?.posture, byTime.get("grip")?.posture);
     assert.deepEqual(byTime.get("stood")?.posture, {
-      joints: { leftShoulder: { abduction: 0 }, rightShoulder: { abduction: 0 } },
+      joints: { leftShoulder: { abduction: rangeShare(0) }, rightShoulder: { abduction: rangeShare(0) } },
     });
 
     const plain = Bar.pullUp({

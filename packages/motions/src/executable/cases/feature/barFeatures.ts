@@ -35,15 +35,16 @@ interface IBarStage {
 export function barFeatures(stage: IBarStage = {}): readonly IMotionFeatureCase[] {
   const overhead: IMotionFeatureCase[] = (
     [
-      ["pull-up-overhand", "overhand", 0.6],
-      ["pull-up-underhand", "underhand", 0.4],
+      ["pull-up-overhand", "overhand", 0.6, PERFORMER, undefined],
+      ["pull-up-underhand", "underhand", 0.4, PERFORMER, undefined],
+      ["pull-up-small", "overhand", 0.5, { subject: "a", body: "f-small" }, SMALL_GYM_BAR],
     ] as const
   ).map(
-    ([label, grip, width]): IMotionFeatureCase => ({
+    ([label, grip, width, performer, gym]): IMotionFeatureCase => ({
       name: `bar-${label}`,
       location: here(),
-      performers: [PERFORMER],
-      get props() { return [barFeatures.pullUpBar(stage.gym)]; },
+      performers: [performer],
+      get props() { return [barFeatures.pullUpBar(gym ?? stage.gym)]; },
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "pullUp",
@@ -69,6 +70,19 @@ export function barFeatures(stage: IBarStage = {}): readonly IMotionFeatureCase[
           ],
         },
         gripWidth("hang", width),
+        // The chin comes over the bar and goes down again to the hang.
+        {
+          type: "past", point: { type: "region", region: "chin" }, of: BAR_POINT, along: UP, minimum: 0,
+          during: { type: "at", instants: ["top1", "top2"] },
+        },
+        {
+          type: "past", point: { type: "region", region: "chin" }, of: BAR_POINT, along: UP, maximum: -0.2,
+          during: { type: "at", instants: ["hang", "bottom1", "bottom2"] },
+        },
+        ...(["palmLeft", "palmRight"] as const).map((region): IMotionFeaturePromise => ({
+          type: "faces", point: { type: "region", region }, toward: { x: 0, y: 0, z: grip === "overhand" ? 1 : -1 }, maximum: 45,
+          during: { type: "at", instants: ["hang"] },
+        })),
         ...HANDS.map(
           (part): IMotionFeaturePromise => ({
             type: "contact",
@@ -102,14 +116,7 @@ export function barFeatures(stage: IBarStage = {}): readonly IMotionFeatureCase[
           type: "order",
           instants: ["hang", "raised1", "lowered1", "raised2", "lowered2"],
         },
-        {
-          type: "bend",
-          bone: "leftUpperLeg",
-          axis: "flexion",
-          during: { type: "at", instants: ["raised1", "raised2"] },
-          // The thighs come up level, a right angle at the hip.
-          minimum: 90 - AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
-        },
+        ...level(),
         { type: "end", base: "standing" },
       ],
     },
@@ -175,10 +182,32 @@ export function barFeatures(stage: IBarStage = {}): readonly IMotionFeatureCase[
               during: { type: "between", from: "support", to: "landed" },
             }),
           ),
+          ...(label === "dip" ? dipped() : level()),
           { type: "end", base: "standing" },
         ],
       }),
     ),
+  ];
+}
+
+/** Both thighs come up level at each `raised<n>`, a right angle at the hip. */
+function level(): readonly IMotionFeaturePromise[] {
+  return (["leftUpperLeg", "rightUpperLeg"] as const).map((bone): IMotionFeaturePromise => ({
+    type: "bend", bone, axis: "flexion", during: { type: "at", instants: ["raised1", "raised2"] },
+    minimum: 90 - AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
+  }));
+}
+
+/** Both elbows are about square at each `bottom<n>` and straight at each `top<n>`, and the shoulders sink between the bars. */
+function dipped(): readonly IMotionFeaturePromise[] {
+  return [
+    ...(["leftLowerArm", "rightLowerArm"] as const).flatMap((bone): readonly IMotionFeaturePromise[] => [
+      { type: "bend", bone, axis: "flexion", during: { type: "at", instants: ["bottom1", "bottom2"] }, minimum: 75, maximum: 105 },
+      { type: "bend", bone, axis: "flexion", during: { type: "at", instants: ["top1", "top2"] }, maximum: 15 },
+    ]),
+    ...[1, 2].map((round): IMotionFeaturePromise => ({
+      type: "travel", point: { type: "joint", bone: "neck" }, from: `bottom${round}`, to: `top${round}`, measure: "height", minimum: 0.1,
+    })),
   ];
 }
 
@@ -210,6 +239,8 @@ const SUBJECT: string = "apparatus";
 
 /** The bar and the two parallel bars, named by their sites. */
 const BAR = { type: "site", entity: SUBJECT, site: "bar" } as const;
+const BAR_POINT = { type: "site", prop: SUBJECT, site: "bar" } as const;
+const UP = { x: 0, y: 1, z: 0 } as const;
 const LEFT = { type: "site", entity: SUBJECT, site: "barLeft" } as const;
 const RIGHT = { type: "site", entity: SUBJECT, site: "barRight" } as const;
 
@@ -246,6 +277,9 @@ const DEFAULT_GYM_BAR: barFeatures.GymBar = {
   mass: 27.5,
 };
 
+/** The same bar as far over the smallest woman as the other is over the average man. */
+const SMALL_GYM_BAR: barFeatures.GymBar = { ...DEFAULT_GYM_BAR, height: 1.75 };
+
 const DEFAULT_PARALLEL: NonNullable<IBarStage["parallel"]> = {
   location: here(),
   kind: "dipStation",
@@ -260,35 +294,23 @@ const DEFAULT_PARALLEL: NonNullable<IBarStage["parallel"]> = {
 };
 
 const DEFAULT_CYCLE: Cycle = {
-  mount: { reach: 0.4, lift: 0.3, elevation: 20 },
+  mount: { reach: 0.4, lift: 0.3, shrug: 0.8 },
   out: 0.8,
   back: 0.7,
-  exit: { land: 0.4, release: 0.3, elevation: 20 },
+  exit: { land: 0.4, release: 0.3, shrug: 0.8 },
 };
 
-const DEFAULT_PULL: Cycle & Pull = {
-  ...DEFAULT_CYCLE,
-  shoulder: 135,
-  elbow: 110,
-  spread: 45,
-};
+const DEFAULT_PULL: Cycle & Pull = { ...DEFAULT_CYCLE, ...AutoMovieMotionHumanBar.PULLS.overhand };
 
-const DEFAULT_UNDERHAND_PULL: Cycle & Pull = {
-  ...DEFAULT_CYCLE,
-  shoulder: 135,
-  elbow: 110,
-  spread: 20,
-};
+const DEFAULT_UNDERHAND_PULL: Cycle & Pull = { ...DEFAULT_CYCLE, ...AutoMovieMotionHumanBar.PULLS.underhand };
 
 const DEFAULT_STAY: barFeatures.HangingEntry = {
   grip: "overhand",
   width: 0.6,
-  mount: { reach: 0.4, lift: 0.3, elevation: 20 },
+  mount: { reach: 0.4, lift: 0.3, shrug: 0.8 },
   out: 0.8,
   back: 0.7,
-  shoulder: 135,
-  elbow: 110,
-  spread: 45,
+  ...AutoMovieMotionHumanBar.PULLS.overhand,
 };
 
 const DEFAULT_HANGING_KNEE: Cycle & { knee: number } = {

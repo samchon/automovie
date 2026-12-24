@@ -17,22 +17,16 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  */
 export function floorStationFeatures(): readonly IMotionFeatureCase[] {
   return [
-    {
-      name: "floor-burpee",
+    ...(["m-average", "f-small"] as const).map((body): IMotionFeatureCase => ({
+      name: `floor-burpee-${body}`,
       location: here(),
-      performers: [PERFORMER],
+      performers: [{ subject: "a", body }],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "burpee",
         location: here(),
         ...AutoMovieMotionHumanMat.burpee({
           count: 1,
-          palms: PALMS,
-          toes: TOES,
-          floor: station(0, 0),
           footLift: 0.1,
-          crouch: { pitch: 30, roll: 0, joints: {} },
-          plank: { pitch: 75, roll: 0, joints: {} },
-          bottom: { pitch: 88, roll: 0, joints: {} },
           timing: {
             enter: 1,
             stretch: 0.6,
@@ -48,15 +42,28 @@ export function floorStationFeatures(): readonly IMotionFeatureCase[] {
         }),
       }),
       promises: [
-        { type: "order", instants: ["takeoff1", "landed1"] },
+        { type: "order", instants: ["palms1", "plank1", "chest1", "press1", "tuck1", "drive1", "takeoff1", "landed1"] },
         {
           type: "height",
           bones: ["leftFoot", "rightFoot"],
           during: { type: "at", instants: ["takeoff1"] },
         },
+        ...SIDES.map((side): IMotionFeaturePromise => ({
+          type: "past", point: { type: "region", region: sided("palm", side) }, of: FLOOR, along: UP,
+          during: { type: "between", from: "palms1", to: "drive1" }, minimum: -0.02, maximum: 0.03,
+        })),
+        // One line in the plank, then the breastbone on the floor.
+        { type: "past", as: "share", point: NECK, of: HIPS, along: AHEAD, during: at("plank1"), minimum: 0.85 },
+        { type: "past", as: "share", point: HIPS, of: { type: "joint", bone: "leftFoot" }, along: AHEAD, during: at("plank1"), minimum: 0.85 },
+        { type: "past", point: { type: "region", region: "sternum" }, of: FLOOR, along: UP, during: at("chest1"), maximum: 0.05 },
+        // Both soles are in the air in the middle of the jump.
+        ...SIDES.map((side): IMotionFeaturePromise => ({
+          type: "past", point: { type: "region", region: sided("sole", side) }, of: FLOOR, along: UP, minimum: 0.05,
+          during: { type: "at", instants: [{ type: "share", from: "takeoff1", to: "landed1", share: 0.5 }] },
+        })),
         { type: "end", base: "standing" },
       ],
-    },
+    })),
     ...(["plank", "downwardDog"] as const).map(
       (kind): IMotionFeatureCase => ({
         name: `floor-hold-${kind}`,

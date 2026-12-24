@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPose,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanPace, AutoMovieMotionHumanPropActs } from "@automovie/motions";
+import { AutoMovieMotionHumanBar, AutoMovieMotionHumanPace, AutoMovieMotionHumanPropActs } from "@automovie/motions";
 import type {
   AutoMovieMotionHumanCarrying,
   AutoMovieMotionHumanMat,
@@ -369,7 +369,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           rise: 0.8,
           lower: 0.9,
           recover: 1.5,
-          loweredPitch: -60,
+          hipDegrees: 80,
           hold: 0.3,
         }),
         SceneExercise.lunge(2, [1.5, 0, 1], "right"),
@@ -413,7 +413,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     [
       person("lia", "f1", -2.4, 0, 0, [
         act("pushUp", { ...PUSH_UP_BASE, variant: "standard", count: 2 }),
-        act("pushUp", { ...PUSH_UP_BASE, variant: "wide", spread: 60, count: 1 }),
+        act("pushUp", { ...PUSH_UP_BASE, variant: "wide", spread: 25, count: 1 }),
         act("casualStretch", SCENE_GESTURES.shoulderRoll),
       ]),
       person("mo", "m1", -0.8, 0, 0, [
@@ -562,9 +562,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           grip: "underhand",
           out: 0.8,
           back: 0.7,
-          shoulder: 135,
-          elbow: 110,
-          spread: 20,
+          ...AutoMovieMotionHumanBar.PULLS.underhand,
           exit: { land: 0.4, release: 0.3 },
         }),
         act("casualStretch", SCENE_GESTURES.shoulderRoll),
@@ -882,7 +880,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       person("dov", "m2", 3.6, 0, 0, [
         act("sitOnFloor", { lead: "right", side: "right", kneel: 0.8, stage: 0.8, hold: 0.2 }),
         act("seatedFold", { enter: 1.1, hold: 1.5, release: 1.1, bend: [28, 15, 12] }),
-        act("hurdlerStretch", { enter: 1.1, hold: 1.5, release: 1.1, side: "right", bend: [22, 12, 10], bent: [38, 18, 116] }),
+        act("hurdlerStretch", { enter: 1.1, hold: 1.5, release: 1.1, side: "right", bend: [22, 12, 10], open: 38 }),
       ]),
     ],
   ),

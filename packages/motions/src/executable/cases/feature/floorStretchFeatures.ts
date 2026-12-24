@@ -1,6 +1,7 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
+import { sided } from "../../../internal/social-act/sided";
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -71,7 +72,7 @@ export function floorStretchFeatures(stage: IFloorStretchStage = {}): readonly I
           composition: sit().play({
             id: "fold",
             location: here(),
-            ...AutoMovieMotionHumanStretching.hurdlerStretch({ bend: BEND, ...TIMES, side, bent: BENT }),
+            ...AutoMovieMotionHumanStretching.hurdlerStretch({ bend: BEND, ...TIMES, side, open: OPEN }),
           }),
           promises: [
             { type: "order", instants: [at("reached"), at("release")] },
@@ -81,7 +82,7 @@ export function floorStretchFeatures(stage: IFloorStretchStage = {}): readonly I
               to: at("release"),
               minimum: TIMES.hold - AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
             },
-            // The named leg stays straight and the other knee bends as stated.
+            // The named leg stays straight; the other sole lies on its thigh, the knee bent and out to its side.
             {
               type: "bend",
               bone: `${side}LowerLeg`,
@@ -93,9 +94,16 @@ export function floorStretchFeatures(stage: IFloorStretchStage = {}): readonly I
               type: "bend",
               bone: `${other}LowerLeg`,
               axis: "flexion",
-              minimum: BENT[2] - angle,
-              maximum: BENT[2] + angle,
+              minimum: 60,
               during: { type: "at", instants: [at("reached")] },
+            },
+            {
+              type: "meet", a: { type: "region", region: sided("sole", other) }, b: { type: "region", region: sided("thighInner", side) },
+              during: { type: "between", from: at("reached"), to: at("release") },
+            },
+            {
+              type: "past", point: { type: "joint", bone: `${other}LowerLeg` }, of: { type: "joint", bone: `${other}UpperLeg` },
+              along: { x: other === "left" ? 1 : -1, y: 0, z: 0 }, minimum: 0.15, during: { type: "at", instants: [at("reached")] },
             },
             { type: "end", base: "seated" },
           ],
@@ -173,8 +181,8 @@ const FLOOR_SETUP = { lead: "right", side: "right", kneel: 1.2, stage: 1.2, hold
 /** Seconds the case asks to enter, hold and release a fold. */
 const TIMES = { enter: 1.5, hold: 3, release: 1.5 } as const;
 
-/** The bent leg's hip abduction, hip turn and knee flexion, degrees. */
-const BENT = [45, 30, 100] as const;
+/** Degrees the bent leg's thigh opens to its side. */
+const OPEN: number = 45;
 
 /** The contract-relax cycle the case asks of the supine stretch. */
 const PNF = {

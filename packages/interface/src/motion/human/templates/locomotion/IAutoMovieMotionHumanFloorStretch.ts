@@ -21,8 +21,11 @@ export namespace IAutoMovieMotionHumanFloorStretch {
   export interface IHurdler extends IFold {
     /** The leg that stays extended. */
     side: AutoMovieHumanSide;
-    /** The other leg's hip abduction, hip external rotation and knee flexion, degrees. */
-    bent: readonly [open: number, turn: number, knee: number];
+    /**
+     * Degrees the other thigh opens to its side, the knee toward the floor. The rest of that leg
+     * follows from its sole on the inner thigh of the straight one.
+     */
+    open: number;
   }
 
   /** The stretched performer's supine contract-relax cycle. */

@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanPose,
 } from "@automovie/interface";
 
+import { rangeShare } from "../../../internal/exercise/shapes/rangeShare";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 type IShape = IAutoMovieMotionHumanPose.IBodyShape;
@@ -15,14 +16,28 @@ type IShape = IAutoMovieMotionHumanPose.IBodyShape;
 export namespace AutoMovieMotionHumanBar {
   export interface ISet {
     count: number;
-    /** Seconds to reach the grips and then leave the feet, with optional bilateral shoulder elevation in degrees at grip. Omit on an entered hold. */
-    mount?: { reach: number; lift: number; elevation?: number };
+    /**
+     * Seconds to reach the grips and then leave the feet. Omit on an entered hold.
+     *
+     * @todo Waits for shoulders that rise with a hand on its way to a support. Then `shrug` goes,
+     *   here and at `exit`, and a bar at the end of the reach is taken all the same.
+     */
+    mount?: { reach: number; lift: number; shrug?: IShrug };
     /** Seconds out and back for each repetition. */
     out: number;
     back: number;
-    /** Seconds to land and release, with optional bilateral shoulder elevation in degrees at landed. Omit to retain both hand contacts. */
-    exit?: { land: number; release: number; elevation?: number };
+    /** Seconds to land and release. Omit to retain both hand contacts. */
+    exit?: { land: number; release: number; shrug?: IShrug };
   }
+
+  /**
+   * How far both shoulders are drawn up toward the bar while the feet stand, a share of their
+   * own range; they stay low when absent. A bar at the end of the reach needs most of it.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
+  export type IShrug = number;
 
   export interface IOverhead extends ISet {
     bar: IAutoMovieMotionFrameTargetSite;
@@ -32,18 +47,42 @@ export namespace AutoMovieMotionHumanBar {
 
   export interface IPullUp extends IOverhead {
     grip: "overhand" | "underhand";
-    /** Desired shoulder and elbow flexions at the bar, in degrees. */
+
+    /**
+     * Degrees each upper arm is before the hanging line at the top. The hands have the last word.
+     *
+     * @todo Waits for a named place of the body at a stated distance from a frame, at a key of a
+     *   support. Then metres of the chin over the bar replace this angle, `elbow` and `spread`.
+     */
     shoulder: number;
+
+    /** Degrees the elbows bend at the top; the more, the higher the shoulders come to the bar. */
     elbow: number;
+
+    /** Degrees each elbow goes out to its side at the top. */
     spread: number;
   }
+
+  /**
+   * The arms at the top of a pull-up by the grip, with the chin over the bar: the upper arms have
+   * come down and the forearms stand under the hands. The numbers are authored choices.
+   */
+  export const PULLS = {
+    overhand: { shoulder: 40, elbow: 135, spread: 35 },
+    underhand: { shoulder: 40, elbow: 135, spread: 10 },
+  } as const satisfies Record<IPullUp["grip"], Pick<IPullUp, "shoulder" | "elbow" | "spread">>;
 
   export interface IParallel extends ISet {
     left: IAutoMovieMotionFrameTargetSite;
     right: IAutoMovieMotionFrameTargetSite;
   }
 
-  /** Paired left and right hand targets on an overhead bar with authored width and grip orientation. */
+  /**
+   * Paired left and right hand targets on an overhead bar with authored width and grip orientation.
+   *
+   * The bar's site has +X along it to the performer's left and +Y up. Each rotation is a quarter
+   * turn of the hand's grip: overhand the palms look ahead, underhand back.
+   */
   export function grips<Site extends IAutoMovieMotionFrameTargetSite = IAutoMovieMotionFrameTargetSite>(props: {
     bar: Site;
     grip: "overhand" | "underhand";
@@ -70,7 +109,7 @@ export namespace AutoMovieMotionHumanBar {
     };
   }
 
-  /** Pull to the bar with the elbows flared or forward, then lower to straight arms. */
+  /** Pull up until the chin is over the bar, the elbows flared or forward, then lower to straight arms. */
   export function pullUp(props: IPullUp): IAutoMovieMotionHumanPlay {
     const arm = { flexion: props.shoulder, abduction: props.spread };
     return set("pullUp", props, { kind: "grip", at: grips(props) }, "top", "bottom", {
@@ -123,18 +162,19 @@ export namespace AutoMovieMotionHumanBar {
     const { mount, exit, count } = props;
     const suspended: boolean = stations.kind === "grip";
     const rest: string = suspended ? "hang" : "support";
+    // Straight up, as far as the width of the grip lets both arms.
     const overhead = suspended ? {
       leftUpperArm: { abduction: 180, flexion: 0 },
       rightUpperArm: { abduction: 180, flexion: 0 },
     } : {};
-    const shoulder = (abduction: number) => ({
-      leftShoulder: { abduction }, rightShoulder: { abduction },
+    const shoulder = (share: number) => ({
+      leftShoulder: { abduction: rangeShare(share) }, rightShoulder: { abduction: rangeShare(share) },
     });
-    const elevated = (abduction: number): IShape => ({
+    const elevated = (share: number): IShape => ({
       joints: {
         ...overhead,
         leftLowerArm: { flexion: 0 }, rightLowerArm: { flexion: 0 },
-        ...shoulder(abduction),
+        ...shoulder(share),
       },
     });
     const straight: IShape = {
@@ -143,7 +183,7 @@ export namespace AutoMovieMotionHumanBar {
         leftUpperLeg: { flexion: 0 }, rightUpperLeg: { flexion: 0 },
         leftLowerLeg: { flexion: 0 }, rightLowerLeg: { flexion: 0 },
         ...overhead,
-        ...(mount?.elevation === undefined && exit?.elevation === undefined ? {} : shoulder(0)),
+        ...(mount?.shrug === undefined && exit?.shrug === undefined ? {} : shoulder(0)),
       },
     };
     return {
@@ -188,14 +228,14 @@ export namespace AutoMovieMotionHumanBar {
               },
             ),
             keys: [
-              ...(mount?.elevation === undefined ? [] : [{ time: "grip", posture: elevated(mount.elevation) }]),
+              ...(mount?.shrug === undefined ? [] : [{ time: "grip", posture: elevated(mount.shrug) }]),
               { time: rest, posture: straight, ...(mount === undefined ? {} : { stop: true }) },
               { time: out, posture: reached, stop: true },
               { time: back, posture: straight, stop: true },
-              ...(exit?.elevation === undefined ? [] : [{ time: "landed", posture: elevated(exit.elevation) }]),
+              ...(exit?.shrug === undefined ? [] : [{ time: "landed", posture: elevated(exit.shrug) }]),
               ...(exit === undefined ? [] : [{
                 time: "stood",
-                posture: { joints: exit.elevation === undefined ? {} : shoulder(0) },
+                posture: { joints: exit.shrug === undefined ? {} : shoulder(0) },
               }]),
             ],
             balance: "free",

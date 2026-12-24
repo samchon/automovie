@@ -10,10 +10,10 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPose,
-  IAutoMovieMotionTarget,
   IAutoMovieMotionTargetProp,
 } from "@automovie/interface";
 
+import { rangeShare } from "../../../internal/exercise/shapes/rangeShare";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
@@ -22,11 +22,38 @@ type IContact = Omit<IAutoMovieMotionHumanBase.ISupportContact<string>, "start" 
 type IKey = IAutoMovieMotionHumanBase.ISupportKey<string>;
 type IPhase = IAutoMovieMotionHumanPhases.IPhase;
 
+/** One line from the shoulders to the heels; the arms are left to the palms. */
+const flat: IAutoMovieMotionHumanPose.IBodyShape = {
+  joints: {
+    leftLowerLeg: { flexion: 0 }, rightLowerLeg: { flexion: 0 },
+    leftUpperLeg: { flexion: 0 }, rightUpperLeg: { flexion: 0 },
+    spine: { flexion: 0 }, chest: { flexion: 0 },
+  },
+};
+
+/** The same line over straight arms. */
+const straight: IAutoMovieMotionHumanPose.IBodyShape = {
+  joints: { ...flat.joints, leftLowerArm: { flexion: 0 }, rightLowerArm: { flexion: 0 } },
+};
+
+/** A landing taken up by the hips and the knees, as shares of the performer's own ranges; authored. */
+const absorbing: IAutoMovieMotionHumanPose.IBodyShape = {
+  joints: {
+    leftUpperLeg: { flexion: rangeShare(0.4) }, rightUpperLeg: { flexion: rangeShare(0.4) },
+    leftLowerLeg: { flexion: rangeShare(0.4) }, rightLowerLeg: { flexion: rangeShare(0.4) },
+  },
+};
+
 /** Bodyweight and loaded exercises with one clock for all bearing surfaces. */
 export namespace AutoMovieMotionHumanMat {
-  /** Plant the hands, kick back, touch the chest down, press, tuck and jump. */
+  /**
+   * Plant the hands, kick back, touch the chest down, press, tuck and jump.
+   *
+   * The shapes and the stations are the performer's own when they are absent, so the same
+   * declaration plays on any body.
+   */
   export function burpee(props: IAutoMovieMotionHumanConditioning.IBurpee): IAutoMovieMotionHumanPlay {
-    const { timing, palms, toes, footLift } = props;
+    const { timing, palms, toes, footLift, floor, crouch, plank: long = straight, bottom = flat } = props;
     return play("burpee", [
       { name: "enter", length: timing.enter },
       { name: "palms", length: timing.stretch },
@@ -44,28 +71,31 @@ export namespace AutoMovieMotionHumanMat {
         ...(["left", "right"] as const).flatMap(
           (side): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
             { effector: { type: "foot", side }, start: "enter", end: "palms", lift: footLift },
-            { effector: { type: "hand", side }, target: palms[side], start: "palms", end: "drive" },
+            {
+              effector: { type: "hand", side }, ...(palms === undefined ? {} : { target: palms[side] }),
+              start: "palms", end: "drive",
+            },
             {
               effector: { type: "foot", side, point: "toe" },
-              target: toes[side], start: "plank", end: "tuck", lift: footLift,
+              ...(toes === undefined ? {} : { target: toes[side] }), start: "plank", end: "tuck", lift: footLift,
             },
             { effector: { type: "foot", side }, start: "drive", end: "takeoff", lift: footLift },
             { effector: { type: "foot", side }, start: "landed", end: "next" },
           ],
         ),
-        { effector: { type: "chest" }, target: props.floor, start: "chest", end: "press" },
+        { effector: { type: "chest" }, ...(floor === undefined ? {} : { target: floor }), start: "chest", end: "press" },
       ],
       keys: [
         { time: "enter", posture: "entered" },
-        { time: "palms", posture: props.crouch },
-        { time: "plank", posture: props.plank },
-        { time: "chest", posture: props.bottom, stop: true },
-        ...(timing.hold === 0 ? [] : [{ time: "press", posture: props.bottom, stop: true }]),
-        { time: "tuck", posture: props.plank },
-        { time: "drive", posture: props.crouch },
+        ...(crouch === undefined ? [] : [{ time: "palms", posture: crouch }]),
+        { time: "plank", posture: long },
+        { time: "chest", posture: bottom, stop: true },
+        ...(timing.hold === 0 ? [] : [{ time: "press", posture: bottom, stop: true }]),
+        { time: "tuck", posture: long },
+        ...(crouch === undefined ? [] : [{ time: "drive", posture: crouch }]),
         { time: "takeoff", posture: "entered" },
         { time: "landed", posture: "entered" },
-        { time: "absorbed", posture: props.crouch },
+        { time: "absorbed", posture: crouch ?? absorbing },
         { time: "stood", posture: "entered" },
       ],
       balance: "free", ends: "standing",
@@ -135,14 +165,19 @@ export namespace AutoMovieMotionHumanMat {
     hold?: number;
     lower: number;
     recover: number;
-    /** Pitch of the lowered trunk in degrees: 0 upright, -90 level on the back. */
-    loweredPitch: number;
+    /**
+     * Degrees the hips bend at the bottom, the seat near the floor. The slope of the trunk follows
+     * from the bench, the feet and the performer's own legs.
+     *
+     * @exclusiveMinimum 0
+     */
+    hipDegrees: number;
   }
 
   /** Keep the upper back on the edge until the last descent ends. */
   export function hipThrust(props: IHipThrust): IAutoMovieMotionHumanPlay {
     const low: IAutoMovieMotionHumanPose.IBodyShape = {
-      pitch: props.loweredPitch, joints: {},
+      joints: { leftUpperLeg: { flexion: props.hipDegrees }, rightUpperLeg: { flexion: props.hipDegrees } },
     };
     const high: IAutoMovieMotionHumanPose.IBodyShape = {
       pitch: -90,
@@ -202,10 +237,26 @@ export namespace AutoMovieMotionHumanMat {
   export type PushUpVariant = "standard" | "wide" | "pike" | "incline" | "decline";
 
   export type IPushUp = IPush & (
-    | { variant: "wide"; spread: number }
-    | { variant: "incline" | "decline"; on: IAutoMovieMotionTarget }
+    | {
+        variant: "wide";
+        /**
+         * Degrees each straight arm goes out from the shoulder, which decides how wide the palms stand.
+         *
+         * @exclusiveMinimum 0
+         * @exclusiveMaximum 90
+         */
+        spread: number;
+      }
+    | {
+        variant: "incline" | "decline";
+        /** The raised surface: a frame, or a place of a prop. */
+        on: IRaised;
+      }
     | { variant: "standard" | "pike" }
   );
+
+  /** A surface over the floor that bears the palms or the toes. */
+  export type IRaised = IAutoMovieMotionFrameTarget | IAutoMovieMotionTargetProp;
 
   export interface IPush extends IFront {
     count: number;
@@ -255,17 +306,14 @@ export namespace AutoMovieMotionHumanMat {
         ...straight.joints,
         leftUpperLeg: { flexion: 90 }, rightUpperLeg: { flexion: 90 },
       },
+    } : props.variant === "wide" ? {
+      joints: { ...straight.joints, leftUpperArm: { abduction: props.spread }, rightUpperArm: { abduction: props.spread } },
     } : straight;
+    // The upper arms of a wide set go where the bent elbows over the fixed palms take them.
     const bottom: IAutoMovieMotionHumanPose.IBodyShape = {
-      ...top,
       joints: {
-        ...top.joints,
-        leftLowerArm: { flexion: props.elbow },
-        rightLowerArm: { flexion: props.elbow },
-        ...(props.variant === "wide" ? {
-          leftUpperArm: { abduction: props.spread },
-          rightUpperArm: { abduction: props.spread },
-        } : {}),
+        ...(pike ? top : straight).joints,
+        leftLowerArm: { flexion: props.elbow }, rightLowerArm: { flexion: props.elbow },
       },
     };
     return front("pushUp", props, [
@@ -283,19 +331,15 @@ export namespace AutoMovieMotionHumanMat {
   }
 
   function pairedSurface(
-    on: IAutoMovieMotionTarget,
+    on: IRaised,
     variant: "incline" | "decline",
     side: AutoMovieHumanSide,
   ): NonNullable<IAutoMovieMotionHumanBase.ISupportContact<string>["target"]> {
-    const of: IAutoMovieMotionFrameTarget | undefined =
-      on.kind === "prop"
-        ? on.point === undefined
-          ? { type: "root", entity: on.subject }
-          : { type: "site", entity: on.subject, site: on.point }
-        : on.kind === "point" && on.frame === "world"
-          ? { type: "world", transform: { position: on.at, rotation: { x: 0, y: 0, z: 0, w: 1 } } }
-          : undefined;
-    if (of === undefined) return on;
+    const of: IAutoMovieMotionFrameTarget = !("kind" in on)
+      ? on
+      : on.point === undefined
+        ? { type: "root", entity: on.subject }
+        : { type: "site", entity: on.subject, site: on.point };
     return variant === "incline"
       ? {
           type: "proportional",
@@ -457,9 +501,10 @@ export namespace AutoMovieMotionHumanMat {
     }, "downward");
   }
 
-  /** Authored accents in a floor set. The compiler fits these preferences to the bearings. */
+  /** A floor set: its seconds, and its two positions where they shall differ from {@link SHAPES}. */
   export interface ISet {
     count: number;
+    /** Seconds from standing into the first position. */
     enter: number;
     out: number;
     back: number;
@@ -468,8 +513,112 @@ export namespace AutoMovieMotionHumanMat {
     hold: number;
     /** Seconds to rise after resting. Omit to stay down. */
     recover?: number;
-    rest: IAutoMovieMotionHumanPose.IBodyShape;
-    effort: IAutoMovieMotionHumanPose.IBodyShape;
+    /** The share of the way in after which the palms are down, in a set on all fours; 0.5 when absent. */
+    palms?: number;
+    /** The position between two efforts; that of the exercise in {@link SHAPES} when absent. */
+    rest?: IAutoMovieMotionHumanPose.IBodyShape;
+    /**
+     * The position of the effort; that of the exercise in {@link SHAPES} when absent. An alternating
+     * set plays it at `right` and its mirror image at `left`.
+     */
+    effort?: IAutoMovieMotionHumanPose.IBodyShape;
+  }
+
+  type IPositions = Readonly<Record<"rest" | "effort", IAutoMovieMotionHumanPose.IBodyShape>>;
+
+  /** On the back, the knees up and the soles flat. */
+  const hook: IAutoMovieMotionHumanPose.IBodyShape = {
+    pitch: -90,
+    joints: { leftUpperLeg: { flexion: 55 }, rightUpperLeg: { flexion: 55 }, leftLowerLeg: { flexion: 110 }, rightLowerLeg: { flexion: 110 } },
+  };
+
+  /**
+   * The two positions of each set, which the bearings correct on every body. What a position leaves
+   * out follows from them. The angles are authored choices.
+   */
+  export const SHAPES = {
+    /** The pelvis stays down and the trunk curls. */
+    crunch: {
+      rest: hook,
+      effort: { pitch: -90, joints: { spine: { flexion: 30 }, chest: { flexion: 25 }, neck: { flexion: 20 } } },
+    },
+    /** The trunk comes upright over the seat. */
+    sitUp: { rest: hook, effort: { pitch: -5, joints: { spine: { flexion: 15 } } } },
+    /** One line from the shoulders to the knees. */
+    gluteBridge: { rest: hook, effort: { joints: { spine: { flexion: 0 }, leftUpperLeg: { flexion: 0 }, rightUpperLeg: { flexion: 0 } } } },
+    lyingLegRaise: {
+      rest: {
+        pitch: -90,
+        joints: { leftUpperLeg: { flexion: 0 }, rightUpperLeg: { flexion: 0 }, leftLowerLeg: { flexion: 0 }, rightLowerLeg: { flexion: 0 } },
+      },
+      effort: { joints: {} },
+    },
+    /** Leant back on the seat with the hands together before the chest; the effort turns the trunk to the right. */
+    russianTwist: {
+      rest: {
+        pitch: -40,
+        joints: {
+          leftUpperLeg: { flexion: 90 }, rightUpperLeg: { flexion: 90 }, leftLowerLeg: { flexion: 90 }, rightLowerLeg: { flexion: 90 },
+          leftUpperArm: { flexion: 40 }, rightUpperArm: { flexion: 40 }, leftLowerArm: { flexion: 90 }, rightLowerArm: { flexion: 90 },
+        },
+      },
+      effort: {
+        pitch: -40,
+        joints: {
+          spine: { twist: -25 }, chest: { twist: -20 },
+          leftUpperArm: { flexion: 40 }, rightUpperArm: { flexion: 40 }, leftLowerArm: { flexion: 90 }, rightLowerArm: { flexion: 90 },
+        },
+      },
+    },
+    /** Curled with both feet off the floor; the effort turns the trunk to the right over the right knee. */
+    bicycleCrunch: {
+      rest: {
+        pitch: -75,
+        joints: {
+          spine: { flexion: 20 }, chest: { flexion: 15 },
+          leftUpperLeg: { flexion: 60 }, rightUpperLeg: { flexion: 60 }, leftLowerLeg: { flexion: 60 }, rightLowerLeg: { flexion: 60 },
+        },
+      },
+      effort: {
+        pitch: -75,
+        joints: {
+          spine: { flexion: 20, twist: -25 }, chest: { flexion: 15, twist: -20 },
+          rightUpperLeg: { flexion: 95 }, rightLowerLeg: { flexion: 95 }, leftUpperLeg: { flexion: 30 }, leftLowerLeg: { flexion: 10 },
+        },
+      },
+    },
+    /** A plank; the effort draws the left knee forward. */
+    mountainClimber: {
+      rest: straight,
+      effort: {
+        joints: {
+          leftLowerArm: { flexion: 0 }, rightLowerArm: { flexion: 0 }, rightLowerLeg: { flexion: 0 },
+          leftUpperLeg: { flexion: 95 }, leftLowerLeg: { flexion: 95 },
+        },
+      },
+    },
+    /** Hands and knees under a level back; the effort reaches with the right arm and the left leg. */
+    birdDog: {
+      rest: {
+        pitch: 90,
+        joints: {
+          leftUpperArm: { flexion: 90 }, rightUpperArm: { flexion: 90 },
+          leftUpperLeg: { flexion: 90 }, rightUpperLeg: { flexion: 90 }, leftLowerLeg: { flexion: 90 }, rightLowerLeg: { flexion: 90 },
+        },
+      },
+      effort: {
+        pitch: 90,
+        joints: {
+          leftUpperArm: { flexion: 90 }, rightUpperArm: { flexion: 170 }, rightLowerArm: { flexion: 0 },
+          leftUpperLeg: { flexion: 0 }, leftLowerLeg: { flexion: 0 }, rightUpperLeg: { flexion: 90 }, rightLowerLeg: { flexion: 90 },
+        },
+      },
+    },
+  } as const satisfies Record<string, IPositions>;
+
+  /** The author's positions, or those of the exercise. */
+  function positions(name: keyof typeof SHAPES, { rest, effort }: ISet): IPositions {
+    return { rest: rest ?? SHAPES[name].rest, effort: effort ?? SHAPES[name].effort };
   }
 
   /** Curl the shoulders off the floor, keeping the seat and feet down. */
@@ -489,10 +638,11 @@ export namespace AutoMovieMotionHumanMat {
 
   /** Raise both straight legs together over the supported pelvis. */
   export function lyingLegRaise(props: ISet): IAutoMovieMotionHumanPlay {
+    const { effort } = positions("lyingLegRaise", props);
     return set("lyingLegRaise", props, "raise", "lower", [seat, back], [seat, back], {
-      ...props.effort, pitch: -90,
+      ...effort, pitch: -90,
       joints: {
-        ...props.effort.joints,
+        ...effort.joints,
         leftUpperLeg: { flexion: 90 }, rightUpperLeg: { flexion: 90 },
         leftLowerLeg: { flexion: 0 }, rightLowerLeg: { flexion: 0 },
       },
@@ -524,27 +674,29 @@ export namespace AutoMovieMotionHumanMat {
   }
 
   function set(
-    name: string, props: ISet, high: string, low: string,
+    name: keyof typeof SHAPES, props: ISet, high: string, low: string,
     working: readonly IContact[], resting: readonly IContact[],
-    effort: IAutoMovieMotionHumanPose.IBodyShape = props.effort,
+    effort: IAutoMovieMotionHumanPose.IBodyShape = positions(name, props).effort,
   ): IAutoMovieMotionHumanPlay {
+    const { rest } = positions(name, props);
     return row(name, props, [
       { name: "move", length: props.out },
       { name: high, length: props.hold },
       { name: "return", length: props.back },
       { name: low, length: props.reset },
     ], [
-      { time: "move", posture: props.rest, stop: true },
+      { time: "move", posture: rest, stop: true },
       { time: high, posture: effort, stop: true },
       ...(props.hold === 0 ? [] : [{ time: "return", posture: effort, stop: true }]),
-      { time: low, posture: props.rest, stop: true },
+      { time: low, posture: rest, stop: true },
     ], [
       { time: "move", contacts: working },
       { time: low, contacts: resting },
     ], high);
   }
 
-  function alternating(name: string, props: ISet, contacts: readonly IContact[]): IAutoMovieMotionHumanPlay {
+  function alternating(name: keyof typeof SHAPES, props: ISet, contacts: readonly IContact[]): IAutoMovieMotionHumanPlay {
+    const { rest, effort } = positions(name, props);
     return row(name, props, [
       { name: "turn", length: props.out },
       { name: "left", length: props.hold },
@@ -552,20 +704,21 @@ export namespace AutoMovieMotionHumanMat {
       { name: "right", length: props.hold },
       { name: "centre", length: props.reset },
     ], [
-      { time: "turn", posture: props.rest },
-      { time: "left", posture: props.effort, mirrored: true, stop: true },
-      ...(props.hold === 0 ? [] : [{ time: "across", posture: props.effort, mirrored: true, stop: true }]),
-      { time: "right", posture: props.effort, stop: true },
-      ...(props.hold === 0 ? [] : [{ time: "centre", posture: props.effort, stop: true }]),
-      { time: props.recover === undefined ? "end" : "recover", posture: props.rest },
+      { time: "turn", posture: rest },
+      { time: "left", posture: effort, mirrored: true, stop: true },
+      ...(props.hold === 0 ? [] : [{ time: "across", posture: effort, mirrored: true, stop: true }]),
+      { time: "right", posture: effort, stop: true },
+      ...(props.hold === 0 ? [] : [{ time: "centre", posture: effort, stop: true }]),
+      { time: props.recover === undefined ? "end" : "recover", posture: rest },
     ], [{ time: "turn", contacts }], "right");
   }
 
   function diagonal(
-    name: string, props: ISet, first: string, one: string, second: string, two: string,
-    a: readonly IContact[], b: readonly IContact[], rest: readonly IContact[],
+    name: keyof typeof SHAPES, props: ISet, first: string, one: string, second: string, two: string,
+    a: readonly IContact[], b: readonly IContact[], all: readonly IContact[],
     transfer?: readonly IContact[],
   ): IAutoMovieMotionHumanPlay {
+    const { rest, effort } = positions(name, props);
     return row(name, props, [
       { name: "move", length: props.out },
       { name: first, length: props.hold },
@@ -576,19 +729,19 @@ export namespace AutoMovieMotionHumanMat {
       { name: "backSecond", length: props.back },
       { name: two, length: props.reset },
     ], [
-      { time: "move", posture: props.rest },
-      { time: first, posture: props.effort },
-      ...(props.hold === 0 ? [] : [{ time: "backFirst", posture: props.effort }]),
-      { time: one, posture: props.rest },
-      { time: "exchange", posture: props.rest },
-      { time: second, posture: props.effort, mirrored: true },
-      ...(props.hold === 0 ? [] : [{ time: "backSecond", posture: props.effort, mirrored: true }]),
-      { time: two, posture: props.rest },
+      { time: "move", posture: rest },
+      { time: first, posture: effort },
+      ...(props.hold === 0 ? [] : [{ time: "backFirst", posture: effort }]),
+      { time: one, posture: rest },
+      { time: "exchange", posture: rest },
+      { time: second, posture: effort, mirrored: true },
+      ...(props.hold === 0 ? [] : [{ time: "backSecond", posture: effort, mirrored: true }]),
+      { time: two, posture: rest },
     ], [
       { time: "move", contacts: a },
-      { time: one, contacts: rest },
+      { time: one, contacts: all },
       { time: "exchange", contacts: b },
-      { time: two, contacts: rest },
+      { time: two, contacts: all },
     ], second, transfer);
   }
 
@@ -598,11 +751,12 @@ export namespace AutoMovieMotionHumanMat {
     decisive: string,
     transfer?: readonly IContact[],
   ): IAutoMovieMotionHumanPlay {
+    const { palms = 0.5 } = props;
     const enterPhases: readonly IPhase[] = transfer === undefined
       ? [{ name: "enter", length: props.enter }]
       : [
-          { name: "enter", length: { type: "part", of: props.enter, share: 0.5 }, event: false },
-          { name: "palms", length: { type: "part", of: props.enter, share: 0.5 }, event: false },
+          { name: "enter", length: { type: "part", of: props.enter, share: palms }, event: false },
+          { name: "palms", length: { type: "part", of: props.enter, share: 1 - palms }, event: false },
         ];
     const enteredStances: readonly IAutoMovieMotionHumanPartSupport.IStance<string>[] =
       transfer === undefined ? stances : [{ time: "palms", contacts: transfer }, ...stances];
@@ -660,14 +814,6 @@ const feet: readonly IContact[] = [
   { effector: { type: "foot", side: "right", point: "sole" } },
 ];
 
-const straight: IAutoMovieMotionHumanPose.IBodyShape = {
-  joints: {
-    leftLowerArm: { flexion: 0 }, rightLowerArm: { flexion: 0 },
-    leftLowerLeg: { flexion: 0 }, rightLowerLeg: { flexion: 0 },
-    leftUpperLeg: { flexion: 0 }, rightUpperLeg: { flexion: 0 },
-    spine: { flexion: 0 }, chest: { flexion: 0 },
-  },
-};
 const seat: IContact = { effector: { type: "pelvis", point: "seat" } };
 const back: IContact = { effector: { type: "back" } };
 const leftHand: IContact = { effector: { type: "hand", side: "left" } };
