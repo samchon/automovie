@@ -54,12 +54,13 @@ export function carryState(props: {
     counts: new Map(),
   };
 
-  function carry({ bound, statement }: IAskedDuration): readonly IAskedDuration[] {
+  function carry(one: IAskedDuration): readonly IAskedDuration[] {
+    const { bound, statement }: IAskedDuration = one;
     const [first, last]: readonly [string, string] = [old[bound.from]!, old[bound.to]!];
     const start: number | undefined = moments.get(first);
     const end: number | undefined = moments.get(last);
     if (start === undefined || end === undefined || (passed.has(first) && passed.has(last))) return [];
     const number: number | undefined = statement === -1 ? -1 : statements.get(addressKey(from.statements[statement]!.address));
-    return number === undefined ? [] : [{ bound: { ...bound, from: start, to: end }, statement: number }];
+    return number === undefined ? [] : [{ ...one, bound: { ...bound, from: start, to: end }, statement: number }];
   }
 }
