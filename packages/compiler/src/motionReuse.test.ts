@@ -232,9 +232,10 @@ test("work-count guard covers motion solve across performer edits", () => {
     snapshots,
     (database) => {
       const registry = { register: database.register };
-      const bindModel = productionServices.model(registry);
-      const bindEnvironment = productionServices.environment(registry);
-      const bindMotion = productionServices.motion(registry);
+      const host = { database, identity: undefined };
+      const bindModel = productionServices.model(registry, host);
+      const bindEnvironment = productionServices.environment(registry, host);
+      const bindMotion = productionServices.motion(registry, host);
       function wrap(run: IBinding): IAutoMovieCompilerRequest {
         const view: IAutoMovieCompilerRequest = {
           get model() { return bindModel(view); },

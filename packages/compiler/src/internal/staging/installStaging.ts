@@ -14,7 +14,7 @@ import { locateCompilation } from "../motion-archive/locateCompilation";
 import { readJoin } from "../motion-archive/readJoin";
 import { recordCompilation } from "../motion-archive/recordCompilation";
 import { tellBeside } from "../motion-archive/tellBeside";
-import type { IServices } from "../session/IServices";
+import type { IServiceHost } from "../session/IServiceHost";
 
 /**
  * Register the compilation of stagings and bind it to the requests of a session. The
@@ -22,7 +22,7 @@ import type { IServices } from "../session/IServices";
  */
 export function installStaging(
   registry: IAutoMovieCompilerRegistry,
-  { database, identity }: Parameters<IServices["staging"]>[1],
+  { database, identity }: IServiceHost,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging {
   const records = AutoMovieCompilerRecording.create({ registry });
   const ask = recordCompilation(

@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type {
   IAutoMovieCompilerEdit,
+  IAutoMovieCompilerFamilies,
   IAutoMovieCompilerJobRequest,
   IAutoMovieCompilerPin,
 } from "../../session";
@@ -39,7 +40,7 @@ export abstract class AutoMovieCompilerModule {
     }
   }
 
-  protected get services(): Omit<IAutoMovieCompilerPin, "release"> {
+  protected get services(): IAutoMovieCompilerFamilies {
     return this.binding;
   }
 

@@ -2,7 +2,6 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerMotion,
-  IAutoMovieCompilerRegistry,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieFilmFrameClock,
   IAutoMovieModelProducts,
@@ -397,9 +396,9 @@ test("model and motion leave the film registry untouched until first film use", 
     },
   }, {
     ...productionServices,
-    film(registry: IAutoMovieCompilerRegistry): ReturnType<IServices["film"]> {
+    film(...host: Parameters<IServices["film"]>): ReturnType<IServices["film"]> {
       ++installs;
-      return productionServices.film(registry);
+      return productionServices.film(...host);
     },
   });
   const view: IView = session.open("scene");

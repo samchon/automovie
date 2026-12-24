@@ -1,24 +1,24 @@
 import type {
-  IAutoMovieCompilerEnvironment,
-  IAutoMovieCompilerFilm,
-  IAutoMovieCompilerModel,
-  IAutoMovieCompilerMotion,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
-  IAutoMovieCompilerStaging,
   IAutoMovieDeclaration,
 } from "@automovie/interface";
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
-import type { IAutoMovieCompilerPin } from "../../session";
+import type {
+  IAutoMovieCompilerFamilies,
+  IAutoMovieCompilerPin,
+} from "../../session";
 import { createJobQueue } from "../job/createJobQueue";
 import type { IBinding } from "../records/IBinding";
 import type { IDatabase } from "../records/IDatabase";
 import type { ISourcePin } from "../records/ISourcePin";
 import { createDatabase } from "../records/createDatabase";
+import type { IServiceHost } from "./IServiceHost";
 import type { IServices } from "./IServices";
 import type { ISession } from "./ISession";
 import type { IView } from "./IView";
+import { offerFamilies } from "./offerFamilies";
 
 export function createSession(
   props: AutoMovieCompiler.IProps,
@@ -26,44 +26,34 @@ export function createSession(
 ): ISession {
   const database: IDatabase = createDatabase(props);
   const registry: IAutoMovieCompilerRegistry = { register: database.register };
-  let geometry: ReturnType<IServices["model"]> | undefined;
-  let environment: ReturnType<IServices["environment"]> | undefined;
-  let motion: ReturnType<IServices["motion"]> | undefined;
-  let staging: ReturnType<IServices["staging"]> | undefined;
-  let film: ReturnType<IServices["film"]> | undefined;
+  const host: IServiceHost = { database, identity: props.identity };
+  const names = Object.keys(services) as (keyof IAutoMovieCompilerFamilies)[];
+  const installed: Map<
+    keyof IAutoMovieCompilerFamilies,
+    (request: IAutoMovieCompilerRequest) => object
+  > = new Map();
+  function serve(
+    name: keyof IAutoMovieCompilerFamilies,
+    request: IAutoMovieCompilerRequest,
+  ): object {
+    let service = installed.get(name);
+    if (service === undefined) {
+      service = services[name](registry, host);
+      installed.set(name, service);
+    }
+    return service(request);
+  }
   function bind(run: IBinding): IView {
-    let modelView: IAutoMovieCompilerModel | undefined;
-    let environmentView: IAutoMovieCompilerEnvironment | undefined;
-    let motionView: IAutoMovieCompilerMotion | undefined;
-    let stagingView: IAutoMovieCompilerStaging | undefined;
-    let filmView: IAutoMovieCompilerFilm | undefined;
-    const view: IView = {
-      get model(): IAutoMovieCompilerModel {
-        modelView ??= (geometry ??= services.model(registry))(view);
-        return modelView;
+    const view: IView = offerFamilies(
+      {
+        with: (local: IAutoMovieDeclaration): IAutoMovieCompilerRequest =>
+          bind(run.extend(local)),
+        observe: run.observe,
+        run,
       },
-      get environment(): IAutoMovieCompilerEnvironment {
-        environmentView ??= (environment ??= services.environment(registry))(view);
-        return environmentView;
-      },
-      get motion(): IAutoMovieCompilerMotion {
-        motionView ??= (motion ??= services.motion(registry))(view);
-        return motionView;
-      },
-      get staging(): IAutoMovieCompilerStaging {
-        stagingView ??= (staging ??= services.staging(registry, { database, identity: props.identity }))(view);
-        return stagingView;
-      },
-      get film(): IAutoMovieCompilerFilm {
-        filmView ??= (film ??= services.film(registry))(view);
-        return filmView;
-      },
-      with(local: IAutoMovieDeclaration): IAutoMovieCompilerRequest {
-        return bind(run.extend(local));
-      },
-      observe: run.observe,
-      run,
-    };
+      names,
+      (name) => serve(name, view),
+    );
     run.setOwner(view);
     database.store.handles.add(view);
     return view;
@@ -71,24 +61,11 @@ export function createSession(
   function pin(entry: string): IAutoMovieCompilerPin {
     const source: ISourcePin = database.pin(entry);
     const view: IView = bind(database.bind(source, []));
-    return {
-      get model(): IAutoMovieCompilerModel {
-        return view.model;
-      },
-      get environment(): IAutoMovieCompilerEnvironment {
-        return view.environment;
-      },
-      get motion(): IAutoMovieCompilerMotion {
-        return view.motion;
-      },
-      get staging(): IAutoMovieCompilerStaging {
-        return view.staging;
-      },
-      get film(): IAutoMovieCompilerFilm {
-        return view.film;
-      },
-      release: source.release,
-    };
+    return offerFamilies(
+      { release: source.release },
+      names,
+      (name) => view[name],
+    );
   }
   return {
     database,

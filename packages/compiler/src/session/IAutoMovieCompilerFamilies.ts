@@ -1,0 +1,30 @@
+import type {
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieCompilerFilm,
+  IAutoMovieCompilerModel,
+  IAutoMovieCompilerMotion,
+  IAutoMovieCompilerStaging,
+} from "@automovie/interface";
+
+/**
+ * The families of operations of a session.
+ *
+ * This is their only list. A session, its views and its pins offer whatever stands here,
+ * and `productionServices` states who installs each one.
+ */
+export interface IAutoMovieCompilerFamilies {
+  /** Static geometry, anatomy and rig data. */
+  readonly model: IAutoMovieCompilerModel;
+
+  /** Placements and their relations in space. */
+  readonly environment: IAutoMovieCompilerEnvironment;
+
+  /** Performances without a camera or an edit. */
+  readonly motion: IAutoMovieCompilerMotion;
+
+  /** Stagings and the motion that is played of them. */
+  readonly staging: IAutoMovieCompilerStaging;
+
+  /** Shots, edits and deliveries. */
+  readonly film: IAutoMovieCompilerFilm;
+}
