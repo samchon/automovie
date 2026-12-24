@@ -386,22 +386,27 @@ test("the last tile of a four-floor loop joins both of its adjacent edges", () =
   assert.equal(regions[0]!.holes.length, 0);
 });
 
-test("a floor whose way round cannot be read leaves the others walkable", () => {
+test("what is too narrow for the agent is no ground, and the rest of its floor stays walkable", () => {
   const spaceId = "hall";
   const floor = (id: string, x: number, corners: readonly (readonly [number, number])[]) => environmentPatch("site", spaceId,
     { id, kind: "floor", polygon: corners.map(([dx, z]) => ({ x: x + dx, y: 0, z })), height: { kind: "constant", value: 0 } },
     environmentFrame(), true);
   const square = floor("square", 0, [[0, 0], [2, 0], [2, 0], [2, 2], [0, 2]]);
-  // The alcove is narrower than the agent, so the inset of its end turns round.
   const alcove = floor("alcove", 5, [[0, 0], [2, 0], [2, 0.9], [3, 0.9], [3, 1.1], [2, 1.1], [2, 2], [0, 2]]);
+  const neck = floor("neck", 10, [[0, 0], [2, 0], [2, 0.9], [3, 0.9], [3, 0], [5, 0], [5, 2], [3, 2], [3, 1.1], [2, 1.1], [2, 2], [0, 2]]);
   const told: string[] = [];
-  const { regions } = walkableRegions({ patches: [alcove, square], portals: [] }, spaceId, { radius: 0.25, height: -1 },
+  const { regions } = walkableRegions({ patches: [alcove, square, neck], portals: [] }, spaceId, { radius: 0.25, height: -1 },
     (fault) => { told.push(fault.message); });
-  assert.deepEqual(regions.map((region) => region.id), ["site/square"]);
-  assert.equal(regions[0]!.boundary.length, 4);
-  assert.equal(told.length, 2);
+  assert.deepEqual(regions.map((region) => region.id).sort(), ["site/alcove", "site/neck", "site/neck#2", "site/square"]);
+  // Each is the room of two metres, a quarter of a metre off its walls.
+  for (const { id, boundary, patches } of regions) {
+    assert.equal(boundary.length, 4);
+    assert.deepEqual(patches.map(({ surfaceId }) => surfaceId), [id.split("#")[0]]);
+    const xs = boundary.map(({ x }) => x);
+    assert.equal(Math.max(...xs) - Math.min(...xs), 1.5);
+  }
+  assert.equal(told.length, 1);
   assert.match(told[0]!, /height below zero/);
-  assert.match(told[1]!, /site\/alcove/);
 });
 
 test("surface finishes override material classes and disagreeing equal owners are ambiguous", (): void => {

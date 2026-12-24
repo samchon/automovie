@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieEnvironmentWalkable, IAutoMovieVector3,
+  IAutoMovieEnvironmentPlanPoint, IAutoMovieEnvironmentWalkable, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
@@ -13,13 +13,13 @@ import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurf
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentFaults } from "./environmentFaults";
+import { erodePlan } from "./erodePlan";
 import { planPieces } from "./planPieces";
 import { walkableGroups } from "./walkableGroups";
 import { walkableSection } from "./walkableSection";
 
 // RecastFilter.cpp:176-201 removes inadequate headroom before erosion.
-// Clipper2 4be46556 CPP/Clipper2Lib/src/clipper.offset.cpp:258-270,336-361
-// and CPP/Tests/TestOffsets.cpp:102-125. Offset only the exposed perimeter.
+// Only the exposed perimeter is eroded. A neck too narrow for the agent parts a floor into regions.
 // A floor on which the way of the agent cannot be found is told, and the others are given.
 export function walkableRegions(
   state: Pick<IEnvironmentState, "patches" | "portals">, spaceId: string,
@@ -44,10 +44,17 @@ export function walkableRegions(
   return { spaceId, regions };
 
   function region(group: ReturnType<typeof walkableGroups>[number]): void {
-    const ground = group;
-    const boundary = offset(group.boundary, radius);
-    if (boundary.length < 3) return;
-    const holes = group.holes.map((hole) => offset(hole, -radius));
+    const lift = (ring: readonly IAutoMovieEnvironmentPlanPoint[]): IAutoMovieVector3[] =>
+      ring.map(({ x, z }) => ({ x, y: group.height(x, z), z }));
+    if (!radius) part(group, group.boundary, group.holes, 0);
+    else for (const [i, { boundary, holes }] of erodePlan(group.boundary, group.holes, radius).entries())
+      part(group, lift(boundary), holes.map(lift), i);
+  }
+
+  /** One connected part of a floor. The second and every further one is counted in its id. */
+  function part(
+    group: ReturnType<typeof walkableGroups>[number], boundary: IAutoMovieVector3[], holes: IAutoMovieVector3[][], index: number,
+  ): void {
     const id = group.rows[0]!.support.surfaceId;
     const pieces = planPieces(boundary, holes, id);
     const section = walkableSection(pieces, group.height);
@@ -93,48 +100,10 @@ export function walkableRegions(
             ({ x, y: group.height(x, z), z })) });
         }
     }
-    regions.push({ id, boundary, holes, openings, seams, patches });
+    regions.push({ id: index ? `${id}#${index + 1}` : id, boundary, holes, openings, seams, patches });
 
     function area(ring: readonly IAutoMovieVector3[]): number {
       return ring.length < 3 ? 0 : measurePlanarArea(ring.map((p) => ({ x: p.x, y: p.z })));
-    }
-
-    function offset(ring: readonly IAutoMovieVector3[], distance: number): IAutoMovieVector3[] {
-      if (!distance) return [...ring];
-      let area: number = 0;
-      for (const [i, a] of ring.entries()) {
-        const b = ring[(i + 1) % ring.length]!;
-        area += a.x * b.z - a.z * b.x;
-      }
-      const edges = ring.map((a, i: number) => {
-        const b = ring[(i + 1) % ring.length]!;
-        const dx: number = b.x - a.x;
-        const dz: number = b.z - a.z;
-        const norm: number = hypotBinary64(dx, dz) * Math.sign(area);
-        if (!norm) throw new RangeError("Invalid navigation ring");
-        return { x: -dz / norm, z: dx / norm, a };
-      });
-      const result: IAutoMovieVector3[] = [];
-      for (const [i, curr] of edges.entries()) {
-        const prev = edges[(i + edges.length - 1) % edges.length]!;
-        const divisor: number = 1 + prev.x * curr.x + prev.z * curr.z;
-        if (divisor <= 0) throw new RangeError("Reversed navigation edge");
-        const x: number = curr.a.x + distance * (prev.x + curr.x) / divisor;
-        const z: number = curr.a.z + distance * (prev.z + curr.z) / divisor;
-        result.push({ x, y: ground.height(x, z), z });
-      }
-      for (const [i, p] of result.entries()) {
-        const q = result[(i + 1) % result.length]!;
-        const edge = edges[i]!;
-        if (((q.x - p.x) * edge.z - (q.z - p.z) * edge.x) * area <= 0) {
-          if (edges.some((v, k) => {
-            const u = edges[(k + edges.length - 1) % edges.length]!;
-            return (u.x * v.z - u.z * v.x) * area < 0;
-          })) throw new RangeError("Agent offset splits or collapses a concave boundary");
-          return [];
-        }
-      }
-      return result;
     }
   }
 }
