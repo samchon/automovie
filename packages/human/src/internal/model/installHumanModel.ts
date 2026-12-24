@@ -47,10 +47,8 @@ import { askDressingWearer } from "./askDressingWearer";
 import { bindDressingFit } from "./bindDressingFit";
 import { bounds } from "./bounds";
 import { carryHuman } from "./carryHuman";
-import { chestSite } from "./chestSite";
 import { dressingCuts } from "./dressingCuts";
 import { dressingScene } from "./dressingScene";
-import { headSite } from "./headSite";
 import { humanAnthropometry } from "./humanAnthropometry";
 import { humanBodyMeasure } from "./humanBodyMeasure";
 import { humanFinding } from "./humanFinding";
@@ -73,6 +71,7 @@ import { humanSegmentLayout } from "./humanSegmentLayout";
 import { humanSegmentMasses } from "./humanSegmentMasses";
 import { humanSegmentProperties } from "./humanSegmentProperties";
 import { humanSegments } from "./humanSegments";
+import { humanSiteBone } from "./humanSiteBone";
 import { humanStandingPositions } from "./humanStandingPositions";
 import { humanTailorMeasurements } from "./humanTailorMeasurements";
 import { installHumanParameters } from "./installHumanParameters";
@@ -86,7 +85,6 @@ import { prepareModelSkin } from "./prepareModelSkin";
 import { readHumanScope } from "./readHumanScope";
 import { suppliedSection } from "./suppliedSection";
 import { suppliedWearer } from "./suppliedWearer";
-import { thighSite } from "./thighSite";
 import { withHumanWarnings } from "./withHumanWarnings";
 
 /** Register independent, content-keyed reads. Only the enclosing request sees the source. */
@@ -444,14 +442,12 @@ export function installHumanModel(
             const stance = member?.field("stance")?.value;
             const input = surface();
             if (input) {
-              if (stance?.length)
-                return unavailable("wearer", "a registered Human for an articulated stance");
+              leaveStance(stance);
               vertices = input.vertices;
               return wearer(context, { input });
             }
             if (surfaceOfLender) {
-              if (stance?.length)
-                return unavailable("wearer", "a registered Human for an articulated stance");
+              leaveStance(stance);
               return { success: true, value: surfaceOfLender };
             }
             const prepared = prepareWearer();
@@ -460,6 +456,15 @@ export function installHumanModel(
             if (!binding.success) return binding;
             vertices = binding.value.vertices;
             return { success: true, value: binding.value.neutral };
+          }
+          /** Tell that a surface without a rig of its own is dressed as it stands. */
+          function leaveStance(stance: IAutoMovieDressing["stance"]): void {
+            if (stance?.length)
+              told.push({
+                ...humanFinding("human.wearer", "unsupported", ["stance"], "a person or a skin as the wearer",
+                  "The surface of this wearer already stands as it is. It is dressed so, and the stance is left out."),
+                severity: "warning",
+              });
           }
           /** The skin that a dressing without a surface of its own lies on. */
           function prepareWearer(): IProjection<"skinPreparation"> {
@@ -674,7 +679,8 @@ export function installHumanModel(
                 )
                   Object.defineProperty(centers, at.name, { value: sections[at.name], enumerable: true });
               return placement(context, { input: {
-                neutral: neutral.value, cuts: cuts.value, centers, vertices, stance: member.field("stance")?.value ?? [],
+                neutral: neutral.value, cuts: cuts.value, centers, vertices,
+                stance: (surfaceOfLender || surface() ? undefined : member.field("stance")?.value) ?? [],
                 supports: layers.map((
                   layer: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>,
                 ): IPlacement["supports"][number] =>
@@ -719,17 +725,13 @@ export function installHumanModel(
               } } : result;
             },
             site: (): IProjection<"site"> => {
-              if (demand.type !== "site" ||
-                  !chestSite(demand.site) && !headSite(demand.site) && demand.site !== "seat" &&
-                  !thighSite(demand.site) && demand.site !== "abdomen" && demand.site !== "lowerBack" &&
-                  demand.site !== "nape" && demand.site !== "throat" && demand.site !== "back" &&
-                  demand.site !== "liver" && demand.site !== "spleen" && demand.site !== "groin" &&
-                  !/^(kidney|ribs|neck|knee|shin|calf|upperArm|elbow|forearm|wrist|instep|footTop|heel|ball|toe|sole|palm|palmBearing|grip|fist|handBack|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(demand.site))
-                return unavailable("site", "an oriented head, trunk, seat, thigh, knee, forearm, foot, hand or digit surface");
+              const bone: string | null = demand.type === "site" ? humanSiteBone(demand.site) : null;
+              if (demand.type !== "site" || bone === null)
+                return unavailable("site", "a named place on the surface of a person");
               const member = find(context, source);
               if (!member)
                 return unavailable("site", "a registered Human");
-              const foot = /^(heel|ball|toe|sole|instep|footTop)/.test(demand.site);
+              const foot = /(Foot|Toes)$/.test(bone);
               const side = demand.site.endsWith("Left") ? "left" : "right";
               const surface: Surface | null = foot ? null : materialSiteInput(demand.site, []);
               const names: readonly string[] = surface?.names ??

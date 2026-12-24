@@ -1,19 +1,21 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/** Centre each dorsal support halfway from spine to lateral rim. */
+import type { IHumanoidSurfaceRegion } from "../humanoid-rom/IHumanoidSurfaceRegion";
+
+/**
+ * The ray of a region.
+ *
+ * @param station Place of its station.
+ * @param exit Where a ray leaves the segment.
+ */
 export function regionSurfaceRay(
-  site: string,
-  origin: Point,
-  direction: Point,
-  exit: (origin: Point, direction: Point) => Point,
-): { origin: Point; direction: Point } {
-  if (site !== "backLeft" && site !== "backRight") return { origin, direction };
-  const rim = exit(origin, { x: Math.sign(direction.x), y: 0, z: 0 });
+  { beside, direction }: Pick<IHumanoidSurfaceRegion.IDefinition, "beside" | "direction">,
+  station: IAutoMovieVector3,
+  exit: (origin: IAutoMovieVector3, direction: IAutoMovieVector3) => IAutoMovieVector3,
+): { origin: IAutoMovieVector3; direction: IAutoMovieVector3 } {
   return {
-    origin: V.prepareLerp(origin, rim)(0.5),
-    direction: { x: 0, y: 0, z: -1 },
+    origin: beside ? V.prepareLerp(station, exit(station, beside.toward))(beside.share) : station,
+    direction,
   };
 }
-
-type Point = IAutoMovieVector3;

@@ -1,10 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
+import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
 
 export function resolveHumanoidSurfaceCentred(
-  frame: IAutoMovieHumanSurfaces.IFrame,
-): IAutoMovieHumanSurfaces.IFrame {
+  frame: IHumanoidSurfaceFrame,
+): IHumanoidSurfaceFrame {
   function plane(v: IAutoMovieVector3): IAutoMovieVector3 {
     return {
       x: 0,
@@ -16,6 +16,5 @@ export function resolveHumanoidSurfaceCentred(
     ...frame,
     point: plane(frame.point),
     normal: plane(frame.normal),
-    ...(frame.forward === undefined ? {} : { forward: plane(frame.forward) }),
   };
 }

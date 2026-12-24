@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
+import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceSegment } from "./IHumanoidSurfaceSegment";
 import { humanoidDigitSurfaces } from "./humanoidDigitSurfaces";
@@ -38,7 +38,7 @@ function rays(hits: [string, IAutoMovieVector3, IAutoMovieVector3][]) {
       const normal: IAutoMovieVector3 = { x: direction.x / size, y: direction.y / size, z: direction.z / size };
       return { point: { x: origin.x + 0.02 * normal.x, y: origin.y + 0.02 * normal.y, z: origin.z + 0.02 * normal.z }, normal };
     },
-    local: (bone: string, world: IAutoMovieVector3, direction: IAutoMovieVector3): IAutoMovieHumanSurfaces.IFrame => ({
+    local: (bone: string, world: IAutoMovieVector3, direction: IAutoMovieVector3): IHumanoidSurfaceFrame => ({
       bone,
       point: world,
       normal: direction,

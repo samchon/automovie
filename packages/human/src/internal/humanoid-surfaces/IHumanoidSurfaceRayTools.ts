@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IAutoMovieHumanSurfaceRegions } from "../../typings/IAutoMovieHumanSurfaceRegions";
-import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
+import type { IHumanoidSurfaceRegion } from "../humanoid-rom/IHumanoidSurfaceRegion";
+import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
 
 
 export interface IHumanoidSurfaceRayTools {
@@ -16,22 +16,21 @@ export interface IHumanoidSurfaceRayTools {
   bounds: (bone: string) => IAutoMoviePhysicalShapeBounds.IResult;
 
   /**
-   * Express the actual world point/directions relative to the current rest
+   * Express the actual world point and direction relative to the current rest
    * joint.
    */
   local: (
     bone: string,
     world: IAutoMovieVector3,
     direction: IAutoMovieVector3,
-    forward?: IAutoMovieVector3,
-  ) => IAutoMovieHumanSurfaces.IFrame;
+  ) => IHumanoidSurfaceFrame;
 
   /**
    * Actual anatomical station from rest joints, exact collider centre or a
    * level of the body's stature on a segment.
    */
   station: (
-    station: IAutoMovieHumanSurfaceRegions.IOrigin,
+    station: IHumanoidSurfaceRegion.IOrigin,
   ) => IAutoMovieVector3;
 
   /** Actual farthest collider exit point for the current ray. */

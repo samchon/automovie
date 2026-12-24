@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRotationOperations as Rotation,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
@@ -9,7 +10,6 @@ import type {
   IAutoMovieCompilerModel as Model,
 } from "@automovie/interface";
 
-import { prepareResolveHumanoidSurfacePointNormal } from "../humanoid-surfaces/prepareResolveHumanoidSurfacePointNormal";
 import type { IHumanPlacedSite } from "./IHumanPlacedSite";
 import type { IHumanSites } from "./IHumanSites";
 import { humanFinding } from "./humanFinding";
@@ -29,8 +29,7 @@ export function prepareHumanSites(
   }
   if (errors.length) return { success: false, value: null, errors };
   const frames = sites.map((site) => ({
-    bone: site.bone,
-    place: prepareResolveHumanoidSurfacePointNormal(site),
+    site,
     rotation: Rotation.aimPlane(
       { x: 0, y: 1, z: 0 },
       { x: 0, y: 0, z: 1 },
@@ -44,7 +43,7 @@ export function prepareHumanSites(
     read(frameOf) {
       const value: IHumanPlacedSite[] = [];
       const missing: IAutoMovieCompilerFinding[] = [];
-      for (const { bone, place, rotation } of frames) {
+      for (const { site: { bone, point, normal }, rotation } of frames) {
         const carrier = frameOf(bone);
         if (carrier === undefined) {
           missing.push({ ...humanFinding("human.prepareSites", "reference", [bone],
@@ -52,7 +51,11 @@ export function prepareHumanSites(
             path: "$." + bone });
           continue;
         }
-        value.push({ ...place(carrier), rotation: Q.multiply(carrier.rotation, rotation) });
+        value.push({
+          point: V.add(carrier.position, Q.rotateVector(carrier.rotation, point)),
+          normal: Q.rotateVector(carrier.rotation, normal),
+          rotation: Q.multiply(carrier.rotation, rotation),
+        });
       }
       return missing.length ? { success: false, value: null, errors: missing } : { success: true, value };
     },

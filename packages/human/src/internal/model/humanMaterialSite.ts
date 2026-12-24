@@ -11,12 +11,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IAutoMovieHumanSurfaceRegions } from "../../typings/IAutoMovieHumanSurfaceRegions";
+import { HUMANOID_SURFACE_REGION_TABLE } from "../humanoid-rom/HUMANOID_SURFACE_REGION_TABLE";
 import { regionSurfaceRay } from "../humanoid-surfaces/regionSurfaceRay";
 import { materialSiteFailure } from "./materialSiteFailure";
 import type { materialSiteMesh } from "./materialSiteMesh";
 import { palmSupport } from "./palmSupport";
-import { HUMANOID_SURFACE_REGION_TABLE } from "../humanoid-rom/HUMANOID_SURFACE_REGION_TABLE";
 
 type Site = IAutoMovieCompilerModel.ISite["site"];
 type Point = IAutoMovieVector3;
@@ -27,8 +26,11 @@ const down: Point = { x: 0, y: -1, z: 0 };
 const forward: Point = { x: 0, y: 0, z: 1 };
 // Grant, Habes and Steward (1992), 50 mm power-grip handle, radius in metres.
 const gripRadius: number = 0.025;
-const regions: Readonly<Partial<Record<Site, IAutoMovieHumanSurfaceRegions.IDefinition>>> =
-  HUMANOID_SURFACE_REGION_TABLE;
+/**
+ * Cosine between a ray and the bone above which the bone points out of the surface and tells no
+ * direction along it, as at the crown and on top of the shoulders. Such a site looks ahead.
+ */
+const axial: number = 0.9;
 
 /** Read the outer exit, even when the ray crosses more than one convex band. */
 export function humanMaterialSite(
@@ -122,83 +124,33 @@ export function humanMaterialSite(
         triangle: hit.triangle,
       };
     }
-    const region = regions[site];
+    const region = HUMANOID_SURFACE_REGION_TABLE[site];
     if (region || site.startsWith("palm")) {
-      let start: Point;
-      let direction: Point;
-      let reference: Point = axis;
       if (!mesh.indices) throw new Error("Missing indexed material surface.");
-      if (!region) {
-        start = V.prepareLerp(origin, toward)(0.5);
-        direction = down;
-      } else {
-        const endpoint: string = bone === "head" || bone === "hips"
-          ? "centre"
-          : site === "shoulderLeft"
-            ? "leftUpperArm"
-            : site === "shoulderRight"
-              ? "rightUpperArm"
-              : bone === "chest"
-                ? "neck"
-                : bone === "leftLowerArm"
-                  ? "leftHand"
-                  : bone === "rightLowerArm"
-                    ? "rightHand"
-                    : bone === "leftLowerLeg"
-                      ? "leftFoot"
-                      : bone === "rightLowerLeg"
-                        ? "rightFoot"
-                        : bone === "leftUpperArm"
-                          ? "leftLowerArm"
-                          : bone === "rightUpperArm"
-                            ? "rightLowerArm"
-                            : bone === "neck"
-                              ? "head"
-                              : bone === "leftHand"
-                                ? "leftMiddleProximal"
-                                : bone === "rightHand"
-                                  ? "rightMiddleProximal"
-                                  : bone === "spine"
-                                    ? "chest"
-                                    : bone === "leftUpperLeg"
-                                      ? "leftLowerLeg"
-                                      : "rightLowerLeg";
-        if (!region || region.station.bone !== bone ||
-            region.station.toward !== endpoint)
-          throw new Error(`Missing ${bone}-to-${endpoint} station for ${site}.`);
-        let end = toward;
-        if (endpoint === "leftUpperArm" || endpoint === "rightUpperArm") {
-          if (!surface.value.shoulders)
-            throw new Error("Missing shoulder stations.");
-          end = surface.value.shoulders[endpoint];
-          reference = forward;
-        }
-        if (region.station.type === "level") {
+      let start: Point = V.prepareLerp(origin, toward)(0.5);
+      let ray: { origin: Point; direction: Point } = { origin: start, direction: down };
+      if (region) {
+        const { station } = region;
+        const end: Point | undefined = surface.value.ends[station.toward];
+        if (station.bone !== bone || !end)
+          throw new Error(`Missing ${station.bone}-to-${station.toward} station for ${site}.`);
+        if (station.type === "level") {
           const height = surface.value.height;
           if (!height)
             throw new Error("Missing stature for the costal margin.");
-          const y = height.floor +
-            region.station.level * (height.crown -
-            height.floor);
+          const y = height.floor + station.level * (height.crown - height.floor);
           const share = (y - origin.y) / (end.y - origin.y);
-          if (!(share >= 0 &&
-            share <= 1))
+          if (!(share >= 0 && share <= 1))
             throw new Error("Costal margin outside the lumbar span.");
           start = V.prepareLerp(origin, end)(share);
-        } else if (endpoint === "centre") {
-          if (!surface.value.centre)
-            throw new Error("Missing measured carrier centre.");
-          start = surface.value.centre;
-          if (site === "crown") reference = forward;
-        } else start = V.prepareLerp(origin, end)(region.station.share);
-        direction = unit(region.direction);
+        } else start = station.toward === "centre" ? end : V.prepareLerp(origin, end)(station.share);
+        ray = regionSurfaceRay(
+          { ...region, direction: unit(region.direction) },
+          start,
+          (o, d) => exit(o, d).point,
+        );
       }
-      const ray = regionSurfaceRay(
-        site,
-        start,
-        direction,
-        (o, d) => exit(o, d).point,
-      );
+      const reference: Point = Math.abs(V.dot(axis, ray.direction)) > axial ? forward : axis;
       const hit = exit(ray.origin, ray.direction);
       // The station defines the ray. The sloped facet defines the contact plane.
       // Trimesh b185452cfbb1 ray/ray_triangle.py:232-290 retains the triangle

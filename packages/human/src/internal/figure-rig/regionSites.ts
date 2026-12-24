@@ -2,7 +2,7 @@ import { AutoMovieGeometryRotationOperations } from "@automovie/geometry";
 import type { IAutoMovieRigSite } from "@automovie/interface";
 
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
-import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
+import type { IHumanoidSurfaceFrame } from "../humanoid-surfaces/IHumanoidSurfaceFrame";
 import { FIGURE_REGIONS } from "./FIGURE_REGIONS";
 import type { IHumanFigure } from "./IHumanFigure";
 import { disc } from "./disc";
@@ -24,7 +24,7 @@ export function regionSites(
   return Object.keys(FIGURE_REGIONS)
     .filter((region) => !placed.has(FIGURE_REGIONS[region]))
     .map((region): IAutoMovieRigSite => {
-      const { bone, point, normal, radius }: IAutoMovieHumanSurfaces.IFrame = regions[region];
+      const { bone, point, normal, radius }: IHumanoidSurfaceFrame = regions[region];
       return {
         id: FIGURE_REGIONS[region], material: AutoMovieHumanRigIds.SKIN,
         on: {

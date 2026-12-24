@@ -2,7 +2,6 @@ import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovi
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
-import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
 import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
 import type { IHumanoidSurfaceSegment } from "../humanoid-surfaces/IHumanoidSurfaceSegment";
 import { resolveHumanoidSurfaces } from "../humanoid-surfaces/resolveHumanoidSurfaces";
@@ -42,11 +41,7 @@ export function figurePalms(
     }),
   );
   try {
-    const { regions }: IAutoMovieHumanSurfaces.ISurfaces = resolveHumanoidSurfaces(
-      rest,
-      { segments, closing },
-    );
-    return { regions, warnings: [] };
+    return { regions: resolveHumanoidSurfaces(rest, { segments, closing }), warnings: [] };
   } catch (error) {
     const { SITES } = AutoMovieHumanRigIds;
     const cause: string = `${error instanceof Error ? error.message : "The surfaces failed"}.`;

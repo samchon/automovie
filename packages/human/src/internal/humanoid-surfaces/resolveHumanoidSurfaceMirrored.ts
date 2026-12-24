@@ -1,10 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
+import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
 
 export function resolveHumanoidSurfaceMirrored(
-  frame: IAutoMovieHumanSurfaces.IFrame,
-): IAutoMovieHumanSurfaces.IFrame {
+  frame: IHumanoidSurfaceFrame,
+): IHumanoidSurfaceFrame {
   function flip(v: IAutoMovieVector3): IAutoMovieVector3 {
     return {
       x: -v.x,
@@ -21,6 +21,5 @@ export function resolveHumanoidSurfaceMirrored(
         : frame.bone,
     point: flip(frame.point),
     normal: flip(frame.normal),
-    ...(frame.forward === undefined ? {} : { forward: flip(frame.forward) }),
   };
 }

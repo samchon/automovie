@@ -4,7 +4,7 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
+import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
 import { DIGITS } from "./DIGITS";
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
@@ -30,10 +30,10 @@ export function humanoidDigitSurfaces(
   rays: Pick<IHumanoidSurfaceRayTools, "at" | "local" | "surface">,
   profile: IHumanoidSurfaceProfile,
 ): Partial<
-  Record<string, IAutoMovieHumanSurfaces.IFrame>
+  Record<string, IHumanoidSurfaceFrame>
 > {
   const out: Partial<
-    Record<string, IAutoMovieHumanSurfaces.IFrame>
+    Record<string, IHumanoidSurfaceFrame>
   > = {};
   const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
   for (const [side, Side] of [

@@ -12,6 +12,7 @@ import type {
 
 import { HUMAN_MEASURES } from "./HUMAN_MEASURES";
 import { humanFinding } from "./humanFinding";
+import { humanSiteBone } from "./humanSiteBone";
 import { readHumanScope } from "./readHumanScope";
 
 /**
@@ -43,8 +44,8 @@ export function carryHuman(
     if (value !== null)
       measured[name] = { value, unit: HUMAN_MEASURES[name].type === "mass" ? "kg" : "m" };
   }
-  const unknown: boolean = site !== null && !isOriented(site);
-  const frame: IAutoMovieModelProducts.ISite | null = site !== null && isOriented(site)
+  const unknown: boolean = site !== null && humanSiteBone(site) === null;
+  const frame: IAutoMovieModelProducts.ISite | null = site !== null && !unknown
     ? take(product(person, { type: "site", site }))
     : null;
   const rig: IAutoMovieModelProducts.IHumanoid | null = site !== null && frame === null
@@ -84,9 +85,6 @@ type Finding = IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale"
 
 type Carry = NonNullable<IAutoMovieCompilerModelProvider.IView["carry"]>;
 
-/** Sites whose frame has a direction, so that something can be mounted on them. */
-const ORIENTED: RegExp = /^(sternum|(palm|grip|handBack|heel|ball|toe|sole|instep|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left))$/;
-
 /** Find the person on whom a skin lies, as a selection. */
 function findPerson(
   request: IAutoMovieCompilerRequest, skin: IAutoMovieCompilerSelection<"skin">,
@@ -111,8 +109,4 @@ function findPerson(
 
 function isMeasure(name: string): name is keyof typeof HUMAN_MEASURES {
   return Object.hasOwn(HUMAN_MEASURES, name);
-}
-
-function isOriented(id: string): boolean {
-  return ORIENTED.test(id);
 }

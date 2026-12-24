@@ -1,23 +1,22 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 
-import type { IAutoMovieHumanSurfaceRegions } from "../../typings/IAutoMovieHumanSurfaceRegions";
 import { HUMANOID_COSTAL_MARGIN } from "./HUMANOID_COSTAL_MARGIN";
 import type { IHumanoidSurfaceRegion } from "./IHumanoidSurfaceRegion";
 
 export const HUMANOID_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (() => {
-  const head: IAutoMovieHumanSurfaceRegions.IStation = {
+  const head: IHumanoidSurfaceRegion.IStation = {
     type: "station",
     bone: "head",
     toward: "centre",
     share: 0,
   };
-  const neck: IAutoMovieHumanSurfaceRegions.IStation = {
+  const neck: IHumanoidSurfaceRegion.IStation = {
     type: "station",
     bone: "neck",
     toward: "head",
     share: 0.5,
   };
-  function chest(share: number): IAutoMovieHumanSurfaceRegions.IStation {
+  function chest(share: number): IHumanoidSurfaceRegion.IStation {
     return {
       type: "station",
       bone: "chest",
@@ -25,7 +24,7 @@ export const HUMANOID_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (
       share,
     };
   }
-  function spine(share: number): IAutoMovieHumanSurfaceRegions.IStation {
+  function spine(share: number): IHumanoidSurfaceRegion.IStation {
     return {
       type: "station",
       bone: "spine",
@@ -38,7 +37,7 @@ export const HUMANOID_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (
   // which a body kick, a hook to the liver or a punch to the kidney lands
   // on or just above. The rig's spine runs from the omphalion to the
   // xiphion, so the margin lies on it, at the tenth rib's height.
-  const costal: IAutoMovieHumanSurfaceRegions.ILevel = {
+  const costal: IHumanoidSurfaceRegion.ILevel = {
     type: "level",
     bone: "spine",
     toward: "chest",
@@ -47,10 +46,11 @@ export const HUMANOID_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (
   const table: IHumanoidSurfaceRegion[] = [];
   function add(
     region: string,
-    station: IAutoMovieHumanSurfaceRegions.IDefinition["station"],
-    direction: IAutoMovieHumanSurfaceRegions.IDefinition["direction"],
+    station: IHumanoidSurfaceRegion.IDefinition["station"],
+    direction: IHumanoidSurfaceRegion.IDefinition["direction"],
+    twin?: string,
   ): void {
-    table.push({ region, definition: { station, direction } });
+    table.push({ region, definition: { station, direction, ...(twin === undefined ? {} : { twin }) } });
   }
   add("crown", head, AutoMovieGeometryVector3.create(0, 1, 0));
   add("forehead", head, AutoMovieGeometryVector3.create(0, 0.45, 1));
@@ -69,8 +69,8 @@ export const HUMANOID_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (
   // left ninth to eleventh, both above the costal margin's lowest point
   // (Moore, Dalley and Agur, Clinically Oriented Anatomy, 7th ed., ch.
   // 2); a strike reaches them through the margin, front and side.
-  add("liver", costal, AutoMovieGeometryVector3.create(-0.8, 0, 0.6));
-  add("spleen", costal, AutoMovieGeometryVector3.create(0.8, 0, 0.6));
+  add("liver", costal, AutoMovieGeometryVector3.create(-0.8, 0, 0.6), "spleen");
+  add("spleen", costal, AutoMovieGeometryVector3.create(0.8, 0, 0.6), "liver");
   add("upperBack", chest(0.5), AutoMovieGeometryVector3.create(0, 0, -1));
   // The yoke: the top of the back between the shoulders, behind the
   // neck's base, where a load across both shoulders rests. Its share and
@@ -94,7 +94,7 @@ export const HUMANOID_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (
     }
     function set(
       name: string,
-      definition: IAutoMovieHumanSurfaceRegions.IDefinition,
+      definition: IHumanoidSurfaceRegion.IDefinition,
     ): void {
       table.push({
         region: `${name}${Side}`,
@@ -130,10 +130,12 @@ export const HUMANOID_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (
       direction: AutoMovieGeometryVector3.create(0.45 * x, 0, 1),
     });
     // Paired dorsal supports lie opposite the pectoral stations. Keep
-    // upperBack for one contact on the thoracic midline.
+    // upperBack for one contact on the thoracic midline. Each starts halfway
+    // from the spine to the rim of its side, so it follows the breadth there.
     set("back", {
       station: chest(0.55),
-      direction: AutoMovieGeometryVector3.create(0.45 * x, 0, -1),
+      beside: { toward: AutoMovieGeometryVector3.create(x, 0, 0), share: 0.5 },
+      direction: AutoMovieGeometryVector3.create(0, 0, -1),
     });
     set("ribs", {
       station: costal,

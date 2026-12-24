@@ -5,8 +5,8 @@ import type {
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
-import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
-import { CONTACT } from "./CONTACT";
+import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
+import { HUMANOID_SKIN_GIVE } from "./HUMANOID_SKIN_GIVE";
 import { humanoidSurfaceExtents } from "./humanoidSurfaceExtents";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
@@ -18,12 +18,12 @@ const at = (): IAutoMovieRigidTransform => ({
 // Every bone's box is 1 deep at its thinnest.
 const bounds: (bone: string) => IAutoMovieSubjectBox = () => ({ min: { x: 0, y: 0, z: 0 }, max: { x: 2, y: 1, z: 3 } });
 
-function frame(x: number, nz: number): IAutoMovieHumanSurfaces.IFrame {
+function frame(x: number, nz: number): IHumanoidSurfaceFrame {
   return { bone: "chest", point: { x, y: 0, z: 0 }, normal: { x: 0, y: 0, z: nz } };
 }
 
-function regions(entries: Partial<Record<string, IAutoMovieHumanSurfaces.IFrame>>): Record<string, IAutoMovieHumanSurfaces.IFrame> {
-  return entries as Record<string, IAutoMovieHumanSurfaces.IFrame>;
+function regions(entries: Partial<Record<string, IHumanoidSurfaceFrame>>): Record<string, IHumanoidSurfaceFrame> {
+  return entries as Record<string, IHumanoidSurfaceFrame>;
 }
 
 describe("humanoidSurfaceExtents", () => {
@@ -41,6 +41,6 @@ describe("humanoidSurfaceExtents", () => {
 
   test("keeps at least the contact radius", () => {
     const out = humanoidSurfaceExtents(regions({ chestLeft: frame(0, 1), chestRight: frame(0.001, 1) }), at, bounds);
-    assert.equal(out.chestLeft, CONTACT);
+    assert.equal(out.chestLeft, HUMANOID_SKIN_GIVE);
   });
 });

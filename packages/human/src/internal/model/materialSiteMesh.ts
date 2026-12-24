@@ -124,6 +124,7 @@ export function materialSiteMesh(
       bone,
       origin,
       toward,
+      ends: Object.fromEntries(bones.slice(1).map((row) => [row.bone, point(row.position)])),
       mesh: humanPolygonMesh(selected),
     };
     if (thumb) surface.thumb = thumb;
@@ -147,13 +148,8 @@ export function materialSiteMesh(
         }
         return (low + high) * 0.5;
       };
-      surface.centre = { x: middle(0), y: middle(1), z: middle(2) };
+      surface.ends.centre = { x: middle(0), y: middle(1), z: middle(2) };
     }
-    if (bone === "chest")
-      surface.shoulders = {
-        leftUpperArm: point(bones.find((row) => row.bone === "leftUpperArm")!.position),
-        rightUpperArm: point(bones.find((row) => row.bone === "rightUpperArm")!.position),
-      };
     return { success: true, value: surface };
   } catch (error) {
     return materialSiteFailure(bone, error);
@@ -173,10 +169,10 @@ interface ISurface {
   bone: string;
   origin: Point;
   toward: Point;
-  centre?: Point;
+  /** The other joints and the centre of the surface, by the names that the stations of regions use. */
+  ends: Record<string, Point>;
   knuckleRadius?: number;
   thumb?: { centre: Point; radius: number };
   height?: { floor: number; crown: number };
-  shoulders?: { leftUpperArm: Point; rightUpperArm: Point };
   mesh: ReturnType<typeof humanPolygonMesh>;
 }

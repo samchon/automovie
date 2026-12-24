@@ -26,6 +26,22 @@ const UPPER_ARM: IHumanJointLimits = ballConstraint(
 );
 
 /**
+ * The girdle of a shoulder from where it hangs, whether the arm takes it along or not: 45 up and 10
+ * down, as a textbook of kinesiology states for the joint at the breastbone.
+ *
+ * ASSUMED: 15 ahead and 15 back. Others state some 35 for the whole way, without its middle, so it
+ * is probably too little.
+ *
+ * @reference Neumann, "Kinesiology of the Musculoskeletal System", 2010, as cited by
+ *   https://physio-pedia.com/Sternoclavicular_Joint. The book was not read.
+ */
+const GIRDLE: IHumanJointLimits = constraint(
+  range(-15, 15),
+  range(-10, 45),
+  null,
+);
+
+/**
  * Default anatomical range of motion of the normalized humanoid, in degrees.
  *
  * Approximate clinical goniometry norms, under the sign convention of
@@ -114,16 +130,8 @@ export const DEFAULT_HUMANOID_ROM: Partial<
   ),
 
   // ── arms ──
-  leftShoulder: constraint(
-    range(-15, 30),
-    range(-30, 30),
-    null,
-  ),
-  rightShoulder: constraint(
-    range(-15, 30),
-    range(-30, 30),
-    null,
-  ),
+  leftShoulder: GIRDLE,
+  rightShoulder: GIRDLE,
   leftUpperArm: stateGate(
     "leftUpperArm",
     UPPER_ARM,

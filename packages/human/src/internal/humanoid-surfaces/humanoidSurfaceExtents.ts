@@ -8,23 +8,28 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
-import { CONTACT } from "./CONTACT";
+import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
+import { HUMANOID_SKIN_GIVE } from "./HUMANOID_SKIN_GIVE";
 import type { IPlaced } from "./IPlaced";
 
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 const distanceVector3 = AutoMovieGeometryVector3.distance;
 const dot = AutoMovieGeometryVector3.dot;
 
+/**
+ * Radius about the point of each region that still belongs to it, metres: half the way to the
+ * nearest one that faces alike and half of the thinnest breadth of the bone, and no less than
+ * pressed skin gives.
+ */
 export function humanoidSurfaceExtents(
   regions: Readonly<
-    Record<string, IAutoMovieHumanSurfaces.IFrame>
+    Record<string, IHumanoidSurfaceFrame>
   >,
   at: (bone: string) => IAutoMovieRigidTransform,
   bounds: (bone: string) => IAutoMovieSubjectBox,
 ): Record<string, number> {
   const placed: IPlaced[] = Object.entries(regions).map(
-    ([name, frame]: [string, IAutoMovieHumanSurfaces.IFrame]): IPlaced => {
+    ([name, frame]: [string, IHumanoidSurfaceFrame]): IPlaced => {
       const bone: IAutoMovieRigidTransform = at(frame.bone);
       const frameBone: string = frame.bone;
       const origin: IAutoMovieVector3 = bone.position;
@@ -73,7 +78,7 @@ export function humanoidSurfaceExtents(
       box.max.z - box.min.z,
     );
     out[region.name] = Math.max(
-      CONTACT,
+      HUMANOID_SKIN_GIVE,
       Math.min(nearest[i]! / 2, breadth / 2),
     );
   }

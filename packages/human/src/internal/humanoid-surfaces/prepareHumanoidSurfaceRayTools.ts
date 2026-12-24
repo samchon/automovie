@@ -8,15 +8,15 @@ import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
-  IAutoMoviePhysicalShapeHull,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IAutoMovieHumanSurfaceRegions } from "../../typings/IAutoMovieHumanSurfaceRegions";
-import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
+import type { IHumanoidSurfaceRegion } from "../humanoid-rom/IHumanoidSurfaceRegion";
+import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
 import { prepareHumanoidNeutralBounds } from "../kinematics/rest-geometry/prepareHumanoidNeutralBounds";
+import { HUMANOID_SKIN_GIVE } from "./HUMANOID_SKIN_GIVE";
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayNormal } from "./IHumanoidSurfaceRayNormal";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
@@ -39,12 +39,10 @@ const subtract = AutoMovieGeometryVector3.subtract;
 export function prepareHumanoidSurfaceRayTools(
   rest: ReadonlyMap<string, IAutoMovieRigidTransform>,
   profile: IHumanoidSurfaceProfile,
-  neutral?: readonly IAutoMoviePhysicalShapeBounds.IResult[],
-  callHulls?: Map<IAutoMoviePhysicalShapeHull, IAutoMoviePhysicalHullFaces.IHull>,
 ): IHumanoidSurfaceRayTools {
   // Each segment's bounds, by its place in the profile.
   const measured: readonly IAutoMoviePhysicalShapeBounds.IResult[] =
-    neutral ?? prepareHumanoidNeutralBounds(profile);
+    prepareHumanoidNeutralBounds(profile);
   // Each bone's first segment, by the bone's name. Shape ray readers are
   // initialized lazily on first ray trace of that bone, sharing one face hull
   // between exit and lazy normal readers so un-traced bones never build hulls.
@@ -75,14 +73,10 @@ export function prepareHumanoidSurfaceRayTools(
     const part: IHumanoidSurfaceSegment = entry.segment;
     const built: IHumanoidSurfaceShapeReading[] = part.shapes.map(
       (shape: IAutoMoviePhysicalShape): IHumanoidSurfaceShapeReading => {
-        let hull: IAutoMoviePhysicalHullFaces.IHull | undefined;
-        if (shape.kind === "hull") {
-          hull = shape.hull ?? callHulls?.get(shape);
-          if (hull === undefined) {
-            hull = buildPhysicalHullFaces(shape.points, false);
-            callHulls?.set(shape, hull);
-          }
-        }
+        const hull: IAutoMoviePhysicalHullFaces.IHull | undefined = shape.kind === "hull"
+          ? shape.hull ?? buildPhysicalHullFaces(shape.points, false)
+          : undefined;
+        // The normal turns across an edge over half of what pressed skin gives.
         let boundNormal: IHumanoidSurfaceRayNormal | undefined;
         return {
           shape,
@@ -94,7 +88,7 @@ export function prepareHumanoidSurfaceRayTools(
             boundNormal ??= preparePhysicalShapeNormal(
               shape,
               hull,
-              SKIN_GIVE,
+              HUMANOID_SKIN_GIVE / 2,
             )(part.neutral);
             return boundNormal(point, fallback);
           },
@@ -112,8 +106,7 @@ export function prepareHumanoidSurfaceRayTools(
     bone: string,
     world: IAutoMovieVector3,
     direction: IAutoMovieVector3,
-    forward?: IAutoMovieVector3,
-  ): IAutoMovieHumanSurfaces.IFrame {
+  ): IHumanoidSurfaceFrame {
     const r: IAutoMovieRigidTransform = at(bone);
     const inverse: IAutoMovieQuaternion = inverseQuaternion(r.rotation);
     return {
@@ -126,21 +119,13 @@ export function prepareHumanoidSurfaceRayTools(
         inverse,
         normalize(direction),
       ),
-      ...(forward === undefined
-        ? {}
-        : {
-            forward: rotateVector(
-              inverse,
-              normalize(forward),
-            ),
-          }),
     };
   }
   // The body's stature: the top of its colliders at rest above the floor at zero.
   let stature: number = -Infinity;
   for (const known of measured) stature = Math.max(stature, known.max.y);
   function station(
-    s: IAutoMovieHumanSurfaceRegions.IOrigin,
+    s: IHumanoidSurfaceRegion.IOrigin,
   ): IAutoMovieVector3 {
     if (s.type === "level") {
       const from: IAutoMovieVector3 = at(s.bone).position;
@@ -211,12 +196,6 @@ export function prepareHumanoidSurfaceRayTools(
   }
   return { at, bounds, local, station, exit, surface };
 }
-
-/**
- * Width over which a body's normal turns across an edge of its colliders, in
- * metres: half the 10 mm that a pressed skin gives.
- */
-const SKIN_GIVE: number = 0.005;
 
 interface ILazySegmentReading {
   readonly segment: IHumanoidSurfaceSegment;

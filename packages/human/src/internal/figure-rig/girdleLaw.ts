@@ -9,8 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
+import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { DEFAULT_JOINT_AXES } from "../humanoid-rom/DEFAULT_JOINT_AXES";
 import { HUMANOID_JOINT_AXES } from "../humanoid-rom/HUMANOID_JOINT_AXES";
+import type { IHumanAngleRange } from "../humanoid-rom/IHumanAngleRange";
 import type { IHumanJointFollow } from "../humanoid-rom/IHumanJointFollow";
 import type { IGirdleLaw } from "./IGirdleLaw";
 import { armBall } from "./armBall";
@@ -40,6 +42,9 @@ export function girdleLaw(
       name,
       HUMANOID_JOINT_AXES[id] ?? DEFAULT_JOINT_AXES,
     );
+  // The arm takes the girdle along within the whole range of the joint.
+  const limits = DEFAULT_HUMANOID_ROM[id]!;
+  const [raise, ahead] = [rangeOf(limits[axis]!), rangeOf(limits.flexion!)];
   const rows: readonly IAutoMovieRigCouplingSwing.IRow[] = girdleRows(follow);
   /** The way that the arm takes it. */
   const taken: IAutoMovieRigRange = {
@@ -53,11 +58,11 @@ export function girdleLaw(
         id: axis,
         motion: "turn",
         // Alone it may take back what the arm has raised. The sum of both holds the whole.
-        range: { least: RAISE.least - taken.most, most: RAISE.most - taken.least },
+        range: { least: raise.least - taken.most, most: raise.most - taken.least },
         rest: 0,
         direction: directionOf(axis),
       },
-      { id: "flexion", motion: "turn", range: AHEAD, rest: 0, direction: directionOf("flexion") },
+      { id: "flexion", motion: "turn", range: ahead, rest: 0, direction: directionOf("flexion") },
     ],
     coupling: {
       type: "swing",
@@ -74,17 +79,11 @@ export function girdleLaw(
         { coordinate: { of: id, axis: led }, factor: 1 },
         { coordinate: { of: id, axis }, factor: 1 },
       ],
-      range: RAISE,
+      range: raise,
     },
   };
 }
 
-/**
- * How far a girdle rises and falls from where it hangs, degrees, whether the arm takes it along or
- * not. ASSUMED: no source with a measured shrug was found, and the studies of the raised arm
- * measured none.
- */
-const RAISE: IAutoMovieRigRange = { least: -10, most: 45 };
-
-/** How far it goes ahead and back, degrees. ASSUMED like the raise, and probably too little. */
-const AHEAD: IAutoMovieRigRange = { least: -15, most: 15 };
+function rangeOf({ min, max }: IHumanAngleRange): IAutoMovieRigRange {
+  return { least: min, most: max };
+}
