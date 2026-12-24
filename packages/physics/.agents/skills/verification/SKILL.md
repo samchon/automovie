@@ -9,5 +9,5 @@ description: Verifies physical laws, clearance, simulation stability and measure
 - Challenge a requested proof of clearance with a pair that clears both endpoints and the midpoint yet collides in between, then with a pair whose bounds cannot decide.
 - Require common translation to dissipate no frictional energy.
 - Require of cloth and soft bodies that more steps change no visible form, and invariance under mesh reflection or diagonal flips.
-- Compare a checkpoint replay with an uninterrupted run over the whole interval, including ownership changes and a stale checkpoint.
+- Compare a run that goes on from the end of another with one uninterrupted run over the whole interval, including ownership changes and a start state that does not fit the request.
 - Measure preparation, integration, contact queries and peak memory as separate [matched trials](../../../../../test/.agents/skills/benchmarks/SKILL.md).

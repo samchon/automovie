@@ -12,7 +12,7 @@
 [State each law](.agents/skills/contracts/clauses.md#no-subject-knowledge) over shapes, masses, joints, materials, contacts and loads that the caller supplies, gravity included.
 
 - Give each kind of matter one solver: sheets, cords, volumes and rigid bodies. Wind and water only push on them. A garment, a rope or a wheel is data for it, never a formula of its own.
-- [Calculate as little as the picture needs](../../.agents/skills/optimization/work.md#method). Simulate only matter whose look no declared path, cycle, constraint or channel gives, such as cloth that hangs or a thing that falls, and by the simplest standard method. Solve no lift or thrust that carries a body.
+- [Calculate as little as the picture needs](../../.agents/skills/optimization/work.md#method). Simulate only matter whose look no declared path, cycle, lag, constraint or channel gives, such as a rope that a hand draws or a thing that falls, and by the simplest standard method. Solve no lift or thrust that carries a body.
 - Never add a branch, option or tuned number that one garment, prop or fall needs. Take a material number from the caller, a [tolerance](.agents/skills/dynamics/SKILL.md#contact-and-clearance) from the request, and derive every other number from the masses, lengths and time step.
 - When matter looks wrong, find what the general solver misreads or which coupling it misses, and correct it for all matter of that kind. Add a term only when the picture shows that it is missing.
 - In shipped source, import implementation code only from the public root of `@automovie/geometry`, and no `node:` module or `three`. `@automovie/compiler` injects its contracts.

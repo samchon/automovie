@@ -1,6 +1,6 @@
 ---
 name: dynamics
-description: Projects constraints, checks contact and clearance, calibrates cloth and simulates loose matter.
+description: Projects constraints, checks contact and clearance, calibrates cloth and lets loose matter follow or simulates it.
 ---
 
 # Dynamics
@@ -27,6 +27,12 @@ description: Projects constraints, checks contact and clearance, calibrates clot
 - Settle layers one after the other, inner first, each finished one leading the next. Check a sheet against itself only where that is stated.
 - Take a reported force or support from the contacts of the delivered state.
 - Without calibrated material response and contact forces, leave pressure unverified.
+
+## Loose parts that follow
+
+- Let hair, a tail or a hem follow what carries it by a lag, its own or else that of a pendulum of its length, and turn the way it hangs by weight, wind and water.
+- Simulate a loose part only where the author names it or states what forces alone show, such as a hand that draws at a rope or a cut, and where nothing holds it or it consists of joints.
+- Decide this from the statements and never from the movement, so that a part is moved in one way through all of its life.
 
 ## Simulation
 
