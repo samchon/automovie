@@ -29,6 +29,7 @@ Record each input as fixed at preparation, fixed within a segment or live at use
 ## Order the work
 
 - Bind each read to the preceding write for its entity, channel, frame, interval and side. A later replacement cannot erase a write observed in between.
+- Record the keys on both sides of a window and the ancestors of its joints among its reads, because a changed key outside can change a sample inside.
 - Count entry states, contacts, cuts, subscribed events and mandatory checks among the demands on a movement. A trimmed movement can still supply a successor's entry.
 - A [valid miss](../../../../interface/.agents/skills/findings/SKILL.md#verdicts) skips the reads that only a hit needs. An action fails with another only through a declared hard dependency.
 - Keep planned events distinct from performed ones, and dispatch none when seeking a pose.
@@ -36,7 +37,7 @@ Record each input as fixed at preparation, fixed within a segment or live at use
 
 ## Agree on a clock
 
-Project each shared instant once from its owning clock, and use `[start, end)` for adjacent spans with one-sided values at a cut. Frame rounding or an epsilon can transfer control to the wrong action.
+Project each shared instant once from its owning clock, and use `[start, end)` for adjacent spans with one-sided values at a cut. Frame rounding or an epsilon can transfer control to the wrong action. Select an interval in film seconds before mapping it to local ones, because a rounded inverse can fall on either side of the cut.
 
 Derive each role's feasible durations from its own entry and path before the group's clock, and never make them depend on the schedule they constrain. Intersect the whole feasible sets: the largest minimum of one role can lie in another role's gap. Keep a role that is not yet measured distinct from one that needs no time.
 
