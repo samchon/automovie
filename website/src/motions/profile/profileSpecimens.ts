@@ -1,17 +1,19 @@
 /**
  * Authored measurements, in metres and kilograms, of the objects the motion
  * profile fixtures put in a performer's hands or path. An archetype refuses a
- * declaration that leaves out a measurement it has no sourced default for.
+ * declaration that leaves out a measurement it has no sourced default for, so
+ * only those stand here. Every other size is the archetype's own reference.
+ *
+ * @todo Waits for each archetype named here to publish a whole reference object
+ *   with its source, mass included. Then a caller names the kind and this table
+ *   goes.
  */
 export const PROFILE_SPECIMENS = {
   knife: { kind: "knife", bladeLength: 0.178, bladeWidth: 0.031, hiltLength: 0.1236, balance: 0.01, mass: 0.32 },
   bat: { kind: "bat", diameter: 0.065, handleDiameter: 0.024 },
-  waterBottle: {
-    kind: "waterBottle", wall: 0.001, height: 0.22, diameter: 0.065,
-    neckDiameter: 0.028, neckHeight: 0.04, mass: 0.023,
-  },
-  glass: { kind: "glass", wall: 0.003, height: 0.12, diameter: 0.075, mass: 0.23 },
-  cup: { kind: "cup", wall: 0.003, handleLoop: 0.034, handleOpening: 0.026, handleDiameter: 0.009 },
+  waterBottle: { kind: "waterBottle", mass: 0.023 },
+  glass: { kind: "glass", mass: 0.23 },
+  cup: { kind: "cup" },
   cymbal: {
     height: 0.85, thickness: 0.002, joint: 0.18, leg: 0.009, bellRadius: 0.055,
     bellRise: 0.022, mastRadius: 0.011, reach: 0.25, mass: 3,
@@ -30,12 +32,12 @@ export const PROFILE_SPECIMENS = {
   coffeeTable: { kind: "coffee", height: 0.425, mass: 14 },
   /** A square table for two, 0.8 m deep like every dining table. */
   smallTable: { kind: "dining", height: 0.75, length: 0.8, mass: 20 },
-  workbench: { kind: "workbench", height: 0.92, mass: 52 },
+  workbench: { kind: "workbench", mass: 52 },
   laptop: {
     model: "air13", margin: 0.008, lidThickness: 0.006, lidMass: 0.39,
     palmRest: { depth: 0.07, trackpadWidth: 0.1, trackpadDepth: 0.055 },
   },
-  officeChair:{ kind: "office", mass: 14, seatWidth: 0.48 },
+  officeChair: { kind: "office", mass: 14 },
   comb: { length: 0.133, width: 0.026, thickness: 0.0035, mass: 0.015 },
   toothbrush: { length: 0.185, width: 0.011, mass: 0.021, headLength: 0.028, headHeight: 0.017 },
   razor: { model: "gilletteMach3", width: 0.014, headWidth: 0.04, headHeight: 0.0224, headLength: 0.015 },
@@ -58,7 +60,15 @@ export const PROFILE_SPECIMENS = {
   lapBlanket: { kind: "throw", width: 0.7, length: 1, thickness: 0.02, arealMass: 0.4 },
 } as const;
 
-/** Authored cloth solver of the profiled towel and blanket, with steps for 16 seconds of film. */
+/**
+ * Authored cloth solver of the profiled towel and blanket, with steps for 16
+ * seconds of film.
+ *
+ * @todo Waits for `physics` to choose the step, the iterations and the
+ *   compliance from a measured textile and the allowed error, and to report the
+ *   error it reached. Then the towel and the blanket name their textile and this
+ *   record goes.
+ */
 export const PROFILE_CLOTH_SOLVER = {
   fixedStepDuration: 1 / 480,
   referenceSpeed: 0.6,
