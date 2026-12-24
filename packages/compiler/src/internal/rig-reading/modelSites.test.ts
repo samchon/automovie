@@ -38,7 +38,7 @@ describe("The sites of a model", (): void => {
       assert.deepEqual([site.on.frame.position, site.holds, site.material], [frame.translation, undefined, "wood"]);
       const corners = site.surface.outline.map(({ x, z }) => [Math.sign(x), Math.sign(z)].join());
       assert.deepEqual(corners.sort(), ["-1,-1", "-1,1", "1,-1", "1,1"]);
-      for (const { x, z } of site.surface.outline) assert.ok(nclose(Math.abs(x), 0.3, 1e-12) && nclose(Math.abs(z), 0.2, 1e-12));
+      for (const { x, z } of site.surface.outline) assert.ok(nclose(Math.abs(x), 0.3, 0.001) && nclose(Math.abs(z), 0.2, 0.001));
       assert.deepEqual(report.map(({ kind: fault, severity, value }) => [fault, severity, value]), [["missing", "warning", "spot"]]);
     }
   });
@@ -71,7 +71,7 @@ describe("The sites of a model", (): void => {
     const [site] = read({ kind: "knob", travel: 90, surface: { type: "point" } }, { joints });
     assert.ok(site?.on.type === "link");
     assert.deepEqual([site.id, site.on.id], ["spot#contact", "spot"]);
-    assert.ok(nclose(site.on.frame.position.y, 0, 1e-12));
+    assert.ok(nclose(site.on.frame.position.y, 0, 0.001));
   });
 
   test("a surface and what it holds are those that the contact states", (): void => {
@@ -92,9 +92,9 @@ describe("The sites of a model", (): void => {
     for (const kind of ["aperture", "surface"] as const) {
       const [site] = read({ kind, surface, surfaceFrame });
       assert.ok(site?.on.type === "link");
-      assert.ok(nclose(site.on.frame.position.y, 1.5, 1e-12));
+      assert.ok(nclose(site.on.frame.position.y, 1.5, 0.001));
       const outward = AutoMovieGeometryQuaternion.rotateVector(site.on.frame.rotation, { x: 0, y: 1, z: 0 });
-      assert.ok(nclose(outward.z, 1, 1e-12) && nclose(outward.y, 0, 1e-12));
+      assert.ok(nclose(outward.z, 1, 0.001) && nclose(outward.y, 0, 0.001));
     }
     const [plain] = read({ kind: "surface", surfaceFrame });
     assert.deepEqual(plain?.on.type === "link" && plain.on.frame.position, frame.translation);

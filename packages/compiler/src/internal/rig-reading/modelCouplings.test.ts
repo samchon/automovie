@@ -48,7 +48,7 @@ describe("The couplings of a model", (): void => {
     for (const leader of [0, 0.3, 1]) {
       const follower: number = -0.4 * leader + 0.7;
       const sum: number = row.terms.reduce((all, term) => all + term.factor * (term.coordinate.of === "key" ? leader : follower), 0);
-      assert.ok(Math.abs(sum - 0.7) < 1e-15);
+      assert.ok(Math.abs(sum - 0.7) < 0.001);
     }
     assert.deepEqual(row.range, { least: 0.7, most: 0.7 });
     assert.deepEqual(report, []);

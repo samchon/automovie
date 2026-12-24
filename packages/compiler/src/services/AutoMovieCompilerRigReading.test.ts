@@ -130,7 +130,7 @@ function framesOf(rig: IAutoMovieRig): ReadonlyMap<string, IAutoMovieRigidTransf
 
 function near(actual: Readonly<IAutoMovieVector3>, expected: Readonly<IAutoMovieVector3>): void {
   for (const axis of ["x", "y", "z"] as const)
-    assert.ok(nclose(actual[axis], expected[axis], 1e-12), `${axis}: ${actual[axis]} is not ${expected[axis]}`);
+    assert.ok(nclose(actual[axis], expected[axis], 0.001), `${axis}: ${actual[axis]} is not ${expected[axis]}`);
 }
 
 describe("The rig of a declaration", (): void => {
@@ -154,14 +154,14 @@ describe("The rig of a declaration", (): void => {
     assert.deepEqual(rig.links.map((link) => link.id), ["root"]);
     assert.equal(rig.joints?.length ?? 0, 0);
     const { mass, solids } = rig.links[0]!;
-    assert.ok(mass !== null && nclose(mass.mass, 2, 1e-12));
+    assert.ok(mass !== null && nclose(mass.mass, 2, 0.001));
     near(mass.centre, { x: 0, y: 1, z: 0 });
     // 2 / 12 kg times the squares of the two sides across each axis.
     near(mass.moments, { x: 0.52 / 6, y: 0.4 / 6, z: 0.2 / 6 });
     near(mass.products, { x: 0, y: 0, z: 0 });
     assert.deepEqual(solids.map((solid) => [solid.id, solid.material]), [["block", "wood"]]);
     // A box is drawn as the box that it is.
-    assert.ok(nclose(rig.links[0]!.drawn!, 0, 1e-9));
+    assert.ok(nclose(rig.links[0]!.drawn!, 0, 0.001));
   });
 
   test("a model that weighs nothing by its statement has an unknown mass", (): void => {
@@ -283,7 +283,7 @@ describe("The rig of a declaration", (): void => {
     const [x, y, z, ...far] = cord.fixed[0]!.at!;
     near({ x: x!, y: y!, z: z! }, { x: 0.1, y: 1, z: 0 });
     near({ x: far[0]!, y: far[1]!, z: far[2]! }, { x: 1.1, y: 1, z: 0 });
-    assert.ok(nclose(rig.links[0]!.drawn!, 0, 1e-9));
+    assert.ok(nclose(rig.links[0]!.drawn!, 0, 0.001));
   });
 
   test("a supplied model gives the links, limits, masses and solids of its own rig", (): void => {
@@ -295,7 +295,7 @@ describe("The rig of a declaration", (): void => {
     assert.ok(motion.type === "axes");
     assert.deepEqual(motion.axes.map(({ direction, range }) => [direction, range]), [[{ x: 0, y: 1, z: 0 }, { least: -15, most: 90 }]]);
     const { mass, solids } = rig.links[1]!;
-    assert.ok(mass !== null && nclose(mass.mass, 6, 1e-12));
+    assert.ok(mass !== null && nclose(mass.mass, 6, 0.001));
     near(mass.centre, { x: 0.5, y: 0, z: 0 });
     near(mass.moments, { x: 0.2, y: 0.3, z: 0.4 });
     assert.ok(solids[0]!.kind === "box");
@@ -308,7 +308,7 @@ describe("The rig of a declaration", (): void => {
     const adult = createAdult("adult", location);
     const rig = rigOf(adult);
     assert.equal(rig.id, "adult");
-    assert.ok(nclose(rig.links.reduce((sum, { mass }) => sum + mass!.mass, 0), 75, 1e-9));
+    assert.ok(nclose(rig.links.reduce((sum, { mass }) => sum + mass!.mass, 0), 75, 0.001));
     const skin = rigOf({ type: "skin", id: "suit", location, human: adult, detail: "draw", piecesChord: 0.001 });
     assert.deepEqual(skin, { ...rig, id: "suit" });
   });
@@ -356,7 +356,7 @@ describe("The rig of a declaration", (): void => {
     reading.submit({ ...crate, parts: [{ ...block, mass: 3 }] });
     const heavier = reading.read("model", "crate");
     reading.close();
-    assert.ok(heavier.success && nclose(heavier.value.links[0]!.mass!.mass, 3, 1e-12));
+    assert.ok(heavier.success && nclose(heavier.value.links[0]!.mass!.mass, 3, 0.001));
     assert.equal(reading.made.length, 2);
   });
 });

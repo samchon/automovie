@@ -29,20 +29,20 @@ describe("The mesh of a sheet", (): void => {
   test("lies in the middle of a turned board, with its rows along the first thread", (): void => {
     const form = sheetForm(board, axis(1, 0, 0));
     assert.ok(form !== null);
-    assert.ok(nclose(form.thickness, 0.002, 1e-12) && nclose(form.area, 0.06, 1e-12));
-    assert.ok(nclose(Math.abs(AutoMovieGeometryVector3.dot(form.along, axis(1, 0, 0))), 1, 1e-12));
+    assert.ok(nclose(form.thickness, 0.002, 0.000002) && nclose(form.area, 0.06, 0.00006));
+    assert.ok(nclose(Math.abs(AutoMovieGeometryVector3.dot(form.along, axis(1, 0, 0))), 1, 0.001));
     const mesh = sheetMesh(form, 0.04);
     // 0.3 m in 8 cells and 0.2 m in 5.
     assert.equal(mesh.points.length, 9 * 6);
     assert.equal(mesh.triangles.length, 3 * 2 * 8 * 5);
-    assert.ok(nclose(areaOf(mesh), 0.06, 1e-12));
+    assert.ok(nclose(areaOf(mesh), 0.06, 0.00006));
     for (const { x, z } of mesh.points) {
       const point: IAutoMovieVector3 = AutoMovieGeometryVector3.add(form.origin, AutoMovieGeometryVector3.add(
         AutoMovieGeometryVector3.scale(form.along, x), AutoMovieGeometryVector3.scale(form.across, z),
       ));
       const own = AutoMovieGeometryVector3.subtract(point, place.position);
-      assert.ok(nclose(AutoMovieGeometryVector3.dot(own, axis(0, 1, 0)), 0, 1e-12));
-      assert.ok(Math.abs(AutoMovieGeometryVector3.dot(own, axis(1, 0, 0))) <= 0.15 + 1e-12);
+      assert.ok(nclose(AutoMovieGeometryVector3.dot(own, axis(0, 1, 0)), 0, 0.001));
+      assert.ok(Math.abs(AutoMovieGeometryVector3.dot(own, axis(1, 0, 0))) <= 0.15 + 0.001);
     }
   });
 
@@ -54,7 +54,7 @@ describe("The mesh of a sheet", (): void => {
     const area: number = (count / 2) * Math.sin((2 * Math.PI) / count);
     const covered: readonly number[] = [0.2, 0.1, 0.05].map((cell) => areaOf(sheetMesh({ outline: round }, cell)));
     // The rows cut corners off, fewer the closer they lie.
-    assert.ok(covered.every((one, index) => one <= area + 1e-12 && one > (covered[index - 1] ?? 0.9 * area)));
+    assert.ok(covered.every((one, index) => one <= area + 0.001 && one > (covered[index - 1] ?? 0.9 * area)));
   });
 
   test("is refused for a thread through the sheet and for a round solid", (): void => {

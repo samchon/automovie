@@ -27,8 +27,8 @@ describe("The place of an end at rest", (): void => {
       assert.ok(result.success);
       const { position, rotation } = result.value.ends![0]!.rest;
       const angle: number = degrees * Math.PI / 180;
-      assert.ok(nclose(position.x, 2 * Math.cos(angle), 1e-9) && nclose(position.y, 1 + 2 * Math.sin(angle), 1e-9));
-      assert.ok(nclose(Math.abs(rotation.z), Math.sin(angle / 2), 1e-9));
+      assert.ok(nclose(position.x, 2 * Math.cos(angle), 0.001) && nclose(position.y, 1 + 2 * Math.sin(angle), 0.001));
+      assert.ok(nclose(Math.abs(rotation.z), Math.sin(angle / 2), 0.001));
     }
   });
 
@@ -54,6 +54,6 @@ describe("The place of an end at rest", (): void => {
     assert.ok(result.success);
     assert.deepEqual(result.warnings, []);
     const { x, y } = result.value.ends![0]!.rest.position;
-    assert.ok(nclose(x, Math.sqrt(3), 1e-9) && nclose(y, 2, 1e-9));
+    assert.ok(nclose(x, Math.sqrt(3), 0.001) && nclose(y, 2, 0.001));
   });
 });

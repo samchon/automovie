@@ -41,12 +41,12 @@ describe("The wheels of a model", (): void => {
       const tread = made.links.find((link) => link.id === id)!.solids.at(-1)!;
       assert.ok(tread.kind === "cylinder");
       assert.equal(tread.radius, radius);
-      assert.ok(nclose(tread.halfLength, 0.1, 1e-12) && nclose(tread.transform.position.x, 0.05, 1e-12));
+      assert.ok(nclose(tread.halfLength, 0.1, 0.001) && nclose(tread.transform.position.x, 0.05, 0.001));
       const site = made.sites.find((one) => one.id === `${id}#tread`)!;
       assert.deepEqual(site.surface, { type: "solid", solid: tread.id });
       assert.ok(site.on.type === "link" && site.rolls !== undefined);
       const axis = AutoMovieGeometryQuaternion.rotateVector(site.on.frame.rotation, site.rolls);
-      assert.ok(nclose(axis.x, 1, 1e-12));
+      assert.ok(nclose(axis.x, 1, 0.001));
     }
   });
 

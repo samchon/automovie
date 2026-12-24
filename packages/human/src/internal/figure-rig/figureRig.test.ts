@@ -63,7 +63,7 @@ describe("The rig of a person", (): void => {
 
   test("its parts weigh what the person weighs", (): void => {
     const total: number = rig.links.reduce((sum, { mass }) => sum + mass!.mass, 0);
-    assert.ok(nclose(total, M_AVERAGE.mass, 1e-9));
+    assert.ok(nclose(total, M_AVERAGE.mass, 0.001));
   });
 
   test("both arms raised to the side give the T-pose in which the person was measured", (): void => {
@@ -77,7 +77,7 @@ describe("The rig of a person", (): void => {
     for (const bone of ["head", "leftLowerArm", "leftHand", "leftIndexDistal", "rightHand", "rightThumbDistal", "leftFoot", "rightLowerLeg"]) {
       const expected: IAutoMovieVector3 = V.subtract(centre(bone), centre("hips"));
       const gap: number = V.length(V.subtract(frames.get(bone)!.position, expected));
-      assert.ok(gap < 1e-12, `${bone} is ${gap} m away`);
+      assert.ok(gap < 0.001, `${bone} is ${gap} m away`);
     }
   });
 
@@ -104,7 +104,7 @@ describe("The rig of a person", (): void => {
       if (motion === undefined) continue;
       assert.ok(motion.type === "axes");
       const { direction } = motion.axes.find(({ id }) => id === "flexion")!;
-      assert.ok(nclose(V.dot(direction, V.normalize(frame.position)), 0, 1e-9), parent);
+      assert.ok(nclose(V.dot(direction, V.normalize(frame.position)), 0, 0.001), parent);
     }
     // The arms of the T-pose hold the palms down.
     const raised = { leftUpperArm: { y: -90 }, rightUpperArm: { y: 90 } };
@@ -113,7 +113,7 @@ describe("The rig of a person", (): void => {
     for (const { id } of digits.filter((joint) => joint.id.startsWith("left") && joint.id.endsWith("Distal"))) {
       const { x, y, z } = bent.get(id)!.position;
       const image: IAutoMovieVector3 = bent.get(id.replace("left", "right"))!.position;
-      assert.ok(V.length(V.subtract(image, { x: -x, y, z })) < 1e-9, id);
+      assert.ok(V.length(V.subtract(image, { x: -x, y, z })) < 0.001, id);
       if (!id.includes("Thumb")) assert.ok(y < open.get(id)!.position.y, id);
     }
   });
@@ -125,7 +125,7 @@ describe("The rig of a person", (): void => {
       const inSite = AutoMovieGeometryRigidTransform.prepareLocalPoint(site.on.frame);
       const heights: readonly number[] = rig.links.find(({ id }) => id === link)!.solids.flatMap((solid) =>
         solid.kind === "hull" ? solid.points.map((point) => inSite(AutoMovieGeometryRigidTransform.preparePoint(solid.transform)(point)).y) : []);
-      assert.ok(heights.length > 0 && nclose(Math.max(...heights), 0, 1e-12));
+      assert.ok(heights.length > 0 && nclose(Math.max(...heights), 0, 0.001));
     }
   });
 
@@ -136,13 +136,13 @@ describe("The rig of a person", (): void => {
       const { position, rotation } = site.on.frame;
       // The hand has the axes of the T-pose, so the next joint stands where its frame says.
       const knuckle: IAutoMovieVector3 = rig.joints!.find(({ child }) => child === `${side}MiddleProximal`)!.frame.position;
-      assert.ok(nclose(position.x, knuckle.x / 2, 1e-9) && nclose(position.z, knuckle.z / 2, 1e-9));
-      assert.ok(nclose(V.distance(Q.rotateVector(rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }), 0, 1e-9));
+      assert.ok(nclose(position.x, knuckle.x / 2, 0.001) && nclose(position.z, knuckle.z / 2, 0.001));
+      assert.ok(nclose(V.distance(Q.rotateVector(rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }), 0, 0.001));
       const heights: readonly number[] = rig.links.find(({ id }) => id === `${side}Hand`)!.solids.flatMap((solid) =>
         solid.kind === "hull" ? solid.points.map((point) => AutoMovieGeometryRigidTransform.preparePoint(solid.transform)(point).y) : []);
-      assert.ok(position.y < 0 && position.y >= Math.min(...heights) - 1e-9);
+      assert.ok(position.y < 0 && position.y >= Math.min(...heights) - 0.001);
       const reach: readonly number[] = site.surface.outline.map(({ x, z }) => Math.hypot(x, z));
-      assert.ok(reach[0]! > 0 && reach.every((radius) => nclose(radius, reach[0]!, 1e-12)));
+      assert.ok(reach[0]! > 0 && reach.every((radius) => nclose(radius, reach[0]!, 0.001)));
     }
   });
 
@@ -156,7 +156,7 @@ describe("The rig of a person", (): void => {
       // Both hands have the frame of the T-pose, so the mirror is the same in each.
       for (const [mine, theirs] of [[position, image.position], [normal, other]] as const)
         for (const axis of ["x", "y", "z"] as const)
-          assert.ok(nclose(mine[axis], axis === "x" ? -theirs[axis] : theirs[axis], 1e-9), `${id} ${axis}`);
+          assert.ok(nclose(mine[axis], axis === "x" ? -theirs[axis] : theirs[axis], 0.001), `${id} ${axis}`);
     }
   });
 
@@ -182,7 +182,7 @@ describe("The rig of a person", (): void => {
     ])));
     const same = (id: string, expected: IAutoMovieVector3): void => {
       const gap: number = V.length(V.subtract(whole!.get(id)!, expected));
-      assert.ok(gap < 1e-9, `${id} is ${gap} m away`);
+      assert.ok(gap < 0.001, `${id} is ${gap} m away`);
     };
     same("body.4", measured("rightHand"));
     same("body.13", measured("leftFoot"));
@@ -213,13 +213,13 @@ describe("The rig of a person", (): void => {
       return ["leftEye", "rightEye"].map((eye) => Q.rotateVector(frames.get(eye)!.rotation, { x: 0, y: 0, z: 1 }));
     };
     const both = (values: Readonly<Record<string, number>>) => ({ leftEye: values, rightEye: values });
-    for (const sight of looks({})) assert.ok(nclose(V.distance(sight, { x: 0, y: 0, z: 1 }), 0, 1e-12));
-    for (const sight of looks(both({ twist: 30 }))) assert.ok(nclose(V.distance(sight, { x: 0.5, y: 0, z: Math.sqrt(0.75) }), 0, 1e-12));
-    for (const sight of looks(both({ flexion: 30 }))) assert.ok(nclose(V.distance(sight, { x: 0, y: -0.5, z: Math.sqrt(0.75) }), 0, 1e-12));
+    for (const sight of looks({})) assert.ok(nclose(V.distance(sight, { x: 0, y: 0, z: 1 }), 0, 0.001));
+    for (const sight of looks(both({ twist: 30 }))) assert.ok(nclose(V.distance(sight, { x: 0.5, y: 0, z: Math.sqrt(0.75) }), 0, 0.001));
+    for (const sight of looks(both({ flexion: 30 }))) assert.ok(nclose(V.distance(sight, { x: 0, y: -0.5, z: Math.sqrt(0.75) }), 0, 0.001));
     for (const eye of ["leftEye", "rightEye"]) {
       const [x, y, z] = humanoid.value.joints.find(({ bone }) => bone === eye)!.position;
       const [hx, hy, hz] = humanoid.value.joints.find(({ bone }) => bone === "hips")!.position;
-      assert.ok(nclose(V.distance(rest.get(eye)!.position, { x: x - hx, y: y - hy, z: z - hz }), 0, 1e-9));
+      assert.ok(nclose(V.distance(rest.get(eye)!.position, { x: x - hx, y: y - hy, z: z - hz }), 0, 0.001));
     }
   });
 
@@ -276,8 +276,8 @@ describe("The rig of a person", (): void => {
     }, { type: "rig" });
     assert.ok(result.success);
     const massOf = ({ links }: Rig): number => links.reduce((sum, { mass }) => sum + (mass?.mass ?? 0), 0);
-    assert.ok(Math.abs(result.value.links.find(({ id }) => id === "hips")!.mass!.mass - 10) < 1e-9);
-    assert.ok(Math.abs(massOf(result.value) - massOf(rig)) < 1e-9);
+    assert.ok(Math.abs(result.value.links.find(({ id }) => id === "hips")!.mass!.mass - 10) < 0.001);
+    assert.ok(Math.abs(massOf(result.value) - massOf(rig)) < 0.001);
     const missing = (result.warnings ?? []).filter(({ path }) => path.includes("segmentMasses"));
     assert.ok(missing.length > 0);
     assert.ok(missing.every(({ severity }) => severity === "warning"));

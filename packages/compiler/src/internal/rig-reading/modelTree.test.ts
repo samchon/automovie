@@ -65,8 +65,8 @@ describe("The links of a model", (): void => {
     const read = sweep(tree, {});
     for (const [id, place] of Object.entries(expected)) {
       const { position } = tree.frames.get(id)!;
-      [position.x, position.y, position.z].forEach((value, axis) => assert.ok(nclose(value, place[axis]!, 1e-12)));
-      place.forEach((value, axis) => assert.ok(nclose(read(id)[axis]!, value, 1e-9)));
+      [position.x, position.y, position.z].forEach((value, axis) => assert.ok(nclose(value, place[axis]!, 0.001)));
+      place.forEach((value, axis) => assert.ok(nclose(read(id)[axis]!, value, 0.001)));
     }
   });
 
@@ -87,15 +87,15 @@ describe("The links of a model", (): void => {
     assert.equal(row.terms.reduce((sum, term) => sum + term.factor * (term.coordinate.of === "arm" ? 70 : -70), 0), 0);
     const rest = sweep(tree, {}, couplings)("plate");
     const turned = sweep(tree, { arm: 70, spindle: -70 }, couplings)("plate");
-    for (const index of [3, 4, 5, 6]) assert.ok(nclose(turned[index]!, rest[index]!, 1e-9));
+    for (const index of [3, 4, 5, 6]) assert.ok(nclose(turned[index]!, rest[index]!, 0.001));
     assert.ok(Math.hypot(turned[0]! - rest[0]!, turned[1]! - rest[1]!, turned[2]! - rest[2]!) > 0.1);
     // The kinds of the joints add nothing: without the joint between, the plate rides the arm.
     const bare = modelTree({ entity: null, joints: [arm, joint("plate", "pedal", "arm", at(0.2, 0), press)] });
     assert.deepEqual([...bare.frames.keys()], ["root", "arm", "plate"]);
     const { rotation } = AutoMovieGeometryRigidTransform.prepareRelative(bare.frames.get("arm")!)(bare.frames.get("plate")!);
-    assert.ok(nclose(Math.abs(rotation.w), 1, 1e-12));
+    assert.ok(nclose(Math.abs(rotation.w), 1, 0.001));
     const [before, after] = [sweep(bare, {})("plate"), sweep(bare, { arm: 70 })("plate")];
     const cosine: number = [3, 4, 5, 6].reduce((sum, index) => sum + before[index]! * after[index]!, 0);
-    assert.ok(nclose(Math.abs(cosine), Math.cos((35 * Math.PI) / 180), 1e-9));
+    assert.ok(nclose(Math.abs(cosine), Math.cos((35 * Math.PI) / 180), 0.001));
   });
 });

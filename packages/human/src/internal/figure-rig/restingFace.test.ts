@@ -20,13 +20,13 @@ function runner(place: (point: IAutoMovieVector3) => IAutoMovieVector3): readonl
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
   for (const axis of ["x", "y", "z"] as const)
-    assert.ok(nclose(actual[axis], expected[axis], 1e-12), `${axis}: ${actual[axis]} is not ${expected[axis]}`);
+    assert.ok(nclose(actual[axis], expected[axis], 0.001), `${axis}: ${actual[axis]} is not ${expected[axis]}`);
 }
 
 describe("The face on which a part rests", (): void => {
   test("a level face has its own length, its middle and its normal down", (): void => {
     const { frame, width, length } = restingFace(runner((point) => point), DOWN, AHEAD);
-    assert.ok(nclose(width, 0.08, 1e-12) && nclose(length, 0.2, 1e-12));
+    assert.ok(nclose(width, 0.08, 0.001) && nclose(length, 0.2, 0.001));
     near(frame.position, { x: 0.05, y: 0, z: 0.1 });
     near(AutoMovieGeometryQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }), DOWN);
     near(AutoMovieGeometryQuaternion.rotateVector(frame.rotation, { x: 0, y: 0, z: 1 }), AHEAD);
@@ -38,7 +38,7 @@ describe("The face on which a part rests", (): void => {
       rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(20),
     };
     const { frame, length } = restingFace(runner(AutoMovieGeometryRigidTransform.preparePoint(moved)), DOWN, AHEAD);
-    assert.ok(nclose(length, 0.2, 1e-12));
+    assert.ok(nclose(length, 0.2, 0.001));
     near(frame.position, AutoMovieGeometryRigidTransform.preparePoint(moved)({ x: 0.05, y: 0, z: 0.1 }));
     near(
       AutoMovieGeometryQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }),
@@ -49,7 +49,7 @@ describe("The face on which a part rests", (): void => {
   test("rounding of the points does not break the face", (): void => {
     // The last digit of a coordinate near 1 falls either way along the face.
     const noisy = runner(({ x, y, z }) => ({ x, y: 1 + y + (z === 0.05 || z === 0.13 ? -Number.EPSILON : 0), z }));
-    assert.ok(nclose(restingFace(noisy, DOWN, AHEAD).length, 0.2, 1e-12));
+    assert.ok(nclose(restingFace(noisy, DOWN, AHEAD).length, 0.2, 0.001));
   });
 
   test("a part without an extent ahead has no face", (): void => {

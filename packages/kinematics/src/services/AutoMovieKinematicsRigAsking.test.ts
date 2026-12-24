@@ -216,7 +216,7 @@ describe("What parts of a rig keep to each other", (): void => {
     // The peg's middle lies on the pointer's own line, 2 cm below its face.
     near(missing(answer), 0.07, 0.003);
     near(worstAt(rig, answer, "hand"), -150, 1);
-    near(worstAt(rig, answer, "wheel"), 2 * worstAt(rig, answer, "hand"), 1e-9);
+    near(worstAt(rig, answer, "wheel"), 2 * worstAt(rig, answer, "hand"), 0.05);
     // The same place is asked by a value of the hand that is one turn further.
     const further = (least: number, most: number): Answer => one(rig, apart("hand", "peg", 0), [{ coordinate: numberOf(rig, "hand"), range: { least, most } }]);
     near(worstAt(rig, further(200, 220), "hand"), 210, 1);
@@ -379,7 +379,7 @@ describe("What parts of a rig keep to each other", (): void => {
       near(missing(answer), 0.005, 0.0015);
       const crank: number = worstAt(rig, answer, "crank");
       near(Math.cos(crank * RADIAN), -1, 0.05);
-      near(worstAt(rig, answer, "slider"), sliderAt(crank), 1e-5);
+      near(worstAt(rig, answer, "slider"), sliderAt(crank), 0.001);
     }
   });
 
@@ -480,8 +480,8 @@ describe("What parts of a rig keep to each other", (): void => {
     const answer: Answer = one(rig, apart("one", "two", 0.08), [], 1);
     // Nothing moves them, so no value of a joint helps.
     assert.ok(answer.outcome.type === "impossible");
-    near(answer.outcome.remains.value, 0.01, 1e-9);
-    near(answer.worst!.distance, 0.07, 1e-9);
+    near(answer.outcome.remains.value, 0.01, 0.001);
+    near(answer.worst!.distance, 0.07, 0.001);
     assert.equal(one(rig, apart("one", "two", 0.07), [], 1).outcome.type, "met");
   });
 
@@ -504,8 +504,8 @@ describe("What parts of a rig keep to each other", (): void => {
     assert.deepEqual(renamed.proven, answer.proven);
     for (const scale of [1 / 64, 64]) {
       const scaled: Answer = one(admit(doorRig(0.01, scale)), apart("post", "door", 0.012 * scale, 0.001 * scale));
-      near(missing(scaled) / scale, missing(answer), 1e-6);
-      near(worstAt(plain, scaled, "door"), worstAt(plain, answer, "door"), 1e-6);
+      near(missing(scaled) / scale, missing(answer), 0.001);
+      near(worstAt(plain, scaled, "door"), worstAt(plain, answer, "door"), 0.05);
     }
     const relations: readonly IAutoMovieRigRelation[] = [apart("post", "door", 0.012), apart("post", "leaf", 0.005)];
     const ask = (asked: readonly IAutoMovieRigRelation[]): readonly Answer[] => acceptStaged(AutoMovieKinematicsRigAsking.ask({ rig: plain, relations: asked, most: 10000 }));

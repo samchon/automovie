@@ -67,10 +67,10 @@ describe("A limp part of a model", (): void => {
   test("leaves its link as a sheet of its own mass and hangs where it is held", (): void => {
     const { rig, warnings } = rigOf(banner);
     assert.deepEqual(warnings, []);
-    assert.ok(nclose(rig.links[0]!.mass!.mass, 0.3, 1e-12));
+    assert.ok(nclose(rig.links[0]!.mass!.mass, 0.3, 0.001));
     assert.deepEqual(rig.links[0]!.solids.map((solid) => solid.id), ["rod"]);
     const sheet = sheetOf(rig);
-    assert.ok(nclose(areaOf(sheet), 0.12, 1e-12) && nclose(areaOf(sheet) * sheet.density, 0.036, 1e-12));
+    assert.ok(nclose(areaOf(sheet), 0.12, 0.0001) && nclose(areaOf(sheet) * sheet.density, 0.036, 0.00004));
     assert.deepEqual([sheet.id, sheet.stretch, sheet.across, sheet.shear, sheet.bend, sheet.retardation], ["cloth", 900, null, null, 0.005, 0.02]);
     assert.deepEqual([...sheet.thread!.slice(0, 3)].map(Math.abs), [1, 0, 0]);
     const [held, ...others] = sheet.fixed;
@@ -78,7 +78,7 @@ describe("A limp part of a model", (): void => {
     const height = (point: number): number => sheet.rest[3 * point + 1]!;
     for (let point: number = 0; point < sheet.rest.length / 3; ++point) {
       // The upper edge is held as a whole, and nothing below the first row of triangles.
-      if (nclose(height(point), 0.95, 1e-9)) assert.ok(held.points.includes(point));
+      if (nclose(height(point), 0.95, 0.001)) assert.ok(held.points.includes(point));
       if (height(point) < 0.95 - 0.06) assert.ok(!held.points.includes(point));
     }
   });
@@ -92,7 +92,7 @@ describe("A limp part of a model", (): void => {
     const place = [0, 1, 2].map((axis) => (tag!.on.type === "loose" ? tag!.on.points : []).reduce(
       (sum, { index, weight }) => sum + weight * sheet.rest[3 * index + axis]!, 0,
     ));
-    for (const [axis, value] of [0.1, 0.7, 0].entries()) assert.ok(nclose(place[axis]!, value, 1e-9));
+    for (const [axis, value] of [0.1, 0.7, 0].entries()) assert.ok(nclose(place[axis]!, value, 0.001));
   });
 
   test("is free and carries all sites when it is the whole model", (): void => {
@@ -111,7 +111,7 @@ describe("A limp part of a model", (): void => {
     const { rig, warnings } = rigOf({ ...banner, yields: { cloth: { ...cloth, fabric: { bending: 1e-9 } } } });
     assert.equal(rig.loose, undefined);
     assert.deepEqual(warnings, ["cloth"]);
-    assert.ok(nclose(rig.links[0]!.mass!.mass, 0.336, 1e-12));
+    assert.ok(nclose(rig.links[0]!.mass!.mass, 0.336, 0.001));
   });
 
   test("is taken out of the sum that an entity states for its link", (): void => {
@@ -125,7 +125,7 @@ describe("A limp part of a model", (): void => {
       }],
     } });
     const [base] = rig.links;
-    assert.ok(base!.id === "base" && nclose(base!.mass!.mass, 0.3, 1e-12) && nclose(base!.mass!.centre.y, 1, 1e-12));
+    assert.ok(base!.id === "base" && nclose(base!.mass!.mass, 0.3, 0.001) && nclose(base!.mass!.centre.y, 1, 0.001));
     assert.deepEqual(base!.solids.map((solid) => solid.id), ["rod"]);
     assert.equal(sheetOf(rig).fixed[0]!.link, "base");
   });

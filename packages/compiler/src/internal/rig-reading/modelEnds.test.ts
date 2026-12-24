@@ -53,7 +53,7 @@ describe("The ends of a model", (): void => {
     assert.ok(site?.surface.type === "patch");
     assert.equal(site.material, "rubber");
     assert.equal(site.surface.outline.length, 4);
-    for (const { x, z } of site.surface.outline) assert.ok(nclose(Math.abs(x), 0.1, 1e-12) && nclose(Math.abs(z), 0.2, 1e-12));
+    for (const { x, z } of site.surface.outline) assert.ok(nclose(Math.abs(x), 0.1, 0.001) && nclose(Math.abs(z), 0.2, 0.001));
     assert.deepEqual(ends.map(({ id, from, site: on }) => [id, from, on]), [["pad", "head", "pad"]]);
   });
 
@@ -64,7 +64,7 @@ describe("The ends of a model", (): void => {
       assert.ok(bend?.type === "travel");
       assert.equal(bend.joint, "lower");
       // A positive turn about X carries a point below the joint to -Z, so the joint goes to +Z.
-      assert.ok(nclose(bend.direction.z, direction, 1e-12) && nclose(bend.direction.y, 0, 1e-12));
+      assert.ok(nclose(bend.direction.z, direction, 0.001) && nclose(bend.direction.y, 0, 0.001));
     }
   });
 

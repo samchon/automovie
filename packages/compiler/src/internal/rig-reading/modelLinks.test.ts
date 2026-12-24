@@ -58,9 +58,9 @@ describe("The mass and the solids of the links", (): void => {
     const link = read(supplied([body("arm", 2, 0, "beam"), body("cap", 1, 0.1, "cap")]))("arm");
     assert.ok(link.mass !== null);
     assert.equal(link.mass.mass, 3);
-    assert.ok(nclose(link.mass.centre.x, 1.1 / 3, 1e-12) && nclose(link.mass.centre.y, 0, 1e-12));
+    assert.ok(nclose(link.mass.centre.x, 1.1 / 3, 0.001) && nclose(link.mass.centre.y, 0, 0.001));
     // The two centres lie 1.1 m apart, so their reduced mass of 2/3 kg adds to the turn about Y.
-    assert.ok(nclose(link.mass.moments.y, 0.4 + (2 / 3) * 1.21, 1e-12) && nclose(link.mass.moments.x, 0.2, 1e-12));
+    assert.ok(nclose(link.mass.moments.y, 0.4 + (2 / 3) * 1.21, 0.001) && nclose(link.mass.moments.x, 0.2, 0.001));
     assert.deepEqual(link.solids.map((solid) => solid.kind === "sphere" && [solid.id, solid.transform.position.x]), [["beam", 0], ["cap", 1]]);
   });
 

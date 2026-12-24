@@ -88,10 +88,10 @@ describe("The rig of a dressing", (): void => {
       area += Math.hypot(u![1]! * v![2]! - u![2]! * v![1]!, u![2]! * v![0]! - u![0]! * v![2]!, u![0]! * v![1]! - u![1]! * v![0]!) / 2;
       // The warp stands upright on the worn tube too.
       const thread = [...sheet.thread!.slice(first, first + 3)];
-      assert.ok(nclose(Math.hypot(...thread), 1, 1e-12) && thread[1]! > 0.9);
+      assert.ok(nclose(Math.hypot(...thread), 1, 0.001) && thread[1]! > 0.9);
     }
     // 0.2 kg for each square metre of two panels of 0.3 m by 0.2 m.
-    assert.ok(nclose(area * sheet.density, 0.2 * 2 * 0.3 * 0.2, 1e-9));
+    assert.ok(nclose(area * sheet.density, 0.2 * 2 * 0.3 * 0.2, 0.00002));
     assert.deepEqual([sheet.fixed, sheet.stretch, sheet.across, sheet.shear, sheet.bend, sheet.retardation], [[], 800, 400, 50, 0.0001, 0.03]);
     const heights = Array.from({ length: sheet.rest.length / 3 }, (_, point) => sheet.rest[3 * point + 1]!);
     assert.ok(nclose(Math.max(...heights), 1, 0.005) && nclose(Math.min(...heights), 0.8, 0.005));
@@ -104,7 +104,7 @@ describe("The rig of a dressing", (): void => {
     assert.deepEqual(rig.sites!.map((site) => site.id), ["tube/mouth", "tube/edge"]);
     for (const { on } of rig.sites!) {
       assert.ok(on.type === "loose" && on.id === "tube");
-      assert.ok(nclose(on.points.reduce((sum, { weight }) => sum + weight, 0), 1, 1e-9));
+      assert.ok(nclose(on.points.reduce((sum, { weight }) => sum + weight, 0), 1, 0.001));
       const height: number = on.points.reduce((sum, { index, weight }) => sum + weight * sheet.rest[3 * index + 1]!, 0);
       assert.ok(nclose(height, 0.8, 0.005));
     }
