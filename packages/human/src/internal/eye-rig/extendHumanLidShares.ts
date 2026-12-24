@@ -10,8 +10,8 @@ import { humanFacialSkinOwner } from "./humanFacialSkinOwner";
  * rim and the samples used to locate the moving contact edge keep their
  * prescribed binding. At the far end of the binding only the head moves.
  *
- * Extend the upper and lower shares and the amount of donor expression
- * replaced by the lid together. The same cotangent Dirichlet problem as
+ * Extend the upper and lower shares and the part of a carried face shift that
+ * the lid takes over together. The same cotangent Dirichlet problem as
  * the mouth lining gives bounded shares between the two fixed boundaries.
  *
  * @param rig Bound eyes and head shares, changed in place.

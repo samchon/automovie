@@ -11,9 +11,8 @@ import { selectHumanLidTriangles } from "./selectHumanLidTriangles";
  * Give each eye's lid helpers their shares of the skin's head weight.
  *
  * A vertex near an eye keeps its weight of the head and divides it between
- * the head and that eye's lids by the lid rig's shares, as MPFB2 divides the
- * head's subtree between `head` and `orbicularis03`/`orbicularis04`; its other
- * joints keep theirs. Coincident vertices take equal shares, the rig reading
+ * the head and that eye's lids by the lid rig's shares; its other joints keep
+ * theirs. Coincident vertices take equal shares, the rig reading
  * them from equal positions and carried weights.
  *
  * @param rig The lids' rig and shares.

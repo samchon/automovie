@@ -27,9 +27,10 @@ import { prepareHumanGlobeRadius } from "./prepareHumanGlobeRadius";
  * the pupil. The carried columns supply that angle on a point cloud and for
  * edges that do not cross the pupil.
  *
- * The given shares say how much of each lid a vertex is. A column's margin takes the column's fissure over the contact, so
- * every column's margins meet as the lids' closing turns reach the contact,
- * and the band behind it its carried share over the margin's. The shares of
+ * The given shares say how much of each lid a vertex is. A column's margin
+ * takes the column's fissure over the contact, so every column's margins meet
+ * as the lids' closing turns reach the contact, and the band behind it its
+ * given share over the margin's. The shares of
  * `HUMAN_LID_LAW` count from this eye's own contact, so the blink closes the
  * margins exactly at one on every head. A person's own strength of a channel
  * scales its way.

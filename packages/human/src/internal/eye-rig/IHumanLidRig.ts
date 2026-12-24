@@ -26,7 +26,7 @@ export interface IHumanLidRig {
   /** Each vertex's share of the head weight its eye's lower lid takes. */
   lower: Float64Array;
 
-  /** Fraction of the donor expression replaced by the lid binding. */
+  /** Part of a carried face shift that the lid binding takes over, 0 to 1. */
   influence: Map<number, number>;
 }
 export namespace IHumanLidRig {

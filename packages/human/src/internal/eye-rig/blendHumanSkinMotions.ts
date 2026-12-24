@@ -3,8 +3,8 @@ import type { IHumanRigidMotion } from "../face-motion/IHumanRigidMotion";
 /**
  * Blend rigid motions with the identity by their weights, as the engine skins
  * a vertex whose remaining joints stay still: the dual quaternion linear
- * blend normalized by its real part, each quaternion first aligned with the
- * heaviest joint's. `solve` applies the inverse of the blend's rotation.
+ * blend normalized by its real part, each quaternion first turned to the side
+ * of the still joint that the others hang on. `solve` applies the inverse of the blend's rotation.
  *
  * Reference: L. Kavan, S. Collins, J. Zara and C. O'Sullivan, "Geometric
  * skinning with approximate dual quaternion blending", ACM TOG 27(4), 2008.
@@ -23,28 +23,10 @@ export function blendHumanSkinMotions(
   let still: number = 1;
   const count: number = weights.length;
   for (let i: number = 0; i < count; ++i) still -= weights[i]!;
-  // The heaviest joint's quaternion, the identity's (0, 0, 0, 1) when it
-  // outweighs every motion.
-  let piv0: number = 0;
-  let piv1: number = 0;
-  let piv2: number = 0;
-  let piv3: number = 1;
-  let heaviest: number = still;
-  for (let i: number = 0; i < motions.length; ++i) {
-    const wi: number = weights[i]!;
-    if (wi > heaviest) {
-      heaviest = wi;
-      const rot: readonly number[] = motions[i]!.rotation;
-      piv0 = rot[0]!;
-      piv1 = rot[1]!;
-      piv2 = rot[2]!;
-      piv3 = rot[3]!;
-    }
-  }
-  let real0: number = 0;
+
   let real1: number = 0;
   let real2: number = 0;
-  let real3: number = still * Math.sign(piv3 || 1);
+  let real3: number = still;
   let dual0: number = 0;
   let dual1: number = 0;
   let dual2: number = 0;
@@ -56,8 +38,7 @@ export function blendHumanSkinMotions(
     const qy: number = q[1]!;
     const qz: number = q[2]!;
     const qw: number = q[3]!;
-    const dot: number = qx * piv0 + qy * piv1 + qz * piv2 + qw * piv3;
-    const w: number = weights[i]! * (dot < 0 ? -1 : 1);
+    const w: number = weights[i]! * (qw < 0 ? -1 : 1);
     const t: readonly number[] = m.translation;
     const tx: number = t[0]!;
     const ty: number = t[1]!;
