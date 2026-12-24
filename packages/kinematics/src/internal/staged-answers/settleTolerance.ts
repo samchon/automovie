@@ -3,7 +3,10 @@ import type { IAutoMovieTolerance } from "@automovie/interface";
 import { refuseWay } from "../path-laying/refuseWay";
 import type { StagedFinding } from "./StagedFinding";
 
-/** What the engine takes where a tolerance is not above 0. */
+/**
+ * What is taken where a tolerance is not above 0: a millimetre, and the angle by which a point
+ * at 0.6 m from its joint moves as far.
+ */
 const OWN: Readonly<Record<"distance" | "angle", number>> = {
   distance: 0.001,
   angle: 0.1,

@@ -14,6 +14,7 @@ import { relateHold } from "../statement-measuring/relateHold";
 import type { IFollower } from "./IFollower";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
+import { RIG_SHARE } from "./RIG_SHARE";
 import { coupledFollowers } from "./coupledFollowers";
 import { nearestEdge } from "./nearestEdge";
 import { poseRow } from "./poseRow";
@@ -32,7 +33,7 @@ export function rigRows(
   const { staging } = props;
   const { tolerance } = staging.staging;
   const rows: IPoseRow[] = [];
-  const own = (unit: AutoMovieStagingUnit): number => KEPT *
+  const own = (unit: AutoMovieStagingUnit): number => RIG_SHARE *
     (unit === "m" ? tolerance.distance : tolerance.angle);
   const plain: Omit<IPoseRow, "tolerance" | "unit" | "limit" | "value" | "lower" | "upper" | "change"> = {
     statement: -1,
@@ -194,6 +195,3 @@ export function rigRows(
   }
   return rows;
 }
-
-/** What a rig keeps between its own values is kept to this part of the tolerances. */
-const KEPT: number = 0.1;

@@ -16,6 +16,7 @@ import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { DIRECTION_NAMES } from "../staging-reading/DIRECTION_NAMES";
 import type { AskedDirection } from "../statement-measuring/AskedDirection";
 import type { IPoseProblem } from "./IPoseProblem";
+import { RIG_SHARE } from "./RIG_SHARE";
 
 /**
  * Find the frames that the rigs keep in place against each other, as far as unknowns move
@@ -75,8 +76,8 @@ export function findJoints(
             askDirection(coupling.hold[name]),
           ),
           tolerance: {
-            distance: LOOP * tolerance.distance,
-            angle: LOOP * tolerance.angle,
+            distance: RIG_SHARE * tolerance.distance,
+            angle: RIG_SHARE * tolerance.angle,
           },
         },
       });
@@ -99,9 +100,6 @@ export function findJoints(
   }
   return found;
 }
-
-/** A loop is closed to this part of what counts as met elsewhere, because contacts build on it. */
-const LOOP: number = 0.1;
 
 /** What one direction of a loop asks. A rig has no clock, so every value is a number. */
 function askDirection(
