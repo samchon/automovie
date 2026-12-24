@@ -136,10 +136,10 @@ function glove() {
   });
 }
 
-/** The wrist of the worn glove, +Y toward the fingers and +X toward the thumb. */
+/** The wrist of the worn left glove, +Y toward the fingers and +Z out of the palm. */
 const WRIST: IAutoMovieMotionFrameTarget = {
   type: "aimed", at: { type: "link", link: "leftHand" }, toward: { type: "link", link: "leftMiddleProximal" },
-  roll: { type: "link", link: "leftIndexProximal" },
+  roll: { type: "link", link: "leftLittleProximal" },
 };
 
 function gloveOn(): IMotionFeatureCase {

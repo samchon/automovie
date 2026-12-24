@@ -39,7 +39,7 @@ const CURL = {
 
 /**
  * A hollow glove standing on its open cuff, palm toward `+Z`, the thumb
- * lateral: `+X` for a left glove. Every finger bends at the hand's joints.
+ * lateral: `-X` for a left glove. Every finger bends at the hand's joints.
  */
 export function createDressGloveArchetype(
   params: AutoMovieArchetypeDressGlove.IParams,
@@ -60,7 +60,7 @@ export function createDressGloveArchetype(
   const cuffLength = quantity("cuffLength");
   const thickness = quantity("thickness");
   const surface = SURFACES[kind];
-  const lateral: 1 | -1 = side === "left" ? 1 : -1;
+  const lateral: 1 | -1 = side === "left" ? -1 : 1;
   // Four fingers side by side fill the palm's width.
   const finger = scaled(0.125, palmWidth);
   const palmHalf = scaled(0.5, palmWidth);

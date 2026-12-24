@@ -33,7 +33,7 @@ const HOLLOW: readonly IArchetypePromise[] = [
   },
   {
     name: "the middle finger opens into the palm",
-    read: { type: "crossings", from: { at: { x: 0.01125, y: 0.1 } }, to: { at: { x: 0.01125, y: 0.19 } } },
+    read: { type: "crossings", from: { at: { x: -0.01125, y: 0.1 } }, to: { at: { x: -0.01125, y: 0.19 } } },
     most: 0,
   },
 ];
@@ -52,9 +52,9 @@ export const dressGloveCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("wear", "y", 0),
       facingPromise("middleTipPull", "y", 0),
       {
-        name: "the thumb of a left glove stands out toward its left",
-        read: { type: "distance", from: { at: {} }, to: { parts: ["digit1"], align: { x: "max" } }, along: "x" },
-        least: { read: { type: "dimension", id: "palmWidth" }, times: 0.5 },
+        name: "the thumb of a left glove, its palm in front, stands out toward -X",
+        read: { type: "distance", from: { at: {} }, to: { parts: ["digit1"], align: { x: "min" } }, along: "x" },
+        most: { read: { type: "dimension", id: "palmWidth" }, times: -0.5 },
       },
     ],
   },
@@ -65,9 +65,9 @@ export const dressGloveCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
       spanPromise("x", "palmWidth", ["palm"]),
       {
-        name: "the thumb of a right glove stands out toward its right",
-        read: { type: "distance", from: { at: {} }, to: { parts: ["digit1"], align: { x: "min" } }, along: "x" },
-        most: { read: { type: "dimension", id: "palmWidth" }, times: -0.5 },
+        name: "the thumb of a right glove, its palm in front, stands out toward +X",
+        read: { type: "distance", from: { at: {} }, to: { parts: ["digit1"], align: { x: "max" } }, along: "x" },
+        least: { read: { type: "dimension", id: "palmWidth" }, times: 0.5 },
       },
     ],
   },
