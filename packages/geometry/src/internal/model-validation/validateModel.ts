@@ -15,6 +15,7 @@ import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieG
 import { validateAffordance } from "../affordance-admission/validateAffordance";
 import { admitBicubicAtlas } from "../bicubic-atlas/admitBicubicAtlas";
 import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { validateBody } from "../shape-validation/validateBody";
 import { validateMesh } from "../shape-validation/validateMesh";
 import { validateColor } from "../validation-diagnostics/validateColor";
@@ -189,7 +190,7 @@ export function validateModel(
       const { x, y, z }: { x: number; y: number; z: number } =
         part.transform.scale;
       const tolerance: number =
-        1e-9 * Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
+        weldDistance(Math.max(Math.abs(x), Math.abs(y), Math.abs(z)));
       if (Math.abs(x - y) > tolerance || Math.abs(x - z) > tolerance)
         collector.push(
           "range",
