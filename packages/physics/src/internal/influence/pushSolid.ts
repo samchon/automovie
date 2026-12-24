@@ -1,5 +1,6 @@
 import type { IFlowPush } from "./IFlowPush";
 import type { IFlowSolid } from "./IFlowSolid";
+import { faceToStream } from "./faceToStream";
 import { liftSpin } from "./liftSpin";
 import { pushFace } from "./pushFace";
 import { pushRod } from "./pushRod";
@@ -68,7 +69,8 @@ export function pushSolid(solid: IFlowSolid, push: IFlowPush, share: number, out
       stream(x, y, z, u);
       const across: number = nx * u[0] + ny * u[1] + nz * u[2];
       const along: readonly [number, number, number] = [u[0] - across * nx, u[1] - across * ny, u[2] - across * nz];
-      const force: number = pushFace(across, Math.sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]), 0.5 * density * push.face * side * area);
+      const speed: number = Math.sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
+      const force: number = pushFace(across, speed, 0.5 * density * faceToStream(push.face, u[0], u[1], u[2], speed) * side * area);
       // A surface without an inside has a skin on both sides.
       const skin: number = 2 * side * area * rub(...along, Math.sqrt(along[0] ** 2 + along[1] ** 2 + along[2] ** 2));
       add(x, y, z, force * nx - skin * along[0], force * ny - skin * along[1], force * nz - skin * along[2]);

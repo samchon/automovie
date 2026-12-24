@@ -373,6 +373,21 @@ describe("Forces as a function of the state", (): void => {
     near(read(prepare([sheet], [fluid({ bounded: false, density: 1.2, flow: vector(0, 5, 0) })], { face: 1.2 }), state())[1], 0.5 * 1.2 * 1.2 * 2 * 25, 1e-9);
   });
 
+  test("a side that states its own push has it against the stream, and shares it in between", (): void => {
+    const sheet: IAutoMovieRigSolid = { ...at, kind: "mesh", id: "bowl", closed: false, positions: Float64Array.of(0, 0, 0, 2, 0, 0, 0, 0, 2), indices: Uint32Array.of(0, 2, 1) };
+    // 2 square metres that meet a stream of 5 m/s of air. Up is the hollow side.
+    const push = (flow: IAutoMovieVector3, sides: IAutoMovieRigFlow["sides"]): number =>
+      read(prepare([sheet], [fluid({ bounded: false, density: 1.2, flow })], { face: 0.4, sides }), state())[1] / (0.5 * 1.2 * 2 * 25);
+    const hollow = { out: vector(0, 1, 0), face: 1.4 };
+    near(push(vector(0, -5, 0), [hollow]), -1.4, 1e-12);
+    near(push(vector(0, 5, 0), [hollow]), 0.4, 1e-12);
+    // At 60 degrees from the side the square of the cosine is a quarter.
+    const law = ((4 + Math.PI) * 0.5) / (4 + Math.PI * 0.5);
+    near(push(vector(5 * Math.sqrt(0.75), -2.5, 0), [hollow]), -(0.25 * 1.4 + 0.75 * 0.4) * law, 1e-9);
+    // Two sides that lie alike share what one would take.
+    near(push(vector(0, -5, 0), [hollow, { ...hollow, face: 1 }]), -1.2, 1e-12);
+  });
+
   test("what cannot be read is left out, and the rest still acts", (): void => {
     const push: Law = { ...base, statement: 1, type: "force", at: link(0, 0, 0), in: world, force: vector(7), moment: null };
     const left = ask([], [

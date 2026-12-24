@@ -1,3 +1,5 @@
+import type { IAutoMovieRigFlow } from "@automovie/interface";
+
 /** What pushes the elements of a solid. */
 export interface IFlowPush {
   /** Kilograms per cubic metre. */
@@ -6,8 +8,8 @@ export interface IFlowPush {
   /** Pascal seconds. */
   readonly viscosity: number;
 
-  /** Coefficient of a face that meets the stream squarely. */
-  readonly face: number;
+  /** Coefficients of a face that meets the stream squarely, by the side from which it comes. */
+  readonly face: Pick<IAutoMovieRigFlow, "face" | "sides">;
 
   /** Coefficient of round solids, or `null` for that of a smooth sphere. */
   readonly round: number | null;

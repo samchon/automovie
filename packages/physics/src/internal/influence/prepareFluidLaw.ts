@@ -1,3 +1,5 @@
+import type { IAutoMovieRigFlow } from "@automovie/interface";
+
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import { FRAME } from "./FRAME";
 import type { IFlowPush } from "./IFlowPush";
@@ -73,12 +75,12 @@ export function prepareFluidLaw(
       : [0, 1, 2].reduce((sum, axis) => sum + (links[at + axis] - carrier[axis]) * turnVector(carrier, flow, 1 / length)[axis], 0);
     const factor = (x: number, y: number, z: number): number => (vary
       ? vary(way + ex * x + ey * y + ez * z, height + normal[0] * x + normal[1] * y + normal[2] * z, second) : 1);
-    const { face, round, spin } = own[link].flow ?? { face: FACE };
+    const { face, sides, round, spin }: IAutoMovieRigFlow = own[link].flow ?? { face: FACE };
     const [wx, wy, wz] = turning;
     return {
       surfaces,
       push: {
-        density, viscosity, face, round: round ?? null, spin: spin !== false, turning, inside: bounded, width,
+        density, viscosity, face: { face, sides }, round: round ?? null, spin: spin !== false, turning, inside: bounded, width,
         bounds: surfaces.map((surface) => [...surface.normal, surface.height]),
         stream: (x, y, z, out): void => {
           const share: number = factor(x, y, z);
