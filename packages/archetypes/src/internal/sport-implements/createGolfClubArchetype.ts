@@ -3,8 +3,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeGolfClub } from "../../models/sport/equipment/AutoMovieArchetypeGolfClub";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { projected } from "../authored-measures/projected";
 import { quantity } from "../authored-measures/quantity";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { GOLF_CLUB_BANDS } from "./GOLF_CLUB_BANDS";
 import { GOLF_CLUB_REFERENCE } from "./GOLF_CLUB_REFERENCE";
@@ -21,7 +21,7 @@ export function createGolfClubArchetype(
 > {
   return declareGolfClub(
     withReference<Dimension>(
-      takeStatedSizes<Dimension>({
+      {
         family: "golfClub",
         units: GOLF_CLUB_UNITS,
         seed,
@@ -56,12 +56,8 @@ export function createGolfClubArchetype(
         laws: {
           lean: difference(90, quantity<Dimension>("lie")),
           loftRest: difference(90, quantity<Dimension>("loft")),
-          faceRise: {
-            type: "projection",
-            length: "headHeight",
-            angle: "loftRest",
-          },
-          faceRun: { type: "projection", length: "headHeight", angle: "loft" },
+          faceRise: projected("headHeight", "loftRest"),
+          faceRun: projected("headHeight", "loft"),
           // How far the face leans back between the sole and the top.
           setback: {
             operator: "/",
@@ -93,7 +89,7 @@ export function createGolfClubArchetype(
             },
           },
         },
-      }),
+      },
       GOLF_CLUB_REFERENCE[params.kind],
     ),
     params,

@@ -10,10 +10,9 @@ import type { AutoMovieArchetypeLeverMachine } from "../../models/gym/AutoMovieA
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
+import { projected } from "../authored-measures/projected";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
@@ -197,7 +196,7 @@ export function createLeverMachine(
                 lap: "The roller is round.",
               }),
         }),
-        ...statedLimits<Dimension>(lesser, LEVER_MACHINE_UNITS, {
+        ...authoredLimits<Dimension>(LEVER_MACHINE_UNITS, {
           axle: "The lever turns on a round axle.",
           rodSpacing: "The two guide rods stand apart.",
           lapPost: "The roller's post is a round bar.",
@@ -230,7 +229,7 @@ export function createLeverMachine(
       laws: {
         ...(back === undefined
           ? {}
-          : { backRise: { type: "projection" as const, length: "backLength" as const, angle: "lean" as const } }),
+          : { backRise: projected("backLength", "lean") }),
         front: { operator: "max", left: q("pivotAhead"), right: 0 },
         lifted: {
           operator: "*",
@@ -238,11 +237,9 @@ export function createLeverMachine(
           right: { operator: "/", left: q("selected"), right: q("stackMass") },
         },
         resting: difference(q("stackHeight"), q("lifted")),
-        ...openLaws<Dimension>(lesser, {
-          axle: scaled(0.6, tube),
-          rodSpacing: scaled(0.5, q("stackWidth")),
-          ...(lap === undefined ? {} : { lapPost: scaled(0.5, tube) }),
-        }),
+        axle: scaled(0.6, tube),
+        rodSpacing: scaled(0.5, q("stackWidth")),
+        ...(lap === undefined ? {} : { lapPost: scaled(0.5, tube) }),
       },
       constraints,
     }, { rod: STACK_GUIDE.rod, cable: STACK_GUIDE.cable }),

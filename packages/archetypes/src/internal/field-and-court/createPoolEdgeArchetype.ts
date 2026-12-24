@@ -2,7 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
+import { projected } from "../authored-measures/projected";
 import { POOL_EDGE_BANDS } from "./POOL_EDGE_BANDS";
 import { POOL_EDGE_UNITS } from "./POOL_EDGE_UNITS";
 import { declarePoolEdge } from "./declarePoolEdge";
@@ -16,7 +16,7 @@ export function createPoolEdgeArchetype(
   AutoMovieArchetypePoolEdge.Dimension
 > {
   const { slab: _slab, kind: _kind, ...fixed } = params;
-  return declarePoolEdge(takeStatedSizes<AutoMovieArchetypePoolEdge.Dimension>({
+  return declarePoolEdge({
     family: "poolEdge",
     units: POOL_EDGE_UNITS,
     seed,
@@ -42,7 +42,7 @@ export function createPoolEdgeArchetype(
             }),
             laws: {
               steepness: { operator: "-", left: 90, right: { dimension: "slope" } },
-              fall: { type: "projection", length: "platformSize", angle: "steepness" },
+              fall: projected("platformSize", "steepness"),
             },
           },
         },
@@ -56,5 +56,5 @@ export function createPoolEdgeArchetype(
         reason: "The backstroke grip hangs under the platform's front.",
       },
     ],
-  }), params);
+  }, params);
 }

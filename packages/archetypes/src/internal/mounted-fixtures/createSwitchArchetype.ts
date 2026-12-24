@@ -3,8 +3,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeSwitch } from "../../models/architecture/structure/AutoMovieArchetypeSwitch";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
+import { projected } from "../authored-measures/projected";
 import { quantity } from "../authored-measures/quantity";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { SWITCH_BANDS } from "./SWITCH_BANDS";
 import { SWITCH_UNITS } from "./SWITCH_UNITS";
 import { declarePushButton } from "./declarePushButton";
@@ -63,15 +63,11 @@ export function createSwitchArchetype(
     ? declareRockerSwitch(
         location,
         id,
-        takeStatedSizes<Dimension>({
+        {
           ...draw,
           laws: {
             tiltLean: difference<Dimension>(90, quantity<Dimension>("tilt")),
-            tiltDip: {
-              type: "projection",
-              length: "size",
-              angle: "tiltLean",
-            },
+            tiltDip: projected("size", "tiltLean"),
           },
           constraints: [
             {
@@ -80,12 +76,12 @@ export function createSwitchArchetype(
               reason: "A pressed end stays off the wall.",
             },
           ],
-        }),
+        },
       )
     : declarePushButton(
         location,
         id,
-        takeStatedSizes<Dimension>({
+        {
           ...draw,
           constraints: [
             {
@@ -105,6 +101,6 @@ export function createSwitchArchetype(
               reason: "A round button is as wide as it is high.",
             },
           ],
-        }),
+        },
       );
 }

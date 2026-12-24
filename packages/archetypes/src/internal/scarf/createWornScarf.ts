@@ -9,10 +9,8 @@ import type { AutoMovieArchetypeScarf } from "../../models/props/equipment/AutoM
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
@@ -191,22 +189,16 @@ export function createWornScarf(
           leftTailLength: "The left end hangs down.",
           ...(knotted ? { knotSize: "A knot has a size." } : {}),
         }),
-        ...statedLimits<Dimension>(fixed, SCARF_UNITS, { knotCut: "A knot has round corners." }),
+        ...authoredLimits<Dimension>(SCARF_UNITS, { knotCut: "A knot has round corners." }),
       },
       laws: {
         wrapRadius: sum(quantity("neckRadius"), roll),
-        wound: {
-          type: "run-length",
-          straights: [],
-          arcs: [{ radius: "wrapRadius", sweep: turn }],
-        },
+        wound: scaled(turn * (Math.PI / 180), quantity("wrapRadius")),
         rightTailLength: difference(
           difference(quantity("length"), quantity("wound")),
           quantity("leftTailLength"),
         ),
-        ...(knotted
-          ? openLaws<Dimension>(fixed, { knotCut: scaled(0.125, knotSize) })
-          : {}),
+        ...(knotted ? { knotCut: scaled(0.125, knotSize) } : {}),
       },
       constraints: [
         {

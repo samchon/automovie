@@ -2,7 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCueTable } from "../../models/sport/court/AutoMovieArchetypeCueTable";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
+import { inscribedSquare } from "../authored-measures/inscribedSquare";
 import { withReference } from "../authored-measures/withReference";
 import { CUE_TABLE_BANDS } from "./CUE_TABLE_BANDS";
 import { CUE_TABLE_REFERENCE } from "./CUE_TABLE_REFERENCE";
@@ -19,7 +19,7 @@ export function createCueTableArchetype(
 > {
   return declareCueTable(
     withReference<Dimension>(
-      takeStatedSizes<Dimension>({
+      {
         family: "cueTable",
         units: CUE_TABLE_UNITS,
         seed,
@@ -29,7 +29,7 @@ export function createCueTableArchetype(
         fixed: params,
         bands: CUE_TABLE_BANDS,
         // The two equal sides of the corner that the mouth cuts across.
-        laws: { cut: { type: "inscribed-side", diameter: "mouth", ratio: 1 } },
+        laws: { cut: inscribedSquare("mouth") },
         constraints: [
           {
             terms: { pocket: 1, bagWall: -1, ballDiameter: -0.5 },
@@ -42,7 +42,7 @@ export function createCueTableArchetype(
             reason: "A bag is deeper than its floor is thick.",
           },
         ],
-      }),
+      },
       CUE_TABLE_REFERENCE,
     ),
     params,

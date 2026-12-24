@@ -3,9 +3,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
+import { projected } from "../authored-measures/projected";
 import { quantity } from "../authored-measures/quantity";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { SIEGE_ENGINE_UNITS } from "../stage-mechanisms/SIEGE_ENGINE_UNITS";
@@ -43,14 +42,10 @@ export function createSiegeEngineArchetype(
         seed,
         fixed: params,
         laws: {
-          ...openLaws<Dimension>(params, laws),
+          ...laws,
           reach: sum(quantity<Dimension>("cocked"), 180),
           upright: difference(90, quantity<Dimension>("cocked")),
-          tipDrop: {
-            type: "projection",
-            length: "armLength",
-            angle: "upright",
-          },
+          tipDrop: projected("armLength", "upright"),
         },
         limits: {
           ...authoredLimits<Dimension>(SIEGE_ENGINE_UNITS, {
@@ -67,8 +62,7 @@ export function createSiegeEngineArchetype(
                     "State the weight that would pull as hard as the crew.",
                 }),
           }),
-          ...statedLimits<Dimension>(
-            params,
+          ...authoredLimits<Dimension>(
             SIEGE_ENGINE_UNITS,
             Object.fromEntries(
               Object.keys(laws).map((key) => [key, `The engine has a ${key}.`]),

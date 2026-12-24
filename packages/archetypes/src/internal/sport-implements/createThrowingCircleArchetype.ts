@@ -7,9 +7,9 @@ import type {
 import type { AutoMovieArchetypeThrowingCircle } from "../../models/sport/field/AutoMovieArchetypeThrowingCircle";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { projected } from "../authored-measures/projected";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { THROWING_CIRCLE_BANDS } from "./THROWING_CIRCLE_BANDS";
 import { THROWING_CIRCLE_REFERENCE } from "./THROWING_CIRCLE_REFERENCE";
 import { THROWING_CIRCLE_UNITS } from "./THROWING_CIRCLE_UNITS";
@@ -30,7 +30,7 @@ const LAWS: Readonly<Record<Event, Laws>> = {
     ...SECTOR,
     // The board's arc ends this far round from the circle's left and right.
     stopEnd: difference(90, scaled(0.5, quantity<Dimension>("stopSpan"))),
-    stopChord: { type: "projection", length: "diameter", angle: "stopEnd" },
+    stopChord: projected("diameter", "stopEnd"),
   },
   hammer: SECTOR,
   discus: SECTOR,
@@ -38,8 +38,8 @@ const LAWS: Readonly<Record<Event, Laws>> = {
     ...SECTOR,
     arcDiameter: scaled(2, quantity<Dimension>("radius")),
     arcEnd: difference(90, quantity<Dimension>("halfSector")),
-    arcSpan: { type: "projection", length: "arcDiameter", angle: "arcEnd" },
-    arcReach: { type: "projection", length: "radius", angle: "halfSector" },
+    arcSpan: projected("arcDiameter", "arcEnd"),
+    arcReach: projected("radius", "halfSector"),
   },
 };
 
@@ -66,7 +66,7 @@ export function createThrowingCircleArchetype(
     laws: LAWS[name],
   });
   return declareThrowingCircle(
-    takeStatedSizes<Dimension>({
+    {
       family: "throwingCircle",
       units: THROWING_CIRCLE_UNITS,
       seed,
@@ -87,7 +87,7 @@ export function createThrowingCircleArchetype(
           },
         },
       },
-    }),
+    },
     { event, id, location },
   );
 }

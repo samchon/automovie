@@ -8,10 +8,8 @@ import type {
 import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
 import { roundSize } from "../authored-measures/roundSize";
 import { specimenChoice } from "../authored-measures/specimenChoice";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
 import { RACKET_BANDS } from "./RACKET_BANDS";
 import { RACKET_ITF_SOURCE } from "./RACKET_ITF_SOURCE";
@@ -127,10 +125,9 @@ export function createRacketArchetype(
         units: RACKET_UNITS,
         seed,
         fixed: params,
-        laws: openLaws<Dimension>(params, laws),
+        laws,
         limits: {
-          ...statedLimits<Dimension>(
-            params,
+          ...authoredLimits<Dimension>(
             RACKET_UNITS,
             Object.fromEntries(
               Object.keys(laws).map((key) => [key, `The racket has a ${key}.`]),
@@ -271,12 +268,20 @@ function option(
 }
 
 /** One axis of an elliptic head of the drawn area, as slender as the rule's. */
-const tennisHead = (axis: "across" | "along") =>
-  ({
-    type: "section-side",
-    section: "ellipse",
-    area: "headArea",
-    across: "ruleWidth",
-    along: "ruleLength",
-    axis,
-  }) as const;
+function tennisHead(
+  axis: "across" | "along",
+): IAutoMovieModelDeclaration.IFunction<Dimension> {
+  const across: boolean = axis === "across";
+  return {
+    function: "sqrt",
+    of: {
+      operator: "*",
+      left: { operator: "/", left: { dimension: "headArea" }, right: Math.PI / 4 },
+      right: {
+        operator: "/",
+        left: { dimension: across ? "ruleWidth" : "ruleLength" },
+        right: { dimension: across ? "ruleLength" : "ruleWidth" },
+      },
+    },
+  };
+}
