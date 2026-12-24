@@ -238,4 +238,32 @@ describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
       "the seat faces +Z",
     );
   });
+
+  test("stands its bench on the floor and its wheels on the rails", (): void => {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    try {
+      const car = AutoMovieArchetypeEnvironmentRide.coasterCar({ file: "src/environments/AutoMovieArchetypeEnvironmentRide.test.ts", line: 246, column: 19 }, "car", { mass: 320, width: 1.3, restraint: true });
+      const rest: IAutoMovieModelProducts.IExtent = requireArchetypeFixture(compiler.model.product(car, { type: "restExtent" }));
+      assert.ok(nclose(rest.min.y, 0, 1e-3), `the wheels stand on the rails: ${rest.min.y}`);
+      assert.ok(nclose(rest.max.x - rest.min.x, 1.3, 1e-6), "the car is as wide as its author states");
+      const sites: readonly IAutoMovieAffordance[] = requireArchetypeFixture(compiler.model.product(car, { type: "affordances" }));
+      assert.ok(sites.some(({ id }) => id === "restraintBar"), "the rider holds the lap bar");
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("refuses wheels too large to turn under the floor", (): void => {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    try {
+      const result = compiler.model.product(
+        AutoMovieArchetypeEnvironmentRide.coasterCar({ file: "src/environments/AutoMovieArchetypeEnvironmentRide.test.ts", line: 262, column: 9 }, "car", { wheelDiameter: 0.35 }),
+        { type: "restExtent" },
+      );
+      assert.ok(!result.success);
+      assert.match(JSON.stringify(result.errors), /The wheels turn under the floor/);
+    } finally {
+      compiler.close();
+    }
+  });
 });

@@ -2,19 +2,19 @@
 
 ## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary
 
-The car is five boxes joined face to face, a `seat` site and a `boarding` surface of 0.2 m by 0.8 m on +X, all stated in the model's own frame at track height. The model id is the only option and changes no layout.
+The car is a chassis on four wheels at track height under a floor with a bench, its back, a front and a far side. A `seat` site and a `boarding` surface on +X serve the rider, and an author may add a lap bar on a hinge. The car changes no layout of the track.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-Every size and offset is an authored literal of a scenic proxy. The declaration states no mass, so no physics is claimed for it.
+Its sizes are dimensions with authored references, bound by the room its wheels, seat and way in need. Sheet thicknesses and the lap bar's place are named authored measures. Without a mass from its author no physics is claimed for it.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The ride test asks for a box above the track-height origin, a level threshold on +X and a seat that faces +Z. Riding through a track is asked with this same car.
+The ride test asks for a box above the track-height origin, a level threshold on +X and a seat that faces +Z. It also stands a wider car with a lap bar on its wheels and refuses wheels that do not fit under the floor. Riding through a track is asked with this same car.
 
 - satisfied: true
 
