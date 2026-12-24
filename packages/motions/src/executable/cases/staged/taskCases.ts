@@ -151,7 +151,7 @@ function bandages(): IStagedCase {
     persons: [{ id: "a" }, { id: "b", at: { x: 0.13, y: 0, z: 0.67 }, facing: 180 }],
     boxes: [
       stick.loose(stick({ id: "roll", radius: roll * Math.SQRT1_2, length: 0.1, mass: 0.03 })),
-      softThing.cloth({ id: "bandage", width: wide, length: strip, density: 0.1, bend: 5e-6, in: below(0), at: { x: 0, y: 0, z: strip / 2 } }),
+      softThing.cloth({ id: "bandage", width: wide, length: strip, matter: "gauze", in: below(0), at: { x: 0, y: 0, z: strip / 2 } }),
     ],
     holds: () => [
       AutoMovieMotionContact.hold({
@@ -167,8 +167,8 @@ function bandages(): IStagedCase {
 }
 
 /** A cord that hangs down from a place, which a needle then draws to itself. */
-function hangs(id: string, matter: Pick<softThing.ICord, "radius" | "density" | "bend">, from: IAutoMovieVector3): IAutoMovieStagingBody {
-  return softThing.cord({ ...matter, id, from, to: { ...from, y: from.y - 0.4 }, sites: { end: 0 } });
+function hangs(id: "thread" | "yarn", from: IAutoMovieVector3): IAutoMovieStagingBody {
+  return softThing.cord({ id, matter: id, from, to: { ...from, y: from.y - 0.4 }, sites: { end: 0 } });
 }
 function hung(id: string, on: IAutoMovieFrameReference): IAutoMovieStagingStatement {
   return propAct.joins(`${id} hangs`, STAGE_START, { a: onPart(id, "end"), b: on, hold: propAct.ANYHOW, closes: 0.5 }, null);
@@ -178,7 +178,7 @@ function hung(id: string, on: IAutoMovieFrameReference): IAutoMovieStagingStatem
 function sews(): IStagedCase {
   const on = (y: number, z: number): IAutoMovieFrameReference => outAt({ x: -0.05, y: 1.15 + y, z: 0.3 + z }, AXES.up, { x: 0, y: -0.3, z: 1 });
   return lined("task-sew-stitch", {
-    things: () => [craftTool("needle", "needle")], boxes: [hangs("thread", { radius: 0.0003, density: 0.0002, bend: 1e-9 }, { x: -0.2, y: 1, z: 0.2 })], holds: () => [...pinches("needle"), hung("thread", onPart("needle", "eye"))], end: onPart("needle", "tip"), first: on(0.02, 0), hold: propAct.nearly(35),
+    things: () => [craftTool("needle", "needle")], boxes: [hangs("thread", { x: -0.2, y: 1, z: 0.2 })], holds: () => [...pinches("needle"), hung("thread", onPart("needle", "eye"))], end: onPart("needle", "tip"), first: on(0.02, 0), hold: propAct.nearly(35),
     stops: [[on(-0.003, 0.005), 0.3], [on(-0.006, 0.012), 0.3], [on(0, 0.02), 0.3], [on(0.06, 0.05), 0.4]],
     also: [seen.moved(onPart("needle", "tip"), "works/arrival2", "works/arrival3", { least: 0.055 }, seen.UP)],
   });
@@ -193,7 +193,7 @@ function knits(): IStagedCase {
     outAt({ x: tip.x + (side - along) * Math.SQRT1_2, y: tip.y + up, z: tip.z + (side + along) * Math.SQRT1_2 }, AXES.up, working);
   const [rests, works] = [onPart("resting", "tip"), onPart("needle", "tip")];
   return lined("task-knit-stitch", {
-    things: () => [craftTool("resting", "knittingNeedle"), craftTool("needle", "knittingNeedle")], boxes: [hangs("yarn", { radius: 0.0015, density: 0.0005, bend: 1e-7 }, { x: 0.2, y: 1, z: 0.25 })],
+    things: () => [craftTool("resting", "knittingNeedle"), craftTool("needle", "knittingNeedle")], boxes: [hangs("yarn", { x: 0.2, y: 1, z: 0.25 })],
     holds: () => [hung("yarn", onPart("resting", "stitch")), ...pinches("resting", "left"), ...pinches("needle"), propAct.keeps("keeps", BEGIN, propAct.comes(rests, outAt(tip, AXES.up, resting), 0.6, propAct.SQUARE))],
     end: works, first: about(0.02, 0.03, -0.04), stops: [[about(0, 0.005, -0.02), 0.3], [about(0.008, 0.01, -0.018), 0.3], [about(0, 0.02, -0.03), 0.3], [about(0, 0.04, 0.01), 0.3]],
     also: [seen.apart(works, rests, ["works/arrival0", "works/arrival1"], { most: 0.03 })],

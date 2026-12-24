@@ -205,7 +205,7 @@ function towels(): IStagedCase {
     return outAt({ x: outOf(side) * (far ? 0.22 : 0.14), y: far ? 1.82 : 1.76, z: 0.04 }, { x: outOf(side), y: 0.4, z: 0 }, AXES.up);
   };
   return companyCase("grooming-towel-hair", {
-    seconds: 6.8, boxes: [tableAt({ x: 0, y: 0.75, z: 0.66 }, { x: 0.6, z: 0.4 }), softThing.cloth({ id: "towel", width, length, density: 0.45, bend: 3.5e-5, at: { x: 0, y: height, z: near + length / 2 } })],
+    seconds: 6.8, boxes: [tableAt({ x: 0, y: 0.75, z: 0.66 }, { x: 0.6, z: 0.4 }), softThing.cloth({ id: "towel", width, length, matter: "terry", at: { x: 0, y: height, z: near + length / 2 } })],
     does: () => SIDES.flatMap((side) => {
       const [id, corner] = [`${side} dries`, onPart("towel", side === "left" ? "nearLeft" : "nearRight")];
       return [

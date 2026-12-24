@@ -14,6 +14,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { gripOf } from "./gripOf";
 import { propAct } from "./propAct";
+import { softMatter } from "./softMatter";
 import { softThing } from "./softThing";
 import { takesMatter } from "./takesMatter";
 
@@ -37,11 +38,11 @@ function led(side: AutoMovieHumanSide, seconds: number, closes: number): IStaged
     seconds: 0.3 + seconds + 0.3,
     // The ring is on the left side of the dog, so a dog on the left faces the handler's back.
     things: () => [placeModel({
-      declaration: AutoMovieArchetypeDog.create({ location: here(), id: "dog", mass: AutoMovieArchetypeDog.REFERENCE.mass, collar: { width: 0.03, thickness: 0.005, leadLength: 0.04, leadRadius: LEAD } }, 1),
+      declaration: AutoMovieArchetypeDog.create({ location: here(), id: "dog", mass: AutoMovieArchetypeDog.REFERENCE.mass, collar: { width: 0.03, thickness: 0.005, leadLength: 0.04, leadRadius: softMatter.CORDS.lead.radius } }, 1),
       at: right ? { x: -0.75, y: 0, z: 0.05 } : { x: 0.75, y: 0, z: 0.65 }, facing: right ? 0 : 180, fixed: true,
     })],
     // Its `+X` leaves the dog to the side of the handler.
-    boxes: [softThing.cord({ id: "cord", in: ring, radius: LEAD, density: 0.06, bend: 4.7e-6, from: { x: 0, y: 0, z: 0 }, to: { x: 1.2, y: 0, z: 0 }, sites: { ring: 0, taken: 0.75, end: 1 } })],
+    boxes: [softThing.cord({ id: "cord", in: ring, matter: "lead", from: { x: 0, y: 0, z: 0 }, to: { x: 1.2, y: 0, z: 0 }, sites: { ring: 0, taken: 0.75, end: 1 } })],
     does: () => [
       propAct.joins("ring holds", STAGE_START, { a: onPart("cord", "ring"), b: ring, hold: propAct.ANYHOW }, null),
       propAct.leads("other hand", STAGE_START, pads, [[ends, 0.3], [ends, seconds + 0.3]], propAct.within(35)), propAct.shapes("other hand holds", STAGE_START, other, FINGERS.pinched, 0.1, null),
@@ -58,5 +59,3 @@ function led(side: AutoMovieHumanSide, seconds: number, closes: number): IStaged
   });
 }
 
-/** Radius of the lead. */
-const LEAD: number = 0.005;

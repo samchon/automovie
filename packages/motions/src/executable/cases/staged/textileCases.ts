@@ -58,14 +58,14 @@ const cornerOf = (thing: string, row: "near" | "far", side: AutoMovieHumanSide):
 /** Metres across and ahead of a cloth on the bench, and from the person to its middle. */
 const CLOTH = { width: 0.4, length: 0.36, middle: 0.5 } as const;
 const FAR: number = CLOTH.middle + CLOTH.length / 2;
-const clothOn = (id: string, { density, bend }: Pick<softThing.ICloth, "density" | "bend">) => softThing.cloth({ id, width: CLOTH.width, length: CLOTH.length, density, bend, at: { x: 0, y: TOP + 0.002, z: CLOTH.middle } });
+const clothOn = (id: string, matter: softThing.ICloth["matter"]) => softThing.cloth({ id, width: CLOTH.width, length: CLOTH.length, matter, at: { x: 0, y: TOP + 0.002, z: CLOTH.middle } });
 
 /** Both hands carry the near corners over the half that lies to the far ones, lay them there and let go. */
 function foldsTowel(): IStagedCase {
   const [top, gap] = [onPart("table", "top"), 0.012];
   const laid: IAutoMovieInstantReference = at("left folds/arrival3", 0.2);
   return companyCase("textile-fold-towel", {
-    seconds: 0.3 + REACHES + CLOSES + 1.4 + 0.2 + 0.7 + 0.3, boxes: [workBench(), clothOn("towel", { density: 0.45, bend: 3.5e-5 })],
+    seconds: 0.3 + REACHES + CLOSES + 1.4 + 0.2 + 0.7 + 0.3, boxes: [workBench(), clothOn("towel", "terry")],
     does: () => SIDES.flatMap((side) => [
       ...takesAlong(`${side} folds`, side, cornerOf("towel", "near", side), BEGIN, [[own(side) * 0.2, 0.2, CLOTH.middle, 0.7], [own(side) * 0.2, gap, FAR - 0.01, 0.7]], laid), propAct.home(laid, side, 0.7),
       seen.past(cornerOf("towel", "near", side), top, seen.UP, `${side} folds/arrival2`, { least: 0.18 }),
@@ -79,7 +79,7 @@ function snapsSheet(): IStagedCase {
   const [high, low] = [0.52, 0.4];
   const ways = [[high, 0.8], [low, 0.15], [low, 0.25], [high, 0.4], [low, 0.15], [low, 0.4]] as const;
   return companyCase("textile-shake-sheet", {
-    seconds: 0.3 + REACHES + CLOSES + ways.reduce((sum, [, when]) => sum + when, 0), boxes: [workBench(), clothOn("sheet", { density: 0.14, bend: 1.1e-5 })],
+    seconds: 0.3 + REACHES + CLOSES + ways.reduce((sum, [, when]) => sum + when, 0), boxes: [workBench(), clothOn("sheet", "linen")],
     does: () => SIDES.flatMap((side) => {
       const [taken, hangs, id] = [cornerOf("sheet", "near", side), cornerOf("sheet", "far", side), `${side} snaps`] as const;
       return [
@@ -103,7 +103,7 @@ function wavesFlag(): IStagedCase {
   const [left, right] = [leaning(30), leaning(-30)];
   return companyCase("textile-wave-flag", {
     seconds: 0.3 + 0.9 + 3 * 1.6 + 0.7 + 0.4,
-    boxes: [softThing.sewn(stick.loose(stick({ id: "flag", radius, length, mass: 0.35 })), { x: radius, y: length / 2 - hoist, z: 0 }, { id: "panel", width: hoist, length: 0.5, density: 0.11, bend: 8.6e-6 })],
+    boxes: [softThing.sewn(stick.loose(stick({ id: "flag", radius, length, mass: 0.35 })), { x: radius, y: length / 2 - hoist, z: 0 }, { id: "panel", width: hoist, length: 0.5, matter: "bunting" })],
     does: () => [
       inHand.holds("flag", barGrip.join("right", { on: upright(staff), radius, hold: "firm" })), propAct.shapes("right grips", STAGE_START, "right", FINGERS.gripped, 0.3, null),
       propAct.leads("raises", BEGIN, staff, [[left, 0.9]], propAct.within(8)), propAct.rounds({ id: "waves", from: at("raises/arrival0"), end: staff, places: [[right, 0.5], [left, 1]], count: 3, seconds: 1.6, hold: propAct.within(8) }),
@@ -124,7 +124,7 @@ function drawsRope(): IStagedCase {
     seconds: 0.3 + REACHES + CLOSES + 1.5 + 0.5,
     boxes: [
       workBench(), placeBox({ id: "box", half: { x: half, y: 0.03, z: half }, mass: 1.5, at: { x: 0, y: TOP + 0.03, z: 0.7 + half } }),
-      softThing.cord({ id: "rope", radius: 0.008, density: 0.05, bend: 3.9e-6, from: { x: 0, y: TOP + up, z: 0.3 }, to: { x: 0, y: TOP + up, z: 0.7 }, sites: { near: 0.2, far: 0.65, end: 1 } }),
+      softThing.cord({ id: "rope", matter: "rope", from: { x: 0, y: TOP + up, z: 0.3 }, to: { x: 0, y: TOP + up, z: 0.7 }, sites: { near: 0.2, far: 0.65, end: 1 } }),
     ],
     does: () => [
       AutoMovieMotionContact.hold({ id: "rope is tied", location: here(), from: STAGE_START, a: shifted(box, { y: up - 0.03, z: -half }), b: onPart("rope", "end"), hold: propAct.ANYHOW, lasts: null, stance: UNSTATED }),
@@ -147,7 +147,7 @@ function crossesLace(): IStagedCase {
     seconds: 0.3 + 2 * (REACHES + CLOSES) + 1 + 0.1 + 1.2 + 0.9 + 0.7 + 0.2,
     boxes: [workBench(), softThing.tied(
       placeBox({ id: "shoe", half: { x: 0.01, y: half, z: 0.03 }, mass: null, at: { x: 0, y: TOP + half, z: middle } }),
-      { id: "lace", radius: 0.002, density: 0.004, bend: 3.1e-7, from: { x: -reach, y: half + 0.002, z: 0 }, to: { x: reach, y: half + 0.002, z: 0 }, sites: { rightEnd: 0, rightNear: 0.4, leftNear: 0.6, leftEnd: 1 } }, 0.5,
+      { id: "lace", matter: "lace", from: { x: -reach, y: half + 0.002, z: 0 }, to: { x: reach, y: half + 0.002, z: 0 }, sites: { rightEnd: 0, rightNear: 0.4, leftNear: 0.6, leftEnd: 1 } }, 0.5,
     )],
     does: () => [
       // The left end goes nearer to the person and the right one beyond it.

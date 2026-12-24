@@ -62,7 +62,7 @@ function footOff(from: string, to: string | null): setCase.ISet["contacts"] {
 /** A sock in the shape of the left foot, in the axes of that foot. It lies in the lap, or is worn. */
 function stocking(way: "on" | "off") {
   return softThing.tube({
-    id: "sock", density: 0.3, bend: 2e-5, stretch: 60, in: way === "off" ? onPart("a", "leftFoot") : shifted(onPart("a"), limbs.legs({ y: 0.2, z: 0.2 })),
+    id: "sock", matter: "knit", in: way === "off" ? onPart("a", "leftFoot") : shifted(onPart("a"), limbs.legs({ y: 0.2, z: 0.2 })),
     rings: [{ at: { x: 0, y: 0.1, z: -0.02 }, breadth: 0.085, depth: 0.095, leans: 90 }, { at: { x: 0, y: 0, z: 0 }, breadth: 0.08, depth: 0.13, leans: 55 }, { at: { x: 0, y: -0.045, z: 0.1 }, breadth: 0.1, depth: 0.065, leans: 5 }, { at: { x: 0, y: -0.055, z: 0.19 }, breadth: 0.02, depth: 0.01, leans: 0 }],
   });
 }
@@ -176,7 +176,7 @@ const BELT = { width: 0.035, length: 1, breadth: 0.33, depth: 0.24 } as const;
 /** The belt hangs from its buckle before the waist, or lies round it. Its end goes to the right first. */
 function band(way: "on" | "off") {
   const waist = onPart("a", "abdomen");
-  const size = { id: "belt", width: BELT.width, length: BELT.length, density: 1.3, bend: 0.002, sites: { buckle: [4, 0], tip: [4, 8] } } as const;
+  const size = { id: "belt", width: BELT.width, length: BELT.length, matter: "leather", sites: { buckle: [4, 0], tip: [4, 8] } } as const;
   if (way === "on") return softThing.cloth({ ...size, in: outAt({ x: 0, y: 0.02, z: 0 }, AXES.up, { x: 0.62, y: 0, z: -0.78 }, waist), at: { x: 0, y: 0, z: BELT.length / 2 } });
   const [a, b] = [BELT.breadth / 2, BELT.depth / 2];
   // The second approximation of Ramanujan for the way round an oval.

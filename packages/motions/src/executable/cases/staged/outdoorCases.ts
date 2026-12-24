@@ -180,7 +180,7 @@ function casts(style: keyof typeof SWINGS): IStagedCase {
   return companyCase(`outdoor-cast-${style}`, {
     seconds: 3, things: () => [rod(), loose(AutoMovieArchetypeLure.create({ location: here(), id: "lure", length: 0.06, thickness: 0.012, mass: 0.014 }))],
     boxes: [
-      softThing.cord({ id: "line", in: TIP, radius: 0.00015, density: 0.0001, bend: 1e-7, from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: -drop, z: 0 }, sites: { top: 0, end: 1 } }),
+      softThing.cord({ id: "line", in: TIP, matter: "monofilament", from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: -drop, z: 0 }, sites: { top: 0, end: 1 } }),
     ],
     does: () => [
       propAct.joins("line hangs", STAGE_START, { a: onPart("line", "top"), b: TIP, hold: ANYHOW }, at("casts/arrival2")), propAct.joins("lure hangs", STAGE_START, { a: lure, b: onPart("line", "end"), hold: ANYHOW }, null),

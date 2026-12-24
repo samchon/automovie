@@ -66,9 +66,6 @@ const grips = (side: AutoMovieHumanSide, from: IAutoMovieInstantReference = STAG
 /** The chest as it was at the begin. The person faces ahead, so its axes are those of the world. */
 const CHEST: IAutoMovieFrameReference = held(onPart("a", "chest"), STAGE_START);
 
-/** Kilograms per square metre and resistance to bending of terry and of linen. */
-const [TERRY, LINEN] = [{ density: 0.45, bend: 3.5e-5 }, { density: 0.14, bend: 1.1e-5 }] as const;
-
 /** The plate before the chest with its top to the face and its left rim to the left. */
 const shown = (y: number, z: number): IAutoMovieFrameReference => outAt({ x: 0.04, y, z }, { x: 0, y: 0.7, z: -0.7 }, { x: 0, y: 0.7, z: 0.7 }, CHEST);
 const SHOWN: IAutoMovieFrameReference = shown(-0.15, 0.42);
@@ -107,7 +104,7 @@ function washesAndDries(): IStagedCase {
   const wiped = (x: number): IAutoMovieFrameReference => shifted(PLATE_TOP, { x, y: 0.008 });
   const [dried, leaves] = [`dries it/arrival${wiping + 2}`, at(`dries it/arrival${wiping + 3}`)];
   return companyCase("housework-dishes", {
-    seconds: 12.4, boxes: [workBench(), softThing.cloth({ id: "towel", width: 0.3, length: 0.26, ...TERRY, at: workBench.place(-0.25, 0.66, 0.002), sites: { middle: [4, 4] } })], things: dish,
+    seconds: 12.4, boxes: [workBench(), softThing.cloth({ id: "towel", width: 0.3, length: 0.26, matter: "terry", at: workBench.place(-0.25, 0.66, 0.002), sites: { middle: [4, 4] } })], things: dish,
     does: () => [
       ...dishInHands({ plate: "plate lies/leaves", sponge: "sponge lies/leaves" }),
       propAct.leads("shows", BEGIN, PLATE_TOP, [[SHOWN, 0.7], [SHOWN, 2], [turned, 0.7], [turned, 1.4], [rinse, 0.7]], within(8)), propAct.brings("dries", at("shows/arrival4", 0.8), [propAct.comes(PLATE_TOP, SHOWN, 0.7, within(8))], at(dried)),
@@ -148,7 +145,7 @@ function makesBed(): IStagedCase {
   const corner = (side: AutoMovieHumanSide): IAutoMovieMotionJoin => worked(gripOf({ side, on: onPart("pillow", side === "left" ? "rightCornerGrip" : "leftCornerGrip"), hold: nearly(50) }));
   return companyCase("housework-bed", {
     seconds: 0.3 + 0.9 + 0.2 + 0.7 + 0.5 + 1.4 + 0.8 + 0.2 + 0.7 + 1 + 0.8 + 0.8,
-    boxes: [softThing.cloth({ id: "cover", width: 0.7, length: 0.7, density: 0.4, bend: 3.1e-5, at: { x: 0, y: BED + 0.001, z: 0.9 }, sites: { leftHem: [7, 0], rightHem: [1, 0], middle: [4, 4] } })],
+    boxes: [softThing.cloth({ id: "cover", width: 0.7, length: 0.7, matter: "blanket", at: { x: 0, y: BED + 0.001, z: 0.9 }, sites: { leftHem: [7, 0], rightHem: [1, 0], middle: [4, 4] } })],
     things: () => [
       lying(AutoMovieArchetypeBed.create({ location: here(), id: "bed", kind: "single", height: BED, thickness: 0.2, mass: 45 }, 1), { at: { x: 0, y: 0, z: 0.82 }, facing: 90, fixed: true }),
       lying(AutoMovieArchetypePillow.create({ location: here(), id: "pillow", kind: "bed", ...AutoMovieArchetypePillow.REFERENCE.bed }), { at: { x: 0, y: BED + 0.002, z: 0.8 }, facing: 180 }),
@@ -197,7 +194,7 @@ function tucksCorner(): IStagedCase {
     boxes: [
       // The base of the bed is a plain box, narrower than the mattress, so a hand reaches below the edge.
       placeBox({ id: "frame", half: { x: half.x, y: BED / 2, z: half.z - 0.06 }, mass: null, at: { x: 0, y: BED / 2, z: lies.z + 0.06 } }),
-      softThing.cloth({ id: "sheet", width: 0.6, length: 0.7, ...LINEN, at: { x: -0.12, y: BED + thickness + 0.002, z: near - 0.2 + 0.35 }, sites: { hem: [4, 0] } }),
+      softThing.cloth({ id: "sheet", width: 0.6, length: 0.7, matter: "linen", at: { x: -0.12, y: BED + thickness + 0.002, z: near - 0.2 + 0.35 }, sites: { hem: [4, 0] } }),
     ],
     does: () => [
       thingStays("mattress", at("lifts/begin")),
@@ -249,7 +246,7 @@ function irons(): IStagedCase {
   const first = shifted(on, { x: -0.03, z: 0.12 });
   const spot = outAt({ x: 0.42, y: board, z: 0.4 }, AXES.up, AXES.ahead);
   return companyCase("housework-iron", {
-    seconds: 0.3 + 0.9 + 0.15 + 0.8 + 2.1 + 0.9 + 0.2 + 0.6 + 0.2, boxes: [softThing.cloth({ id: "linen", width: 0.56, length: 0.4, ...LINEN, at: { x: 0.21, y: board + 0.001, z: 0.45 }, sites: { held: [7, 3] } })],
+    seconds: 0.3 + 0.9 + 0.15 + 0.8 + 2.1 + 0.9 + 0.2 + 0.6 + 0.2, boxes: [softThing.cloth({ id: "linen", width: 0.56, length: 0.4, matter: "linen", at: { x: 0.21, y: board + 0.001, z: 0.45 }, sites: { held: [7, 3] } })],
     things: () => [
       // The rest for the iron is at the right hand and the nose of the board at the left one.
       lying(AutoMovieArchetypeIroningSet.create({ location: here(), id: "board", kind: "ironingBoard", ...ironingBoard }), { at: { x: 0.3, y: 0, z }, facing: 90, fixed: true }),
@@ -416,7 +413,7 @@ function polishesMirror(): IStagedCase {
   const [palm, thick] = [onPart("a", "rightPalm"), 0.002];
   const round = (x: number, z: number): IAutoMovieFrameReference => onGlass(-0.05 - x, -0.15 - z, thick);
   return companyCase("housework-mirror", {
-    seconds: 0.3 + 0.9 + 3 * row + 2 * down + 0.3 + 0.4 + 0.2 + 1.8 + 0.3 + 0.3, things: () => [mirror(0.95, 0.55)], boxes: [softThing.cloth({ id: "cloth", width: 0.24, length: 0.24, ...TERRY, in: palm, at: { x: 0, y: thick, z: 0 }, sites: { middle: [4, 4] } })],
+    seconds: 0.3 + 0.9 + 3 * row + 2 * down + 0.3 + 0.4 + 0.2 + 1.8 + 0.3 + 0.3, things: () => [mirror(0.95, 0.55)], boxes: [softThing.cloth({ id: "cloth", width: 0.24, length: 0.24, matter: "terry", in: palm, at: { x: 0, y: thick, z: 0 }, sites: { middle: [4, 4] } })],
     does: () => [
       propAct.joins("cloth is held", STAGE_START, { a: onPart("cloth", "middle"), b: palm, hold: ANYHOW }, null), propAct.shapes("lies flat", STAGE_START, "right", FINGERS.flat, 0.2, null),
       propAct.slides({ id: "wipes", from: BEGIN, on: shifted(GLASS, { y: thick }), end: palm, arrives: 0.9, tilt: 3, points: [wiped(side, 0.2), wiped(-side, 0.2, row), wiped(-side, 0.1, down), wiped(side, 0.1, row), wiped(side, 0, down), wiped(-side, 0, row)] }),

@@ -105,7 +105,7 @@ function below(placing: IAutoMovieMotionPlacing): IAutoMovieMotionPlacing {
 /** The sheet lies round a ball at the begin. Its middle keeps its distances to all points, and the cloth folds along the rim. */
 function canopy(): IAutoMovieStagingBody {
   return softThing.cloth({
-    id: "canopy", width: WIDE, length: WIDE, density: 0.04, bend: 3e-6, in: onPart("a"), at: { x: 0, y: SHOULDER.y + ABOVE, z: 0 }, begins: domed,
+    id: "canopy", width: WIDE, length: WIDE, matter: "ripstop", in: onPart("a"), at: { x: 0, y: SHOULDER.y + ABOVE, z: 0 }, begins: domed,
     sites: { middle: [4, 4], ...Object.fromEntries(LINES.map(({ rim, across, along }) => [rim, [across, along] as const])) },
   });
 }
@@ -121,7 +121,7 @@ function domed(across: number, along: number): IAutoMovieVector3 {
 function line({ id, side, across, along }: ILine): IAutoMovieStagingBody {
   const { x, y, z } = domed((across * WIDE) / 8, (along * WIDE) / 8);
   return softThing.cord({
-    id, in: onPart("a"), radius: 0.002, density: 0.005, bend: 1e-5, sites: { low: 0, held: 0.05, top: 1 },
+    id, in: onPart("a"), matter: "canopyLine", sites: { low: 0, held: 0.05, top: 1 },
     from: { x: side === "left" ? SHOULDER.x : -SHOULDER.x, y: SHOULDER.y, z: 0 }, to: { x, y: SHOULDER.y + ABOVE + y, z },
   });
 }

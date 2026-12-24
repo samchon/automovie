@@ -2,6 +2,7 @@ import type { IAutoMovieFrameReference, IAutoMovieRig, IAutoMovieRigLooseMatter,
 
 import { STAGE_LOCATION } from "../../../internal/test/staging/STAGE_LOCATION";
 import { turnedBy } from "../../../internal/statement/turnedBy";
+import { softMatter } from "./softMatter";
 
 /** Cloth and cord that bend, for hands that move their matter. */
 export namespace softThing {
@@ -13,11 +14,8 @@ export namespace softThing {
     readonly width: number;
     readonly length: number;
 
-    /** Kilograms per square metre. */
-    readonly density: number;
-
-    /** Resistance of its weave to bending, newton metres. */
-    readonly bend: number;
+    /** What it is made of. */
+    readonly matter: softMatter.Cloth;
   }
 
   /** A cloth that lies flat and free, with its middle at a place. */
@@ -31,7 +29,7 @@ export namespace softThing {
     readonly sites?: Readonly<Record<string, readonly [across: number, along: number]>>;
 
     /** A cloth that is stretched in a rim, such as the bed of a trampoline: its border stays where it is. */
-    readonly rim?: IRim;
+    readonly rimmed?: boolean;
 
     /**
      * Where a point of it begins, metres from its middle, when it does not begin flat, such as a belt that is worn. It is
@@ -40,24 +38,17 @@ export namespace softThing {
     readonly begins?: (across: number, along: number) => IAutoMovieVector3;
   }
 
-  /** How far a cloth in a rim gives. */
-  export interface IRim {
-    /** Newtons per metre of its width for each unit of strain. */
-    readonly stretch: number;
-  }
-
   /** Its sites are `nearLeft`, `nearRight`, `farLeft`, `farRight` and those that are stated. */
-  export function cloth({ at, in: from = WORLD, sites = {}, rim, begins, ...size }: ILaid): IAutoMovieStagingBody {
+  export function cloth({ at, in: from = WORLD, sites = {}, rimmed = false, begins, ...size }: ILaid): IAutoMovieStagingBody {
     const { width, length } = size;
     const flat = woven(size, (x, z) => ({ x: x - width / 2, y: 0, z: z - length / 2 }));
     const lies: ISheet = begins === undefined ? flat : { ...flat, begin: woven(size, begins).rest };
-    // Cloth of threads that run both ways is sheared about half as hard as it is stretched.
-    const sheet: ISheet = rim === undefined ? lies : { ...lies, stretch: rim.stretch, shear: rim.stretch / 2, fixed: [{ link: ROOT, points: BORDER }] };
-    const laid: IAutoMovieStagingBody = free(size.id, from, at, [sheet], [
-      spot("nearLeft", size.id, corner(1, 0)), spot("nearRight", size.id, corner(0, 0)), spot("farLeft", size.id, corner(1, 1)), spot("farRight", size.id, corner(0, 1)),
-      ...Object.entries(sites).map(([id, [across, along]]) => spot(id, size.id, pointOf(across, along))),
+    const sheet: ISheet = rimmed ? { ...lies, fixed: [{ link: ROOT, points: BORDER }] } : lies;
+    const laid: IAutoMovieStagingBody = free(size, from, at, [sheet], [
+      spot("nearLeft", size, corner(1, 0)), spot("nearRight", size, corner(0, 0)), spot("farLeft", size, corner(1, 1)), spot("farRight", size, corner(0, 1)),
+      ...Object.entries(sites).map(([id, [across, along]]) => spot(id, size, pointOf(across, along))),
     ]);
-    return rim === undefined ? laid : { ...laid, fixed: true };
+    return rimmed ? { ...laid, fixed: true } : laid;
   }
 
   /**
@@ -72,7 +63,7 @@ export namespace softThing {
     const panel = woven(size, (across, along) => ({ x: from.x + along, y: from.y + across, z: from.z }));
     return {
       ...body, rig: {
-        ...rig, materials: [...(rig.materials ?? []), SOFT], sites: [...(rig.sites ?? []), spot("top hoist", size.id, corner(1, 0)), spot("top fly", size.id, corner(1, 1))],
+        ...rig, materials: [...(rig.materials ?? []), surfaceOf(size)], sites: [...(rig.sites ?? []), spot("top hoist", size, corner(1, 0)), spot("top fly", size, corner(1, 1))],
         loose: [{ ...panel, fixed: [{ link: rig.links[0]!.id, points: Uint32Array.from({ length: CELLS + 1 }, (_, column) => column) }] }],
       },
     };
@@ -92,7 +83,7 @@ export namespace softThing {
   }
 
   /** A knitted tube, such as a sock or a sleeve, in the shape that it has without strain. */
-  export interface ITube extends Pick<ICloth, "id" | "density" | "bend">, IRim {
+  export interface ITube extends Pick<ICloth, "id" | "matter"> {
     /**
      * Its rings from one end to the other, evenly over its length. An end whose last ring is small is shut.
      *
@@ -105,15 +96,13 @@ export namespace softThing {
   }
 
   /** A free tube. Its sites `left` and `right` are the sides of the first ring. */
-  export function tube({ id, density, bend, stretch, rings, in: from = WORLD }: ITube): IAutoMovieStagingBody {
+  export function tube({ rings, in: from = WORLD, ...size }: ITube): IAutoMovieStagingBody {
     const points: readonly IAutoMovieVector3[] = Array.from({ length: (CELLS + 1) * CELLS }, (_, point) => onRing(rings, Math.floor(point / CELLS) / CELLS, (2 * Math.PI * (point % CELLS)) / CELLS));
     const squares: readonly (readonly [a: number, b: number])[] = Array.from({ length: CELLS ** 2 }, (_, cell) => [cell, cell - (cell % CELLS) + ((cell + 1) % CELLS)]);
     const knitted: ISheet = {
-      type: "sheet", id: `${id} cloth`, material: SOFT.id, fixed: [], rest: placesOf(points),
-      triangles: Uint32Array.from(squares.flatMap(([a, b]) => [a, a + CELLS, b, b, a + CELLS, b + CELLS])),
-      thickness: density / BULK, density, stretch, shear: stretch / 2, bend, damping: DAMPING,
+      ...sheetOf(size), rest: placesOf(points), triangles: Uint32Array.from(squares.flatMap(([a, b]) => [a, a + CELLS, b, b, a + CELLS, b + CELLS])),
     };
-    return free(id, from, NOTHING, [knitted], [spot("left", id, 0), spot("right", id, CELLS / 2)]);
+    return free(size, from, NOTHING, [knitted], [spot("left", size, 0), spot("right", size, CELLS / 2)]);
   }
 
   /** A cord, and the points of it that have a name. */
@@ -123,13 +112,9 @@ export namespace softThing {
     /** Where it begins and where it ends while it lies straight. */
     readonly from: IAutoMovieVector3;
     readonly to: IAutoMovieVector3;
-    readonly radius: number;
 
-    /** Kilograms per metre. */
-    readonly density: number;
-
-    /** Resistance of the whole cord to bending, newton square metres. */
-    readonly bend: number;
+    /** What it is made of, with its thickness. */
+    readonly matter: softMatter.Cord;
 
     /** Shares of its length at which it has sites, by their ids. Each one lies on a point where it is a multiple of a twentieth. */
     readonly sites: Readonly<Record<string, number>>;
@@ -145,7 +130,7 @@ export namespace softThing {
 
   /** A free cord. Its places are those of a frame, the world when absent. */
   export function cord({ in: from = WORLD, ...size }: ICord & { readonly in?: IAutoMovieFrameReference }): IAutoMovieStagingBody {
-    return free(size.id, from, { x: 0, y: 0, z: 0 }, [spun(size, [])], sitesOf(size));
+    return free(size, from, NOTHING, [spun(size, [])], sitesOf(size));
   }
 
   /** A thing with a cord that is made fast to it at a share of the length. The places of the cord are those of the thing. */
@@ -153,7 +138,7 @@ export namespace softThing {
     const rig: IAutoMovieRig = rigOf(body);
     return {
       ...body, rig: {
-        ...rig, materials: [...(rig.materials ?? []), SOFT], sites: [...(rig.sites ?? []), ...sitesOf(size)],
+        ...rig, materials: [...(rig.materials ?? []), surfaceOf(size)], sites: [...(rig.sites ?? []), ...sitesOf(size)],
         loose: [spun(size, [{ link: rig.links[0]!.id, points: Uint32Array.of(pointAt(share)) }])],
       },
     };
@@ -162,6 +147,12 @@ export namespace softThing {
 
 type ISheet = Extract<NonNullable<IAutoMovieRig["loose"]>[number], { type: "sheet" }>;
 type ICord = Extract<NonNullable<IAutoMovieRig["loose"]>[number], { type: "cord" }>;
+
+/** A soft thing by its name and what it is made of. */
+interface INamed {
+  readonly id: string;
+  readonly matter: softMatter.Cloth | softMatter.Cord;
+}
 
 /** A point of a tube at a share of its length and an angle from its left side over its upper one. */
 function onRing(rings: readonly softThing.IRing[], share: number, angle: number): IAutoMovieVector3 {
@@ -177,25 +168,31 @@ function onRing(rings: readonly softThing.IRing[], share: number, angle: number)
   };
 }
 
-/** A cloth of even squares, each of two triangles. A plain weave is not stretched along its threads and not sheared by its weight. */
-function woven({ id, width, length, density, bend }: softThing.ICloth, place: (across: number, along: number) => IAutoMovieVector3): ISheet {
+/** A cloth of even squares, each of two triangles. */
+function woven({ width, length, ...size }: softThing.ICloth, place: (across: number, along: number) => IAutoMovieVector3): ISheet {
   const points: readonly IAutoMovieVector3[] = Array.from({ length: (CELLS + 1) ** 2 }, (_, point) =>
     place((width * (point % (CELLS + 1))) / CELLS, (length * Math.floor(point / (CELLS + 1))) / CELLS));
   const squares: readonly (readonly [number, number])[] = Array.from({ length: CELLS ** 2 }, (_, cell) => [cell % CELLS, Math.floor(cell / CELLS)]);
   return {
-    type: "sheet", id: `${id} cloth`, material: SOFT.id, fixed: [], rest: placesOf(points),
+    ...sheetOf(size), rest: placesOf(points),
     triangles: Uint32Array.from(squares.flatMap(([column, row]) => {
       const [a, b, c, d] = [pointOf(column, row), pointOf(column + 1, row), pointOf(column, row + 1), pointOf(column + 1, row + 1)];
       return [a, c, b, b, c, d];
     })),
-    thickness: density / BULK, density, stretch: null, shear: null, bend, damping: DAMPING,
   };
 }
 
-function spun({ id, from, to, radius, density, bend, begins }: softThing.ICord, fixed: IAutoMovieRigLooseMatter["fixed"]): ICord {
+/** A sheet by its matter. Threads that run both ways are sheared about half as hard as they are stretched. */
+function sheetOf({ id, matter }: Pick<softThing.ICloth, "id" | "matter">): Omit<ISheet, "rest" | "triangles"> {
+  const { density, bulk, bend, stretch, damping }: softMatter.ICloth = softMatter.CLOTHS[matter];
+  return { type: "sheet", id: `${id} cloth`, material: matter, fixed: [], thickness: density / bulk, density, stretch, shear: stretch === null ? null : stretch / 2, bend, damping };
+}
+
+function spun({ id, from, to, matter, begins }: softThing.ICord, fixed: IAutoMovieRigLooseMatter["fixed"]): ICord {
+  const { radius, density, bend, damping }: softMatter.ICord = softMatter.CORDS[matter];
   const along = (places: NonNullable<softThing.ICord["begins"]>): Float64Array => placesOf(Array.from({ length: PIECES + 1 }, (_, point) => passed(places, point / PIECES)));
   return {
-    type: "cord", id: `${id} cord`, material: SOFT.id, closed: false, fixed, radius, density, stretch: null, bend, twist: 0, damping: DAMPING,
+    type: "cord", id: `${id} cord`, material: matter, closed: false, fixed, radius, density, stretch: null, bend, twist: 0, damping,
     rest: along([[0, from], [1, to]]), ...(begins === undefined ? {} : { begin: along(begins) }),
   };
 }
@@ -209,11 +206,16 @@ function passed(places: NonNullable<softThing.ICord["begins"]>, share: number): 
 }
 
 /** A body of loose matter alone. The link in whose frame it lies weighs nothing. */
-function free(id: string, from: IAutoMovieFrameReference, at: IAutoMovieVector3, loose: NonNullable<IAutoMovieRig["loose"]>, sites: readonly IAutoMovieRigSite[]): IAutoMovieStagingBody {
+function free({ id, matter }: INamed, from: IAutoMovieFrameReference, at: IAutoMovieVector3, loose: NonNullable<IAutoMovieRig["loose"]>, sites: readonly IAutoMovieRigSite[]): IAutoMovieStagingBody {
   return {
     id, location: STAGE_LOCATION, start: { in: from, place: { position: at, rotation: turnedBy("y", 0) } },
-    rig: { type: "rig", id, location: STAGE_LOCATION, links: [{ id: ROOT, mass: WEIGHTLESS, solids: [] }], sites, materials: [SOFT], loose },
+    rig: { type: "rig", id, location: STAGE_LOCATION, links: [{ id: ROOT, mass: WEIGHTLESS, solids: [] }], sites, materials: [surfaceOf({ id, matter })], loose },
   };
+}
+
+/** The material of a rig with the name of the matter. */
+function surfaceOf({ matter }: INamed): { readonly id: string; readonly friction: number } {
+  return { id: matter, friction: { ...softMatter.CLOTHS, ...softMatter.CORDS }[matter].friction };
 }
 
 function rigOf({ id, rig }: IAutoMovieStagingBody): IAutoMovieRig {
@@ -221,13 +223,13 @@ function rigOf({ id, rig }: IAutoMovieStagingBody): IAutoMovieRig {
   return rig;
 }
 
-function sitesOf({ id, sites }: softThing.ICord): readonly IAutoMovieRigSite[] {
-  return Object.entries(sites).map(([site, share]) => ({ ...spot(site, id, pointAt(share)), on: { type: "loose", id: `${id} cord`, points: [{ index: pointAt(share), weight: 1 }] } }));
+function sitesOf({ id, matter, sites }: softThing.ICord): readonly IAutoMovieRigSite[] {
+  return Object.entries(sites).map(([site, share]) => ({ id: site, material: matter, surface: { type: "point" }, on: { type: "loose", id: `${id} cord`, points: [{ index: pointAt(share), weight: 1 }] } }));
 }
 
 /** A site on one point of a cloth. Its `+Y` looks up while the cloth lies flat. */
-function spot(id: string, cloth: string, index: number): IAutoMovieRigSite {
-  return { id, material: SOFT.id, on: { type: "loose", id: `${cloth} cloth`, points: [{ index, weight: 1 }] }, surface: { type: "point" } };
+function spot(id: string, cloth: INamed, index: number): IAutoMovieRigSite {
+  return { id, material: cloth.matter, on: { type: "loose", id: `${cloth.id} cloth`, points: [{ index, weight: 1 }] }, surface: { type: "point" } };
 }
 
 /** The point at a corner: 0 or 1 across and 0 or 1 along. */
@@ -251,11 +253,6 @@ function placesOf(points: readonly IAutoMovieVector3[]): Float64Array {
 const [CELLS, PIECES] = [8, 20] as const;
 const ROOT: string = "root";
 const BORDER: Uint32Array = Uint32Array.from(Array.from({ length: (CELLS + 1) ** 2 }, (_, point) => point).filter((point) => [point % (CELLS + 1), Math.floor(point / (CELLS + 1))].some((place) => place === 0 || place === CELLS)));
-/** Kilograms per cubic metre of cloth with the air in it. */
-const BULK: number = 430;
-/** Share of a speed that a soft weave loses in a second by itself. */
-const DAMPING: number = 0.5;
 const WORLD: IAutoMovieFrameReference = { type: "world" };
-const SOFT = { id: "soft", friction: 0.5 } as const;
 const NOTHING: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const WEIGHTLESS: IAutoMovieRigMass = { mass: 0, centre: NOTHING, moments: NOTHING, products: NOTHING };

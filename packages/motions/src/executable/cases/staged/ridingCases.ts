@@ -226,7 +226,7 @@ function towed(): IStagedCase {
     seconds, persons: [],
     boxes: [
       stick.loose(stick({ id: "bar", radius: 0.015, length: 0.4, mass: 0.4 })),
-      softThing.cord({ id: "rope", in: hitch, radius: 0.006, density: 0.08, bend: 2e-5, from: ORIGIN, to: { x: 0, y: 0.15 * rope, z: -Math.sqrt(1 - 0.15 ** 2) * rope }, sites: { car: 0, bar: 1 } }),
+      softThing.cord({ id: "rope", in: hitch, matter: "towRope", from: ORIGIN, to: { x: 0, y: 0.15 * rope, z: -Math.sqrt(1 - 0.15 ** 2) * rope }, sites: { car: 0, bar: 1 } }),
     ],
     things: (person) => {
       const rider: IPlacedModel = placePerson({ id: "a", person, at: { x: 0, y: SKI.thickness + SKI.camber, z: 0 } });
