@@ -3,20 +3,20 @@ import fs from "node:fs";
 
 import type { IPlaygroundRefusal } from "@automovie/gallery";
 
-/** A verified gallery result: a gzipped baked take or an authored refusal. */
+/** A verified gallery result: a gzipped baked take, or why nothing can be drawn. */
 export type BakeResult = BakeResult.ITake | BakeResult.IRefusal;
 export namespace BakeResult {
-  /** A computed take, gzipped in `BakedTake`'s format. */
+  /** What is drawn, gzipped in `BakedTake`'s format with what is wrong with it. */
   export interface ITake {
     type: "take";
     bytes: Buffer;
   }
 
-  /** A refusal the packages gave for the composition. */
+  /** The findings of a composition with nothing to draw. */
   export interface IRefusal {
     type: "refusal";
 
-    /** The refusal's kind; `base` when an act needs another entry base. */
+    /** The first finding's kind; `base` when an act needs another entry base. */
     kind: string;
 
     message: string;
@@ -26,8 +26,8 @@ export namespace BakeResult {
 /** The named scene checks' verdict on a take the bake played. */
 export interface IBakeCheck {
   /**
-   * Why the take fails the scene checks, one line per failed check, or null
-   * when it plays and every reading holds.
+   * Why the take fails the scene checks, one line per failure, or null when it
+   * plays as declared and every reading holds.
    */
   failure: string | null;
 }

@@ -11,15 +11,13 @@ import { digestSceneComposition } from "./internal/scene-take-key/digestSceneCom
  * @param scene The scene's record; its composition must not be null.
  * @param take The take's index.
  * @param signal Aborted when the caller stops waiting.
- * @param preview Whether to sample the SDK's failed performance value.
- * @returns The take or the packages' refusal.
+ * @returns The take, or what is wrong with it beside what is drawn all the same.
  * @throws {Error} When loading or computing a take fails.
  */
 export function computeSceneTake(
   scene: IScene,
   take: number,
   signal?: AbortSignal,
-  preview?: boolean,
 ): Promise<TakeClient.Result> {
   const chosen: IScene.ITake | undefined = scene.takes[take];
   if (scene.composition === null || chosen === undefined)
@@ -51,6 +49,5 @@ export function computeSceneTake(
     composition,
     SCENE_FPS,
     signal,
-    preview,
   );
 }

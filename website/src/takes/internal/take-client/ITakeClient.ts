@@ -11,8 +11,7 @@ export interface ITakeClient {
    * @param composition The composition.
    * @param fps Frames a second of its track.
    * @param signal Aborted when the caller stops waiting.
-   * @param preview Whether to request a failed performance's drawable value.
-   * @returns The take or the packages' refusal.
+   * @returns The take, or what is wrong with it beside what is drawn all the same.
    * @throws {DOMException} An `AbortError` when `signal` aborts first.
    * @throws {Error} When loading or computing a take fails.
    */
@@ -21,7 +20,6 @@ export interface ITakeClient {
     composition: IPlaygroundComposition,
     fps: number,
     signal?: AbortSignal,
-    preview?: boolean,
   ): Promise<ITakeResult>;
 
   /**

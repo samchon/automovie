@@ -28,12 +28,13 @@ import { ViewReach } from "../../stage/ViewReach";
  * The view requests a take only while it is in the
  * window: a view scrolled past before its take starts drops its request, and
  * one that comes back reads a take already computed from the page's cache.
- * Until the take is ready the view says it is computing; a take the packages
- * refuse shows their refusal, and one that fails its error. Each note is
- * cleared when the scene or the take changes, and `data-take` names the
- * phase. A decorative view, as in a card's link, keeps its notes out of
- * assistive technology, so they do not become the link's name and a grid of
- * cards raises no alert per card.
+ * Until the take is ready the view says it is computing. A take that does not
+ * play as declared is drawn, and the view lists what is wrong with it under the
+ * picture; one with nothing to draw shows why, and one that fails its error.
+ * Each note is cleared when the scene or the take changes, and `data-take`
+ * names the phase. A decorative view, as in a card's link, only counts what is
+ * wrong and keeps its notes out of assistive technology, so they do not become
+ * the link's name and a grid of cards raises no alert per card.
  *
  * @param props The scene, the take, the clock and whether the view orbits.
  * @returns The view.
@@ -45,7 +46,7 @@ export function SceneView(props: SceneView.IProps): ReactElement {
     Dispatch<SetStateAction<SceneView.Phase>>,
   ] = useState<SceneView.Phase>("waiting");
   const [notice, setNotice] = useState<INotice>({ message: "" });
-  const { scene, take, clock, orbit, baked, preview }: SceneView.IProps = props;
+  const { scene, take, clock, orbit, baked }: SceneView.IProps = props;
   const name: string =
     props.label === undefined ? scene.title : `${scene.title}, ${props.label}`;
 
@@ -72,7 +73,7 @@ export function SceneView(props: SceneView.IProps): ReactElement {
       const controller: AbortController = new AbortController();
       request = controller;
       setPhase("computing");
-      loadScenePlayer(scene, take, controller.signal, baked, preview)
+      loadScenePlayer(scene, take, controller.signal, baked)
         .then((result: IScenePlayer.IResult): void => {
           // A request the view abandoned, by scrolling past or leaving,
           // releases what it built rather than replacing a later one.
@@ -94,7 +95,7 @@ export function SceneView(props: SceneView.IProps): ReactElement {
           else {
             setPhase("failed");
             setNotice({
-              message: `The packages refused the scene ${scene.id}, take ${take}: ${result.refusal.message}`,
+              message: `Nothing of the scene ${scene.id}, take ${take}, can be drawn: ${result.refusal.message}`,
               refusal: result.refusal,
             });
             return;
@@ -134,7 +135,11 @@ export function SceneView(props: SceneView.IProps): ReactElement {
           // A toolbar that moves the camera redraws through the
           // registration, since a paused clock draws nothing by itself.
           callback.current?.(loaded, redraw);
-          setPhase(loaded.refusal === undefined ? "ready" : "preview");
+          if (loaded.refusal === undefined) setPhase("ready");
+          else {
+            setPhase("flawed");
+            setNotice({ message: loaded.refusal.message, refusal: loaded.refusal });
+          }
         })
         .catch((error: unknown): void => {
           if (request === controller) request = null;
@@ -170,17 +175,17 @@ export function SceneView(props: SceneView.IProps): ReactElement {
       registration?.release();
       player?.dispose();
     };
-  }, [scene, take, clock, orbit, baked, preview]);
+  }, [scene, take, clock, orbit, baked]);
 
   // A decorative view's notes are shown but not announced.
   const quiet: boolean = props.decorative === true;
-  return (
+  const view: ReactElement = (
     <div
       className="am-scene-view"
       aria-busy={phase === "waiting" || phase === "computing"}
       data-take={phase}
     >
-      {props.poster !== undefined && phase !== "ready" && phase !== "preview" ? (
+      {props.poster !== undefined && phase !== "ready" && phase !== "flawed" ? (
         <img
           className="am-scene-view-poster"
           src={props.poster}
@@ -212,7 +217,11 @@ export function SceneView(props: SceneView.IProps): ReactElement {
             ? "Loading the take."
             : "Computing the take."}
         </p>
-      ) : phase === "ready" || phase === "preview" ? null : (
+      ) : phase === "flawed" && quiet ? (
+        <p className="am-scene-view-note am-danger-text" aria-hidden="true">
+          Drawn with {notice.refusal?.errors?.length ?? 1} errors.
+        </p>
+      ) : phase === "ready" || phase === "flawed" ? null : (
         <div
           className="am-scene-view-note am-danger-text"
           role={quiet ? undefined : "alert"}
@@ -223,6 +232,19 @@ export function SceneView(props: SceneView.IProps): ReactElement {
         </div>
       )}
     </div>
+  );
+  if (quiet || phase !== "flawed" || notice.refusal === undefined) return view;
+  return (
+    <>
+      {view}
+      <div className="am-scene-findings" role="status">
+        <p className="am-danger-text">
+          This take does not play as declared. It is drawn with what is wrong listed here.
+        </p>
+        {(notice.refusal.errors?.length ?? 0) === 0 ? <p>{notice.message}</p> : null}
+        <SceneRefusalFindings refusal={notice.refusal} />
+      </div>
+    </>
   );
 }
 
@@ -259,9 +281,10 @@ interface IRefusalFindingsProps {
 export namespace SceneView {
   /**
    * Where a view's take is: waiting for the view to come into the window,
-   * computing, drawn, or failed, a refusal by the packages included.
+   * computing, drawn as declared, drawn with what is wrong beside it, or
+   * failed because nothing can be drawn.
    */
-  export type Phase = "waiting" | "computing" | "ready" | "preview" | "failed";
+  export type Phase = "waiting" | "computing" | "ready" | "flawed" | "failed";
 
   /** What a view draws. */
   export interface IProps {
@@ -282,9 +305,6 @@ export namespace SceneView {
 
     /** The baked first take. When absent, the page computes it on demand. */
     baked?: BakedClient.Kind;
-
-    /** Whether to draw a failed take as an authoring preview. */
-    preview?: boolean;
 
     /** The address of the take's still, shown until the take is drawn. */
     poster?: string;

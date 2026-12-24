@@ -24,7 +24,7 @@ export interface IScenePlayer {
   /** Each performer's placed actions on the film clock. */
   timeline: IPlaygroundTimeline;
 
-  /** The SDK findings retained by a drawable authoring preview. */
+  /** What is wrong with the drawn take; absent when it plays as declared. */
   refusal?: IPlaygroundRefusal;
 
   /** Non-blocking findings from the played take. */
@@ -58,7 +58,7 @@ export interface IScenePlayer {
 }
 
 export namespace IScenePlayer {
-  /** The loaded player or the packages' original refusal. */
+  /** The loaded player, with what is wrong with its take if anything is. */
   export type IResult = IReady | IRefused;
 
   interface IReady {

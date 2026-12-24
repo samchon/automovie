@@ -233,6 +233,12 @@ async function hoverCard(page: Page, problems: string[]): Promise<void> {
   }
 }
 
+/** What a view shows only of a take that failed or does not play as declared. */
+const FLAWED: string[] = [
+  ".am-scene-view-note.am-danger-text",
+  ".am-scene-findings",
+];
+
 const CASES: readonly ICase[] = [
   {
     name: "photo recovery runs locally with the installed detector and face coefficients",
@@ -266,7 +272,7 @@ const CASES: readonly ICase[] = [
     name: "scenes gallery shows baked stills and plays a card pointed at",
     path: "scenes/",
     shows: [`.am-scene-card ${STILL("scenes")}`, ".am-chips"],
-    lacks: [".am-scene-view-note.am-danger-text"],
+    lacks: FLAWED,
     contexts: 1,
     check: hoverCard,
     baked: BakedClient.address("scene", HOVER_SCENE, "take"),
@@ -275,7 +281,7 @@ const CASES: readonly ICase[] = [
     name: "a scene page plays its baked take, its code and its takes",
     path: `scenes/${PLAYED.id}/`,
     shows: [`.am-scene-page ${DRAWN}`, ".am-transport", ".am-code"],
-    lacks: [".am-scene-view-note.am-danger-text"],
+    lacks: FLAWED,
     contexts: 1,
     baked: BakedClient.address("scene", PLAYED.id, "take"),
     check: async (page: Page, problems: string[]): Promise<void> => {
@@ -296,7 +302,7 @@ const CASES: readonly ICase[] = [
     name: "a scene page under reduced motion renders as the server did",
     path: `scenes/${PLAYED.id}/`,
     shows: [`.am-scene-page ${DRAWN}`, ".am-transport"],
-    lacks: [".am-scene-view-note.am-danger-text"],
+    lacks: FLAWED,
     reduced: true,
   },
   ...ENTITY_SCENES
@@ -304,7 +310,7 @@ const CASES: readonly ICase[] = [
       name: `entity scene ${scene.id} plays its baked take`,
       path: `scenes/${scene.id}/`,
       shows: [`.am-scene-page ${DRAWN}`, ".am-transport"],
-      lacks: [".am-scene-view-note.am-danger-text"],
+      lacks: FLAWED,
       contexts: 1,
       baked: BakedClient.address("scene", scene.id, "take"),
       check: async (): Promise<void> => {
@@ -360,7 +366,7 @@ const CASES: readonly ICase[] = [
     name: "a motion's page plays its baked take and links its API entry",
     path: `motions/${MOTION.name}/`,
     shows: [`.am-scene-page ${DRAWN}`, `a[href$="${MOTION.api}"]`],
-    lacks: [".am-scene-view-note.am-danger-text"],
+    lacks: FLAWED,
     contexts: 1,
     baked: BakedClient.address("motion", MOTION.name, "take"),
   },

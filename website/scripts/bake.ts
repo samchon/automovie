@@ -5,12 +5,14 @@
 //
 // Use --review for 30 fps contact strips. The default is the gallery playback rate.
 // The parent reuses verified results and assigns one take at a time to one
-// monitored process. It retains completed results if a take fails and updates the
-// gallery only after every selected scene plays and passes its checks. The
-// report omits a copied trial's `base` refusal when the act starts in its scene
-// from the required base. Other standalone refusals are reported. A full bake
-// replaces the gallery; --only updates matches and retains current entries
-// outside the selection.
+// monitored process. The gallery gets every take that can be drawn. A take that
+// does not play as declared is written as it is drawn, carrying what is wrong
+// with it, and the report prints that and every failed scene check. Neither
+// changes the exit code: `pnpm run scenes` is the gate that fails on them. The
+// bake exits 1 only when a process or a still failed, after writing the rest. A
+// copied trial that lacks the `base` its scene gives the act is left to that
+// scene and not reported. A full bake replaces the gallery; --only updates
+// matches and retains current entries outside the selection.
 //
 // The first take of a scene `pnpm run scenes` plays is also judged by the
 // named scene checks while its process still holds the performance. The verdict
@@ -26,8 +28,8 @@ import { initialBakeInputs, bakeModules } from "../src/baked/bakeInputs";
 import { BakeJobs } from "../src/baked/BakeJobs";
 import { BakedManifest } from "../src/baked/BakedManifest";
 import { bakeLeadIn } from "../src/baked/bakeLeadIn";
-import { BakedTake, SCENE_FPS } from "@automovie/gallery";
-import type { ITake } from "@automovie/gallery";
+import { BakedTake, playgroundRefusal, SCENE_FPS } from "@automovie/gallery";
+import type { IPlaygroundRefusal, ITake } from "@automovie/gallery";
 import { checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
 import { TakeCompute } from "@automovie/gallery/compute";
 import type { IBakeJob } from "../src/baked/IBakeJob";
@@ -126,14 +128,15 @@ function child(staged: string, takeTimeout: number): void {
         undefined,
         compiler,
       );
-      if (!("track" in made) && made.kind === "error")
+      const shown: ITake | null = "track" in made ? made : made.take;
+      if (shown === null && !("track" in made) && made.kind === "error")
         throw new Error(made.stack ?? made.message);
       // Encoded once: the scene checks judge the decoded bytes the result
       // stores.
       encoding();
       operation = "encoding the gallery take";
       const encoded: Uint8Array | undefined =
-        "track" in made ? BakedTake.encode(made) : undefined;
+        shown === null ? undefined : BakedTake.encode(shown);
       operation = "judging the gallery take";
       if (job.checks.length !== 0) {
         const admit: ReturnType<typeof checkSceneTakes.prepareAdmission> =
@@ -329,17 +332,13 @@ async function main(): Promise<void> {
             bakeCache.checkPath(RESULTS, check.key),
           );
       }
-    if (run !== null && run.failures.length !== 0) {
-      // The refusals the finished takes gave still print, so one run names
-      // every take the gallery cannot publish.
-      const report: IReport = reportResults(keyed, false);
-      for (const failure of report.failures)
-        console.error(`  scene check failed: ${failure}`);
-      throw new Error(
-        `Gallery unchanged: ${baked} new takes, ${describeRefusals(report)}, ${run.summary}, ${reused} reused results.`,
-      );
-    }
-    publish(keyed, catalog, only !== null, `${sources}:${checks}:${fps}`);
+    const faults: number = publish(
+      keyed, catalog, only !== null, `${sources}:${checks}:${fps}`,
+    );
+    if (run !== null)
+      console.log(`${baked} new takes, ${run.summary}, ${reused} reused results`);
+    if (faults !== 0 || (run !== null && run.failures.length !== 0))
+      process.exitCode = 1;
   } finally {
     if (staged !== null) fs.rmSync(staged, { recursive: true, force: true });
   }
@@ -348,97 +347,40 @@ async function main(): Promise<void> {
   );
 }
 
-/**
- * Read the verdicts and report each verified refusal. A copied trial's
- * `base` refusal is omitted when the trial plays in its scene.
- *
- * @param keyed The jobs.
- * @param complete Whether every job has a verified result, as a bake that
- *   publishes needs; otherwise a job without one, such as a failed take,
- *   prints nothing here.
- * @returns The refused takes and failed scene checks.
- * @throws Error When `complete` and a job has no verified result.
- */
-function reportResults(
-  keyed: readonly IKeyed[],
-  complete: boolean,
-): IReport {
-  const report: IReport = { scenes: 0, trials: 0, failures: [], results: new Map() };
-  for (const { job, key, check } of keyed) {
-    let result: BakeResult | null | undefined = report.results.get(key);
-    if (result === undefined) {
-      result = readBakeResult(bakeCache.resultPath(RESULTS, key), key);
-      if (result !== null) report.results.set(key, result);
-    }
-    if (result === null) {
-      if (complete) throw new Error(`Missing verified result: ${job.id}`);
-      continue;
-    }
-    if (result.type === "refusal") {
-      if (BakeJobs.needsScene(job, result.kind)) continue;
-      console.log(`  refused ${job.kind} ${job.id}: ${result.message}`);
-      if (job.kind === "scene") ++report.scenes;
-      else ++report.trials;
-      continue;
-    }
-    if (check === null) continue;
-    const verdict = readBakeCheck(
-      bakeCache.checkPath(RESULTS, check.key),
-      check.key,
-    );
-    if (verdict === null) {
-      if (complete) report.failures.push(`Missing verified verdict: ${job.id}`);
-    } else if (verdict.failure !== null)
-      report.failures.push(`${job.id}: ${verdict.failure}`);
-  }
-  return report;
-}
-
-/** The refusals and named check failures among a bake's verified results. */
+/** How many of a bake's jobs the gallery does not show as declared. */
 interface IReport {
-  /**
-   * Refused scene takes. Only a scene that plays is baked, so each is
-   * unexpected.
-   */
-  scenes: number;
+  /** Takes written as they are drawn, with what is wrong with them. */
+  flawed: number;
 
-  /** Refused standalone motion trials, which publish as refusals. */
-  trials: number;
+  /** Jobs whose composition has nothing to draw. */
+  undrawn: number;
 
-  /** Failed or missing verdicts for scenes that returned playable takes. */
-  failures: string[];
+  /** Takes that fail a named scene check. */
+  failed: number;
 
-  /** Verified results already read and digest-checked for this report. */
-  results: Map<string, BakeResult>;
+  /** Jobs without a result, a verdict or a still, as a failed process leaves them. */
+  faults: number;
 }
 
 /**
- * Describe the refusals. A scene that plays is never expected to refuse.
+ * Replace the gallery by every take that can be drawn, and print what is wrong
+ * with each. The manifest is written last.
  *
- * @param report The result of reading the baked jobs.
- * @returns The report's refusal clause.
+ * @param keyed The baked jobs.
+ * @param catalog Every job, whose current entries a partial bake retains.
+ * @param partial Whether the jobs are a selection of the catalog.
+ * @param inputs The identity of the sources, the checks and the rate.
+ * @returns How many jobs lack a result, a verdict or a still.
+ * @throws {Error} When no job left anything to show, or the files cannot be
+ *   replaced; the gallery is then unchanged.
  */
-function describeRefusals(report: IReport): string {
-  return `${report.scenes} unexpected scene refusals, ${report.trials} motion trial refusals`;
-}
-
-/* Resolve refusals and check failures before replacing output. The manifest is written last. */
 function publish(
   keyed: readonly IKeyed[],
   catalog: readonly IBakeJob[],
   partial: boolean,
   inputs: string,
-): void {
-  const report: IReport = reportResults(keyed, true);
-  console.log(describeRefusals(report));
-  if (report.scenes !== 0 || report.failures.length !== 0)
-    throw new Error(
-      [
-        `Verified results retained. Gallery unchanged. ${report.scenes} scenes refused unexpectedly and ${report.failures.length} failed their scene checks.`,
-        ...report.failures,
-      ].join("\n"),
-    );
-
+): number {
+  const report: IReport = { flawed: 0, undrawn: 0, failed: 0, faults: 0 };
   const manifestPath: string = path.join(OUT, "manifest.json");
   const manifest: IBakedManifest = { format: BakedManifest.FORMAT, inputs, scenes: {}, motions: {} };
   const previous: IBakedManifest | undefined =
@@ -476,39 +418,79 @@ function publish(
     const remainingByKey: Map<string, number> = new Map();
     for (const { key } of keyed)
       remainingByKey.set(key, (remainingByKey.get(key) ?? 0) + 1);
-    const decodedTakes: Map<string, ITake> = new Map();
+    const shared: Map<string, IDecoded> = new Map();
     const posterCompiler: AutoMovieCompiler = new AutoMovieCompiler();
     try {
-      for (const { job, key } of keyed) {
-        const result: BakeResult | undefined = report.results.get(key);
-        if (result === undefined)
-          throw new Error(`Missing verified result: ${job.id}`);
+      for (const { job, key, check } of keyed) {
+        const name: string = `${job.kind} ${job.id}`;
         const left: number = (remainingByKey.get(key) ?? 1) - 1;
         remainingByKey.set(key, left);
-        if (result.type === "refusal") continue;
-        let take: ITake | undefined = decodedTakes.get(key);
-        if (take === undefined) {
-          take = BakedTake.decode(new Uint8Array(zlib.gunzipSync(result.bytes)));
-          if (left > 0) decodedTakes.set(key, take);
-        } else if (left === 0) {
-          decodedTakes.delete(key);
+        let result: IDecoded | undefined = shared.get(key);
+        if (result === undefined) {
+          result = decode(readBakeResult(bakeCache.resultPath(RESULTS, key), key));
+          if (left > 0) shared.set(key, result);
+        } else if (left === 0) shared.delete(key);
+        const { take, flaw, bytes } = result;
+        if (flaw !== null && BakeJobs.needsScene(job, flaw.kind)) continue;
+        if (take === null) {
+          if (flaw === null) {
+            ++report.faults;
+            console.error(`  no result: ${name}`);
+          } else {
+            ++report.undrawn;
+            console.error(`  nothing to draw: ${name}: ${flaw.message}`);
+          }
+          continue;
+        }
+        if (flaw !== null) {
+          ++report.flawed;
+          console.error(`  drawn with errors: ${name}: ${flaw.message}`);
+        }
+        if (check !== null) {
+          const verdict = readBakeCheck(
+            bakeCache.checkPath(RESULTS, check.key),
+            check.key,
+          );
+          if (verdict === null) {
+            ++report.faults;
+            console.error(`  no scene verdict: ${name}`);
+          } else if (verdict.failure !== null) {
+            ++report.failed;
+            console.error(`  scene check failed: ${name}: ${verdict.failure}`);
+          }
+        }
+        let still: string;
+        try {
+          still = drawBakeStill(job, take, posterCompiler);
+        } catch (error: unknown) {
+          ++report.faults;
+          console.error(
+            `  no still: ${name}: ${TakeCompute.describeThrown(error, "drawing the still")}`,
+          );
+          continue;
         }
         const folder: string = path.join(next, `${job.kind}s`);
-        fs.writeFileSync(path.join(folder, `${job.id}.take`), result.bytes);
-        fs.writeFileSync(
-          path.join(folder, `${job.id}.svg`),
-          drawBakeStill(job, take, posterCompiler),
-        );
+        fs.writeFileSync(path.join(folder, `${job.id}.take`), bytes);
+        fs.writeFileSync(path.join(folder, `${job.id}.svg`), still);
         manifest[`${job.kind}s`][job.id] = {
           duration: take.duration,
           from: bakeLeadIn(job, take),
-          bytes: result.bytes.byteLength,
+          bytes: bytes.byteLength,
           composition: BakedManifest.hash(job.composition),
         };
       }
     } finally {
       posterCompiler.close();
     }
+    const { flawed, undrawn, failed, faults }: IReport = report;
+    console.log(
+      `${flawed} takes drawn with errors, ${undrawn} jobs with nothing to draw, ${failed} takes failing their scene checks, ${faults} jobs without a result, verdict or still`,
+    );
+    if (
+      Object.keys(manifest.scenes).length === 0 &&
+      Object.keys(manifest.motions).length === 0
+    )
+      throw new Error("Gallery unchanged: no job left a take to show");
     fs.writeFileSync(
       path.join(next, "manifest.json"),
       JSON.stringify(manifest),
@@ -547,6 +529,32 @@ function publish(
   console.log(
     `baked ${Object.keys(manifest.scenes).length} scenes and ${Object.keys(manifest.motions).length} motions`,
   );
+  return report.faults;
+}
+
+/** A verified result as the gallery publishes it. */
+interface IDecoded {
+  /** What is drawn, or null when nothing is. */
+  take: ITake | null;
+
+  /** What is wrong with it, or null when nothing is. */
+  flaw: Pick<IPlaygroundRefusal, "kind" | "message"> | null;
+
+  /** The take's stored bytes. */
+  bytes: Buffer;
+}
+
+/** Read what a verified result draws and what is wrong with it. */
+function decode(result: BakeResult | null): IDecoded {
+  const bytes: Buffer = result?.type === "take" ? result.bytes : Buffer.alloc(0);
+  if (result === null || result.type === "refusal") return { take: null, flaw: result, bytes };
+  const take: ITake = BakedTake.decode(new Uint8Array(zlib.gunzipSync(bytes)));
+  const errors = take.errors ?? [];
+  return {
+    take,
+    flaw: errors.length === 0 ? null : playgroundRefusal(errors, take.warnings),
+    bytes,
+  };
 }
 
 main().catch((error: unknown): void => {

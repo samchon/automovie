@@ -115,7 +115,7 @@ async function capture(
   const folder: string = path.join(round.folder, id);
   fs.mkdirSync(folder, { recursive: true });
   const canvas: Locator = page
-    .locator('.am-scene-view[data-take="ready"] canvas')
+    .locator('.am-scene-view:is([data-take="ready"], [data-take="flawed"]) canvas')
     .first();
   await canvas.waitFor({ timeout: 60000 });
   const box: Awaited<ReturnType<Locator["boundingBox"]>> =
