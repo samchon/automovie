@@ -1,12 +1,15 @@
-import { AutoMovieArchetypeBench } from "@automovie/archetypes";
+import { AutoMovieArchetypeBench, AutoMovieArchetypeStartingBlock } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
+import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
+import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -14,6 +17,7 @@ import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { floorWay } from "./floorWay";
+import { foothold } from "../../../internal/whole-body/foothold";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { inHand } from "./inHand";
@@ -29,8 +33,6 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
  * bench and the turns of a hammer thrower.
  *
  * All places, degrees and seconds are chosen for the average man.
- *
- * The start is one from the ground, without blocks.
  */
 export function sportCases(): readonly IStagedCase[] {
   return [...SIDES.map(dives), starts(), tackles(), crouches(), scoops(), vaults()];
@@ -86,30 +88,43 @@ function tackles(): IStagedCase {
   });
 }
 
-/** Down onto the marks, up into the set position for a second, and away: the hands leave first, then the foot behind, then the one in front. */
+/**
+ * Down with the hands behind the line, one foot after the other back into the blocks, up into the set position for a second,
+ * and away: the hands leave first, then the foot behind, then the one in front.
+ */
 function starts(): IStagedCase {
-  const LINE: number = 0.52;
-  const [behind, set] = [-0.38, { hips: { y: -0.13, z: 0.06 }, chest: { z: 0.36 }, arms: LOOSE, hands: FREE }];
+  const LINE: number = 0.22;
+  const set = { hips: { y: -0.1, z: -0.24 }, chest: { z: 0.06 }, arms: LOOSE, hands: FREE };
   const tips = (side: AutoMovieHumanSide): readonly IContact[] => ["ThumbTip", "IndexTip"].map((tip, index) => ({
     a: shifted(onPart("ground", "top"), { x: (side === "left" ? 1 : -1) * (0.17 + 0.09 * index), z: LINE }), b: onPart("a", `${side}${tip}`), hold: { ...tilted(180), x: ZERO, y: ZERO, z: ZERO }, from: "folds", to: "gun", sets: "still",
   }));
+  // The ball of the foot presses the lower half of its plate, with the toes down the plate and the heel free behind.
+  const presses = (side: AutoMovieHumanSide, plate: "front" | "rear", span: Pick<IContact, "from" | "to" | "sets">): IContact =>
+    ({ a: shifted(facing(onPart("blocks", plate)), { z: 0.05 }), b: onPart("a", `${side}ToePads`), hold: foothold.WALKED, ...span });
   return setCase("sport-sprint-start", {
     positions: [
-      { name: "folds", arrives: 0.9, hips: { y: -0.42, z: -0.2 }, chest: { z: 0.08 }, arms: LOOSE, hands: FREE },
-      { name: "steps", arrives: 0.25, hips: { y: -0.4, z: -0.1 }, chest: { z: 0.18 }, arms: LOOSE, hands: FREE, feet: [footRaised("right", { y: 0.06, z: behind / 2 })] }, { name: "stepped", arrives: 0.25, hips: { y: -0.4, z: 0 }, chest: { z: 0.28 }, arms: LOOSE, hands: FREE },
-      { name: "marks", arrives: 0.5, hips: { y: -0.45, z: 0.04 }, chest: { z: 0.33 }, arms: LOOSE, hands: FREE }, { name: "waits", arrives: 0.6, hips: { y: -0.45, z: 0.04 }, chest: { z: 0.33 }, arms: LOOSE, hands: FREE },
+      { name: "folds", arrives: 0.9, hips: { y: -0.52, z: -0.16 }, chest: { z: 0.16 }, arms: LOOSE, hands: FREE },
+      { name: "leftUp", arrives: 0.25, hips: { y: -0.46, z: -0.16 }, chest: { z: 0.14 }, arms: LOOSE, hands: FREE, feet: [footRaised("left", { y: 0.14, z: -0.18 })] }, { name: "leftIn", arrives: 0.25, hips: { y: -0.42, z: -0.2 }, chest: { z: 0.1 }, arms: LOOSE, hands: FREE },
+      { name: "rightUp", arrives: 0.25, hips: { y: -0.4, z: -0.25 }, chest: { z: 0.04 }, arms: LOOSE, hands: FREE, feet: [footRaised("right", { y: 0.14, z: -0.34 })] }, { name: "rightIn", arrives: 0.25, hips: { y: -0.4, z: -0.3 }, chest: { z: 0 }, arms: LOOSE, hands: FREE },
+      { name: "marks", arrives: 0.5, hips: { y: -0.45, z: -0.26 }, chest: { z: 0.03 }, arms: LOOSE, hands: FREE }, { name: "waits", arrives: 0.6, hips: { y: -0.45, z: -0.26 }, chest: { z: 0.03 }, arms: LOOSE, hands: FREE },
       { ...set, name: "ready", arrives: 0.5 }, { ...set, name: "gun", arrives: 1 },
-      { name: "rearOff", arrives: 0.17, hips: { y: -0.13, z: 0.24 }, chest: { z: 0.54 }, arms: [100, 60], hands: { right: { at: { out: 0.24, up: -0.1, ahead: -0.25, fingers: AXES.down, palm: AXES.right } } } },
-      { name: "exit", arrives: 0.18, hips: { y: -0.14, z: 0.62 }, chest: { z: 0.88 }, arms: [120, 70], hands: { right: { at: { out: 0.26, up: 0, ahead: -0.3, fingers: AXES.down, palm: AXES.right } } }, feet: [footRaised("right", { y: 0.32, z: 0.6 })] },
-      { name: "lands", arrives: 0.09, hips: null, chest: { z: 1.2 }, arms: [60, 80] }, { name: "bears", arrives: 0.2, hips: { y: -0.16, z: 1.1 }, chest: { z: 1.28 }, arms: [0, 80] },
+      { name: "rearOff", arrives: 0.17, hips: { y: -0.11, z: -0.06 }, chest: { z: 0.24 }, arms: [100, 60], hands: { right: { at: { out: 0.24, up: -0.1, ahead: -0.25, fingers: AXES.down, palm: AXES.right } } } },
+      { name: "exit", arrives: 0.18, hips: { y: -0.13, z: 0.32 }, chest: { z: 0.58 }, arms: [120, 70], hands: { right: { at: { out: 0.26, up: 0, ahead: -0.3, fingers: AXES.down, palm: AXES.right } } }, feet: [footRaised("right", { y: 0.32, z: 0.3 })] },
+      { name: "lands", arrives: 0.09, hips: null, chest: { z: 0.9 }, arms: [60, 80] }, { name: "bears", arrives: 0.2, hips: { y: -0.16, z: 0.8 }, chest: { z: 0.98 }, arms: [0, 80] },
     ],
     contacts: [
-      footing("leftHeel", {}, { from: "begin", to: "still", sets: null }), footing("rightHeel", {}, { from: "begin", to: "still", sets: null }),
-      footing("leftToePads", {}, { from: "begin", to: "exit", sets: null }), footing("rightToePads", {}, { from: "begin", to: "folds", sets: null }),
-      floorWay.tucked("right", behind, { from: "stepped", to: "rearOff", sets: null }), floorWay.knee("right", 0.06, { from: "marks", to: "waits", sets: "stepped" }), ...SIDES.flatMap(tips), footing("rightToePads", { z: 1.02 }, { from: "lands", to: null, sets: "exit" }),
-    ].map(loosened),
+      ...([["left", "folds"], ["right", "leftIn"]] as const).flatMap(([side, to]) => [footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to, sets: null })]),
+      footing("rightToePads", { z: 0.72 }, { from: "lands", to: null, sets: "exit" }),
+    ].map(loosened).concat(
+      presses("left", "front", { from: "leftIn", to: "exit", sets: "leftUp" }), presses("right", "rear", { from: "rightIn", to: "rearOff", sets: "rightUp" }),
+      floorWay.knee("right", -0.24, { from: "marks", to: "waits", sets: "rightIn" }), SIDES.flatMap(tips),
+    ),
     balanced: [{ bodies: ["a"], from: "begin", to: "folds" }],
+    // The front plate stands 0.35 metres behind the line, and the runner stands before the blocks at first.
+    beside: () => [placeModel({ declaration: AutoMovieArchetypeStartingBlock.create({ location: here(), id: "blocks", model: "PBS-01", frontFoot: "left", ...BLOCKS }, 1), at: { x: 0, y: 0, z: LINE - 0.35 + BLOCKS.setback }, fixed: true })],
     also: [
+      // Its clamps are locked on the rail.
+      AutoMovieMotionPosture.show({ id: "clamps are locked", location: here(), from: STAGE_START, bends: [{ coordinate: { body: "blocks", of: "frontSlide" }, value: 0 }, { coordinate: { body: "blocks", of: "rearSlide" }, value: 0 }], arrives: 0, lasts: null }),
       // The front knee holds a right angle and the rear one 117 degrees.
       seen.bent("leftLowerLeg", ["set/ready", "set/gun"], 80, 100), seen.bent("rightLowerLeg", ["set/ready", "set/gun"], 52, 74),
       ...SIDES.flatMap((side) => ["Thumb", "Index"].map((digit) => seen.past(`${side}${digit}Tip`, onPart("ground", "top"), seen.UP, ["set/ready", "set/gun"], { least: -0.01, most: 0.01 }))),
@@ -191,6 +206,9 @@ function loosened(contact: IContact): IContact {
 }
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+
+/** Metres from the front end of the rail to the front plate and from there to the rear one, and degrees by which each leans back. */
+const BLOCKS = { setback: 0.1, spacing: 0.34, angle: 40, rearAngle: 25, plateThickness: 0.02 } as const;
 const PARTS = ["Heel", "ToePads"] as const;
 const LOOSE = [0, 5] as const;
 

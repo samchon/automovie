@@ -35,15 +35,25 @@ export function vehicleCases(): readonly IStagedCase[] {
       make: () => placeModel({ declaration: AutoMovieArchetypeCart.create({ location: STAGE_LOCATION, id: "cart", kind: "trolley", castor: "mm125" }), at: ORIGIN }), marks: [{ at: 0 }, { at: 1.5, z: 1.6 }, { at: 3, z: 2.4 }, { at: 4, z: 2.5 }],
     }]),
     movedCase("vehicle-trebuchet", [{
-      make: () => placeModel({ declaration: AutoMovieArchetypeTrebuchet.create({ location: STAGE_LOCATION, release: 70, armMass: 450, frameWidth: 2, winchRadius: 0.4, winchRatio: 15, mass: 6000 }, 1), at: ORIGIN, fixed: true }), marks: [{ at: 0 }], lasts: 5,
-      // The arm flies up, goes past and swings to rest.
-      keys: { arm: [[0.5, 0], [1.4, 70], [2.4, 55], [3.4, 65], [4.6, 60]] },
+      make: trebuchet, marks: [{ at: 0 }], lasts: 5,
+      // The pin is drawn, and the arm flies up, goes past and swings to rest. The windlass stays, for the ropes are off.
+      keys: { pin: [[0, 0], [0.4, 0], [0.6, 0.12]], arm: [[0, COCKED], [0.6, COCKED], [1.5, 70], [2.5, 55], [3.5, 65], [4.7, 60]], winch: [[0, WOUND], [5, WOUND]] },
     }]),
     digs(),
   ];
 }
 
 const ORIGIN = { x: 0, y: 0, z: 0 } as const;
+
+/** Degrees of the arm that is wound down to its catch, and of the windlass, which has turned fifteen times as far. */
+const COCKED: number = -32;
+const WOUND: number = -15 * COCKED;
+
+/** A trebuchet whose arm waits on its pin. */
+function trebuchet(): IPlacedModel {
+  const { body, ...placed } = placeModel({ declaration: AutoMovieArchetypeTrebuchet.create({ location: STAGE_LOCATION, release: 70, cocked: -COCKED, armMass: 450, frameWidth: 2, winchRadius: 0.4, winchRatio: 15, mass: 6000 }, 1), at: ORIGIN, fixed: true });
+  return { ...placed, body: { ...body, start: { ...body.start!, values: [{ of: "arm", value: COCKED }, { of: "winch", value: WOUND }] } } };
+}
 
 function car(id: string, x: number = 0, z: number = 0): IPlacedModel {
   return placeModel({
