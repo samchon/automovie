@@ -17,6 +17,10 @@ import * as THREE from "three";
  * Compare GPU and scene queries on a translated and rotated patch and a
  * shoulder-height strip. The scale acts around a rotated pivot after a live
  * relative morph. A near half turn makes errors in pivot cancellation visible.
+ *
+ * @todo Waits for `interface` to type the joints of a mesh's skin by the names of
+ *   its own rig. Then the strip has the joints `a` and `b` here and in
+ *   `checkSparseMorphWebGL2`, and no name of a person stands in either.
  */
 export function checkSkinReadback(): number[] {
   const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer();

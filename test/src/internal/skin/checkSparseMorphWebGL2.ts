@@ -883,7 +883,6 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     const inventoryMorphBytes: number = measureInventoryMorphBytes(baseModel);
 
     const lodVerts: number = 60000;
-    const lodPositions: Float32Array = new Float32Array(lodVerts * 3);
     const lodTargets: IAutoMovieMesh["targets"] = [];
     // Every target moves this many vertices, and the first ones also turn
     // their normals.
@@ -905,22 +904,13 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       });
     }
     const lodMesh: IAutoMovieMesh = {
-      positions: [],
+      positions: new Array<number>(lodVerts * 3).fill(0),
       normals: null,
       uvs: null,
       indices: null,
       targets: lodTargets,
       skin: null,
     };
-    Object.defineProperty(
-      lodMesh,
-      Symbol.for("automovie.preparedMeshBuffers"),
-      {
-        value: { positions: lodPositions },
-        enumerable: false,
-        configurable: true,
-      },
-    );
     const lodModel: IAutoMovieModel = {
       id: "lod60k",
       name: null,
