@@ -1,4 +1,5 @@
 import {
+  AutoMovieRenderInspectionCamera,
   AutoMovieRenderSceneOrder,
   AutoMovieRenderSceneRenderMode,
   AutoMovieRenderSceneResource,
@@ -64,7 +65,7 @@ export function mountViewer(
           }),
         render: (): boolean => {
           // The camera may hang on something outside the scene.
-          camera.updateWorldMatrix(true, false);
+          AutoMovieRenderInspectionCamera.updatePlacement(camera);
           const refusal: string | null = refuseCamera(camera);
           if (refusal !== null && options?.onRefused === undefined)
             throw new Error(refusal);

@@ -147,7 +147,9 @@ import { writeInspectorInspection } from "./writeInspectorInspection";
  * playhead's playing flag and jump count, so uninterrupted playback can join
  * painted samples into an observed span. Its witness cubes are drawn over a pass
  * that takes them unless `overlay(false)` hid them; hiding them stops no check
- * and no report.
+ * and no report. The checks of a picture share its frame. What they do not reach
+ * in their time is reported as not checked, and a paused picture is drawn again
+ * until nothing is left over for want of time.
  *
  * `placeInspectorTransition` places the subject with the shown shot last, so
  * diagnostics, marks, camera and inspection pictures follow it as in the draw
@@ -198,6 +200,8 @@ export function mountInspectorScene(
   let sound: IInspectorSound | undefined;
   let wanted: IAutoMovieCapturePlanRequest = props.request;
   let live: IInspectorLive | undefined;
+  // Whether the time of the last picture ran out before all its checks were done.
+  let unfinished: boolean = false;
   let markFindings: readonly IAutoMovieConstraintError[] = [];
   function recordMarkFindings(
     findings: readonly IAutoMovieConstraintError[],
@@ -402,7 +406,13 @@ export function mountInspectorScene(
               refinable(now, cell),
             )
           : undefined;
-      if (now.dirty || snapshot !== now.drawn) draw(now, snapshot, null);
+      // The checks of a standing picture go on where their time ran out.
+      if (
+        now.dirty ||
+        snapshot !== now.drawn ||
+        (unfinished && !snapshot.playing)
+      )
+        draw(now, snapshot, null);
       else if (coarse !== undefined) draw(now, snapshot, coarse);
     }
     now.frame = host.requestFrame(frame);
@@ -492,6 +502,7 @@ export function mountInspectorScene(
     const cells: readonly IInspectorCell[] =
       coarse === null ? now.cells : [coarse];
     now.dirty = false;
+    unfinished = false;
     now.drawn = snapshot;
     now.seeking = true;
     for (const cell of cells) {
@@ -893,6 +904,11 @@ export function mountInspectorScene(
           : "preview",
       );
       if (fine) return;
+      unfinished =
+        diagnostics?.coverage.some(
+          (row: IAutoMovieInspectionDiagnostics.ICoverage): boolean =>
+            !row.success && row.code === "time-limit",
+        ) ?? false;
       for (const cell of cells) if (cell.error !== null) cell.written = null;
       now.viewed = new Map(
         [...viewed].map(

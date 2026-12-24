@@ -27,6 +27,7 @@ import type { IAutoMovieRenderDrawView } from "../../draw/IAutoMovieRenderDrawVi
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { ICameraThreeRuntime } from "../../internal/camera-inspection/ICameraThreeRuntime";
 import { createInspectionProjectionKey } from "../../internal/camera-inspection/createInspectionProjectionKey";
+import { updateWorldPlacement } from "../../internal/scene-assembly/updateWorldPlacement";
 import { createRecordedInspectionProjectionKey } from "../../internal/camera-inspection/createRecordedInspectionProjectionKey";
 import { fitCameraAspect } from "../../internal/camera-inspection/fitCameraAspect";
 import { frameInspectionCamera } from "../../internal/camera-inspection/frameInspectionCamera";
@@ -126,6 +127,15 @@ export namespace AutoMovieRenderInspectionCamera {
    */
   export function fitAspect(camera: Camera, aspect: number): boolean {
     return fitCameraAspect(camera, aspect);
+  }
+
+  /**
+   * Bring the world matrix of a camera to where it and everything it hangs from
+   * stand now. `Object3D.updateWorldMatrix` of three.js leaves a camera that
+   * composes no matrix of its own at its old place under a parent that moved.
+   */
+  export function updatePlacement(camera: Camera): void {
+    updateWorldPlacement(camera);
   }
 
   /**
