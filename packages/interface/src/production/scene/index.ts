@@ -35,7 +35,6 @@ export type * from "./IAutoMovieProductionLineReceipt";
 export type * from "./IAutoMovieProductionLipSyncJoin";
 export type * from "./IAutoMovieProductionPhonemeChunk";
 export type * from "./IAutoMovieProductionPngPicture";
-export type * from "./IAutoMovieProductionRenderLayer";
 export type * from "./IAutoMovieProductionRoomTone";
 export type * from "./IAutoMovieProductionTtsReceipt";
 export type * from "./IAutoMovieProductionTtsReceiptConditioningVoice";

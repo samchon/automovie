@@ -38,5 +38,4 @@ export type * from "./IAutoMovieHumanSkinPlace";
 export type * from "./IAutoMovieHumanSkinPoint";
 export type * from "./IAutoMovieHumanSkinPreparationStage";
 export type * from "./IAutoMovieHumanSkinSites";
-export type * from "./IAutoMovieHumanSubcutaneousFat";
 export type * from "./IAutoMovieHumanUnderwear";

@@ -6,8 +6,7 @@ export interface IAutoMovieResolveViolation extends IAutoMovieClampViolation {
   channel: string;
 
   /**
-   * Id of the profile whose bound limit fired, when the limit arrived through
-   * {@link IAutoMovieResolveInput.profiles}; absent for a directly-passed limit.
+   * Id of the profile whose limit fired; absent for a limit that was passed directly.
    * Lets a correction round say "the door profile's hinge range did this"
    * instead of pointing at an anonymous bound.
    */

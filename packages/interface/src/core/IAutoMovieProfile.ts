@@ -7,8 +7,7 @@ import type { IAutoMovieDriver } from "./IAutoMovieDriver";
  * subtree of the node graph, contributing drivers, channel limits, typed traits
  * and gaits.
  *
- * A model lists profile data, and an application pairs a profile with
- * IAutoMovieProfileBinding. Limits, drivers, traits and gait declarations
+ * A model lists profile data. Limits, drivers, traits and gait declarations
  * contribute only the behavior their existing consumers implement.
  *
  * Node references inside limits and drivers are semantic keys: bindProfile

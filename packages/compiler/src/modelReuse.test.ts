@@ -10,7 +10,7 @@ import { AutoMovieCompiler } from "./index";
 import { createSession } from "./internal/session";
 import { productionServices } from "./internal/session/productionServices";
 import { box } from "./internal/test/box";
-import { program } from "./internal/test/program";
+import { sequence } from "./internal/test/sequence";
 
 function arrayModel(width: number): IAutoMovieModelDeclaration {
   return {
@@ -42,7 +42,7 @@ test("repeated extents and readers share the binding until a part changes", () =
     }
     const expected = read(fresh);
     assert.deepEqual(read(compiler), expected);
-    assert.ok(compiler.add(program("unrelated")).success);
+    assert.ok(compiler.add(sequence("unrelated")).success);
     work.length = 0;
     const start = performance.now();
     for (let i = 0; i < 20; ++i) assert.deepEqual(read(compiler), expected);

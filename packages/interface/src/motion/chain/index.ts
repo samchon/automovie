@@ -1,5 +1,4 @@
 export type * from "./IAutoMovieChainFitScore";
-export type * from "./IAutoMovieMotionJointTiming";
 export type * from "./IAutoMoviePlantChain";
 export type * from "./IAutoMoviePrepareChainConstants";
 export type * from "./IAutoMoviePrepareChainFit";
@@ -7,9 +6,5 @@ export type * from "./IAutoMoviePrepareChainRigConstants";
 export type * from "./IAutoMoviePrepareJointRotationCoefficientDots";
 export type * from "./IAutoMoviePrepareJointRotationProjection";
 export type * from "./IAutoMoviePreparedChainPlant";
-export type * from "./IAutoMovieSecondaryChain";
-export type * from "./IAutoMovieSecondaryChainCapsule";
-export type * from "./IAutoMovieSecondaryChainPlane";
-export type * from "./IAutoMovieSecondaryChainSphere";
 export type * from "./IAutoMovieSeededChainFit";
 export type * from "./IAutoMovieSolvedChainPlant";

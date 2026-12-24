@@ -9,4 +9,3 @@ export type * from "./IAutoMovieExpressionRecipe";
 export type * from "./IAutoMovieExpressionRecipePreset";
 export type * from "./IAutoMovieExpressionRecipeUse";
 export type * from "./IAutoMovieFacialAsymmetry";
-export type * from "./IAutoMovieMotionFacialMixPolicy";

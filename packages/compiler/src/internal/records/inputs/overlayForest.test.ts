@@ -4,7 +4,7 @@ import { test } from "vitest";
 
 import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
 import { box } from "../../test/box";
-import { program } from "../../test/program";
+import { sequence } from "../../test/sequence";
 import { stillBall } from "../../test/stillFilm";
 import type { ICollection } from "./ICollection";
 import type { IForest } from "./IForest";
@@ -26,7 +26,7 @@ function supplied(id: string): IAutoMovieSuppliedModel {
 
 function scene(id: string, act: string): IAutoMovieScene {
   return {
-    type: "scene", id, name: null, location: program("s").location, environment: null, staging: stillBall(act),
+    type: "scene", id, name: null, location: sequence("s").location, environment: null, staging: stillBall(act),
   };
 }
 
@@ -51,7 +51,7 @@ function expectEquivalent(base: IForest, nodes: readonly IAutoMovieDeclaration[]
 
 test("a root that is new, equal in name, of another kind or with children is laid over without a visit to the others", (): void => {
   const staged: ReturnType<typeof stage> =
-    stage(emptyForest(DECLARATION_KINDS, 1), [box(1), supplied("other-rig"), scene("stage", "act-a"), program("unrelated", "keep")], 2);
+    stage(emptyForest(DECLARATION_KINDS, 1), [box(1), supplied("other-rig"), scene("stage", "act-a"), sequence("unrelated", "keep")], 2);
   assert.ok(staged.success);
   const base: IForest = staged.value;
   const unrelated: IRoot = [...base.roots.values()].find(({ node }) => node.id === "unrelated")!;
@@ -73,5 +73,5 @@ test("a root that is new, equal in name, of another kind or with children is lai
   expectEquivalent(base, [supplied("box")]);
   expectEquivalent(base, [supplied("box"), supplied("z-rig")]);
   // The last one of a name stays.
-  expectEquivalent(base, [box(2), box(5), program("extra-p")]);
+  expectEquivalent(base, [box(2), box(5), sequence("extra-p")]);
 });

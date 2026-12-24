@@ -4,7 +4,7 @@ import { test } from "vitest";
 import type { IAutoMovieCompilerJobRequest, IAutoMovieCompilerStorage } from "../../session";
 import type { IDatabase } from "../records/IDatabase";
 import { createDatabase } from "../records/createDatabase";
-import { program } from "../test/program";
+import { sequence } from "../test/sequence";
 import { createJobQueue } from "./createJobQueue";
 
 function oneByte(bytes: Uint8Array): string | null {
@@ -121,7 +121,7 @@ test("an edit of the declarations leaves a job alone, and closing the session st
       name: "toy", identity: "one", sdkIdentity: "sdk", maximumBytes: 1, verify: oneByte, storage,
       async run(signal: AbortSignal): ReturnType<IAutoMovieCompilerJobRequest["run"]> {
         if (closes) db.close();
-        else db.submit("", [program("changed")]);
+        else db.submit("", [sequence("changed")]);
         assert.equal(signal.aborted, closes);
         return { identity: "one", bytes: new Uint8Array([1]) };
       },

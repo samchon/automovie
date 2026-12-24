@@ -38,9 +38,7 @@ export interface IAutoMoviePlantingInstallation {
    * without one is drawn with the renderer's neutral material, which tells that
    * it is missing.
    *
-   * Stated on the binding rather than on the recipe, exactly as a soft
-   * furnishing states its own (see {@link IAutoMovieSoftFurnishing.material}):
-   * the recipe is the parametric law, and the same law is a copper beech in one
+   * Stated on the binding rather than on the recipe: the recipe is the parametric law, and the same law is a copper beech in one
    * production and a bare wire armature in another.
    */
   materials?: Readonly<Record<string, string>>;

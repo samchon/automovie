@@ -7,10 +7,7 @@ import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 import type { IAutoMovieErrorFeasible } from "./IAutoMovieErrorFeasible";
 import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
 import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
-import type { IAutoMovieScheduleCallbackError } from "./IAutoMovieScheduleCallbackError";
-import type { IAutoMovieScheduleError } from "./IAutoMovieScheduleError";
 import type { IAutoMovieSolverWitness } from "./IAutoMovieSolverWitness";
-import type { IAutoMovieTrajectoryIntegrationError } from "./IAutoMovieTrajectoryIntegrationError";
 
 /**
  * An unrealized performer or entity action, or a finding about its motion.
@@ -50,10 +47,7 @@ export interface IAutoMovieMotionError extends IAutoMovieErrorBase<
     | IAutoMovieConstraintError
     | IAutoMovieGeometryError
     | IAutoMovieMotionError
-    | IAutoMovieRouteError
-    | IAutoMovieScheduleCallbackError
-    | IAutoMovieScheduleError
-    | IAutoMovieTrajectoryIntegrationError;
+    | IAutoMovieRouteError;
 
   /** Solver termination that prevented a trajectory refinement. */
   readonly quadratic?: IAutoMovieMotionError.IQuadraticTermination;

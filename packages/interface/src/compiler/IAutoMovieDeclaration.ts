@@ -12,10 +12,6 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieSuppliedModel,
 } from "../model";
-import type {
-  IAutoMovieMotionDefinition,
-  IAutoMovieMotionPerformance,
-} from "../motion";
 import type { IAutoMovieRig } from "../rig";
 import type { IAutoMovieScene } from "../scene";
 import type { IAutoMovieStaging } from "../staging";
@@ -39,8 +35,6 @@ export type IAutoMovieDeclaration =
   | IAutoMovieGarmentDeclaration
   | IAutoMovieDressing
   | IAutoMovieEnvironmentDeclaration
-  | IAutoMovieMotionDefinition
-  | IAutoMovieMotionPerformance
   | IAutoMovieRig
   | IAutoMovieStaging
   | IAutoMovieScene

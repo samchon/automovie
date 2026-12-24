@@ -6,18 +6,19 @@ import type {
   IAutoMovieDeclaration,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieModelDeclaration,
-  IAutoMovieMotionDefinition,
-  IAutoMovieMotionPerformance,
-  IAutoMovieRigidTransform,
+  IAutoMovieSequence,
+  IAutoMovieShot,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IAutoMovieCompilerExecution } from "../../session";
 import { box } from "../test/box";
-import { program } from "../test/program";
+import { play } from "../test/play";
 import { query } from "../test/query";
 import { read } from "../test/read";
+import { sequence } from "../test/sequence";
+import { shot } from "../test/shot";
 import { stillFilm } from "../test/stillFilm";
 import type { IDatabase } from "./IDatabase";
 import type { IRecord } from "./IRecord";
@@ -39,7 +40,7 @@ function observed(type: IAutoMovieCompilerExecution["type"] = "execute"): { read
 }
 
 function nameOf(context: IAutoMovieCompilerQueryContext, id: string): string | undefined {
-  return context.member("program", id)?.field("name")?.value;
+  return context.member("sequence", id)?.field("name")?.value ?? undefined;
 }
 
 function recordOf(db: IDatabase, name: string): IRecord {
@@ -48,14 +49,14 @@ function recordOf(db: IDatabase, name: string): IRecord {
 
 test("declarations, pinned states and the peak of a request are counted apart", (): void => {
   const db: IDatabase = createDatabase({ capacity: 0 });
-  db.submit("", [program("one")]);
+  db.submit("", [sequence("one")]);
   const prior: number = db.memory().inputs;
-  db.submit("", { add: [program("two")] });
+  db.submit("", { add: [sequence("two")] });
   const a: ISourcePin = db.pin("");
   const b: ISourcePin = db.pin("");
   assert.equal(db.memory().snapshots, 1);
   assert.equal(db.memory().pinned, 0);
-  db.submit("", { update: [program("one", "new")] });
+  db.submit("", { update: [sequence("one", "new")] });
   assert.equal(db.memory().pinned, prior);
   a.release();
   assert.equal(db.memory().pinned, prior);
@@ -73,58 +74,61 @@ test("declarations, pinned states and the peak of a request are counted apart", 
 
 test("a declaration that comes, goes and comes back is seen in its own entry alone", (): void => {
   const { db, names }: ReturnType<typeof observed> = observed();
-  const name: ReturnType<typeof query<string | undefined>> = query(db, "label", (context, id) => {
-    const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieMotionDefinition> | undefined = context.member("program", id);
+  function place(id: string, seed?: number): IAutoMovieEnvironmentDeclaration {
+    return { type: "environment", id, location: sequence(id).location, ...(seed !== undefined && { seed }), entries: [] };
+  }
+  const name: ReturnType<typeof query<number | string | undefined>> = query(db, "label", (context, id) => {
+    const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieEnvironmentDeclaration> | undefined = context.member("environment", id);
     if (!member) return "missing";
-    const field: IAutoMovieCompilerQueryContext.IField<string | undefined> | undefined = member.field("name");
+    const field: IAutoMovieCompilerQueryContext.IField<number | undefined> | undefined = member.field("seed");
     return field ? field.value : "absent";
   });
   const run: IAutoMovieCompilerRequest["run"] = db.bind("entry", []);
-  function value(): string | null | undefined {
+  function value(): number | string | null | undefined {
     return run({}, (context) => ({ success: true, value: name(context, "a") })).value;
   }
   assert.equal(value(), "missing");
-  db.submit("entry", [program("a")]);
+  db.submit("entry", [place("a")]);
   assert.equal(value(), "absent");
-  db.submit("entry", { add: [program("b")] });
+  db.submit("entry", { add: [place("b")] });
   assert.equal(value(), "absent");
   assert.deepEqual(names, ["label", "label"]);
-  db.submit("entry", { update: [{ ...program("a"), name: undefined }] });
+  db.submit("entry", { update: [{ ...place("a"), seed: undefined }] });
   assert.equal(value(), undefined);
   const pin: ISourcePin = db.pin("entry");
   const prior: IAutoMovieCompilerRequest["run"] = db.bind(pin, []);
-  db.submit("entry", { update: [program("a")] });
+  db.submit("entry", { update: [place("a")] });
   assert.equal(value(), "absent");
-  db.submit("entry", { remove: [program("a")] });
-  db.submit("entry", { add: [program("a", "new")] });
-  assert.equal(value(), "new");
+  db.submit("entry", { remove: [place("a")] });
+  db.submit("entry", { add: [place("a", 7)] });
+  assert.equal(value(), 7);
   assert.equal(prior({}, (context) => ({ success: true, value: name(context, "a") })).value, undefined);
   assert.equal(read(db, (context) => name(context, "a")), "missing");
   pin.release();
   const after: ReturnType<typeof prior> = prior({}, () => assert.fail("a released pin was read"));
   assert.ok(!after.success);
   assert.equal(after.errors[0]!.kind, "stale");
-  assert.equal(value(), "new");
+  assert.equal(value(), 7);
 });
 
 test("a declaration that returns with equal content runs nothing again", (): void => {
   const { db, names }: ReturnType<typeof observed> = observed();
   const label: ReturnType<typeof query<string | undefined>> = query(db, "label", nameOf);
-  db.submit("", [program("a", "red")]);
+  db.submit("", [sequence("a", "red")]);
   assert.equal(read(db, (context) => label(context, "a")), "red");
-  db.submit("", { remove: [program("a")] });
-  db.submit("", { add: [program("a", "red")] });
+  db.submit("", { remove: [sequence("a")] });
+  db.submit("", { add: [sequence("a", "red")] });
   assert.equal(read(db, (context) => label(context, "a")), "red");
   assert.deepEqual(names, ["label"]);
 });
 
 test("inline declarations lie over the entry and are no edit of it", (): void => {
   const db: IDatabase = createDatabase();
-  const local: IAutoMovieMotionDefinition & Record<"name", string> = { ...program("a"), name: "bound" };
+  const local: IAutoMovieSequence & Record<"name", string> = { ...sequence("a"), name: "bound" };
   const call: ReturnType<IDatabase["bind"]> = db.bind("", [local]);
   const name: ReturnType<typeof query<string | undefined>> = query(db, "name", nameOf);
   local.name = "mutated";
-  const nested: IAutoMovieCompilerRequest["run"] = call.extend(program("other"));
+  const nested: IAutoMovieCompilerRequest["run"] = call.extend(sequence("other"));
   assert.equal(nested({}, (context) => ({ success: true, value: name(context, "a") })).value, "bound");
   assert.equal(call({}, (context) => ({ success: true, value: name(context, "a") })).value, "bound");
   assert.equal(db.snapshot("")!.revision, 0);
@@ -132,8 +136,8 @@ test("inline declarations lie over the entry and are no edit of it", (): void =>
   local.name = "changed";
   assert.equal(call({ local }, (context) => ({ success: true, value: name(context, "a") })).value, "changed");
   assert.equal(call({}, (context) => ({ success: true, value: name(context, "a") })).value, "bound");
-  db.submit("", [program("a", "published")]);
-  db.submit("", { add: [program("b", "sibling")] });
+  db.submit("", [sequence("a", "published")]);
+  db.submit("", { add: [sequence("b", "sibling")] });
   assert.equal(call({}, (context) => ({ success: true, value: name(context, "b") })).value, "sibling");
   assert.equal(call({}, (context) => ({ success: true, value: name(context, "a") })).value, "bound");
   assert.equal(read(db, (context) => name(context, "a")), "published");
@@ -155,32 +159,23 @@ test("a pin that outlived its session is refused and brings nothing back", (): v
 
 test("two members of one list of names are refused, submitted or inline", (): void => {
   const db: IDatabase = createDatabase();
-  const frame: IAutoMovieRigidTransform = {
-    position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
-  };
-  const performance: IAutoMovieMotionPerformance = {
-    type: "performance", id: "stage", location: program("stage").location,
-    performers: [{
-      id: "item", location: { file: "actor.ts", line: 2, column: 1 },
-      source: { type: "spawn", subject: box(), frame }, actions: [],
-    }],
-    props: [{ id: "item", location: { file: "prop.ts", line: 3, column: 1 }, frame, points: {} }],
-  };
-  assert.ok(db.submit("", [
-    { ...performance, props: [] }, { ...performance, id: "other", performers: [] },
-  ]).success);
+  const part: IAutoMovieModelDeclaration["parts"][number] = box().parts[0]!;
+  const front: typeof part = { ...part, location: { file: "front.ts", line: 2, column: 1 } };
+  const back: typeof part = { ...part, location: { file: "back.ts", line: 3, column: 1 } };
+  const model: IAutoMovieModelDeclaration = { ...box(), parts: [front, back] };
+  assert.ok(db.submit("", [{ ...model, parts: [front] }, { ...model, id: "other", parts: [back] }]).success);
   const run: IAutoMovieCompilerRequest["run"] = db.bind("", []);
   const rejected: ReturnType<typeof run>[] = [
-    db.submit("", { update: [performance] }),
-    run({ local: performance }, () => assert.fail("a refused declaration was read")),
-    db.bind("", [performance])({}, () => assert.fail("a refused declaration was read")),
+    db.submit("", { update: [model] }),
+    run({ local: model }, () => assert.fail("a refused declaration was read")),
+    db.bind("", [model])({}, () => assert.fail("a refused declaration was read")),
   ];
   for (const result of rejected) {
     assert.ok(!result.success);
     assert.equal(result.errors.length, 1);
     assert.equal(result.errors[0]!.kind, "duplicate");
-    assert.deepEqual(result.errors[0]!.segments.slice(-3), ["props", 0, "id"]);
-    assert.deepEqual(result.errors[0]!.sources.map((source) => source.file), ["actor.ts", "prop.ts"]);
+    assert.deepEqual(result.errors[0]!.segments.slice(-3), ["parts", 1, "id"]);
+    assert.deepEqual(result.errors[0]!.sources.map((source) => source.file), ["front.ts", "back.ts"]);
   }
   assert.equal(db.snapshot("")!.revision, 1);
 });
@@ -264,13 +259,13 @@ test("a kind that the session has never heard of states what it is made of", ():
   assert.deepEqual(errorsOf(root("orchard", {}), root("meadow", {})), ["duplicate"]);
 });
 
-test("a field of a command has no owners, whatever its name is in another kind", (): void => {
+test("a field of an entry has no owners, whatever its name is in a kind", (): void => {
   const db: IDatabase = createDatabase();
-  const step: object = { type: "step", id: "one", props: [{ id: "cup", subject: box() }] };
-  assert.ok(db.submit("", [{ ...program("walk"), commands: [step] } as object as IAutoMovieMotionDefinition]).success);
-  const owners: readonly IAutoMovieCompilerOwner[] = [{ type: "program", id: "walk" }, { type: "step", id: "one" }];
+  const entry: object = { type: "stall", id: "one", layers: [{ id: "cup", subject: box() }] };
+  assert.ok(db.submit("", [{ ...sequence("walk"), entries: [entry] } as object as IAutoMovieSequence]).success);
+  const owners: readonly IAutoMovieCompilerOwner[] = [{ type: "sequence", id: "walk" }, { type: "stall", id: "one" }];
   assert.ok(read(db, (context) => context.member("model", "box", owners) !== undefined));
-  assert.ok(read(db, (context) => context.member("model", "box", [...owners, { type: "prop", id: "cup" }]) === undefined));
+  assert.ok(read(db, (context) => context.member("model", "box", [...owners, { type: "layer", id: "cup" }]) === undefined));
 });
 
 test("a row that is read by its id is followed, and one that is read by its slot is not", (): void => {
@@ -305,23 +300,23 @@ test("a row that is read by its id is followed, and one that is read by its slot
 test("what was read is tested in its order, and an equal answer ends an edit", (): void => {
   const { db, names }: ReturnType<typeof observed> = observed();
   const env: IAutoMovieEnvironmentDeclaration = {
-    type: "environment", id: "set", seed: 1, entries: [], location: program("set").location,
+    type: "environment", id: "set", seed: 1, entries: [], location: sequence("set").location,
   };
-  db.submit("", [env, program("a", "1")]);
+  db.submit("", [env, sequence("a", "1")]);
   const number: ReturnType<typeof query<number>> = query(db, "number", (context, id) => Number(nameOf(context, id)));
   const chosen: ReturnType<typeof query<number>> = query(db, "choose", (context, id) => {
     const seed: number | undefined = context.member("environment", "set")?.field("seed")?.value;
     return seed ? seed % 2 : number(context, id);
   });
   const parent: ReturnType<typeof query<number>> = query(db, "parent", (context, id) => 2 * chosen(context, id));
-  const steps: readonly { readonly edit: IAutoMovieEnvironmentDeclaration[] | IAutoMovieMotionDefinition[]; readonly answer: number; readonly runs: readonly string[] }[] = [
+  const steps: readonly { readonly edit: IAutoMovieEnvironmentDeclaration[] | IAutoMovieSequence[]; readonly answer: number; readonly runs: readonly string[] }[] = [
     { edit: [], answer: 2, runs: ["parent", "choose"] },
     // The name was not read, because the seed decided.
-    { edit: [program("a", "01")], answer: 2, runs: [] },
+    { edit: [sequence("a", "01")], answer: 2, runs: [] },
     { edit: [{ ...env, seed: 3 }], answer: 2, runs: ["choose"] },
     // Now the name decides, and it says 1 as the seed did.
     { edit: [{ ...env, seed: 0 }], answer: 2, runs: ["choose", "number"] },
-    { edit: [program("a", "4")], answer: 8, runs: ["number", "choose", "parent"] },
+    { edit: [sequence("a", "4")], answer: 8, runs: ["number", "choose", "parent"] },
   ];
   for (const step of steps) {
     db.submit("", { update: step.edit });
@@ -329,7 +324,7 @@ test("what was read is tested in its order, and an equal answer ends an edit", (
     assert.deepEqual(names.splice(0), step.runs);
   }
   // The seed is read before the name, so the changed name is not computed.
-  db.submit("", { update: [env, program("a", "7")] });
+  db.submit("", { update: [env, sequence("a", "7")] });
   assert.equal(read(db, (context) => parent(context, "a")), 2);
   assert.deepEqual(names, ["choose", "parent"]);
 });
@@ -343,15 +338,15 @@ test("what many have read is tested once for each edit", (): void => {
     for (let i: number = 0; i < 32; ++i) total += branch(context, String(i));
     return total;
   });
-  assert.ok(db.submit("", [program("x", "3")]).success);
+  assert.ok(db.submit("", [sequence("x", "3")]).success);
   // 32 times 3, and 0 to 31 add up to 496.
   assert.equal(read(db, (context) => sum(context, "")), 592);
   names.length = 0;
-  assert.ok(db.submit("", { add: [program("other")] }).success);
+  assert.ok(db.submit("", { add: [sequence("other")] }).success);
   assert.equal(read(db, (context) => sum(context, "")), 592);
   assert.equal(names.filter((name) => name === "leaf").length, 1);
   assert.equal(names.length, 34);
-  assert.ok(db.submit("", { update: [program("x", "6")] }).success);
+  assert.ok(db.submit("", { update: [sequence("x", "6")] }).success);
   assert.equal(read(db, (context) => sum(context, "")), 688);
 });
 
@@ -370,14 +365,14 @@ test("an answer that read nothing is no reading, so it is never tested", (): voi
     for (let i: number = 1; i <= 32; ++i) total += constant(context, String(i));
     return total + Number(nameOf(context, id));
   });
-  assert.ok(db.submit("", [program("x", "3")]).success);
+  assert.ok(db.submit("", [sequence("x", "3")]).success);
   // 1 to 32 add up to 528.
   assert.equal(read(db, (context) => sum(context, "x")), 531);
   assert.equal(executed.splice(0).length, 33);
-  assert.ok(db.submit("", { add: [program("other")] }).success);
+  assert.ok(db.submit("", { add: [sequence("other")] }).success);
   assert.equal(read(db, (context) => sum(context, "x")), 531);
   assert.deepEqual(executed, []);
-  assert.ok(db.submit("", { update: [program("x", "6")] }).success);
+  assert.ok(db.submit("", { update: [sequence("x", "6")] }).success);
   assert.equal(read(db, (context) => sum(context, "x")), 534);
   assert.deepEqual(executed, ["sum"]);
   assert.deepEqual(verified, ["sum", "sum"]);
@@ -392,15 +387,15 @@ test("a call that is repeated is written down once", (): void => {
     for (let i: number = 0; i < 32; ++i) total += leaf(context, id).length;
     return total;
   });
-  assert.ok(db.submit("", [program("a", "hi")]).success);
+  assert.ok(db.submit("", [sequence("a", "hi")]).success);
   assert.equal(read(db, (context) => repeat(context, "a")), 64);
   assert.equal(recordOf(db, "repeat").edges.length, 1);
   assert.equal(recordOf(db, "leaf").readers, 1);
   assert.deepEqual(names.splice(0), ["repeat", "leaf"]);
-  assert.ok(db.submit("", { add: [program("other")] }).success);
+  assert.ok(db.submit("", { add: [sequence("other")] }).success);
   assert.equal(read(db, (context) => repeat(context, "a")), 64);
   assert.deepEqual(names, []);
-  assert.ok(db.submit("", { update: [program("a", "hey")] }).success);
+  assert.ok(db.submit("", { update: [sequence("a", "hey")] }).success);
   assert.equal(read(db, (context) => repeat(context, "a")), 96);
   assert.deepEqual(names, ["leaf", "repeat"]);
   assert.equal(recordOf(db, "leaf").readers, 1);
@@ -408,7 +403,7 @@ test("a call that is repeated is written down once", (): void => {
 
 test("another source with an equal answer is read from then on, and the reader stays", (): void => {
   const { db, names }: ReturnType<typeof observed> = observed();
-  db.submit("", [program("selector", "left"), program("left", "red"), program("right", "red")]);
+  db.submit("", [sequence("selector", "left"), sequence("left", "red"), sequence("right", "red")]);
   const selected: ReturnType<typeof query<string>> = query(db, "selected", (context, id) => nameOf(context, nameOf(context, id)!)!);
   const label: ReturnType<typeof query<string>> = query(db, "label", (context, id) => selected(context, id).toUpperCase());
   function check(expected: string, runs: readonly string[]): void {
@@ -416,26 +411,23 @@ test("another source with an equal answer is read from then on, and the reader s
     assert.deepEqual(names.splice(0), runs);
   }
   check("RED", ["label", "selected"]);
-  db.submit("", { update: [program("selector", "right")] });
+  db.submit("", { update: [sequence("selector", "right")] });
   check("RED", ["selected"]);
-  db.submit("", { update: [program("left", "green")] });
+  db.submit("", { update: [sequence("left", "green")] });
   check("RED", []);
-  db.submit("", { update: [program("right", "blue")] });
+  db.submit("", { update: [sequence("right", "blue")] });
   check("BLUE", ["selected", "label"]);
   check("BLUE", []);
 });
 
 test("a nearer declaration of a name is found when it comes, and lost when it goes", (): void => {
   const db: IDatabase = createDatabase();
-  const outer: IAutoMovieMotionDefinition = program("inner", "parent");
-  const local: IAutoMovieMotionDefinition = program("inner", "local");
-  const root: IAutoMovieMotionDefinition = program("outer");
-  const lookup: ReturnType<typeof query<string | undefined>> = query(db, "resolve", (context, id) =>
-    (context.member("program", id, [root, { type: "call", id: "use" }])
-      ?? context.member("program", id))?.field("name")?.value);
-  const nested: IAutoMovieMotionDefinition = { ...root, commands: [
-    { type: "call", id: "use", location: root.location, definition: local, bindings: [] },
-  ] };
+  const outer: IAutoMovieShot = shot("inner", "parent");
+  const root: IAutoMovieSequence = sequence("outer");
+  const lookup: ReturnType<typeof query<string | null | undefined>> = query(db, "resolve", (context, id) =>
+    (context.member("shot", id, [root, { type: "play", id: "use" }])
+      ?? context.member("shot", id))?.field("name")?.value);
+  const nested: IAutoMovieSequence = { ...root, entries: [play("use", shot("inner", "local"))] };
   for (const node of [root, nested, root]) {
     db.submit("", [node, outer]);
     assert.equal(read(db, (context) => lookup(context, "inner")), node === root ? "parent" : "local");
@@ -489,7 +481,7 @@ test("an occurrence is told apart by its owners, its calls and its repeats", ():
 test("a foreign or finished context, a handle that escapes, a write and a second name are refused", (): void => {
   const db: IDatabase = createDatabase();
   const other: IDatabase = createDatabase();
-  db.submit("", [program("x")]);
+  db.submit("", [sequence("x")]);
   let count: number = 0;
   const definition: IAutoMovieCompilerRegistry.IDefinition<string, number, never, "content"> = {
     name: "guarded", keying: "content", execute: () => ({ success: true, value: ++count }),
@@ -504,8 +496,8 @@ test("a foreign or finished context, a handle that escapes, a write and a second
   let later: () => void = () => assert.fail();
   let expired: () => void = () => assert.fail();
   read(db, (context) => {
-    const field: IAutoMovieCompilerQueryContext.IField<IAutoMovieMotionDefinition["commands"]> =
-      context.member("program", "x")!.field("commands")!;
+    const field: IAutoMovieCompilerQueryContext.IField<IAutoMovieSequence["entries"]> =
+      context.member("sequence", "x")!.field("entries")!;
     later = (): void => access(context);
     expired = (): void => {
       void field.value;
@@ -514,7 +506,7 @@ test("a foreign or finished context, a handle that escapes, a write and a second
   assert.throws(later, /expired/);
   assert.throws(expired, /Expired/);
   assert.equal(count, 0);
-  const leak: ReturnType<typeof query<object>> = query(db, "leak", (context) => ({ nested: [context.member("program", "x")] }));
+  const leak: ReturnType<typeof query<object>> = query(db, "leak", (context) => ({ nested: [context.member("sequence", "x")] }));
   assert.throws(() => read(db, (context) => leak(context, "")), /handle/);
   const write: ReturnType<typeof query<ReturnType<IDatabase["submit"]>>> = query(db, "write", () => db.submit("", []));
   assert.throws(() => read(db, (context) => write(context, "")), /transaction/);
@@ -525,7 +517,7 @@ test("a foreign or finished context, a handle that escapes, a write and a second
 
 test("a request inside a computation writes down its reads for it, also for a runtime object", (): void => {
   const { db, names }: ReturnType<typeof observed> = observed();
-  assert.ok(db.submit("", [program("a", "first"), program("b", "other")]).success);
+  assert.ok(db.submit("", [sequence("a", "first"), sequence("b", "other")]).success);
   const binding: ReturnType<IDatabase["bind"]> = db.bind("", []);
   const inner: ReturnType<typeof query<string>> = query(db, "inner", (context, id) => nameOf(context, id) ?? "");
   const compiled = db.register<string, { readonly read: () => string }, never, "content">({
@@ -543,10 +535,10 @@ test("a request inside a computation writes down its reads for it, also for a ru
     return result.value.read();
   }
   for (let i: number = 0; i < 2; ++i) assert.equal(fetch("a"), "handle:first");
-  assert.ok(db.submit("", { update: [program("b", "changed")] }).success);
+  assert.ok(db.submit("", { update: [sequence("b", "changed")] }).success);
   assert.equal(fetch("a"), "handle:first");
   assert.deepEqual(names.splice(0), ["compiled", "inner"]);
-  assert.ok(db.submit("", { update: [program("a", "second")] }).success);
+  assert.ok(db.submit("", { update: [sequence("a", "second")] }).success);
   assert.equal(fetch("a"), "handle:second");
   assert.deepEqual(names, ["inner", "compiled"]);
 });

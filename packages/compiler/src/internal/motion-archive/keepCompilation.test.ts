@@ -17,7 +17,7 @@ import type { IDatabase } from "../records/IDatabase";
 import { createDatabase } from "../records/createDatabase";
 import { SLIDING_COMPILATION } from "../test/SLIDING_COMPILATION";
 import { createBarrierStaging } from "../test/createBarrierStaging";
-import { program } from "../test/program";
+import { sequence } from "../test/sequence";
 import type { ICompilationInput } from "./ICompilationInput";
 import { keepCompilation } from "./keepCompilation";
 import { readJoin } from "./readJoin";
@@ -122,7 +122,7 @@ function open(declarations: readonly IAutoMovieDeclaration[], props: {
   const compile = recordCompilation(records, (context, request) => {
     runs.push(request.staging.id);
     if (real) return real(context, request);
-    const reach: number = Number(context.member("program", "reach")?.field("name")?.value ?? "0");
+    const reach: number = Number(context.member("sequence", "reach")?.field("name")?.value ?? "0");
     const from: number = request.continues ? placeAt(request.continues) : 0;
     return slidingFrom(from, from + reach + request.staging.gravity.x, props);
   });
@@ -157,7 +157,7 @@ function accept(kept: Kept, type: "restored" | "rebuilt"): NonNullable<Kept["val
   return kept.value;
 }
 
-const REACH: IAutoMovieDeclaration = program("reach", "40");
+const REACH: IAutoMovieDeclaration = sequence("reach", "40");
 
 describe("Using a stored compilation again", (): void => {
   test("one process builds it, and the next one restores the same without a run", async (): Promise<void> => {
@@ -177,7 +177,7 @@ describe("Using a stored compilation again", (): void => {
   test("an edit elsewhere and a moved line leave it good, and the report shows the lines of today", async (): Promise<void> => {
     const storage: ReturnType<typeof createStorage> = createStorage();
     accept(await open([slide(1), REACH]).keep(storage), "rebuilt");
-    accept(await open([slide(1), REACH, program("other", "new")]).keep(storage), "restored");
+    accept(await open([slide(1), REACH, sequence("other", "new")]).keep(storage), "restored");
     const moved: ReturnType<typeof open> = open([slide(1, 8), REACH]);
     const restored = accept(await moved.keep(storage), "restored");
     assert.deepEqual(restored.compilation.report.statements.map((one) => one.location), [{ file: "slide.ts", line: 8, column: 1 }]);
@@ -188,7 +188,7 @@ describe("Using a stored compilation again", (): void => {
     const storage: ReturnType<typeof createStorage> = createStorage();
     const ends: number[] = [];
     for (const declarations of [
-      [slide(1), REACH], [slide(1), program("reach", "50")], [slide(2), program("reach", "50")], [slide(2)], [slide(1), REACH],
+      [slide(1), REACH], [slide(1), sequence("reach", "50")], [slide(2), sequence("reach", "50")], [slide(2)], [slide(1), REACH],
     ]) ends.push(endOf(accept(await open(declarations).keep(storage), "rebuilt").compilation));
     assert.deepEqual(ends, [41, 51, 52, 2, 41]);
     // One address holds one object.

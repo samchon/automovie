@@ -6,7 +6,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { program } from "../test/program";
+import { sequence } from "../test/sequence";
 import type { IBinding } from "./IBinding";
 import type { IDatabase } from "./IDatabase";
 import { createDatabase } from "./createDatabase";
@@ -30,7 +30,7 @@ interface IQuestion {
 }
 
 const COMPUTATIONS: number = 8;
-const PROGRAMS: number = 4;
+const SEQUENCES: number = 4;
 
 /** Whole numbers from 0 up to a limit, the same for the same seed. The constants are those of Numerical Recipes. */
 function createDraw(seed: number): (limit: number) => number {
@@ -47,10 +47,10 @@ function drawPlan(draw: (limit: number) => number, rings: boolean): readonly (re
     const kind: number = draw(16);
     const target: number = rings ? draw(COMPUTATIONS) : draw(Math.max(own, 1));
     if (kind < 8 && (rings || own > 0)) return { type: "call", target };
-    if (kind < 10 && !rings && own > 0) return { type: "inline", target, shift: draw(PROGRAMS) };
-    if (kind < 12) return { type: "sample", shift: draw(PROGRAMS) };
+    if (kind < 10 && !rings && own > 0) return { type: "inline", target, shift: draw(SEQUENCES) };
+    if (kind < 12) return { type: "sample", shift: draw(SEQUENCES) };
     if (kind < 13) return { type: "count" };
-    return { type: "read", shift: draw(PROGRAMS) };
+    return { type: "read", shift: draw(SEQUENCES) };
   }));
 }
 
@@ -64,7 +64,7 @@ function open(plan: readonly (readonly Step[])[], capacity: number = Infinity): 
   const db: IDatabase = createDatabase({ capacity });
   const binding: IBinding = db.bind("", []);
   function valueOf(context: IAutoMovieCompilerQueryContext, index: number): number {
-    return Number(context.member("program", `p${index % PROGRAMS}`)?.field("name")?.value ?? "4");
+    return Number(context.member("sequence", `p${index % SEQUENCES}`)?.field("name")?.value ?? "4");
   }
   const samples = db.register<null, readonly ISample[], never, "content">({
     name: "samples", keying: "content",
@@ -96,18 +96,18 @@ function open(plan: readonly (readonly Step[])[], capacity: number = Infinity): 
   });
   function take(context: IAutoMovieCompilerQueryContext, step: Step, met: number): number {
     switch (step.type) {
-      case "count": return context.index("program").length;
+      case "count": return context.index("sequence").length;
       case "read": return valueOf(context, step.shift + met);
       case "call": return calls[step.target]!(context, met);
       case "sample": {
-        const second: number = (step.shift + met) % PROGRAMS;
+        const second: number = (step.shift + met) % SEQUENCES;
         const part: ReturnType<typeof samples> =
           samples(context, { type: "content", input: null }, { start: second, end: second });
         assert.ok(part.success);
         return part.value[0]!.value;
       }
       case "inline": {
-        const result = binding({ local: program(`p${step.shift}`, String(met)) }, (inner) =>
+        const result = binding({ local: sequence(`p${step.shift}`, String(met)) }, (inner) =>
           ({ success: true, value: calls[step.target]!(inner, met) }));
         assert.ok(result.success);
         return result.value;
@@ -132,15 +132,15 @@ function compare(seed: number, props: { readonly rings: boolean; readonly capaci
   const declared: Map<string, IAutoMovieDeclaration> = new Map();
   let anew: number = 0;
   for (let request: number = 0; request < 25; ++request) {
-    const id: string = `p${draw(PROGRAMS)}`;
+    const id: string = `p${draw(SEQUENCES)}`;
     // One time in six the declaration goes, and else it comes or changes.
     if (draw(6) === 0) declared.delete(id);
-    else declared.set(id, program(id, String(draw(5))));
-    if (draw(3) === 0) declared.set("unread", program("unread", String(request)));
+    else declared.set(id, sequence(id, String(draw(5))));
+    if (draw(3) === 0) declared.set("unread", sequence("unread", String(request)));
     assert.ok(kept.db.submit("", [...declared.values()]).success);
     const question: IQuestion = {
       target: draw(COMPUTATIONS), input: draw(5),
-      local: draw(4) === 0 ? program(`p${draw(PROGRAMS)}`, String(draw(5))) : undefined,
+      local: draw(4) === 0 ? sequence(`p${draw(SEQUENCES)}`, String(draw(5))) : undefined,
     };
     const fresh: ReturnType<typeof open> = open(plan);
     assert.ok(fresh.db.submit("", [...declared.values()]).success);

@@ -6,7 +6,7 @@ import type { IAutoMovieSpeedProfile } from "../profile/IAutoMovieSpeedProfile";
  *
  * Others phase-lock to it instead of re-deriving its timing: a rider posts on a
  * horse's diagonal, a cyclist's feet follow the cranks, a rower's hands the
- * oars (`IAutoMovieMotionHumanPhases.ICycleSpan`). A cycle whose rate follows
+ * oars. A cycle whose rate follows
  * speed is evaluated in closed form from the distance travelled. For a legged
  * gait `footfalls` is its Hildebrand footfall table at that second: each
  * effector's touchdown share and duty factor.

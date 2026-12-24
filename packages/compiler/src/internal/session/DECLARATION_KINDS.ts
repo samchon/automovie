@@ -11,15 +11,6 @@ const KINDS: Readonly<Record<IAutoMovieDeclaration["type"], IDeclarationKind>> =
   garment: {},
   dressing: { rows: { layers: { type: "layer" } } },
   environment: { rows: { entries: {} } },
-  program: { rows: { commands: {} } },
-  performance: {
-    rows: {
-      performers: { type: "performer", ids: "subjects" },
-      props: { type: "prop", ids: "subjects" },
-      actions: { type: "action" },
-      layers: { type: "layer" },
-    },
-  },
   rig: {},
   staging: {},
   scene: {},

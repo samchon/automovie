@@ -15,7 +15,6 @@ export type * from "./IAutoMovieGarmentLayer";
 export type * from "./IAutoMovieGarmentLeast";
 export type * from "./IAutoMovieGarmentLeastBy";
 export type * from "./IAutoMovieGarmentLeg";
-export type * from "./IAutoMovieGarmentLevel";
 export type * from "./IAutoMovieGarmentLimit";
 export type * from "./IAutoMovieGarmentMeasurements";
 export type * from "./IAutoMovieGarmentMost";

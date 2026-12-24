@@ -13,9 +13,6 @@ import type { IAutoMovieSoftWind } from "./IAutoMovieSoftWind";
 /**
  * Independent fixed-lattice, fixed-step position-based cloth domain.
  *
- * A building can bind the domain through {@link IAutoMovieSoftFurnishing}; the
- * solver also accepts domains without architecture ownership.
- *
  * Lattice particles carry mass and velocity; row, column, diagonal and
  * second-neighbour distance constraints resist stretching, shearing and
  * folding, weighted by relaxation stiffness or, when the solver declares

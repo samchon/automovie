@@ -10,7 +10,6 @@ export type * from "./IAutoMovieAffordance";
 export type * from "./IAutoMovieAffordanceCoupling";
 export type * from "./IAutoMovieAffordanceCouplingRatio";
 export type * from "./IAutoMovieAffordanceCouplingTable";
-export type * from "./IAutoMovieArticulationSite";
 export type * from "./IAutoMovieBicubicAtlasGeometry";
 export type * from "./IAutoMovieBody";
 export type * from "./IAutoMovieBodyContact";

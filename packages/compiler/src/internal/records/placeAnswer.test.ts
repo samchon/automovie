@@ -2,16 +2,16 @@ import type { IAutoMovieCompilerQueryContext, IAutoMovieDeclaration } from "@aut
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { program } from "../test/program";
 import { query } from "../test/query";
 import { read } from "../test/read";
+import { sequence } from "../test/sequence";
 import type { IBinding } from "./IBinding";
 import type { IDatabase } from "./IDatabase";
 import type { IRead } from "./IRead";
 import { createDatabase } from "./createDatabase";
 
 function numberOf(context: IAutoMovieCompilerQueryContext, id: string): number {
-  return Number(context.member("program", id)?.field("name")?.value ?? "0");
+  return Number(context.member("sequence", id)?.field("name")?.value ?? "0");
 }
 
 /** A session in which `sum` reads `a` itself, `b` through `part`, and `c` that it lays over the request. */
@@ -30,14 +30,14 @@ function open(declarations: readonly IAutoMovieDeclaration[]): {
   const binding: IBinding = db.bind("", []);
   const sum: ReturnType<typeof query<number>> = query(db, "sum", (context) => {
     runs.push("sum");
-    const inner = binding({ local: program("c", "100") }, (seen) => ({ success: true, value: part(seen, "c") + part(seen, "b") }));
+    const inner = binding({ local: sequence("c", "100") }, (seen) => ({ success: true, value: part(seen, "c") + part(seen, "b") }));
     assert.ok(inner.success);
     return numberOf(context, "a") + part(context, "b") + inner.value;
   });
   return { db, sum, runs };
 }
 
-const DECLARED: readonly IAutoMovieDeclaration[] = [program("a", "1"), program("b", "2"), program("other", "9")];
+const DECLARED: readonly IAutoMovieDeclaration[] = [sequence("a", "1"), sequence("b", "2"), sequence("other", "9")];
 
 /** The answer 105 and what it read, as another process would hand them over. */
 function made(): readonly IRead[] {
@@ -69,13 +69,13 @@ describe("An answer that another process made", (): void => {
   });
 
   test("is taken where everything it read is equal, and nothing runs", (): void => {
-    const session: ReturnType<typeof open> = open([program("a", "1"), program("b", "2"), program("other", "changed")]);
+    const session: ReturnType<typeof open> = open([sequence("a", "1"), sequence("b", "2"), sequence("other", "changed")]);
     assert.ok(adopt(session, made(), () => 105));
     assert.equal(read(session.db, (context) => session.sum(context, "")), 105);
-    assert.ok(session.db.submit("", { update: [program("other", "again")] }).success);
+    assert.ok(session.db.submit("", { update: [sequence("other", "again")] }).success);
     assert.equal(read(session.db, (context) => session.sum(context, "")), 105);
     assert.equal(session.runs.length, 0);
-    assert.ok(session.db.submit("", { update: [program("b", "3")] }).success);
+    assert.ok(session.db.submit("", { update: [sequence("b", "3")] }).success);
     assert.equal(read(session.db, (context) => session.sum(context, "")), 107);
     assert.ok(session.runs.includes("sum"));
   });
@@ -83,13 +83,13 @@ describe("An answer that another process made", (): void => {
   test("is not even asked for when something that it read has changed, has gone or has come", (): void => {
     const reads: readonly IRead[] = made();
     for (const declarations of [
-      [program("a", "1"), program("b", "3")], [program("a", "1")], [program("a"), program("b", "2")],
+      [sequence("a", "1"), sequence("b", "3")], [sequence("a", "1")], [sequence("a"), sequence("b", "2")],
     ]) {
       const session: ReturnType<typeof open> = open(declarations);
       assert.ok(!adopt(session, reads, () => assert.fail("a stale answer was read")));
       assert.equal(session.db.store.records.size, 0);
     }
-    const missing: ReturnType<typeof open> = open([program("a", "1")]);
+    const missing: ReturnType<typeof open> = open([sequence("a", "1")]);
     const without: readonly IRead[] = read(missing.db, (context) => {
       assert.equal(missing.sum(context, ""), 101);
       return missing.db.inputsOf(context, "sum", "");
@@ -110,7 +110,7 @@ describe("An answer that another process made", (): void => {
     const runs: number = session.runs.length;
     assert.ok(adopt(session, made(), () => 105));
     // It still knows its parts, so an edit of `a` computes the sum alone.
-    assert.ok(session.db.submit("", { update: [program("a", "2")] }).success);
+    assert.ok(session.db.submit("", { update: [sequence("a", "2")] }).success);
     assert.equal(read(session.db, (context) => session.sum(context, "")), 106);
     assert.deepEqual(session.runs.slice(runs), ["sum"]);
   });

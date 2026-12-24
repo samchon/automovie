@@ -1,6 +1,3 @@
-export type * from "./AutoMovieRetargetContactPolicy";
-export type * from "./AutoMovieRetargetFacing";
-export type * from "./AutoMovieRetargetRomPolicy";
 export type * from "./IAutoMovieExternalMotionAdoptionDecision";
 export type * from "./IAutoMovieExternalMotionAdoptionReceipt";
 export type * from "./IAutoMovieExternalMotionAdoptionReceiptNative";
@@ -12,10 +9,3 @@ export type * from "./IAutoMovieExternalMotionNodeInspection";
 export type * from "./IAutoMovieExternalMotionRetargetDecision";
 export type * from "./IAutoMovieExternalMotionRetargetHandoff";
 export type * from "./IAutoMovieExternalMotionSource";
-export type * from "./IAutoMovieHumanoidRetargetCharacterization";
-export type * from "./IAutoMovieHumanoidRetargetResult";
-export type * from "./IAutoMovieHumanoidRigCharacterization";
-export type * from "./IAutoMovieImportedNodeBoneMapping";
-export type * from "./IAutoMovieRetargetHandContact";
-export type * from "./IAutoMovieRetargetPlant";
-export type * from "./IAutoMovieRetargetSiteContact";

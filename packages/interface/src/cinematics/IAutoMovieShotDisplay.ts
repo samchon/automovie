@@ -1,5 +1,5 @@
 import type { IAutoMovieClip } from "../core/IAutoMovieClip";
-import type { IAutoMoviePerformanceReader } from "../motion/IAutoMoviePerformanceReader";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieFontSource } from "../typography/IAutoMovieFontSource";
 import type { IAutoMovieCameraIntent } from "./IAutoMovieCameraIntent";
 import type { IAutoMovieFlameCue } from "./IAutoMovieFlameCue";
@@ -30,14 +30,25 @@ export interface IAutoMovieShotDisplay {
   surfaceGraphics?: IAutoMovieSurfaceGraphicTrack[];
   fonts?: IAutoMovieFontSource[];
   flames?: IAutoMovieFlameCue[];
-  /** Physical evidence retains its film time and any missing speed. */
+  /**
+   * The contacts that a calculation recorded, from which a sound takes its strength.
+   * Empty, it is read from the drawn paths.
+   */
   interactions: readonly IAutoMovieShotDisplay.IInteraction[];
 }
 
 export namespace IAutoMovieShotDisplay {
-
+  /** One recorded contact of two bodies. */
   export interface IInteraction {
     readonly shotSecond: number;
-    readonly interaction: IAutoMoviePerformanceReader.IInteraction;
+
+    /** Scene node that strikes, or null when none is known. */
+    readonly striker: string | null;
+
+    /** Scene node that is struck, or null when none is known. */
+    readonly target: string | null;
+
+    /** World velocity of the striker at the contact in metres per second. Null when it was not observed, zero when it stood still. */
+    readonly velocity: Readonly<IAutoMovieVector3> | null;
   }
 }

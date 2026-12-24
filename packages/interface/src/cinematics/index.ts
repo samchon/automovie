@@ -1,6 +1,4 @@
 export type * from "./AutoMovieGuidePass";
-export type * from "./AutoMovieInteractionEventKind";
-export type * from "./AutoMovieInteractionEventSource";
 export type * from "./AutoMovieToneMapping";
 export type * from "./IAutoMovieCameraFocusPull";
 export type * from "./IAutoMovieCameraIntent";
@@ -13,7 +11,6 @@ export type * from "./IAutoMovieFilmOptics";
 export type * from "./IAutoMovieFilmShading";
 export type * from "./IAutoMovieFlameCue";
 export type * from "./IAutoMovieFootfall";
-export type * from "./IAutoMovieInteractionEvent";
 export type * from "./IAutoMovieIrradianceProbe";
 export type * from "./IAutoMovieIrradianceVolume";
 export type * from "./IAutoMoviePlanFilmSamples";
