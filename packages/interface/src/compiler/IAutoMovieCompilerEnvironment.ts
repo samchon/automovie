@@ -43,13 +43,16 @@ import type {
  *   here.
  */
 export interface IAutoMovieCompilerEnvironment {
-  /** First impassable footprint along a floor segment. Null means the entire segment is clear. */
+  /**
+   * First impassable footprint along a floor segment. Null means that nothing which could be read is in
+   * the way. A solid or an opening that cannot be read is named in the errors, and the others are measured.
+   */
   firstBlock(
     request: IAutoMovieCompilerEnvironment.IPassage,
   ): IAutoMovieResult<
     IAutoMoviePassageObstacle.IBlock | null,
     IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">,
-    null
+    IAutoMoviePassageObstacle.IBlock | null
   >;
 
   /**
@@ -217,7 +220,10 @@ export declare namespace IAutoMovieCompilerEnvironment {
     readonly obstacles: readonly IAutoMovieCompilerEnvironment.IObstacle[];
   }
 
-  /** A moving obstacle requires a resolved placement at the requested instant. */
+  /**
+   * A moving obstacle requires a resolved placement at the requested instant. Its footprint may be any
+   * outline here: hollow, a wall without thickness between two corners, or one post.
+   */
   export interface IObstacle extends Omit<IAutoMoviePassageObstacle, "motion"> {
     readonly motion?: never;
   }

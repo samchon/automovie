@@ -460,3 +460,40 @@ test("a passage stops where its breadth first meets a solid and names a low aper
   assert.equal(hit?.aperture, "gate");
   assert.equal(firstBlock({ ...passage, need: { breadth: 1, height: 1.6 } }), null);
 });
+
+test("a passage is stopped by the outline of a solid and not by what the outline spans", (): void => {
+  const met = (outline: readonly (readonly [number, number])[], breadth: number, to: number): number | null =>
+    firstBlock({ from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, z: to }, need: { breadth, height: 1.7 },
+      obstacles: [{ subject: "solid", bottom: 0, top: 3, footprint: outline.map(([x, z]) => ({ x, y: 0, z })) }],
+    })?.distance ?? null;
+  // A bay two metres broad and two deep, whose ground lies four metres on.
+  const bay = [[-2, 2], [-1, 2], [-1, 4], [1, 4], [1, 2], [2, 2], [2, 5], [-2, 5]] as const;
+  assert.equal(met(bay, 0.5, 6), 4);
+  assert.equal(met(bay, 3, 6), 2);
+  assert.equal(met(bay, 0.5, 3), null);
+  assert.equal(met([[-1, 2], [1, 2]], 0.5, 5), 2);
+  assert.equal(met([[0.2, 2]], 0.5, 5), 2);
+  assert.equal(met([[0.3, 2]], 0.5, 5), null);
+  assert.equal(met([[-9, -9], [9, -9], [9, 9], [-9, 9]], 0.5, 5), 0);
+  assert.equal(met([[-9, 1], [9, 1], [9, -9], [-9, -9]], 0.5, 0), 0);
+});
+
+test("a passage leaves out the solid it cannot read and measures the others", (): void => {
+  const wall = (subject: string, z: number): IAutoMovieCompilerEnvironment.IObstacle => ({ subject, bottom: 0, top: 3,
+    footprint: [{ x: -1, y: 0, z }, { x: 1, y: 0, z }, { x: 1, y: 0, z: z + 1 }, { x: -1, y: 0, z: z + 1 }] });
+  const passage: IAutoMovieCompilerEnvironment.IPassage = {
+    from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, z: 9 }, need: { breadth: 0.5, height: 1.7 },
+    obstacles: [{ ...wall("nowhere", 1), footprint: [] },
+      { ...wall("turned", 4), bottom: 3, top: 0, apertures: [
+        { id: "shut", at: { x: 0, y: 0, z: 4.5 }, across: { x: 1, y: 0, z: 0 }, width: 0, height: 2 },
+        { id: "long", at: { x: 0, y: 0, z: 4.5 }, across: { x: 2, y: 0, z: 0 }, width: 1, height: 2 },
+      ] }, wall("far", 7), wall("broken", 2)],
+  };
+  const told: (readonly (string | number)[])[] = [];
+  const hit = firstBlock(passage, (fault) => { told.push(fault.segments); }, new Set([3]));
+  assert.equal(hit?.subject, "far");
+  assert.equal(hit?.distance, 7);
+  assert.deepEqual(told, [["obstacles", 0, "footprint"], ["obstacles", 1, "apertures", 0, "width"],
+    ["obstacles", 1, "apertures", 1, "across"], ["obstacles", 1, "top"]]);
+  assert.throws(() => firstBlock(passage), /has no corner/);
+});

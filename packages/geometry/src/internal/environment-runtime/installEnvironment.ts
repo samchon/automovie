@@ -112,12 +112,18 @@ export function installEnvironment(
     },
   });
   const passage = registry.register<IAutoMovieCompilerEnvironment.IPassage, IAutoMoviePassageObstacle.IBlock | null,
-    AutoMovieEnvironmentFindingKind, "content">({
+    AutoMovieEnvironmentFindingKind, "content", IAutoMoviePassageObstacle.IBlock | null>({
     name: "environment.passage", keying: "content",
     execute(context, { input }) {
-      const errors = finiteInputs("environment.passage", input);
-      if (errors.length) return { success: false, value: null, errors };
-      return environmentAttempt("environment.passage", () => context.service("environment.passage", firstBlock, input));
+      const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] =
+        finiteInputs("environment.passage", input);
+      // A solid that holds a number that is none is left out. A way or a need that does has no answer.
+      const broken: number[] = errors.flatMap(({ segments }) => segments[0] === "obstacles" ? [Number(segments[1])] : []);
+      if (broken.length < errors.length) return { success: false, value: null, errors };
+      const tell = (fault: EnvironmentFault): void => { errors.push(environmentFinding("environment.passage", fault)); };
+      const value = context.service("environment.passage", (asked: IAutoMovieCompilerEnvironment.IPassage) =>
+        firstBlock(asked, tell, new Set(broken)), input);
+      return errors.length ? { success: false, value, errors } : { success: true, value };
     },
   });
   // A refused plan is a value here, since its error names a placement and no authored line.
