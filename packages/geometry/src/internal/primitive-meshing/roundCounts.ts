@@ -7,11 +7,8 @@ import { circleSides } from "../primitive-tessellation/circleSides";
  *
  * A facet of a sphere leaves it by the bow of its side and of its band, so each
  * takes half of the deviation, and a band turns as far as a side. A shape that
- * states no deviation follows the rule of every other round shape.
- *
- * @todo A shape that states no deviation is cut alike near the camera and far from
- *   it. Missing is the compiler's least distance from a placed shape to the film's
- *   cameras. With it the deviation is the size of a pixel at that distance.
+ * states no deviation follows the rule of every other round shape. One that is seen
+ * from very near, or only from far away, states its own.
  */
 export function roundCounts(shape: {
   readonly type: string;
