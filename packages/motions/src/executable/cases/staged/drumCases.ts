@@ -60,9 +60,9 @@ function rock(): IStagedCase {
   const on = (site: string, count: number): INote => [onPart("kit", site), lead + (count - 1) * beat];
   return companyCase("ensemble-drums-rock", {
     seconds: lead + 8 * beat + 0.6, persons: [],
-    things: () => [
+    things: (person) => [
       placeModel({ declaration: AutoMovieArchetypeDrumKit.create({ location: here(), id: "kit", ...AutoMovieArchetypeDrumKit.REFERENCE }), at: { x: 0, y: 0, z: 0 }, fixed: true }),
-      placeSitter({ id: "a", person: "m-average", on: { x: 0, y: AutoMovieArchetypeDrumKit.REFERENCE.throneHeight, z: 0 } }), stick("left"), stick("right"),
+      placeSitter({ id: "a", person, on: { x: 0, y: AutoMovieArchetypeDrumKit.REFERENCE.throneHeight, z: 0 } }), stick("left"), stick("right"),
     ],
     does: () => [
       sitsStill("a", here(), onPart("kit", "seat")), ...held("left"), ...held("right"),

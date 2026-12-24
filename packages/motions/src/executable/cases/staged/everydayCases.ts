@@ -167,7 +167,7 @@ function leansForearm(): IStagedCase {
     contacts: [...seatWay.feet(), { a: tableAt.spot({ x: 0.2 }), b: onPart("a", "leftForearm"), hold: { ...tilted(70), x: SOME, y: NONE, z: SOME }, from: "contact", to: "release", sets: "still" }],
     balanced: [{ bodies: ["a"], from: "stood", to: null }], also: [seen.past("yoke", onPart("a"), seen.AHEAD, ["set/contact", "set/release"], { least: 0.03 })],
   });
-  return { name: shown.name, stage: () => { const { bodies, ...stage } = shown.stage(); return { ...stage, bodies: [...bodies, tableAt({ x: 0, y: 1.05, z: 0.36 })] }; } };
+  return { name: shown.name, stage: (person) => { const { bodies, ...stage } = shown.stage(person); return { ...stage, bodies: [...bodies, tableAt({ x: 0, y: 1.05, z: 0.36 })] }; } };
 }
 
 /** The flat palm comes down on its place three times. */

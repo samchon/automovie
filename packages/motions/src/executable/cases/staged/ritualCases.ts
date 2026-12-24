@@ -54,7 +54,7 @@ type IPose = Omit<setCase.IPosition, "name" | "arrives">;
  */
 export function ritualCases(): readonly IStagedCase[] {
   return [
-    ...meditations(), warrior("one", "left"), warrior("two", "right"), asPerson(tree("thigh"), "f-small"), asPerson(tree("thigh"), "m-tall"), asPerson(tree("shank"), "m-average"),
+    ...meditations(), warrior("one", "left"), warrior("two", "right"), asPerson(tree("thigh"), "f-small"), asPerson(tree("thigh"), "m-tall"), tree("shank"),
     folds("childs-pose"), folds("prostration-mat"), twist(), ...bows(), prayer("sternum"), prayer("claspedChin"), match(), lighter(), incense(),
   ];
 }

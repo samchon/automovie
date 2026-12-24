@@ -136,9 +136,9 @@ function astride(name: string, from: number): IStagedCase {
   const legs: readonly IAutoMovieStagingValue[] = ["left", "right"].map((side) => ({ of: `${side}UpperLeg`, axis: "abduction", value: 20 }));
   return companyCase(name, {
     seconds: from + RAISES + STAYS + BACK + 0.4, persons: [],
-    things: () => [
+    things: (person) => [
       placeModel({ declaration: AutoMovieArchetypeMotorcycle.create({ location: here(), id: "bike", kind: "motorcycle", model: "cb500Hornet", seatWidth: 0.3, seatDepth: 0.35, gripDiameter: diameter, forkRise: 0.2, forkBack: 0.3, pegRadius: 0.012, footrestHeight: 0.34 }, 1), at: { x: 0, y: 0, z: 0 }, fixed: true }),
-      placeOnSeat({ seat, back: 0.18, sole: 0.445, values: legs }), vessel(),
+      placeOnSeat({ person, seat, back: 0.18, sole: 0.445, values: legs }), vessel(),
     ],
     does: () => [
       ...sitsOn(seat, (side) => ({ a: onPart("bike", `${side}Footrest#contact`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), swapped(barGrip.join("left", { on: onPart("bike", "leftGrip"), radius: diameter / 2 }))),
@@ -152,9 +152,9 @@ function inWheelchair(): IStagedCase {
   const seat: IAutoMovieFrameReference = shifted(onPart("chair", "seat"), { y: -0.02 });
   return companyCase("scene-seated-prop-display", {
     seconds: BEGIN + RAISES + STAYS + BACK + 0.4, persons: [],
-    things: () => [
+    things: (person) => [
       placeModel({ declaration: AutoMovieArchetypeWheelchair.create({ location: here(), id: "chair", kind: "selfPropelled", model: "ergo3-410-7", wheelLocks: true, swingAwayFootplates: true, removableArmrests: true }, 1), at: { x: 0, y: 0, z: 0 }, fixed: true }),
-      placeOnSeat({ seat, back: 0.2, sole: 0.4, ahead: 20 }), vessel(),
+      placeOnSeat({ person, seat, back: 0.2, sole: 0.4, ahead: 20 }), vessel(),
     ],
     does: () => [
       ...sitsOn(seat, (side) => ({ a: onPart("chair", `${side}Footplate#contact`), b: onPart("a", `${side}Sole`), hold: propAct.nearly(20) }), { a: onPart("a", "leftPalm"), b: shifted(onPart("chair", "leftArm"), undefined, turnedBy("z", 180)), hold: propAct.nearly(30) }), ...shows("a", BEGIN, BEFORE),

@@ -209,7 +209,7 @@ function writes(): IStagedCase {
   const point = facing(onPart("pen", "face"));
   const over = (x: number, y: number, z: number) => shifted(face, { x, y, z });
   return companyCase("handling-write-stroke", {
-    seconds: 3.4, persons: [{ id: "a", person: "f-average" }], boxes: [tableAt({ x: 0, y: 0.95, z: 0.45 })],
+    seconds: 3.4, boxes: [tableAt({ x: 0, y: 0.95, z: 0.45 })],
     things: () => [
       placeModel({ declaration: AutoMovieArchetypePaper.create({ location: here(), id: "paper", format: "sheet", width: 0.21, length: 0.297, thickness: 0.0001, mass: 0.005 }), at: sheet!, fixed: true }),
       placeModel({ declaration: AutoMovieArchetypePen.create({ location: here(), id: "pen", length: 0.147, thickness: 0.009, mass: 0.007 }, 1), at: pen! }),

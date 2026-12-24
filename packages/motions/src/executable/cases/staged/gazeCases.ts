@@ -36,16 +36,16 @@ export function gazeCases(): readonly IStagedCase[] {
     look("cued-signal", { degrees: 120, waits: REACTION.heard, head: 25, trunk: 85 }),
     ...(["novice", "elite"] as const).map((level): IStagedCase => ({
       name: `gaze-quiet-eye-${level}`,
-      stage: () => {
-        const placed: IPlacedModel = placePerson({ id: "a", person: "m-average", at: ORIGIN });
+      stage: (person) => {
+        const placed: IPlacedModel = placePerson({ id: "a", person, at: ORIGIN });
         return { seconds: 3.2, bodies: [GROUND, placed.body], declarations: [placed.declaration], statements: aims("a", ORIGIN, QUIET_EYE[level]) };
       },
     })),
     {
       name: "gaze-quiet-eye-skill",
-      stage: () => {
+      stage: (person) => {
         const [novice, elite] = [{ x: -0.9, y: 0, z: 0 }, { x: 0.9, y: 0, z: 0 }];
-        const people = [placePerson({ id: "novice", person: "m-average", at: novice }), placePerson({ id: "elite", person: "m-average", at: elite })];
+        const people = [placePerson({ id: "novice", person, at: novice }), placePerson({ id: "elite", person, at: elite })];
         return {
           seconds: 3.2, bodies: [GROUND, ...people.map(({ body }) => body)], declarations: people.map(({ declaration }) => declaration),
           statements: [
@@ -78,8 +78,8 @@ interface ILook {
 function look(name: string, { degrees, waits, head, trunk }: ILook): IStagedCase {
   return {
     name: `gaze-look-${name}`,
-    stage: () => {
-      const placed: IPlacedModel = placePerson({ id: "a", person: "m-average", at: ORIGIN });
+    stage: (person) => {
+      const placed: IPlacedModel = placePerson({ id: "a", person, at: ORIGIN });
       const target: IAutoMovieFrameOffset = aside(ORIGIN, degrees);
       const from = at(STAGE_START.id, waits);
       const leaves = at(STAGE_START.id, waits + 1.9);

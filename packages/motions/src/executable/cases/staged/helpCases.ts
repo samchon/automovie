@@ -57,7 +57,7 @@ const HANGING = [0, 5] as const;
 /** A helper who faces the person, holds them between two moments and leans back a little against the weight. */
 function helped(name: string, shown: IStagedCase, { z, holds, from, arrives, lasts }: { readonly z: number; readonly holds: IHolds; readonly from: IAutoMovieInstantReference; readonly arrives: IAutoMovieInstantReference; readonly lasts: IAutoMovieInstantReference }): IStagedCase {
   const chest = onPart("b", "chest");
-  return withThings(name, shown, () => [placePerson({ id: "b", person: "m-average", at: { x: 0, y: 0, z }, facing: 180 })], () => [
+  return withThings(name, shown, (person) => [placePerson({ id: "b", person, at: { x: 0, y: 0, z }, facing: 180 })], () => [
     standsStill("b", here()),
     AutoMovieMotionGrappling.clinch({
       id: "helps", location: here(), from, holds, arrives, loads: 0.15, lasts, returns: [goesHome({ person: "b", side: "left" }), goesHome({ person: "b" })],
@@ -115,7 +115,7 @@ function risesFromFloor(): IStagedCase {
 /** The forearm lies before the body, the chest turns to the guest, and the head nods. */
 function offers(): IStagedCase {
   return withThings("social-act-offer-arm", touchCase("offers", { touches: [{ arrives: 0.7, lasts: 1.2, ends: [["rightPalm", "abdomen", 60]], fingers: { right: FINGERS.eased } }], back: 0.6 }),
-    () => [placePerson({ id: "b", person: "f-average", at: { x: -0.5, y: 0, z: 0.87 }, facing: 180 })], () => [
+    (person) => [placePerson({ id: "b", person, at: { x: -0.5, y: 0, z: 0.87 }, facing: 180 })], () => [
       standsStill("b", here()), AutoMovieMotionReach.look({ id: "turns", location: here(), from: at(STAGE_START.id, 0.3), frame: onPart("a", "chest"), axis: AXES.ahead, toward: onPart("b", "chest"), within: 12, arrives: 0.7, lasts: 1.2 }),
       playRows("nods", 1.1, [[0, { "head.flexion": 0 }], [0.3, { "head.flexion": 8 }], [0.3, { "head.flexion": 0 }]]),
       promised("there is room for an arm", here(), at("touch0/contact"), { type: "distance", from: onPart("a", "rightElbow"), to: onPart("a", "rightRibs") }, { least: 0.08 }),

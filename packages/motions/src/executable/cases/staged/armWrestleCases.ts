@@ -46,7 +46,7 @@ function wrestled(winner: "one" | "other", side: AutoMovieHumanSide): IStagedCas
   const outward: number = side === "right" ? 1 : -1;
   return companyCase(`social-arm-wrestle-${winner}-wins${side === "left" ? "-left-handed" : ""}`, {
     seconds: 0.3 + arrives + loads + 3 + pins + stays + back + 0.3, persons: [],
-    things: () => people.map(({ id, z, facing: turned }) => placeSitter({ id, person: "m-average", on: { x: 0, y: seated.HEIGHT, z }, facing: turned })),
+    things: (person) => people.map(({ id, z, facing: turned }) => placeSitter({ id, person, on: { x: 0, y: seated.HEIGHT, z }, facing: turned })),
     boxes: [
       tableAt({ x: 0, y: TOP, z: 0 }, { x: 0.5, z: 0.27 }),
       ...people.map(({ id, z }) => placeBox({ id: `stool ${id}`, half: { x: 0.18, y: seated.HEIGHT / 2, z: 0.18 }, mass: null, at: { x: 0, y: seated.HEIGHT / 2, z } })),

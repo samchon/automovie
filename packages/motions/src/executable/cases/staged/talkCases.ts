@@ -126,8 +126,8 @@ function ponder(name: string, { looks, on, from = 0.3 }: { readonly looks: AutoM
 function turns(): readonly IStagedCase[] {
   const talk = (name: string, people: readonly Person[], spoken: readonly ITurn[]): IStagedCase => ({
     name: `talk-gaze-${name}`,
-    stage: () => {
-      const placed: readonly IPlacedModel[] = people.map((id) => placePerson({ id, ...PLACES[id] }));
+    stage: (person) => {
+      const placed: readonly IPlacedModel[] = people.map((id) => placePerson({ id, person, ...PLACES[id] }));
       return {
         seconds: 6, bodies: [GROUND, ...placed.map(({ body }) => body)], declarations: placed.map(({ declaration }) => declaration),
         statements: [
@@ -171,9 +171,9 @@ interface ITurn {
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 const PLACES = {
-  a: { person: "m-average", at: { x: 0, y: 0, z: 0 } },
-  b: { person: "f-average", at: { x: 0.7, y: 0, z: 1.2 }, facing: 210 },
-  c: { person: "m-average", at: { x: -0.7, y: 0, z: 1.2 }, facing: 150 },
+  a: { at: { x: 0, y: 0, z: 0 } },
+  b: { at: { x: 0.7, y: 0, z: 1.2 }, facing: 210 },
+  c: { at: { x: -0.7, y: 0, z: 1.2 }, facing: 150 },
 } as const;
 
 /** The eyes of the partner, two steps ahead. */

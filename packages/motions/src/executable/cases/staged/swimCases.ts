@@ -56,7 +56,7 @@ function crawls(name: string, count: number, inPlace: boolean): IStagedCase {
   const palmAt = (side: AutoMovieHumanSide, share: number, within: { readonly least?: number; readonly most?: number }): readonly IAutoMovieStagingStatement[] =>
     Array.from({ length: count - 1 }, (_, cycle) => promised(`the ${side} palm at ${share} of cycle ${cycle + 1}`, here(), swimWay.moment(cycles, cycle, share), { type: "distance", from: SURFACE, to: onPart("a", `${side}Palm`), along: AXES.up }, within));
   return companyCase(name, {
-    seconds: total, persons: [], things: () => [swimWay.placed("prone", deep)],
+    seconds: total, persons: [], things: (person) => [swimWay.placed(person, "prone", deep)],
     does: () => [
       // Somebody who swims in place has the water flow toward them as fast as they swim.
       swimWay.water(inPlace ? stride / cycles.seconds : 0),
@@ -88,7 +88,7 @@ function flies(): IStagedCase {
     { share: 0.8, out: 0.64, up: 0.28, ahead: -0.1, fingers: { x: 1, y: 0.2, z: 0 }, palm: AXES.ahead },
   ];
   return companyCase("swim-butterfly", {
-    seconds: total, persons: [], things: () => [swimWay.placed("prone", deep)],
+    seconds: total, persons: [], things: (person) => [swimWay.placed(person, "prone", deep)],
     does: () => [
       swimWay.water(),
       swimWay.goes("prone", [
@@ -132,7 +132,7 @@ function treads(name: string, count: number): IStagedCase {
   const knee = (side: AutoMovieHumanSide, share: number, within: { readonly least?: number; readonly most?: number }) =>
     promised(`the ${side} knee at ${share} of the kick`, here(), swimWay.moment(cycles, 2, share), { type: "coordinate", coordinate: { body: "a", of: `${side}LowerLeg`, axis: "flexion" } }, within);
   return companyCase(name, {
-    seconds: total, persons: [], things: () => [swimWay.placed("upright", deep)],
+    seconds: total, persons: [], things: (person) => [swimWay.placed(person, "upright", deep)],
     does: () => [
       swimWay.water(), swimWay.goes("upright", [{ at: 0, deep }, { at: total, deep }]), grooves.run({ id: "kicks", from: at(STAGE_START.id, begins), seconds, count: cycles.count }, [round("left"), round("right")]),
       // The palms look a little to where they go.
@@ -147,7 +147,7 @@ function treads(name: string, count: number): IStagedCase {
 function floats(): IStagedCase {
   const seconds: number = 4;
   return companyCase("swim-floating", {
-    seconds, persons: [], things: () => [swimWay.placed("supine", 0.12)],
+    seconds, persons: [], things: (person) => [swimWay.placed(person, "supine", 0.12)],
     does: () => [
       swimWay.water(), playRows("spreads", 0.1, [[0, still(SPREAD)], [0.8, SPREAD], [seconds - 0.9, SPREAD]]),
       propAct.brings("arms go out", at(STAGE_START.id, 0.1), both((side) => propAct.comes(onPart("a", `${side}Palm`), handAt(side, { out: 0.62, up: 0.3, ahead: 0, fingers: { x: 1, y: 0.2, z: 0 }, palm: AXES.ahead }), 1, propAct.nearly(30))), seconds - 1.1),
@@ -163,7 +163,7 @@ function falters(): IStagedCase {
   const kick = (side: AutoMovieHumanSide, hip: number, knee: number): playRows.IShown => ({ [`${side}UpperLeg.flexion`]: hip, [`${side}LowerLeg.flexion`]: knee, [`${side}Foot.flexion`]: -20 });
   const mouth = (share: number, within: { readonly least?: number; readonly most?: number }) => promised(`the mouth at ${share} of a cycle`, here(), swimWay.moment(cycles, 1, share), { type: "distance", from: SURFACE, to: onPart("a", "mouth"), along: AXES.up }, within);
   return companyCase("swim-surface-in-place-falter", {
-    seconds: total, persons: [], things: () => [swimWay.placed("upright", 0.6)],
+    seconds: total, persons: [], things: (person) => [swimWay.placed(person, "upright", 0.6)],
     does: () => [
       swimWay.water(),
       swimWay.goes("upright", [
@@ -186,7 +186,7 @@ function falters(): IStagedCase {
 /** On the front below the surface with loose limbs. The water alone bears the body. */
 function drifts(): IStagedCase {
   return companyCase("swim-immersed-float", {
-    seconds: 1, persons: [], things: () => [swimWay.placed("prone", 0.8)],
+    seconds: 1, persons: [], things: (person) => [swimWay.placed(person, "prone", 0.8)],
     does: () => [
       swimWay.water(), propAct.brings("arms go ahead", STAGE_START, both((side) => propAct.comes(onPart("a", `${side}Palm`), handAt(side, { out: 0.3, up: 0.45, ahead: 0.36, fingers: { x: 0.2, y: 1, z: 0.7 }, palm: { x: 0, y: -0.6, z: 1 } }), 0.8, propAct.nearly(40))), 0.2), ...below(1),
     ],
@@ -200,7 +200,7 @@ function pulls(): IStagedCase {
   const [deep, stride] = [0.8, 0.9] as const;
   const legs = (hip: number, out: number, knee: number, foot: number): playRows.IShown => Object.fromEntries(SIDES.flatMap((side) => [[`${side}UpperLeg.flexion`, hip], [`${side}UpperLeg.abduction`, out], [`${side}LowerLeg.flexion`, knee], [`${side}Foot.flexion`, foot]]));
   return companyCase("swim-immersed-breaststroke", {
-    seconds: total, persons: [], things: () => [swimWay.placed("prone", deep)],
+    seconds: total, persons: [], things: (person) => [swimWay.placed(person, "prone", deep)],
     does: () => [
       swimWay.water(), swimWay.goes("prone", [{ at: 0, deep }, { at: cycles.begins, deep }, { at: cycles.begins + 0.4, deep, z: 0.34 }, { at: cycles.begins + 0.65, deep, z: 0.46 }, { at: total, deep, z: stride }]),
       ...swimWay.strokes([

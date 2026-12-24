@@ -84,7 +84,7 @@ function chairOf({ kind, ahead }: IPlace): IPlacedModel {
 /** The attitude of a person who sits on a seat from the first second to the last one. */
 function sits(name: string, place: IPlace, { bears = [], beside, ...idle }: idleCase.IIdle): IStagedCase {
   return satCase(name, { on: { x: 0, y: place.height, z: 0 } }, idleCase.setOf({
-    balanced: [], ...idle, beside: () => [chairOf(place), ...(beside?.() ?? [])], bears: [seatWay.bears({ from: "begin", to: null, sets: null }, onPart(SEAT, place.kind === "sofa" ? "lie" : "seat")), ...bears],
+    balanced: [], ...idle, beside: (person) => [chairOf(place), ...(beside?.(person) ?? [])], bears: [seatWay.bears({ from: "begin", to: null, sets: null }, onPart(SEAT, place.kind === "sofa" ? "lie" : "seat")), ...bears],
   }));
 }
 
@@ -202,7 +202,7 @@ function lying(): readonly IStagedCase[] {
   const rolled = (neck: number, head: number): playRows.IShown => ({ "neck.twist": neck, "head.twist": head });
   const [rest, sleeps] = [rolled(0, 0), { ...pair({ eyeBlink: 1 }), jawOpen: 0.05 }];
   const lain = (name: string, plays: readonly idleCase.IPlay[], also: readonly IAutoMovieStagingStatement[]): IStagedCase => companyCase(`idle-lying-${name}`, {
-    seconds: 6.6, persons: [], things: () => [liesOnBack.placed({ id: "a", person: "m-average", at: { x: 0, y: 0, z: 0 } })], does: () => [stays([]), ...plays.map((play) => idleCase.played(play, seconds)), ...also],
+    seconds: 6.6, persons: [], things: (person) => [liesOnBack.placed({ id: "a", person, at: { x: 0, y: 0, z: 0 } })], does: () => [stays([]), ...plays.map((play) => idleCase.played(play, seconds)), ...also],
   });
   return [
     // The head rolls once to the side and back.
@@ -229,7 +229,7 @@ function lounges(): IStagedCase {
   const [ankle, ground] = [shifted(onPart("a", "leftCalf"), { z: -0.14 }), onPart("ground", "top")];
   const until: IAutoMovieInstantReference = at("reclines/end");
   return companyCase("idle-lying-lounging", {
-    seconds: 6.8, persons: [], things: () => [liesOnBack.placed({ id: "a", person: "m-average", at: { x: 0, y: 0, z: 0 } })],
+    seconds: 6.8, persons: [], things: (person) => [liesOnBack.placed({ id: "a", person, at: { x: 0, y: 0, z: 0 } })],
     does: () => [
       stays(["leftHeel", "headBack"]),
       propAct.brings("reclines", BEGIN, [propAct.comes(onPart("a", "leftPalm"), behind("left"), 0.9, tilted(50)), propAct.comes(onPart("a", "rightPalm"), behind("right"), 0.9, tilted(50))], 4.2),
@@ -255,8 +255,8 @@ function turnsOn(name: string, seconds: number, { swivel, recline, does }: { rea
   };
   return companyCase(name, {
     seconds, persons: [],
-    things: () => [
-      placeModel({ declaration: AutoMovieArchetypeSeat.create({ location: here(), id: SEAT, kind: "office", mass: 15, seatWidth: 0.48 }, 1), at: { x: 0, y: 0, z: 0 }, fixed: true }), placeOnSeat({ seat: onPart(SEAT, "seat"), back: 0.24, sole: 0.45 }),
+    things: (person) => [
+      placeModel({ declaration: AutoMovieArchetypeSeat.create({ location: here(), id: SEAT, kind: "office", mass: 15, seatWidth: 0.48 }, 1), at: { x: 0, y: 0, z: 0 }, fixed: true }), placeOnSeat({ person, seat: onPart(SEAT, "seat"), back: 0.24, sole: 0.45 }),
     ],
     does: () => [
       placeOnSeat.stays(onPart(SEAT, "seat"), {}), AutoMovieMotionContact.bear({ id: "feet stand", location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED, ends: toes(["left", "right"]) }),

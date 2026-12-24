@@ -83,9 +83,9 @@ function wakes(): IStagedCase {
   });
   return {
     name: shown.name,
-    stage: () => {
-      const { bodies, ...stage } = shown.stage();
-      const { body } = liesOnBack.placed({ id: "a", person: "m-average", at: { x: middle, y: HEIGHT, z } });
+    stage: (person) => {
+      const { bodies, ...stage } = shown.stage(person);
+      const { body } = liesOnBack.placed({ id: "a", person, at: { x: middle, y: HEIGHT, z } });
       return { ...stage, bodies: bodies.map((one) => (one.id === "a" ? body : one)) };
     },
   };
@@ -108,7 +108,7 @@ type IHem = Readonly<Record<AutoMovieHumanSide, IAutoMovieFrameReference>>;
 function pullsUp(): IStagedCase {
   const hem = (up: number, z: number): IHem => ({ left: outAt({ x: 0.18, y: up, z }, AXES.down, { x: -0.7, y: 0, z: 0.5 }, SURFACE), right: outAt({ x: -0.18, y: up, z }, AXES.down, { x: 0.7, y: 0, z: 0.5 }, SURFACE) });
   return companyCase("bed-pull-blanket-self", {
-    seconds: 3.4, persons: [], things: () => [bed({ x: 0, y: 0, z: 0 }), liesOnBack.placed({ id: "a", person: "m-average", at: { x: 0, y: HEIGHT, z: 0.1 } })],
+    seconds: 3.4, persons: [], things: (person) => [bed({ x: 0, y: 0, z: 0 }), liesOnBack.placed({ id: "a", person, at: { x: 0, y: HEIGHT, z: 0.1 } })],
     does: () => [liesOnBack.stays("a", SURFACE), ...draws(at(STAGE_START.id, 0.3), [hem(0.2, 0.15), hem(0.26, -0.25)])],
   });
 }
@@ -119,7 +119,7 @@ function covers(): IStagedCase {
   const hem = (up: number, z: number): IHem => ({ left: outAt({ x: 0.2, y: up, z }, AXES.down, AXES.right, SURFACE), right: outAt({ x: 0.36, y: up, z }, AXES.down, AXES.right, SURFACE) });
   const middle = { x: 0, y: 0, z: 0.58 } as const;
   return knelt("bed-pull-blanket-cover", "both", {
-    seconds: 3.4, things: () => [bed(middle, 90), liesOnBack.placed({ id: "b", person: "f-average", at: { x: 0.1, y: HEIGHT, z: middle.z }, facing: 90 })],
+    seconds: 3.4, things: (person) => [bed(middle, 90), liesOnBack.placed({ id: "b", person, at: { x: 0.1, y: HEIGHT, z: middle.z }, facing: 90 })],
     does: (from) => [liesOnBack.stays("b", SURFACE), ...draws(from, [hem(0.24, 0.12), hem(0.27, -0.24)])],
   });
 }

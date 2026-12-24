@@ -17,8 +17,8 @@ import { promised } from "./promised";
 export function lineWalkCases(): readonly IStagedCase[] {
   return [{
     name: "balance-line-walk",
-    stage: () => {
-      const placed = placePerson({ id: "a", person: "m-average", at: { x: 0, y: 0, z: 0 } });
+    stage: (person) => {
+      const placed = placePerson({ id: "a", person, at: { x: 0, y: 0, z: 0 } });
       const { height } = placed;
       // Hips that are a little lower than in standing leave both legs room for the step.
       const hips = (y: number, z: number) => ({ frame: onPart("a"), in: { type: "world" } as const, place: { y: y * height, z }, facing: 0, spread: { distance: 0.05, angle: 5 } });

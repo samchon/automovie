@@ -216,7 +216,7 @@ function carriesPlank(): IStagedCase {
 function worksBelow(): IStagedCase {
   const plate = 0.62;
   return companyCase("task-work-under-car", {
-    seconds: 3, persons: [], things: () => [liesOnBack.placed({ id: "a", person: "m-average", at: { x: 0, y: 0, z: 0 } })],
+    seconds: 3, persons: [], things: (person) => [liesOnBack.placed({ id: "a", person, at: { x: 0, y: 0, z: 0 } })],
     boxes: [placeBox({ id: "car", half: { x: 0.8, y: 0.02, z: 0.5 }, mass: null, at: { x: 0, y: plate + 0.02, z: -0.45 } })],
     does: () => [
       liesOnBack.stays("a"), propAct.shapes("opens", BEGIN, "right", FINGERS.flat, 0.4, at("pushes/end")),

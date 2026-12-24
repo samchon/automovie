@@ -57,7 +57,7 @@ export namespace setCase {
     readonly fingers?: fingerBends.IFingers;
 
     /** Further bodies. */
-    readonly beside?: () => readonly IPlacedModel[];
+    readonly beside?: (person: IStagedCase.PersonName) => readonly IPlacedModel[];
 
     /** Further acts and promises. */
     readonly also?: readonly IAutoMovieStagingStatement[];

@@ -129,10 +129,10 @@ function transferred(way: "out" | "in"): IStagedCase {
   const raised = (side: AutoMovieHumanSide): IAutoMovieMotionPlacing => ({ frame: onPart("a", `${side}Sole`), in: stands(side), place: { x: way === "out" ? -0.1 : 0.1, y: 0.05, z: 0 }, spread: { distance: 0.06, angle: 25 } });
   return companyCase(`wheelchair-transfer-${way}`, {
     seconds: 5.8, persons: [],
-    things: () => [
+    things: (person) => [
       withJoints(chair(true), OPENED),
       placeModel({ declaration: AutoMovieArchetypeSeat.create({ location: here(), id: "dining", kind: "dining", mass: 5 }, 1), at: { x: 0.6, y: 0, z: 0.1 }, facing: -30, fixed: true }),
-      placeOnSeat({ seat: leaves.seat, back: leaves.back, sole: leaves.height }),
+      placeOnSeat({ person, seat: leaves.seat, back: leaves.back, sole: leaves.height }),
     ],
     does: () => [
       ...OPENED.map(({ of, value }) => jointKept("chair", of, value)),
@@ -164,7 +164,7 @@ function transferred(way: "out" | "in"): IStagedCase {
 /** Somebody sits in the chair with both soles on its plates. */
 function ridden(name: string, { seconds, does }: { readonly seconds: number; readonly does: () => readonly IAutoMovieStagingStatement[] }): IStagedCase {
   return companyCase(name, {
-    seconds, persons: [], things: () => [chair(false), placeOnSeat({ seat: CHAIR.seat, back: CHAIR.back, sole: 0.4, ahead: 20 })],
+    seconds, persons: [], things: (person) => [chair(false), placeOnSeat({ person, seat: CHAIR.seat, back: CHAIR.back, sole: 0.4, ahead: 20 })],
     does: () => [
       sits(), ...rollsOn("chair", ["leftSpin", "rightSpin", "leftCasterSpin", "rightCasterSpin"]),
       ...(name === "wheelchair-locks" ? [] : SIDES.map((side) => propAct.shapes(`${side} closes`, STAGE_START, side, FINGERS.cupped, 0.6, null))), ...does(),

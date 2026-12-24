@@ -13,7 +13,7 @@ type IPose = Omit<setCase.IPosition, "name" | "arrives">;
 
 /** Down onto the hands and up again, and stances on hands and feet. All metres, degrees and seconds are chosen for the grown person of the cases. */
 export function floorStationCases(): readonly IStagedCase[] {
-  return [asPerson(burpee(), "m-average"), asPerson(burpee(), "f-small"), holds("plank"), holds("downwardDog")];
+  return [burpee(), asPerson(burpee(), "f-small"), holds("plank"), holds("downwardDog")];
 }
 
 /** Hands down, both feet jump back, the chest goes to the ground and up again, both feet jump to the hands, and the body leaps with the arms up. */

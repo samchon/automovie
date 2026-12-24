@@ -1,10 +1,11 @@
 import { AutoMovieArchetypeBox } from "@automovie/archetypes";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
+import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -32,9 +33,9 @@ import { standingCase } from "./standingCase";
  */
 export function reachCases(): readonly IStagedCase[] {
   return [
-    ...(["f-small", "m-average", "m-tall"] as const).map((person): IStagedCase => ({
-      name: `reach-low-${person}`,
-      stage: () => {
+    {
+      name: "reach-low",
+      stage: (person) => {
         const placed: IPlacedModel = placePerson({ id: "a", person, at: ORIGIN });
         const load: IPlacedModel = crate({ x: -0.2, y: 0, z: 0.35 });
         return {
@@ -53,11 +54,11 @@ export function reachCases(): readonly IStagedCase[] {
           ],
         };
       },
-    })),
+    },
     {
       name: "reach-point-at",
-      stage: () => {
-        const placed: IPlacedModel = placePerson({ id: "a", person: "m-average", at: ORIGIN });
+      stage: (person) => {
+        const placed: IPlacedModel = placePerson({ id: "a", person, at: ORIGIN });
         const tip = onPart("a", "rightIndexTip");
         return {
           seconds: 1.3, bodies: [GROUND, placed.body], declarations: [placed.declaration],
@@ -72,7 +73,7 @@ export function reachCases(): readonly IStagedCase[] {
                   ...["Middle", "Ring", "Little"].map((digit) => ({ coordinate: { body: "a", of: `right${digit}Proximal`, axis: "flexion" }, value: 80, spread: 2 })),
                 ],
               }],
-              aims: [{ frame: tip, axis: { x: 0, y: 1, z: 0 }, toward: worldAt({ x: -0.2, y: 1.35, z: 1.2 }), within: 2, arrives: 0.6 }],
+              aims: [{ frame: tip, axis: { x: 0, y: 1, z: 0 }, toward: fromChest({ x: -0.2, y: 0.15, z: 1.2 }), within: 2, arrives: 0.6 }],
               returns: [{ end: tip, target: held(tip, STAGE_START), arrives: 0.4, stance: UNSTATED }],
             }),
             promised("the finger is raised", here(), at("points/stroke0"), { type: "distance", from: held(tip, STAGE_START), to: tip }, { least: 0.3 }),
@@ -88,13 +89,13 @@ export function reachCases(): readonly IStagedCase[] {
     {
       // A straight arm that turns at its shoulder alone reaches no direction behind the back at shoulder height.
       name: "reach-point-behind-the-shoulder",
-      stage: () => {
-        const placed: IPlacedModel = placePerson({ id: "a", person: "m-average", at: ORIGIN });
+      stage: (person) => {
+        const placed: IPlacedModel = placePerson({ id: "a", person, at: ORIGIN });
         return {
           seconds: 1.3, bodies: [GROUND, placed.body], declarations: [placed.declaration], misses: ["points/way/points"],
           statements: [AutoMovieMotionReach.look({
             id: "points", location: here(), from: STAGE_START, frame: onPart("a", "rightIndexTip"), axis: { x: 0, y: 1, z: 0 },
-            toward: worldAt({ x: 0, y: 1.3, z: -0.5 }), within: 2, arrives: 0.6, lasts: 0.4,
+            toward: fromChest({ x: 0, y: 0.1, z: -0.5 }), within: 2, arrives: 0.6, lasts: 0.4,
             by: ["x", "y", "twist"].map((axis) => ({ body: "a", of: "rightUpperArm", axis })),
           })],
         };
@@ -102,7 +103,7 @@ export function reachCases(): readonly IStagedCase[] {
     },
     // From near to a place where the arm alone is too short, and back again, over feet that stay.
     standingCase("reach-near-and-far", 3.2, () => [
-      propAct.passes("reaches", at(STAGE_START.id, 0.3), [propAct.comes(PALM, worldAt(NEAR), 0.6), propAct.comes(PALM, worldAt({ x: -0.2, y: 1.2, z: 0.85 }), 0.8), propAct.comes(PALM, worldAt(NEAR), 0.8)]),
+      propAct.passes("reaches", at(STAGE_START.id, 0.3), [propAct.comes(PALM, NEAR, 0.6), propAct.comes(PALM, fromChest({ x: -0.2, y: 0, z: 0.85 }), 0.8), propAct.comes(PALM, NEAR, 0.8)]),
       seen.moved("chest", "reaches/arrival0", "reaches/arrival1", { least: 0.05 }, seen.AHEAD), seen.moved("chest", "reaches/arrival1", "reaches/arrival2", { most: -0.05 }, seen.AHEAD),
     ]),
     // The palm comes down to the ground beside the toes.
@@ -114,7 +115,7 @@ export function reachCases(): readonly IStagedCase[] {
     companyCase("reach-round-from-behind", {
       seconds: 2.4, persons: [{ id: "a" }, { id: "b", person: "f-small", at: { x: 0, y: 0, z: 0.4 } }],
       does: () => [
-        propAct.passes("goes out", at(STAGE_START.id, 0.3), [propAct.comes(PALM, worldAt({ x: -0.38, y: 1.2, z: 0.5 }), 0.4)]),
+        propAct.passes("goes out", at(STAGE_START.id, 0.3), [propAct.comes(PALM, fromChest({ x: -0.38, y: 0, z: 0.1 }, "b"), 0.4)]),
         propAct.presses("lies", at("goes out/end"), "rightPalm", [[onPart("b", "sternum"), 0.45, 0.6]], { clear: 0.04, hold: propAct.nearly(50) }),
         seen.past(PALM, onPart("b", "chest"), seen.AHEAD, "lies/contact0", { least: 0.03 }),
       ],
@@ -122,8 +123,8 @@ export function reachCases(): readonly IStagedCase[] {
     {
       // Nobody reaches three metres without a step, and none is stated.
       name: "reach-beyond-the-arm",
-      stage: () => {
-        const placed: IPlacedModel = placePerson({ id: "a", person: "m-average", at: ORIGIN });
+      stage: (person) => {
+        const placed: IPlacedModel = placePerson({ id: "a", person, at: ORIGIN });
         const load: IPlacedModel = crate({ x: -0.2, y: 0, z: 3 });
         return {
           seconds: 1.4, bodies: [GROUND, placed.body, load.body], declarations: [placed.declaration, load.declaration], misses: ["reaches/way/arrives"],
@@ -145,7 +146,12 @@ function crate(place: IAutoMovieVector3): IPlacedModel {
   });
 }
 
+/** A place that stays where it is, metres to the left, up and ahead of the chest at the begin. */
+function fromChest(by: IAutoMovieVector3, body: string = "a"): IAutoMovieFrameReference {
+  return shifted(held(onPart(body, "chest"), STAGE_START), by);
+}
+
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const NEAR: IAutoMovieVector3 = { x: -0.2, y: 1.1, z: 0.45 };
+const NEAR: IAutoMovieFrameReference = fromChest({ x: -0.2, y: -0.1, z: 0.45 });
 const PALM = onPart("a", "rightPalm");
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };

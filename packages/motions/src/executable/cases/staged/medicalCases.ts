@@ -64,7 +64,7 @@ interface IExamined {
 }
 
 function examined(name: string, { seconds, things, does }: IExamined): IStagedCase {
-  return companyCase(name, { seconds, persons: [{ id: "a" }, { id: "b", person: "f-average", at: { x: 0, y: 0, z: APART }, facing: 180 }], ...(things === undefined ? {} : { things }), does });
+  return companyCase(name, { seconds, persons: [{ id: "a" }, { id: "b", at: { x: 0, y: 0, z: APART }, facing: 180 }], ...(things === undefined ? {} : { things }), does });
 }
 
 function looks(id: string, from: IAutoMovieInstantReference, toward: IAutoMovieFrameReference, lasts: IAutoMovieInstantReference): readonly IAutoMovieStagingStatement[] {
@@ -195,8 +195,8 @@ function slidesDownWall(): IStagedCase {
   });
   return {
     name: shown.name,
-    stage: () => {
-      const { bodies, ...stage } = shown.stage();
+    stage: (person) => {
+      const { bodies, ...stage } = shown.stage(person);
       return { ...stage, bodies: [...bodies, placeBox({ id: "wall", half: { x: 1, y: 1.2, z: 0.05 }, mass: null, at: { x: 0, y: 1.2, z: back - 0.17 } })] };
     },
   };

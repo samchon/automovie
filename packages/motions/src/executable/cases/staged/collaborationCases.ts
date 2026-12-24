@@ -214,10 +214,10 @@ function hauledUp(): IStagedCase {
       onTop("rightToePads", -0.2, 0.45, "stood", "footUp"), onTop("rightHeel", -0.2, 0.25, "stood", "footUp"),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "reaches" }, { bodies: ["a"], from: "stood", to: null }],
-    beside: () => [
+    beside: (person) => [
       placeModel({ declaration: AutoMovieArchetypePullUpBar.create({ location: here(), id: BAR, kind: "gym", height: EDGE, length: 1.15, diameter: 0.031, upright: 0.03, mass: 27.5 }), at: { x: 0, y: 0, z: 0 }, fixed: true }),
       placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: LANDING, kind: "low", height: 0.2, length: 2, thickness: 1.2, mass: 1150 }), at: { x: 0, y: EDGE - 0.2, z: 0.66 }, fixed: true }),
-      placePerson({ id: "b", person: "m-average", at: { x: 0.4, y: EDGE, z: 0.45 }, facing: 180 }),
+      placePerson({ id: "b", person, at: { x: 0.4, y: EDGE, z: 0.45 }, facing: 180 }),
     ],
     also: [
       AutoMovieMotionContact.bear({

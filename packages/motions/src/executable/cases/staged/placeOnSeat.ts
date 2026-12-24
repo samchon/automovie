@@ -19,8 +19,8 @@ import { placeSitter } from "./placeSitter";
  * @param props.sole Metres from the seat down to what bears the soles.
  * @param props.ahead Degrees by which the shanks lean, as `placeSitter` counts them.
  */
-export function placeOnSeat({ seat, back, sole, ...pose }: Pick<Parameters<typeof placeSitter>[0], "ahead" | "values"> & { readonly seat: IAutoMovieFrameReference; readonly back: number; readonly sole: number }): IPlacedModel {
-  const { body: { start, ...body }, ...sitter } = placeSitter({ ...pose, id: "a", person: "m-average", on: { x: 0, y: 0, z: -back }, sole: -sole });
+export function placeOnSeat({ seat, back, sole, ...pose }: Pick<Parameters<typeof placeSitter>[0], "person" | "ahead" | "values"> & { readonly seat: IAutoMovieFrameReference; readonly back: number; readonly sole: number }): IPlacedModel {
+  const { body: { start, ...body }, ...sitter } = placeSitter({ ...pose, id: "a", on: { x: 0, y: 0, z: -back }, sole: -sole });
   return { ...sitter, body: { ...body, start: { ...start!, in: seat } } };
 }
 export namespace placeOnSeat {

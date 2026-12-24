@@ -67,7 +67,7 @@ function pedalled(): IStagedCase {
   const ground = onPart("ground", "top");
   return companyCase("handling-play-piano-pedal", {
     seconds: 3.2, persons: [], boxes: [stool()],
-    things: () => [placeSitter({ id: "a", person: "m-average", on: { x: 0, y: seated.HEIGHT, z: 0 } }), piano({ x: -0.059, y: 0, z: 0.955 })],
+    things: (person) => [placeSitter({ id: "a", person, on: { x: 0, y: seated.HEIGHT, z: 0 } }), piano({ x: -0.059, y: 0, z: 0.955 })],
     does: () => [
       AutoMovieMotionContact.bear({
         id: "a sits", location: here(), from: STAGE_START, lasts: null, balanced: ["a"], pose: UNSTATED,

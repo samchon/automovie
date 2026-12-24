@@ -10,9 +10,9 @@ export function satCase(name: string, { legs, ...sitter }: satCase.ISitter, set:
   const shown: IStagedCase = setCase(name, set);
   return {
     name,
-    stage: () => {
-      const { bodies, ...stage } = shown.stage();
-      const { body } = placeSitter({ person: "m-average", ...sitter, id: "a" });
+    stage: (person) => {
+      const { bodies, ...stage } = shown.stage(person);
+      const { body } = placeSitter({ ...sitter, id: "a", person });
       const { start } = body;
       const values = (start?.values ?? []).map((value) => {
         const joint = value.axis === "flexion" ? (["UpperLeg", "LowerLeg", "Foot"] as const).find((part) => value.of === `left${part}` || value.of === `right${part}`) : undefined;
@@ -26,9 +26,6 @@ export function satCase(name: string, { legs, ...sitter }: satCase.ISitter, set:
 export namespace satCase {
   /** How the person sits at the begin. */
   export interface ISitter extends Pick<Parameters<typeof placeSitter>[0], "on" | "sole" | "ahead" | "facing" | "values"> {
-    /** Who sits. The person of the cases when absent. */
-    readonly person?: Parameters<typeof placeSitter>[0]["person"];
-
     /** Degrees of flexion in both legs, where the feet are not on the ground. */
     readonly legs?: Readonly<Record<"UpperLeg" | "LowerLeg" | "Foot", number>>;
   }

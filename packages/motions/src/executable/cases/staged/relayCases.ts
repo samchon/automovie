@@ -58,7 +58,7 @@ function baton(): readonly IAutoMovieStagingStatement[] {
 function relay(name: string, things: ReturnType<NonNullable<companyCase.ICompany["things"]>>, does: () => readonly IAutoMovieStagingStatement[]): IStagedCase {
   return companyCase(name, {
     seconds: START + runWay.lasts({ steps: STEPS }), things: () => things,
-    persons: [{ id: "a", at: { x: 0.42, y: 0, z: -LATER * CRUISES[0] - GAP }, moves: true }, { id: "b", person: "f-average", moves: true }],
+    persons: [{ id: "a", at: { x: 0.42, y: 0, z: -LATER * CRUISES[0] - GAP }, moves: true }, { id: "b", moves: true }],
     does: () => [
       ...runner("a", 0), ...runner("b", LATER), ...does(),
       // Neither slows down.

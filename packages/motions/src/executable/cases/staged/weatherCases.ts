@@ -189,8 +189,8 @@ function goesCold(): IStagedCase {
   });
   return {
     name: shown.name,
-    stage: () => {
-      const { statements, ...stage } = shown.stage();
+    stage: (person) => {
+      const { statements, ...stage } = shown.stage(person);
       return { ...stage, statements: statements.map((statement) => (statement.id === "a stands" ? goesAlong({ id: "walk", from: STAGE_START, ...walk }) : statement)) };
     },
   };

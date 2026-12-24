@@ -25,11 +25,11 @@ import { placeSitter } from "./placeSitter";
 export function inCar(name: string, { seconds, start = "key", side = "driver", car = [], bears = ["left"], things = () => [], misses, does }: inCar.IRide): IStagedCase {
   return {
     name,
-    stage: () => {
-      const sitter: IPlacedModel = placeSitter({ id: "a", person: "m-average", on: { x: 0, y: 0, z: -HIP }, sole: -inCar.CUSHION, ahead: 30, values: OVER_LAP });
+    stage: (person) => {
+      const sitter: IPlacedModel = placeSitter({ id: "a", person, on: { x: 0, y: 0, z: -HIP }, sole: -inCar.CUSHION, ahead: 30, values: OVER_LAP });
       const { start: sits, ...body } = sitter.body;
       const placed: readonly IPlacedModel[] = [
-        inCar.sedan(start, car), { ...sitter, body: { ...body, start: { ...sits!, in: onPart("car", `${side}Seat`) } } }, ...things(),
+        inCar.sedan(start, car), { ...sitter, body: { ...body, start: { ...sits!, in: onPart("car", `${side}Seat`) } } }, ...things(person),
       ];
       return {
         seconds, bodies: [GROUND, ...placed.map((one) => one.body)], declarations: placed.map(({ declaration }) => declaration), ...(misses === undefined ? {} : { misses }),
@@ -57,7 +57,7 @@ export namespace inCar {
     /** The feet that stay on the floor to the end, the left one when absent. `null`, the acts say what bears the person. */
     readonly bears?: readonly AutoMovieHumanSide[] | null;
     /** Further models. */
-    readonly things?: () => readonly IPlacedModel[];
+    readonly things?: (person: IStagedCase.PersonName) => readonly IPlacedModel[];
     /** The acts and the promises. */
     readonly does: () => readonly IAutoMovieStagingStatement[];
   }

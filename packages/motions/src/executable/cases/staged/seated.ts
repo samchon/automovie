@@ -11,9 +11,9 @@ import { sitsStill } from "./sitsStill";
 export function seated(shown: IStagedCase): IStagedCase {
   return {
     name: shown.name,
-    stage: () => {
-      const { bodies, statements, ...stage } = shown.stage();
-      const { body } = placeSitter({ id: "a", person: "m-average", on: { x: 0, y: seated.HEIGHT, z: 0 } });
+    stage: (person) => {
+      const { bodies, statements, ...stage } = shown.stage(person);
+      const { body } = placeSitter({ id: "a", person, on: { x: 0, y: seated.HEIGHT, z: 0 } });
       const [half, level] = [seated.HEIGHT / 2, 0.18];
       const stool: IAutoMovieStagingBody = placeBox({ id: "stool", half: { x: level, y: half, z: level }, mass: null, at: { x: 0, y: half, z: 0 } });
       return {

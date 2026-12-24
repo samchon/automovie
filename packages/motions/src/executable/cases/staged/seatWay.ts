@@ -70,8 +70,8 @@ export namespace seatWay {
     const [half, level] = [seated.HEIGHT / 2, 0.2];
     return {
       name: shown.name,
-      stage: () => {
-        const { bodies, ...stage } = shown.stage();
+      stage: (person) => {
+        const { bodies, ...stage } = shown.stage(person);
         return { ...stage, bodies: [...bodies, placeBox({ id: SEAT, half: { x: level, y: half, z: level }, mass: null, at: { x: 0, y: half, z: BACK - 0.04 } })] };
       },
     };

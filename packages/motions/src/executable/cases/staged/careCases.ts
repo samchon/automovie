@@ -51,7 +51,7 @@ function presses(): IStagedCase {
   return knelt("care-cpr", "both", {
     seconds: 0.6 + 1 + 0.6 + seconds + 0.6 + 1.5 + 1,
     // Across before the knees, the head to the left of who kneels.
-    things: () => [liesOnBack.placed({ id: "b", person: "m-average", at: { x: -0.35, y: 0, z: 0.05 }, facing: -90 })],
+    things: (person) => [liesOnBack.placed({ id: "b", person, at: { x: -0.35, y: 0, z: 0.05 }, facing: -90 })],
     does: (from) => [
       liesOnBack.stays("b"),
       propAct.shapes("flat", from, "left", FINGERS.flat, 0.4, null), propAct.shapes("flat too", from, "right", FINGERS.flat, 0.4, null),

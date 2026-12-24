@@ -16,8 +16,8 @@ export namespace chairArms {
     });
     return {
       name: shown.name,
-      stage: () => {
-        const { bodies, ...stage } = shown.stage();
+      stage: (person) => {
+        const { bodies, ...stage } = shown.stage(person);
         return { ...stage, bodies: [...bodies, ...SIDES.map(post)] };
       },
     };

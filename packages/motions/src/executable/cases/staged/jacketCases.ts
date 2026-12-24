@@ -27,7 +27,7 @@ import { propAct } from "./propAct";
  */
 export function jacketCases(): readonly IStagedCase[] {
   return [
-    partnerCoat(), drapes(), zips("close"), zips("open"), pinched("grooming-garment-pinch", "m-average", 0.04), pinched("grooming-garment-pinch-aside", "f-small", -0.03), sleevesIn(), sleeveOut(), button("close"), button("open"),
+    partnerCoat(), drapes(), zips("close"), zips("open"), pinched("grooming-garment-pinch", 0.04), pinched("grooming-garment-pinch-aside", -0.03), sleevesIn(), sleeveOut(), button("close"), button("open"),
     zipPull("open"), zipPull("close"), separatingZip(),
   ];
 }
@@ -108,9 +108,9 @@ function zips(way: "close" | "open"): IStagedCase {
 }
 
 /** The right hand pinches the edge of the collar and draws the jacket some metres to the left of the wearer, where it keeps it. */
-function pinched(name: string, person: NonNullable<companyCase.IPerson["person"]>, left: number): IStagedCase {
+function pinched(name: string, left: number): IStagedCase {
   return companyCase(name, {
-    seconds: 2.4, persons: [{ id: "a", person }], things: () => [inHand.loose(jacket())],
+    seconds: 2.4, things: () => [inHand.loose(jacket())],
     does: () => [
       propAct.joins("jacket worn", STAGE_START, { a: onPart("jacket"), b: collar("a") }, at("takes/lifts")),
       // The place at the collar looks ahead, so the fingers point to the left across it.

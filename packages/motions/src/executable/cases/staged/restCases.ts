@@ -82,7 +82,7 @@ function placing(): readonly IStagedCase[] {
     }),
     // The friend stands to the right, and the hand comes to the near shoulder.
     handCase("rest-hand-on-friend", {
-      back: null, beside: () => [placePerson({ id: "b", person: "m-average", at: { x: -0.45, y: 0, z: 0 } })], also: [standsStill("b", here())],
+      back: null, beside: (person) => [placePerson({ id: "b", person, at: { x: -0.45, y: 0, z: 0 } })], also: [standsStill("b", here())],
       strokes: [{ arrives: 0.8, lasts: 1.5, hands: { right: { fingers: FINGERS.eased } }, meets: [["rightPalm", facing(onPart("b", "leftShoulderTop")), tilted(50)]] }],
     }),
     seated(handCase("rest-seated-hands-on-lap", {

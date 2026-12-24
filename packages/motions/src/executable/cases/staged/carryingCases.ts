@@ -99,9 +99,9 @@ function loaded(name: string, load: ILoad, shown: Pick<companyCase.ICompany, "se
   return {
     name,
     // The load is made with the stage, because a rig costs a compilation.
-    stage: () => {
+    stage: (person) => {
       const { model, box } = load.thing();
-      return companyCase(name, { ...shown, boxes: [tableAt(TOP, { x: 0.35, z: 0.17 }), ...(shown.boxes ?? []), ...(box === undefined ? [] : [box])], things: () => (model === undefined ? [] : [model]) }).stage();
+      return companyCase(name, { ...shown, boxes: [tableAt(TOP, { x: 0.35, z: 0.17 }), ...(shown.boxes ?? []), ...(box === undefined ? [] : [box])], things: () => (model === undefined ? [] : [model]) }).stage(person);
     },
   };
 }

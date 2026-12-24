@@ -26,7 +26,7 @@ import { promised } from "./promised";
 import { tableAt } from "./tableAt";
 import { tilted } from "./tilted";
 
-type IName = NonNullable<companyCase.IPerson["person"]>;
+type IName = IStagedCase.PersonName;
 
 /**
  * Handshakes of persons of several builds, with one hand or the other, some pumps, one or none,
@@ -38,14 +38,14 @@ type IName = NonNullable<companyCase.IPerson["person"]>;
 export function exchangeCases(): readonly IStagedCase[] {
   return [
     ...PAIRS.map(([one, other]) => shaken(`${one}-${other}`, { one, other })),
-    shaken("three-pumps", { pumps: 3 }), shaken("one-pump-down", { pumps: 1, seconds: 0.7, amplitude: 0.04 }), shaken("left-handed", { side: "left" }), shaken("no-pump", { pumps: 0 }), refused(),
-    handed("f-small-m-tall", { one: "f-small", other: "m-tall" }), handed("m-average-m-average", {}), handed("bowed", { bows: true }), handed("withdrawn", { answer: "stops" }), handed("declined", { answer: "declines" }),
+    shaken("alike", {}), shaken("three-pumps", { pumps: 3 }), shaken("one-pump-down", { pumps: 1, seconds: 0.7, amplitude: 0.04 }), shaken("left-handed", { side: "left" }), shaken("no-pump", { pumps: 0 }), refused(),
+    handed("f-small-m-tall", { one: "f-small", other: "m-tall" }), handed("alike", {}), handed("bowed", { bows: true }), handed("withdrawn", { answer: "stops" }), handed("declined", { answer: "declines" }),
   ];
 }
 
 /** Two persons who face each other clasp hands, shake them and let go. */
-function shaken(name: string, { one = "m-average", other = "m-average", side = "right", pumps = 2, seconds = PUMP, amplitude = 0.03 }: {
-  readonly one?: IName; readonly other?: IName; readonly side?: AutoMovieHumanSide; readonly pumps?: number; readonly seconds?: number; readonly amplitude?: number;
+function shaken(name: string, { one, other, side = "right", pumps = 2, seconds = PUMP, amplitude = 0.03 }: {
+  readonly one?: IName | undefined; readonly other?: IName | undefined; readonly side?: AutoMovieHumanSide; readonly pumps?: number; readonly seconds?: number; readonly amplitude?: number;
 }): IStagedCase {
   const palms = (["a", "b"] as const).map((person) => onPart(person, `${side}Palm`));
   return companyCase(`exchange-handshake-${name}`, {
@@ -81,7 +81,7 @@ function refused(): IStagedCase {
 }
 
 /** One person takes a bottle by its lower part and holds it out to the other one, who takes the upper part or not. */
-function handed(name: string, { one = "m-average", other = "m-average", answer = "takes", bows = false }: {
+function handed(name: string, { one, other, answer = "takes", bows = false }: {
   readonly one?: IName; readonly other?: IName; readonly answer?: AutoMovieMotionExchange.IHandOver["answer"]["type"]; readonly bows?: boolean;
 }): IStagedCase {
   const place: IAutoMovieVector3 = { x: -0.12, y: 0.9, z: 0.3 };
@@ -120,12 +120,14 @@ function handed(name: string, { one = "m-average", other = "m-average", answer =
   });
 }
 
-function facingEachOther(one: IName = "m-average", other: IName = "m-average"): readonly companyCase.IPerson[] {
-  return [{ id: "a", person: one }, { id: "b", person: other, at: { x: 0, y: 0, z: 0.84 }, facing: 180 }];
+/** Whoever is not named is whom the case is played with. */
+function facingEachOther(one?: IName, other?: IName): readonly companyCase.IPerson[] {
+  const named = (person: IName | undefined) => (person === undefined ? {} : { person });
+  return [{ id: "a", ...named(one) }, { id: "b", ...named(other), at: { x: 0, y: 0, z: 0.84 }, facing: 180 }];
 }
 
 const PAIRS: readonly (readonly [one: IName, other: IName])[] = [
-  ["m-tall", "f-small"], ["m-average", "m-average"], ["f-small", "f-small"], ["m-large", "f-small"], ["m-long-armed", "m-short-armed"], ["m-broad", "m-narrow"],
+  ["m-tall", "f-small"], ["f-small", "f-small"], ["m-large", "f-small"], ["m-long-armed", "m-short-armed"], ["m-broad", "m-narrow"],
 ];
 
 /** Seconds of one pump, chosen near 2.4 a second. */

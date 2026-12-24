@@ -29,8 +29,8 @@ export function signGameCases(): readonly IStagedCase[] {
   return [
     round("play-rock-paper-scissors-rock-paper", { signs: ["rock", "paper"] }), round("play-rock-paper-scissors-paper-scissors", { signs: ["paper", "scissors"] }), round("play-rock-paper-scissors-scissors-rock", { signs: ["scissors", "rock"] }),
     // The first player wins, and both faces show it.
-    round("social-rock-paper-scissors-open", { signs: ["scissors", "paper"], other: "f-average", reacts: true }),
-    round("social-rock-paper-scissors-onPalm", { signs: ["rock", "scissors"], other: "f-average", reacts: true, onPalm: true }),
+    round("social-rock-paper-scissors-open", { signs: ["scissors", "paper"], reacts: true }),
+    round("social-rock-paper-scissors-onPalm", { signs: ["rock", "scissors"], reacts: true, onPalm: true }),
   ];
 }
 
@@ -45,9 +45,6 @@ const PEOPLE = ["a", "b"] as const;
 interface IRound {
   readonly signs: readonly [ISign, ISign];
 
-  /** Who plays against the first one. An average man when absent. */
-  readonly other?: companyCase.IPerson["person"];
-
   /** Whether the winner grins and the loser winces. */
   readonly reacts?: boolean;
 
@@ -55,7 +52,7 @@ interface IRound {
   readonly onPalm?: boolean;
 }
 
-function round(name: string, { signs, other, reacts = false, onPalm = false }: IRound): IStagedCase {
+function round(name: string, { signs, reacts = false, onPalm = false }: IRound): IStagedCase {
   const [raises, opens, stays, count] = [0.6, 0.25, 1.3, 3] as const;
   const cycle: number = 0.5;
   /** A palm before the own chest, metres to the left, up from the chest and ahead, whose thumb looks up. */
@@ -65,7 +62,7 @@ function round(name: string, { signs, other, reacts = false, onPalm = false }: I
   const [low, ...others] = [[DOWN, 0.5], [UP, 1]].flatMap(([up, share]) => PEOPLE.map((person): AutoMovieMotionReach.IRepeat["places"][number] => ({ end: palm(person), target: before(person, up!), hold: STEADY, share: share!, sets: null })));
   const [bend, ...bends] = PEOPLE.flatMap((person, index) => digitBends(person, "right", SIGNS[signs[index]!].shape));
   return companyCase(name, {
-    seconds: 0.3 + raises + count * cycle + opens + stays + 0.6 + 0.3, persons: [{ id: "a" }, { id: "b", at: { x: 0, y: 0, z: 1.2 }, facing: 180, ...(other === undefined ? {} : { person: other }) }],
+    seconds: 0.3 + raises + count * cycle + opens + stays + 0.6 + 0.3, persons: [{ id: "a" }, { id: "b", at: { x: 0, y: 0, z: 1.2 }, facing: 180 }],
     does: () => [
       propAct.brings("raise", BEGIN, [first!, second!], 0), ...PEOPLE.map((person) => handShown({ person, shape: "fist", from: BEGIN, arrives: 0.4, lasts: at("plays/thrown") })),
       AutoMovieMotionSocial.rockPaperScissors({

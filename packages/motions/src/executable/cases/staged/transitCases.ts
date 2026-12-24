@@ -103,8 +103,8 @@ function train(): IStagedCase {
   return {
     name: shown.name,
     // The platform bears the passenger, and the gap is open down to the rails.
-    stage: () => {
-      const { bodies, ...stage } = shown.stage();
+    stage: (person) => {
+      const { bodies, ...stage } = shown.stage(person);
       return { ...stage, bodies: bodies.filter((body) => body !== GROUND) };
     },
   };
@@ -155,8 +155,8 @@ function standing(): IStagedCase {
   const along = (seconds: number, z: number, speed: number): goesWay.IMark => ({ at: seconds, place: { x: 0, y: 0, z }, speed });
   return companyCase("transit-stand-in-bus", {
     seconds: 4.6, persons: [],
-    things: () => {
-      const rider: IPlacedModel = placePerson({ id: "a", person: "m-average", at: { x: 0.06, y: 0, z: 0.95 } });
+    things: (person) => {
+      const rider: IPlacedModel = placePerson({ id: "a", person, at: { x: 0.06, y: 0, z: 0.95 } });
       return [inHand.placed(placeModel({ declaration: transitBus(), at: { x: 0, y: 0, z: 0 } })), { ...rider, body: { ...rider.body, start: { ...rider.body.start!, in: onPart("bus", "aisle") } } }];
     },
     does: () => [

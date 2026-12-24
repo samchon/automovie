@@ -194,7 +194,7 @@ function onStairs(): readonly IStagedCase[] {
     const { leans, carries = [], things = () => [], ...more } = shown;
     const climb = stairWay.climb({ down });
     return wayCase(`hazard-stairs-${name}`, {
-      ...more, things: () => [stairWay.flight(down), ...things()], ...(down ? { stands: stairWay.LANDING } : {}),
+      ...more, things: (person) => [stairWay.flight(down), ...things(person)], ...(down ? { stands: stairWay.LANDING } : {}),
       goes: wayCase.walks({ ...climb, still: 0.8, arms: null, carries, ...(leans === undefined ? {} : { leans }) }),
     });
   };

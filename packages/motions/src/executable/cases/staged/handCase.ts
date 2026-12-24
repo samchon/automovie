@@ -79,7 +79,7 @@ export namespace handCase {
     readonly stands?: () => readonly IAutoMovieStagingStatement[];
 
     /** Further bodies. */
-    readonly beside?: () => readonly IPlacedModel[];
+    readonly beside?: (person: IStagedCase.PersonName) => readonly IPlacedModel[];
   }
 
   /** One stroke. */

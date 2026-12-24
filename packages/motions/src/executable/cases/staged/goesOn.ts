@@ -12,9 +12,9 @@ import type { IStagedCase } from "./IStagedCase";
 export function goesOn(name: string, shown: IStagedCase, { seconds, things = () => [], boxes = [], does }: goesOn.IMore): IStagedCase {
   return {
     name,
-    stage: () => {
-      const { bodies, declarations = [], statements, seconds: before, ...stage } = shown.stage();
-      const others: readonly IPlacedModel[] = things();
+    stage: (person) => {
+      const { bodies, declarations = [], statements, seconds: before, ...stage } = shown.stage(person);
+      const others: readonly IPlacedModel[] = things(person);
       return {
         ...stage, seconds: before + seconds, bodies: [...bodies, ...boxes, ...others.map(({ body }) => body)],
         declarations: [...declarations, ...others.map(({ declaration }) => declaration)], statements: [...statements, ...does(at(STAGE_START.id, before))],
@@ -29,7 +29,7 @@ export namespace goesOn {
     readonly seconds: number;
 
     /** Declared models and even boxes that are there from the first second. */
-    readonly things?: () => readonly IPlacedModel[];
+    readonly things?: (person: IStagedCase.PersonName) => readonly IPlacedModel[];
     readonly boxes?: readonly IAutoMovieStagingBody[];
 
     /** The acts and the promises, from the moment at which the first case ended. */

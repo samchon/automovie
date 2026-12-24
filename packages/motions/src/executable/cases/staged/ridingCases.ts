@@ -76,7 +76,7 @@ function twoWheeled(name: string, { machine, site = "seat", seat, feet, grip, cr
   const [arrives, lasts]: readonly [number, number] = [0.9, 4];
   return companyCase(name, {
     seconds: 0.3 + arrives + lasts + 0.4, persons: [],
-    things: () => [placeModel({ declaration: machine(), at: { x: 0, y: 0, z: 0 } }), placeOnSeat({ seat: saddle, ...seat, values: ASTRIDE })],
+    things: (person) => [placeModel({ declaration: machine(), at: { x: 0, y: 0, z: 0 } }), placeOnSeat({ person, seat: saddle, ...seat, values: ASTRIDE })],
     does: () => [
       sits(saddle, null), thingStays("machine", at("rides/contact")), ...rollsOn("machine", ["frontSpin", "rearSpin"]), ...closes(),
       AutoMovieMotionPassage.ride({
@@ -102,8 +102,8 @@ function mounted(): IStagedCase {
   const stands = (side: AutoMovieHumanSide, to: string | null): readonly AutoMovieMotionPassage.ICourse.IContact[] => PARTS.map((part) => ({ a: onPart("ground", "top"), b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START), from: "begin", to, sets: null }));
   return companyCase("riding-mount-motorcycle", {
     seconds: 3.8, persons: [],
-    things: () => {
-      const rider: IPlacedModel = placePerson({ id: "a", person: "m-average", at: { x: 0, y: 0, z: 0 } });
+    things: (person) => {
+      const rider: IPlacedModel = placePerson({ id: "a", person, at: { x: 0, y: 0, z: 0 } });
       return [placeModel({ declaration: motorcycle(), at: { x: 0, y: 0, z: 0 } }), { ...rider, body: { ...rider.body, start: { ...rider.body.start!, in: ground(0.36, -0.12) } } }];
     },
     does: () => [
@@ -138,8 +138,8 @@ function trotted(): IStagedCase {
   const side = (which: AutoMovieHumanSide): IAutoMovieMotionJoin => ({ a: onPart("horse", `${which}Stirrup`), b: onPart("a", `${which}ToePads`), hold: propAct.nearly(35) });
   return companyCase("riding-horse-trot", {
     seconds, persons: [],
-    things: () => [
-      inHand.placed(placeModel({ declaration: horse(), at: { x: 0, y: 0, z: 0 } })), placeOnSeat({ seat, back: 0.22, sole: 0.68, values: ASTRIDE }),
+    things: (person) => [
+      inHand.placed(placeModel({ declaration: horse(), at: { x: 0, y: 0, z: 0 } })), placeOnSeat({ person, seat, back: 0.22, sole: 0.68, values: ASTRIDE }),
     ],
     does: () => {
       const root: IAutoMovieRigidTransform = placeModel({ declaration: horse(), at: { x: 0, y: 0, z: 0 } }).body.start!.place;
@@ -175,7 +175,7 @@ function bucked(): IStagedCase {
   const mark = (seconds: number, degrees: number, up: number): goesWay.IMark => ({ at: seconds, place: { x: 0, y: 1 + up, z: 0 }, turned: turnedBy("x", degrees) });
   return companyCase("riding-bucking-barrel", {
     seconds: 5, persons: [], boxes: [stick.loose(placeBox({ id: "barrel", half: { x: 0.16, y: 0.2, z: 0.6 }, mass: 80, at: { x: 0, y: 1, z: 0 } }))],
-    things: () => [placeOnSeat({ seat: top, back: 0, sole: 0.6, values: ASTRIDE })],
+    things: (person) => [placeOnSeat({ person, seat: top, back: 0, sole: 0.6, values: ASTRIDE })],
     does: () => [
       goesWay("barrel", { type: "world" }, [mark(0, 0, 0), mark(1.2, 0, 0), mark(1.7, 12, 0.08), mark(2.2, -12, 0), mark(2.7, 14, 0.1), mark(3.2, -14, 0), mark(3.7, 12, 0.08), mark(4.4, 0, 0), mark(5, 0, 0)]),
       sits(top, null), propAct.shapes("left closes", STAGE_START, "left", FINGERS.gripped, 0.6, null),
@@ -194,8 +194,8 @@ function towed(): IStagedCase {
       stick.loose(placeBox({ id: "board", half: { x: 0.25, y: 0.015, z: 0.7 }, mass: 4, at: { x: 0, y: 0.015, z: -6 } })), stick.loose(placeBox({ id: "sledge", half: { x: 0.5, y: 0.25, z: 1 }, mass: 300, at: { x: 0, y: 0.25, z: 3 } })),
       stick.loose(stick({ id: "bar", radius: 0.015, length: 0.4, mass: 0.4 })),
     ],
-    things: () => {
-      const rider: IPlacedModel = placePerson({ id: "a", person: "m-average", at: { x: 0, y: 0, z: 0 } });
+    things: (person) => {
+      const rider: IPlacedModel = placePerson({ id: "a", person, at: { x: 0, y: 0, z: 0 } });
       return [{ ...rider, body: { ...rider.body, start: { ...rider.body.start!, in: onPart("board", "top") } } }];
     },
     does: () => [

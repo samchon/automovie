@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { UNLIKE_PEOPLE } from "../../../internal/test/people/UNLIKE_PEOPLE";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { variationCases } from "./variationCases";
@@ -58,7 +59,7 @@ test("a novice sways as much more than an elite as was measured", (): void => {
 });
 
 function playedOf(name: string): IPlayedActs {
-  const { misses: _, ...acts } = variationCases().find((one) => one.name === name)!.stage();
+  const { misses: _, ...acts } = variationCases().find((one) => one.name === name)!.stage(UNLIKE_PEOPLE[0]);
   return playActs(acts);
 }
 
