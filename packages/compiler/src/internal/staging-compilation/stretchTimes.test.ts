@@ -1,0 +1,107 @@
+import type {
+  IAutoMovieResolvedPhase,
+  IAutoMovieResolvedViolation,
+  IAutoMovieStaging,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
+import { createDatabase } from "../records/createDatabase";
+import { read } from "../test/read";
+import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
+import { momentAt } from "../test/trial/momentAt";
+import { placeBody } from "../test/trial/placeBody";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import type { IPassState } from "./IPassState";
+import type { ITimed } from "./ITimed";
+import { readDeclaration } from "./readDeclaration";
+import { registerPasses } from "./registerPasses";
+import { setTimes } from "./setTimes";
+import { stretchTimes } from "./stretchTimes";
+
+const EMPTY: IPassState = { durations: [], wanted: [], counts: new Map() };
+
+const valueOf = <Value>(result: IAutoMovieStagingResult<Value>): Value => {
+  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+  return result.value;
+};
+
+/** Two boxes of which none reads the other, over 4 seconds in two phases of 2. */
+const timeBoxes = (): ITimed => {
+  const block = (id: string) => createBlockRig({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
+  const staging: IAutoMovieStaging = {
+    ...TRIAL_SETTING, id: "boxes", end: atMoment("end"),
+    bodies: [placeBody("a", block("a"), {}, true), placeBody("b", block("b"), {}, true)],
+    statements: [momentAt("begin", 0), momentAt("end", 4)],
+  };
+  const db = createDatabase();
+  const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+  const timed: ITimed = read(db, (context) => {
+    const passes = register(context);
+    const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
+    return valueOf(setTimes({ passes, ...declared, ways: [], state: EMPTY }));
+  });
+  db.close();
+  const whole: IAutoMovieResolvedPhase = timed.schedule.phases[0]!;
+  return {
+    ...timed,
+    schedule: {
+      ...timed.schedule,
+      phases: [[0, 2], [2, 4]].map(([start, end]) => ({ ...whole, interval: { start: start!, end: end! } })),
+    },
+  };
+};
+
+/** A joint of a body that turns some times as fast as it may. */
+const tooFast = (body: number, worst: number, times: number): IAutoMovieResolvedViolation => ({
+  of: { type: "limit", body: body === 0 ? "a" : "b", part: "joint", field: "speed", limit: { value: 10, unit: "deg/s" } },
+  statement: -1,
+  bodies: Int32Array.of(body),
+  interval: { start: worst, end: worst },
+  worst,
+  remains: { value: 10 * (times - 1), unit: "deg/s" },
+});
+
+describe("More time for a step that exceeds a limit of its rig", (): void => {
+  const timed: ITimed = timeBoxes();
+  const stepOf = (body: number): number => timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === body));
+  const allow = (refused: readonly number[] = []) => (state: IPassState): IAutoMovieStagingResult<ITimed> =>
+    state.durations.some(({ bound }) => refused.includes(bound.least))
+      ? { success: false, value: null, errors: [] }
+      : { success: true, value: timed };
+  const leastOf = (state: IPassState | undefined): readonly number[] | undefined => state?.durations.map(({ bound }) => bound.least);
+
+  test("the least factor follows from the limit, and the round counts for this step alone", (): void => {
+    const { next, rounds } = stretchTimes(timed, EMPTY, stepOf(0), [tooFast(0, 1, 1.5)], allow());
+    assert.deepEqual(leastOf(next?.state), [3]);
+    assert.deepEqual([[...(next?.state.counts.values() ?? [])], rounds], [[1], []]);
+    const other = stretchTimes(timed, next!.state, stepOf(1), [tooFast(1, 1, 1.5)], allow());
+    assert.deepEqual([...other.next!.state.counts.values()], [1, 1]);
+  });
+
+  test("a step leaves what belongs to another one alone", (): void => {
+    assert.deepEqual(stretchTimes(timed, EMPTY, stepOf(1), [tooFast(0, 1, 1.5)], allow()), { next: null, rounds: [] });
+  });
+
+  test("after two rounds the limit is told and no time is set", (): void => {
+    let state: IPassState = EMPTY;
+    for (let round: number = 0; round < 2; ++round)
+      state = stretchTimes(timed, state, stepOf(0), [tooFast(0, 1, 1.5)], allow()).next!.state;
+    const last = stretchTimes(timed, state, stepOf(0), [tooFast(0, 1, 1.5)], () => assert.fail("No further times are set."));
+    assert.deepEqual(last, {
+      next: null,
+      rounds: [{ work: "duration", bodies: ["a"], interval: { start: 1, end: 1 }, rounds: 2, remains: { value: 5, unit: "deg/s" } }],
+    });
+  });
+
+  test("a bound that a declared second forbids is told and keeps no other from its time", (): void => {
+    const both: readonly IAutoMovieResolvedViolation[] = [tooFast(0, 1, 1.5), tooFast(0, 3, 2)];
+    assert.deepEqual(leastOf(stretchTimes(timed, EMPTY, stepOf(0), both, allow([3])).next?.state), [4]);
+    const none = stretchTimes(timed, EMPTY, stepOf(0), both, allow([3, 4]));
+    assert.equal(none.next, null);
+    assert.deepEqual(none.rounds.map(({ rounds, remains }) => [rounds, remains.value]), [[0, 5], [0, 10]]);
+  });
+});

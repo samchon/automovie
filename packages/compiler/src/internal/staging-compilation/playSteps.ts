@@ -2,7 +2,9 @@ import type { IAutoMovieStagingHeld, IAutoMovieStagingReportRound, IAutoMovieSta
 import type { AutoMovieKinematicsBaseChecking, AutoMovieKinematicsStagingReporting } from "@automovie/kinematics";
 
 import type { IMovement } from "./IMovement";
+import type { IPassState } from "./IPassState";
 import type { IPlayed } from "./IPlayed";
+import type { IRetimed } from "./IRetimed";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ITimed } from "./ITimed";
 import { balanceStep } from "./balanceStep";
@@ -14,6 +16,7 @@ import { leadTargets } from "./leadTargets";
 import { placeRests } from "./placeRests";
 import { playMovement } from "./playMovement";
 import { refuseUnplaced } from "./refuseUnplaced";
+import { stretchTimes } from "./stretchTimes";
 
 /**
  * Work out the movement of all bodies at the seconds that are known.
@@ -24,8 +27,17 @@ import { refuseUnplaced } from "./refuseUnplaced";
  * Within a step the first way of each root that its mass will carry says where the touches
  * rest, and from then on they are held there. The poses at the targets come next, then the
  * masses over the touches, and last the joints that follow both.
+ *
+ * A step that lacks time ends the work at once. The later steps would stand on seconds that no
+ * longer hold.
+ *
+ * @param solve Sets the times for a state.
  */
-export function playSteps(declared: ITimed): IAutoMovieStagingResult<IPlayed> {
+export function playSteps(
+  declared: ITimed,
+  state: IPassState,
+  solve: (state: IPassState) => IAutoMovieStagingResult<ITimed>,
+): IAutoMovieStagingResult<IPlayed | IRetimed> {
   const base: ReturnType<typeof layBase> = layBase(declared);
   if (!base.success) return base;
   let timed: ITimed = declared;
@@ -53,8 +65,11 @@ export function playSteps(declared: ITimed): IAutoMovieStagingResult<IPlayed> {
     const { targets } = led.value;
     const placed: IAutoMovieStagingResult<null> = refuseUnplaced(timed, step, targets);
     if (!placed.success) return placed;
-    const corrected: ReturnType<typeof balanceStep> = balanceStep(timed, led.value.movement, step, targets);
+    const corrected: ReturnType<typeof balanceStep> = balanceStep(timed, led.value.movement, step, targets, (violations) =>
+      stretchTimes(timed, state, step, violations, solve),
+    );
     if (!corrected.success) return corrected;
+    if (corrected.value.type === "again") return { success: true, value: corrected.value };
     ({ movement, checked } = corrected.value);
     const solved: readonly ISolvedKnot[] = corrected.value.works.flatMap((work) => work.knots);
     // A pose that was solved again says itself what stood against a statement.
@@ -70,5 +85,5 @@ export function playSteps(declared: ITimed): IAutoMovieStagingResult<IPlayed> {
   }
   held.push(...collectHeld(knots));
   held.sort((a, b) => a.second - b.second || a.statement - b.statement);
-  return { success: true, value: { movement, checked, held, rounds, assumed } };
+  return { success: true, value: { type: "played", movement, checked, held, rounds, assumed } };
 }

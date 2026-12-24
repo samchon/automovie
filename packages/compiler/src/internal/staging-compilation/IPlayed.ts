@@ -5,6 +5,8 @@ import type { IMovement } from "./IMovement";
 
 /** The movement of a whole staging, with what is to be said about how it came about. */
 export interface IPlayed {
+  readonly type: "played";
+
   /** The movement as it is played. */
   readonly movement: IMovement;
 

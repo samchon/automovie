@@ -26,7 +26,6 @@ import { refuseFree } from "./refuseFree";
 import { refuseMissing } from "./refuseMissing";
 import { setTimes } from "./setTimes";
 import { stagingFinding } from "./stagingFinding";
-import { stretchTimes } from "./stretchTimes";
 
 /**
  * Compile one staging: read it, set its times, work out its movement, write and judge it.
@@ -68,7 +67,7 @@ export function compileStaging(props: {
   if (!ways.success) return ways;
   const solve = (state: IPassState): IAutoMovieStagingResult<ITimed> =>
     setTimes({ passes, staging, reads, ways: ways.value, state });
-  let state: IPassState = { durations: [], wanted: [], refused: new Set(), counts: new Map() };
+  let state: IPassState = { durations: [], wanted: [], counts: new Map() };
   const first: IAutoMovieStagingResult<ITimed> = solve(state);
   if (!first.success) return first;
   let timed: ITimed = first.value;
@@ -76,15 +75,13 @@ export function compileStaging(props: {
   for (;;) {
     const free: ReturnType<typeof refuseFree> = refuseFree(timed);
     if (free.length > 0) return { success: false, value: null, errors: free };
-    const one: IAutoMovieStagingResult<IPlayed> = playSteps(timed);
+    const one: ReturnType<typeof playSteps> = playSteps(timed, state, solve);
     if (!one.success) return one;
-    played = one.value;
-    const stretched: ReturnType<typeof stretchTimes> = stretchTimes(timed, state, played.checked.violations, solve);
-    if (stretched.next === null) {
-      played = { ...played, rounds: [...played.rounds, ...stretched.rounds] };
+    if (one.value.type === "played") {
+      played = one.value;
       break;
     }
-    ({ timed, state } = stretched.next);
+    ({ timed, state } = one.value);
   }
 
   const motion: IAutoMovieStagingResult<IAutoMovieStagedMotion> = writeMovement(timed, played.movement, "");

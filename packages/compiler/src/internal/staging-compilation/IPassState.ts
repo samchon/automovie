@@ -15,9 +15,10 @@ export interface IPassState {
   /** Seconds that the poses gave to declared durations. */
   readonly wanted: readonly AutoMovieKinematicsMomentTimes.IWanted[];
 
-  /** Pairs of moments, as `from:to`, between which a declared second allows no more time. */
-  readonly refused: ReadonlySet<string>;
-
-  /** Rounds that were done, by their kind and what they were done for. */
+  /**
+   * Rounds that were done, by their kind and the step that they were done for. A step is named
+   * by its first body and the moment from which it moves that body, because its number may
+   * change with the seconds.
+   */
   readonly counts: ReadonlyMap<string, number>;
 }

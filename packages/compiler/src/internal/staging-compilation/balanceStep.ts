@@ -1,20 +1,28 @@
-import type { IAutoMovieStagingHeld, IAutoMovieStagingReportRound, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedViolation,
+  IAutoMovieStagingHeld,
+  IAutoMovieStagingReportRound,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { ICorrected } from "./ICorrected";
 import type { IMassAsked } from "./IMassAsked";
 import type { IMovement } from "./IMovement";
 import type { IPosedTarget } from "./IPosedTarget";
+import type { IRetimed } from "./IRetimed";
 import type { ITimed } from "./ITimed";
 import { SPAN_GROWTHS } from "./SPAN_GROWTHS";
 import { correctSpans } from "./correctSpans";
 import { findTipped } from "./findTipped";
 import { moveMasses } from "./moveMasses";
+import type { stretchTimes } from "./stretchTimes";
 
 /** How often the masses of one step are moved again after its joints were corrected. */
 const ROUNDS: number = 2;
 
 /** A corrected movement with what stood against the places of its masses. */
 interface IBalanced extends ICorrected {
+  readonly type: "balanced";
   readonly held: readonly IAutoMovieStagingHeld[];
 }
 
@@ -27,14 +35,19 @@ interface IBalanced extends ICorrected {
  * nothing. Each round begins at the same movement, so no correction lies on another one. How
  * often spans may grow is counted over all rounds together.
  *
+ * A limit of speed or acceleration comes before the balance. More time moves all later seconds,
+ * so what the masses would find at the old ones would be thrown away.
+ *
  * @param start The movement through the targets of the step.
+ * @param stretch Asks for the time that the step still lacks.
  */
 export function balanceStep(
   timed: ITimed,
   start: IMovement,
   step: number,
   targets: readonly IPosedTarget[],
-): IAutoMovieStagingResult<IBalanced> {
+  stretch: (violations: readonly IAutoMovieResolvedViolation[]) => ReturnType<typeof stretchTimes>,
+): IAutoMovieStagingResult<IBalanced | IRetimed> {
   let asked: readonly IMassAsked[] = [];
   let read: IMovement = start;
   let grown: number = 0;
@@ -50,7 +63,14 @@ export function balanceStep(
     );
     if (!corrected.success) return corrected;
     grown += corrected.value.grown;
-    const answer: IBalanced = { ...corrected.value, held: moved.value.held };
+    const stretched: ReturnType<typeof stretchTimes> = stretch(corrected.value.checked.violations);
+    if (stretched.next !== null) return { success: true, value: stretched.next };
+    const answer: IBalanced = {
+      ...corrected.value,
+      type: "balanced",
+      held: moved.value.held,
+      rounds: [...corrected.value.rounds, ...stretched.rounds],
+    };
     const tipped: ReturnType<typeof findTipped> = findTipped(timed, step, answer.checked, asked);
     const isMoved: boolean = tipped.violations.some(({ bodies }) =>
       answer.movement.masses.some((mass) => mass.bodies.some((body) => bodies.includes(body))),
