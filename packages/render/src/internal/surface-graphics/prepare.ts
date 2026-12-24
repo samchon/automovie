@@ -59,7 +59,7 @@ import { surfaceGraphicImageKey } from "./surfaceGraphicImageKey";
  * keeps its own key state.
  *
  * Listed fonts decode before graphics are built. Text with no font uses the
- * system UI font. Images carried by the model decode from their PNG bytes.
+ * system UI font, with a warning that another host may draw other letters. Images carried by the model decode from their PNG bytes.
  * Other images use the supplied loader. Textures use sRGB and start with the
  * image's top row at the face's top.
  *
@@ -98,6 +98,7 @@ export async function prepare(
   const activeTracks: IAutoMovieSurfaceGraphicTrack[] = [];
   const feeds: ISurfaceGraphicFeed[] = [];
   const errors: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
+  const warnings: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
 
   // Whether the feed targets hold display-encoded pictures from the film
   // response stage, which their materials decode, or plain linear light.
@@ -342,6 +343,7 @@ export async function prepare(
             owned,
           });
           if (!built.success) errors.push(...built.errors);
+          warnings.push(...(built.warnings ?? []));
           const group: THREE.Group = built.value;
           made.forEach((feed: ISurfaceGraphicFeed, index: number): void => {
             feed.mesh = meshes[index]!;
@@ -461,6 +463,6 @@ export async function prepare(
     },
   };
   return errors.length === 0
-    ? { success: true, value: mounted }
-    : { success: false, value: roots.length === 0 ? null : mounted, errors };
+    ? { success: true, value: mounted, warnings }
+    : { success: false, value: roots.length === 0 ? null : mounted, errors, warnings };
 }

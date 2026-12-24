@@ -93,6 +93,10 @@ describe("buildSurfaceGraphicKey", (): void => {
     assert.deepEqual(result.errors.map(({ path }) => path), [
       "$input.graphic.layers[0].font", "$input.graphic.layers[0].text", "$input.graphic.layers[1].width",
     ]);
+    // Letters of the system's font are not the same on every host.
+    assert.deepEqual((result.warnings ?? []).map(({ path, severity }) => [path, severity]), [
+      ["$input.graphic.layers[1].font", "warning"],
+    ]);
     assert.deepEqual(result.value.children.map(({ renderOrder }) => renderOrder), [ORDER, ORDER + 3, ORDER + 4]);
     for (const resource of owned) resource.dispose();
   });

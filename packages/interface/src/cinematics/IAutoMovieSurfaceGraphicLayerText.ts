@@ -19,7 +19,10 @@ export interface IAutoMovieSurfaceGraphicLayerText
   /** Discriminant. */
   kind: "text";
 
-  /** Id in the shot's `fonts` list. Omit to use the browser's system UI font. */
+  /**
+   * Id in the shot's `fonts` list. Without one the system UI font of the host is
+   * used, with a warning, since another host may draw other letters.
+   */
   font?: string;
 
   /**

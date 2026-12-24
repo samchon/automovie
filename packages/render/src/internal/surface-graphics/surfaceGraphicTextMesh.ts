@@ -19,7 +19,8 @@ import { surfaceGraphicMesh } from "./surfaceGraphicMesh";
 
 /**
  * Build the text mesh with the explicit font or a picture in the system font, which
- * also stands in, with a finding, for a font that the shot does not have. Before
+ * also stands in, with an error, for a font that the shot does not have. The
+ * system's font differs between hosts, so text without a font has a warning. Before
  * each draw the picture is taken that is sharp at the size the view shows.
  */
 export function surfaceGraphicTextMesh(
@@ -29,6 +30,16 @@ export function surfaceGraphicTextMesh(
 ): IAutoMovieResult<ISurfaceGraphicMesh, IAutoMovieConstraintError | IAutoMovieGeometryError, ISurfaceGraphicMesh | null> {
   const { width, depth, graphic, owned }: typeof props = props;
   const errors: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
+  const warnings: readonly IAutoMovieConstraintError[] = layer.font === undefined
+    ? [{
+        ...fontSourceFinding(`${path}.font`, null,
+          "The id of a font in the shot's font list.",
+          "Surface graphic text names no font and is drawn in the font of the system, which may differ on another host",
+          "Name a font of the shot to draw the same letters everywhere.",
+        ),
+        severity: "warning",
+      }]
+    : [];
   const font: IAutoMovieFont | undefined = layer.font === undefined
     ? undefined
     : props.font(layer.font);
@@ -60,7 +71,7 @@ export function surfaceGraphicTextMesh(
     path,
   );
   if (!text.success) errors.push(...text.errors);
-  if (text.value === null) return { success: false, value: null, errors };
+  if (text.value === null) return { success: false, value: null, errors, warnings };
   const { at }: typeof text.value = text.value;
   owned.push(text.value);
   const quad: THREE.BufferGeometry = createSurfaceGraphicQuad(
@@ -98,8 +109,8 @@ export function surfaceGraphicTextMesh(
     ));
   };
   return errors.length === 0
-    ? { success: true, value: mesh }
-    : { success: false, value: mesh, errors };
+    ? { success: true, value: mesh, warnings }
+    : { success: false, value: mesh, errors, warnings };
 }
 
 /** Texels of the picture a text has until a view asks for one. */

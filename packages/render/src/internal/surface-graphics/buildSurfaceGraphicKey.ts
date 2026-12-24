@@ -86,6 +86,7 @@ export function buildSurfaceGraphicKey(
   group.add(face);
   const layered: ISurfaceGraphicMesh[] = [face];
   const errors: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
+  const warnings: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
 
   for (const [index, layer] of graphic.layers.entries()) {
     let drawn: ISurfaceGraphicMesh;
@@ -97,6 +98,7 @@ export function buildSurfaceGraphicKey(
             `${props.path}.layers[${index}]`,
           );
       if (!text.success) errors.push(...text.errors);
+      warnings.push(...(text.warnings ?? []));
       if (text.value === null) continue;
       drawn = text.value;
     } else if (layer.kind === "image") {
@@ -182,6 +184,6 @@ export function buildSurfaceGraphicKey(
     group.add(seal);
   }
   return errors.length === 0
-    ? { success: true, value: group }
-    : { success: false, value: group, errors };
+    ? { success: true, value: group, warnings }
+    : { success: false, value: group, errors, warnings };
 }

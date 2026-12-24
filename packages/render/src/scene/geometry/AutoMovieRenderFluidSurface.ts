@@ -1,9 +1,3 @@
-import type {
-  IAutoMovieFluidSpraySample,
-  IAutoMovieFluidSurface,
-} from "@automovie/interface";
-import type * as THREE from "three";
-
 import type { IBuildFluidSprayObjectProps } from "../../internal/soft-surface/IBuildFluidSprayObjectProps";
 import type { IBuildFluidSurfaceObjectProps } from "../../internal/soft-surface/IBuildFluidSurfaceObjectProps";
 import { buildFluidSpray } from "../../internal/soft-surface/buildFluidSpray";
@@ -47,18 +41,8 @@ export namespace AutoMovieRenderFluidSurface {
   }
 
   /** Inputs for projecting one spray sample into drops. */
-  export interface IBuildSprayProps {
-    /** The engine-derived spray sample with its bounded particles. */
-    sample: IAutoMovieFluidSpraySample;
-    /** Drop material; without one the neutral default is drawn, with a fault. */
-    material?: THREE.Material;
-  }
+  export type IBuildSprayProps = IBuildFluidSprayObjectProps;
 
   /** Inputs for projecting one free surface into a mesh. */
-  export interface IBuildSurfaceProps {
-    /** The engine-derived free surface the mesh copies. */
-    surface: IAutoMovieFluidSurface;
-    /** Liquid's material; without one the neutral default is drawn, with a fault. */
-    material?: THREE.Material;
-  }
+  export type IBuildSurfaceProps = IBuildFluidSurfaceObjectProps;
 }
