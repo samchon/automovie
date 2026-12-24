@@ -12,7 +12,7 @@ export namespace AutoMovieRenderEffect {
    * Numeric particles come from the engine's absolute fixed-step sampler.
    *
    * A film needs no call: the film host builds one for every effect its
-   * `shotEffects` declares and updates it at each placement of its shot. A
+   * `AutoMovieRenderDrawnSource.shotEffects` declare and updates it at each placement of its shot. A
    * caller outside the film host adds the mesh to its scene, calls `update`
    * after each placement, removes the mesh and then releases it with
    * `dispose`.

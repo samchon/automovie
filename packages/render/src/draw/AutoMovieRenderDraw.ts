@@ -21,7 +21,8 @@ import { appendInspectionMarkFindings } from "../internal/diagnostic-overlays/ap
 import type { IPlanDrawCallPlan } from "../internal/draw-session/IPlanDrawCallPlan";
 import type { IPlanDrawPictureResult } from "../internal/draw-session/IPlanDrawPictureResult";
 import { admitDrawControlPasses } from "../internal/draw-session/admitDrawControlPasses";
-import { bindDrawSceneSoftProps } from "../internal/draw-session/bindDrawSceneSoftProps";
+import { bindDrawnSources } from "../internal/drawn-sources/bindDrawnSources";
+import { mountSoftPropSource } from "../internal/drawn-sources/mountSoftPropSource";
 import { blendsTransition as blendsTransitionInternal } from "../internal/draw-session/blendsTransition";
 import { composeDrawLayers } from "../internal/draw-session/composeDrawLayers";
 import { disturbsPlacedSteps as disturbsPlacedStepsInternal } from "../internal/draw-session/disturbsPlacedSteps";
@@ -264,7 +265,10 @@ export namespace AutoMovieRenderDraw {
     subject: IAutoMovieRenderDrawScene,
     read: (seconds: number) => readonly IAutoMovieRenderSoftPropFrame[],
   ): IAutoMovieRenderDrawScene {
-    return bindDrawSceneSoftProps(subject, read);
+    return bindDrawnSources(subject, [{
+      id: "soft-props",
+      mount: (stage) => mountSoftPropSource(stage, ({ seconds }) => read(seconds)),
+    }]);
   }
 
   /**

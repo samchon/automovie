@@ -20,6 +20,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
+import { AutoMovieRenderDrawnSource } from "../../film/AutoMovieRenderDrawnSource";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { IAutoMovieRenderSurfaces } from "../../film/IAutoMovieRenderSurfaces";
@@ -184,8 +185,10 @@ describe("selectFilmSubject", (): void => {
     };
     const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("f", film({
       playback: { production: createTestProduction([{ shot: "a", duration: 4 }]) },
-      softPropsAt: () => [{ subject: "flag", surface: surface("flag", 0), status: "derived" }],
-      surfaces,
+      drawn: [
+        AutoMovieRenderDrawnSource.softProps("flag", () => [{ subject: "flag", surface: surface("flag", 0), status: "derived" }]),
+        AutoMovieRenderDrawnSource.surfaces("rigging", surfaces),
+      ],
     }).film).create();
     const names = (): string[] => mounted.scene.children.map(({ name }: THREE.Object3D): string => name);
     await mounted.seek(1);
@@ -194,7 +197,7 @@ describe("selectFilmSubject", (): void => {
     assert.deepEqual(names(), ["soft:flag", "soft:sail"]);
     mounted.dispose();
 
-    const bare: ReturnType<typeof film> = film({ surfaces });
+    const bare: ReturnType<typeof film> = film({ drawn: [AutoMovieRenderDrawnSource.surfaces("rigging", surfaces)] });
     const undressed: IAutoMovieRenderDrawScene = await selectFilmSubject("f", bare.film).create();
     assert.deepEqual(readDrawFaults(undressed.scene).map(({ code }) => code), ["surface-undrawn"]);
     undressed.dispose();
@@ -464,7 +467,9 @@ describe("selectFilmSubject", (): void => {
     };
     const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject(
       "f",
-      film({ playback, shotEffects: { pond: { effects, fluidDomains: [dam], fluidFeatures: [pool] } } }).film,
+      film({ playback, drawn: [AutoMovieRenderDrawnSource.shotEffects("water", {
+        pond: { effects, fluidDomains: [dam], fluidFeatures: [pool] },
+      })] }).film,
     ).create();
     const group: THREE.Object3D | undefined = mounted.scene.getObjectByName("shot-effects");
     assert.ok(group !== undefined);

@@ -5,14 +5,14 @@ import { resolveSceneCrop } from "./resolveSceneCrop";
 
 /**
  * Read the normalized delivery window currently installed on a perspective or
- * parallel camera. Disabled and whole-gate views return `undefined`; other view offsets
+ * parallel camera. Any other camera, disabled and whole-gate views return `undefined`; other view offsets
  * are normalized and resolved with the Engine's crop contract.
  */
 export function readSceneDeliveryCrop(
-  camera: THREE.PerspectiveCamera | THREE.OrthographicCamera,
+  camera: THREE.Camera & Partial<Pick<THREE.PerspectiveCamera, "view">>,
 ): IAutoMovieDeliveryCrop | undefined {
   const { view }: typeof camera = camera;
-  if (view === null || view.enabled === false) return undefined;
+  if (view === undefined || view === null || view.enabled === false) return undefined;
   const { crop, whole }: ReturnType<typeof resolveSceneCrop> = resolveSceneCrop(
     {
       left: view.offsetX / view.fullWidth,

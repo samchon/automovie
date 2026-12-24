@@ -8,7 +8,6 @@ import type {
   IAutoMovieMixFilmSound,
   IAutoMoviePlaybackEvent,
   IAutoMovieProductionReader,
-  IAutoMovieRenderSoftPropFrame,
 } from "@automovie/interface";
 import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import * as THREE from "three";
@@ -17,12 +16,9 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
-import { readSceneDeliveryCrop } from "../camera-inspection/readSceneDeliveryCrop";
-import type { IDrawFault } from "../draw-faults/IDrawFault";
-import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
-import { bindDrawSceneSoftProps } from "../draw-session/bindDrawSceneSoftProps";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
+import { bindDrawnSources } from "../drawn-sources/bindDrawnSources";
 import type { IFilmProductionCollisionCache } from "../production-admission/IFilmProductionCollisionCache";
 import type { IReadDiagnostics } from "../production-admission/IReadDiagnostics";
 import { STAGED_MARKS } from "../production-admission/STAGED_MARKS";
@@ -33,11 +29,7 @@ import { prepareDiagnosticFrame } from "../production-admission/prepareDiagnosti
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
 import { prepareStagingReports } from "../production-admission/prepareStagingReports";
 import { projectInspectionResult } from "../production-admission/projectInspectionResult";
-import type { IShotEffectPlacement } from "../shot-effects/IShotEffectPlacement";
-import type { ISurfaceFrames } from "../surface-detail/ISurfaceFrames";
-import { prepareFilmSurfaces } from "../surface-detail/prepareFilmSurfaces";
 import type { IFilmBodies } from "./IFilmBodies";
-import { bindFilmShotEffects } from "./bindFilmShotEffects";
 import { clampProductionSeconds } from "./clampProductionSeconds";
 import { describeFilmEvent } from "./describeFilmEvent";
 import { lowerFilmEventSound } from "./lowerFilmEventSound";
@@ -51,7 +43,7 @@ import { refuseFilmMount } from "./refuseFilmMount";
  * Wrap a named film for playback, capture and delivery through the same draw
  * subject. Each mount owns a fresh scene. Placement and film readers share
  * the film's closed time interval, and shot placement keeps the original
- * shot-local second. Declared shot effects and fluids are drawn after every
+ * shot-local second. The drawn sources of the film are updated after every
  * placement, the bodies of a staged play are written onto their models, and
  * declared event sound is lowered onto the film's frames.
  */
@@ -84,12 +76,7 @@ export function selectFilmSubject(
           code: "event-sound-missing",
           message: "The film has no sound of its events, because it supplies no playback, which says when they happen.",
         });
-      const { surfaces } = production;
-      if (surfaces !== undefined && reader === undefined)
-        setDrawFault(production.scene, {
-          code: "surface-undrawn",
-          message: "The surfaces of the film that have levels are not drawn, because it supplies no playback, whose camera chooses their levels.",
-        });
+
       let playedCues: IAutoMoviePlaybackEvent[] | undefined;
       let events: readonly IAutoMovieRenderDrawScene.IEvent[] | undefined =
         production.events;
@@ -297,48 +284,10 @@ export function selectFilmSubject(
             }),
         dispose: (): void => production.dispose(),
       };
-      const softPropsAt: IAutoMovieRenderFilmProduction["softPropsAt"] =
-        production.softPropsAt?.bind(production);
-      const leveled: ReturnType<typeof prepareFilmSurfaces> | undefined =
-        surfaces === undefined || reader === undefined
-          ? undefined
-          : prepareFilmSurfaces({
-              production: reader,
-              surfaces,
-              crop: readSceneDeliveryCrop(production.camera),
-              height: subject.height,
-            });
-      let surfaceFaults: readonly IDrawFault[] = [];
-      function readSurfaces(
-        seconds: number,
-        placed: IShotEffectPlacement | undefined,
-      ): readonly IAutoMovieRenderSoftPropFrame[] {
-        if (leveled === undefined) return [];
-        const { frames, faults }: ISurfaceFrames = leveled(seconds, placed);
-        for (const { code } of surfaceFaults)
-          clearDrawFaults(production.scene, code);
-        for (const fault of faults) setDrawFault(production.scene, fault);
-        surfaceFaults = faults;
-        return frames;
-      }
-      const soft: IAutoMovieRenderDrawScene =
-        softPropsAt === undefined && leveled === undefined
-          ? subject
-          : bindDrawSceneSoftProps(
-              subject,
-              (seconds, placed): readonly IAutoMovieRenderSoftPropFrame[] => [
-                ...(softPropsAt?.(clamp(seconds)) ?? []),
-                ...readSurfaces(clamp(seconds), placed),
-              ],
-            );
       const mounted: IAutoMovieRenderDrawScene =
-        production.shotEffects === undefined
-          ? soft
-          : bindFilmShotEffects(
-              soft,
-              production.shotEffects,
-              clamp,
-            );
+        production.drawn === undefined
+          ? subject
+          : bindDrawnSources(subject, production.drawn, clamp);
       // Only the stock observer with its automatic layers and checks may
       // serve a second draw from the same settled placement.
       if (

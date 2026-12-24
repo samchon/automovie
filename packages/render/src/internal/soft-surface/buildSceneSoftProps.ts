@@ -36,6 +36,7 @@ export function buildSceneSoftProps(
   resolveTexture?: AutoMovieRenderTextureResolver,
 ): IAutoMovieRenderSceneSoftProps {
   const mounted: Map<string, IMountedSoftProp> = new Map();
+  const doubled: Set<string> = new Set();
   let closed: boolean = false;
   return {
     update: (
@@ -44,9 +45,13 @@ export function buildSceneSoftProps(
     ): void => {
       if (closed) throw new Error("The scene's soft props are closed.");
       const incoming: Map<string, IPreparedSoftProp> = new Map();
-      clearDrawFaults(scene, "soft-prop-doubled");
+      // Another set of soft props may stand in the scene with faults of its own.
+      for (const subject of doubled)
+        clearDrawFaults(scene, "soft-prop-doubled", subject);
+      doubled.clear();
       for (const frame of frames) {
         if (incoming.has(frame.subject)) {
+          doubled.add(frame.subject);
           setDrawFault(scene, {
             code: "soft-prop-doubled",
             about: frame.subject,

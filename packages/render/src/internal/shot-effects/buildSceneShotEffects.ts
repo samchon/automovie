@@ -2,7 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieFluidFeatureFrame } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import type { IAutoMovieRenderShotEffects } from "../../film/IAutoMovieRenderShotEffects";
 import type { IAutoMovieRenderEffectViewerObject } from "../../scene/viewer/IAutoMovieRenderEffectViewerObject";
 import { bindCollisionIntangible } from "../collision-inspection/bindCollisionIntangible";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
@@ -23,7 +23,7 @@ import { mountFluidFeature } from "./mountFluidFeature";
  */
 export function buildSceneShotEffects(
   scene: THREE.Scene,
-  shots: Readonly<Record<string, IAutoMovieRenderFilmProduction.IShotEffects>>,
+  shots: Readonly<Record<string, IAutoMovieRenderShotEffects>>,
 ): ISceneShotEffects {
   const group: THREE.Group = new THREE.Group();
   group.name = "shot-effects";

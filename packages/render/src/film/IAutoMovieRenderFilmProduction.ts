@@ -1,14 +1,10 @@
 import type {
-  IAutoMovieCompiledEffect,
   IAutoMovieCompilerFilm,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieFilmOptics,
   IAutoMovieFilmShading,
   IAutoMovieFilmSound,
-  IAutoMovieFluidDomain,
   IAutoMovieMark,
-  IAutoMovieRenderSoftPropFrame,
-  IAutoMovieFluidFeature,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -19,18 +15,17 @@ import type { AutoMovieRenderInspection } from "../scene/inspection/AutoMovieRen
 import type { AutoMovieRenderInspectionCamera } from "../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "../scene/inspection/IAutoMovieRenderObservePlacedSceneCheck";
 import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "../scene/inspection/IAutoMovieRenderSelectPlacedChecksContinuity";
-import type { IAutoMovieRenderMaterialLibrary } from "../scene/material/IAutoMovieRenderMaterialLibrary";
 import type { IAutoMovieRenderBodyBinding } from "../scene/mesh/IAutoMovieRenderBodyBinding";
 import type { IAutoMovieRenderBodyPlayer } from "../scene/mesh/IAutoMovieRenderBodyPlayer";
 import type { IAutoMovieRenderPass } from "../scene/viewer/IAutoMovieRenderPass";
-import type { IAutoMovieRenderSurfaces } from "./IAutoMovieRenderSurfaces";
+import type { IAutoMovieRenderDrawnSource } from "./IAutoMovieRenderDrawnSource";
 
 /**
  * A mounted film's scene, camera and exact-time performance.
  *
  * The hosts place the film by `seek`, or by `seekShot` for one shot of its
  * sequence, and read every other member right after a placement. Each reader,
- * from `optics` and `shading` to `softPropsAt`, `beforeDraw`, `marks`, `views`
+ * from `optics` and `shading` to `drawn`, `beforeDraw`, `marks`, `views`
  * and the inspection sources, describes the film as last placed, the placed
  * shot at its own shot-local time, and takes the film second only to name the
  * picture.
@@ -51,32 +46,13 @@ export interface IAutoMovieRenderFilmProduction {
    */
   ready?(seconds: number): Promise<void>;
 
-  /** Supply soft prop surfaces after the placement, using its output second. */
-  softPropsAt?: (seconds: number) => readonly IAutoMovieRenderSoftPropFrame[];
-
   /**
-   * Supply surfaces at several levels, drawn beside `softPropsAt`.
-   *
-   * `detail` limits how far a level may depart from the finest one on the
-   * delivered picture and how soon it may change. The level depends on the
-   * second alone, so playback, a seek, a part of a delivery and another frame
-   * rate show the same surface. The delivery window that `create` leaves on the
-   * camera is part of the picture. Requires `playback`.
+   * What the film draws beside the objects that `seek` places, updated in this
+   * order after each placement. `AutoMovieRenderDrawnSource` makes sources of soft
+   * surfaces, of surfaces at several levels and of the effects of shots, and a
+   * film may write its own.
    */
-  surfaces?: IAutoMovieRenderSurfaces;
-
-  /**
-   * Declare each shot's particle effects and fluid features by shot id.
-   *
-   * The host builds every one once into `scene` and, after each placement,
-   * samples the placed shot's at its shot-local second through `camera`,
-   * hiding every other shot's. `seekShot` names the shot and its second;
-   * `seek` takes them from the playback entry on screen, and without
-   * `playback` it samples every declared shot at the film second.
-   */
-  shotEffects?: Readonly<
-    Record<string, IAutoMovieRenderFilmProduction.IShotEffects>
-  >;
+  drawn?: readonly IAutoMovieRenderDrawnSource[];
 
   /** Supply diagnostics before inspection masks or review cameras are applied. */
   inspectPlaced?: IAutoMovieRenderDrawScene["inspectPlaced"];
@@ -273,27 +249,6 @@ export namespace IAutoMovieRenderFilmProduction {
       Pick<IAutoMovieRenderBodyPlayer, "write">,
       Partial<Pick<IAutoMovieRenderBodyBinding, "object" | "bare" | "silent">> {}
 
-  /** One shot's compiled effects and fluid features. */
-  export interface IShotEffects {
-    /** Effect streams on the shot clock from `materializeCompiledEffects`. */
-    readonly effects?: readonly IAutoMovieCompiledEffect[];
-
-    /** The admitted fluid domains that `fluidFeatures` bind. */
-    readonly fluidDomains?: readonly IAutoMovieFluidDomain[];
-
-    /**
-     * Admitted fluid features, each drawn as its domain's free surface and
-     * drops at the shot second.
-     */
-    readonly fluidFeatures?: readonly IAutoMovieFluidFeature[];
-
-    /**
-     * The shot's material library, which resolves every material that a fluid
-     * feature or an effect names. A feature that names none is drawn in the
-     * neutral default, with the fault `material-missing`.
-     */
-    readonly materials?: Pick<IAutoMovieRenderMaterialLibrary, "resolve">;
-  }
 
   /** The camera requirements of one placed sample. */
   export interface IInspectionCamera {

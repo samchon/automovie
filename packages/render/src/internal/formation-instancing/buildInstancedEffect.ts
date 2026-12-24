@@ -25,7 +25,7 @@ import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformat
 /**
  * Build a compiled effect as fixed-capacity instances of its particle's shape.
  * Numeric particles come from the engine's absolute fixed-step sampler. The
- * film host builds one for every effect a film's `shotEffects` declares and
+ * film host builds one for every effect a film's drawn shot effects declare and
  * updates it at each placement of its shot. The caller removes the mesh from
  * its scene and then releases it with `dispose`.
  *

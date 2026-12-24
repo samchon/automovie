@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import type { IAutoMovieRenderShotEffects } from "../../film/IAutoMovieRenderShotEffects";
 import type { IAutoMovieRenderFluidDropsObject } from "../../scene/geometry/IAutoMovieRenderFluidDropsObject";
 import type { IAutoMovieRenderFluidSurfaceObject } from "../../scene/geometry/IAutoMovieRenderFluidSurfaceObject";
 import { setDrawFault } from "../draw-faults/setDrawFault";
@@ -29,7 +29,7 @@ export function mountFluidFeature(
   physics: Pick<IAutoMovieCompilerMotion["physics"], "fluid">,
   shot: string,
   feature: IAutoMovieFluidFeature,
-  declared: IAutoMovieRenderFilmProduction.IShotEffects,
+  declared: IAutoMovieRenderShotEffects,
   group: THREE.Group,
   retirements: (() => void)[],
 ): IMountedFluidFeature | null {
