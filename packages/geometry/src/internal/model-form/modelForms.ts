@@ -33,7 +33,7 @@ export function modelForms({ shape, physical }: {
     told.push(familyFinding("model.form", "range", [field], null, reason, "Correct this field of the form."));
   };
   const drawn = (value: readonly IModelForm[]): ReturnType<typeof modelForms> =>
-    told.length ? { success: false, value, errors: told } : { success: true, value };
+    told.length ? { success: false, value: value.length ? value : null, errors: told } : { success: true, value };
   if (shape.type === "box" || shape.type === "cone" || shape.type === "sphere" ||
     shape.type === "capsule" || shape.type === "cylinder") {
     const errors: IAutoMovieCompilerRegistry.IRelative<"range">[] = [];
@@ -74,7 +74,7 @@ export function modelForms({ shape, physical }: {
       case "ring":
       case "torus":
       case "ellipsoid":
-      case "dome": return { success: true, value: radialForms(shape) };
+      case "dome": return drawn(radialForms(shape, tell));
       case "convex": return { success: true, value: [convexForm(
         shape.points.map((p: IAutoMovieModelPoint): IAutoMovieVector3 => {
           if ("part" in p) throw new RangeError("Resolve all convex hull anchors before construction");
@@ -82,13 +82,13 @@ export function modelForms({ shape, physical }: {
         }),
       )] };
       case "extrusion": return { success: true, value: extrudedForms(shape) };
-      case "loft": return { success: true, value: loftForms(shape) };
+      case "loft": return drawn(loftForms(shape, tell));
       case "masonry": return { success: true, value: masonryForms(shape) };
       case "pattern": {
         const element: ReturnType<typeof modelForms> = modelForms({ shape: shape.element, physical });
         if (!element.success) told.push(...element.errors.map((item): Finding =>
           ({ ...item, via: [{ segments: ["element"] }, ...(item.via ?? [])] })));
-        return element.value ? drawn(patternForms(shape, physical, element.value))
+        return element.value ? drawn(patternForms(shape, physical, element.value, tell))
           : { success: false, value: null, errors: told };
       }
       case "assembly":

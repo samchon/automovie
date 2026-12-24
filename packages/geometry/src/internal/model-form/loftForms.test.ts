@@ -7,9 +7,13 @@ import { loftForms } from "./loftForms";
 
 type Row = [number, number, number][];
 
-function wall(outer: Row[], inner: Row[], closed: boolean = false): IModelForm[] {
+function wall(outer: Row[], inner: Row[], closed: boolean = false, told?: string[]): IModelForm[] {
   const points = (row: Row): IAutoMovieVector3[] => row.map(([x, y, z]) => ({ x, y, z }));
-  return loftForms({ type: "loft", closed, outer: outer.map(points), inner: inner.map(points) });
+  const reasons: string[] = told ?? [];
+  const forms = loftForms({ type: "loft", closed, outer: outer.map(points), inner: inner.map(points) },
+    (field, reason) => reasons.push(`${field}: ${reason}`));
+  if (!told) assert.deepEqual(reasons, []);
+  return forms;
 }
 
 function volume(forms: readonly IModelForm[]): number {
@@ -89,8 +93,10 @@ test("a closed wall's last patch joins the first", (): void => {
   }
 });
 
-test("a wall that passes through itself is refused", (): void => {
+test("a wall that passes through itself is left out and named", (): void => {
   // One inner corner stands above the outer face.
   const crossed: Row[] = [[[0, 0, 0], [1, 0, 0]], [[0, 0, 1], [1, 2, 1]]];
-  assert.throws(() => wall(RAISED, crossed), /Inverted wall patch at section 1, corner 0/);
+  const told: string[] = [];
+  assert.deepEqual(wall(RAISED, crossed, false, told), []);
+  assert.deepEqual(told, ["outer: The wall passes through itself at section 1, corner 0"]);
 });

@@ -8,6 +8,7 @@ import { planarCross } from "../planar-intersection/planarCross";
 import { planarRingFailure } from "../planar-region/planarRingFailure";
 import type { IModelForm } from "./IModelForm";
 import { betweenForm } from "./betweenForm";
+import { convexCell } from "./convexCell";
 import { convexForm } from "./convexForm";
 import { radialDirections } from "./radialDirections";
 import { roundSegments } from "./roundSegments";
@@ -17,9 +18,11 @@ import { torusPlan } from "./torusPlan";
 // OpenJSCAD 4375468d31b1 packages/modeling/src/primitives/ellipsoid.js:44-92
 // and ellipsoid.test.js:18. Manifold 84d02588223e src/constructors.cpp:307-440.
 // A sector owns both radial end planes. Never fill the empty central hole.
+// A stretch without a volume is left out and told.
 export function radialForms(
   shape: IAutoMovieModelShapeDome | IAutoMovieModelShapeEllipsoid | IAutoMovieModelShapeRing |
     IAutoMovieModelShapeTube | IAutoMovieModelShapeTorus,
+  tell: (field: string, reason: string) => void,
 ): IModelForm[] {
   const result: IModelForm[] = [];
   const plan = shape.type === "torus" ? torusPlan(shape) : undefined;
@@ -44,17 +47,19 @@ export function radialForms(
       for (let i: number = 1; i < stations.length; ++i) {
         const a = stations[i - 1]!;
         const b = stations[i]!;
+        const before: number = result.length;
         if (full && !a.inner && !b.inner) {
           const cloud: IAutoMovieVector3[] = [];
           for (const p of [a, b]) {
             if (!p.outer) cloud.push({ x: 0, y: p.y, z: 0 });
             else for (const d of directions) cloud.push(place(d, p.outer, p.y));
           }
-          result.push(convexForm(cloud));
+          keep(cloud);
         } else sectors([
           { x: a.inner ?? 0, y: a.y }, { x: a.outer, y: a.y },
           { x: b.outer, y: b.y }, { x: b.inner ?? 0, y: b.y },
         ]);
+        if (result.length === before) tell("stations", `The tube has no volume between ${a.y} m and ${b.y} m`);
       }
       break;
     }
@@ -69,6 +74,7 @@ export function radialForms(
         if (corner) sign = corner;
       }
       sectors(shape.profile);
+      if (!result.length) tell("profile", "The ring has no volume");
       break;
     }
     case "torus": {
@@ -126,8 +132,9 @@ export function radialForms(
                 const p: IAutoMovieVector3 = line[k]!;
                 corners.push({ x: p.x * r, y: p.y * r, z: p.z * r });
               }
-          result.push(convexForm(corners));
+          keep(corners);
         }
+      if (!result.length) tell("wall", "The dome has no volume");
       break;
     }
   }
@@ -146,8 +153,13 @@ export function radialForms(
         points.push(place(directions[i]!, p.x, p.y));
         if (p.x) points.push(place(directions[(i + 1) % directions.length]!, p.x, p.y));
       }
-      result.push(convexForm(points));
+      keep(points);
     }
+  }
+
+  function keep(points: readonly IAutoMovieVector3[]): void {
+    const cell: IModelForm | null = convexCell(points);
+    if (cell !== null) result.push(cell);
   }
 
   function place(d: IAutoMovieVector2, radius: number, y: number): IAutoMovieVector3 {

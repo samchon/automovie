@@ -7,7 +7,7 @@ import { mergeMeshes } from "../mesh-building/mergeMeshes";
 import { transformMesh } from "../mesh-building/transformMesh";
 import { FormFailure } from "../model-form/FormFailure";
 import type { IModelForm } from "../model-form/IModelForm";
-import { convexForm } from "../model-form/convexForm";
+import { convexCell } from "../model-form/convexCell";
 import { drawnForm } from "../model-form/drawnForm";
 import { formsMesh } from "../model-form/formsMesh";
 import type { IGrowthRule } from "../model-vegetation/IGrowthRule";
@@ -25,10 +25,12 @@ import { growthLevels } from "./growthLevels";
  * A solid element gives each copy the convex cells of its own, whose corners are
  * stretched with it, since an affine map keeps a convex cell convex. The element's
  * extent along Y meets the section's ends and its farthest corner from the Y axis
- * the limb's radius at the section's start.
+ * the limb's radius at the section's start. Copies without a volume are left out
+ * and told.
  */
 export function grownForms(
   rule: IAutoMovieModelShapePattern.IGrowth, physical: boolean, forms: readonly IModelForm[],
+  tell: (field: string, reason: string) => void,
 ): IModelForm[] {
   const growth: IGrowthRule = { ...rule, levels: growthLevels(rule.levels) };
   const limbs: readonly number[] = growthLimbs(growth);
@@ -73,11 +75,15 @@ export function grownForms(
   }
   const twigs: IGrowthTwigs = { branches, scale: 1 };
   if (!solid) return [{ ...drawnForm(mergeMeshes(copies)), twigs }];
-  return copies.map(({ positions }: IAutoMovieMesh, i: number): IModelForm => {
+  const cells: IModelForm[] = [];
+  for (const { positions } of copies) {
     const points: IAutoMovieVector3[] = [];
     for (let k: number = 0; k < positions.length; k += 3)
       points.push({ x: positions[k]!, y: positions[k + 1]!, z: positions[k + 2]! });
-    const form: IModelForm = convexForm(points);
-    return i ? form : { ...form, twigs };
-  });
+    const cell: IModelForm | null = convexCell(points);
+    if (cell !== null) cells.push(cells.length ? cell : { ...cell, twigs });
+  }
+  if (cells.length < copies.length)
+    tell("rule", `${copies.length - cells.length} of the ${copies.length} grown copies have no volume`);
+  return cells;
 }
