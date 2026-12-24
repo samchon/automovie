@@ -3,6 +3,7 @@ import type { IAutoMovieRigJointMotion } from "@automovie/interface";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { IFindingReport } from "../findings/IFindingReport";
+import type { ILooseDrive } from "./ILooseDrive";
 import type { ILooseJoint } from "./ILooseJoint";
 import type { ILooseLatch } from "./ILooseLatch";
 import type { ILooseLock } from "./ILooseLock";
@@ -14,13 +15,13 @@ import { prepareRelations } from "./prepareRelations";
 
 /**
  * Gather what binds the coordinates of loose joints: couplings, shares, ranges that depend on others,
- * latches and locks.
+ * latches, locks and drives.
  *
  * A coordinate that something leads takes part by its known movement and feels nothing.
  */
 export function preparePoses(
   report: IFindingReport,
-  { bodies, locks: stated }: AutoMoviePhysicsLooseSimulation.IProps,
+  { bodies, locks: stated, drives: driven }: AutoMoviePhysicsLooseSimulation.IProps,
   { rigids, joints }: Pick<IPreparedRigids, "rigids" | "joints">,
 ): IPreparedPoses {
   const poses: ILoosePose[] = [];
@@ -107,5 +108,17 @@ export function preparePoses(
     else
       report.tell("reference", [statement, body, coordinate], "a coordinate of a loose joint of this request", `Lock ${statement} names coordinate ${coordinate} of body ${body}, which is not moved here. Nothing is locked.`, "Name a coordinate of a joint that is listed as loose.", [statement]);
   }
-  return { poses, relations, latches, locks, mates };
+  const drives: readonly ILooseDrive[] = (driven ?? []).flatMap((drive): readonly ILooseDrive[] => {
+    const { body, coordinate, during, wanted, raising, lowering, yields } = drive;
+    const pose: ILoosePose | undefined = known.get(body);
+    const number: number = pose?.numbers[coordinate] ?? -1;
+    if (!pose || number < 0) {
+      report.tell("reference", [body, coordinate], "a coordinate of a loose joint of this request", `Coordinate ${coordinate} of body ${body} is driven and is not moved here. The drive is left out.`, "Name a coordinate of a joint that is listed as loose.");
+      return [];
+    }
+    if (raising === Infinity || lowering === Infinity)
+      report.tell("missing", [body, coordinate], "the strength of a driven coordinate", `Nobody states what coordinate ${coordinate} of body ${body} can exert. It follows its played motion with any strength.`, "State `strength` of the coordinate, where it shall give way.");
+    return [{ number, during, wanted, raising, lowering, yields, unit: pose.units[coordinate] }];
+  });
+  return { poses, relations, latches, locks, drives, mates };
 }

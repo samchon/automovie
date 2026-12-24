@@ -70,6 +70,9 @@ export interface ILooseState {
   /** Value at which the friction of each of these coordinates holds. */
   grips: Float64Array;
 
+  /** Where the strength of the drive of each of these is used up: 1 toward smaller values, -1 toward greater ones, 0 on neither side. */
+  sides: Float64Array;
+
   /** Attitude of the first end of each hold in the second one that it keeps, or four times 0. */
   bonds: Float64Array;
 

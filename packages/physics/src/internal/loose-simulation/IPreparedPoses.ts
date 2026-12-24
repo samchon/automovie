@@ -1,3 +1,4 @@
+import type { ILooseDrive } from "./ILooseDrive";
 import type { ILooseLatch } from "./ILooseLatch";
 import type { ILooseLock } from "./ILooseLock";
 import type { ILoosePose } from "./ILoosePose";
@@ -16,6 +17,9 @@ export interface IPreparedPoses {
 
   /** Those that are locked for a time. */
   readonly locks: readonly ILooseLock[];
+
+  /** Those that are driven toward a played motion. */
+  readonly drives: readonly ILooseDrive[];
 
   /**
    * Loose coordinates of which a bound of one pushes the others too, so that all of them share blocks

@@ -43,6 +43,9 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** Coordinates of loose joints that keep the value of the begin for a time. */
     readonly locks?: readonly ILock[];
 
+    /** Coordinates of loose joints that work toward a played motion. Absent, none does. */
+    readonly drives?: readonly IDrive[];
+
     /**
      * What acts beside weight on everything that is moved here: on free bodies, on links behind
      * loose joints and on loose parts. A frame on something that is not moved here is given by
@@ -329,6 +332,42 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly during: IAutoMovieMotionInterval;
   }
 
+  /** A coordinate of a loose joint that works toward a played motion within a strength. */
+  export interface IDrive {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the coordinate in the rig of the body. */
+    readonly coordinate: number;
+
+    /** Seconds. */
+    readonly during: IAutoMovieMotionInterval;
+
+    /** The played motion, degrees or metres. */
+    readonly wanted: IAutoMovieStagedCurve;
+
+    /**
+     * Greatest push toward greater values, newton metres or newtons. Infinity where nobody states a
+     * strength, which is told.
+     *
+     * @minimum 0
+     */
+    readonly raising: number;
+
+    /**
+     * The same toward smaller values.
+     *
+     * @minimum 0
+     */
+    readonly lowering: number;
+
+    /**
+     * Newton metres for each radian, or newtons for each metre, and the same for each second. `null` where
+     * it follows as closely as its strength allows.
+     */
+    readonly yields: { readonly stiffness: number; readonly damping: number } | null;
+  }
+
   /** Something that changes a loose part itself. */
   export type IChange = ICut | IEdge | IShaped;
 
@@ -551,6 +590,9 @@ export namespace AutoMoviePhysicsLooseSimulation {
    * A joint, a loop or a hold that bears no more than a stated force or moment parts for good where it gets more. An
    * impact counts as lasting the time that `tolerance` admits. A link that comes off goes on with its place and its
    * speeds and carries what hangs on it.
+   *
+   * Where the strength of a drive is used up, the coordinate falls behind its played motion. That is `missed`, with
+   * the seconds and the greatest lag.
    *
    * A begin whose places are not as far apart as firm lengths, holds and joints ask is brought to
    * the nearest places that are, without giving it any speed. Where a point moves by more than the

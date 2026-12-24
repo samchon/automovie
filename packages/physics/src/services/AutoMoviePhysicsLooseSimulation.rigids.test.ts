@@ -1149,6 +1149,29 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     for (const [link, height] of [0, -0.3 - fallen, -0.6 - fallen].entries()) near(places[7 * link + 1], height, 0.002, `height of link ${link + 1}`);
   });
 
+  test("a joint is held to its played motion as far as its strength reaches", (): void => {
+    // A level rod asks for m g l / 2 about its end.
+    const [length, mass]: [number, number] = [0.4, 1];
+    const weight: number = (mass * G * length) / 2;
+    const start = [swung(1, length, Math.PI / 2)];
+    function driven(strength: number): AutoMoviePhysicsLooseSimulation.IDrive {
+      return { body: 0, coordinate: 0, during: always, wanted: curve("scalar", [90]), raising: strength, lowering: strength, yields: null };
+    }
+    const bodies = [chain(1, length, mass)];
+    near(turnOf(last(simulate({ bodies, start, drives: [driven(2 * weight)] }))), Math.PI / 2, 0.003, "strong enough");
+    near(turnOf(last(told({ bodies, start, drives: [driven(Infinity)] }, ["missing"]))), Math.PI / 2, 0.003, "without a stated strength");
+    const seconds: number = 0.3;
+    const weak = told({ bodies, start, drives: [driven(weight / 2)], interval: { start: 0, end: seconds } }, ["missed"]);
+    const inertia: number = (mass * length * length) / 3;
+    const [turn] = follow(([own, speed]) => [speed, (weight / 2 - weight * Math.sin(own)) / inertia], [Math.PI / 2, 0], seconds);
+    near(turnOf(last(weak)), turn, 0.02, "it sinks against what is left of its strength");
+    const [stiffness, damping]: [number, number] = [20, 5];
+    const sprung = simulate({ bodies, start, drives: [{ ...driven(1000), yields: { stiffness, damping } }], interval: { start: 0, end: 3 } });
+    let own: number = Math.PI / 2;
+    for (let round: number = 0; round < 50; ++round) own = Math.PI / 2 - (weight * Math.sin(own)) / stiffness;
+    near(turnOf(last(sprung)), own, 0.005, "it hangs lower by its spring");
+  });
+
   test("a loop that bears too little opens for good and leaves the links to their joints", (): void => {
     const length: number = 0.4;
     const plain: IBody = chain(1, length, 1);

@@ -26,6 +26,7 @@ import { runLoose } from "./runLoose";
 import { settleLoose } from "./settleLoose";
 import { storeRigids } from "./storeRigids";
 import { storeStates } from "./storeStates";
+import { tellLags } from "./tellLags";
 import { unpackMemory } from "./unpackMemory";
 
 /** Step the loose parts of a request and write what was found, with everything that is wrong with it. */
@@ -85,6 +86,7 @@ export function simulateLoose(
     budget,
   );
   const frames: readonly ILooseFrame[] = spans.flat();
+  tellLags(whole, frames.flatMap(({ steps }) => steps));
   const aligned = alignSpans(spans);
   const end: readonly AutoMoviePhysicsLooseSimulation.IState[] = packMemory(
     one,

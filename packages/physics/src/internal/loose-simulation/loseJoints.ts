@@ -39,6 +39,7 @@ export function loseJoints(
     }),
     latches: one.latches.filter(({ number }) => !kept.has(number)),
     locks: one.locks.filter(({ number }) => !kept.has(number)),
+    drives: one.drives.filter(({ number }) => !kept.has(number)),
     mates: one.mates
       .map((group) => group.filter((number) => !kept.has(number)))
       .filter(({ length }) => length > 1),

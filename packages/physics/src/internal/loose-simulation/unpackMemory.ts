@@ -261,7 +261,7 @@ function readMemory(
   const [momenta, momentaBefore]: readonly Float64Array[] = [0, 1].map(
     () => new Float64Array(MOMENTA * bodies.length),
   );
-  const [turnsNow, turnsBefore, grips]: readonly Float64Array[] = [0, 1, 2].map(
+  const [turnsNow, turnsBefore, grips, sides]: readonly Float64Array[] = [0, 1, 2, 3].map(
     () => new Float64Array(coordinates),
   );
   const joined: number = gives.length + HELD * holds.length;
@@ -324,7 +324,7 @@ function readMemory(
       state.gains.set(take(6 * count), 6 * first);
       rigidsRest.set(take(STATE * count), STATE * first);
       state.pulls.set(take(HELD * hinges), joined + HELD * joint);
-      for (const all of [turnsNow, turnsBefore, grips])
+      for (const all of [turnsNow, turnsBefore, grips, sides])
         all.set(take(own), coordinate);
       for (const [pair] of rows(1)) loosed.add(pair);
       for (const [a, b, id, kind, x, y, z, u, v, w, sunk, slides] of rows(SPOT))
@@ -361,6 +361,7 @@ function readMemory(
     turns: turnsNow,
     turnsBefore,
     grips,
+    sides,
     loosed,
     spots,
     laps,

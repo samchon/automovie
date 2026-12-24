@@ -30,7 +30,7 @@ import { readBase } from "./readBase";
  *
  * Rigid bodies hold their states about their centres of mass now and one step before, both
  * momenta, the last gains, the place of their rest, what their joints pull, and the
- * coordinates of these now, before and where friction holds them. Behind them stand the pairs
+ * coordinates of these now, before and where friction holds them, and where a drive is at its bound. Behind them stand the pairs
  * of solids that were let go, and the points at which their solids touch.
  */
 export function packMemory(
@@ -125,7 +125,7 @@ export function packMemory(
       memory: Float64Array.from([
         ...head, ...take(state.rigids, STATE), ...take(state.rigidsBefore, STATE), ...take(state.momenta, MOMENTA), ...take(state.momentaBefore, MOMENTA),
         ...take(state.gains, 6), ...take(state.rigidsRest, STATE), ...state.pulls.subarray(joined + HELD * joint, joined + HELD * (joint + joints)),
-        ...turns(state.turns), ...turns(state.turnsBefore), ...turns(state.grips),
+        ...turns(state.turns), ...turns(state.turnsBefore), ...turns(state.grips), ...turns(state.sides),
         loosed.length, ...loosed, spots.length, ...spots.flatMap((
           { a, b, id, kind, slip, foot, sunk, slides },
         ) => [a, b, id, SPOTS.indexOf(kind), ...slip, ...foot, sunk, Number(slides)]),

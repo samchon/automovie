@@ -3,10 +3,10 @@ import type { ILooseCase } from "./ILooseCase";
 
 /** List the seconds at which something that is known begins, ends or jumps, in no order. */
 export function listChanges(
-  { props: { contacts, changes }, matters, movers, holds, laws, rigids, shifts, poses, locks }: ILooseCase,
+  { props: { contacts, changes }, matters, movers, holds, laws, rigids, shifts, poses, locks, drives }: ILooseCase,
 ): readonly number[] {
   return [
-    ...[...holds, ...locks, ...contacts, ...changes.filter((change) => change.type !== "cut"), ...laws.map((
+    ...[...holds, ...locks, ...drives, ...contacts, ...changes.filter((change) => change.type !== "cut"), ...laws.map((
       { law },
     ) => law)].flatMap((
       { during },
@@ -16,6 +16,7 @@ export function listChanges(
     ...holds.flatMap(({ rows }) => rows.flatMap(({ least, most }) => [...listJumps(least), ...listJumps(most)])),
     ...laws.flatMap(({ law }) => listJumps(law.size)),
     ...poses.flatMap(({ led }) => led.flatMap(({ curve }) => listJumps(curve))),
+    ...drives.flatMap(({ wanted }) => listJumps(wanted)),
     ...rigids.flatMap(({ outside }) => outside?.jumps ?? []),
   ];
 }

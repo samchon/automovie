@@ -199,6 +199,7 @@ export function stepLoose(
   let holding: readonly ILooseLoad[] = [];
   let turns: Float64Array = from.turns;
   let grips: Float64Array = from.grips;
+  let { sides } = from;
   /** Six numbers for each joint. */
   let borne: Float64Array = new Float64Array(0);
   /** Radians by which each piece has turned about itself in this step. */
@@ -276,8 +277,10 @@ export function stepLoose(
       stop,
       pulls,
       latched,
+      sides,
+      round > 1,
     );
-    ({ turns, grips, loads: borne } = joined);
+    ({ turns, grips, sides, loads: borne } = joined);
     holding = [...kept.loads, ...turned];
     depth = Math.max(kept.depth, joined.depth);
     touches =
@@ -628,6 +631,7 @@ export function stepLoose(
       turns,
       turnsBefore: from.turns,
       grips,
+      sides,
       spots,
       loosed,
       momenta: readMomenta(rigids, states, stop),

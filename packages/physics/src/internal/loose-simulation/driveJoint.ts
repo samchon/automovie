@@ -26,7 +26,7 @@ export function driveJoint(
   speed: number,
   slope: number,
   gives: number,
-  side: DriveSide,
+  side: number,
   solved: boolean,
 ): IDriven {
   const { wanted, rate, raising, lowering, yields } = drive;
@@ -37,15 +37,12 @@ export function driveJoint(
         yields.stiffness + yields.damping * slope,
       ]
     : [off / gives, 1 / gives];
-  const next: DriveSide = !solved ? side : pull > lowering ? 1 : pull < -raising ? -1 : 0;
+  const next: number = !solved ? side : pull > lowering ? 1 : pull < -raising ? -1 : 0;
   // It goes from one bound to the other by way of the straight part.
-  const held: DriveSide = next * side < 0 ? 0 : next;
+  const held: number = next * side < 0 ? 0 : next;
   if (held === 0) return { pull, slope: stiff, side: 0 };
   return { pull: held > 0 ? lowering : -raising, slope: 0, side: held };
 }
-
-/** Where the strength is used up: 1 toward smaller values, -1 toward greater ones, 0 on neither side. */
-type DriveSide = -1 | 0 | 1;
 
 /** What a drive does to its coordinate. */
 interface IDriven {
@@ -55,6 +52,6 @@ interface IDriven {
   /** Growth of the pull for each unit of the coordinate. */
   readonly slope: number;
 
-  /** On which side the strength is used up, so that the coordinate falls behind. */
-  readonly side: DriveSide;
+  /** On which side the strength is used up: 1 toward smaller values, -1 toward greater ones, 0 on neither. */
+  readonly side: number;
 }

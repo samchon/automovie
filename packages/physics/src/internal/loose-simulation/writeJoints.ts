@@ -1,6 +1,7 @@
 import { STATE } from "../free-flight/STATE";
 import { turnVector } from "../influence/turnVector";
 import { HELD } from "./HELD";
+import type { IJointDrive } from "./IJointDrive";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseGrip } from "./ILooseGrip";
 import type { ILooseRelation } from "./ILooseRelation";
@@ -8,7 +9,9 @@ import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
 import { addBlock } from "./addBlock";
 import { addMoves } from "./addMoves";
+import { driveJoint } from "./driveJoint";
 import { listBounds } from "./listBounds";
+import { readDrive } from "./readDrive";
 import { readGrips } from "./readGrips";
 import { readHinge } from "./readHinge";
 import { readPose } from "./readPose";
@@ -22,6 +25,8 @@ import { stiffenArm } from "./stiffenArm";
  * coordinates. A bound pushes as a surface does. A coupling is a condition whose pull acts on each of
  * its coordinates by the slope, unless the rig says that it bears its follower.
  *
+ * A drive draws a coordinate to its played motion as far as its strength reaches.
+ *
  * A coordinate that is latched or locked keeps its value as by a friction without a limit. Those of a joint that
  * came off keep theirs, and nothing pushes them.
  *
@@ -32,6 +37,8 @@ import { stiffenArm } from "./stiffenArm";
  * @param pulls The pulls. Those of the joints stand behind those of the holds, and those of the couplings
  *   behind these.
  * @param latched The coordinates that keep their value.
+ * @param sides Where the strength of each drive was used up a round before, or in the step before.
+ * @param solved Whether a round of this step was made before.
  */
 export function writeJoints(
   one: ILooseCase,
@@ -44,8 +51,10 @@ export function writeJoints(
   second: number,
   pulls: Float64Array,
   latched: ReadonlySet<number>,
+  sides: Float64Array,
+  solved: boolean,
 ): IJoints {
-  const { joints, lengths, holds, poses, relations } = one;
+  const { joints, lengths, holds, poses, relations, drives } = one;
   const values: Float64Array = turns.slice();
   const grips: Float64Array = from.grips.slice();
   const coordinates: Map<number, ICoordinate> = new Map();
@@ -197,6 +206,23 @@ export function writeJoints(
       }
       press([{ number: at, slope: 1 }], pull, stiff, null);
     }
+  const limits: Float64Array = new Float64Array(sides.length);
+  for (const drive of drives) {
+    const { number } = drive;
+    const asks: IJointDrive | null = readDrive(drive, second);
+    if (!asks || latched.has(number)) continue;
+    const { pull, slope, side } = driveJoint(
+      asks,
+      values[number],
+      (values[number] - old[number]) / reach,
+      1 / reach,
+      coordinates.get(number)!.gives,
+      sides[number],
+      solved,
+    );
+    limits[number] = side;
+    press([{ number, slope: 1 }], pull, slope, null);
+  }
 
   const poseNow: readonly Float64Array[] = poses.map((pose) =>
     readPose(pose, values, second),
@@ -273,7 +299,7 @@ export function writeJoints(
         );
         depth = Math.max(depth, unit * past * far);
       }
-  return { turns: values, grips, loads, depth };
+  return { turns: values, grips, sides: limits, loads, depth };
 }
 
 /** What the joints of a round did. */
@@ -283,6 +309,9 @@ interface IJoints {
 
   /** Where the friction of each coordinate holds from now on. */
   readonly grips: Float64Array;
+
+  /** Where the strength of the drive of each coordinate is used up. */
+  readonly sides: Float64Array;
 
   /** Force and moment on the carrier of each joint at the place of its child, six numbers, newtons and newton metres. */
   readonly loads: Float64Array;

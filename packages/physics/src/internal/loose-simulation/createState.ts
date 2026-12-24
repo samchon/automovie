@@ -59,6 +59,7 @@ export function createState(
     gains: new Float64Array(6 * rigids.length),
     turnsBefore: laid.turns,
     grips: laid.turns,
+    sides: new Float64Array(laid.turns.length),
     bonds: new Float64Array(4 * holds.length),
     spots: [],
     loosed: new Set(),
