@@ -7,6 +7,7 @@ import type {
 
 import { CLOTH_UNITS } from "../../../internal/textile-geometry/CLOTH_UNITS";
 import { createCloth } from "../../../internal/textile-geometry/createCloth";
+import { FLAG_COLORS } from "../../../internal/textile-geometry/FLAG_COLORS";
 
 /** A cloth held in the hands: a towel, a sheet or a flag on its staff. */
 export namespace AutoMovieArchetypeCloth {
@@ -97,6 +98,12 @@ export namespace AutoMovieArchetypeCloth {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CLOTH_UNITS;
 
+  /** What of a flag has a color of its own: its `cloth` and its `staff`. */
+  export type Colored = "cloth" | "staff";
+
+  /** A flag's colors where the author states none; both are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = FLAG_COLORS;
+
   /** Only a mounted flag needs a measured staff. */
   export type IParams = {
     location?: IAutoMovieCompilerLocation;
@@ -109,21 +116,23 @@ export namespace AutoMovieArchetypeCloth {
     /** What it is called, such as a tablecloth; the model's name when absent. */
     name?: string;
 
-    /** Color of the cloth, as `#rrggbb`; the model's when absent. */
-    color?: string;
-
     /** What was measured of the cloth; stiff when absent. */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   } & (
-    | { model: "towel" | "sheet" }
+    | {
+        model: "towel" | "sheet";
+
+        /** Its color, as `#rrggbb`; the model's when absent. */
+        color?: string;
+      }
     | {
         model: "flag";
         staffLength: number;
         staffDiameter: number;
         staffMass: number;
 
-        /** Color of the staff, as `#rrggbb`; that of wood when absent. */
-        staffColor?: string;
+        /** What differs from {@link COLORS}, as `#rrggbb`. */
+        colors?: Readonly<Partial<Record<Colored, string>>>;
       }
   );
 

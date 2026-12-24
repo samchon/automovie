@@ -9,6 +9,7 @@ import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMo
 import { AutoMovieArchetypeCameraStand } from "../../models/props/equipment/AutoMovieArchetypeCameraStand";
 import { AutoMovieArchetypeCoin } from "../../models/props/equipment/AutoMovieArchetypeCoin";
 import { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
+import { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
 import { AutoMovieArchetypeCompactMirror } from "../../models/props/household/AutoMovieArchetypeCompactMirror";
 import { AutoMovieArchetypeDeskTools } from "../../models/props/household/AutoMovieArchetypeDeskTools";
 import { AutoMovieArchetypeFryingPan } from "../../models/props/household/AutoMovieArchetypeFryingPan";
@@ -25,6 +26,7 @@ import { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovi
 import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
 import { FURNITURE_INPUTS } from "./internal/FURNITURE_INPUTS";
 import { LOAD_INPUTS } from "./internal/LOAD_INPUTS";
+import { TEXTILE_INPUTS } from "./internal/TEXTILE_INPUTS";
 
 const OWN = "#010203";
 
@@ -54,6 +56,8 @@ describe("colors of beds and of what a household holds", () => {
     plate: AutoMovieArchetypeTableware.create({ kind: "plate", color: OWN }, 1),
     tripod: AutoMovieArchetypeCameraStand.create({ kind: "tripod", ...AutoMovieArchetypeCameraStand.REFERENCE.tripod, colors: all(AutoMovieArchetypeCameraStand.COLORS) }, 1),
     ringLightStand: AutoMovieArchetypeCameraStand.create({ kind: "ringLightStand", ...AutoMovieArchetypeCameraStand.REFERENCE.ringLightStand, colors: all(AutoMovieArchetypeCameraStand.COLORS) }, 1),
+    towel: AutoMovieArchetypeCloth.create({ ...TEXTILE_INPUTS.cloth.towel, color: OWN }),
+    flag: AutoMovieArchetypeCloth.create({ ...TEXTILE_INPUTS.cloth.flag, colors: all(AutoMovieArchetypeCloth.COLORS) }),
     coin: AutoMovieArchetypeCoin.create({ ...AutoMovieArchetypeCoin.REFERENCE, colors: all(AutoMovieArchetypeCoin.COLORS) }, 1),
     cocktailShaker: AutoMovieArchetypeBarHospitality.create({ kind: "cocktailShaker", ...AutoMovieArchetypeBarHospitality.REFERENCE.cocktailShaker, color: OWN }, 1),
     shakerCap: AutoMovieArchetypeBarHospitality.create({ kind: "shakerCap", ...AutoMovieArchetypeBarHospitality.REFERENCE.shakerCap, color: OWN }, 1),

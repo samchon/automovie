@@ -8,6 +8,7 @@ import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { CLOTH_COLORS } from "./CLOTH_COLORS";
 import { CLOTH_UNITS } from "./CLOTH_UNITS";
+import { FLAG_COLORS } from "./FLAG_COLORS";
 
 /** A loose cloth's corners, by the side along X and the end along Z. */
 const CORNERS = [
@@ -30,7 +31,7 @@ export function createCloth(
   AutoMovieArchetypeCloth.Affordance,
   AutoMovieArchetypeCloth.Dimension
 > {
-  const { location, id, model, name = model, color = CLOTH_COLORS[model] } = params;
+  const { location, id, model, name = model } = params;
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
   const thickness = { dimension: "thickness" } as const;
@@ -73,7 +74,7 @@ export function createCloth(
       {
         id: "panel",
         shape: { type: "box", width, height: thickness, depth: length },
-        color,
+        color: params.color ?? CLOTH_COLORS[params.model],
         ...sheetOf(params.sheet, "z", [CORNERS[0].id]),
       },
     ],
@@ -96,6 +97,7 @@ export function createCloth(
     },
   };
 
+  const colors = { ...FLAG_COLORS, ...params.colors };
   const staffLength = { dimension: "staffLength" } as const;
   const staffDiameter = { dimension: "staffDiameter" } as const;
   const clear = { operator: "-", left: staffLength, right: width } as const;
@@ -116,12 +118,12 @@ export function createCloth(
           from: { part: null },
           to: { part: null, offset: { y: staffLength } },
         },
-        color: params.staffColor ?? "#8a6a45",
+        color: colors.staff,
       },
       {
         id: "panel",
         shape: { type: "box", width, height: thickness, depth: length },
-        color,
+        color: colors.cloth,
         massPer: { squareMetre: arealMass, across: "y" },
         ...sheetOf(params.sheet, "z", ["hoist"]),
       },
