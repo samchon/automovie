@@ -124,7 +124,7 @@ function drawn(
 describe("splitMeshMorphRegions", (): void => {
   test("keeps every coordinate set of each vertex", (): void => {
     const mesh: IAutoMovieMesh = strip([
-      { name: "lift", driver: null, indices: [0], positions: [0, 0, 1], normals: null } as unknown as IAutoMovieMeshMorphTarget,
+      { name: "lift", indices: [0], positions: [0, 0, 1], normals: null },
     ]);
     mesh.moreUvs = [mesh.uvs!.map((value: number): number => 1 - value), mesh.uvs!.map((value: number): number => 2 * value)];
     const pieces: ReturnType<typeof splitMeshMorphRegions> = splitMeshMorphRegions(mesh);

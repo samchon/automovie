@@ -2,7 +2,6 @@ import type { IAutoMovieCompilerMotion } from "@automovie/interface";
 
 /** Pure stateless motion operations that never read or mutate compiler declarations. */
 export interface IStatelessCompilerMotion {
-  readonly query: Pick<IAutoMovieCompilerMotion["query"], "prepareRig">;
   readonly audit: Pick<IAutoMovieCompilerMotion["audit"], "inspection">;
   readonly physics: Pick<IAutoMovieCompilerMotion["physics"], "effect" | "fluid">;
 }

@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 import type { AutoMovieRenderPopulation } from "../../../index";
 
-import { IDENTITY_TRANSFORM } from "../engine/IDENTITY_TRANSFORM";
 import { createModel } from "../engine/createModel";
 
 /**
@@ -41,15 +40,11 @@ export function createFormationShadowInputs(
     population.chunks = [];
   }
   const model: IAutoMovieModel = createModel({
-    id: "box-rig",
-    bones: [
-      {
-        bone: "hips",
-        parent: null,
-        rest: IDENTITY_TRANSFORM,
-        constraint: null,
-      },
-    ],
+    rig: {
+      type: "rig", id: "box-rig", location: { file: "rigs.ts", line: 1, column: 1 },
+      links: [{ id: "hips", mass: null, solids: [] }],
+    },
+    root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   });
   model.parts[0]!.attachedBone = "hips";
   model.parts[0]!.name = "first-box";

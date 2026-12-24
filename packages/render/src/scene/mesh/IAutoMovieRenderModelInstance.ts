@@ -1,5 +1,6 @@
+import type { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type {
-  IAutoMoviePose,
+  IAutoMovieRigPose,
   IAutoMovieWind,
 } from "@automovie/interface";
 
@@ -20,7 +21,7 @@ import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject"
  */
 export interface IAutoMovieRenderModelInstance {
   /**
-   * Built scene object, bones, parts and roll helpers for this instance.
+   * Built scene object with the nodes of the links and parts of this instance.
    *
    * A part that no skin takes as a joint keeps its composed matrix, so call
    * `updateMatrix` after writing its transform by hand. The object motions of
@@ -44,8 +45,7 @@ export interface IAutoMovieRenderModelInstance {
    * Number of `applyShape` calls that changed this instance's rest shape.
    *
    * Zero on a fresh instance. A call advances it once when it writes rest
-   * positions, normals or morph deltas, moves a bone rest or rebinds rest
-   * frames, even when a piece's first write repeats its current values, and
+   * positions, normals or morph deltas or takes another rig, even when a piece's first write repeats its current values, and
    * when it fails after validation, since its writes may then be partial. A
    * refused call or one that writes nothing keeps it, and so does contact
    * projection, which copies the pieces it writes but leaves the rest shape.
@@ -54,23 +54,29 @@ export interface IAutoMovieRenderModelInstance {
   readonly shapeRevision: number;
 
   /**
-   * Apply a pose directly onto this instance's bones, roll helpers and driven
-   * morph targets without regenerating geometry or rebinding.
+   * Apply a pose directly onto this instance's links and the morph targets that they weigh,
+   * without regenerating geometry or rebinding.
+   *
+   * A coordinate that the pose does not name rests, and one with a value that the rig does not
+   * take is drawn at the nearest one that it takes. The root of the pose places the object of
+   * the model, and without one the object stands at the origin.
    *
    * For contact that depends on morph weights, set the weights before this call.
    *
    * @param onContact Optional measurement of each part's dynamic projection
    *   and sparse upload preparation. Zero regions means the bounds gate skipped
    *   skinning, while zero vertices means no shift was needed.
+   * @returns What of the pose the rig does not take, and what counts instead.
+   * @throws If the model has no rig.
    */
   applyPose(
-    pose: IAutoMoviePose,
+    pose: IAutoMovieRigPose,
     onContact?: (
       milliseconds: number,
       regions: number,
       vertices: number,
     ) => void,
-  ): string[];
+  ): readonly AutoMovieGeometryRigPoseOperations.IRigPoseFault[];
 
   /**
    * Bind this instance to the body of a staging that it shows.
@@ -92,16 +98,16 @@ export interface IAutoMovieRenderModelInstance {
    *
    * The first update detaches each rewritten piece from the geometry shared
    * with the prepared template and sibling instances, copying its position
-   * and normal buffers; later updates rewrite those owned buffers. Bone rest
-   * updates persist new rest translations, refresh every bound skeleton's
-   * inverse binds and rebind the pose writer, while the live pose and morph
+   * and normal buffers; later updates rewrite those owned buffers. A new rig
+   * puts every link at its new rest place, refreshes every bound skeleton's
+   * inverse binds and rebinds the pose writer, while the live turns and morph
    * influences carry over. Bounds, culling and vertex queries recompute on
    * next read, as they do after `applyPose`; update the world matrices before
    * reading them, as after `applyPose`. A change advances
    * {@link shapeRevision}.
    *
    * @param shape The new rest positions and optional normals by part, and
-   *   optional bone rest frames. An empty update does nothing.
+   *   optional rig of that shape. An empty update does nothing.
    */
   applyShape(shape: IAutoMovieRenderShapeUpdate): void;
 

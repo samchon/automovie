@@ -1,46 +1,25 @@
-import type {
-  IAutoMovieRestFrame,
-  IAutoMovieSkeleton,
-} from "@automovie/interface";
+import type { IAutoMovieSkinRig } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderRollHelper } from "../../scene/animation/IAutoMovieRenderRollHelper";
-
 /**
- * The rig-side inputs one instance's rest-shape update needs: its live bones,
- * helper frames and skin skeletons, the skeleton definition they were built
- * from, and the entry that rebinds the pose writer over a patched definition
- * (#5154).
+ * The rig-side inputs one instance's rest-shape update needs: its live bones
+ * and skin skeletons, the rig they were built from, and the entry that hands
+ * the pose writer another one (#5154).
  */
 export interface IPreparedShapeRig {
-  /** The skeleton definition the instance was built from. */
-  readonly skeleton: IAutoMovieSkeleton;
+  /** The rig that the instance was built from. */
+  readonly rig: IAutoMovieSkinRig;
 
-  /** The instance's live bones by name. */
+  /** The instance's live bones by the id of their link. */
   readonly bones: ReadonlyMap<string, THREE.Bone>;
 
-  /** The instance's helper frames by helper bone name. */
-  readonly frames: ReadonlyMap<string, THREE.Object3D>;
-
-  /** The instance's roll helper bones with their specifications. */
-  readonly rollHelpers: readonly IAutoMovieRenderRollHelper[];
-
   /**
-   * The skin skeletons whose inverse binds follow bone rest frames. Part
-   * skins bind explicit inverse binds no bone rest frame moves, so they are
+   * The skin skeletons whose inverse binds follow the rest of the links. Part
+   * skins bind explicit inverse binds that no link moves, so they are
    * never among these.
    */
   readonly skeletons: readonly THREE.Skeleton[];
 
-  /**
-   * Rebind the pose writer over a patched skeleton definition and optional
-   * updated clinical rest frames, so resolved joint centres and helper frames
-   * follow the new rest translations and proportions.
-   */
-  rebind(
-    skeleton: IAutoMovieSkeleton,
-    restFrames?: Readonly<
-      Partial<Record<string, IAutoMovieRestFrame>>
-    >,
-  ): void;
+  /** Let the instance be posed by the rig of another shape from now on. */
+  rebind(rig: IAutoMovieSkinRig): void;
 }

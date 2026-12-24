@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieJointAxes,
-  IAutoMovieRestFrame,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError } from "@automovie/interface";
 
 import type { IAutoMovieRenderMorphUploadStats } from "../skeletal/IAutoMovieRenderMorphUploadStats";
 import type { IAutoMovieRenderModelInstance } from "./IAutoMovieRenderModelInstance";
@@ -37,10 +33,7 @@ export interface IAutoMovieRenderPreparedModel {
    * Create an independent posed instance sharing immutable geometries and
    * materials with zero geometry rebuild.
    */
-  instantiate(
-    jointAxes?: Partial<Record<string, IAutoMovieJointAxes>>,
-    restFrames?: Partial<Record<string, IAutoMovieRestFrame>>,
-  ): IAutoMovieRenderModelInstance;
+  instantiate(): IAutoMovieRenderModelInstance;
 
   /**
    * Retire all shared immutable geometries and materials once every instance

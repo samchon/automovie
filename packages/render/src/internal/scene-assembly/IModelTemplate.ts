@@ -1,10 +1,14 @@
 import type { IAutoMovieGeometryError } from "@automovie/interface";
 
 import type { IModelPartTemplate } from "./IModelPartTemplate";
+import type { IRigRest } from "./IRigRest";
 import type { IUndrawnPartTemplate } from "./IUndrawnPartTemplate";
 
 /** What every copy of one model shares, built once from its declaration. */
 export interface IModelTemplate {
+  /** The links of its rig at rest, or `null` for a model without one. */
+  readonly rest: IRigRest | null;
+
   readonly parts: readonly (IModelPartTemplate | IUndrawnPartTemplate)[];
   /** The findings of each part whose geometry had any, by part id. */
   readonly geometryFindings: ReadonlyMap<

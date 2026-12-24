@@ -18,6 +18,8 @@ import { occludeFilmIndirectStage } from "../../film-compositing/occludeFilmIndi
 import type { IPrimaryFailure } from "../../render-modes/IPrimaryFailure";
 import { exactPaletteMaterial } from "../../formation-instancing/exactPaletteMaterial";
 import type { PosedSkinnedMesh } from "../../skeletal-pose/PosedSkinnedMesh";
+import { bendTube } from "../render/bendTube";
+import { createTubeRig } from "../render/createTubeRig";
 import { checkFilmRestoration } from "./checkFilmRestoration";
 import { checkForwardFlow } from "./checkForwardFlow";
 import { checkOutlineLines } from "./checkOutlineLines";
@@ -443,10 +445,8 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
           },
         } },
       }],
-      skeleton: { id: "rig", bones: [
-        { bone: "hips", parent: null, rest: identity, constraint: null },
-        { bone: "spine", parent: "hips", rest: identity, constraint: null },
-      ] },
+      skeleton: null,
+      rig: createTubeRig(identity.translation),
     };
     const prepared = AutoMovieRenderPreparedModel.prepare(model, () => texture);
     const instance = prepared.instantiate();
@@ -468,9 +468,7 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
       coverage("posed sparse", instance.model.object, materials, [false, true]);
       body.morphTargetInfluences![0] = 0;
       spine.position.x = 0;
-      instance.applyPose({ skeleton: "rig", root: placement, joints: [
-        { bone: "spine", flexion: 3, twist: 0, abduction: 0 },
-      ] });
+      instance.applyPose({ ...bendTube(3), root: { position: placement.translation, rotation: placement.rotation } });
       body.morphTargetInfluences![1] = 1;
       body.invalidatePose();
       coverage("posed rotation", instance.model.object, materials, [false, true]);

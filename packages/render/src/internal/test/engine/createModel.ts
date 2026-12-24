@@ -1,18 +1,21 @@
-import { IAutoMovieModel, IAutoMovieSkeleton } from "@automovie/interface";
+import type { IAutoMovieModel, IAutoMovieSkinRig } from "@automovie/interface";
 
-import { createSkeleton } from "../archetypes/createSkeleton";
+import { createSkinRig } from "../archetypes/createSkinRig";
 
 /**
- * Create the existing generated one-box engine model, red material and supplied skeleton, defaulting to the canonical test rig. Each call creates its ordinary model/part/material records; passing null keeps the model skeleton-free.
+ * Create a model of one red box.
+ *
+ * @param rig Its rig. `null` leaves the model without one.
  */
 export function createModel(
-  skeleton: IAutoMovieSkeleton | null = createSkeleton(),
+  rig: IAutoMovieSkinRig | null = createSkinRig(),
 ): IAutoMovieModel {
   return {
     id: "model-1",
     name: "test model",
     origin: "generated",
-    skeleton,
+    skeleton: null,
+    ...(rig && { rig }),
     materials: [
       {
         id: "mat-1",

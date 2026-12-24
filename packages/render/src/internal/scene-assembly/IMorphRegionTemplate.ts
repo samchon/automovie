@@ -9,6 +9,6 @@ export interface IMorphRegionTemplate {
   readonly geometry: THREE.BufferGeometry;
   readonly driven: readonly Pick<
     IAutoMovieMeshMorphTarget,
-    "name" | "driver"
+    "name" | "weight"
   >[];
 }

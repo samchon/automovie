@@ -2,7 +2,6 @@ import type {
   IAutoMovieFilmShading,
   IAutoMovieMesh,
   IAutoMovieModel,
-  IAutoMovieTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
@@ -25,12 +24,6 @@ import { createFilmIndirectStage } from "./createFilmIndirectStage";
 import { disposeFilmIndirectStage } from "./disposeFilmIndirectStage";
 import { drawFilmIndirectStage } from "./drawFilmIndirectStage";
 import { occludeFilmIndirectStage } from "./occludeFilmIndirectStage";
-
-const IDENTITY: IAutoMovieTransform = {
-  translation: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-};
 
 const OCCLUSION: IAutoMovieFilmShading.IOcclusion = {
   radius: 0.4,
@@ -539,9 +532,13 @@ describe("occludeFilmIndirectStage", (): void => {
           transform: null,
         },
       ],
-      skeleton: {
-        id: "rig",
-        bones: [{ bone: "hips", parent: null, rest: IDENTITY, constraint: null }],
+      skeleton: null,
+      rig: {
+        rig: {
+          type: "rig", id: "rig", location: { file: "rigs.ts", line: 1, column: 1 },
+          links: [{ id: "hips", mass: null, solids: [] }],
+        },
+        root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       },
     };
     const prepared = prepareSceneModel(model);

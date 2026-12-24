@@ -50,7 +50,7 @@ describe("the drawn matter over a link", (): void => {
 
   test("is none for a motion without it", (): void => {
     const object: THREE.Group = new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1)));
-    const bind = prepareStagedLayers({ object, parts: new Map() }, stand(), new THREE.Matrix4(), new Map());
+    const bind = prepareStagedLayers({ object, parts: new Map() }, stand(), Float64Array.of(0, 0, 0, 0, 0, 0, 1), new Map());
     const motion = { layers: [{ id: "foam", body: 1, link: 0, material: FOAM, repose: 180, patches: [], lays: [], by: null, given: [] }] };
     assert.equal(bind({ motion, body: 0, interval: { start: 0, end: 1 } } as unknown as Parameters<typeof bind>[0]), null);
     assert.equal(object.children.length, 1);

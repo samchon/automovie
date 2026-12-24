@@ -1,3 +1,4 @@
+import type { IAutoMovieRigJoint } from "@automovie/interface";
 
 import type { IAutoMovieRenderShapeUpdate } from "../../scene/geometry/IAutoMovieRenderShapeUpdate";
 import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/skeletal/IAutoMovieRenderShapeMorphDelta";
@@ -11,8 +12,8 @@ import { buildPartMorphSupport } from "./buildPartMorphSupport";
  * Take from a shape update what the instance has a place for, before anything is
  * written.
  *
- * An entry for a part, bone or target that is not there, or of another length, is
- * told and left out. Normals that do not fit their positions are derived from them.
+ * An entry for a part or target that is not there, or of another length, is told and
+ * left out, and so is a rig whose links are not those that the instance draws. Normals that do not fit their positions are derived from them.
  * An update that fits is returned as it is and allocates nothing for its entries.
  *
  * @param tell Hears what each entry left out was about, and what is wrong with it.
@@ -24,39 +25,9 @@ export function admitShapeUpdate(
   morphSupportByPart: Map<IPreparedShapePart, Map<string, IPartMorphSupport>>,
   tell: (about: string, message: string) => void,
 ): IAdmittedShapeUpdate {
-  function rests<Rest>(
-    given: Readonly<Partial<Record<string, Rest>>> | undefined,
-    field: string,
-  ): Readonly<Partial<Record<string, Rest>>> | undefined {
-    if (given === undefined) return undefined;
-    if (rig === null) {
-      tell(
-        field,
-        `The update carries ${field}, but the model has no skeleton.`,
-      );
-      return undefined;
-    }
-    const missing: readonly string[] = Object.keys(given)
-      .filter((bone): boolean => given[bone] !== undefined && !rig.bones.has(bone));
-    if (missing.length === 0) return given;
-    const kept: Partial<Record<string, Rest>> = { ...given };
-    for (const bone of missing) {
-      tell(
-        `${field}.${bone}`,
-        `The ${field} of the update name the missing bone "${bone}".`,
-      );
-      delete kept[bone];
-    }
-    return kept;
-  }
-  const restTransforms: IAutoMovieRenderShapeUpdate["restTransforms"] = rests(
-    shape.restTransforms,
-    "restTransforms",
-  );
-  const restFrames: IAutoMovieRenderShapeUpdate["restFrames"] = rests(
-    shape.restFrames,
-    "restFrames",
-  );
+  const misfit: string | null = findRigMisfit(shape.rig, rig);
+  if (misfit !== null) tell("rig", misfit);
+  const kept: IAutoMovieRenderShapeUpdate["rig"] = misfit === null ? shape.rig : undefined;
 
   const positions: IAutoMovieRenderShapeUpdate["positions"] = keep(shape.positions, (
     id,
@@ -123,21 +94,46 @@ export function admitShapeUpdate(
     if (added !== null) grown.set(part, added);
   }
 
-  const whole: boolean = restTransforms === shape.restTransforms && restFrames === shape.restFrames &&
+  const whole: boolean = kept === shape.rig &&
     positions === shape.positions && normals === shape.normals && morphDeltas === shape.morphDeltas;
   return {
     grown,
     shape: whole
       ? shape
       : {
-          ...(restTransforms && { restTransforms }),
-          ...(restFrames && { restFrames }),
+          ...(kept && { rig: kept }),
           ...(positions && { positions }),
           ...(normals && { normals }),
           ...(morphDeltas && { morphDeltas }),
           ...(shape.onDiagnostics && { onDiagnostics: shape.onDiagnostics }),
         },
   };
+}
+
+/** Why the nodes of an instance cannot take a rig, or null when they can or none is given. */
+function findRigMisfit(
+  given: IAutoMovieRenderShapeUpdate["rig"],
+  drawn: IPreparedShapeRig | null,
+): string | null {
+  if (given === undefined || given === drawn?.rig) return null;
+  if (drawn === null) return "The update carries a rig, but the model has none.";
+  const parents: ReadonlyMap<string, string> = parentsOf(drawn.rig.rig.joints ?? []);
+  const next: ReadonlyMap<string, string> = parentsOf(given.rig.joints ?? []);
+  const ids: ReadonlySet<string> = new Set(given.rig.links.map(({ id }): string => id));
+  const astray: string | undefined =
+    drawn.rig.rig.links.find(({ id }): boolean => !ids.has(id))?.id ??
+    given.rig.links.find(
+      ({ id }): boolean => !drawn.bones.has(id) || parents.get(id) !== next.get(id),
+    )?.id;
+  return astray === undefined
+    ? null
+    : `The rig of the update has the link "${astray}" not as the model draws it. Prepare the model again for other links.`;
+}
+
+function parentsOf(
+  joints: readonly Pick<IAutoMovieRigJoint, "parent" | "child">[],
+): ReadonlyMap<string, string> {
+  return new Map(joints.map(({ parent, child }) => [child, parent]));
 }
 
 /** The same map where every entry fits, else a copy of those that do. */

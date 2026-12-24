@@ -34,6 +34,14 @@ test("a sail with a skin, a morph target, a material and a mast needs no kind of
   assert.deepEqual([...features].sort(), ["geometry", "hierarchy", "influences", "material", "morph", "skin"]);
 });
 
+test("a morph target tells by what it is weighed", (): void => {
+  const weight = { factors: [{ coordinate: { of: "wind" }, curve: { points: [{ source: 0, output: 0 }, { source: 10, output: 1 }] } }] };
+  const { resources, features } = deliver({ id: "flag", meshes: [{ id: "cloth", mesh: { ...mesh,
+    targets: [{ name: "gust", positions: [0, 0, 0, 0, 0, 0, 0, 0, 0.25], normals: null, weight }] } }] });
+  assert.ok([...features].includes("driver"));
+  assert.deepEqual(resources.filter(({ property }) => property === "driver").map(({ value }) => JSON.parse(String(value))), [weight]);
+});
+
 test("a plain mesh keeps its three resources and no feature beyond its shape", (): void => {
   const { resources, features } = deliver({ id: "stone", meshes: [{ id: "body", mesh }] });
   assert.deepEqual(resources.map((item) => item.property), ["attributes/POSITION", "indices"]);
@@ -62,13 +70,18 @@ test("says which link of the meshes leads nowhere, and delivers the rest", (): v
 });
 
 test("a rigged model at rest hangs its parts on its joints", (): void => {
-  const model = { id: "robot", materials: [red], skeleton: { id: "rig", bones: [
-    { bone: "hips", parent: null, rest: at(1), constraint: null }, { bone: "spine", parent: "hips", rest: at(2), constraint: null },
-  ] }, parts: [{ id: "plate", name: null, geometry: { type: "mesh", mesh }, material: "red", attachedBone: "spine", transform: null }],
+  const place = (x: number) => ({ position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } });
+  const model = { id: "robot", materials: [red], skeleton: null, rig: { root: place(1), rig: {
+    type: "rig", id: "robot", location: { file: "rigs.ts", line: 1, column: 1 },
+    links: ["hips", "spine"].map((id) => ({ id, mass: null, solids: [] })),
+    joints: [{ id: "waist", parent: "hips", child: "spine", frame: place(2), motion: { type: "axes", axes: [] } }],
+  } }, parts: [{ id: "plate", name: null, geometry: { type: "mesh", mesh }, material: "red", attachedBone: "spine", transform: null }],
   } as unknown as IAutoMovieModel;
   const meshes = modelMeshes(model);
   assert.deepEqual(meshes.lacks, []);
   assert.deepEqual(meshes.frames?.map(({ id, parent }) => [id, parent]), [["hips", null], ["spine", "hips"]]);
+  // Each link stands in the one that it hangs on.
+  assert.deepEqual(meshes.frames?.map(({ transform }) => transform.translation.x), [1, 2]);
   assert.equal(meshes.meshes[0]?.parent, "spine");
   assert.equal(meshes.meshes[0]?.material, red);
   const bare = modelMeshes({ ...model, materials: [] });

@@ -9,10 +9,10 @@ import type {
 import { createSkinnedTubeMesh } from "./createSkinnedTubeMesh";
 
 /**
- * Create a skeleton-less model whose `tube` part is part-skinned to two parts.
+ * Create a model without a rig whose `tube` part is part-skinned to two parts.
  *
  * The tube is {@link createSkinnedTubeMesh} with its influences moved from the
- * skeleton to the rigid box parts `["lower", "upper"]`, bound at
+ * links of the rig to the rigid box parts `["lower", "upper"]`, bound at
  * the origin and at y = 1 with identity rotation, where the skinned tube's
  * `hips` and `spine` rest. Each joint part stands at its bind, so the tube
  * draws at rest until a caller moves one. The tube precedes its joints in part

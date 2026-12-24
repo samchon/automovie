@@ -7,7 +7,7 @@ import { bindSparseMorphTargets } from "./bindSparseMorphTargets";
 /**
  * Attach one morph region of a bound skinned part as a child mesh that draws
  * as the part does: the part's material and blend method, its skeleton and
- * bind matrix, its visibility, and the drivers of the region's own targets.
+ * bind matrix, its visibility, and what weighs the region's own targets.
  *
  * The child is unnamed and carries no identity, so inspection paths, picks and
  * identities read it as the part, and it keeps the identity local transform,
@@ -19,7 +19,7 @@ import { bindSparseMorphTargets } from "./bindSparseMorphTargets";
 export function attachMorphRegionMesh(
   part: PosedSkinnedMesh,
   geometry: THREE.BufferGeometry,
-  driven: readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[],
+  driven: readonly Pick<IAutoMovieMeshMorphTarget, "name" | "weight">[],
 ): PosedSkinnedMesh {
   const region: PosedSkinnedMesh = new PosedSkinnedMesh(
     geometry,

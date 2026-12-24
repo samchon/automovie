@@ -3,11 +3,9 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshSkin,
   IAutoMovieModel,
-  IAutoMovieSkinRollHelper,
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderRollHelper } from "../../scene/animation/IAutoMovieRenderRollHelper";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { bindCollisionAssembly } from "../collision-inspection/bindCollisionAssembly";
 import { setDrawFault } from "../draw-faults/setDrawFault";
@@ -31,19 +29,18 @@ import type { IPreparedShapePiece } from "./IPreparedShapePiece";
 import { attachMorphRegionMesh } from "./attachMorphRegionMesh";
 import { bindPartSkins } from "./bindPartSkins";
 import { bindSparseMorphTargets } from "./bindSparseMorphTargets";
-import { buildSkeletonHelperBones } from "./buildSkeletonHelperBones";
 import { buildSkinSkeleton } from "./buildSkinSkeleton";
-import { createRigBone } from "./createRigBone";
 import { placeUndrawnModelPart } from "./placeUndrawnModelPart";
 
 /**
  * Make one copy of a model from what its copies share: its own bones, joint
  * matrices, morph weights and shadow materials, with a mesh for each part.
  *
- * A rigid part is parented to its `attachedBone` and rides that bone. A skin
- * is bound to the copy's skeleton, and a part skin to the copy's own joint
+ * Each link of the rig is a bone under the one that it hangs on. A rigid part is
+ * parented to its `attachedBone` and rides that link. A skin
+ * is bound to the links of the copy, and a part skin to the copy's own joint
  * parts by {@link bindPartSkins} once every part is placed. A part that names a
- * bone or a joint part that the model does not carry stands on the root of the
+ * link or a joint part that the model does not carry stands on the root of the
  * model, and a fault on it says so (#1106). Parts with the same ordered joint slots share one skeleton and bone
  * texture. A dual quaternion blend casts shadows through its own depth and
  * distance materials, so the shadow deforms like the surface.
@@ -64,39 +61,13 @@ export function mountModelTemplate(
     group.userData[INSPECTION_IDENTITY_KEY] = model.id;
 
   const bones: Map<string, THREE.Bone> = new Map();
-  if (model.skeleton !== null) {
-    for (const b of model.skeleton.bones)
-      bones.set(b.bone, createRigBone(b.bone, b.rest));
-    for (const b of model.skeleton.bones) {
-      const bone: THREE.Bone = bones.get(b.bone)!;
-      const parent: THREE.Bone | undefined =
-        b.parent !== null ? bones.get(b.parent) : undefined;
-      (parent ?? group).add(bone);
-    }
-  }
-  const skeletonHelpers: Map<string, THREE.Bone> =
-    buildSkeletonHelperBones(model.skeleton?.helpers ?? [], bones, group);
-
-  const helperBones: Map<
-    string,
-    { bone: THREE.Bone; helper: IAutoMovieSkinRollHelper }
-  > = new Map();
-  const rollHelpers: IAutoMovieRenderRollHelper[] = [];
-  for (const tpl of template.parts) {
-    if (tpl.geometry === null || tpl.skin === null) continue;
-    for (const helper of tpl.skin.rollHelpers ?? []) {
-      if (helperBones.has(helper.name)) continue;
-      const parentBone: THREE.Bone | undefined = bones.get(helper.parent);
-      const bone: THREE.Bone = createRigBone(helper.name, helper.rest);
-      (parentBone ?? group).add(bone);
-      helperBones.set(helper.name, { bone, helper });
-      // Without its bone nothing turns it.
-      if (parentBone !== undefined) rollHelpers.push({ bone, helper });
-      else setDrawFault(bone, {
-        code: "bone-missing",
-        message: `The roll helper "${helper.name}" of the part "${tpl.part.id}" stands still on the root of the model, because the skeleton has no bone "${helper.parent}" to carry it.`,
-      });
-    }
+  for (const { id, parent, local } of template.rest?.links ?? []) {
+    const bone: THREE.Bone = new THREE.Bone();
+    bone.name = id;
+    bone.position.copy(local.position);
+    bone.quaternion.copy(local.rotation);
+    (parent === null ? group : bones.get(parent)!).add(bone);
+    bones.set(id, bone);
   }
 
   const lights: IAutoMovieRenderModelObject.ILight[] = (model.lights ?? []).map(
@@ -215,10 +186,7 @@ export function mountModelTemplate(
       if (skeleton === undefined) {
         const jointBones: THREE.Bone[] = tpl.skin.joints.map(
           (joint: string): THREE.Bone => {
-            const bone: THREE.Bone | undefined =
-              bones.get(joint) ??
-              skeletonHelpers.get(joint) ??
-              helperBones.get(joint)?.bone;
+            const bone: THREE.Bone | undefined = bones.get(joint);
             if (bone !== undefined) return bone;
             const still: THREE.Bone = new THREE.Bone();
             still.name = joint;
@@ -226,7 +194,7 @@ export function mountModelTemplate(
             still.updateMatrixWorld();
             setDrawFault(still, {
               code: "bone-missing",
-              message: `What the part "${tpl.part.id}" hangs on the bone "${joint}" stays at rest, because the skeleton has no bone of that name.`,
+              message: `What the part "${tpl.part.id}" hangs on the link "${joint}" stays at rest, because the rig of the model has no link of that name.`,
             });
             return still;
           },
@@ -279,7 +247,7 @@ export function mountModelTemplate(
       );
       if (parentBone === undefined) setDrawFault(mesh, {
         code: "bone-missing",
-        message: `The part "${tpl.part.id}" stands on the root of the model, because the skeleton has no bone "${tpl.part.attachedBone}" to carry it.`,
+        message: `The part "${tpl.part.id}" stands on the root of the model, because the rig of the model has no link "${tpl.part.attachedBone}" to carry it.`,
       });
       (parentBone ?? group).add(mesh);
     } else {
@@ -294,9 +262,9 @@ export function mountModelTemplate(
   }
   bindPartSkins(group, parts, partSkins, own);
 
-  // Without a skeleton every part is fixed to the root: one rigid assembly
+  // Without a rig every part is fixed to the root: one rigid assembly
   // for placed collision checks while its parts keep their built placement.
-  if (model.skeleton === null) bindCollisionAssembly(group, parts.values());
+  if (template.rest === null) bindCollisionAssembly(group, parts.values());
   group.userData.automovieMorphBytes = template.morphBytes;
 
   return {
@@ -305,20 +273,14 @@ export function mountModelTemplate(
       bones,
       parts,
       ...(model.outputs === undefined ? {} : { outputs: model.outputs }),
-      ...(model.expressionJoints === undefined
-        ? {}
-        : { expressionJoints: model.expressionJoints }),
+      ...(model.rig === undefined ? {} : { rig: model.rig }),
       ...(materials.size === 0 ? {} : { materials }),
       ...(lights.length === 0 ? {} : { lights }),
-      ...(skeletonHelpers.size === 0 ? {} : { helpers: skeletonHelpers }),
       ...(template.geometryFindings.size === 0
         ? {}
         : { geometryFindings: template.geometryFindings }),
-      ...(rollHelpers.length === 0 ? {} : { rollHelpers }),
     },
     bones,
-    skeletonHelpers,
-    rollHelpers,
     skeletons: skeletons.map((entry): THREE.Skeleton => entry.skeleton),
     shapeParts,
   };

@@ -33,7 +33,7 @@ export function foldStagedTube(strained: boolean = false): { readonly model: IAu
   };
   if (strained) mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
 
-  const { flexion, abduction, twist } = AutoMovieGeometryDefaultJointAxes;
+  const { flexion } = AutoMovieGeometryDefaultJointAxes;
   const motion: IAutoMovieStagedMotion = stageOne({
     links: ["hips", "spine"],
     joints: [{ id: "spine", parent: "hips", child: "spine", frame: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
@@ -44,14 +44,7 @@ export function foldStagedTube(strained: boolean = false): { readonly model: IAu
   const { value: reader } = player;
   return {
     model,
-    staged: {
-      rig: motion.bodies[0]!.rig, skeleton: model.skeleton!,
-      joints: [{ id: "spine", parts: [], axes: [
-        { channel: "flexion", direction: flexion, unit: "deg", range: null },
-        { channel: "abduction", direction: abduction, unit: "deg", range: null },
-        { channel: "twist", direction: twist, unit: "deg", range: null },
-      ] }],
-    },
+    staged: { rig: motion.bodies[0]!.rig },
     motion: {
       motion, body: 0, interval: motion.interval,
       read: (second, side): IAutoMovieStagedSampleBody => reader.read({ second, side }).bodies[0]!,

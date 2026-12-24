@@ -88,7 +88,7 @@ export function createRenderPolygonFigure(
       /** Where the pressed part stands without its compression. */
       let free: readonly Vector3[] = [];
       const binding: IAutoMovieRenderBodyBinding = bindStagedBody({
-        object, bones, helpers, parts,
+        object, bones, doubles: helpers, parts,
         expressionTargets: [{
           names: new Set([...Object.keys(CARTOON_CHANNEL_UNITS), COMPRESSION]),
           setExpressionValue: (name: string, value: number): void => {

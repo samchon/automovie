@@ -1,29 +1,31 @@
 import type {
-  IAutoMovieExpressionJoint,
   IAutoMovieGeometryError,
   IAutoMovieLight,
   IAutoMovieMaterial,
   IAutoMovieModelOutput,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderRollHelper } from "../animation/IAutoMovieRenderRollHelper";
 import type { IAutoMovieRenderExpressionTarget } from "../skeletal/IAutoMovieRenderExpressionTarget";
 import type { IAutoMovieRenderImportedNode } from "./IAutoMovieRenderImportedNode";
 
-/** A built model: its `three.js` root object and a lookup of its bones. */
+/** A built model: its `three.js` root object with the nodes of its links and parts. */
 export interface IAutoMovieRenderModelObject {
   /** Root group; add this to a scene (or a node group) to display the model. */
   object: THREE.Group;
 
-  /** Bones by the id of their joint, for posing. Empty for an object without a rig. */
+  /**
+   * One node for each link of {@link rig}, by the id of the link, each under the node of the
+   * link that it hangs on. Empty for an object without a rig.
+   */
   bones: ReadonlyMap<string, THREE.Object3D>;
 
   /**
-   * The skeleton's helper bones by name, {@link IAutoMovieSkeleton.helpers},
-   * which a pose's `helpers` turn and slide. Omitted when it declares none.
+   * The rig that its nodes and shapes follow, {@link IAutoMovieModel.rig}. A new shape brings
+   * another one, so read it here when it is needed and do not keep it.
    */
-  helpers?: ReadonlyMap<string, THREE.Object3D>;
+  rig?: IAutoMovieSkinRig;
 
   /**
    * Parts by {@link IAutoMovieModelPart.id}, for a caller that has to move one.
@@ -55,9 +57,6 @@ export interface IAutoMovieRenderModelObject {
   /** What the channels of its rig move, {@link IAutoMovieModel.outputs}. */
   outputs?: readonly IAutoMovieModelOutput[];
 
-  /** What the channels of its rig move of its helpers, {@link IAutoMovieModel.expressionJoints}. */
-  expressionJoints?: readonly IAutoMovieExpressionJoint[];
-
   /** The materials of this copy whose numbers an output moves, by id. No other copy has them. */
   materials?: ReadonlyMap<string, IAutoMovieRenderModelObject.IMaterial>;
 
@@ -66,10 +65,6 @@ export interface IAutoMovieRenderModelObject {
 
   /** Optional expression sinks: morph managers, VRM expression managers, etc. */
   expressionTargets?: readonly IAutoMovieRenderExpressionTarget[];
-
-  /** Optional VRM-style roll-constrained helper bones driven from bones. */
-  rollHelpers?: readonly IAutoMovieRenderRollHelper[];
-
 }
 
 /** What a drawn copy of a model has alone. */

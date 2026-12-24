@@ -24,11 +24,13 @@ import type { IModelTemplate } from "./IModelTemplate";
 import type { IMorphRegionTemplate } from "./IMorphRegionTemplate";
 import type { IOwnedResource } from "./IOwnedResource";
 import type { IPartSkinBinding } from "./IPartSkinBinding";
+import type { IRigRest } from "./IRigRest";
 import type { IUndrawnPartTemplate } from "./IUndrawnPartTemplate";
 import { addSkinScaleTargets } from "./addSkinScaleTargets";
 import { buildGeometry } from "./buildGeometry";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
 import { normalizeGeometrySkinWeights } from "./normalizeGeometrySkinWeights";
+import { readRigRest } from "./readRigRest";
 import { readSkinRest } from "./readSkinRest";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
@@ -55,6 +57,7 @@ export function buildModelTemplate(
   resolveTexture: AutoMovieRenderTextureResolver | undefined,
   own: <Resource extends IOwnedResource>(resource: Resource) => Resource,
 ): IModelTemplate {
+  const rest: IRigRest | null = model.rig ? readRigRest(model.rig) : null;
   const definitions: Map<string, IAutoMovieMaterial> = new Map(
     model.materials.map(
       (m: IAutoMovieMaterial): [string, IAutoMovieMaterial] => [m.id, m],
@@ -207,12 +210,12 @@ export function buildModelTemplate(
       part,
       contact:
         skin !== null &&
-        model.skeleton !== null &&
+        rest !== null &&
         part.geometry.type === "mesh" &&
         (part.geometry.mesh.contact !== undefined ||
           part.geometry.mesh.skin?.strain !== undefined ||
           part.geometry.mesh.skin?.correctives !== undefined)
-          ? prepareRenderContact(part.geometry.mesh, model.skeleton, [
+          ? prepareRenderContact(part.geometry.mesh, rest.bones, [
               geo,
               ...regions.map(
                 (region: IMorphRegionTemplate): THREE.BufferGeometry =>
@@ -235,5 +238,5 @@ export function buildModelTemplate(
       regions,
     });
   }
-  return { parts, geometryFindings, morphBytes };
+  return { rest, parts, geometryFindings, morphBytes };
 }

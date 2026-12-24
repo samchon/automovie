@@ -16,10 +16,11 @@ export namespace AutoMovieRenderBody {
    * Bind a drawn model to the rig of its body, once for each model that is drawn.
    *
    * Links, coordinates and channels are found by their ids here and by number in the
-   * frames. A joint of a skeleton and a helper are the node of the link with their id,
-   * and a joint without a node moves the parts that it carries. What no link carries
-   * keeps its place. The root link moves the object of the model, in the axes of what
-   * the object hangs on.
+   * frames. A node of the model rides the link of its id, and a link without a node moves
+   * the parts that it carries. Where the rig of the model has links that the staged one has
+   * not, such as a lid or the middle of a forearm, they follow the staged ones by that rig.
+   * What no link carries keeps its place. The root link moves the object of the model, in
+   * the axes of what the object hangs on.
    *
    * The model has to be at rest. An instance of a prepared model comes to rest by
    * itself, so use {@link IAutoMovieRenderModelInstance.bindBody} there.
@@ -30,14 +31,13 @@ export namespace AutoMovieRenderBody {
    * geometries with it.
    *
    * A channel moves what the model states in its `outputs`, or the morph targets of its
-   * own name, and the helpers that the model states in its `expressionJoints`. The lights
-   * of the model ride their links.
+   * own name, and the links that the rig of the model couples to it. The lights of the model
+   * ride their links.
    *
    * What is drawn otherwise than it should be is a fault on its object: an output that
    * nothing of the rig or the model takes, a loose part that
-   * no part of the model shows, a node whose
-   * uneven scale shears what turns below it, or a skin with contacts or correctives
-   * that comes without its skeleton.
+   * no part of the model shows, or a node whose
+   * uneven scale shears what turns below it.
    *
    * @throws If a joint is a node that does not belong to the model.
    */

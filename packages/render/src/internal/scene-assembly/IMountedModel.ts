@@ -1,8 +1,5 @@
-import type {
-} from "@automovie/interface";
-import * as THREE from "three";
+import type * as THREE from "three";
 
-import type { IAutoMovieRenderRollHelper } from "../../scene/animation/IAutoMovieRenderRollHelper";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 
@@ -10,8 +7,6 @@ import type { IPreparedShapePart } from "./IPreparedShapePart";
 export interface IMountedModel {
   readonly built: IAutoMovieRenderModelObject;
   readonly bones: Map<string, THREE.Bone>;
-  readonly skeletonHelpers: Map<string, THREE.Bone>;
-  readonly rollHelpers: IAutoMovieRenderRollHelper[];
   readonly skeletons: THREE.Skeleton[];
   readonly shapeParts: Map<string, IPreparedShapePart>;
 }

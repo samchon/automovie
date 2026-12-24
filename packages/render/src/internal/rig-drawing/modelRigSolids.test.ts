@@ -37,8 +37,8 @@ describe("modelRigSolids", (): void => {
     assert.ok(drawn.success);
     const { model, joints } = drawn.value;
     assert.deepEqual(joints, [
-      { id: "post", parts: [], axes: [] },
-      { id: "arm", parts: solids.map(({ id }) => id), axes: [] },
+      { id: "post", parts: [] },
+      { id: "arm", parts: solids.map(({ id }) => id) },
     ]);
     assert.deepEqual(model.parts[0]!.transform!.translation, { x: 0, y: 3, z: 0 });
 

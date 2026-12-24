@@ -1,9 +1,7 @@
 import type {
-  IAutoMovieResolvedRig,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSurface,
 } from "@automovie/interface";
-import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -14,20 +12,8 @@ import { prepareStagedWaves } from "./prepareStagedWaves";
 /** The positions of a shape are single precision numbers of a few metres. */
 const EPSILON: number = 1e-6;
 
-function tank(): IAutoMovieResolvedRig {
-  const admitted: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> =
-    AutoMovieKinematicsRigAdmission.admit({
-      rig: {
-        type: "rig",
-        id: "tank",
-        location: { file: "rigs.ts", line: 1, column: 1 },
-        links: [{ id: "tank", mass: null, solids: [] }],
-        joints: [],
-      },
-    });
-  assert.ok(admitted.success);
-  return admitted.value;
-}
+/** The only link of the body stands at the origin of its model. */
+const STILL: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
 
 /** One wave of 4 m along X with its crest at the origin at second 0, over a surface 1 m up. */
 function surface(overrides: Partial<IAutoMovieStagedSurface> = {}): IAutoMovieStagedSurface {
@@ -72,7 +58,7 @@ describe("prepareStagedWaves", () => {
   test("lifts the still surface of the water by its waves and leaves the floor and the deck", () => {
     const { object, water, deck } = pool();
     const still: THREE.BufferGeometry = deck.geometry;
-    const draw = prepareStagedWaves({ object }, tank(), new THREE.Matrix4())(motion(surface()), 0);
+    const draw = prepareStagedWaves({ object }, STILL)(motion(surface()), 0);
     assert.ok(draw);
     assert.equal(deck.geometry, still);
     draw(0);
@@ -92,7 +78,7 @@ describe("prepareStagedWaves", () => {
 
   test("lays the waves flat for a motion without them", () => {
     const { object, water } = pool();
-    const bind = prepareStagedWaves({ object }, tank(), new THREE.Matrix4());
+    const bind = prepareStagedWaves({ object }, STILL);
     bind(motion(surface()), 0)!(0);
     assert.equal(bind(motion(), 0), null);
     assert.equal(bind(motion(surface()), 1), null);
@@ -101,7 +87,7 @@ describe("prepareStagedWaves", () => {
 
   test("tells waves that no part shows and those that it cannot resolve", () => {
     const { object } = pool();
-    const bind = prepareStagedWaves({ object }, tank(), new THREE.Matrix4());
+    const bind = prepareStagedWaves({ object }, STILL);
     const codes = (): string[] => readDrawFaults(object).map(({ code }) => code);
     const place: IAutoMovieStagedSurface["place"] = { ...surface().place, position: { x: 0, y: 3, z: 0 } };
     assert.equal(bind(motion(surface({ place })), 0), null);

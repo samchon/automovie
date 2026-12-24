@@ -20,12 +20,10 @@ export function createMorphRegionTubeModel(): IAutoMovieModel {
   const mesh: IAutoMovieMesh = geometry.mesh;
   const ring = (r: number): number[] =>
     Array.from({ length: 16 }, (_: unknown, s: number): number => 16 * r + s);
-  const driver = (degrees: number): IAutoMovieMeshMorphTarget["driver"] => ({
+  const weight = (degrees: number): IAutoMovieMeshMorphTarget["weight"] => ({
     factors: [
       {
-        type: "joint",
-        bone: "spine",
-        axis: "flexion",
+        coordinate: { of: "spine", axis: "flexion" },
         curve: {
           points: [
             { source: 0, output: 0 },
@@ -50,9 +48,9 @@ export function createMorphRegionTubeModel(): IAutoMovieModel {
         0.1 * mesh.positions[3 * v + 2]!,
       ]),
       normals: null,
-      driver: driver(60),
+      weight: weight(60),
     },
-    { name: "upper", positions: upper, normals: null, driver: driver(90) },
+    { name: "upper", positions: upper, normals: null, weight: weight(90) },
   ];
   return model;
 }

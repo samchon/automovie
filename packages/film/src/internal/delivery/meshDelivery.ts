@@ -100,8 +100,6 @@ export function meshDelivery(
     if (mesh.indices)
       resources.push({ type: "geometry", path, property: "indices", value: mesh.indices });
     const { skin } = mesh;
-    if (skin?.rollHelpers?.length)
-      lacks.push(`The mesh "${id}" needs an evaluated pose for its roll helpers and is written without them.`);
     const absent: string | undefined = skin?.joints.find(
       (joint): boolean => !(skin.binds ? names : held).has(joint),
     );
@@ -185,7 +183,7 @@ export function meshDelivery(
     return false;
   }
   function morph(path: string[], target: IAutoMovieMeshMorphTarget): void {
-    const { indices, positions, normals, driver } = target;
+    const { indices, positions, normals, weight } = target;
     if (indices)
       resources.push({ type: "morph", path, property: "indices", value: Array.from(indices) });
     resources.push({
@@ -196,13 +194,13 @@ export function meshDelivery(
     });
     if (normals)
       resources.push({ type: "morph", path, property: "attributes/NORMAL", value: Array.from(normals) });
-    if (!driver) return;
+    if (!weight) return;
     features.add("driver");
     resources.push({
       type: "morph",
       path,
       property: "driver",
-      value: JSON.stringify(driver),
+      value: JSON.stringify(weight),
     });
   }
 }

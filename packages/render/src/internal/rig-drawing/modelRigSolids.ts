@@ -34,7 +34,6 @@ export function modelRigSolids(
   const parts: IAutoMovieModelPart[] = [];
   const joints = rig.links.map(({ id }, link) => ({
     id,
-    axes: [],
     parts: declared.get(id)!.solids.flatMap((solid): readonly string[] => {
       const geometry: IAutoMovieGeometry | null = drawRigSolid(
         solid,

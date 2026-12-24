@@ -17,7 +17,7 @@ export interface IModelPartTemplate {
   readonly part: IAutoMovieModelPart;
   readonly geometry: THREE.BufferGeometry;
   readonly material: THREE.MeshStandardMaterial;
-  /** The skin over the skeleton, or null for any other part. */
+  /** The skin over the links of the rig, or null for any other part. */
   readonly skin: IAutoMovieMeshSkin | null;
 
   /** The skin over parts of the model, absent for any other part. */
@@ -29,7 +29,7 @@ export interface IModelPartTemplate {
 
   readonly driven: readonly Pick<
     IAutoMovieMeshMorphTarget,
-    "name" | "driver"
+    "name" | "weight"
   >[];
   readonly regions: readonly IMorphRegionTemplate[];
 }

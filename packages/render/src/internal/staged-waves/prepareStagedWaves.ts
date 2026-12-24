@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieResolvedRig,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSurface,
 } from "@automovie/interface";
@@ -11,7 +10,6 @@ import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { matrixIn } from "../loose-matter/matrixIn";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
-import { stagedLinkFrames } from "../skeletal-pose/stagedLinkFrames";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import type { IRedrawnShape } from "../vessel-drawing/IRedrawnShape";
@@ -41,14 +39,14 @@ const FLAT: number = 1e-3;
  *
  * The model has to be at rest now.
  *
- * @param root Where the root link stands in the object of the model at rest.
+ * @param frames Seven numbers for each link of the rig: where it stands in the object of the
+ *   model at rest, and its unit quaternion.
  * @returns What takes the waves of a motion and draws them at a second, or answers
  *   `null` when none run over the body.
  */
 export function prepareStagedWaves(
   { object }: Pick<IAutoMovieRenderModelObject, "object">,
-  rig: IAutoMovieResolvedRig,
-  root: THREE.Matrix4,
+  frames: Float64Array,
   own?: (resource: IOwnedResource) => void,
 ): (motion: IAutoMovieStagedMotion, body: number) => ((second: number) => void) | null {
   const stands: Map<THREE.Mesh, THREE.Matrix4> = new Map();
@@ -66,10 +64,6 @@ export function prepareStagedWaves(
     const surfaces: readonly IAutoMovieStagedSurface[] =
       motion.surfaces?.filter((surface): boolean => surface.body === body) ?? [];
     if (!surfaces.length) return null;
-    const position: THREE.Vector3 = new THREE.Vector3();
-    const rotation: THREE.Quaternion = new THREE.Quaternion();
-    root.decompose(position, rotation, new THREE.Vector3());
-    const frames: Float64Array = stagedLinkFrames(rig, { position, rotation });
 
     const shown: Map<THREE.Mesh, IWaves[]> = new Map();
     for (const surface of surfaces) {

@@ -15,7 +15,6 @@ import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
-import { stagedLinkFrames } from "../skeletal-pose/stagedLinkFrames";
 import { isMesh } from "../three-kinds/isMesh";
 import type { IPassingSolid } from "./IPassingSolid";
 import { SURFACE_LAYER } from "./SURFACE_LAYER";
@@ -44,7 +43,8 @@ const UNEVEN: number = 0.1;
  *
  * The model has to be at rest now.
  *
- * @param root Where the root link stands in the object of the model at rest.
+ * @param still Seven numbers for each link of the rig: where it stands in the object of the
+ *   model at rest, and its unit quaternion.
  * @param nodes The nodes that ride each link, by the id of the link.
  * @param own Takes what is made here and has to be released with the model.
  * @returns What takes a motion and draws its matter at a second, or answers `null` when none
@@ -53,7 +53,7 @@ const UNEVEN: number = 0.1;
 export function prepareStagedLayers(
   { object, parts }: Pick<IAutoMovieRenderModelObject, "object" | "parts">,
   rig: IAutoMovieResolvedRig,
-  root: THREE.Matrix4,
+  still: Float64Array,
   nodes: ReadonlyMap<string, readonly THREE.Object3D[]>,
   own: (resource: IOwnedResource) => void = (): void => undefined,
 ): (motion: IAutoMovieRenderBodyMotion) => ((second: number, frames: Float64Array) => void) | null {
@@ -90,13 +90,9 @@ export function prepareStagedLayers(
         ...layers.flatMap(({ lays }): readonly number[] => lays.map(({ radius }): number => radius / 2)),
       ),
     );
-    const position: THREE.Vector3 = new THREE.Vector3();
-    const rotation: THREE.Quaternion = new THREE.Quaternion();
-    root.decompose(position, rotation, new THREE.Vector3());
-    const frames: Float64Array = stagedLinkFrames(rig, { position, rotation });
     // A body that is prepared for another motion has moved since it was bound.
     const surfaces: readonly ReturnType<typeof surfaceOfLink>[] = atRest(() => layers.map((layer) =>
-      surfaceOfLink(object, links, layer.link, frameIn(frames, layer.link).invert(), partsOf(layer))));
+      surfaceOfLink(object, links, layer.link, frameIn(still, layer.link).invert(), partsOf(layer))));
     const drawn: readonly IDrawn[] = layers.map((layer, number): IDrawn =>
       drawLayer(layer, surfaces[number]!, passing[number]!, rows));
     return (second, now): void => {

@@ -24,7 +24,7 @@ import type { IMorphRegion } from "./IMorphRegion";
  * Every piece copies each of its vertices whole: position, normal (taken from
  * the whole mesh, shaded there as an unsplit geometry draws when absent, so no
  * shading seam appears), every UV set, colour, relief weight, skin binding and physical
- * vertex identity. Retained morphs keep their name, driver and source channel for
+ * vertex identity. Retained morphs keep their name, weight and source channel for
  * indexed playback. A sparse morph without entries on a contact subpiece
  * consumes no texture layer there; one that moves no drawn vertex stays on the
  * first piece without entries. Leave a mesh intact when it lacks

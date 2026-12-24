@@ -75,7 +75,7 @@ describe("part skins", (): void => {
    * Scenarios:
    *
    * 1. Each joint part carries one stand-in bone named by its id, and a
-   *    skeleton-less model drives no humanoid bone.
+   *    model without a rig drives no link.
    * 2. A model placed after its build still draws at rest in the mesh's frame.
    * 3. Turning a joint part as a plain object re-poses the skin on the next
    *    world update, with no explicit invalidation: the culling sphere clears,

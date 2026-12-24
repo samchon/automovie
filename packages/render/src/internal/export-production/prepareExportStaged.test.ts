@@ -40,13 +40,13 @@ function press(): AutoMovieRenderExport.IStaged {
   } as unknown as IAutoMovieModel;
   return {
     id: "stroke", source: ["model", "press"], model, target: { object, bones: new Map(), parts },
-    body: { rig: MOTION.bodies[0]!.rig, joints: [{ id: "ram", parts: ["ram"], axes: [] }] },
+    body: { rig: MOTION.bodies[0]!.rig, joints: [{ id: "ram", parts: ["ram"] }] },
     motion: { motion: MOTION, body: 0, interval: { start: 2, end: 6 }, read },
   };
 }
 
 describe("prepareExportStaged", (): void => {
-  test("exports a body without a skeleton on the clock of its interval, and hides it while it does not exist", (): void => {
+  test("exports a body whose model has no rig on the clock of its interval, and hides it while it does not exist", (): void => {
     const result: ReturnType<typeof AutoMovieRenderExport.prepareStaged> = AutoMovieRenderExport.prepareStaged(press());
     assert.ok(result.success, JSON.stringify(result));
     const { bare, channels, duration, loose, sample, silent }: AutoMovieRenderExport.IStagedClip = result.value;

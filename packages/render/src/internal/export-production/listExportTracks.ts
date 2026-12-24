@@ -1,18 +1,18 @@
 import type {
   IAutoMovieExportError,
   IAutoMovieMeshMorphTarget,
+  IAutoMovieRigJoint,
 } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderExport } from "../../delivery/AutoMovieRenderExport";
-import { readHelperSkinBone } from "../skeletal-pose/readHelperSkinBone";
 import { isMesh } from "../three-kinds/isMesh";
 import type { IExportTrack } from "./IExportTrack";
 import { exportFrameError } from "./exportFrameError";
 
 /**
  * List every moving property of the exported hierarchy of a model: its rigid parts,
- * bones, helpers and weights.
+ * the links of its rig and its weights.
  *
  * The rigid displacement of the model is folded into each child of its root group. A
  * part deeper in a hierarchy, as a file has it, is placed by all the nodes above it. A
@@ -21,8 +21,8 @@ import { exportFrameError } from "./exportFrameError";
  *
  * @param errors Takes what of the hierarchy the drawn model does not have.
  * @param hides Tells whether nothing of the model is there now. Given, every rigid part
- *   and the root of the bones have a scale, which is 0 meanwhile.
- * @param slides Bones that slide in their parents. The others keep their rest offset.
+ *   and the root link have a scale, which is 0 meanwhile.
+ * @param slides Links that slide in their parents. The others keep their rest offset.
  */
 export function listExportTracks(
   { model, source, target }: Pick<AutoMovieRenderExport.IStaged, "model" | "source" | "target">,
@@ -33,11 +33,6 @@ export function listExportTracks(
   const tracks: IExportTrack[] = [];
   const position: THREE.Vector3 = new THREE.Vector3();
   const rotation: THREE.Quaternion = new THREE.Quaternion();
-  const weighted: Set<string> = new Set();
-  const rolls: Map<string, THREE.Object3D> = new Map();
-  for (const { bone, helper } of target.rollHelpers ??
-    [])
-    rolls.set(helper.name, bone);
   for (const part of model.parts) {
     if (part.attachedBone === null && (part.geometry.type !== "mesh" ||
       !part.geometry.mesh.skin)) {
@@ -47,19 +42,7 @@ export function listExportTracks(
       else root("part", part.id, object);
     }
     if (part.geometry.type !== "mesh") continue;
-    const { skin, targets } = part.geometry.mesh;
-    // A skin over parts follows the tracks that those parts have.
-    if (skin && !skin.binds) {
-      for (const joint of skin.joints) weighted.add(joint);
-      // Render shares a roll bone across skins. Each exported skin owns
-      // its own node and addresses that node through the part.
-      for (const helper of skin.rollHelpers ?? []) {
-        const bone: THREE.Object3D | undefined = rolls.get(helper.name);
-        if (!bone || bone.parent !== target.bones.get(helper.parent))
-          errors.push(exportFrameError("parts." + part.id, helper.name, "the skin's roll helper parent"));
-        else bind("joint", helper.name, "rotation", (): number[] => bone.quaternion.toArray(), part.id);
-      }
-    }
+    const { targets } = part.geometry.mesh;
     if (!targets?.length) continue;
     const slots: Map<string, (() => number)[]> = new Map();
     const names: Set<string> = new Set(
@@ -105,43 +88,28 @@ export function listExportTracks(
       });
     }
   }
-  for (const { bone, parent } of model.skeleton?.bones ?? []) {
-    const object: THREE.Object3D | undefined = target.bones.get(bone);
+  const joints: ReadonlyMap<string, IAutoMovieRigJoint> = new Map(
+    model.rig?.rig.joints?.map((joint) => [joint.child, joint]),
+  );
+  for (const { id } of model.rig?.rig.links ?? []) {
+    const parent: string | undefined = joints.get(id)?.parent;
+    const object: THREE.Object3D | undefined = target.bones.get(id);
     if (
       !object ||
-      object.parent !== (parent === null ? target.object : target.bones.get(parent))
+      object.parent !== (parent === undefined ? target.object : target.bones.get(parent))
     ) {
       errors.push(
-        exportFrameError("bones", bone, "the original local joint parent"),
+        exportFrameError("bones", id, "the link below the one that it hangs on"),
       );
       continue;
     }
-    if (parent === null) root("joint", bone, object);
+    if (parent === undefined) root("joint", id, object);
     else {
-      if (slides.has(bone))
-        bind("joint", bone, "translation", (): number[] => object.position.toArray());
-      bind("joint", bone, "rotation", (): number[] =>
+      if (slides.has(id))
+        bind("joint", id, "translation", (): number[] => object.position.toArray());
+      bind("joint", id, "rotation", (): number[] =>
         object.quaternion.toArray(),
       );
-    }
-  }
-  for (const { bone } of model.skeleton?.helpers ?? []) {
-    const object: THREE.Object3D | undefined = target.helpers?.get(bone);
-    if (!object) {
-      errors.push(exportFrameError("helpers", bone, "the bound helper frame"));
-      continue;
-    }
-    bind("joint", bone, "translation", (): number[] =>
-      object.position.toArray(),
-    );
-    bind("joint", bone, "rotation", (): number[] =>
-      object.quaternion.toArray(),
-    );
-    if (weighted.has(bone)) {
-      const skin: THREE.Object3D | undefined = readHelperSkinBone(object);
-      if (skin)
-        bind("stretch", bone, "scale", (): number[] => skin.scale.toArray());
-      else errors.push(exportFrameError("helpers", bone, "the weighted helper's scale node"));
     }
   }
   return tracks;
@@ -209,19 +177,12 @@ export function listExportTracks(
   }
 
   function bind(
-    kind: "part" | "joint" | "stretch",
+    kind: "part" | "joint",
     name: string,
     path: IExportTrack["path"],
     read: IExportTrack["read"],
-    owner?: string,
   ): void {
-    tracks.push({
-      source: owner === undefined
-        ? [...source, kind, name]
-        : [...source, "part", owner, kind, name],
-      path,
-      read,
-    });
+    tracks.push({ source: [...source, kind, name], path, read });
   }
 }
 
