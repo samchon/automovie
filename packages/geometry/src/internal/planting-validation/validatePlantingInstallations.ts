@@ -5,6 +5,7 @@ import type {
   IAutoMoviePlantingArrangement,
   IAutoMoviePlantingCluster,
   IAutoMoviePlantingDomain,
+  IAutoMoviePlantingFooting,
   IAutoMoviePlantingInstallation,
   IAutoMoviePlantingIrrigation,
   IAutoMoviePlantingPlacement,
@@ -19,6 +20,8 @@ import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieG
 import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
 import { prepareEnvironmentContainsPoint } from "../built-space-volume/prepareEnvironmentContainsPoint";
 import { arrangePlantingCluster } from "../planting-arrangement/arrangePlantingCluster";
+import { plantMisfits } from "../plant-footing/plantMisfits";
+import { slopeAngle } from "../plant-footing/slopeAngle";
 import { growPlant } from "../planting-growth/growPlant";
 import type { IFreeSurfaceAtPoint } from "./IFreeSurfaceAtPoint";
 import { prepareCorners } from "./prepareCorners";
@@ -29,7 +32,8 @@ import { validatePlantingDomain } from "./validatePlantingDomain";
 
 /**
  * Join planting recipes, clusters and installation references, then inspect
- * member canopy bounds in authored rooms.
+ * member canopy bounds in authored rooms, and the slope and the water at each foot
+ * against what its recipe states.
  */
 export function validatePlantingInstallations(
   props: IAutoMovieValidatePlantingInstallations.IProps,
@@ -225,7 +229,22 @@ export function validatePlantingInstallations(
         freeSurfaceAt = prepareFreeSurfaceAt(water);
         levels.set(water.id, freeSurfaceAt);
       }
-      if (contains === undefined && freeSurfaceAt === undefined) return;
+      const footing: IAutoMoviePlantingFooting = recipes.get(cluster.domain)?.footing ?? {};
+      if (footing.slope !== undefined) {
+        const { normal } = support;
+        if (normal === undefined || (normal.x === 0 && normal.y === 0 && normal.z === 0))
+          out.push(
+            "type",
+            `${path}.support.normal`,
+            `recipe "${cluster.domain}" states the slope that it stands on, and the support states no normal`,
+            normal,
+          );
+        else
+          for (const { reason, measured, excess } of plantMisfits(footing, { slope: slopeAngle(normal), depth: null, size: 1 }))
+            out.push("range", `${path}.support.normal`, `recipe "${cluster.domain}" ${reason}`, measured, excess);
+      }
+      const wet: boolean = footing.depth !== undefined;
+      if (contains === undefined && freeSurfaceAt === undefined && !wet) return;
       let canopy = canopies.get(cluster.domain);
       if (contains !== undefined && canopy === undefined) {
         const recipe = recipes.get(cluster.domain);
@@ -252,8 +271,26 @@ export function validatePlantingInstallations(
           );
           break;
         }
-        if (water === undefined || freeSurfaceAt === undefined) continue;
-        const level: number | null = freeSurfaceAt(placement.translation);
+        // A cited domain that was not supplied is told above, and its depth is not known.
+        if (submerged !== null && water === undefined) continue;
+        const level: number | null = freeSurfaceAt?.(placement.translation) ?? null;
+        const [misfit] = plantMisfits(footing, {
+          slope: null,
+          depth: level === null ? 0 : Math.max(0, level - placement.translation.y),
+          size: placement.scale.y,
+        });
+        if (misfit !== undefined) {
+          out.push(
+            "range",
+            `${path}.cluster`,
+            `member "${placement.id}" ${misfit.reason}`,
+            misfit.measured,
+            misfit.excess,
+          );
+          break;
+        }
+        // A stated depth has judged the water already.
+        if (water === undefined || wet) continue;
         if (level === null) {
           out.push(
             "type",

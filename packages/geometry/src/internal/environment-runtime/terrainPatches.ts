@@ -20,6 +20,7 @@ import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurf
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import type { ITerrainExclusion } from "./ITerrainExclusion";
 import { TERRAIN_PIECES } from "./TERRAIN_PIECES";
 import { environmentFrame } from "./environmentFrame";
 import { environmentOutline } from "./environmentOutline";
@@ -100,7 +101,7 @@ export function terrainPatches(
     frame,
   );
   const holes: IAutoMovieVector3[][] = [];
-  const exclusions: IAutoMovieVector3[][] = [];
+  const exclusions: ITerrainExclusion[] = [];
   /** Which feature lays each bed. */
   const names: string[] = [];
   /** The holes, open pads and waters, which cut every surface and which no path may meet unsaid. */
@@ -116,7 +117,7 @@ export function terrainPatches(
     const face = cut("holes/" + area.id, ring, null);
     holes.push(ring);
     features.push(face);
-    exclusions.push(ring);
+    exclusions.push({ ring });
   });
   each("pads", terrain.pads, (pad, at) => {
     const base = pad.area.type === "entry"
@@ -148,7 +149,7 @@ export function terrainPatches(
       : [];
     lay(pad.id, beds);
     features.push(...cuts);
-    exclusions.push(...rings);
+    exclusions.push(...rings.map((ring) => ({ ring })));
     if (pad.open) holes.push(...rings);
     const xs = rings.flat().map((p) => p.x);
     const zs = rings.flat().map((p) => p.z);
@@ -184,7 +185,7 @@ export function terrainPatches(
     lay(water.id, beds);
     holes.push(ring);
     features.push(face);
-    exclusions.push(ring);
+    exclusions.push({ ring, water: { path: ["water", water.id], depth: bedDepth(water.depth, at) } });
   });
   each("streams", terrain.streams, (stream, at) => {
     const points = stream.points.map(stand);
@@ -212,7 +213,7 @@ export function terrainPatches(
     lay(stream.id, beds);
     holes.push(ring);
     features.push(face);
-    exclusions.push(ring);
+    exclusions.push({ ring, water: { path: ["streams", stream.id], depth: bedDepth(stream.depth, at) } });
   });
   const faces: IEnvironmentState.ITerrain["faces"] = [...features];
   each("paths", terrain.paths, (path, at) => {
@@ -233,7 +234,7 @@ export function terrainPatches(
     for (const reason of met) tell(at, reason);
     lay(path.id, beds);
     for (const { face, ring } of strips) {
-      exclusions.push(ring);
+      exclusions.push({ ring });
       if (!path.finish) continue;
       faces.push(face);
       surfaces.push({ name: face.name, ring, holes: [], finish: path.finish });
@@ -383,6 +384,14 @@ export function terrainPatches(
     return a.pieces.some((part) =>
       b.pieces.some((piece) => planOverlap(part, piece) > 0),
     );
+  }
+
+  /** The stated depth of a water. One under 0 is passed over. */
+  function bedDepth(depth: number | undefined, at: Path): number | undefined {
+    if (depth === undefined || depth >= 0) return depth;
+    builder.report(new EnvironmentFault([...field, ...at, "depth"], "A bed lies at or under its water, not over it",
+      undefined, "State a depth of 0 or more.", depth));
+    return undefined;
   }
 
   /** How far a grade stays level past its outline. */

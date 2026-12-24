@@ -1,5 +1,7 @@
+import type { IAutoMoviePlantingSupportFace } from "./IAutoMoviePlantingSupportFace";
+
 /** Support patch assigned to a logical space. */
-export interface IAutoMoviePlantingSupportSurface {
+export interface IAutoMoviePlantingSupportSurface extends IAutoMoviePlantingSupportFace {
   /** Discriminator. */
   kind: "surface";
 

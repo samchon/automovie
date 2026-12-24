@@ -1,5 +1,7 @@
+import type { IAutoMoviePlantingSupportFace } from "./IAutoMoviePlantingSupportFace";
+
 /** Environment boundary the planting is trained against. */
-export interface IAutoMoviePlantingSupportBoundary {
+export interface IAutoMoviePlantingSupportBoundary extends IAutoMoviePlantingSupportFace {
   /** Discriminator. */
   kind: "boundary";
 

@@ -27,7 +27,8 @@ export interface IAutoMoviePlantingIrrigation {
    * Id of the fluid domain the planting stands in, or `null` when it does not.
    *
    * Citing a domain is what makes a planting stand in water: every member must
-   * then root at or below the domain's free surface.
+   * then root at or below the domain's free surface, or in the depth that the
+   * recipe's {@link IAutoMoviePlantingFooting.depth} states.
    */
   fluidDomain: string | null;
 }

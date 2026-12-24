@@ -269,6 +269,37 @@ describe("a disk of trees on a terrain parcel", (): void => {
   });
 });
 
+describe("a plant that states where it can stand", (): void => {
+  /** One grove of oaks of these ranges in the middle of a parcel. */
+  const grove = (footing: NonNullable<IAutoMovieEnvironmentSpecies["footing"]>, rest: Partial<Input>): Input => ({
+    width: 40, depth: 40, tolerance: 0.01, finish: { color: "#85846a" }, relief: { type: "plane" }, ...rest,
+    plantings: [{ id: "grove", area: { type: "disk", center: { x: 20, z: 20 }, radius: 8 },
+      species: trees(5, false).slice(0, 1).map((tree) => ({ ...tree, footing })) }],
+  });
+  const told = (input: Input): string[] => faultsOf(input).map(({ path, reason }) => `${path}: ${reason}`);
+  const heights = (input: Input): number[] =>
+    requireArchetypeFixture(environmentCompiler.environment.instances(compile(input)))[0]!.transforms.map(({ translation }) => translation.y);
+  const pond = (depth?: number): Partial<Input> => ({ water: [{ id: "pond", outline: polygon(5, 5, 30, 30), height: 0,
+    finish: { color: "#618ca2" }, grade: { cut: 0.5, fill: 0.5 }, ...(depth === undefined ? {} : { depth }) }] });
+
+  test("is left out of a slope past its range, with both numbers", (): void => {
+    const hill: Partial<Input> = { relief: { type: "plane", risePerX: Math.tan(Math.PI / 6) } };
+    const [reason, ...others] = told(grove({ slope: { least: 0, most: 20 } }, hill));
+    assert.deepEqual(others, []);
+    assert.ok(reason!.includes("footing.slope") && reason!.includes("0 to 20 degrees of slope, not 30"), reason);
+    assert.ok(heights(grove({ slope: { least: 0, most: 31 } }, hill)).length > 0);
+  });
+
+  test("stands on the bed of water of its depth, and in no other", (): void => {
+    const mangrove = { depth: { least: 0.1, most: 0.6 } };
+    const roots = heights(grove(mangrove, pond(0.4)));
+    assert.ok(roots.length > 0 && roots.every((y) => nclose(y, -0.4, 1e-9)), `${roots}`);
+    const [deep] = told(grove(mangrove, pond(1)));
+    assert.ok(deep!.includes("footing.depth") && deep!.includes("0.1 to 0.6 m of water, not 1"), deep);
+    assert.ok(told(grove(mangrove, pond()))[0]!.includes("pond.depth"));
+  });
+});
+
 describe("a sloping terrain parcel", (): void => {
   test("reports a lane and a pond that ask for different heights, naming both", (): void => {
     const errors = faultsOf(

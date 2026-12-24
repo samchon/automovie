@@ -3,7 +3,6 @@ import type {
   IAutoMovieEnvironmentPlanting,
   IAutoMovieEnvironmentSpecies,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
@@ -11,6 +10,10 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { createRandom } from "../counter-random/createRandom";
 import { deriveSeed } from "../counter-random/deriveSeed";
+import type { IPlantMisfit } from "../plant-footing/IPlantMisfit";
+import { footingFaults } from "../plant-footing/footingFaults";
+import { plantMisfits } from "../plant-footing/plantMisfits";
+import { slopeAngle } from "../plant-footing/slopeAngle";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { multiply, prepareAxisAngle } from "../rotation/quaternion";
 import { prepareClosestPointOnSegmentXZ } from "../segment-geometry/segmentDistanceOperations/prepareClosestPointOnSegmentXZ";
@@ -19,6 +22,7 @@ import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurf
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import type { ITerrainExclusion } from "./ITerrainExclusion";
 import { environmentDimension } from "./environmentDimension";
 import { plantingPoints } from "./plantingPoints";
 
@@ -28,7 +32,7 @@ import { plantingPoints } from "./plantingPoints";
 // than fit has those that do.
 export function terrainPlantings(
   builder: IEnvironmentBuilder, entry: string, frame: IAutoMovieRigidTransform, seed: string | undefined,
-  rows: readonly IAutoMovieEnvironmentPlanting[], drawing: IEnvironmentState.ITerrain, exclusions: IAutoMovieVector3[][],
+  rows: readonly IAutoMovieEnvironmentPlanting[], drawing: IEnvironmentState.ITerrain, exclusions: readonly ITerrainExclusion[],
   ground: IGroundRule,
 ): void {
   const field = ["entries", entry, "content", "plantings"];
@@ -43,7 +47,8 @@ export function terrainPlantings(
   const { width, depth } = drawing.rule.extent;
   const { y } = frame.position;
   const world = preparePoint(frame);
-  const forbidden = exclusions.map((ring) => ({
+  const zones = exclusions.map(({ ring, water }) => ({
+    water,
     contains: prepareSurfaceContainsPoint(ring),
     edges: ring.map((p, i) =>
       prepareClosestPointOnSegmentXZ(p, ring[(i + 1) % ring.length]!),
@@ -115,6 +120,8 @@ export function terrainPlantings(
       if (s.tints && (!tints.length ||
         tints.length < s.tints.length))
         report(invalid);
+      for (const { field: part, value, reason } of footingFaults(s.footing ?? {}))
+        report(new EnvironmentFault([...key, "footing", part], reason, undefined, undefined, value));
       ids.add(s.id);
       const width = bounds(s.width, s.trunks, trunk);
       const height = bounds(s.height, s.heights, stature);
@@ -144,6 +151,10 @@ export function terrainPlantings(
     if (total <= 0 || total === Infinity) throw new EnvironmentFault(path, "Select weighted species",
       undefined, undefined, undefined, undefined, row.species.length > 0 && !options.length);
     const transforms: IAutoMovieCompilerEnvironment.IInstance[] = [];
+    /** The farthest misfit of each measure of each species, and the places that it cost. */
+    const misfits = new Map<string, { path: string[]; worst: IPlantMisfit; places: number }>();
+    /** Waters that were asked to bear a plant and state no bed. */
+    const bottomless = new Set<NonNullable<ITerrainExclusion["water"]>>();
     plantingPoints(row.area, row.spacing ?? widest, random, (point, i) => {
       const ticket = choices.float(i) * total;
       const choice = (options.find((option) => ticket < option.end) ?? options.at(-1))!;
@@ -152,12 +163,34 @@ export function terrainPlantings(
       const angle = lean ? lean.most * tilts!.float(i) : 0;
       const radius = choice.trunk * across / 2 / (angle ? cosBinary64(angle * Math.PI / 180) : 1);
       const q = world({ x: point.x, y: 0, z: point.z });
-      if (Math.min(point.x, point.z, width - point.x, depth - point.z) <= radius ||
-        forbidden.some((zone) => zone.contains(q) || zone.edges.some((edge) => {
+      if (Math.min(point.x, point.z, width - point.x, depth - point.z) <= radius) return false;
+      const { footing } = s;
+      const covers: NonNullable<ITerrainExclusion["water"]>[] = [];
+      for (const { water, contains, edges } of zones) {
+        if (edges.some((edge) => {
           const p = edge(q);
           return hypotBinary64(q.x - p.x, q.z - p.z) <= radius;
-        }))) return false;
+        })) return false;
+        if (!contains(q)) continue;
+        if (!water || !footing?.depth) return false;
+        covers.push(water);
+      }
+      const unknown = covers.filter((water) => water.depth === undefined);
+      for (const water of unknown) bottomless.add(water);
+      if (unknown.length) return false;
+      const under: number = Math.max(0, ...covers.map((water) => water.depth!));
       const up = height.least + (height.most - height.least) * heights.float(i);
+      if (footing) {
+        const normal = footing.slope ? ground.sample(q.x, q.z).normal : null;
+        const wrong = plantMisfits(footing, { slope: normal && slopeAngle(normal), depth: under, size: up });
+        for (const misfit of wrong) {
+          const at = [s.id, "footing", misfit.measure];
+          const last = misfits.get(at.join("/"));
+          misfits.set(at.join("/"), { path: at, places: (last?.places ?? 0) + 1,
+            worst: last && last.worst.excess >= misfit.excess ? last.worst : misfit });
+        }
+        if (wrong.length) return false;
+      }
       let rotation = vertical(s.turn === false ? 0 : 360 * turns.float(i));
       if (lean) {
         const heading = (lean.toward + (lean.spread ?? 0) * (2 * headings!.float(i) - 1)) * Math.PI / 180;
@@ -165,10 +198,20 @@ export function terrainPlantings(
         rotation = multiply(tilt(angle), rotation);
       }
       transforms.push({ id: String(i), prototype: s.id, rotation, scale: { x: across, y: up, z: across },
-        translation: { ...point, y: ground.height(q.x, q.z) - y },
+        translation: { ...point, y: ground.height(q.x, q.z) - under - y },
         ...(choice.tints.length ? { palette: choice.tints[Math.floor(tints.float(i) * choice.tints.length)]! } : {}) });
       return true;
     }, count);
+    // Where all that were asked for stand, the places that were passed over cost nothing.
+    if (count === undefined || transforms.length < count) {
+      for (const { path: at, worst, places } of misfits.values())
+        report(new EnvironmentFault([...path, "species", ...at],
+          `${places} of the places are left empty: the plant ${worst.reason} at the farthest`, undefined,
+          "Widen the range, or move the area.", worst.measured));
+      for (const water of bottomless)
+        report(new EnvironmentFault(["entries", entry, "content", ...water.path, "depth"],
+          "A plant that stands in water needs the depth of this one"));
+    }
     if (count !== undefined && transforms.length < count)
       report(new EnvironmentFault([...path, "count"], "Only " + transforms.length + " plants fit",
         transforms.length ? { kind: "range", minimum: 1, maximum: transforms.length, whole: true, unit: "" } : undefined,

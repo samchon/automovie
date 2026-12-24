@@ -9,6 +9,7 @@ import type {
 
 import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import { growthFaults } from "../model-vegetation/growthFaults";
+import { footingFaults } from "../plant-footing/footingFaults";
 import { PLANTING_RECORD_BYTES } from "../planting-budget/PLANTING_RECORD_BYTES";
 import { plantingBudget } from "../planting-budget/plantingBudget";
 import { PLANTING_WOOD } from "../planting-mesh/PLANTING_WOOD";
@@ -74,6 +75,9 @@ export function validatePlantingDomain(
       validatePlantingNumeric(out, `${at}.insertionDeg`, "organ insertion", attachment.insertionDeg, 0, false, 180);
     }
   });
+
+  for (const { field, value, reason } of footingFaults(domain.footing ?? {}))
+    out.push("range", `${root}.footing.${field}`, reason, value);
 
   validatePlantingInteger(
     out,

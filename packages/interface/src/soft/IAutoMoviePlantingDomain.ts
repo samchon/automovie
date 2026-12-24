@@ -1,4 +1,5 @@
 import type { IAutoMovieModelShapePattern } from "../model/declaration/IAutoMovieModelShapePattern";
+import type { IAutoMoviePlantingFooting } from "./IAutoMoviePlantingFooting";
 import type { IAutoMoviePlantingLimits } from "./IAutoMoviePlantingLimits";
 import type { IAutoMoviePlantingOrgan } from "./IAutoMoviePlantingOrgan";
 
@@ -38,6 +39,9 @@ export interface IAutoMoviePlantingDomain {
    * such as a winter branch, has none.
    */
   organs: IAutoMoviePlantingOrgan[];
+
+  /** Where the plant can stand; anywhere when absent. */
+  footing?: IAutoMoviePlantingFooting;
 
   /** Hard caps this recipe promises to stay inside. */
   budget: IAutoMoviePlantingLimits;

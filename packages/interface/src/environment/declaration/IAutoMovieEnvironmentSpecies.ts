@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "../../model";
+import type { IAutoMoviePlantingFooting } from "../../soft/IAutoMoviePlantingFooting";
 import type { IAutoMovieEnvironmentModelSource } from "./IAutoMovieEnvironmentModelSource";
 
 /**
@@ -30,6 +31,12 @@ export interface IAutoMovieEnvironmentSpecies {
    * @minimum 0
    */
   trunk: number | Pick<IAutoMovieModelDeclaration.IQuantity, "dimension">;
+
+  /**
+   * The slope and the water it can stand in; any slope, and no water, when absent. In
+   * water it stands on the bed.
+   */
+  footing?: IAutoMoviePlantingFooting;
 
   /**
    * Size over the model's; 1 when absent. It multiplies `height` and `width`.

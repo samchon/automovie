@@ -24,9 +24,10 @@ export namespace IAutoMovieValidatePlantingInstallations {
    * prove continuous containment in a nonconvex room union, and rejected
    * arrangement slots are not converted to validation findings.
    *
-   * Aquatic roots are compared with authored origin.y + bed + depth at their
-   * cell, not a simulated water surface; solidity and dry thresholds are not
-   * checked here. Environment and fluid-domain admission are caller
+   * The footing of a recipe is compared with the stated normal of the support and
+   * with the water over each root. Roots in water are compared with authored
+   * origin.y + bed + depth at their cell, not a simulated water surface; solidity
+   * and dry thresholds are not checked here. Environment and fluid-domain admission are caller
    * responsibilities. Support-id existence does not prove physical support.
    * Malformed typed containers and generation failures may throw.
    */
@@ -58,7 +59,7 @@ export namespace IAutoMovieValidatePlantingInstallations {
     domains: IAutoMoviePlantingDomain[];
 
     /**
-     * Caller-admitted authored water grids for aquatic-root checks; omission
+     * Caller-admitted authored water grids for roots in water; omission
      * equals an empty catalogue. This pass neither validates fluid records nor
      * reports duplicate fluid ids, and lookup uses the last entry.
      */

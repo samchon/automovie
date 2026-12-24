@@ -283,7 +283,7 @@ test("binds a planting of any name to the fluid domain it cites", () => {
         props({
           clusters: [bed("bed"), bed("reeds"), bed("lilies")],
           installations: [
-            install({ kind: "aquatic" }),
+            install({ kind: "reeds" }),
             install({ id: "planter", cluster: "reeds", irrigation }),
             install({ id: "pond-edge", cluster: "lilies", kind: "mangrove stand", irrigation }),
           ],
@@ -310,13 +310,13 @@ test("binds a planting of any name to the fluid domain it cites", () => {
 });
 
 test("refuses a member rooted above, or beside, the free surface", () => {
-  const aquatic: IAutoMoviePlantingInstallation = install({
-    kind: "aquatic",
+  const reeds: IAutoMoviePlantingInstallation = install({
+    kind: "reeds",
     irrigation: { port: "tap", demandLitresPerDay: 1, medium: "pond", fluidDomain: "pond" },
   });
   assert.deepEqual(
     validatePlantingInstallations(
-      props({ installations: [aquatic], clusters: [bed("bed", { x: 0, y: 0.5, z: 0 })], fluidDomains: [pond(0.25)] }),
+      props({ installations: [reeds], clusters: [bed("bed", { x: 0, y: 0.5, z: 0 })], fluidDomains: [pond(0.25)] }),
     ),
     {
       success: false,
@@ -338,7 +338,7 @@ test("refuses a member rooted above, or beside, the free surface", () => {
   );
   assert.deepEqual(
     validatePlantingInstallations(
-      props({ installations: [aquatic], clusters: [bed("bed", { x: 0, y: 0.5, z: 0 })], fluidDomains: [pond(0.5)] }),
+      props({ installations: [reeds], clusters: [bed("bed", { x: 0, y: 0.5, z: 0 })], fluidDomains: [pond(0.5)] }),
     ),
     { success: true, value: null },
   );
@@ -349,7 +349,7 @@ test("refuses a member rooted above, or beside, the free surface", () => {
   assert.deepEqual(
     refusals(
       validatePlantingInstallations(
-        props({ installations: [aquatic], fluidDomains: [beside] }),
+        props({ installations: [reeds], fluidDomains: [beside] }),
       ),
     ),
     [
@@ -359,6 +359,41 @@ test("refuses a member rooted above, or beside, the free surface", () => {
       ],
     ],
   );
+});
+
+test("measures the slope of the support against the recipe's own range", () => {
+  const on = (normal?: { x: number; y: number; z: number }): [string, string][] =>
+    refusals(
+      validatePlantingInstallations(
+        props({
+          domains: [{ ...stem, footing: { slope: { least: 0, most: 20 } } }],
+          installations: [install({ support: { kind: "boundary", boundary: "wall", ...(normal ? { normal } : {}) } })],
+        }),
+      ),
+    );
+  assert.deepEqual(on({ x: 0, y: 1, z: 0 }), []);
+  assert.deepEqual(on({ x: 0, y: Math.sqrt(3), z: 1 }), [
+    ["$input.installations[0].support.normal", 'recipe "stem" needs 0 to 20 degrees of slope, not 30'],
+  ]);
+  assert.deepEqual(on().map(([path]) => path), ["$input.installations[0].support.normal"]);
+});
+
+test("measures the water over a root against the recipe's own range", () => {
+  const irrigation = { port: "tap", demandLitresPerDay: 1, medium: "pond", fluidDomain: "pond" };
+  const mangrove: IAutoMoviePlantingDomain = { ...stem, footing: { depth: { least: 0.1, most: 0.6 } } };
+  const at = (level: number | null): [string, string][] =>
+    refusals(
+      validatePlantingInstallations(
+        props({
+          domains: [mangrove],
+          installations: [install(level === null ? {} : { irrigation })],
+          ...(level === null ? {} : { fluidDomains: [pond(level)] }),
+        }),
+      ),
+    );
+  assert.deepEqual(at(0.4), []);
+  assert.deepEqual(at(1), [["$input.installations[0].cluster", 'member "bed#0" needs 0.1 to 0.6 m of water, not 1']]);
+  assert.deepEqual(at(null), [["$input.installations[0].cluster", 'member "bed#0" needs 0.1 to 0.6 m of water, not 0']]);
 });
 
 describe("the lobby fern bed in its room", () => {
@@ -404,8 +439,8 @@ describe("the lobby fern bed in its room", () => {
 
   test("admits any name on any support and two installations of distinct clusters", () => {
     assert.ok(check(installed({ irrigation: null })).success);
-    assert.ok(check(installed({ kind: "green-wall", support: { kind: "boundary", boundary: "window-wall" } })).success);
-    assert.ok(check(installed({ kind: "green-wall" })).success, "a green wall in a trough on the floor");
+    assert.ok(check(installed({ kind: "ivy", support: { kind: "boundary", boundary: "window-wall" } })).success);
+    assert.ok(check(installed({ kind: "ivy" })).success, "ivy in a trough on the floor");
     assert.ok(check({ installations: [plantingInstallation(), plantingInstallation({ id: "roof-planting", cluster: "roof-bed" })], clusters: [plantingCluster(), plantingCluster({ id: "roof-bed" })] }).success);
   });
 
@@ -417,17 +452,17 @@ describe("the lobby fern bed in its room", () => {
     );
   });
 
-  test("names an aquatic member past the pond's last column or row, or over a depth array that stops short", () => {
-    const aquatic = (anchor: { x: number; y: number; z: number }, domain: IAutoMovieFluidDomain = water()): ICheck => ({
-      ...installed({ kind: "aquatic", irrigation: supply({ medium: "pond", fluidDomain: "atrium-pond" }) }),
+  test("names a member in water past the pond's last column or row, or over a depth array that stops short", () => {
+    const reeds = (anchor: { x: number; y: number; z: number }, domain: IAutoMovieFluidDomain = water()): ICheck => ({
+      ...installed({ kind: "reeds", irrigation: supply({ medium: "pond", fluidDomain: "atrium-pond" }) }),
       clusters: [plantingCluster({ count: 3, anchor, extent: { x: 0.5, z: 0.5 } })],
       fluidDomains: [domain],
     });
-    assert.ok(check(aquatic({ x: 0, y: 0, z: 0 })).success);
-    refuses(aquatic({ x: 0, y: 1, z: 0 }), "range", "$input.installations[0].irrigation.fluidDomain");
-    refuses(aquatic({ x: 5, y: 0, z: 0 }), "type", "$input.installations[0].irrigation.fluidDomain");
-    refuses(aquatic({ x: 0, y: 0, z: 5 }), "type", "$input.installations[0].irrigation.fluidDomain");
-    refuses(aquatic({ x: 0, y: 0, z: 0 }, water({ depth: [] })), "type", "$input.installations[0].irrigation.fluidDomain");
+    assert.ok(check(reeds({ x: 0, y: 0, z: 0 })).success);
+    refuses(reeds({ x: 0, y: 1, z: 0 }), "range", "$input.installations[0].irrigation.fluidDomain");
+    refuses(reeds({ x: 5, y: 0, z: 0 }), "type", "$input.installations[0].irrigation.fluidDomain");
+    refuses(reeds({ x: 0, y: 0, z: 5 }), "type", "$input.installations[0].irrigation.fluidDomain");
+    refuses(reeds({ x: 0, y: 0, z: 0 }, water({ depth: [] })), "type", "$input.installations[0].irrigation.fluidDomain");
   });
 
   test("checks the grown canopy, not the root, against the ceiling", () => {

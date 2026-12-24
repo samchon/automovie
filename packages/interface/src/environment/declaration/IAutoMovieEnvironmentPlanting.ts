@@ -8,8 +8,10 @@ import type { IAutoMovieEnvironmentSpecies } from "./IAutoMovieEnvironmentSpecie
  *
  * The places are random points that keep `spacing`, by the Poisson disk sampling
  * of Bridson 2007, "Fast Poisson Disk Sampling in Arbitrary Dimensions". A plant
- * whose stem would reach a pad, a path, a hole, water or the parcel's border is
- * left out.
+ * whose stem would reach a pad, a path, a hole, the edge of a water or the parcel's
+ * border is left out, and so is one in a water, unless its species states a depth.
+ * One outside its species' `footing` is left out too. Unless the stated `count`
+ * stands all the same, a finding gives the farthest measure beside the stated range.
  */
 export interface IAutoMovieEnvironmentPlanting {
   /**
