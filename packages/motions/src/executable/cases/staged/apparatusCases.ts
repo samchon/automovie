@@ -81,7 +81,7 @@ function trampoline(): IStagedCase {
     seconds: 4, persons: [{ id: "a", at: { x: 0, y: height, z: 0 }, moves: true }],
     boxes: [
       board("left board", half + edge, 0), board("right board", -half - edge, 0), board("front board", 0, half + edge), board("rear board", 0, -half - edge),
-      softThing.cloth({ id: "bed", width: 2 * half, length: 2 * half, density: 0.6, at: { x: 0, y: height, z: 0 }, sites: { leftFoot: [5, 4], rightFoot: [3, 4] }, rim: { stretch: 8e4 } }),
+      softThing.cloth({ id: "bed", width: 2 * half, length: 2 * half, density: 0.6, bend: 4.7e-5, at: { x: 0, y: height, z: 0 }, sites: { leftFoot: [5, 4], rightFoot: [3, 4] }, rim: { stretch: 8e4 } }),
     ],
     does: () => [
       AutoMovieMotionPassage.course({

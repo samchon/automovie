@@ -15,6 +15,9 @@ export namespace softThing {
 
     /** Kilograms per square metre. */
     readonly density: number;
+
+    /** Resistance of its weave to bending, newton metres. */
+    readonly bend: number;
   }
 
   /** A cloth that lies flat and free, with its middle at a place. */
@@ -80,6 +83,9 @@ export namespace softThing {
     /** Kilograms per metre. */
     readonly density: number;
 
+    /** Resistance of the whole cord to bending, newton square metres. */
+    readonly bend: number;
+
     /** Shares of its length at which it has sites, by their ids. Each one lies on a point where it is a multiple of a twentieth. */
     readonly sites: Readonly<Record<string, number>>;
   }
@@ -105,7 +111,7 @@ type ISheet = Extract<NonNullable<IAutoMovieRig["loose"]>[number], { type: "shee
 type ICord = Extract<NonNullable<IAutoMovieRig["loose"]>[number], { type: "cord" }>;
 
 /** A cloth of even squares, each of two triangles. A plain weave is not stretched along its threads and not sheared by its weight. */
-function woven({ id, width, length, density }: softThing.ICloth, place: (across: number, along: number) => IAutoMovieVector3): ISheet {
+function woven({ id, width, length, density, bend }: softThing.ICloth, place: (across: number, along: number) => IAutoMovieVector3): ISheet {
   const points: readonly IAutoMovieVector3[] = Array.from({ length: (CELLS + 1) ** 2 }, (_, point) =>
     place((width * (point % (CELLS + 1))) / CELLS, (length * Math.floor(point / (CELLS + 1))) / CELLS));
   const squares: readonly (readonly [number, number])[] = Array.from({ length: CELLS ** 2 }, (_, cell) => [cell % CELLS, Math.floor(cell / CELLS)]);
@@ -115,14 +121,14 @@ function woven({ id, width, length, density }: softThing.ICloth, place: (across:
       const [a, b, c, d] = [pointOf(column, row), pointOf(column + 1, row), pointOf(column, row + 1), pointOf(column + 1, row + 1)];
       return [a, c, b, b, c, d];
     })),
-    thickness: density / BULK, density, stretch: null, shear: null, bend: density * GRAVITY * BENDING ** 3, damping: DAMPING,
+    thickness: density / BULK, density, stretch: null, shear: null, bend, damping: DAMPING,
   };
 }
 
-function spun({ id, from, to, radius, density }: softThing.ICord, fixed: IAutoMovieRigLooseMatter["fixed"]): ICord {
+function spun({ id, from, to, radius, density, bend }: softThing.ICord, fixed: IAutoMovieRigLooseMatter["fixed"]): ICord {
   const between = (a: number, b: number, share: number): number => a + (b - a) * share;
   return {
-    type: "cord", id: `${id} cord`, material: SOFT.id, closed: false, fixed, radius, density, stretch: null, bend: density * GRAVITY * BENDING ** 3, twist: 0, damping: DAMPING,
+    type: "cord", id: `${id} cord`, material: SOFT.id, closed: false, fixed, radius, density, stretch: null, bend, twist: 0, damping: DAMPING,
     rest: placesOf(Array.from({ length: PIECES + 1 }, (_, point) => ({ x: between(from.x, to.x, point / PIECES), y: between(from.y, to.y, point / PIECES), z: between(from.z, to.z, point / PIECES) }))),
   };
 }
@@ -170,8 +176,8 @@ function placesOf(points: readonly IAutoMovieVector3[]): Float64Array {
 const [CELLS, PIECES] = [8, 20] as const;
 const ROOT: string = "root";
 const BORDER: Uint32Array = Uint32Array.from(Array.from({ length: (CELLS + 1) ** 2 }, (_, point) => point).filter((point) => [point % (CELLS + 1), Math.floor(point / (CELLS + 1))].some((place) => place === 0 || place === CELLS)));
-/** Kilograms per cubic metre of cloth with the air in it, and metres at which a strip of a soft one bends under its own weight. */
-const [BULK, BENDING, GRAVITY] = [430, 0.02, 9.81] as const;
+/** Kilograms per cubic metre of cloth with the air in it. */
+const BULK: number = 430;
 /** Share of a speed that a soft weave loses in a second by itself. */
 const DAMPING: number = 0.5;
 const WORLD: IAutoMovieFrameReference = { type: "world" };
