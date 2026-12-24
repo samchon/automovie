@@ -24,19 +24,19 @@ Unproven: the cases are written, not run. Repair: run them when the engine is fi
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A lean of the trunk toward the bowl, and one `Reach` for each arm that visits the tap, the water and the lather in turn. One palm rubs along the other wherever that is held, or both palms rub the cheeks, with touch.
+A lean of the trunk toward the bowl, and one `Reach` for each arm that visits the tap, the water and the lather in turn. One palm rubs along the other wherever that is held, or each palm rubs its cheek or a place of the author's own, with touch.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The places of the palms in the water, the lean, the strokes, the tap and all seconds are parameters. `WASH_LEANS` holds authored values. The strokes run along the fingers, or up the cheek.
+The places of the palms in the water, the lean, the strokes, the tap and all seconds are parameters. `WASH_LEANS` holds authored values. The strokes run along the `+Z` of the rubbed place: along the fingers, up the cheek, or as the author's own place says.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `grooming-wash-hands` asks for the order, for one palm on the other as the lather begins, for one way of at least 3 cm along it a stroke, and for the palm near the spout at the rinse. `grooming-wash-face` asks for the order and for both palms on their cheeks at the lather and the splash.
+The case `grooming-wash-hands` asks for the order, for one palm on the other as the lather begins, for one way of at least 3 cm along it a stroke, and for the palm near the spout at the rinse. `grooming-wash-face` asks for the order and for both palms on their cheeks at the lather and the splash. `grooming-wash-legs` states places of its own and asks for each palm on its thigh at the lather.
 
 Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 
@@ -74,13 +74,13 @@ The comb is carried, and one `Reach` takes its teeth over the regions of the hea
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The path is a choice among the regions of `COMB_PATHS`, and the strokes, the steadying hand and the mirror are parameters. The compiler reads the regions from the body. The way back is 3 cm off the head, which `TOOL_LIFT` names as authored.
+The path is a choice among the regions of `COMB_PATHS` or the author's own places on any body, and the strokes, the steadying hand and the mirror are parameters. The compiler reads the regions from the body. The way back is 3 cm off the head, which `TOOL_LIFT` names as authored.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `grooming-comb` asks for the teeth on the forehead, the crown and the back of the head in turn, for four ways of at least 10 cm from the front to the back, and for the other palm on the temple all the while.
+The case `grooming-comb` asks for the teeth on the forehead, the crown and the back of the head in turn, for four ways of at least 10 cm from the front to the back, and for the other palm on the temple all the while. `grooming-comb-partner` combs somebody who stands before the performer: the teeth on their crown, the back of their head and their nape in turn, three ways down and the other palm on their shoulder.
 
 Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 
@@ -96,13 +96,13 @@ The razor is carried, and one `Reach` draws its blade down each zone, lifts it o
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The zones, the strokes with their length, the rinse and all seconds are parameters. `SHAVE_ZONES` names the region of each zone, and `TOOL_LIFT` the authored 3 cm off the skin.
+The zones, the strokes with their length, the rinse and all seconds are parameters. `SHAVE_ZONES` names the region of each zone, a zone of the author's own is a frame on any body, and `TOOL_LIFT` the authored 3 cm off the skin.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `grooming-shave` asks for the zones and the first rinse in order, for the blade on the cheek, the chin and the lip as each begins, for three ways of at least 3 cm down the first, and for the blade in the bowl at the rinse.
+The case `grooming-shave` asks for the zones and the first rinse in order, for the blade on the cheek, the chin and the lip as each begins, for three ways of at least 3 cm down the first, and for the blade in the bowl at the rinse. `grooming-shave-partner` asks for the blade on somebody else's cheek and two ways down it.
 
 Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 
@@ -118,13 +118,13 @@ The applicator is carried and taken up the skin and back by goal stages of one `
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The tool, the view, the side, the strokes and their length are parameters. Powder goes to the cheek and mascara to the lashes, 12 mm before the middle of the eye. Broken: that is a length of one face. Repair: a named place on the lash line, which the `@todo` in `eyelid.ts` waits for.
+The tool, the view, the side, the strokes and their length are parameters, and `at` takes any other place. Without it powder goes to the cheek and mascara to the lashes, 12 mm before the middle of the eye. Broken: that is a length of one face. Repair: a named place on the lash line, which the `@todo` in `eyelid.ts` waits for.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `grooming-makeup` asks for the tip of a powder brush on the cheek at `applying` and for five ways of at least 2 cm up it. `grooming-mascara` asks for the tip of the wand within 25 mm of the middle of the eye all the while and for four ways of at least 1 cm up.
+The case `grooming-makeup` asks for the tip of a powder brush on the cheek at `applying` and for five ways of at least 2 cm up it. `grooming-mascara` asks for the tip of the wand within 25 mm of the middle of the eye all the while and for four ways of at least 1 cm up. `grooming-makeup-partner` asks for the brush on somebody else's cheek and three ways up it.
 
 Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 
@@ -156,19 +156,19 @@ Unproven: the cases are written, not run. Repair: run them when the engine is fi
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One stage at a time: a hand on the control, both palms stroked from the temples to the ears, a carried sponge laid on the regions in turn, or both palms wiping the cheeks under a head tipped back.
+One stage at a time: a hand on the control, both palms stroked from the temples to the ears or between the author's own places, a carried sponge laid on the places in turn or rubbed there, or both palms wiping the cheeks under a head tipped back.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The stage, the regions, the strokes, the tip of the head and all seconds are parameters. `WASH_REGIONS` holds an authored list.
+The stage, the places, the strokes, the tip of the head and all seconds are parameters. A place is an own region by name or a frame on any body or thing. `WASH_REGIONS` holds an authored list.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The four `grooming-shower-*` cases ask for the grip on the control as long as it works, for both palms on the temples and four ways of at least 3 cm back to the ears, for the sponge on each named region in turn, and for both palms within 6 cm of the cheeks with the head bent back at least 10 degrees.
+The four `grooming-shower-*` cases ask for the grip on the control as long as it works, for both palms on the temples and four ways of at least 3 cm back to the ears, for the sponge on each named region in turn, and for both palms within 6 cm of the cheeks with the head bent back at least 10 degrees. `grooming-shampoo-partner` asks for the palms on the temples of somebody else and three ways back, and `grooming-wash-hood` for a sponge that rubs a level surface three times over at least 10 cm.
 
 Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 

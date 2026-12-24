@@ -12,6 +12,7 @@ import {
   AutoMovieArchetypeWashbasin,
 } from "@automovie/archetypes";
 import type {
+  AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
@@ -26,9 +27,9 @@ import { actingAt, actingDuring } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
-import { AHEAD, siteAt, touches, UP, X } from "./workCase";
+import { AHEAD, BENCH, facing, siteAt, TOP, touches, UP, X } from "./workCase";
 
-const { ONE, at, fixture, inHand, siteOf, world } = socialActCase;
+const { ONE, at, bystander, fixture, inHand, siteOf, withPartner, world } = socialActCase;
 
 const LOCATION = here();
 const TIMING = { approach: 0.7, withdraw: 0.6 } as const;
@@ -210,6 +211,81 @@ export function groomingTasksFeatures(): readonly IMotionFeatureCase[] {
       })),
       { type: "bend", bone: "head", axis: "flexion", maximum: -10, during: actingAt("relax") },
     ]),
+    ...elsewhere(),
+  ];
+}
+
+/** The same acts on somebody else, on one's own legs and on a thing: each place is the author's own. */
+function elsewhere(): readonly IMotionFeatureCase[] {
+  const partner = (site: AutoMovieHumanoidRegion): IMotionFeaturePoint => ({ type: "region", region: site, subject: "b" });
+  const theirs = (site: AutoMovieHumanoidRegion) => siteOf("b", site);
+  /** The tool or palm that works on the partner, who stands before the performer. */
+  const groomed = (
+    name: string, yaw: number, play: () => IAutoMovieMotionHumanPlay, order: readonly string[],
+    props: IAutoMovieMotionPerformance.IProp[], seen: readonly IMotionFeaturePromise[],
+  ): IMotionFeatureCase => socialActCase({
+    name, performers: withPartner(0, 0.5, yaw), order, props, tracks: [["a", "act", play], bystander()], seen,
+  });
+  const hood = facing(-0.15, TOP, 0.45, UP, AHEAD);
+  return [
+    groomed("grooming-makeup-partner", 180, () => Tasks.applyMakeup({
+      ...TIMING, kind: "brushPowder", applicator: "brush", tip: "tip", hand: "right", at: theirs("cheekLeft"),
+      compact: "compact", mirror: "mirrorFace", view: world(0.3, 1.2, 0.3, -90, { x: 1, y: 0, z: 0 }), targetSide: "left",
+      strokes: { count: 3, seconds: 1.5 }, strokeMetres: 0.03,
+    }), ["applying", "relax"], [
+      inHand("brush", AutoMovieArchetypeMakeupItem.create({
+        location: LOCATION, kind: "makeupBrush", ...AutoMovieArchetypeMakeupItem.REFERENCE.makeupBrush,
+      }), "right", "grip"),
+      makeupCompact(),
+    ], [{ type: "meet", a: siteAt("brush", "tip"), b: partner("cheekLeft"), during: actingAt("applying") }, stroked("brush", "tip", 3, 0.02)]),
+    // The partner looks the same way as the performer, who stands behind.
+    groomed("grooming-comb-partner", 0, () => Tasks.combOrBrushHair({
+      ...TIMING, prop: "comb", site: "face", hand: "right", path: [theirs("crown"), theirs("headBack"), theirs("nape")],
+      strokes: { count: 3, seconds: 3 }, steadyWithOtherHand: true, steadyAt: theirs("shoulderLeft"),
+    }), ["combing", "relax"], [
+      inHand("comb", AutoMovieArchetypeComb.create({
+        location: LOCATION, length: 0.133, width: 0.026, thickness: 0.0035, mass: 0.015,
+      }), "right", "grip"),
+    ], [
+      ...(["crown", "headBack", "nape"] as const).map((over, i): IMotionFeaturePromise => ({
+        type: "meet", a: siteAt("comb", "face"), b: partner(over), during: actingAt(i === 0 ? "combing" : `combingLeg${i}`),
+      })),
+      { type: "swings", point: siteAt("comb", "face"), along: { x: 0, y: -1, z: 0 }, count: 3, least: 0.1, during: actingDuring("combing", "relax") },
+      { type: "meet", a: palm("Left"), b: partner("shoulderLeft"), during: actingDuring("combing", "relax") },
+    ]),
+    groomed("grooming-shave-partner", 180, () => Tasks.shaveFace({
+      ...TIMING, razor: "razor", blade: "face", hand: "right", zones: [theirs("cheekLeft")], mirror: theirs("cheekLeft"),
+      strokes: { count: 2, seconds: 1.6 }, strokeMetres: 0.04, travelSeconds: 0.5,
+    }), ["zone0", "relax"], [
+      inHand("razor", AutoMovieArchetypeShavingRazor.create({
+        location: LOCATION, model: "gilletteMach3", width: 0.014, headWidth: 0.04, headHeight: 0.0224, headLength: 0.015,
+      }), "right", "grip"),
+    ], [
+      { type: "meet", a: siteAt("razor", "face"), b: partner("cheekLeft"), during: actingAt("zone0") },
+      { type: "swings", point: siteAt("razor", "face"), along: { x: 0, y: -1, z: 0 }, count: 2, least: 0.03, during: actingDuring("zone0", "relax") },
+    ]),
+    groomed("grooming-shampoo-partner", 0, () => Tasks.showerWash({
+      ...TIMING, stage: "shampooHair", strokes: { count: 3, seconds: 3 },
+      ends: [{ left: theirs("templeLeft"), right: theirs("templeRight") }, { left: theirs("earLeft"), right: theirs("earRight") }],
+    }), ["working", "relax"], [], (["Left", "Right"] as const).flatMap((side): readonly IMotionFeaturePromise[] => [
+      { type: "meet", a: palm(side), b: partner(`temple${side}`), during: actingAt("working") },
+      { type: "swings", point: palm(side), along: { x: 0, y: 0, z: -1 }, count: 3, least: 0.03, during: actingDuring("working", "relax") },
+    ])),
+    one("grooming-wash-hood", () => Tasks.showerWash({
+      ...TIMING, stage: "washBody", sponge: { prop: "sponge", site: "face" }, hand: "right",
+      regions: [hood], rub: { count: 3, metres: 0.12 }, secondsPerRegion: 2.4, travelSeconds: 0.5,
+    }), ["wash0", "relax"], () => [
+      BENCH, inHand("sponge", AutoMovieArchetypeCleaning.create({ location: LOCATION, kind: "sponge", mass: 0.02 }, 1), "right", "grip"),
+    ], [
+      { type: "meet", a: siteAt("sponge", "face"), b: { type: "world", point: { x: -0.15, y: TOP, z: 0.45 } }, during: actingAt("wash0") },
+      { type: "swings", point: siteAt("sponge", "face"), along: AHEAD, count: 3, least: 0.1, during: actingDuring("wash0", "relax") },
+    ]),
+    one("grooming-wash-legs", () => Tasks.washFaceAndHands({
+      ...TIMING, ...WASHING, mode: "place", leanDegrees: Tasks.WASH_LEANS.hands,
+      places: { left: { type: "site", site: "thighFrontLeft" }, right: { type: "site", site: "thighFrontRight" } },
+    }), ["wet", "lather", "rinsed"], () => [basin()], (["Left", "Right"] as const).map((side): IMotionFeaturePromise => (
+      { type: "meet", a: palm(side), b: { type: "region", region: `thighFront${side}` }, during: actingAt("lather") }
+    ))),
   ];
 }
 

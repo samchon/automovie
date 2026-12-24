@@ -55,6 +55,13 @@ export namespace AutoMovieMotionHumanGroomingTasks {
     seconds: number;
   }
 
+  /**
+   * A place that a tool or a palm works on: an own region by its name, or a frame on any
+   * other body or thing, such as a cheek of somebody else, the back of a dog or the hood of
+   * a car. Strokes run along its `+Z`.
+   */
+  export type Skin = AutoMovieHumanoidRegion | IAutoMovieMotionFrameTarget;
+
   /** The ends of a tooth stroke in the mouth's frame, metres. */
   export interface IQuadrant {
     from: IAutoMovieVector3;
@@ -140,9 +147,19 @@ export namespace AutoMovieMotionHumanGroomingTasks {
     /** One palm rubs along the other under the tap. */
     | { mode: "hands" }
     /** Both palms rub the cheeks, and bring water back to them after the rinse. */
-    | { mode: "face"; splashSeconds: number };
+    | { mode: "face"; splashSeconds: number }
+    /**
+     * Each palm rubs a place of the author's own: skin of any body, or a surface of a
+     * thing. The strokes run along the `+Z` of the place.
+     */
+    | {
+        mode: "place";
+        places: Textile.Hands<IAutoMovieMotionFrameTarget>;
+        /** Seconds the palms bring water back to the places; no splash when absent. */
+        splashSeconds?: number;
+      };
 
-  /** Wet the hands, lather the hands or the face, and rinse. */
+  /** Wet the hands, lather the hands, the face or any other place, and rinse. */
   export function washFaceAndHands(props: ITiming & Washing & {
     washbasin: string;
     /** Where each palm is held in the water; `+Y` out of the palm, `+Z` along the fingers. */
@@ -169,13 +186,16 @@ export namespace AutoMovieMotionHumanGroomingTasks {
       { name: "wet", seconds: props.wetSeconds },
       { name: "lather", seconds: strokes.seconds },
       { name: "rinsed", seconds: props.rinseSeconds },
-      ...(props.mode === "hands" ? [] : [{ name: "splashed", seconds: props.splashSeconds }]),
+      ...(props.mode === "hands" || props.splashSeconds === undefined ? [] : [{ name: "splashed", seconds: props.splashSeconds }]),
       ...(lever === undefined ? [] : [{ name: "closed", seconds: lever.closeSeconds }]),
     ], props.travelSeconds, "relax");
     function washing(side: AutoMovieHumanSide): Operand {
       const effector = { type: "hand" as const, side, surface: "palm" as const };
       const water: IAutoMovieMotionHumanEffectorGoal = { effector, target: palms[side], align: "frame" };
-      const cheek = place(sided("cheek", side));
+      // The rubbing palm lies on the other one, wherever that is held.
+      const rubbed: IAutoMovieMotionFrameTarget | undefined = props.mode === "place" ? props.places[side]
+        : props.mode === "face" ? place(sided("cheek", side))
+        : side === hand ? place(sided("palm", other(hand))) : undefined;
       return arm(side, spans.flatMap((span): readonly strokeStages.Stage[] => {
         const { count } = strokes;
         switch (span.start) {
@@ -185,19 +205,11 @@ export namespace AutoMovieMotionHumanGroomingTasks {
               { type: "goal", ...span, touch: true, goal: { effector, target: lever.at, align: "contact" } },
             ];
           case "lather":
-            if (props.mode === "face")
-              return strokeStages({
-                ...span, count, touch: true, from: on(effector, cheek), to: on(effector, cheek, along),
-              });
-            // The rubbing palm lies on the other one, wherever that is held.
-            return side === hand
-              ? strokeStages({
-                ...span, count, touch: true, from: on(effector, place(sided("palm", other(hand)))),
-                to: on(effector, place(sided("palm", other(hand))), along),
-              })
-              : [{ type: "goal", ...span, goal: water }];
+            return rubbed === undefined
+              ? [{ type: "goal", ...span, goal: water }]
+              : strokeStages({ ...span, count, touch: true, from: on(effector, rubbed), to: on(effector, rubbed, along) });
           case "splashed":
-            return [{ type: "goal", ...span, touch: true, goal: on(effector, cheek) }];
+            return rubbed === undefined ? [] : [{ type: "goal", ...span, touch: true, goal: on(effector, rubbed) }];
           default:
             return [{ type: "goal", ...span, goal: water }];
         }
@@ -268,36 +280,41 @@ export namespace AutoMovieMotionHumanGroomingTasks {
   /**
    * Draw a comb or brush over the head, optionally steadying with the other hand.
    *
-   * It goes through the hair one way and comes back off it.
+   * It goes through the hair one way and comes back off it. A path of the author's own
+   * brushes any other body, or a horse.
    */
   export function combOrBrushHair(props: ITiming & {
     prop: string;
     /** The teeth or bristle site. */
     site: string;
     hand: AutoMovieHumanSide;
-    path: keyof typeof COMB_PATHS;
+    /** A named path over the own head, or the places of any other one in order. */
+    path: keyof typeof COMB_PATHS | readonly [Skin, ...Skin[]];
     strokes: IStrokes;
     steadyWithOtherHand: boolean;
+    /** Where the steadying palm lies; on the own temple of its side when absent. */
+    steadyAt?: IAutoMovieMotionFrameTarget;
     /** The mirror's glass frame watched; none when absent. */
     mirror?: IAutoMovieMotionFrameTarget;
   }): IAutoMovieMotionHumanPlay {
     const { prop, hand, strokes } = props;
     const effector = { type: "held" as const, prop, site: props.site };
-    const [root, ...along] = COMB_PATHS[props.path];
+    const path: readonly [Skin, ...Skin[]] = typeof props.path === "string" ? COMB_PATHS[props.path] : props.path;
+    const [root, ...along] = path;
     // Back over the last place but one, off the hair.
-    const over: AutoMovieHumanoidRegion = along.at(-2) ?? root;
+    const over: Skin = along.at(-2) ?? root;
     const { phases, stages } = toolRounds({
       name: "combing", after: "relax", ...strokes,
       places: [
-        on(effector, place(root)), ...along.map((region) => on(effector, place(region))),
-        on(effector, place(over), { x: 0, y: TOOL_LIFT, z: 0 }),
+        on(effector, skinAt(root)), ...along.map((skin) => on(effector, skinAt(skin))),
+        on(effector, skinAt(over), { x: 0, y: TOOL_LIFT, z: 0 }),
       ],
     });
     const parts: Operand[] = [carried(prop, hand), arm(hand, stages)];
     if (props.steadyWithOtherHand)
       parts.push(handGoal({
         side: other(hand), surface: "palm", align: "contact", touch: true,
-        target: place(sided("temple", other(hand))), start: "combing", end: "relax",
+        target: props.steadyAt ?? place(sided("temple", other(hand))), start: "combing", end: "relax",
       }));
     if (props.mirror !== undefined) parts.push(watching(props.mirror));
     return stroked("combOrBrushHair", props, phases, parts, "combing");
@@ -311,13 +328,20 @@ export namespace AutoMovieMotionHumanGroomingTasks {
     upperLip: "mouth",
   } as const satisfies Record<string, AutoMovieHumanoidRegion>;
 
-  /** Shave the zones one after another, optionally rinsing the razor between them. */
+  /**
+   * Shave the zones one after another, optionally rinsing the razor between them.
+   *
+   * A zone of the author's own is shaved toward its `-Z`: a leg, the cheek of a customer or
+   * the flank of a sheep.
+   */
   export function shaveFace(props: ITiming & {
     razor: string;
     /** The blade site. */
     blade: string;
     hand: AutoMovieHumanSide;
-    zones: readonly [keyof typeof SHAVE_ZONES, ...(keyof typeof SHAVE_ZONES)[]];
+    zones: readonly [
+      keyof typeof SHAVE_ZONES | IAutoMovieMotionFrameTarget, ...(keyof typeof SHAVE_ZONES | IAutoMovieMotionFrameTarget)[],
+    ];
     mirror: IAutoMovieMotionFrameTarget;
     /** The strokes on each zone. */
     strokes: IStrokes;
@@ -331,7 +355,7 @@ export namespace AutoMovieMotionHumanGroomingTasks {
     const { razor, hand, zones, strokes, rinse, strokeMetres } = props;
     const effector = { type: "held" as const, prop: razor, site: props.blade };
     const courses = zones.flatMap((zone, i): readonly toolRounds.ICourse[] => {
-      const skin = place(SHAVE_ZONES[zone]);
+      const skin = skinAt(typeof zone === "string" ? SHAVE_ZONES[zone] : zone);
       const last: boolean = i === zones.length - 1;
       const left = `zone${i}Left`;
       const shaved = toolRounds({
@@ -360,7 +384,8 @@ export namespace AutoMovieMotionHumanGroomingTasks {
 
   /**
    * Stroke a powder brush up one cheek, or a mascara wand up the lashes of one eye, before a
-   * compact. The tip is on its place at `applying`.
+   * compact. The tip is on its place at `applying`. Any other tool goes to any other place
+   * by `at`: a pencil to a brow, or a brush to the face of somebody else.
    */
   export function applyMakeup(props: ITiming & {
     kind: "brushPowder" | "mascara";
@@ -374,13 +399,18 @@ export namespace AutoMovieMotionHumanGroomingTasks {
     /** Where the other hand holds the compact up. */
     view: IAutoMovieMotionFrameTarget;
     targetSide: AutoMovieHumanSide;
+    /**
+     * The place that the strokes begin at, which they leave along its `+Z`; the cheek or the
+     * lashes of `targetSide`, as `kind` says, when absent.
+     */
+    at?: IAutoMovieMotionFrameTarget;
     strokes: IStrokes;
     /** Metres each stroke draws up the face. */
     strokeMetres: number;
   }): IAutoMovieMotionHumanPlay {
     const { applicator, hand, compact, strokes } = props;
     const effector = { type: "held" as const, prop: applicator, site: props.tip };
-    const skin = props.kind === "mascara" ? eyelid(props.targetSide) : place(sided("cheek", props.targetSide));
+    const skin = props.at ?? (props.kind === "mascara" ? eyelid(props.targetSide) : place(sided("cheek", props.targetSide)));
     const { phases, stages } = toolRounds({
       name: "applying", after: "relax", ...strokes,
       places: [on(effector, skin), on(effector, skin, { x: 0, y: 0, z: props.strokeMetres })],
@@ -418,9 +448,13 @@ export namespace AutoMovieMotionHumanGroomingTasks {
         /** The control's site. */
         control: string; hand: AutoMovieHumanSide; seconds: number;
       }
-    /** Rub the shampoo in, each hand from its temple back to its ear. */
-    | { stage: "shampooHair"; strokes: IStrokes }
-    /** Press a held sponge to each region in turn. */
+    /** Rub the shampoo in, each hand from its temple back to its ear or between places of the author's own. */
+    | {
+        stage: "shampooHair"; strokes: IStrokes;
+        /** Both ends of each palm's stroke, on any body; the temple and the ear of its side when absent. */
+        ends?: readonly [Textile.Hands<IAutoMovieMotionFrameTarget>, Textile.Hands<IAutoMovieMotionFrameTarget>];
+      }
+    /** Press a held sponge to each region in turn, or rub it there. */
     | {
         stage: "washBody";
         sponge: {
@@ -429,7 +463,9 @@ export namespace AutoMovieMotionHumanGroomingTasks {
           site: string;
         };
         hand: AutoMovieHumanSide;
-        regions: readonly [AutoMovieHumanoidRegion, ...AutoMovieHumanoidRegion[]];
+        regions: readonly [Skin, ...Skin[]];
+        /** Strokes at each place along its `+Z`, there and back; the sponge rests on it when absent. */
+        rub?: { count: number; metres: number };
         secondsPerRegion: number;
         /** Seconds from one region to the next. */
         travelSeconds: number;
@@ -456,10 +492,9 @@ export namespace AutoMovieMotionHumanGroomingTasks {
       const { count, seconds } = props.strokes;
       return working(seconds, SIDES.map((side) => {
         const effector = { type: "hand" as const, side, surface: "palm" as const };
+        const [from, to] = props.ends?.map((ends) => ends[side]) ?? [place(sided("temple", side)), place(sided("ear", side))];
         return arm(side, strokeStages({
-          start: "working", end: "relax", count, touch: true,
-          from: on(effector, place(sided("temple", side))),
-          to: on(effector, place(sided("ear", side))),
+          start: "working", end: "relax", count, touch: true, from: on(effector, from!), to: on(effector, to!),
         }));
       }));
     }
@@ -472,21 +507,25 @@ export namespace AutoMovieMotionHumanGroomingTasks {
           angles: { head: [-props.tipDegrees, 0, 0] }, start: "working", end: "relax",
         }),
       ]);
-    const { sponge, hand, regions } = props;
+    const { sponge, hand, regions, rub } = props;
     const effector = { type: "held" as const, prop: sponge.prop, site: sponge.site };
-    const { phases, spans } = visits(
-      regions.map((_, i) => ({ name: `wash${i}`, seconds: props.secondsPerRegion })),
-      props.travelSeconds, "relax",
-    );
-    return contactPlay.sequence("showerWash", { phases: [
-      { name: "approach", length: approach, fixed: true, event: false },
-      ...phases,
-      { name: "relax", length: withdraw, fixed: true },
-    ] }, [
+    const courses = regions.map((region, i): toolRounds.ICourse => {
+      const name = `wash${i}`;
+      const last: boolean = i + 1 === regions.length;
+      const after: string = last ? "relax" : `${name}Left`;
+      const goal = on(effector, skinAt(region));
+      const { phases, stages } = rub === undefined ? {
+        phases: [{ name, length: props.secondsPerRegion, fixed: true }],
+        stages: [{ type: "goal" as const, start: name, end: after, goal }],
+      } : toolRounds({
+        name, after, count: rub.count, seconds: props.secondsPerRegion,
+        places: [goal, on(effector, skinAt(region), { x: 0, y: 0, z: rub.metres })],
+      });
+      return { stages, phases: last ? phases : [...phases, { name: after, length: props.travelSeconds, fixed: true, event: false }] };
+    });
+    return stroked("showerWash", props, courses.flatMap(({ phases }) => phases), [
       carried(sponge.prop, hand),
-      arm(hand, spans.map((span, i) => ({
-        type: "goal", ...span, goal: on(effector, place(regions[i]!)),
-      }))),
+      arm(hand, courses.flatMap(({ stages }) => stages)),
     ], "wash0");
   }
 
@@ -524,6 +563,10 @@ export namespace AutoMovieMotionHumanGroomingTasks {
 
   function carried(prop: string, side: AutoMovieHumanSide): Operand {
     return AutoMovieMotionHumanCustody.prepareCarry({ prop, sides: [side], start: "start", end: "end" });
+  }
+
+  function skinAt(skin: Skin): IAutoMovieMotionFrameTarget {
+    return typeof skin === "string" ? place(skin) : skin;
   }
 
   /** Lay a working surface on a place, moved by an offset in the place's own frame. */
