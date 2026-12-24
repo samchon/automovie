@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { SCENIC_STANDARD_UNITS } from "./SCENIC_STANDARD_UNITS";
 import { declareScenicStandard } from "./declareScenicStandard";
 
@@ -22,11 +23,11 @@ export function createScenicStandardArchetype(
     seed,
     fixed,
     limits: {
-      length: { required: true, minimum: "headEnd", maximum: null, open: "minimum", unit: "m", source: "Staff extending below the head." },
-      shaftDiameter: { required: true, minimum: 0, maximum: "headSpan", open: "both", unit: "m", source: "Shaft narrower than its head." },
-      headSpan: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured width of the head." },
-      faceDepth: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured panel thickness." },
-      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Complete standard." },
+      length: { ...authoredLimit("m", "Staff extending below the head."), minimum: "headEnd" },
+      shaftDiameter: { ...authoredLimit("m", "Shaft narrower than its head."), maximum: "headSpan", open: "both" },
+      headSpan: authoredLimit("m", "Measured width of the head."),
+      faceDepth: authoredLimit("m", "Measured panel thickness."),
+      mass: authoredLimit("kg", "Complete standard."),
     },
     // The head hangs half a staff's thickness below the staff's top.
     laws: {

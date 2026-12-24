@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeChoppingBlock } from "../../models/props/equipment/AutoMovieArchetypeChoppingBlock";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { touching } from "../contact-surfaces/touching";
 import { CHOPPING_BLOCK_UNITS } from "./CHOPPING_BLOCK_UNITS";
 
@@ -28,30 +29,9 @@ export function createChoppingBlockArchetype(
       seed,
       fixed: params,
       limits: {
-        radius: {
-          required: true,
-          minimum: 0,
-          maximum: null,
-          open: "minimum",
-          unit: "m",
-          source: "Measured chopping block radius",
-        },
-        height: {
-          required: true,
-          minimum: 0,
-          maximum: null,
-          open: "minimum",
-          unit: "m",
-          source: "Measured chopping block height",
-        },
-        mass: {
-          required: true,
-          minimum: 0,
-          maximum: null,
-          open: "minimum",
-          unit: "kg",
-          source: "Measured chopping block mass",
-        },
+        radius: authoredLimit("m", "Measured chopping block radius"),
+        height: authoredLimit("m", "Measured chopping block height"),
+        mass: authoredLimit("kg", "Measured chopping block mass"),
       },
     },
     parts: [
