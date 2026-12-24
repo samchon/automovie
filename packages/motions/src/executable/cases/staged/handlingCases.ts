@@ -9,6 +9,7 @@ import {
 } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -33,7 +34,9 @@ import { goesAlong } from "./goesAlong";
 import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
 import { gripOf } from "./gripOf";
+import { jointKept } from "./jointKept";
 import { promised } from "./promised";
+import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
 import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
@@ -160,7 +163,6 @@ function needles(): IStagedCase {
 
 /** A pitcher that is taken up, held with its lip over a cup, tipped and set upright again. */
 function pours(): IStagedCase {
-  const none = { type: "held", value: 0 } as const;
   const model = (id: string, kind: "cup" | "pitcher", place: IAutoMovieVector3): IPlacedModel => placeModel({ declaration: AutoMovieArchetypePourVessel.create({ location: here(), kind, id }, 1), at: place });
   return companyCase("handling-pour-into-cup", {
     seconds: 5, boxes: [tableAt({ x: -0.15, y: 0.85, z: 0.45 })],
@@ -174,17 +176,19 @@ function pours(): IStagedCase {
       }),
       AutoMovieMotionHandling.pour({
         id: "pours", location: here(), from: at("picks/end"), lip: onPart("pitcher", "lip"), mouth: onPart("cup", "mouth"), gap: 0.06, stance: UNSTATED,
-        upright: { turnX: none, turnZ: none }, tipped: { turnX: { type: "held", value: 70 }, turnZ: none }, times: { approach: 0.8, tip: 0.5, flow: 0.8, right: 0.5 },
+        upright: { turnX: ZERO, turnZ: ZERO }, tipped: { turnX: { type: "held", value: 70 }, turnZ: ZERO }, times: { approach: 0.8, tip: 0.5, flow: 0.8, right: 0.5 },
       }),
     ],
   });
 }
 
-/** An extinguisher that hangs in the hand while the thumb presses its lever down and lets it come back. */
+/** An extinguisher that hangs in the hand. The other hand draws its pin, which frees the lever, and the thumb presses the lever down and lets it come back. */
 function lever(): IStagedCase {
   const place: IAutoMovieVector3 = { x: -0.25, y: 0.45, z: 0.3 };
+  /** Metres by which the pin is drawn. */
+  const drawn = 0.04;
   return companyCase("handling-work-held-lever", {
-    seconds: 3.6, boxes: [tableAt(place, { x: 0.12, z: 0.12 })],
+    seconds: 4.6, boxes: [tableAt(place, { x: 0.12, z: 0.12 })],
     things: () => [placeModel({ declaration: AutoMovieArchetypeFireExtinguisher.create({ location: here(), id: "extinguisher" }), at: place })],
     does: () => [
       AutoMovieMotionHandling.pickUp({
@@ -194,8 +198,13 @@ function lever(): IStagedCase {
         closes: graspOf({ on: "extinguisher", digits: ["Index", "Middle", "Ring", "Little"] }), holds: null,
         carry: comesTo(onPart("extinguisher"), worldAt({ ...place, y: 0.6 }), 0.5), stays: null, stance: UNSTATED,
       }),
+      jointKept("extinguisher", "pin", 0, { until: at("draws/contact") }),
+      propAct.drives({
+        id: "draws", from: at("picks/end"), join: propAct.worked(gripOf({ side: "left", on: onPart("extinguisher", "ring") })), joint: ["extinguisher", "pin"], arrives: 0.6, values: [[drawn, 0.3]], lasts: 0.1,
+      }),
+      jointKept("extinguisher", "pin", drawn, { from: at("draws/end") }), propAct.home(at("draws/end"), "left"),
       AutoMovieMotionHeldTool.workHeld({
-        id: "works", location: here(), from: at("picks/end"), position: null, by: { a: onPart("a", "rightThumbPad"), b: facing(onPart("extinguisher", "leverTip")), hold: tilted(60) },
+        id: "works", location: here(), from: at("draws/end"), position: null, by: { a: onPart("a", "rightThumbPad"), b: facing(onPart("extinguisher", "leverTip")), hold: tilted(60) },
         coordinate: { body: "extinguisher", of: "lever" }, worked: 8, released: 0, pace: { type: "eased", peak: 0.5 }, meets: 0.3, squeezes: 0.3, dwell: 0.5, releases: 0.3, stance: UNSTATED,
       }),
     ],
