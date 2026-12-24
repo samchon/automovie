@@ -1,5 +1,6 @@
 import type { IAutoMovieStagingChangeCut } from "./IAutoMovieStagingChangeCut";
 import type { IAutoMovieStagingChangeLock } from "./IAutoMovieStagingChangeLock";
+import type { IAutoMovieStagingChangeRelease } from "./IAutoMovieStagingChangeRelease";
 import type { IAutoMovieStagingChangeReplace } from "./IAutoMovieStagingChangeReplace";
 import type { IAutoMovieStagingChangeShape } from "./IAutoMovieStagingChangeShape";
 
@@ -8,4 +9,5 @@ export type IAutoMovieStagingChange =
   | IAutoMovieStagingChangeReplace
   | IAutoMovieStagingChangeLock
   | IAutoMovieStagingChangeCut
-  | IAutoMovieStagingChangeShape;
+  | IAutoMovieStagingChangeShape
+  | IAutoMovieStagingChangeRelease;

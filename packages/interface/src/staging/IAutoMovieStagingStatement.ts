@@ -3,6 +3,7 @@ import type { IAutoMovieStagingBase } from "./base/IAutoMovieStagingBase";
 import type { IAutoMovieStagingChange } from "./change/IAutoMovieStagingChange";
 import type { IAutoMovieStagingChoice } from "./choice/IAutoMovieStagingChoice";
 import type { IAutoMovieStagingCondition } from "./condition/IAutoMovieStagingCondition";
+import type { IAutoMovieStagingCoupling } from "./coupling/IAutoMovieStagingCoupling";
 import type { IAutoMovieStagingCycle } from "./cycle/IAutoMovieStagingCycle";
 import type { IAutoMovieStagingGoal } from "./goal/IAutoMovieStagingGoal";
 import type { IAutoMovieStagingGroup } from "./group/IAutoMovieStagingGroup";
@@ -25,6 +26,7 @@ export type IAutoMovieStagingStatement =
   | IAutoMovieStagingInstant
   | IAutoMovieStagingBase
   | IAutoMovieStagingRelation
+  | IAutoMovieStagingCoupling
   | IAutoMovieStagingGoal
   | IAutoMovieStagingPath
   | IAutoMovieStagingKeys

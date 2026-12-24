@@ -17,6 +17,8 @@ export type * from "./IAutoMovieResolvedMass";
 export type * from "./IAutoMovieResolvedMoment";
 export type * from "./IAutoMovieResolvedOrder";
 export type * from "./IAutoMovieResolvedPart";
+export type * from "./IAutoMovieResolvedParted";
+export type * from "./IAutoMovieResolvedPartedPieces";
 export type * from "./IAutoMovieResolvedPhase";
 export type * from "./IAutoMovieResolvedPieces";
 export type * from "./IAutoMovieResolvedPose";

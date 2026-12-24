@@ -158,11 +158,13 @@ export function askStatement(
         : [{ type: "solids", asked: null, tolerance: tolerance.distance }];
     case "base":
     case "condition":
+    case "coupling":
     case "cut":
     case "influence":
     case "instant":
     case "lock":
     case "manner":
+    case "release":
     case "replace":
     case "shape":
       return [];

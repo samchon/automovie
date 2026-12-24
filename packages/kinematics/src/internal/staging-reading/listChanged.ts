@@ -34,10 +34,12 @@ export function listChanged(
         return additionSides(staging, statement)!.changed;
       case "cut":
       case "manner":
+      case "release":
       case "replace":
       case "shape":
         return Array.from(one.bodies);
       case "base":
+      case "coupling":
       case "goal":
       case "keys":
       case "lock":

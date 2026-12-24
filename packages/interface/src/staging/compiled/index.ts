@@ -6,6 +6,7 @@ export type * from "./IAutoMovieStagedInstant";
 export type * from "./IAutoMovieStagedLoose";
 export type * from "./IAutoMovieStagedMotion";
 export type * from "./IAutoMovieStagedOrder";
+export type * from "./IAutoMovieStagedParted";
 export type * from "./IAutoMovieStagedPlacement";
 export type * from "./IAutoMovieStagedPlacementFree";
 export type * from "./IAutoMovieStagedPlacementHeld";

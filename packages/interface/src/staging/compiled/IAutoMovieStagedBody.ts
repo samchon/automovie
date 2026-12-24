@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionInterval } from "../../motion/schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieResolvedRig } from "../resolved/IAutoMovieResolvedRig";
 import type { IAutoMovieStagedLoose } from "./IAutoMovieStagedLoose";
+import type { IAutoMovieStagedParted } from "./IAutoMovieStagedParted";
 import type { IAutoMovieStagedPlacement } from "./IAutoMovieStagedPlacement";
 
 /** One body of a compiled motion. */
@@ -31,4 +32,10 @@ export interface IAutoMovieStagedBody {
 
   /** The stored states of its loose parts. */
   readonly loose: readonly IAutoMovieStagedLoose[];
+
+  /**
+   * Its links that come off, in the order of the seconds at which they do. Absent, none
+   * does.
+   */
+  readonly parted?: readonly IAutoMovieStagedParted[];
 }

@@ -138,6 +138,21 @@ const attitude: StatementField = union({
 const keys: StatementField = list(
   record({ at: moment, values: { type: "values" } }),
 );
+const lengths: StatementField = record({
+  x: number(),
+  y: number(),
+  z: number(),
+});
+const tied: StatementField = union({
+  coordinate: { coordinate },
+  direction: { relation: statement, direction: value },
+});
+const tie: StatementFields = {
+  while: list(record({ coordinate: tied, range: value })),
+  at: value,
+  oneWay: value,
+  holds: value,
+};
 
 /**
  * What every field of every statement holds, in the order of the interfaces.
@@ -199,7 +214,34 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
     stiffness,
     friction: number(least0),
     gives: number(share),
+    closes: number(least0),
+    cord: record({ at: scalar(least0), stores: value }),
     tolerance,
+  },
+  coupling: {
+    ...node,
+    during: interval,
+    tie: union({
+      sum: {
+        ...tie,
+        terms: list(
+          record({
+            coordinate: tied,
+            factor: number(),
+            table: value,
+            times: tied,
+          }),
+        ),
+        range: value,
+      },
+      table: {
+        ...tie,
+        leader: tied,
+        follower: tied,
+        rows: value,
+        repeats: value,
+      },
+    }),
   },
   goal: {
     ...wish,
@@ -236,6 +278,7 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
         points: list(
           record({
             place: place("in"),
+            shift: lengths,
             at: moment,
             velocity: direction("in"),
             corner: value,
@@ -399,7 +442,17 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
     during: interval,
     body,
     loose: value,
-    along: union({ line: { places: value }, edge: { from: frame, to: frame } }),
+    along: union({
+      line: { places: value, into: value },
+      edge: { from: frame, to: frame },
+    }),
+  },
+  release: {
+    ...node,
+    during: interval,
+    body,
+    joints: value,
+    toward: record({ stiffness: number(above0), damping: number(least0) }),
   },
   shape: { ...node, during: interval, body, loose: value, rest: value },
   condition: { ...node, when: window, that: predicate, required: value },

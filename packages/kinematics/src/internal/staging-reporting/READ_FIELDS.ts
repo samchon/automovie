@@ -38,6 +38,7 @@ export const READ_FIELDS: Readonly<Record<IAutoMovieResolvedStatement["statement
     "end.over",
     "end.speed",
   ],
+  coupling: [],
   goal: [
     "when",
     "approach",
@@ -74,6 +75,7 @@ export const READ_FIELDS: Readonly<Record<IAutoMovieResolvedStatement["statement
     "law.resists",
     "law.breaks",
   ],
+  release: [],
   replace: ["at", "ends", "begins"],
   lock: ["during", "coordinates", "while"],
   cut: ["during", "body"],

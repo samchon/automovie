@@ -43,12 +43,14 @@ export function listStated(
         : [];
     case "addition":
     case "condition":
+    case "coupling":
     case "cut":
     case "influence":
     case "instant":
     case "manner":
     case "meeting":
     case "relation":
+    case "release":
     case "replace":
     case "shape":
       return [];

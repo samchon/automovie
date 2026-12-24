@@ -17,6 +17,7 @@ import { findCallers } from "./findCallers";
 import { findMirror } from "./findMirror";
 import { findMoment } from "./findMoment";
 import { findStop } from "./findStop";
+import { foldShifts } from "./foldShifts";
 import { mirrorStatement } from "./mirrorStatement";
 import { momentFields } from "./momentFields";
 import { nameParts } from "./nameParts";
@@ -39,7 +40,7 @@ export function readStatement(
   const before: number = errors.length;
   let statement: PlainStatement = fillHold(
     reading,
-    readNumbers(reading, entry),
+    foldShifts(readNumbers(reading, entry)),
   );
   const own: readonly (readonly [IAutoMovieStagingCycle.ISymmetry, ReadingPath])[] =
     (statement.type === "base" || statement.type === "keys") && statement.symmetry !== undefined

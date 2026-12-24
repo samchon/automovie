@@ -80,6 +80,7 @@ export function resolveMeasures(
       };
     }
     case "base":
+    case "coupling":
     case "cut":
     case "influence":
     case "keys":
@@ -87,6 +88,7 @@ export function resolveMeasures(
     case "meeting":
     case "path":
     case "relation":
+    case "release":
     case "replace":
     case "shape":
       return { readers, ...none };

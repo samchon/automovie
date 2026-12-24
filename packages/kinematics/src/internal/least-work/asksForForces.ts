@@ -36,6 +36,7 @@ export function asksForForces(
     case "instant":
       return statement.at?.type === "event" && asks(statement.at.that);
     case "base":
+    case "coupling":
     case "cut":
     case "influence":
     case "keys":
@@ -43,6 +44,7 @@ export function asksForForces(
     case "meeting":
     case "path":
     case "relation":
+    case "release":
     case "replace":
     case "shape":
       return false;

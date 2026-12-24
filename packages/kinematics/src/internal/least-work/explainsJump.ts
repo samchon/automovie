@@ -72,12 +72,14 @@ function struckBodies(
         : [];
     case "cut":
     case "lock":
+    case "release":
     case "replace":
     case "shape":
       return Array.from(namedBodies(one));
     case "addition":
     case "base":
     case "condition":
+    case "coupling":
     case "goal":
     case "instant":
     case "keys":

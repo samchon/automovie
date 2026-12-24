@@ -1,6 +1,7 @@
 import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieStagingValue } from "./IAutoMovieStagingValue";
 import type { IAutoMovieStagingVelocity } from "./IAutoMovieStagingVelocity";
+import type { IAutoMovieFrameOffset } from "./term/IAutoMovieFrameOffset";
 import type { IAutoMovieFrameReference } from "./term/IAutoMovieFrameReference";
 
 /** The state in which a body begins. */
@@ -10,6 +11,9 @@ export interface IAutoMovieStagingBodyStart {
 
   /** The root link in that frame. */
   readonly place: IAutoMovieRigidTransform;
+
+  /** Added to the place, for lengths that depend on a body. Absent, nothing. */
+  readonly shift?: IAutoMovieFrameOffset.IShift;
 
   /** Coordinates that differ from the rest values of the rig. */
   readonly values?: readonly IAutoMovieStagingValue[];

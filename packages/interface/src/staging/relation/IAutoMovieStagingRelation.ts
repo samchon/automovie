@@ -105,6 +105,37 @@ export interface IAutoMovieStagingRelation
    */
   readonly gives?: number;
 
+  /**
+   * Seconds in which two frames that stand apart at the begin are drawn together, such as
+   * a seam or a lace. It is read for a hold on a loose part. Absent, they have met, or
+   * `begin` tells how they do.
+   *
+   * @minimum 0
+   */
+  readonly closes?: number;
+
+  /**
+   * Where along a cord it holds, when the site of one of the two frames lies on a cord.
+   * Absent, it holds the points that the site names.
+   */
+  readonly cord?: IAutoMovieStagingRelation.ICord;
+
   /** Its own tolerance. An absent member is the staging's. */
   readonly tolerance?: Partial<IAutoMovieTolerance>;
+}
+export namespace IAutoMovieStagingRelation {
+  /** A place along a cord that is held. */
+  export interface ICord {
+    /**
+     * Metres of the cord without strain, from its first point to the place. It may change
+     * over time, so a hand can take up a rope and a drum can wind a cable.
+     */
+    readonly at: IAutoMovieStagingScalar;
+
+    /**
+     * States that what lies before the place is carried by what holds it, as on a reel,
+     * and does not move by itself. Absent, both sides hang free.
+     */
+    readonly stores?: true;
+  }
 }

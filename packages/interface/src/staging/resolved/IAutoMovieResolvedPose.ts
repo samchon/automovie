@@ -1,5 +1,6 @@
 import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieStagingVelocity } from "../IAutoMovieStagingVelocity";
+import type { IAutoMovieResolvedParted } from "./IAutoMovieResolvedParted";
 
 /**
  * The state of some bodies at one moment, as solves take and return it.
@@ -28,5 +29,8 @@ export namespace IAutoMovieResolvedPose {
 
     /** The rate of each coordinate per second, or `null` when it is unknown. */
     readonly rates: Float64Array | null;
+
+    /** Its links that have come off. Absent, none has. */
+    readonly parted?: readonly IAutoMovieResolvedParted[];
   }
 }

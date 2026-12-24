@@ -47,10 +47,12 @@ export function fillTolerance(
         : { ...statement, while: fillAll(statement.while) };
     case "addition":
     case "base":
+    case "coupling":
     case "cut":
     case "influence":
     case "manner":
     case "meeting":
+    case "release":
     case "replace":
     case "shape":
       return statement;

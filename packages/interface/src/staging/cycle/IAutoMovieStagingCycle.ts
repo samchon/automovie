@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerNode } from "../../compiler/IAutoMovieCompilerNode";
 import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieStagingStatement } from "../IAutoMovieStagingStatement";
+import type { IAutoMovieFrameOffset } from "../term/IAutoMovieFrameOffset";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
 import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
 import type { IAutoMovieStagingCycleEnd } from "./IAutoMovieStagingCycleEnd";
@@ -78,5 +79,8 @@ export namespace IAutoMovieStagingCycle {
 
     /** The step. */
     readonly by: IAutoMovieRigidTransform;
+
+    /** Added to the place of `by`, for lengths that depend on a body. Absent, nothing. */
+    readonly shift?: IAutoMovieFrameOffset.IShift;
   }
 }

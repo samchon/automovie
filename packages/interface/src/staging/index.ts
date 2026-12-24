@@ -12,6 +12,7 @@ export type * from "./choice";
 export type * from "./clip";
 export type * from "./compiled";
 export type * from "./condition";
+export type * from "./coupling";
 export type * from "./cycle";
 export type * from "./goal";
 export type * from "./group";

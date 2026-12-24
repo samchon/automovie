@@ -54,11 +54,13 @@ export function reportStatement(
     }
     case "addition":
     case "base":
+    case "coupling":
     case "cut":
     case "influence":
     case "lock":
     case "manner":
     case "meeting":
+    case "release":
     case "replace":
     case "shape":
       return [];

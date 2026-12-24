@@ -9,11 +9,13 @@ import type {
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { ReadingPath } from "./ReadingPath";
+import { addShift } from "./addShift";
 import { checkRotation } from "./checkRotation";
 import { divideShare } from "./divideShare";
 import { entryFrameNames } from "./entryFrameNames";
 import { readFrame } from "./readFrame";
 import { readNumber } from "./readNumber";
+import { readShift } from "./readShift";
 import { resolveCoordinate } from "./resolveCoordinate";
 import { resolveFrame } from "./resolveFrame";
 import { restValues } from "./restValues";
@@ -81,7 +83,15 @@ export function readStart(
     ? null
     : {
         in: frame,
-        place: start.place,
+        place: start.shift === undefined
+          ? start.place
+          : {
+              ...start.place,
+              position: addShift(
+                start.place.position,
+                readShift(reading, reader, [...segments, "shift"], start.shift),
+              ),
+            },
         values,
         rates,
         velocity: start.velocity ?? null,

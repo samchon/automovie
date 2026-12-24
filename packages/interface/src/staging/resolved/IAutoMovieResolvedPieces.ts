@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionInterval } from "../../motion/schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieStagedCurve } from "../compiled/IAutoMovieStagedCurve";
+import type { IAutoMovieResolvedPartedPieces } from "./IAutoMovieResolvedPartedPieces";
 
 /**
  * The curves of one body over a span of time: a motion, or the correction that
@@ -38,4 +39,7 @@ export interface IAutoMovieResolvedPieces {
    * nothing changes.
    */
   readonly still: Float64Array;
+
+  /** Links that are off during a part of the interval. Absent, none is. */
+  readonly parted?: readonly IAutoMovieResolvedPartedPieces[];
 }

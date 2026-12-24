@@ -1,13 +1,10 @@
-import type {
-  IAutoMovieFrameReference,
-  IAutoMovieStagingNumber,
-} from "@automovie/interface";
+import type { IAutoMovieFrameReference } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { PlainFrame } from "./PlainFrame";
 import type { ReadingPath } from "./ReadingPath";
-import { readNumber } from "./readNumber";
+import { readShift } from "./readShift";
 
 /** Write a declared frame with plain numbers. */
 export function readFrame(
@@ -24,11 +21,7 @@ export function readFrame(
         ? plain
         : {
             ...plain,
-            shift: {
-              ...length("x", shift.x),
-              ...length("y", shift.y),
-              ...length("z", shift.z),
-            },
+            shift: readShift(reading, entry, [...segments, "shift"], shift),
           };
     }
     case "between":
@@ -65,22 +58,5 @@ export function readFrame(
 
   function inner(field: string, one: IAutoMovieFrameReference): PlainFrame {
     return readFrame(reading, entry, [...segments, field], one);
-  }
-
-  function length(
-    axis: "x" | "y" | "z",
-    value: IAutoMovieStagingNumber | undefined,
-  ): { readonly [Axis in "x" | "y" | "z"]?: number } {
-    return value === undefined
-      ? {}
-      : {
-          [axis]: readNumber(
-            reading,
-            entry,
-            [...segments, "shift", axis],
-            value,
-            {},
-          ),
-        };
   }
 }

@@ -39,6 +39,8 @@ export function mirrorStatement(
   segments: ReadingPath,
   statement: PlainStatement,
 ): PlainStatement {
+  if (statement.type === "coupling")
+    refuse([...segments, "tie"], "The numbers of a tie change their sides in the image, and that is not written yet.", "State the tie of each side.");
   return mapStatement(statement, segments, (atom: IStatementAtom): unknown => {
     const { field, value, owners } = atom;
     const holder: Owner = owners[owners.length - 1]!;

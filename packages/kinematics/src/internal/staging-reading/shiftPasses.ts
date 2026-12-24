@@ -10,10 +10,12 @@ import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingScope } from "./IReadingScope";
 import type { ReadingPath } from "./ReadingPath";
+import { addShift } from "./addShift";
 import { checkRotation } from "./checkRotation";
 import { entryFrameNames } from "./entryFrameNames";
 import { powerTransform } from "./powerTransform";
 import { readFrame } from "./readFrame";
+import { readShift } from "./readShift";
 import { replaceOffset } from "./replaceOffset";
 import { resolveFrame } from "./resolveFrame";
 import { splitFrame } from "./splitFrame";
@@ -47,8 +49,17 @@ export function shiftPasses(
       at.pass === 0
     )
       continue;
+    const by: IAutoMovieRigidTransform = shift.shift === undefined
+      ? shift.by
+      : {
+          ...shift.by,
+          position: addShift(
+            shift.by.position,
+            readShift(reading, entry, [...segments, "shift"], shift.shift),
+          ),
+        };
     const { root, offset } = splitFrame(held);
-    const step: IAutoMovieRigidTransform = Rigid.prepareCompose(Rigid.prepareCompose(offset)(powerTransform(shift.by, at.pass)))(
+    const step: IAutoMovieRigidTransform = Rigid.prepareCompose(Rigid.prepareCompose(offset)(powerTransform(by, at.pass)))(
       Rigid.inverse(offset),
     );
     const move = (frame: IAutoMovieResolvedFrame): IAutoMovieResolvedFrame => {

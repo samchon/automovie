@@ -68,6 +68,7 @@ export function statementDemand(
 
   switch (statement.type) {
     case "relation":
+    case "coupling":
     case "goal":
     case "path":
     case "keys":
@@ -99,6 +100,7 @@ export function statementDemand(
         loose: statement.type === "replace" ? [] : Array.from(bodies),
       };
     case "manner":
+    case "release":
       return demand(Array.from(bodies, whole), []);
     case "meeting":
       return statement.law.type === "solid" || statement.law.type === "stick"
