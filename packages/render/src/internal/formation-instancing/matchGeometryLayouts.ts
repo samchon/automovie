@@ -13,7 +13,8 @@ import * as THREE from "three";
 export function matchGeometryLayouts(geometries: readonly THREE.BufferGeometry[]): ReadonlySet<number> {
   const counts: Map<string, number> = new Map();
   const layouts: readonly string[] = geometries.map(({ attributes }): string => {
-    const layout: string = JSON.stringify(Object.keys(attributes).sort().map((name) => [name, attributes[name]!.itemSize]));
+    const names: string[] = Object.keys(attributes).sort((a, b): number => a < b ? -1 : 1);
+    const layout: string = JSON.stringify(names.map((name) => [name, attributes[name]!.itemSize]));
     counts.set(layout, (counts.get(layout) ?? 0) + 1);
     return layout;
   });

@@ -23,7 +23,7 @@ export function cordChains(cells: ArrayLike<number>): readonly ICordChain[] {
       while (piece !== undefined) {
         laid.add(piece);
         const last: number = points.at(-1)!;
-        const next: number = cells[2 * piece]! === last ? cells[2 * piece + 1]! : cells[2 * piece]!;
+        const next: number = cells[2 * piece] === last ? cells[2 * piece + 1]! : cells[2 * piece]!;
         points.push(next);
         const onward: readonly number[] = pieces.get(next)!;
         piece = onward.length === 2 ? onward.find((one): boolean => !laid.has(one)) : undefined;

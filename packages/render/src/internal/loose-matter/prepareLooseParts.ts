@@ -171,12 +171,16 @@ function prepareMatter(
         mesh.renderOrder = model.renderOrder;
         mesh.layers.mask = model.layers.mask;
         mesh.material = materialOf(model)!;
-      } else mesh.castShadow = mesh.receiveShadow = true;
+      } else {
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+      }
       const here: Float32Array = moved(points, toBody);
       if (made !== cells || count !== here.length / 3) build(cells, here);
       const { position, normal }: THREE.NormalBufferAttributes = mesh.geometry.attributes;
       surface.place(here, position!.array as Float32Array, normal!.array as Float32Array);
-      position!.needsUpdate = normal!.needsUpdate = true;
+      position!.needsUpdate = true;
+      normal!.needsUpdate = true;
       mesh.geometry.boundingBox = null;
       mesh.geometry.computeBoundingSphere();
     },

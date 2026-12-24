@@ -77,7 +77,8 @@ export function cutSurfaces(
       for (const { ordinal: i, ...low } of a.triangles)
         for (const { ordinal: j, ...high } of b.triangles) {
           if (!overlaps(low, high)) continue;
-          ends.length = passed.length = 0;
+          ends.length = 0;
+          passed.length = 0;
           pierce(0, first, i * 3, second, j * 3);
           pierce(1, second, j * 3, first, i * 3);
           if (ends.length === 0 || (owns !== undefined && !ends.some(owns))) continue;
