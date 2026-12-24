@@ -119,7 +119,8 @@ describe("Frames that meet and stay together", (): void => {
           id: "takes", location, from: STAGE_START, a: tip, b: onPart("cube", "top"), hold: OPEN, lead: 1, arrives: 0.8, lasts: { type: "instant", id: "gives/begin" }, stance: UNSTATED,
         }),
         AutoMovieMotionContact.handOver({
-          id: "gives", location, from: { type: "instant", id: "takes/contact" }, arrives: 1, overlap: 0.2, lasts: null, stance: UNSTATED,
+          // The first hold needs a time of its own before the act that takes it over begins.
+          id: "gives", location, from: { type: "instant", id: "takes/contact", offset: 0.2 }, arrives: 0.8, overlap: 0.2, lasts: null, stance: UNSTATED,
           giver: { a: tip, b: onPart("cube", "top"), hold: OPEN }, receiver: { a: onPart("other", "tip"), b: onPart("cube", "bottom"), hold: OPEN },
           place: { frame: onPart("cube", "middle"), target: worldAt(meets) },
         }),
@@ -189,7 +190,8 @@ describe("Frames that meet and stay together", (): void => {
       seconds: 3,
       bodies: [
         placeReacher({ id: "arm", length: 0.6, at: ORIGIN }),
-        { id: "door", location, rig: DOOR, fixed: true, start: { in: { type: "world" }, place: { position: { x: -0.5, y: 0.8, z: 0.7 }, rotation: STILL }, values: [{ of: "hinge", value: 0 }] } },
+        // At 45 degrees the handle is 0.54 m from the shoulder, where the first bar is lifted by 85 of its 100 degrees.
+        { id: "door", location, rig: DOOR, fixed: true, start: { in: { type: "world" }, place: { position: { x: -0.5, y: 0.8, z: 1 }, rotation: STILL }, values: [{ of: "hinge", value: 0 }] } },
       ],
       statements: [AutoMovieMotionContact.drive({
         id: "opens", location, from: STAGE_START, a: tip, b: onPart("door", "handle"), hold: OPEN, arrives: 1, lasts: 0.2, stance: UNSTATED,
