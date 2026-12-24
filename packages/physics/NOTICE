@@ -139,10 +139,13 @@ License, Version 2.0, whose text is given below.
 
   Newton (https://github.com/newton-physics/newton, revision f895949),
   Copyright (c) 2025 The Newton Developers
-  File: internal/garment-wear/untangleGarmentStart
-  From: newton/_src/solvers/style3d/collision/kernels.py and collision.py
+  Files: internal/garment-wear/untangleGarmentStart and
+  internal/garment-fabric/prepareFabricTangent
+  From: newton/_src/solvers/style3d/collision/kernels.py and collision.py, and
+  newton/_src/solvers/vbd/particle_vbd_kernels.py
   Changes: rewritten in TypeScript. The untangling moves the cloth by itself
-  before a solver that needs a clear start, and adds no force to one.
+  before a solver that needs a clear start, and adds no force to one. The bending
+  tangent is taken over the three curvatures of a face.
 
                                  Apache License
                            Version 2.0, January 2004
