@@ -1,23 +1,39 @@
+import { nclose, throwsError, vclose } from "@automovie/config";
+import type {
+  AutoMovieExpressionPreset,
+  AutoMovieHumanoidBone,
+  IAutoMovieAngleRange,
+  IAutoMovieArticulatedRig,
+  IAutoMovieArticulatedRigReader,
+  IAutoMovieBlendshapeChannel,
+  IAutoMovieBone,
+  IAutoMovieConstraintViolation,
+  IAutoMovieExpression,
+  IAutoMovieJointAxes,
+  IAutoMovieJointConstraint,
+  IAutoMovieJointPose,
+  IAutoMovieJointSpherical,
+  IAutoMovieLookAtBone,
+  IAutoMovieMotionSample,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieSkeleton,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
 import {
-  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsOperations as Kinematics,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometryText,
   AutoMovieGeometryViolationCollector,
-} from "@automovie/geometry";
-import assert from "node:assert/strict";
-import { nclose, throwsError, vclose } from "@automovie/config";
-import { AutoMovieExpressionPreset, AutoMovieHumanoidBone, IAutoMovieAngleRange, type IAutoMovieArticulatedRig, type IAutoMovieArticulatedRigReader, IAutoMovieBlendshapeChannel, IAutoMovieBone, type IAutoMovieConstraintViolation, IAutoMovieExpression, IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMovieJointPose, type IAutoMovieJointSpherical, type IAutoMovieLookAtBone, type IAutoMovieMotionSample, IAutoMoviePose, type IAutoMovieResolvedBone, IAutoMovieSkeleton, type IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { describe, test } from "vitest";
-import { joint } from "../../internal/test/engine/joint";
-import { makePose } from "../../internal/test/engine/makePose";
-import { makeRng } from "../../internal/test/engine/makeRng";
-import { uniform } from "../../internal/test/kinematics/uniform";
-
-import { AutoMovieHumanDefaultHumanoidRom } from "../../rom/AutoMovieHumanDefaultHumanoidRom";
-import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame";
-import { stateHumanoid } from "../../internal/humanoid-rom/stateHumanoid";
+} from "../index";
+import { joint } from "../internal/test/engine/joint";
+import { makePose } from "../internal/test/engine/makePose";
+import { makeRng } from "../internal/test/engine/makeRng";
 
 describe("prepareArticulatedRig", (): void => {
   function prepareArticulatedRig<Name extends string>(
@@ -406,8 +422,8 @@ describe("Rig.prepareResolveLookAt", (): void => {
    * 6. The sample is returned unchanged for no lookAt, an expression lookAt, a null
    *    expression and an expression without gaze; a zero-weight gaze adds no eye
    *    joint.
-   * 7. The default range of motion admits a horizontal gaze on the eyes' twist and
-   *    refuses an eye roll on their abduction.
+   * 7. Eyes that turn 25 degrees up and down and 35 aside hold a horizontal gaze
+   *    and refuse a roll on their abduction.
    */
   test("pins how a bone gaze turns the eye joints: which channels move which eye, along which clinical axis and sign, by how much, and what is left on the expression", (): void => {
     const resolveGaze = Rig.prepareResolveLookAt(LOOK_AT);
@@ -506,8 +522,22 @@ describe("Rig.prepareResolveLookAt", (): void => {
       ], [true, true, true, true], "no bone gaze returns the sample itself");
     assert.deepEqual(gaze("lookLeft", 0).pose.joints, [], "a zero-weight gaze adds no eye joint");
 
-    // 7. the default eye rows hold a horizontal gaze and refuse a roll
-    const person: IAutoMovieSkeleton = stateHumanoid(RIG);
+    // 7. eyes that cannot roll hold a horizontal gaze and refuse a roll
+    const person: IAutoMovieSkeleton = {
+      ...RIG,
+      bones: RIG.bones.map((bone: IAutoMovieBone): IAutoMovieBone =>
+        bone.bone.endsWith("Eye")
+          ? {
+              ...bone,
+              constraint: {
+                flexion: { min: -25, max: 25 },
+                abduction: null,
+                twist: { min: -35, max: 35 },
+              },
+            }
+          : bone,
+      ),
+    };
     const admitted = Rig.validatePose(left.pose, person);
     const rolled = Rig.validatePose(
       makePose([joint("leftEye", { abduction: 5 })]),
@@ -520,7 +550,7 @@ describe("Rig.prepareResolveLookAt", (): void => {
         rolled.success
           ? (rolled.warnings?.length ?? 0) > 0
           : rolled.errors.length > 0,
-      ], [0, true], "default ROM admits the gaze and refuses an eye roll");
+      ], [0, true], "the range admits the gaze and refuses an eye roll");
   });
 });
 
@@ -675,9 +705,9 @@ describe("Rig.prepareClampPose", (): void => {
     return { bone: name, parent: null, rest: REST, constraint };
   }
 
-  // leftLowerArm states a range of its own, the hand and the upper arm those of
-  // a person; hips states none (pass-through).
-  const SKELETON: IAutoMovieSkeleton = stateHumanoid({
+  // A hinge, a joint of two ranges and one that is held by swing and twist.
+  // hips states no range and passes through.
+  const SKELETON: IAutoMovieSkeleton = {
     id: "s",
     bones: [
       bone("leftLowerArm", {
@@ -685,11 +715,20 @@ describe("Rig.prepareClampPose", (): void => {
         abduction: null,
         twist: null,
       }),
-      bone("leftHand", null),
-      bone("leftUpperArm", null),
+      bone("leftHand", {
+        flexion: { min: -65, max: 40 },
+        abduction: { min: -25, max: 15 },
+        twist: null,
+      }),
+      bone("leftUpperArm", {
+        flexion: { min: -40, max: 110 },
+        abduction: { min: -70, max: 60 },
+        twist: { min: -90, max: 90 },
+        swingTwist: { twist: { min: -75, max: 75 } },
+      }),
       bone("hips", null),
     ],
-  });
+  };
 
   /** The angles of a joint, in the order flexion, abduction, twist. */
   function angles(joint: IAutoMovieJointPose): (number | null)[] {
@@ -877,15 +916,13 @@ describe("Rig.prepareClampPose", (): void => {
    *
    * 1. Per-bone override: leftLowerArm flexion 120 → 90 (above max), its `null`
    *    abduction 30 → 0 (immobile axis), its `null`-angle twist stays `null`.
-   * 2. The stated range of a person: leftHand flexion -200 goes to -80 (below min),
-   *    and its in-range abduction 10 is left untouched. (The shoulder's range is
-   *    gated by swing and twist, where -200 of flexion is the in-range 160, so a
-   *    three-angle joint shows it.)
+   * 2. Of two ranges each holds its own angle: leftHand flexion -200 goes to -65
+   *    (below min), and its in-range abduction 10 is left untouched.
    * 3. A bone not in the skeleton has no range (rightLowerArm flexion stays 200).
    * 4. A bone that states no range (hips) passes through unchanged, and the
    *    root transform is preserved.
    * 5. Property: for 200 seeded poses of angles in [-200, 200) on the override,
-   *    table and unconstrained bones, clamping twice equals clamping once, and
+   *    hand, gated and unconstrained bones, clamping twice equals clamping once, and
    *    the first clamp changes each pose.
    * 6. Duplicate bone declarations use the first constraint: three leftLowerArm
    *    records against [-10, 20] with abduction immobile become (20, 0, null),
@@ -926,8 +963,8 @@ describe("Rig.prepareClampPose", (): void => {
     assert.ok(nclose(byBone("leftLowerArm").abduction!, 0, 0), "immobile abduction → 0");
     assert.deepEqual(byBone("leftLowerArm").twist, null, "null twist stays null");
 
-    // 2. a person's range
-    assert.ok(nclose(byBone("leftHand").flexion!, -80, 0), "flexion clamped to table min");
+    // 2. a joint of two ranges
+    assert.ok(nclose(byBone("leftHand").flexion!, -65, 0), "flexion clamped to its min");
     assert.ok(nclose(byBone("leftHand").abduction!, 10, 0), "in-range abduction untouched");
 
     // 3. bone absent from the skeleton → free
@@ -958,9 +995,9 @@ describe("Rig.prepareClampPose", (): void => {
         joints: bones.map(
           (name: IAutoMovieJointPose["bone"]): IAutoMovieJointPose => ({
             bone: name,
-            flexion: uniform(rng, -200, 200),
-            abduction: uniform(rng, -200, 200),
-            twist: uniform(rng, -200, 200),
+            flexion: 400 * rng() - 200,
+            abduction: 400 * rng() - 200,
+            twist: 400 * rng() - 200,
           }),
         ),
       };
@@ -970,21 +1007,6 @@ describe("Rig.prepareClampPose", (): void => {
     }
     assert.ok(fixed, "clamping is idempotent");
     assert.ok(changed, "and the first clamp acts");
-  });
-});
-
-describe("AutoMovieHumanDefaultHumanoidRom", (): void => {
-  test("holds the elbow, the knee and the cones of the shoulder and the hip", (): void => {
-    const { leftLowerArm: elbow, leftLowerLeg: knee, leftUpperArm: shoulder, leftUpperLeg: hip, rightUpperArm, rightUpperLeg } = AutoMovieHumanDefaultHumanoidRom;
-    assert.deepEqual([elbow!.flexion, elbow!.abduction], [{ min: 0, max: 150 }, null]);
-    assert.deepEqual([knee!.flexion!.min, knee!.abduction, knee!.twist], [0, null, null]);
-    for (const arm of [shoulder, rightUpperArm]) assert.equal(arm!.swingDeg, 180);
-    assert.ok(Rom.swingConeAngle(shoulder!.flexion!.max, shoulder!.abduction!.max) <= 180);
-    assert.ok(nclose(Rom.swingConeAngle(shoulder!.flexion!.max, 0), 180, 1e-9));
-    // The greatest flexion alone reaches the cone of the hip, and with abduction it leaves it.
-    for (const thigh of [hip, rightUpperLeg]) assert.equal(thigh!.swingDeg, 120);
-    assert.ok(nclose(Rom.swingConeAngle(hip!.flexion!.max, 0), 120, 1e-9));
-    assert.ok(Rom.swingConeAngle(hip!.flexion!.max, hip!.abduction!.max) > 120);
   });
 });
 
@@ -1008,12 +1030,11 @@ describe("Rig.restRelativeConstraint", (): void => {
    *    [-90,120].
    * 3. An axis with no frame entry is untouched (flexion stays [-60,180]); a null
    *    clinical axis stays null (twist).
-   * 4. `AutoMovieHumanoidRestFrame` mirrors the two shoulders' abduction.
-   * 5. The existing rest-relative swingDeg policy carries through unchanged:
+   * 4. The existing rest-relative swingDeg policy carries through unchanged:
    *    numeric, null and absent values retain their meaning. This does not
    *    establish clinical swing-metric invariance under arbitrary neutral
    *    shifts.
-   * 6. A 100 degree cap on wide axes, with the frame abduction +30, keeps the 100
+   * 5. A 100 degree cap on wide axes, with the frame abduction +30, keeps the 100
    *    and shifts abduction -180..180 to [-210, 150].
    */
   test("reconcile declared degree intervals into rest-relative coordinates using clinical = sign * pose + neutral, while retaining the existing rest-deviation cone policy", (): void => {
@@ -1048,13 +1069,7 @@ describe("Rig.restRelativeConstraint", (): void => {
     // 3b. the CLINICAL fixture carries no cone → the reconciled constraint has none
     assert.deepEqual(left.swingDeg, undefined, "absent swingDeg stays absent");
 
-    // 4. the humanoid table mirrors the shoulders
-    assert.ok(AutoMovieHumanoidRestFrame.leftUpperArm?.abduction?.sign === 1 &&
-        nclose(AutoMovieHumanoidRestFrame.leftUpperArm.abduction.neutral, 90, 0), "left shoulder frame");
-    assert.ok(AutoMovieHumanoidRestFrame.rightUpperArm?.abduction?.sign === -1 &&
-        nclose(AutoMovieHumanoidRestFrame.rightUpperArm.abduction.neutral, 90, 0), "right shoulder mirrored");
-
-    // 5. Preserve the existing rest-relative cap policy without asserting clinical metric invariance.
+    // 4. Preserve the existing rest-relative cap policy without asserting clinical metric invariance.
     const coned: IAutoMovieJointConstraint = Rig.restRelativeConstraint(
       { ...CLINICAL, swingDeg: 180 },
       { abduction: { sign: 1, neutral: 90 } },
@@ -1079,7 +1094,7 @@ describe("Rig.restRelativeConstraint", (): void => {
     );
     assert.ok(nclose(shifted.swingDeg!, 100, 0) &&
         nclose(shifted.abduction!.min, -210, 0) &&
-        nclose(shifted.abduction!.max, 150, 0), "a wide shoulder under a 30 degree frame");
+        nclose(shifted.abduction!.max, 150, 0), "a wide joint under a 30 degree frame");
   });
 });
 
@@ -1090,9 +1105,9 @@ describe("Rig.prepareValidateJointRom", (): void => {
   /** Overshoots are differences of whole degrees. */
   const EXACT: number = 0;
 
-  /** Flexion 0..150, twist -30..30 and an immobile abduction. */
-  const ELBOW: IAutoMovieJointConstraint = {
-    flexion: { min: 0, max: 150 },
+  /** Flexion -20..75, twist -30..30 and an immobile abduction. */
+  const HINGE: IAutoMovieJointConstraint = {
+    flexion: { min: -20, max: 75 },
     abduction: null,
     twist: { min: -30, max: 30 },
   };
@@ -1128,9 +1143,9 @@ describe("Rig.prepareValidateJointRom", (): void => {
    *
    * Scenarios:
    *
-   * 1. Flexion 90 inside 0..150, and null axes, file nothing.
-   * 2. Flexion 175 files one fault at `$input.flexion`, overshoot 175 - 150 = 25.
-   * 3. Flexion -10 files one fault, overshoot 0 - (-10) = 10.
+   * 1. Flexion 50, both ends of -20..75 and null axes file nothing.
+   * 2. Flexion 100 files one fault at `$input.flexion`, overshoot 100 - 75 = 25.
+   * 3. Flexion -30 files one fault, overshoot -20 - (-30) = 10.
    * 4. An immobile axis (null interval) at 20 files one fault, overshoot 20; at 0 it
    *    files nothing.
    * 5. A zero outside the interval 10..90 is a fault.
@@ -1139,43 +1154,42 @@ describe("Rig.prepareValidateJointRom", (): void => {
    *    one `swing` fault, overshoot 20; 30/30, a lone abduction 50 and a lone
    *    flexion 50 file nothing; a lone flexion 150 files one fault whether the
    *    other axis is null or an explicit 0.
-   * 8. The default shoulder read without its swing-twist gate at flexion 999 and
-   *    twist 999 files exactly the flexion, swing and twist paths; with the
-   *    table's gate, a hanging arm turned 170 degrees (past the 135 allowed from
-   *    rest) files exactly a twist fault.
-   * 9. The gated shoulder accepts a turn up to 0.001 radians past its range, 0.0573
+   * 8. A ball joint of three ranges and a cone at flexion 999 and twist 999 files
+   *    exactly the flexion, swing and twist paths. Held by swing and twist instead,
+   *    a turn of 170 degrees at rest files exactly a twist fault.
+   * 9. That joint accepts a turn up to 0.001 radians past its range, 0.0573
    *    degrees. A turn beyond that files a twist fault.
    */
   test("prepareValidateJointRom files a violation for each axis outside its interval, with the degrees past the nearest bound as the overshoot", (): void => {
-    const elbowFaults = prepareFaults(ELBOW);
-    assert.deepEqual([elbowFaults(pose({ flexion: 90 })), elbowFaults(pose({}))].map(
+    const hingeFaults = prepareFaults(HINGE);
+    assert.deepEqual([50, -20, 75, undefined].map((flexion) => hingeFaults(pose({ flexion }))).map(
         (items: IAutoMovieConstraintViolation[]): number => items.length,
-      ), [0, 0], "inside the interval");
-    const over: IAutoMovieConstraintViolation[] = elbowFaults(
-      pose({ flexion: 175 }),
+      ), [0, 0, 0, 0], "inside the interval and at its ends");
+    const over: IAutoMovieConstraintViolation[] = hingeFaults(
+      pose({ flexion: 100 }),
     );
     assert.ok(over.length === 1 &&
         over[0]!.path === "$input.flexion" &&
         nclose(over[0]!.overshoot!, 25, EXACT), "past the maximum");
-    const under: IAutoMovieConstraintViolation[] = elbowFaults(
-      pose({ flexion: -10 }),
+    const under: IAutoMovieConstraintViolation[] = hingeFaults(
+      pose({ flexion: -30 }),
     );
     assert.ok(under.length === 1 && nclose(under[0]!.overshoot!, 10, EXACT), "below the minimum");
-    const immobile: IAutoMovieConstraintViolation[] = elbowFaults(
+    const immobile: IAutoMovieConstraintViolation[] = hingeFaults(
       pose({ abduction: 20 }),
     );
     assert.ok(immobile.length === 1 &&
         immobile[0]!.path === "$input.abduction" &&
         nclose(immobile[0]!.overshoot!, 20, EXACT) &&
-        elbowFaults(pose({ abduction: 0 })).length === 0, "an immobile axis");
+        hingeFaults(pose({ abduction: 0 })).length === 0, "an immobile axis");
     const excluded: IAutoMovieConstraintViolation[] = prepareFaults({
-      ...ELBOW,
+      ...HINGE,
       flexion: { min: 10, max: 90 },
     })(pose({ flexion: 0 }));
     assert.ok(excluded.length === 1 &&
         excluded[0]!.kind === "rom" &&
         excluded[0]!.path === "$input.flexion", "a zero outside the interval");
-    assert.deepEqual(elbowFaults(pose({ flexion: 999, twist: 999 }))
+    assert.deepEqual(hingeFaults(pose({ flexion: 999, twist: 999 }))
         .map((item: IAutoMovieConstraintViolation): string => item.path)
         .sort(AutoMovieGeometryText.compareCodeUnits), ["$input.flexion", "$input.twist"], "two bad axes");
     const cone: IAutoMovieJointConstraint = {
@@ -1206,13 +1220,17 @@ describe("Rig.prepareValidateJointRom", (): void => {
         zero.length === 1 &&
         resting[0]!.path === zero[0]!.path &&
         nclose(resting[0]!.overshoot!, zero[0]!.overshoot!, EXACT), "a resting axis reads as zero");
-    const shoulder: IAutoMovieJointConstraint =
-      AutoMovieHumanDefaultHumanoidRom.leftUpperArm!;
-    const shoulderFaults = prepareFaults(shoulder);
-    const boxFaults = prepareFaults({
-      ...shoulder,
-      swingTwist: null,
+    const ball: IAutoMovieJointConstraint = {
+      flexion: { min: -50, max: 170 },
+      abduction: { min: -70, max: 170 },
+      twist: { min: -90, max: 90 },
+      swingDeg: 175,
+    };
+    const gatedFaults = prepareFaults({
+      ...ball,
+      swingTwist: { twist: { min: -75, max: 75 } },
     });
+    const boxFaults = prepareFaults(ball);
     function upper(
       axes: Partial<Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">>,
     ): IAutoMovieJointPose {
@@ -1221,11 +1239,11 @@ describe("Rig.prepareValidateJointRom", (): void => {
     assert.deepEqual(boxFaults(upper({ flexion: 999, twist: 999 }))
         .map((item: IAutoMovieConstraintViolation): string => item.path)
         .sort(AutoMovieGeometryText.compareCodeUnits), ["$input.flexion", "$input.swing", "$input.twist"], "each bad axis and the swing file their own");
-    assert.deepEqual(shoulderFaults(upper({ flexion: 0, abduction: 0, twist: 170 })).map(
+    assert.deepEqual(gatedFaults(upper({ flexion: 0, abduction: 0, twist: 170 })).map(
         (item: IAutoMovieConstraintViolation): string => item.path,
-      ), ["$input.twist"], "a hanging arm turned 170 degrees");
-    assert.deepEqual(shoulderFaults(upper({ flexion: 0, abduction: 0, twist: 135 + 0.057 })), [], "a turn 0.001 radians past its range counts as within it");
-    assert.deepEqual(shoulderFaults(upper({ flexion: 0, abduction: 0, twist: 135 + 0.058 })).map(
+      ), ["$input.twist"], "a turn of 170 degrees at rest");
+    assert.deepEqual(gatedFaults(upper({ flexion: 0, abduction: 0, twist: 75 + 0.057 })), [], "a turn 0.001 radians past its range counts as within it");
+    assert.deepEqual(gatedFaults(upper({ flexion: 0, abduction: 0, twist: 75 + 0.058 })).map(
         (item: IAutoMovieConstraintViolation): string => item.path,
       ), ["$input.twist"], "a turn beyond that is told");
   });
