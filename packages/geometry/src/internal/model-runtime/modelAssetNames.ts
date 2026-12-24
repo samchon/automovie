@@ -1,22 +1,23 @@
+import type { IAutoMovieImage, IAutoMovieMaterial } from "@automovie/interface";
+
 import { materialTextureSlots } from "../model-validation/materialTextureSlots";
 import type { IModelInput } from "./IModelInput";
+import type { ModelIssues } from "./ModelIssues";
 
-/** Project textures are resolved after model-local images. Reserve their names before nesting. */
-export function modelAssetNames(input: IModelInput): {
+/**
+ * Project textures are resolved after model-local images. Reserve their names before nesting.
+ * The first of two materials or images with one name stands.
+ */
+export function modelAssetNames(input: IModelInput, issues: ModelIssues): {
   materialIds: Set<string>; imageIds: Set<string>;
+  materials: IAutoMovieMaterial[]; images: IAutoMovieImage[];
 } {
-  const materialIds = new Set(input.materials.map((item) => item.id));
-  const imageIds = new Set(input.images.map((item) => item.id));
-  if (materialIds.size !== input.materials.length || imageIds.size !== input.images.length)
-    throw new RangeError("Duplicate material or image name");
-  for (const { id, material, texture, opacity } of input.parts) {
-    if (material !== undefined && !materialIds.has(material))
-      throw new RangeError(`Missing material ${material}`);
-    if (texture && (!imageIds.has(texture.image) || material !== undefined || (opacity ?? 1) !== 1 ||
-        !((texture.cutoff ?? 0.5) >= 0 && (texture.cutoff ?? 0.5) <= 1)))
-      throw new RangeError(`Invalid embedded image or alpha cutoff on ${id}`);
-  }
-  if (!input.assemblies) return { materialIds, imageIds };
+  const materialIds: Set<string> = new Set();
+  const imageIds: Set<string> = new Set();
+  const materials = distinct("materials", input.materials, materialIds);
+  const images = distinct("images", input.images, imageIds);
+  const names = { materialIds, imageIds, materials, images };
+  if (!input.assemblies) return names;
   const local = new Set(imageIds);
   for (const material of input.materials)
     for (const { reference } of materialTextureSlots(material)) imageIds.add(reference.asset);
@@ -26,9 +27,17 @@ export function modelAssetNames(input: IModelInput): {
       for (const { reference } of materialTextureSlots(material)) {
         if (owned.has(reference.asset)) continue;
         if (local.has(reference.asset))
-          throw new RangeError(`Parent image shadows project texture ${reference.asset}`);
+          issues.tell("model.assembly", "duplicate", ["images"], `Parent image shadows project texture ${reference.asset}`,
+            reference.asset);
         imageIds.add(reference.asset);
       }
   }
-  return { materialIds, imageIds };
+  return names;
+
+  function distinct<T extends { readonly id: string }>(field: string, items: readonly T[], ids: Set<string>): T[] {
+    return items.filter(({ id }, i) => {
+      if (ids.has(id)) issues.tell("model.assembly", "duplicate", [field, i, "id"], "Duplicate material or image name", id);
+      return ids.size < ids.add(id).size;
+    });
+  }
 }

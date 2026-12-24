@@ -7,7 +7,6 @@ import type {
 
 import { modelMotionJoint } from "./modelMotionJoint";
 import { slotOf } from "../entity-preparation/slotOf";
-import { familyFinding } from "../family/familyFinding";
 import { combineMassProperties } from "../physical-mass-properties/combineMassProperties";
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
@@ -23,7 +22,10 @@ import type { modelJoints } from "./modelJoints";
 import { modelPartName } from "./modelPartName";
 import type { placeModel } from "./placeModel";
 
-/** Use the same rest frames and component moments for motion, contact and drawing. */
+/**
+ * Use the same rest frames and component moments for motion, contact and drawing. A link,
+ * an effector or a site that cannot be read is told, and the entity is made of the rest.
+ */
 export function modelEntity(
   input: IModelInput, layout: ReturnType<typeof placeModel>, pieces: readonly IModelPiece[],
   assembly: ReturnType<typeof modelJoints>, moments: IModelRecord["moments"],
@@ -33,10 +35,15 @@ export function modelEntity(
   statedRig: IAutoMovieModelProducts.IStatedRig | null;
 } {
   const { joints, frames, owners, affordances } = assembly;
-  const root: string = input.entity?.root ?? "root";
-  if (frames.has(root) || (input.entity?.root !== undefined && owners.has(root)))
-    throw new RangeError(`Entity root ${root} must be fixed and distinct from joint ids`);
-  const rest: IAutoMovieTransform = input.entity?.root === undefined ? identity() : layout.anchor({ part: root });
+  const stem: string | undefined = input.entity?.root;
+  let root: string = stem ?? "root";
+  if (frames.has(root) || (stem !== undefined && owners.has(root)))
+    issues.tell("model.entity", "unsupported", ["entity", "root"],
+      `Entity root ${root} must be fixed and distinct from joint ids`, root);
+  while (frames.has(root)) root = "#" + root;
+  const stated: IAutoMovieTransform | undefined = stem === undefined ? undefined
+    : issues.attempt("model.entity", ["entity", "root"], () => layout.anchor({ part: stem }));
+  const rest: IAutoMovieTransform = stated ?? identity();
   const local: Map<string, IAutoMovieTransform> = new Map([[root, invertFrame(rest)]]);
   const sites: IAutoMovieEntity["sites"] = [];
   const requested: boolean = !!input.entity || !!input.runningGear || joints.some((joint) => joint.kind === "ball");
@@ -46,7 +53,7 @@ export function modelEntity(
     const frame = frames.get(joint.id)!;
     local.set(joint.id, invertFrame(frame));
     if (requested) bones.push({ bone: joint.id, parent: joint.parent ?? root,
-      rest: joint.parent === null && input.entity?.root !== undefined ? compose(local.get(root)!, frame) : joint.rest,
+      rest: joint.parent === null && stated ? compose(local.get(root)!, frame) : joint.rest,
       joint: modelMotionJoint(joint, contacts.get(joint.id)) });
   }
   const entity: IAutoMovieEntity = {
@@ -62,31 +69,32 @@ export function modelEntity(
     const slot = slotOf(site);
     if (slot) entity.slots.push(slot);
   }
-  const stated: IAutoMovieModelProducts.IStatedRig | null = stateRig();
-  if (!requested) return { sites, entity: null, statedRig: stated };
+  const statedRig: IAutoMovieModelProducts.IStatedRig | null = stateRig();
+  if (!requested) return { sites, entity: null, statedRig };
   const parents = new Map(bones.map(({ bone, parent }) => [bone, parent]));
   const names: Set<string> = new Set();
-  for (const { at, chain, optional, ...spec } of input.entity?.effectors ?? []) {
-    if (names.has(spec.id)) throw new RangeError(`Duplicate effector ${spec.id}`);
-    names.add(spec.id);
-    const link: string = carrier(at);
-    let cursor: string | null = link;
-    for (let i: number = chain.length - 1; i >= 0; --i) {
-      if (cursor !== chain[i] || !cursor) throw new RangeError(`Broken effector chain on ${spec.id}`);
-      cursor = parents.get(cursor) ?? null;
-    }
-    if (spec.swingFold && !chain.includes(spec.swingFold.link))
-      throw new RangeError(`Missing fold link for ${spec.id}`);
-    let frame: IAutoMovieTransform;
-    try {
-      frame = within(link, at);
-    } catch (error) {
-      if (optional && at.touch && error instanceof NoFloorContact) continue;
-      throw error;
-    }
-    entity.effectors.push({ ...spec, link, chain: [...chain],
-      contact: { position: frame.translation, rotation: frame.rotation } });
-  }
+  for (const [i, { at, chain, optional, ...spec }] of (input.entity?.effectors ?? []).entries())
+    issues.attempt("model.entity", ["entity", "effectors", i], () => {
+      if (names.has(spec.id)) throw new RangeError(`Duplicate effector ${spec.id}`);
+      names.add(spec.id);
+      const link: string = carrier(at);
+      let cursor: string | null = link;
+      for (let k: number = chain.length - 1; k >= 0; --k) {
+        if (cursor !== chain[k] || !cursor) throw new RangeError(`Broken effector chain on ${spec.id}`);
+        cursor = parents.get(cursor) ?? null;
+      }
+      if (spec.swingFold && !chain.includes(spec.swingFold.link))
+        throw new RangeError(`Missing fold link for ${spec.id}`);
+      let frame: IAutoMovieTransform;
+      try {
+        frame = within(link, at);
+      } catch (error) {
+        if (optional && at.touch && error instanceof NoFloorContact) return;
+        throw error;
+      }
+      entity.effectors.push({ ...spec, link, chain: [...chain],
+        contact: { position: frame.translation, rotation: frame.rotation } });
+    });
   const driven: Set<string> = new Set();
   const lines = new Set(input.lines.map((line) => line.id));
   const groups: Map<string, string[]> = new Map();
@@ -94,7 +102,8 @@ export function modelEntity(
     const element = piece.element;
     if (lines.has(element.id)) continue;
     if (element.shape.type === "skin") {
-      if (owners.has(element.id)) throw new RangeError("A part skin cannot also ride a single joint");
+      if (owners.has(element.id)) issues.tell("model.entity", "unsupported", layout.partPath(element.id),
+        "A part skin cannot also ride a single joint", element.id);
       continue;
     }
     const rate = element.massPer && ("metre" in element.massPer ? element.massPer.metre : element.massPer.squareMetre);
@@ -116,8 +125,13 @@ export function modelEntity(
     for (const id of parts) for (const shape of solids.get(id) ?? [])
       shapes.push({ ...shape, transform: move(shape.transform) });
     if (!rows.length) {
-      if (parts.every((id) => driven.has(id))) entity.bodies.push({ link: bone, parts, shapes, body: null });
-      else if (bone !== root || shapes.length) throw new RangeError(`Missing physical mass for link ${bone}`);
+      const still: boolean = parts.every((id) => driven.has(id));
+      if (!still && bone === root && !shapes.length) continue;
+      // What took the mass away is told already where the parts lost theirs.
+      if (!still && !input.unweighed && !issues.errors.some(({ producer }) =>
+        producer === "model.mass" || producer === "model.material"))
+        issues.tell("model.entity", "reference", ["physics"], `Missing physical mass for link ${bone}`, bone);
+      entity.bodies.push({ link: bone, parts, shapes, body: null });
       continue;
     }
     const combined = rows.length === 1 ? rows[0]! : combineMassProperties(rows);
@@ -129,7 +143,7 @@ export function modelEntity(
     };
     entity.bodies.push(body);
   }
-  return { sites, entity, statedRig: stated };
+  return { sites, entity, statedRig };
 
   /** The link that carries an anchor: the joint of its part, or the root. */
   function carrier(at: IAutoMovieModelAnchor): string {
@@ -150,8 +164,8 @@ export function modelEntity(
     const known: Set<string> = new Set();
     for (const [i, { at, ...site }] of declared.entries()) {
       if (known.has(site.id)) {
-        issues.errors.push(familyFinding("model.entity", "duplicate", ["entity", "rig", "sites", i, "id"], site.id,
-          "Two stated sites have this name.", "Name the site uniquely."));
+        issues.tell("model.entity", "duplicate", ["entity", "rig", "sites", i, "id"], "Two stated sites have this name.",
+          site.id);
         continue;
       }
       known.add(site.id);
@@ -164,7 +178,6 @@ export function modelEntity(
         issues.collect(error, "model.entity", ["entity", "rig", "sites", i, "at"]);
       }
     }
-    if (issues.errors.length) throw issues;
     return { ...others, sites: placed };
   }
 }

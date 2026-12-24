@@ -9,7 +9,7 @@ import { test } from "vitest";
 import { measureHullDistance2D } from "../convex-hull/hullQueries/measureHullDistance2D";
 import { modelForms } from "../model-form/modelForms";
 import type { IModelInput } from "../model-runtime/IModelInput";
-import { modelAttempt } from "../model-runtime/modelAttempt";
+import { modelResult } from "../model-runtime/modelResult";
 import { placeModel } from "../model-runtime/placeModel";
 import { rotateVector } from "../rotation/quaternion";
 import { boxCorners } from "../vectors/vector3";
@@ -33,14 +33,14 @@ const pad: IAutoMovieModelShapeDrape = {
 function layout(
   shape: IAutoMovieModelShapeStrap | IAutoMovieModelShapeDrape,
   support: IAutoMovieModelShape = block,
-): ReturnType<typeof modelAttempt<ReturnType<typeof placeModel>>> {
+): ReturnType<typeof modelResult<ReturnType<typeof placeModel>>> {
   const input: IModelInput = {
     id: "fit", name: "fit", family: "fit", dimensions: {}, stands: false, physics: null,
     provenance: { models: {}, bands: {}, figures: {}, units: {} },
     parts: [{ id: "wrap", shape }, { id: "support", shape: support }],
     connections: [], joints: [], sites: [], lines: [], images: [], materials: [], fragments: [],
   };
-  return modelAttempt("model.assembly", (issues) => placeModel(input, (form, physical, index) =>
+  return modelResult("model.assembly", (issues) => placeModel(input, (form, physical, index) =>
     issues.take(modelForms({ shape: form, physical }), ["parts", index, "shape"]), issues));
 }
 
@@ -166,6 +166,7 @@ test("a cut refuses missing support, degenerate stations and invalid dimensions 
     const result = layout(shape);
     assert.ok(!result.success);
     assert.deepEqual(result.errors[0]!.segments.slice(0, 2), ["parts", 0]);
+    assert.deepEqual([...result.value!.placed.keys()], ["support"]);
   }
   assert.ok(!layout(pad, { type: "sphere", radius: 1 }).success);
   assert.ok(!layout(strap, { type: "tube", segments: 4,

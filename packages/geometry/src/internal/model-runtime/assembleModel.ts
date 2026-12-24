@@ -1,7 +1,8 @@
 import type {
   AutoMovieModelMaterial, IAutoMovieAffordance, IAutoMovieBody, IAutoMovieCompiledModel,
-  IAutoMovieMaterial, IAutoMovieModel, IAutoMovieModelElement, IAutoMovieModelFriction, IAutoMovieModelLine,
-  IAutoMovieModelPart, IAutoMovieModelProducts, IAutoMovieModelSubstance, IAutoMovieModelYield, IAutoMovieModelShape, IAutoMoviePhysicalShape, IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMovieModel, IAutoMovieModelElement, IAutoMovieModelFriction, IAutoMovieModelLine,
+  IAutoMovieModelPart, IAutoMovieModelProducts, IAutoMovieModelSubstance, IAutoMovieModelYield, IAutoMovieModelShape,
+  IAutoMoviePhysicalShape, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
@@ -20,7 +21,8 @@ import { length as norm, normalize } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
-import { ModelIssues } from "./ModelIssues";
+import { LeftOut } from "./LeftOut";
+import type { ModelIssues } from "./ModelIssues";
 import { bendIndex } from "./bendIndex";
 import { checkModelLooks } from "./checkModelLooks";
 import { checkModelMaterials } from "./checkModelMaterials";
@@ -40,21 +42,28 @@ import { placeModel } from "./placeModel";
 import { siteAperture } from "./siteAperture";
 import { unweighedParts } from "./unweighedParts";
 
+/**
+ * Build the tables of a model from its bound declaration. Each statement that cannot be
+ * followed is told once at its place in `issues`, and the record holds everything else.
+ */
 export function assembleModel(
   source: IModelInput,
   build: (shape: IAutoMovieModelShape, physical: boolean, index: number) => readonly IModelForm[],
   digest: (value: unknown) => string,
-  issues: ModelIssues = new ModelIssues(),
+  issues: ModelIssues,
 ): IModelRecord {
   const layout: ReturnType<typeof placeModel> = placeModel(source, build, issues);
   const input = layout.input;
-  const assets = modelAssetNames(input);
-  const materials: IAutoMovieMaterial[] = [...input.materials];
+  const assets = modelAssetNames(input, issues);
+  const { materials, images } = assets;
   const used: Set<string> = new Set(layout.placed.keys());
-  for (const [index, line] of input.lines.entries()) {
-    if (!line.id || used.has(line.id))
-      issues.fail("model.line", "duplicate", ["lines", index, "id"], "A line needs its own part id.", line.id);
-    used.add(line.id);
+  /** The first line of each name that no part has. */
+  const lines: Set<IAutoMovieModelLine> = new Set();
+  for (const line of input.lines) {
+    if (line.id && !used.has(line.id)) {
+      used.add(line.id);
+      lines.add(line);
+    } else issues.tell("model.line", "duplicate", [...layout.path(line), "id"], "A line needs its own part id.", line.id);
   }
   const pieces: IModelPiece[] = [];
   const features: IAutoMovieModelProducts.IFeature[] = [];
@@ -65,16 +74,21 @@ export function assembleModel(
   const frictions: Map<string, readonly IAutoMovieModelFriction[]> = new Map();
   const yields: Map<string, IAutoMovieModelYield> = new Map();
   const physics = input.physics;
-  checkPartContacts(input, issues);
+  const touches = checkPartContacts(input, issues);
   const made = checkModelMaterials(input, substances, issues);
   checkModelLooks(input, made, issues);
-  if (physics?.outcome?.fracture !== undefined) {
-    if (physics.outcome.fracture <= 0)
-      issues.fail("model.assembly", "range", ["physics", "outcome", "fracture"], "Expected a positive fracture energy.");
+  let outcome = physics?.outcome;
+  if (outcome?.fracture !== undefined) {
+    const from: number = issues.errors.length;
+    if (outcome.fracture <= 0)
+      issues.tell("model.assembly", "range", ["physics", "outcome", "fracture"], "Expected a positive fracture energy.",
+        outcome.fracture);
     if (!input.fragments.length)
-      issues.fail("model.assembly", "reference", ["fragments"], "A fracture energy needs declared fragments.");
+      issues.tell("model.assembly", "reference", ["fragments"], "A fracture energy needs declared fragments.");
+    // A model that cannot break stays whole.
+    const { fracture: _fracture, ...rest } = outcome;
+    if (issues.errors.length > from) outcome = rest;
   }
-  const images = [...input.images];
   const names = new Set([...input.joints, ...input.sites].map((entry) => entry.id));
   const mounts: ReturnType<typeof placeAssembly>[] = [];
   for (const [name, placement] of layout.placed) {
@@ -82,11 +96,14 @@ export function assembleModel(
     const forms = bend?.forms ?? placement.forms;
     if (nested) {
       mounts.push(placeAssembly(placement, nested,
-        { ...assets, used, names, images, materials, pieces, features, cells, solids, surfaces, substances, frictions, yields, physical: !!physics }));
+        { ...assets, used, names, pieces, features, cells, solids, surfaces, substances, frictions, yields, physical: !!physics },
+        issues, layout.partPath(name)));
       continue;
     }
     const surface: AutoMovieModelMaterial | undefined = element.surface ?? physics?.material;
-    const material: string = modelMaterial(element, materials, assets.materialIds, made(surface)?.appearance);
+    const material: string = modelMaterial(element, materials, assets, issues, layout.partPath(name), made(surface)?.appearance);
+    const friction = touches.frictions.get(name);
+    const give = touches.yields.get(name);
     for (const [index, form] of forms.entries()) {
       let id: string = name;
       if (forms.length > 1) {
@@ -105,8 +122,8 @@ export function assembleModel(
           transform: { position: transform.translation, rotation: transform.rotation } }]);
       }
       if (surface !== undefined) surfaces.set(id, materialId(surface));
-      if (element.friction) frictions.set(id, element.friction);
-      if (element.yields) yields.set(id, element.yields);
+      if (friction) frictions.set(id, friction);
+      if (give) yields.set(id, give);
       const feature: IAutoMovieModelProducts.IFeature = {
         partId: id, frame: transform, cells: cells.has(id) ? [index] : [],
         source: forms.length > 1 || bend || element.shape.type === "strap" || element.shape.type === "drape"
@@ -129,12 +146,17 @@ export function assembleModel(
       if (source.feature !== undefined) found.features.set(source.feature, piece);
     }
   }
-  const assembly = modelJoints(input, layout, pieces);
+  const assembly = modelJoints(input, layout, pieces, issues);
   for (const joint of assembly.joints) names.add(joint.id);
-  const { joints, affordances, owners } = assembly;
+  const { joints, affordances, owners, frames, left } = assembly;
   const contacts: IAutoMovieModelProducts.IContact[] = [];
   for (const mount of mounts) mount(assembly, contacts);
-  for (const [i, site] of input.sites.entries()) {
+  /** Names of joints and sites already read. Placement has told a second one. */
+  const seen: Set<string> = new Set(input.joints.map(({ id }) => id));
+  for (const site of input.sites) {
+    if (!site.id || seen.has(site.id)) continue;
+    seen.add(site.id);
+    const path = layout.path(site);
     let value: IAutoMovieAffordance;
     let part: string | null;
     try {
@@ -150,35 +172,79 @@ export function assembleModel(
         if (rides) value.rides = rides;
       }
     } catch (error) {
-      issues.collect(error, "model.site", ["sites", i]);
+      issues.collect(error, "model.site", path);
       continue;
+    }
+    const carrier: string | undefined = value.rides;
+    if (carrier && !frames.has(carrier)) {
+      // A site whose joint is not there stays fixed to the model.
+      issues.collect(left.has(carrier) ? new LeftOut("joint", carrier, left.get(carrier))
+        : new RangeError(`Missing carrier ${carrier} of ${site.id}`), "model.site", [...path, "rides"]);
+      delete value.rides;
     }
     affordances.push(value);
     if (part) contacts.push({ id: site.id, part, point: value.frame.translation,
       normal: rotateVector(value.frame.rotation, { x: 0, y: 1, z: 0 }) });
   }
-  if (issues.errors.length) throw issues;
+  const sited: Set<string> = new Set(affordances.map(({ id }) => id));
+  for (const [id, give] of yields) if (give.type === "sheet" && give.held.some((name) => !sited.has(name))) {
+    const held: string[] = give.held.filter((name) => sited.has(name));
+    issues.tell("model.yields", "reference", layout.partPath(id), "The sheet hangs without a site that is left out.",
+      give.held.find((name) => !sited.has(name)));
+    if (held.length) yields.set(id, { ...give, held });
+    else yields.delete(id);
+  }
   const parts: IAutoMovieModelPart[] = pieces.map((piece: IModelPiece): IAutoMovieModelPart => piece.part);
   const links: Map<string, string> = new Map();
   for (const joint of joints) for (const id of joint.parts) links.set(id, joint.id);
   const spans: IAutoMovieCompiledModel.ILine[] = [];
   const aligned: Map<string, IAutoMovieTransform> = new Map();
-  for (const [index, line] of input.lines.entries()) {
+  for (const line of lines) {
+    const path = layout.path(line);
+    const tell = (kind: "range" | "reference" | "unsupported", field: string, reason: string): void =>
+      issues.tell("model.line", kind, [...path, field], reason, line.id);
     try {
-      const { id, radius = null, section = null, length, from, to, matter = null, deviation, ...appearance } = line;
-      if ((radius === null) === (section === null)) throw new RangeError(`Line ${id} needs a radius or a section`);
-      if (radius !== null && radius <= 0 || section && Math.min(section.width, section.thickness, norm(section.across)) <= 0 || (length ?? 0) < 0 || (line.density ?? 1) <= 0 || (line.share ?? 0) < 0)
+      let { radius = null, length, matter = null, deviation, density, share } = line;
+      const { id, section = null, from, to, density: _density, share: _share, radius: _radius, section: _section,
+        length: _length, matter: _matter, deviation: _deviation, ...rest } = line;
+      if (radius !== null && section !== null) {
+        tell("unsupported", "radius", `Line ${id} needs a radius or a section`);
+        radius = null;
+      }
+      if (radius === null && section === null) throw new RangeError(`Line ${id} needs a radius or a section`);
+      if (radius !== null && radius <= 0 || section && Math.min(section.width, section.thickness, norm(section.across)) <= 0)
         throw new RangeError(`Invalid line dimensions or mass basis on ${id}`);
-      if (matter && (matter.stretch !== null && matter.stretch <= 0 || Math.min(matter.bend, matter.twist, matter.damping) < 0))
-        throw new RangeError(`The matter of line ${id} needs a stretch above 0 and no other value below it`);
-      if (deviation !== undefined && (deviation <= 0 || matter === null || length === undefined))
-        throw new RangeError(`The deviation of line ${id} needs a value above 0, and the matter and the length of the line`);
+      // A length, a mass or a matter that no line has is told, and the line is drawn without it.
+      if (length !== undefined && length < 0) {
+        tell("range", "length", `Invalid line dimensions or mass basis on ${id}`);
+        length = undefined;
+      }
+      if (density !== undefined && density <= 0) {
+        tell("range", "density", `Invalid line dimensions or mass basis on ${id}`);
+        density = undefined;
+      }
+      if (share !== undefined && share < 0) {
+        tell("range", "share", `Invalid line dimensions or mass basis on ${id}`);
+        share = undefined;
+      }
+      if (matter && (matter.stretch !== null && matter.stretch <= 0 || Math.min(matter.bend, matter.twist, matter.damping) < 0)) {
+        tell("range", "matter", `The matter of line ${id} needs a stretch above 0 and no other value below it`);
+        matter = null;
+      }
+      if (deviation !== undefined && (deviation <= 0 || matter === null || length === undefined)) {
+        tell("range", "deviation", `The deviation of line ${id} needs a value above 0, and the matter and the length of the line`);
+        deviation = undefined;
+      }
+      const appearance = { ...rest, ...(density !== undefined && { density }), ...(share !== undefined && { share }) };
       const spec: IAutoMovieCompiledModel.ILine = { id, radius, section: section && { ...section, across: across(from, section.across) },
-        length: length ?? null, matter, ...(deviation !== undefined && { deviation }), from: endpoint(from), to: endpoint(to) };
-      const { span, frames, across: width } = resolveLine(spec, parts, affordances);
-      for (const [site, frame] of frames) {
-        if (aligned.has(site)) throw new RangeError(`Several lines orient ${site}`);
-        aligned.set(site, frame);
+        length: length ?? null, matter, ...(deviation !== undefined && { deviation }),
+        from: endpoint(from, () => tell("reference", "from", "A line overhang requires a named contact")),
+        to: endpoint(to, () => tell("reference", "to", "A line overhang requires a named contact")) };
+      const { span, frames: turned, across: width } = resolveLine(spec, parts, affordances);
+      for (const [site, frame] of turned) {
+        // The first line keeps the site, and this one leaves it at its own angle.
+        if (aligned.has(site)) tell("unsupported", "id", `Several lines orient ${site}`);
+        else aligned.set(site, frame);
       }
       // A straight chord draws the line, including its tails. Only its rest
       // volume contributes to the assembly mass. No rigid collision is implied.
@@ -188,7 +254,7 @@ export function assembleModel(
       const element: IAutoMovieModelElement = { id, ...appearance, shape: section
         ? { type: "box", width: section.width, height: span.length, depth: section.thickness }
         : { type: "cylinder", height: span.length, radius: radius! } };
-      const material = modelMaterial(element, materials, assets.materialIds);
+      const material = modelMaterial(element, materials, assets, issues, path);
       const part: IAutoMovieModelPart = { id, name: id, geometry: form.geometry,
         transform: form.frame, material, attachedBone: null };
       layout.placed.set(id, { element, frame: identity(), forms: [form] });
@@ -197,10 +263,9 @@ export function assembleModel(
       features.push({ source: { path: [id] }, partId: id, frame: form.frame, cells: [] });
       spans.push(spec);
     } catch (error) {
-      issues.collect(error, "model.line", ["lines", index]);
+      issues.collect(error, "model.line", path);
     }
   }
-  if (issues.errors.length) throw issues;
   if (aligned.size) {
     for (const [i, site] of affordances.entries()) {
       const frame = aligned.get(site.id);
@@ -211,37 +276,42 @@ export function assembleModel(
       if (frame) contacts[i] = { ...site, normal: rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }) };
     }
   }
-  const { masses, properties, moments } = modelMass(input, layout, pieces);
-  const unweighed: IModelRecord["unweighed"] = unweighedParts(input, layout, pieces);
+  const { masses, properties, moments }: ReturnType<typeof modelMass> = issues.attempt("model.mass", ["physics"], () =>
+    modelMass(input, layout, pieces, made, issues)) ?? { masses: {}, properties: null, moments: {} };
+  const unweighed: IModelRecord["unweighed"] = unweighedParts(input, layout, pieces, masses);
   const drag = physics?.drag;
   const acoustic = physics?.acoustic ?? made(physics?.material)?.acoustic;
   const contact = physics?.rests ? { rests: physics.rests } : {};
-  const pair = physics?.rests && physics.ground ? modelFriction(physics.rests, physics.ground) : null;
+  // An unknown material is told where the model names it.
+  const [rests, ground] = [made(physics?.rests), made(physics?.ground)];
+  const pair = rests && ground ? modelFriction(rests, ground) : null;
   const impact = physics?.restitution;
   let restitution: number | null = null;
   if (typeof impact === "object") {
     if (impact.type !== "rebound" || impact.drop <= 0 || impact.rise < 0 || impact.rise > impact.drop)
-      return issues.fail("model.assembly", "range", ["physics", "restitution"], "Invalid drop or rebound height.");
+      issues.tell("model.assembly", "range", ["physics", "restitution"], "Invalid drop or rebound height.");
     // Kinetic energy on either side is m g h, so the speed ratio is the square root of the height ratio.
-    restitution = Math.sqrt(impact.rise / impact.drop);
+    if (impact.type === "rebound" && impact.drop > 0)
+      restitution = Math.sqrt(Math.max(0, Math.min(1, impact.rise / impact.drop)));
   } else if (impact !== undefined) {
     if (impact < 0 || impact > 1)
-      return issues.fail("model.assembly", "range", ["physics", "restitution"], "Expected a coefficient in [0,1].");
-    restitution = impact;
+      issues.tell("model.assembly", "range", ["physics", "restitution"], "Expected a coefficient in [0,1].", impact);
+    restitution = Math.max(0, Math.min(1, impact));
   }
-  const { entity, sites, statedRig } = modelEntity(input, layout, pieces, assembly, moments, solids, restitution, issues);
+  const { entity, sites, statedRig }: ReturnType<typeof modelEntity> = issues.attempt("model.entity", ["entity"], () =>
+    modelEntity(input, layout, pieces, assembly, moments, solids, restitution, issues)) ?? { entity: null, sites: [], statedRig: null };
   const model: IAutoMovieCompiledModel = {
     id: input.id, name: input.name, archetype: input.family, parts, materials, images,
     affordances, cells, masses, properties, surfaces: Object.fromEntries(surfaces),
     ...(substances.size && { substances: Object.fromEntries(substances) }),
     frictions: Object.fromEntries(frictions), yields: Object.fromEntries(yields),
-    entity, material: physics ? materialId(physics.material) : null, contact: physics?.outcome ?? null,
+    entity, material: physics ? materialId(physics.material) : null, contact: outcome ?? null,
     friction: pair?.static ?? null, kineticFriction: pair?.kinetic ?? null, restitution,
     ...(acoustic ? { acoustic } : {}),
     drag: !drag ? null : { coefficient: drag.coefficient,
       area: typeof drag.area === "number" ? drag.area : Math.PI * (drag.area.diameter / 2) ** 2 },
     spans, stems: Object.fromEntries(pieces.flatMap(({ part, form }) => form.stem ? [[part.id, form.stem] as const] : [])),
-    fractures: modelFragments(input.fragments, pieces, affordances),
+    fractures: modelFragments(input.fragments, pieces, affordances, issues, layout.path),
     dimensions: properties && input.dimensions.mass === undefined ? { ...input.dimensions, mass: properties.mass } : input.dimensions,
     provenance: input.provenance,
   };
@@ -271,6 +341,7 @@ export function assembleModel(
     if (name === null) return null;
     const path = typeof reference === "object" && reference ? reference.path : [name];
     const feature = typeof reference === "object" && reference ? reference.feature : undefined;
+    if (issues.blocked.has(name)) throw issues.lost(name);
     const found = pathValue(byPath, path);
     const single = feature === undefined ? undefined : found?.features.get(feature);
     // A part of one form names it as feature 0 or not at all.
@@ -295,10 +366,10 @@ export function assembleModel(
     return piece ? rotateVector(inverse(piece.frame.rotation), rest) : rest;
   }
 
-  function endpoint(end: IAutoMovieModelLine.IEnd): IAutoMovieCompiledModel.ILineEnd {
+  function endpoint(end: IAutoMovieModelLine.IEnd, tell: () => void): IAutoMovieCompiledModel.ILineEnd {
     if (end.contact) return { type: "affordance", affordance: end.contact,
       ...(end.overhang === undefined ? {} : { overhang: end.overhang }) };
-    if (end.overhang !== undefined) throw new RangeError("A line overhang requires a named contact");
+    if (end.overhang !== undefined) tell();
     const at: IAutoMovieVector3 = layout.anchor(end).translation;
     const piece = support(end.part, at);
     if (!piece) return { type: "part", part: null, at };

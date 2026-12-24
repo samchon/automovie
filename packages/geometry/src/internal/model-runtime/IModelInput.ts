@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieImage, IAutoMovieMaterial, IAutoMovieModelAnchor, IAutoMovieModelBend, IAutoMovieModelConnection,
+  IAutoMovieCompilerRegistry, IAutoMovieModelReader, IAutoMovieImage, IAutoMovieMaterial, IAutoMovieModelAnchor, IAutoMovieModelBend, IAutoMovieModelConnection,
   IAutoMovieModelDeclaration, IAutoMovieModelElement, IAutoMovieModelEntity,
   IAutoMovieModelFragment, IAutoMovieModelJoint, IAutoMovieModelLine, IAutoMovieModelPhysics,
   IAutoMovieModelRelation, IAutoMovieModelRepeat, IAutoMovieModelSite, IAutoMovieModelVehicle, IAutoMovieTransform,
@@ -8,12 +8,22 @@ import type {
 import type { IModelDraw } from "../model-draw/IModelDraw";
 import type { IModelRecord } from "./IModelRecord";
 
+type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
+
 export interface IModelInput extends IModelDraw {
   readonly id: string;
   readonly name: string;
   readonly family: string;
   readonly parts: readonly IAutoMovieModelElement[];
   readonly partIndices?: readonly number[];
+  /** Declaration ordinals of the entries kept in each list that lost some. */
+  readonly indices?: Readonly<Partial<Record<
+    "bends" | "connections" | "fragments" | "joints" | "lines" | "relations" | "repeats" | "sites", readonly number[]
+  >>>;
+  /** Parts that could not be read, with the finding that says why. */
+  readonly left?: readonly { readonly part: string; readonly cause?: Finding }[];
+  /** The stated mass could not be read. Nothing is weighed by its volume in place of it. */
+  readonly unweighed?: true;
   /** Child products by declaration ordinal, before repeat expansion. */
   readonly assemblies?: Readonly<Record<number, IModelRecord>>;
   readonly connections: readonly IAutoMovieModelConnection[];

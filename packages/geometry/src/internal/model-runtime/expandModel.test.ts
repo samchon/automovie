@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IModelInput } from "./IModelInput";
+import { ModelIssues } from "./ModelIssues";
 import { expandModel } from "./expandModel";
 
 const BASE: IModelInput = {
@@ -11,6 +12,35 @@ const BASE: IModelInput = {
 };
 const POST = { id: "post", shape: { type: "box", width: 1, height: 1, depth: 1 } } as const;
 const ACROSS = { x: 1, y: 0, z: 0 };
+
+/** Issues of a model in which nothing may differ from its declaration. */
+function none(): ModelIssues {
+  const issues = new ModelIssues();
+  issues.tell = (_producer, _kind, _segments, reason): never => assert.fail(reason);
+  return issues;
+}
+
+/**
+ * 1. A repeat that names an unknown template and one without a usable count are told at
+ *    their own places, and the rest of the model is copied.
+ * 2. What hangs on the parts of the second is left out with it.
+ */
+test("copies the rest of a model beside a repeat that cannot be read", (): void => {
+  const issues = new ModelIssues();
+  const line = { type: "line", along: "x", align: "min" } as const;
+  const { model, path } = expandModel({
+    ...BASE, parts: [POST, { ...POST, id: "rail" }, { ...POST, id: "floor" }],
+    sites: [{ id: "top", kind: "surface", at: { part: "floor" } }],
+    repeats: [
+      { parts: ["post", "ghost"], count: 2, spacing: 2, course: line },
+      { parts: ["rail"], count: 0, spacing: 2, course: line },
+    ],
+  }, issues);
+  assert.deepEqual(model.parts.map(({ id }) => id), ["post-0", "post-1", "floor"]);
+  assert.deepEqual(issues.errors.map(({ segments }) => segments), [["repeats", 0, "parts", 1], ["repeats", 1]]);
+  assert.equal(issues.blocked.get("rail"), issues.errors[1]);
+  assert.deepEqual(path(model.sites[0]!), ["sites", 0]);
+});
 
 /**
  * 1. A strap names the part it goes round in `round`, and each copy goes round
@@ -31,7 +61,7 @@ test("renames a part and a contact whatever field names them", (): void => {
         { id: "rest", kind: "ledge", at: { part: "post" } },
       ],
     }],
-  }, new Set());
+  }, none());
   const straps = model.parts.filter(({ id }) => id.startsWith("strap"));
   assert.deepEqual(straps.map(({ shape }) => shape.type === "strap" && [shape.round, shape.plane.part, shape.to.part]),
     [["post-0", "post-0", "post-0"], ["post-1", "post-1", "post-1"]]);
@@ -54,7 +84,7 @@ test("renames only this model's own name in a path and takes the copy it asks fo
       { id: "clear", kind: "surface", at: { part: "floor" }, cover: { clear: ["post", "floor"] } },
     ],
     repeats: [{ parts: ["post"], count: 3, spacing: 2, course: { type: "line", along: "x", align: "min" } }],
-  }, new Set());
+  }, none());
   assert.deepEqual(model.sites[0]!.at.part, { path: ["post-2", "post"] });
   assert.deepEqual(model.sites[1]!.cover, { clear: ["post-0", "post-1", "post-2", "floor"] });
 });

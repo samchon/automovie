@@ -4,7 +4,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { familyFinding } from "../family/familyFinding";
 import { modelClearance } from "../model-clearance/modelClearance";
 import type { IModelForm } from "../model-form/IModelForm";
 import { extrusionRings } from "../model-form/extrusionRings";
@@ -19,7 +18,8 @@ import { identity } from "../rigid-transforms/transform/identity";
 import { add } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPlacement } from "./IModelPlacement";
-import { ModelIssues } from "./ModelIssues";
+import { LeftOut } from "./LeftOut";
+import type { ModelIssues } from "./ModelIssues";
 import { bendModel } from "./bendModel";
 import { checkModelClosure } from "./checkModelClosure";
 import { expandModel } from "./expandModel";
@@ -32,28 +32,37 @@ import { movingParts } from "./movingParts";
 import { placementExtent } from "./placementExtent";
 import { prepareStrutMass } from "./prepareStrutMass";
 
+type Path = readonly (string | number)[];
+
+/**
+ * Place every part that can be placed. A part whose shape or place cannot be read is
+ * left out and told, and so is each part that hangs from it, with that one as its cause.
+ */
 export function placeModel(
   source: IModelInput,
   build: (shape: IAutoMovieModelShape, physical: boolean, index: number) => readonly IModelForm[],
-  issues: ModelIssues = new ModelIssues(),
+  issues: ModelIssues,
 ): {
   input: IModelInput;
   placed: Map<string, IModelPlacement>;
   anchor: (a: IAutoMovieModelAnchor, measure?: (length: number, aperture: number) => void) => IAutoMovieTransform;
+  /** The place in the declaration of an entry of one of its lists. */
+  path: (node: object) => Path;
+  partPath: (id: string) => Path;
 } {
-  const { model: input, frame: copy } = expandModel(source, issues.blocked);
+  const { model: input, frame: copy, path } = expandModel(source, issues);
   const elements: Map<string, IAutoMovieModelElement> = new Map();
   const connections: Map<string, IAutoMovieModelConnection> = new Map();
-  const closures = new Map<number, IAutoMovieModelConnection>();
+  const closures: IAutoMovieModelConnection[] = [];
   const contacts: Map<string, IAutoMovieModelJoint | IAutoMovieModelSite> = new Map();
   const placed: Map<string, IModelPlacement> = new Map();
   const stack: Set<string> = new Set();
   const indices: Map<string, number> = new Map();
+  const partPath = (id: string): Path => indices.has(id) ? ["parts", indices.get(id)!] : ["parts"];
   for (const [i, element] of input.parts.entries()) {
     const index: number = input.partIndices?.[i] ?? i;
     if (!element.id || elements.has(element.id)) {
-      issues.errors.push(familyFinding("model.assembly", "duplicate", ["parts", index, "id"], element.id,
-        "A part needs a unique name.", "Name the part uniquely."));
+      issues.tell("model.assembly", "duplicate", ["parts", index, "id"], "A part needs a unique name.", element.id);
       continue;
     }
     indices.set(element.id, index);
@@ -61,42 +70,42 @@ export function placeModel(
     if (!element.envelope) continue;
     if (element.mass !== undefined || element.massPer || element.share !== undefined || element.density !== undefined ||
       (element.shape.type === "strut" && typeof element.shape.radius === "object"))
-      issues.fail("model.assembly", "unsupported", ["parts", index], "An envelope is measured from and weighs nothing.",
+      issues.tell("model.assembly", "unsupported", ["parts", index], "An envelope is measured from and weighs nothing.",
         element.id);
   }
-  for (const [i, link] of input.connections.entries()) {
+  for (const link of input.connections) {
     const name: string = modelPartName(link.child.part)!;
     if (issues.blocked.has(name)) continue;
     const shape = elements.get(name)?.shape;
     if (!shape) {
-      issues.errors.push(familyFinding("model.assembly", "reference", ["connections", i, "child", "part"],
-        name, "Missing connection child.", "Name a declared part."));
+      issues.tell("model.assembly", "reference", [...path(link), "child", "part"], "Missing connection child.", name);
     } else if (connections.has(name) || shape.type === "strut" || shape.type === "plate" || shape.type === "oval") {
-      closures.set(i, link);
+      closures.push(link);
     } else connections.set(name, link);
   }
   for (const field of ["joints", "sites"] as const) {
-    for (const [index, value] of input[field].entries()) {
+    for (const value of input[field]) {
       if (!value.id || contacts.has(value.id)) {
-        issues.errors.push(familyFinding("model.assembly", "duplicate", [field, index, "id"], value.id,
-          "Joint and site names must be unique.", "Use a distinct name."));
+        issues.tell("model.assembly", "duplicate", [...path(value), "id"], "Joint and site names must be unique.", value.id);
         continue;
       }
       contacts.set(value.id, value);
     }
   }
   const bends: Map<string, IAutoMovieModelBend> = new Map();
-  for (const [i, bend] of (input.bends ?? []).entries()) {
+  for (const bend of input.bends ?? []) {
+    if (issues.blocked.has(bend.part)) continue;
+    const at: Path = path(bend);
     const shape = elements.get(bend.part)?.shape;
     if (shape?.type !== "strut" || typeof shape.radius !== "number" || shape.round || shape.vanish)
-      issues.fail("model.bend", "reference", ["bends", i, "part"],
+      issues.tell("model.bend", "reference", [...at, "part"],
         "A bend requires a straight, flat-ended strut with a stated radius.", bend.part);
-    if (bends.has(bend.part))
-      issues.fail("model.bend", "duplicate", ["bends", i, "part"], "Only one bend can own the bar.", bend.part);
-    bends.set(bend.part, bend);
+    else if (bends.has(bend.part))
+      issues.tell("model.bend", "duplicate", [...at, "part"], "Only one bend can own the bar.", bend.part);
+    else bends.set(bend.part, bend);
   }
-  floorChains(elements);
-  const moving = movingParts(elements, connections);
+  floorChains(elements, issues, partPath);
+  const moving = movingParts(elements, connections, issues, partPath, path);
   const weigh = prepareStrutMass(input, elements, place);
   const ordered: Map<string, IModelPlacement> = new Map();
   for (const name of elements.keys()) {
@@ -104,38 +113,36 @@ export function placeModel(
       const result: IModelPlacement = placed.get(name) ?? place(name);
       if (result.forms.length && !result.element.envelope) ordered.set(name, result);
     } catch (error) {
-      issues.collect(error, "model.assembly", ["parts", indices.get(name)!]);
+      // A part that is left out has told why.
+      if (!(error instanceof LeftOut)) issues.collect(error, "model.assembly", partPath(name));
     }
   }
-  if (issues.errors.length) throw issues;
-  for (const [index, link] of closures) {
-    try {
-      if (link.clear) throw new RangeError("Only the placing connection may move a part for clearance");
-      checkModelClosure(anchor(link.parent), anchor(link.child));
-    } catch (error) {
-      issues.collect(error, "model.assembly", ["connections", index]);
-    }
-  }
-  if (issues.errors.length) throw issues;
+  for (const link of closures) issues.attempt("model.assembly", path(link), () => {
+    if (link.clear) throw new RangeError("Only the placing connection may move a part for clearance");
+    checkModelClosure(anchor(link.parent), anchor(link.child));
+  });
   // An envelope has placed the parts measured from it, and the compiled model has none.
   const compiled: IModelInput = {
     ...input, parts: input.parts.filter((part) => !part.envelope),
     partIndices: input.parts.flatMap((part, i) => part.envelope ? [] : [input.partIndices?.[i] ?? i]),
+    ...(input.bends && { bends: input.bends.filter((bend) =>
+      bends.get(bend.part) === bend && placed.get(bend.part)?.bend) }),
   };
   const mount = input.mount;
   if (input.origin || input.stands || mount) {
-    const origin: IAutoMovieVector3 = input.origin ? anchor(input.origin).translation : { x: 0, y: 0, z: 0 };
+    const origin: IAutoMovieVector3 = (input.origin &&
+      issues.attempt("model.assembly", ["origin"], () => anchor(input.origin!).translation)) ?? { x: 0, y: 0, z: 0 };
     const shift: IAutoMovieVector3 = {
-      x: -origin.x, y: input.stands ? -placementExtent(ordered.values()).min.y : 0, z: -origin.z,
+      x: -origin.x, y: input.stands && ordered.size ? -placementExtent(ordered.values()).min.y : 0, z: -origin.z,
     };
     const base: IAutoMovieTransform = { ...identity(), translation: shift };
     const transform = mount ? compose(mount, base) : base;
     // Keep local frames available to dependent anchors. Move each final frame once.
     for (const [name, item] of ordered)
       ordered.set(name, { ...item, frame: compose(transform, item.frame) });
-    return { input: compiled, placed: ordered, anchor: (a, measure) => compose(transform, anchor(a, measure)) };
+    return { input: compiled, placed: ordered, anchor: (a, measure) => compose(transform, anchor(a, measure)), path, partPath };
   }
-  return { input: compiled, placed: ordered, anchor };
+  return { input: compiled, placed: ordered, anchor, path, partPath };
 
   function anchor(a: IAutoMovieModelAnchor, measure?: (length: number, aperture: number) => void): IAutoMovieTransform {
     return modelAnchor(a, place, contact,
@@ -156,29 +163,42 @@ export function placeModel(
   }
 
   function place(name: string): IModelPlacement {
+    if (issues.blocked.has(name)) throw issues.lost(name);
     const owner = moving.owner.get(name);
-    if (owner && owner !== name && !placed.has(owner)) place(owner);
+    if (owner && owner !== name && !placed.has(owner)) try {
+      place(owner);
+    } catch (error) {
+      throw leave(name, error, issues.errors.length);
+    }
     const known: IModelPlacement | undefined = placed.get(name);
     if (known) {
       if (!known.forms.length) throw new RangeError(`Reference to vanished part ${name}`);
       return known;
     }
     const element: IAutoMovieModelElement | undefined = elements.get(name);
-    if (issues.blocked.has(name)) throw issues;
+    if (issues.blocked.has(name)) throw issues.lost(name);
     if (!element) throw new RangeError(`Missing part ${name}`);
-    const index: number = indices.get(name)!;
-    if (stack.has("part:" + name))
-      return issues.fail("model.assembly", "cycle", ["parts", index], "Cyclic placement.", name);
+    if (stack.has("part:" + name)) {
+      issues.tell("model.assembly", "cycle", partPath(name), "Cyclic placement.", name);
+      throw issues.block(name, issues.errors.length - 1);
+    }
     stack.add("part:" + name);
+    const from: number = issues.errors.length;
     try {
-      return buildOne(name, element, index);
+      return buildOne(name, element, indices.get(name)!);
     } catch (error) {
-      issues.blocked.add(name);
-      issues.collect(error, "model.assembly", ["parts", index, "shape"]);
-      throw issues;
+      placed.delete(name);
+      throw leave(name, error, error === issues ? from : issues.errors.length);
     } finally {
       stack.delete("part:" + name);
     }
+  }
+
+  /** Leave a part out for the first finding from `from` on, unless an earlier one has done so. */
+  function leave(name: string, error: unknown, from: number): LeftOut {
+    if (issues.blocked.has(name)) return issues.lost(name);
+    issues.collect(error, "model.assembly", [...partPath(name), "shape"]);
+    return issues.block(name, from);
   }
 
   function buildOne(name: string, element: IAutoMovieModelElement, index: number): IModelPlacement {
@@ -187,22 +207,28 @@ export function placeModel(
     if (shape.type === "strut" && typeof shape.radius === "object") {
       const mass = weigh(shape.radius);
       if (element.massPer || (element.mass !== undefined && element.mass !== mass))
-        throw new RangeError("The stated strut mass differs from its sizing mass");
+        issues.tell("model.assembly", "range", ["parts", index, element.massPer ? "massPer" : "mass"],
+          "The stated strut mass differs from its sizing mass", mass);
+      const { massPer: _massPer, ...rest } = element;
       shape = { ...shape, radius: { ...shape.radius, mass } };
-      element = { ...element, mass };
+      element = { ...rest, mass };
     }
     const draw: (() => IModelForm) | undefined = scattered(name, shape, index);
     if (draw) {
       if (link || (input.physics && !element.drawn) || element.mass !== undefined || element.massPer ||
-        element.density !== undefined || element.share !== undefined)
-        throw new RangeError("Scattered copies are a drawing placed by its own bearing, without independent mass");
+        element.density !== undefined || element.share !== undefined) {
+        issues.tell("model.assembly", "unsupported", ["parts", index],
+          "Scattered copies are a drawing placed by its own bearing, without independent mass", name);
+        element = { ...massless(element), drawn: true };
+      }
       const { frame, ...drawing } = draw();
       const item: IModelPlacement = { element, forms: [{ ...drawing, frame: identity() }], frame };
       placed.set(name, item);
       return item;
     }
     if (shape.type === "strap" || shape.type === "drape") {
-      if (link) throw new RangeError(`Wrapped part ${name} already determines its placement`);
+      if (link) issues.tell("model.assembly", "unsupported", path(link),
+        `Wrapped part ${name} already determines its placement`, name);
       const forms = shape.type === "strap" ? strapForms(shape, place, anchor) : drapeForms(shape, place, anchor);
       const item: IModelPlacement = { element, forms, frame: identity() };
       placed.set(name, item);
@@ -211,26 +237,39 @@ export function placeModel(
     if (shape.type === "skin") {
       if (link || input.origin || input.stands || input.mount)
         throw new RangeError(`Skin ${name} requires model coordinates without a connection, mount, origin or stands`);
-      if (element.mass !== undefined || element.massPer || element.share !== undefined || element.density !== undefined)
-        throw new RangeError(`Skin ${name} cannot carry mass`);
+      if (weighs(element)) {
+        issues.tell("model.assembly", "unsupported", ["parts", index], `Skin ${name} cannot carry mass`, name);
+        element = massless(element);
+      }
       const item: IModelPlacement = { element, forms: [skinForm(shape, place, anchor)], frame: identity() };
       placed.set(name, item);
       return item;
     }
     const nested = shape.type === "assembly" ? input.assemblies?.[index] : undefined;
-    if (shape.type === "assembly" && (!nested || element.mass !== undefined || element.massPer ||
-        element.share !== undefined || element.density !== undefined))
-      throw new RangeError(`Assembly ${name} requires its own resolved mass source`);
-    const clear = shape.type === "strut" ? shape.clear : link?.clear;
+    if (shape.type === "assembly" && !nested) throw new RangeError(`Assembly ${name} requires its own resolved mass source`);
+    if (nested && weighs(element)) {
+      issues.tell("model.assembly", "unsupported", ["parts", index],
+        `Assembly ${name} requires its own resolved mass source`, name);
+      element = massless(element);
+    }
+    let clear = shape.type === "strut" ? shape.clear : link?.clear;
+    const clearPath: Path = link ? [...path(link), ...(clear ? ["clear"] : ["parent", "stands"])]
+      : ["parts", index, "shape", "clear"];
     if (shape.type === "strut" && shape.clear) {
-      if (shape.vanish) throw new RangeError("A vanishing strut cannot set clearance");
+      if (shape.vanish) {
+        issues.tell("model.assembly", "unsupported", clearPath, "A vanishing strut cannot set clearance", name);
+        clear = undefined;
+      }
       const { clear: _clear, ...bar } = shape;
       shape = bar;
     }
-    const forms: readonly IModelForm[] = nested ? nestedForms(nested, element.envelope) : build(shape, !!input.physics && !element.drawn, index);
-    const bend = bends.get(name);
+    const forms: readonly IModelForm[] = nested ? nestedForms(nested, element.envelope, (reason) =>
+      issues.tell("model.assembly", "unsupported", ["parts", index, "shape", "model"], reason, name))
+      : build(shape, !!input.physics && !element.drawn, index);
+    const stated = bends.get(name);
+    const bend = stated && issues.attempt("model.bend", path(stated), () => bendModel(stated, forms[0]!));
     const item: IModelPlacement = {
-      ...(bend && { bend: bendModel(bend, forms[0]!) }),
+      ...(bend && { bend }),
       ...(nested && { nested }),
       element: shape === element.shape ? element : { ...element, shape }, forms, frame: identity(),
     };
@@ -250,30 +289,48 @@ export function placeModel(
       shape.type !== "path" && shape.type !== "convex" && shape.type !== "loft")
       item.frame = copy(element, anchor) ?? item.frame;
     const members = moving.groups.get(name);
-    if (members) {
+    if (!members) {
+      placed.set(name, item);
+      return item;
+    }
+    // Resolve obstacles outside the temporary frames of a hanging group. One that is
+    // left out blocks nothing.
+    if (clear) {
+      const parts = clear.parts.filter((obstacle, i) => issues.attempt("model.assembly", [...clearPath, "parts", i],
+        () => place(modelPartName(obstacle)!)));
+      if (parts.length < clear.parts.length) clear = { ...clear, parts };
+      if (issues.blocked.has(name)) throw issues.lost(name);
+    }
+    placed.set(name, item);
+    const group: IModelPlacement[] = [item];
+    for (const id of members) {
       try {
-        // Resolve obstacles outside the temporary frames of a hanging group.
-        if (clear) for (const obstacle of clear.parts) place(modelPartName(obstacle)!);
-        placed.set(name, item);
-        const group = [item, ...members.map(place)];
-        const delta = clear ? modelClearance(group, clear, place)
-          : { x: 0, y: -anchor(link!.parent.stands!).translation.y, z: 0 };
-        // Standing shift or clearance offset can overflow to Infinity.
-        if (Math.abs(delta.y) === Infinity) throw new RangeError("No finite placement for hanging parts");
-        for (const child of group)
-          child.frame = { ...child.frame, translation: add(child.frame.translation, delta) };
+        group.push(place(id));
       } catch (error) {
-        for (const id of [name, ...members]) {
-          placed.delete(id);
-          issues.blocked.add(id);
-        }
-        issues.collect(error, "model.assembly", link
-          ? ["connections", input.connections.indexOf(link), ...(clear ? ["clear"] : ["parent", "stands"])]
-          : ["parts", index, "shape", "clear"]);
-        throw issues;
+        if (!(error instanceof LeftOut)) issues.collect(error, "model.assembly", clearPath);
       }
-    } else placed.set(name, item);
+    }
+    // A group without a shift stands where its connections put it, and the finding says so.
+    const delta = issues.attempt("model.assembly", clearPath, (): IAutoMovieVector3 => {
+      const shift = !clear ? { x: 0, y: -anchor(link!.parent.stands!).translation.y, z: 0 }
+        : clear.parts.length ? modelClearance(group, clear, place) : { x: 0, y: 0, z: 0 };
+      // Standing shift or clearance offset can overflow to Infinity.
+      if (Math.abs(shift.y) === Infinity) throw new RangeError("No finite placement for hanging parts");
+      return shift;
+    });
+    if (delta) for (const child of group)
+      child.frame = { ...child.frame, translation: add(child.frame.translation, delta) };
     return item;
+  }
+
+  function weighs({ mass, massPer, share, density }: IAutoMovieModelElement): boolean {
+    return mass !== undefined || !!massPer || share !== undefined || density !== undefined;
+  }
+
+  function massless(
+    { mass: _mass, massPer: _massPer, share: _share, density: _density, ...element }: IAutoMovieModelElement,
+  ): IAutoMovieModelElement {
+    return element;
   }
 
   /** What draws a shape whose copies another part or an axis bears. */

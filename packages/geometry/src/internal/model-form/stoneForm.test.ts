@@ -7,7 +7,7 @@ import { stoneForm } from "./stoneForm";
 const SEEDS = ["0000000000000001", "1234567890abcdef", "ffffffffffffffff"] as const;
 
 function corners(shape: Omit<IAutoMovieModelShapeStone, "type">): readonly IAutoMovieVector3[] {
-  return stoneForm({ type: "stone", ...shape }).cell!.points;
+  return stoneForm({ type: "stone", ...shape }, assert.fail).cell!.points;
 }
 
 function extent(points: readonly IAutoMovieVector3[], axis: "x" | "y" | "z"): readonly [low: number, high: number] {
@@ -45,7 +45,8 @@ test("more corners bring a stone nearer to the ball that its base cuts", () => {
   // the middle, so its greatest level extent is that of the ball.
   const depth: number = 1 - 1 / Math.sqrt(5);
   const ball: number = 4 / 3 * Math.PI - Math.PI * depth * depth * (3 - depth) / 3;
-  const missing = (count: number): number => 1 - stoneForm({ type: "stone", seed: SEEDS[1], diameter: 2, corners: count }).volume / ball;
+  const missing = (count: number): number =>
+    1 - stoneForm({ type: "stone", seed: SEEDS[1], diameter: 2, corners: count }, assert.fail).volume / ball;
   assert.ok(missing(12) > missing(60) && missing(60) > missing(600));
   assert.ok(Math.abs(missing(600)) < 0.02, String(missing(600)));
 });
@@ -63,8 +64,20 @@ test("a stone that states no corners has eleven", () => {
   for (const seed of SEEDS) assert.equal(corners({ seed, diameter: 1 }).length, 11);
 });
 
-test("a stone refuses an extent that is not positive and fewer than four corners", () => {
+test("a stone without its unusable statements is built, and each of them is named", () => {
   const seed: string = SEEDS[0];
-  for (const wrong of [{ height: 0 }, { breadth: -1 }, { corners: 3 }, { corners: 4.5 }])
-    assert.throws(() => corners({ seed, diameter: 1, ...wrong }), RangeError);
+  for (const [wrong, drawn] of [
+    [{ height: 0 }, {}], [{ breadth: -1 }, {}], [{ corners: 3 }, { corners: 4 }], [{ corners: 9.6 }, { corners: 10 }],
+    [{ height: -2, breadth: 0, corners: 1 }, { corners: 4 }],
+  ] as const) {
+    const told: string[] = [];
+    const form = stoneForm({ type: "stone", seed, diameter: 1, ...wrong }, (field) => told.push(field));
+    assert.deepEqual(told, Object.keys(wrong));
+    assert.deepEqual(form.cell!.points, corners({ seed, diameter: 1, ...drawn }));
+  }
+  const told: string[] = [];
+  const form = stoneForm({ type: "stone", seed: "boulder", diameter: 1 }, (field) => told.push(field));
+  assert.deepEqual(told, ["seed"]);
+  assert.equal(form.cell!.points.length, 11);
+  assert.throws(() => corners({ seed, diameter: 0 }), RangeError);
 });

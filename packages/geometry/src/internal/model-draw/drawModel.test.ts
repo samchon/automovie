@@ -56,14 +56,67 @@ test("unseeded axes skip incompatible options and preserve explicit choices", ()
   const explicit = drawModel({ ...input, choices: { rack: { options, value: "wide" } } });
   assert.ok(explicit.success);
   assert.equal(explicit.value.dimensions.slots, 6);
-  for (const result of [
-    drawModel({ ...input, choices: { rack: { options, value: "absent" } } }),
-    drawModel({ ...input, unseeded: undefined, choices: { rack: { options } } }),
-  ]) {
+  // What is stated is drawn as stated, and an open axis takes the first option that fits.
+  for (const [result, rack, slots] of [
+    [drawModel({ ...input, choices: { rack: { options, value: "absent" } } }), "absent", 9],
+    [drawModel({ ...input, unseeded: undefined, choices: { rack: { options } } }), "medium", 5],
+  ] as const) {
     assert.ok(!result.success);
-    assert.equal(result.value, null);
     assert.ok(result.errors.length);
+    assert.equal(result.value?.provenance.models.rack, rack);
+    assert.equal(result.value.dimensions.slots, slots);
   }
+});
+
+test("a size is drawn as stated and each premise that it breaks is named", (): void => {
+  const result = drawModel({ ...box, fixed: { width: 7, height: 0.5 },
+    constraints: [{ terms: { width: 1, height: 1 }, maximum: 4, reason: "perimeter" }] });
+  assert.ok(!result.success);
+  assert.deepEqual(result.value?.dimensions, { height: 0.5, width: 7, sum: 7.5 });
+  assert.deepEqual(result.errors.map(({ segments }) => segments),
+    [["fixed", "height"], ["fixed", "width"], ["constraints", 0]]);
+  assert.deepEqual(result.errors[1]!.feasible, { kind: "range", minimum: 1, maximum: 3, unit: "m" });
+});
+
+test("a size without a seed takes the middle of its band, and one that nothing supplies is left out", (): void => {
+  const open = drawModel(box);
+  assert.ok(!open.success);
+  assert.deepEqual(open.value?.dimensions, { height: 2, width: 2, sum: 4 });
+  const weighed = drawModel({ family: "scales", units: { mass: "kg", width: "m", load: "kg" }, fixed: { width: 1 },
+    limits: { mass: { unit: "kg", minimum: 0, maximum: null, required: true, source: "weighing" } },
+    laws: { load: { operator: "*", left: 2, right: { dimension: "mass" } } } });
+  assert.ok(!weighed.success);
+  assert.deepEqual(weighed.value?.dimensions, { width: 1 });
+  // The load that reads the missing mass has no fault of its own.
+  assert.deepEqual(weighed.errors.map(({ segments }) => segments), [["fixed", "mass"]]);
+});
+
+test("an unknown option gives way to the first that fits the other choices", (): void => {
+  const band = (minimum: number, maximum: number) =>
+    ({ bands: { width: { unit: "m", minimum, maximum, source: "maker" } } }) as const;
+  const result = drawModel({ family: "catalogue", units: { width: "m" }, fixed: { width: 5 },
+    choices: { model: { value: "none", options: { big: band(4, 6), small: band(1, 3), vast: band(4, 9) } } } });
+  assert.ok(!result.success);
+  assert.equal(result.value?.provenance.models.model, "big");
+  assert.equal(result.value.dimensions.width, 5);
+  assert.deepEqual(result.errors.map(({ segments }) => segments), [["choices", "model", "value"]]);
+  assert.deepEqual(result.errors[0]!.feasible, { kind: "alternatives", values: ["big", "small", "vast"] });
+});
+
+test("rounding alone breaks neither a row nor a dependent limit, and a real miss does", (): void => {
+  // The parts add up to the whole in decimals. In binary their sum lies above it.
+  assert.ok(0.1 + 0.2 > 0.3);
+  const trial = (whole: number) => drawModel({
+    family: "hull", units: { keel: "m", plank: "m", depth: "m", spare: "m", whole: "m" },
+    fixed: { keel: 0.1, plank: 0.2, spare: whole, whole },
+    laws: { depth: { operator: "+", left: { dimension: "keel" }, right: { dimension: "plank" } } },
+    limits: { spare: { unit: "m", minimum: "depth", maximum: null, source: "fit" } },
+    constraints: [{ terms: { whole: 1, depth: -1 }, minimum: 0, reason: "draught" }],
+  });
+  assert.ok(trial(0.3).success);
+  const short = trial(0.3 - 1e-14);
+  assert.ok(!short.success);
+  assert.deepEqual(short.errors.map(({ segments }) => segments), [["fixed", "spare"], ["constraints", 0]]);
 });
 
 test("each dimension owns a stream and fixed siblings restrict a coupled band", (): void => {

@@ -7,17 +7,14 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
-import { modelForms } from "../model-form/modelForms";
 import type { IModelInput } from "../model-runtime/IModelInput";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
-import { assembleModel } from "../model-runtime/assembleModel";
 import { invertFrame } from "../model-runtime/invertFrame";
-import { modelAttempt } from "../model-runtime/modelAttempt";
 import { modelReader } from "../model-runtime/modelReader";
 import { validateModel } from "../model-validation/validateModel";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose, identity } from "../rigid-transforms/transform";
-import { digestTestContent } from "../test/model/digestTestContent";
+import { assembleTestModel } from "../test/model/assembleTestModel";
 import { addScaled } from "../vectors/vector3";
 
 function bar(id: string, from: Partial<IAutoMovieVector3>, to: Partial<IAutoMovieVector3>): IAutoMovieModelElement {
@@ -28,18 +25,13 @@ function bar(id: string, from: Partial<IAutoMovieVector3>, to: Partial<IAutoMovi
 function build(
   tubes: IAutoMovieModelShapeSkin["tubes"], parts: IModelInput["parts"], joints: IModelInput["joints"] = [],
 ): IModelRecord {
-  const input: IModelInput = {
+  return assembleTestModel({
     id: "sample", family: "animal", name: "sample", stands: false, dimensions: {},
     provenance: { models: {}, bands: {}, figures: {}, units: {} },
     parts: [{ id: "skin", shape: { type: "skin", tubes } }, ...parts],
     connections: [], sites: [], joints, materials: [], images: [], fragments: [], lines: [],
     physics: { mass: 12, material: "wood" }, entity: { effectors: [] },
-  };
-  const result = modelAttempt("model.assembly", (issues) =>
-    assembleModel(input, (shape, physical, index) => issues.take(modelForms({ shape, physical }),
-      ["parts", index, "shape"]), digestTestContent, issues));
-  if (!result.success) throw new Error(result.errors.map((error) => error.reason).join(" / "));
-  return result.value;
+  });
 }
 
 function sameFrame(a: IAutoMovieTransform, b: IAutoMovieTransform): void {

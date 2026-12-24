@@ -3,17 +3,18 @@ import type { IAutoMovieModelCavityRequest, IAutoMovieModelProducts, IAutoMovieM
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { IModelForm } from "../model-form/IModelForm";
 import { modelForms } from "../model-form/modelForms";
 import { identity } from "../rigid-transforms/transform/identity";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { rotateVector } from "../rotation/quaternion";
+import { assembleTestModel } from "../test/model/assembleTestModel";
 import { digestTestContent } from "../test/model/digestTestContent";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
 import { assembleModel } from "./assembleModel";
 import { modelAttempt } from "./modelAttempt";
 import { modelProduct } from "./modelProduct";
+import { modelResult } from "./modelResult";
 import { mountFrame } from "./mountFrame";
 import { modelReader } from "./modelReader";
 import { suppliedModel } from "./suppliedModel";
@@ -29,11 +30,7 @@ const panel: IModelInput = {
 };
 
 function compile(input: IModelInput): IModelRecord {
-  return assembleModel(input, (shape: IAutoMovieModelShape, physical: boolean): readonly IModelForm[] => {
-    const result: ReturnType<typeof modelForms> = modelForms({ shape, physical });
-    assert.ok(result.success);
-    return result.value;
-  }, digestTestContent);
+  return assembleTestModel(input);
 }
 
 test("a hanging pole declared before its panel raises both while a later connection verifies closure", (): void => {
@@ -508,32 +505,36 @@ test("a friction pair or a give that no test could measure is refused at its own
       fabric: { warp: 1, weft: 1, shear: 1, bending: 1, damping: 0 } } }, ["yields", "held", 0]],
   ];
   for (const [change, path] of cases) {
-    const result = modelAttempt("model.assembly", (issues) =>
-      assembleModel({ ...panel, parts: [{ ...leaf, ...change }] }, (shape, physical, index) =>
-        issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), digestTestContent, issues));
+    const result = modelAttempt("model.assembly", () => compile({ ...panel, parts: [{ ...leaf, ...change }] }));
     assert.ok(!result.success);
     assert.deepEqual(result.errors[0]!.segments, ["parts", 0, ...path]);
   }
 });
 
-test("independent failed forms keep each authored slot and block dependent placement only", (): void => {
+test("failed forms leave out only themselves and what hangs from them, each told at its authored slot", (): void => {
   const invalid: IModelInput = {
-    ...panel,
+    ...panel, sites: [], joints: [],
     parts: [
       { id: "leaf", shape: { type: "box", width: 0, height: -1, depth: 1 } },
       { id: "handle", shape: { type: "sphere", radius: 1 } },
       { id: "pin", shape: { type: "sphere", radius: -1 } },
+      { id: "knob", shape: { type: "sphere", radius: 0.5 } },
     ],
-    partIndices: [1, 3, 4],
+    partIndices: [1, 3, 4, 6],
     connections: [{ parent: { part: "leaf" }, child: { part: "handle" } }],
   };
-  const result = modelAttempt("model.assembly", (issues) =>
+  const result = modelResult("model.assembly", (issues) =>
     assembleModel(invalid, (shape, physical, index) => issues.take(modelForms({ shape, physical }),
-      ["parts", index, "shape"]), (): never => assert.fail("No partial model may be published"), issues));
+      ["parts", index, "shape"]), digestTestContent, issues));
   assert.ok(!result.success);
-  assert.deepEqual(result.errors.map((error) => [...error.via![0]!.segments, ...error.segments]), [
-    ["parts", 1, "shape", "width"], ["parts", 1, "shape", "height"], ["parts", 4, "shape", "radius"],
+  assert.deepEqual(result.errors.map((error) => [...error.via?.[0]?.segments ?? [], ...error.segments]), [
+    ["parts", 1, "shape", "width"], ["parts", 1, "shape", "height"], ["parts", 3, "shape"], ["parts", 4, "shape", "radius"],
   ]);
+  assert.deepEqual(result.errors[2]!.causes, [result.errors[0]]);
+  // The knob is the whole of what is left, so it bears the stated mass.
+  const { model } = result.value!;
+  assert.deepEqual(model.parts.map(({ id }) => id), ["knob"]);
+  assert.equal(model.properties!.mass, 12);
   assert.equal(compile(panel).model.id, panel.id);
 });
 

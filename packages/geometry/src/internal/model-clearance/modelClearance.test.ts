@@ -7,7 +7,7 @@ import { test } from "vitest";
 
 import { modelForms } from "../model-form/modelForms";
 import type { IModelInput } from "../model-runtime/IModelInput";
-import { modelAttempt } from "../model-runtime/modelAttempt";
+import { modelResult } from "../model-runtime/modelResult";
 import { placeModel } from "../model-runtime/placeModel";
 import { gjkConvergenceGap } from "../physical-shape/gjk/gjkConvergenceGap";
 
@@ -20,13 +20,13 @@ const support: IAutoMovieModelElement = { ...ball, id: "support" };
 
 function layout(
   parts: IModelInput["parts"], connections: IModelInput["connections"],
-): ReturnType<typeof modelAttempt<Layout>> {
+): ReturnType<typeof modelResult<Layout>> {
   const input: IModelInput = {
     id: "fit", name: "fit", family: "fit", dimensions: {}, stands: false, physics: null,
     provenance: { models: {}, bands: {}, figures: {}, units: {} },
     parts, connections, sites: [], joints: [], lines: [], images: [], materials: [], fragments: [],
   };
-  return modelAttempt("model.assembly", (issues) => placeModel(input, (shape, physical, index) =>
+  return modelResult("model.assembly", (issues) => placeModel(input, (shape, physical, index) =>
     issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), issues));
 }
 
@@ -65,6 +65,8 @@ test("a single tangent is support and the adjacent exterior line is a miss", ():
   assert.ok(!outside.success);
   assert.deepEqual(outside.errors[0]!.segments, ["connections", 0, "clear"]);
   assert.match(outside.errors[0]!.reason, /No supporting contact.*ball.*support/);
+  // The ball is drawn where its connection holds it.
+  assert.deepEqual(outside.value!.anchor({ part: "ball" }).translation, { x: 2 + 2 * Number.EPSILON, y: 1, z: 0 });
 });
 
 test("a diagonal cast reaches the first corner of a box from either side", (): void => {

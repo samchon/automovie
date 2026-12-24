@@ -1,19 +1,16 @@
 import { nclose, vclose } from "@automovie/config";
 import type {
   IAutoMovieAffordance, IAutoMovieModelLine, IAutoMovieModelPart,
-  IAutoMovieModelReader, IAutoMovieModelShape, IAutoMovieVector3,
+  IAutoMovieModelReader, IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { IModelForm } from "../model-form/IModelForm";
-import { modelForms } from "../model-form/modelForms";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
-import { assembleModel } from "../model-runtime/assembleModel";
 import { modelAttempt } from "../model-runtime/modelAttempt";
 import { modelReader } from "../model-runtime/modelReader";
 import { axis, identity } from "../rigid-transforms/transform";
-import { digestTestContent } from "../test/model/digestTestContent";
+import { assembleTestModel } from "../test/model/assembleTestModel";
 import { prepareLines } from "./prepareLines";
 
 // A 3-4-5 triangle with a grip a quarter of the hypotenuse beyond the origin.
@@ -27,7 +24,7 @@ const start: IAutoMovieVector3 = { x: -0.75, y: -1, z: 0 };
 const finish: IAutoMovieVector3 = { x: 3, y: 4, z: 0 };
 
 function compile(lines: readonly IAutoMovieModelLine[]): IModelRecord {
-  return assembleModel({
+  return assembleTestModel({
     id: "rig", name: "rig", family: "case", dimensions: {}, stands: false,
     provenance: { bands: {}, models: {}, figures: {}, units: {} },
     parts: [{ id: "bit", shape: { type: "box", width: 1, depth: 1, height: 1 } }],
@@ -39,11 +36,7 @@ function compile(lines: readonly IAutoMovieModelLine[]): IModelRecord {
     ],
     physics: { mass: 8, material: "wood" }, entity: { effectors: [] },
     lines, materials: [], images: [], fragments: [],
-  }, (shape: IAutoMovieModelShape, physical: boolean): readonly IModelForm[] => {
-    const result = modelForms({ shape, physical });
-    assert.ok(result.success);
-    return result.value;
-  }, digestTestContent);
+  });
 }
 
 function cylinder(parts: readonly IAutoMovieModelPart[], id: string, height: number,
@@ -175,7 +168,7 @@ test("a span moves only its anchors and a full pose shares those same reads", ()
 });
 
 test("a flat line keeps its width where its first end carries it, square to the line", (): void => {
-  const record: IModelRecord = assembleModel({
+  const record: IModelRecord = assembleTestModel({
     id: "rig", name: "rig", family: "case", dimensions: {}, stands: false,
     provenance: { bands: {}, models: {}, figures: {}, units: {} }, sites: [],
     // The arm's own X lies along the model's -Z, and it turns about Y.
@@ -188,11 +181,7 @@ test("a flat line keeps its width where its first end carries it, square to the 
       // The width leans half along the line and is laid square to it.
       section: { width: 0.05, thickness: 0.002, across: { x: 1, y: 1, z: 0 } },
     })),
-  }, (shape: IAutoMovieModelShape, physical: boolean): readonly IModelForm[] => {
-    const result = modelForms({ shape, physical });
-    assert.ok(result.success);
-    return result.value;
-  }, digestTestContent);
+  });
   // Both straps weigh the same, a rectangle four metres long.
   assert.ok(nclose(record.model.masses.part!, 0.5, 1e-12) && nclose(record.model.masses.model!, 0.5, 1e-12));
   const reader: IAutoMovieModelReader = modelReader(record, { tables: ["pose"], sites: [] });
@@ -233,7 +222,7 @@ test("the measured matter of a line reaches the compiled line and changes nothin
   for (const wrong of [{ stretch: 0 }, { bend: -1 }, { twist: -1 }, { damping: -1 }]) {
     const refused = modelAttempt("model.assembly", () => compile([{ ...rein, matter: { ...matter, ...wrong } }]));
     assert.ok(!refused.success);
-    assert.deepEqual(refused.errors.map((error) => error.segments), [["lines", 0]]);
+    assert.deepEqual(refused.errors.map((error) => error.segments), [["lines", 0, "matter"]]);
   }
   // How closely its pieces follow the hanging curve is stated for a line that can hang.
   const hanging: IAutoMovieModelLine = { ...rein, matter, length: 5 };

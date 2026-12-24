@@ -1,30 +1,23 @@
 import { nclose } from "@automovie/config";
 import type {
-  IAutoMovieModelReader, IAutoMovieModelShape, IAutoMovieModelSweepRequest,
+  IAutoMovieModelReader, IAutoMovieModelSweepRequest,
   IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeBox,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { IModelForm } from "../model-form/IModelForm";
-import { modelForms } from "../model-form/modelForms";
 import type { IModelInput } from "../model-runtime/IModelInput";
-import { assembleModel } from "../model-runtime/assembleModel";
 import { modelReader } from "../model-runtime/modelReader";
 import { identity } from "../rigid-transforms/transform/identity";
-import { digestTestContent } from "../test/model/digestTestContent";
+import { assembleTestModel } from "../test/model/assembleTestModel";
 
 function reader(input: Pick<IModelInput, "parts" | "connections" | "joints">): IAutoMovieModelReader {
-  return modelReader(assembleModel({
+  return modelReader(assembleTestModel({
     id: "test", family: "case", name: "case", stands: false, dimensions: {},
     provenance: { models: {}, bands: {}, figures: {}, units: {} },
     sites: [], materials: [], images: [], fragments: [], lines: [],
     physics: { mass: 2, material: "wood" }, ...input,
-  }, (shape: IAutoMovieModelShape, physical: boolean): readonly IModelForm[] => {
-    const result = modelForms({ shape, physical });
-    assert.ok(result.success);
-    return result.value;
-  }, digestTestContent),
+  }),
   { tables: ["sweep"], sites: [] });
 }
 

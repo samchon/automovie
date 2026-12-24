@@ -21,10 +21,19 @@ import { radialForms } from "./radialForms";
 import { stoneForm } from "./stoneForm";
 import { trackForm } from "./trackForm";
 
+type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
+
+/** Build the forms of one shape, beside what of its statement could not be followed. */
 export function modelForms({ shape, physical }: {
   readonly shape: IAutoMovieModelShape;
   readonly physical: boolean;
-}): IAutoMovieResult<readonly IModelForm[], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
+}): IAutoMovieResult<readonly IModelForm[], Finding, readonly IModelForm[] | null> {
+  const told: Finding[] = [];
+  const tell = (field: string, reason: string): void => {
+    told.push(familyFinding("model.form", "range", [field], null, reason, "Correct this field of the form."));
+  };
+  const drawn = (value: readonly IModelForm[]): ReturnType<typeof modelForms> =>
+    told.length ? { success: false, value, errors: told } : { success: true, value };
   if (shape.type === "box" || shape.type === "cone" || shape.type === "sphere" ||
     shape.type === "capsule" || shape.type === "cylinder") {
     const errors: IAutoMovieCompilerRegistry.IRelative<"range">[] = [];
@@ -49,10 +58,12 @@ export function modelForms({ shape, physical }: {
       case "revolution":
       case "sweep": return { success: true, value: [meshForm(shape, physical)] };
       case "growth":
-        if (physical) throw new RangeError("Wood growth is a drawing and needs an independent collider");
-        return { success: true, value: [growthForm(shape)] };
+        if (physical) told.push(familyFinding("model.form", "unsupported", ["type"], shape.type,
+          "Wood growth is a drawing and needs an independent collider",
+          "Mark the part as drawn and give the model a part that takes its loads."));
+        return drawn([growthForm(shape)]);
       case "oval": return { success: true, value: [ovalForm(shape)] };
-      case "stone": return { success: true, value: [stoneForm(shape)] };
+      case "stone": return drawn([stoneForm(shape, tell)]);
       case "net": return { success: true, value: [netForm(shape)] };
       case "track": return { success: true, value: [trackForm(shape)] };
       case "bar":
@@ -75,9 +86,10 @@ export function modelForms({ shape, physical }: {
       case "masonry": return { success: true, value: masonryForms(shape) };
       case "pattern": {
         const element: ReturnType<typeof modelForms> = modelForms({ shape: shape.element, physical });
-        if (!element.success) return { ...element, errors: element.errors.map((item) =>
-          ({ ...item, via: [{ segments: ["element"] }, ...(item.via ?? [])] })) };
-        return { success: true, value: patternForms(shape, physical, element.value) };
+        if (!element.success) told.push(...element.errors.map((item): Finding =>
+          ({ ...item, via: [{ segments: ["element"] }, ...(item.via ?? [])] })));
+        return element.value ? drawn(patternForms(shape, physical, element.value))
+          : { success: false, value: null, errors: told };
       }
       case "assembly":
       case "drape":
@@ -88,9 +100,9 @@ export function modelForms({ shape, physical }: {
         "Supply its resolved drawing and physical cells separately.")] };
     }
   } catch (error) {
-    if (error instanceof FormFailure) return { success: false, value: null, errors: error.errors };
+    if (error instanceof FormFailure) return { success: false, value: null, errors: [...told, ...error.errors] };
     if (!(error instanceof RangeError)) throw error;
-    return { success: false, value: null, errors: [familyFinding("model.form", "range", [], shape.type,
+    return { success: false, value: null, errors: [...told, familyFinding("model.form", "range", [], shape.type,
       error.message, "Correct the dimensions, topology or placement of this form.")] };
   }
 }

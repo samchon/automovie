@@ -1,13 +1,10 @@
-import type { IAutoMovieModelRelation, IAutoMovieModelShape } from "@automovie/interface";
+import type { IAutoMovieModelRelation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import type { IModelForm } from "../model-form/IModelForm";
-import { modelForms } from "../model-form/modelForms";
 import type { IModelInput } from "../model-runtime/IModelInput";
 import { ModelIssues } from "../model-runtime/ModelIssues";
-import { assembleModel } from "../model-runtime/assembleModel";
-import { digestTestContent } from "../test/model/digestTestContent";
+import { assembleTestModel } from "../test/model/assembleTestModel";
 import { checkModelRelations } from "./checkModelRelations";
 
 type Finding = ModelIssues["errors"][number];
@@ -25,11 +22,7 @@ function findings(layout: Layout, relations: readonly IAutoMovieModelRelation[])
     physics: { mass: 3, material: "wood" }, ...layout,
   };
   const issues: ModelIssues = new ModelIssues();
-  checkModelRelations(assembleModel(input, (shape: IAutoMovieModelShape, physical: boolean): readonly IModelForm[] => {
-    const result: ReturnType<typeof modelForms> = modelForms({ shape, physical });
-    assert.ok(result.success);
-    return result.value;
-  }, digestTestContent), relations, input.repeats ?? [], issues);
+  checkModelRelations(assembleTestModel(input), relations, input.repeats ?? [], issues);
   return issues.errors;
 }
 
@@ -194,5 +187,22 @@ describe("checkModelRelations", () => {
     const found: readonly Finding[] = findings(post(0.1, 0), [{ type: "apart", things: ["ghost"], from: ["plate"] }]);
     assert.equal(found.length, 1);
     assert.match(found[0]!.reason, /ghost/);
+  });
+
+  it("names what left a part out as the cause, and measures the relations of the rest", () => {
+    const issues: ModelIssues = new ModelIssues();
+    issues.tell("model.assembly", "range", ["parts", 2, "shape"], "Too small");
+    issues.block("cap", 0);
+    const { parts, connections } = post(0.1, 0.003);
+    checkModelRelations(assembleTestModel({
+      id: "rig", family: "box", name: "rig", stands: false, dimensions: {}, parts, connections,
+      provenance: { models: {}, bands: {}, figures: {}, units: {} },
+      sites: [], joints: [], materials: [], images: [], fragments: [], lines: [], physics: { mass: 3, material: "wood" },
+    }), [{ type: "on", things: ["cap"], of: "post" }, { type: "on", things: ["post"], of: "plate" }], [], issues, [1, 4]);
+    const [first, lost, measured] = issues.errors;
+    assert.equal(issues.errors.length, 3);
+    assert.deepEqual(lost!.segments, ["relations", 1]);
+    assert.deepEqual(lost!.causes, [first]);
+    assert.deepEqual(measured!.segments, ["relations", 4]);
   });
 });

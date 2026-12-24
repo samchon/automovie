@@ -14,12 +14,19 @@ type Option = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelOption>;
 // Prove eligibility using only declared intervals, owners and authored values.
 // A future axis may replace a band. Stop at the first compatible completion
 // of a candidate, without drawing a dimension or weighting it by child count.
+/**
+ * Choose an option of each axis. An axis without a usable choice takes its first option
+ * that fits the others, and its first option of all where none fits. The sizes of the
+ * latter go to `unavailable`, since the finding of the axis already explains them.
+ */
 export function chooseModelOptions(
   draw: Draw, random: (kind: string, name: string) => number,
   errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[],
   unavailable: Set<string>,
 ): Map<string, { name: string; option: Option }> {
   type Axis = [string, Choice];
+  const chosen: Map<string, { name: string; option: Option }> = new Map();
+  /** The chosen options that later axes have to fit, and the candidate under trial. */
   const selected: Map<string, { name: string; option: Option }> = new Map();
   const pending: Axis[] = axes(draw.choices);
   const local: Set<string> = new Set();
@@ -32,27 +39,27 @@ export function chooseModelOptions(
   while (pending.length) {
     const [axis, choice] = pending.shift()!;
     const names: string[] = Object.keys(choice.options).sort(compareCodeUnits);
-    if (selected.has(axis) || !names.length) {
+    if (chosen.has(axis) || !names.length) {
+      // Two axes of one name leave the first, and one without options has none to draw.
       block(choice);
       errors.push(familyFinding("model.draw", "range", ["choices", axis], null,
         "A draw needs unique axes with at least one option.", "Give each axis its own name and options."));
       continue;
     }
-    if (choice.value === undefined && draw.seed === undefined && draw.unseeded !== "midpoint") {
-      block(choice);
+    if (choice.value === undefined && draw.seed === undefined && draw.unseeded !== "midpoint")
       errors.push(familyFinding("model.draw", "range", ["choices", axis], null,
         "The axis has no selection policy.", "Supply a choice, a seed or the unseeded midpoint policy."));
-      continue;
-    }
     let name: string | undefined = choice.value;
     if (name !== undefined && !Object.hasOwn(choice.options, name)) {
-      block(choice);
       errors.push({ ...familyFinding("model.draw", "range", ["choices", axis, "value"], name,
         `Unknown option on ${axis}`, `Choose one of ${names.join(", ")}.`),
         feasible: { kind: "alternatives", values: names } });
-      continue;
+      name = undefined;
     }
+    let fits: boolean = true;
     if (name === undefined) {
+      // Only an axis left open to the seed is drawn by it.
+      const seeded: boolean = choice.value === undefined && draw.seed !== undefined;
       const reasons: string[] = [];
       const eligible: string[] = [];
       conflicts.clear();
@@ -65,29 +72,31 @@ export function chooseModelOptions(
         if (reason) reasons.push(`${candidate}: ${reason}`);
         else {
           eligible.push(candidate);
-          if (draw.seed === undefined) break;
+          if (!seeded) break;
         }
       }
-      if (!eligible.length) {
+      fits = eligible.length > 0;
+      if (!fits) {
         block(choice);
         const key = conflicts.size === 1 ? [...conflicts][0] : undefined;
         const value = key === undefined ? undefined : draw.fixed?.[key];
         errors.push(familyFinding("model.draw", "range",
           key !== undefined && value !== undefined ? ["fixed", key] : ["choices", axis], value ?? null,
           reasons.join(". "), "Supply measurements compatible with an available option."));
-        continue;
       }
-      name = eligible[draw.seed === undefined ? 0 : Math.floor(random("axis", axis) * eligible.length)]!;
+      name = fits ? eligible[seeded ? Math.floor(random("axis", axis) * eligible.length) : 0]! : names[0]!;
     }
     const option = choice.options[name]!;
-    selected.set(axis, { name, option });
+    chosen.set(axis, { name, option });
+    // The conflict of an option that fits nothing is told, and does not disqualify others.
+    if (fits) selected.set(axis, { name, option });
     pending.unshift(...axes(option.choices));
   }
-  return selected;
+  return chosen;
 
   function block(choice: Choice): void {
     for (const option of Object.values(choice.options)) {
-      for (const group of [option.limits, option.figures, option.bands, option.laws, option.fixed])
+      for (const group of [option.limits, option.figures, option.bands, option.laws, option.fixed, option.narrows])
         for (const key of Object.keys(group ?? {})) unavailable.add(key);
       for (const child of Object.values(option.choices ?? {})) block(child);
     }
@@ -99,7 +108,7 @@ export function chooseModelOptions(
 
   function collect(rows: Axis[], conditional: boolean = false): void {
     for (const [, choice] of rows) for (const [name, option] of Object.entries(choice.options)) {
-      const varies: boolean = conditional || choice.value === undefined;
+      const varies: boolean = conditional || choice.value === undefined || !Object.hasOwn(choice.options, choice.value);
       const possible: boolean = varies || choice.value === name;
       for (const group of [option.limits, option.figures, option.bands, option.laws, option.fixed])
         for (const key of Object.keys(group ?? {})) {

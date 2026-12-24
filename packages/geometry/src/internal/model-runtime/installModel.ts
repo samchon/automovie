@@ -37,9 +37,9 @@ import { modelAttempt } from "./modelAttempt";
 import { modelCut } from "./modelCut";
 import { modelProduct } from "./modelProduct";
 import { modelReader } from "./modelReader";
+import { modelResult } from "./modelResult";
 import { mountFrame } from "./mountFrame";
 import { planMount } from "./planMount";
-import { placeModel } from "./placeModel";
 import { modelState } from "./modelState";
 import { suppliedModel } from "./suppliedModel";
 
@@ -52,7 +52,7 @@ export function installModel(
   type Source = IAutoMovieCompilerModel.ISource;
   type Product = IAutoMovieCompilerModel.IProduct;
   type Result<Value> = IAutoMovieResult<Value, IAutoMovieCompilerFinding<Finding | "stale">, null>;
-  type Relative<Value> = IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Finding>, null>;
+  type Relative<Value> = IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Finding>, Value | null>;
   type Asset = { scene: IAutoMovieModel; runningGear?: IModelRecord["runningGear"]; asset?: boolean };
   type Published = { readonly record: IModelRecord; readonly contents: IModelContents };
   const publications: WeakMap<IAutoMovieModelPublication, Published> = new WeakMap();
@@ -77,40 +77,43 @@ export function installModel(
     execute: (_context, { input: { record, type } }) => ({ success: true, value: MODEL_CONTENTS[type](record) }),
   });
   const projection = registry.register<
-    { target: Exclude<Target, Published>; demand: Product[1] }, ReturnType<typeof modelProduct>, Finding, "content"
+    { target: Exclude<Target, Published>; demand: Product[1] }, ReturnType<typeof modelProduct>, Finding, "content",
+    ReturnType<typeof modelProduct> | null
   >({
     name: "model.product", keying: "content",
     execute(context, { input: { target, demand } }) {
       const result: Relative<IModelRecord> = load(context, target);
-      if (!result.success) return result;
+      if (result.value === null) return unbuilt(result);
       if (isContentDemand(demand)) {
         const content = contents(context, { type: "content", input: { record: result.value, type: demand.type } });
-        return content.success ? compute(context, content.value, demand) : content;
+        return content.success ? beside(result, compute(context, content.value, demand)) : content;
       }
-      return modelAttempt("model.product", () =>
-        context.service("model." + demand.type, (record: IModelRecord) => modelProduct(record, demand), result.value));
+      return beside(result, modelAttempt("model.product", () =>
+        context.service("model." + demand.type, (record: IModelRecord) => modelProduct(record, demand), result.value!)));
     },
   });
   const formCheck = registry.register<{
     target: Target; expectation: IAutoMovieFormExpectation;
-  }, IAutoMovieFormCheck, Finding, "content">({
+  }, IAutoMovieFormCheck, Finding, "content", IAutoMovieFormCheck | null>({
     name: "model.formCheck", keying: "content",
     execute(context, { input: { target, expectation } }) {
       const result: Relative<IModelRecord> = load(context, target);
-      if (!result.success) return result;
-      return modelAttempt("model.formCheck", () =>
+      if (result.value === null) return unbuilt(result);
+      return beside(result, modelAttempt("model.formCheck", () =>
         context.service("model.formCheck", (record: IModelRecord) =>
-          checkFormExpectation(record.scene, expectation), result.value));
+          checkFormExpectation(record.scene, expectation), result.value!)));
     },
   });
   const draw = registry.register<{
     draw: IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDraw>; measured?: IModelMount["measured"];
-  }, IModelDraw, Finding, "content">({
+  }, IModelDraw, Finding, "content", IModelDraw | null>({
     name: "model.draw", keying: "content",
     execute: (context, key) => context.service("model.draw",
       ({ draw, measured }: typeof key.input) => drawModel(draw, measured), key.input),
   });
-  const form = registry.register<Parameters<typeof modelForms>[0], readonly IModelForm[], Finding, "content">({
+  const form = registry.register<
+    Parameters<typeof modelForms>[0], readonly IModelForm[], Finding, "content", readonly IModelForm[] | null
+  >({
     name: "model.form", keying: "content",
     execute: (context, key) => context.service("model.form", modelForms, key.input),
   });
@@ -118,22 +121,28 @@ export function installModel(
     name: "model.tangents", keying: "content",
     execute: (context, key) => context.service("model.tangents", modelTangents, key.input),
   });
-  const supplied = registry.register<Asset, IModelRecord, Finding, "content">({
+  const supplied = registry.register<Asset, IModelRecord, Finding, "content", IModelRecord | null>({
     name: "model.supplied", keying: "content",
-    execute: (context, { input }) => modelAttempt("model.supplied", (issues) => {
+    execute: (context, { input }) => modelResult("model.supplied", (issues) => {
       if (input.asset) admitModelAsset(input.scene, issues);
       return suppliedModel(input.scene, input.runningGear, (value: unknown): string => context.digest(value), !input.asset);
     }),
   });
-  const assembly = registry.register<IModelInput, IModelRecord, Finding, "content">({
+  const assembly = registry.register<IModelInput, IModelRecord, Finding, "content", IModelRecord | null>({
     name: "model.assembly", keying: "content",
     execute(context, { input }): Relative<IModelRecord> {
-      return modelAttempt("model.assembly", (issues): IModelRecord => {
+      return modelResult("model.assembly", (issues): IModelRecord => {
+        for (const { part, cause } of input.left ?? []) issues.blocked.set(part, cause);
         const record: IModelRecord = assembleModel(input, (shape, physical, index) =>
           issues.take(form(context, { type: "content", input: { shape, physical } }),
             ["parts", index, "shape"]), (value: unknown): string => context.digest(value), issues);
-        modelState(record)({});
-        checkModelRelations(record, input.relations ?? [], input.repeats ?? [], issues);
+        // A relation is measured over the states of the joints, so the rest has to be one of them.
+        const rests = issues.attempt("model.assembly", ["joints"], () => modelState(record)({}));
+        // A repeat whose parts are all left out has no copies to name.
+        const repeats = (input.repeats ?? []).filter(({ parts }) =>
+          !parts?.length || parts.some((part) => !issues.blocked.has(part)));
+        if (rests) issues.attempt("model.relation", ["relations"], () =>
+          checkModelRelations(record, input.relations ?? [], repeats, issues, input.indices?.relations));
         return record;
       });
     },
@@ -141,7 +150,7 @@ export function installModel(
   // Keep the selector small. The fields and referenced members read while binding
   // determine invalidation. The answer is the declaration with its references
   // resolved, so the built meshes are stored once, as the assembly's own answer.
-  const binding = registry.register<Lookup, IModelInput | Asset, Finding, "content">({
+  const binding = registry.register<Lookup, IModelInput | Asset, Finding, "content", IModelInput | Asset | null>({
     name: "model.bind", keying: "content",
     execute(context, { input }): Relative<IModelInput | Asset> {
       const { tag, id, scope, fallback, mount, seed } = input;
@@ -163,13 +172,9 @@ export function installModel(
           const selected = draw(context, { type: "content",
             input: { draw: raw.seed === undefined && seed !== undefined ? { ...raw, seed } : raw,
               ...(mount && { measured: mount.measured }) } });
-          return modelAttempt("model.bind", (issues): IModelInput => {
-            let own: IModelDraw | null = null;
-            try {
-              own = issues.take(selected, ["draw"]);
-            } catch (error) {
-              issues.collect(error, "model.draw", ["draw"]);
-            }
+          return modelResult("model.bind", (issues): IModelInput => {
+            const own: IModelDraw = issues.attempt("model.draw", ["draw"], () => issues.take(selected, ["draw"]))
+              ?? { dimensions: {}, provenance: { models: {}, units: {}, bands: {}, figures: {} } };
             const bound: IModelInput = bindModel(context, member, scope, own,
               (input, path, dependency) => issues.take(draw(context, { type: "content", input: { draw: input } }), path, dependency),
               issues, mount?.frame);
@@ -186,25 +191,32 @@ export function installModel(
                 else while (chain.length && !context.member(target, use.id, chain)) chain = chain.slice(0, -1);
               }
               current.value = true;
+              const from: number = issues.errors.length;
               try {
                 children[ordinal] = issues.take(build(context, bindAt(context, target, use.id, chain)),
                   ["parts", ordinal, "shape", "model"]);
               } catch (error) {
-                issues.blocked.add(part.id);
                 issues.collect(error, "model.assembly", ["parts", ordinal, "shape", "model"]);
+                issues.block(part.id, from);
               } finally {
                 current.value = false;
               }
             }
-            const data = Object.keys(children).length ? { ...bound, assemblies: children } : bound;
-            issues.errors.push(...finiteInputs("model.bind", {
+            const broken = finiteInputs("model.bind", {
               materials: bound.materials, images: bound.images, correction: bound.correction,
-            }));
-            if (issues.errors.length)
-              placeModel(data, (shape, physical, index) =>
-                issues.take(form(context, { type: "content", input: { shape, physical } }),
-                  ["parts", index, "shape"]), issues);
-            return data;
+            });
+            issues.errors.push(...broken);
+            const finite = (field: string, i?: number): boolean => !broken.some(({ segments }) =>
+              segments[0] === field && (i === undefined || segments[1] === i));
+            const { correction, ...rest } = bound;
+            return { ...rest,
+              ...(Object.keys(children).length ? { assemblies: children } : {}),
+              ...(broken.length ? { materials: bound.materials.filter((_, i) => finite("materials", i)),
+                images: bound.images.filter((_, i) => finite("images", i)) } : {}),
+              ...(correction && finite("correction") ? { correction } : {}),
+              ...(issues.blocked.size ? { left: [...issues.blocked].map(([part, cause]) =>
+                ({ part, ...(cause && { cause }) })) } : {}),
+            };
           });
         }
         const asset = (tag === "supplied-model" || fallback) &&
@@ -224,7 +236,7 @@ export function installModel(
   });
   /** Assemble a bound declaration, or admit the model it supplies. */
   function build(context: IAutoMovieCompilerQueryContext, bound: Relative<IModelInput | Asset>): Relative<IModelRecord> {
-    return modelAttempt("model.bind", (issues): IModelRecord => {
+    return modelResult("model.bind", (issues): IModelRecord => {
       const input: IModelInput | Asset = issues.take(bound);
       return issues.take("scene" in input ? supplied(context, { type: "content", input })
         : assembly(context, { type: "content", input }));
@@ -235,6 +247,24 @@ export function installModel(
     return build(context, "supplied" in target ? { success: true, value: target.supplied }
       : binding(context, { type: "content", input: target.lookup }));
   }
+  /** The answer to a question about a model of which nothing could be built. */
+  function unbuilt(
+    model: Relative<IModelRecord>,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieCompilerRegistry.IRelative<Finding>> {
+    return { success: false, value: null, errors: model.success ? [] : model.errors,
+      ...(model.warnings && { warnings: model.warnings }) };
+  }
+  /** An answer about a model, with what is wrong in that model before what the question met. */
+  function beside<Value>(model: Relative<IModelRecord>, answer: Relative<Value>): Relative<Value> {
+    if (model.success) return answer;
+    const warnings = [...(model.warnings ?? []), ...(answer.warnings ?? [])];
+    return { success: false, value: answer.value,
+      errors: [...model.errors, ...(answer.success ? [] : answer.errors)], ...(warnings.length ? { warnings } : {}) };
+  }
+  /** The public answer has no value beside an error yet, so it ends here. */
+  function edge<Value>(result: Relative<Value>): IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Finding>, null> {
+    return result.success ? result : { ...result, value: null };
+  }
   function compute(
     context: IAutoMovieCompilerQueryContext, content: IModelContents[ContentDemand["type"]], demand: ContentDemand,
   ): Relative<ReturnType<typeof contentProduct>> {
@@ -243,18 +273,19 @@ export function installModel(
   }
   // A publication holds the kept record and contents themselves, so a product that names
   // them copies nothing. None is ever changed or handed out.
-  const published = registry.register<Target, Published, Finding, "content">({
+  const published = registry.register<Target, Published, Finding, "content", Published | null>({
     name: "model.publication", keying: "content", opaque: true,
     execute(context, { input }) {
       const result: Relative<IModelRecord> = load(context, input);
-      if (!result.success) return result;
+      if (result.value === null) return unbuilt(result);
       const taken: Partial<Record<ContentDemand["type"], IModelContents[ContentDemand["type"]]>> = {};
       for (const type of Object.keys(MODEL_CONTENTS) as ContentDemand["type"][]) {
         const content = contents(context, { type: "content", input: { record: result.value, type } });
         if (!content.success) return content;
         taken[type] = content.value;
       }
-      return { ...result, value: { record: result.value, contents: taken as IModelContents } };
+      const value: Published = { record: result.value, contents: taken as IModelContents };
+      return result.success ? { ...result, value } : { ...result, value };
     },
   });
   return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerModel => {
@@ -334,7 +365,7 @@ export function installModel(
           familyFinding("model.publication", "reference", [], source.key,
             "Unknown model publication.", "Use the publication returned by this compiler."),
         ] };
-        return request.run({}, (context) => select(context, published));
+        return request.run({}, (context) => edge(select(context, published)));
       }
       const id: string = typeof source === "string" ? source : source.id;
       const site: IAutoMovieCompilerRequest.ISite = typeof source === "string" ? { selection: { target: "model", id } }
@@ -344,7 +375,7 @@ export function installModel(
       if (tag === "human" || tag === "skin" || tag === "dressing") {
         const scene = people().product(source, { type: "scene" });
         if (!scene.success) return scene;
-        return request.run(site, (context) => select(context, { supplied: { scene: scene.value } }));
+        return request.run(site, (context) => edge(select(context, { supplied: { scene: scene.value } })));
       }
       const lookup: Lookup = {
         tag: tag === "supplied-model" ? tag : "model", id, scope, fallback: typeof source === "string", seed,
@@ -356,7 +387,7 @@ export function installModel(
           if (member && attachment) return modelAttempt("model.attachment", () =>
             planMount(context, member, scope, attachment));
         }
-        const result = select(context, { lookup });
+        const result = edge(select(context, { lookup }));
         return result.success ? { ...result, value: { output: result.value } } : result;
       });
       if (!initial.success) return initial;
@@ -370,7 +401,7 @@ export function installModel(
       const mounted = resolveMount(plan);
       if (!mounted.success) return mounted;
       return request.run<Value, Finding>(site, (context) =>
-        select(context, { lookup: { ...lookup, fallback: false, mount: mounted.value } }));
+        edge(select(context, { lookup: { ...lookup, fallback: false, mount: mounted.value } })));
 
       function resolveMount(plan: IModelMount.IPlan): Result<IModelMount> {
         const { wearer } = plan;

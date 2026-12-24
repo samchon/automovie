@@ -9,6 +9,8 @@ import { cross, length, normalize, scale, subtract } from "../vectors/vector3";
 import type { ILineDrive } from "./ILineDrive";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
+import { LeftOut } from "./LeftOut";
+import type { ModelIssues } from "./ModelIssues";
 import { bendIndex } from "./bendIndex";
 import { invertFrame } from "./invertFrame";
 import { jointBeam } from "./jointBeam";
@@ -20,15 +22,22 @@ import { measuredFlexion } from "./measuredFlexion";
 import { modelPartName } from "./modelPartName";
 import type { placeModel } from "./placeModel";
 
+/**
+ * Resolve the joints, what each carries and how far it goes. A joint without a frame is
+ * left out with those that ride it, and its parts stay fixed.
+ */
 export function modelJoints(
-  input: IModelInput, layout: ReturnType<typeof placeModel>, pieces: readonly IModelPiece[],
+  input: IModelInput, layout: ReturnType<typeof placeModel>, pieces: readonly IModelPiece[], issues: ModelIssues,
 ): {
   joints: IAutoMovieModelProducts.IJoint[];
   affordances: IAutoMovieAffordance[];
   frames: Map<string, IAutoMovieTransform>;
   owners: Map<string, string>;
   drives: Map<string, ILineDrive>;
+  /** The joints left out, each with its finding. */
+  left: ReadonlyMap<string, LeftOut["cause"]>;
 } {
+  const left: Map<string, LeftOut["cause"]> = new Map();
   const owners: Map<string, string> = new Map();
   const inputs: Map<string, IAutoMovieModelJoint> = new Map();
   const frames: Map<string, IAutoMovieTransform> = new Map();
@@ -47,15 +56,19 @@ export function modelJoints(
     }
   }
   for (const joint of input.joints) {
-    const base = modelPartName(joint.at.part);
-    if (base !== null && layout.placed.get(base)?.element.shape.type === "skin")
-      throw new RangeError(`Skin ${base} cannot anchor joint ${joint.id}`);
+    // Placement has told a second joint of one name.
+    if (inputs.has(joint.id)) continue;
     inputs.set(joint.id, joint);
-    for (const name of joint.carries) {
-      if (owners.has(name) || !layout.placed.has(name) || layout.placed.get(name)?.element.shape.type === "skin") throw new RangeError(`Invalid joint ownership of ${name}`);
-      owners.set(name, joint.id);
-    }
+    for (const [i, name] of joint.carries.entries())
+      issues.attempt("model.assembly", [...layout.path(joint), "carries", i], () => {
+        if (issues.blocked.has(name)) throw issues.lost(name);
+        if (owners.has(name) || !layout.placed.has(name) || layout.placed.get(name)?.element.shape.type === "skin")
+          throw new RangeError(`Invalid joint ownership of ${name}`);
+        owners.set(name, joint.id);
+      });
   }
+  /** Bent bars whose links hang on hinges of their own. */
+  const hinged: Set<string> = new Set();
   if (input.bends?.length) {
     const reserved = new Set([...inputs.keys(), ...input.sites.map((site) => site.id)]);
     const piecesByBar = new Map<string, string[]>();
@@ -65,16 +78,25 @@ export function modelJoints(
       if (!ids) piecesByBar.set(piece.element.id, ids = []);
       ids.push(piece.part.id);
     }
-    for (const { part } of input.bends) {
-      if (owners.has(part)) throw new RangeError(`The fixed end of ${part} cannot ride another joint`);
+    for (const bend of input.bends) {
+      const { part } = bend;
+      if (owners.has(part)) {
+        issues.tell("model.bend", "unsupported", layout.path(bend), `The fixed end of ${part} cannot ride another joint`, part);
+        continue;
+      }
       const placed = layout.placed.get(part)!;
       const { forms, spec, pivot, height, step, travel } = placed.bend!;
+      const taken = forms.slice(1).map((_, i) => spec.id + (i + 1)).find((id) => reserved.has(id));
+      if (taken !== undefined) {
+        issues.tell("model.bend", "duplicate", [...layout.path(bend), "id"], `Duplicate bend hinge ${taken}`, taken);
+        continue;
+      }
+      hinged.add(part);
       const bar = compose(placed.frame, placed.forms[0]!.frame);
       const ids = piecesByBar.get(part)!;
       let parent: string | null = null;
       for (let i: number = forms.length - 1; i > 0; --i) {
         const id: string = spec.id + i;
-        if (reserved.has(id)) throw new RangeError(`Duplicate bend hinge ${id}`);
         reserved.add(id);
         const frame = compose(bar, { ...pivot, translation: { x: 0, y: i * step - height / 2, z: 0 } });
         const rest = parent === null ? frame : compose(invertFrame(frames.get(parent)!), frame);
@@ -90,10 +112,19 @@ export function modelJoints(
       }
     }
   }
-  for (const joint of input.joints) visit(joint.id);
+  for (const id of inputs.keys()) {
+    try {
+      visit(id);
+    } catch (error) {
+      // A joint that is left out has told why.
+      if (!(error instanceof LeftOut)) throw error;
+    }
+  }
+  for (const [part, id] of owners) if (left.has(id)) owners.delete(part);
   const drives: Map<string, ILineDrive> = new Map();
-  if (input.joints.some((j) => j.kind !== "ball" && j.follows)) modelCouplings(layout, owners, joints, affordances, drives);
-  return { joints, affordances, owners, frames, drives };
+  if (input.joints.some((j) => j.kind !== "ball" && j.follows))
+    modelCouplings(layout, owners, joints, affordances, drives, left, issues);
+  return { joints, affordances, owners, frames, drives, left };
 
   /** The declared joint beneath another, before every joint has been visited. */
   function carrier(id: string): string | null | undefined {
@@ -104,14 +135,33 @@ export function modelJoints(
   function visit(id: string): IAutoMovieTransform {
     const done = frames.get(id);
     if (done) return done;
+    if (left.has(id)) throw new LeftOut("joint", id, left.get(id));
     const joint = inputs.get(id);
     if (!joint || active.has(id)) throw new RangeError(`Missing or cyclic joint ${id}`);
     active.add(id);
+    try {
+      return resolve(id, joint);
+    } catch (error) {
+      const from: number = issues.errors.length;
+      issues.collect(error, "model.assembly", layout.path(joint));
+      const cause = issues.errors[from] ?? issues.errors.at(-1);
+      left.set(id, cause);
+      throw new LeftOut("joint", id, cause);
+    } finally {
+      active.delete(id);
+    }
+  }
+
+  function resolve(id: string, joint: IAutoMovieModelJoint): IAutoMovieTransform {
+    const path: readonly (string | number)[] = layout.path(joint);
+    const base = modelPartName(joint.at.part);
+    if (base !== null && layout.placed.get(base)?.element.shape.type === "skin")
+      throw new RangeError(`Skin ${base} cannot anchor joint ${id}`);
     const part: string | null = modelPartName(joint.at.part);
     const frame: IAutoMovieTransform = layout.anchor(joint.at);
     const bar = part === null ? undefined : layout.placed.get(part);
     let parent: string | null = joint.rides !== undefined ? joint.rides : (part && owners.get(part)) ?? null;
-    if (joint.rides === undefined && bar?.bend) {
+    if (joint.rides === undefined && part !== null && bar?.bend && hinged.has(part)) {
       const index = bendIndex(bar, joint.at.part, frame.translation);
       parent = index < bar.bend.forms.length - 1 ? bar.bend.spec.id + (index + 1) : null;
     }
@@ -128,15 +178,17 @@ export function modelJoints(
       if (!length(side)) throw new RangeError(`Joint ${id} requires an independent lateral axis`);
       if (joint.flexion && "type" in joint.flexion) {
         const measured = joint.flexion;
-        if ((measured.type === "included" || measured.parent !== undefined) &&
-          (!parent || inputs.get(parent)?.kind !== "ball"))
-          throw new RangeError(`Measured bend ${id} needs a parent ball joint`);
-        let range: IAutoMovieAngleRange;
-        try {
-          range = measuredFlexion(measured, joint.lateral, frame, mount);
-        } catch (error) {
-          throw new RangeError(`Flexion of joint ${id}: ${(error as Error).message}`);
-        }
+        // A bend that cannot be read leaves the joint free about this axis.
+        const range = issues.attempt("model.assembly", [...path, "flexion"], (): IAutoMovieAngleRange => {
+          if ((measured.type === "included" || measured.parent !== undefined) &&
+            (!parent || inputs.get(parent)?.kind !== "ball"))
+            throw new RangeError(`Measured bend ${id} needs a parent ball joint`);
+          try {
+            return measuredFlexion(measured, joint.lateral, frame, mount);
+          } catch (error) {
+            throw new RangeError(`Flexion of joint ${id}: ${(error as Error).message}`);
+          }
+        });
         ball("flexion", cross(y, side), range);
       } else ball("flexion", cross(y, side), joint.flexion);
       ball("abduction", side, joint.abduction);
@@ -146,17 +198,25 @@ export function modelJoints(
       const linear: boolean = ["button", "trigger", "slider", "pedal"].includes(joint.kind);
       const direction: IAutoMovieVector3 = joint.kind === "slider" ? { x: 1, y: 0, z: 0 }
         : linear ? { x: 0, y: -1, z: 0 } : y;
-      const travel: number | undefined = end(stop, 1);
-      const declared: number | undefined = end(back, -1);
+      const travel: number | undefined = reach("travel", stop, 1);
+      const declared: number | undefined = reach("reverse", back, -1);
       const reverse: number = joint.kind === "wheel" ? travel ?? 0 : declared ?? 0;
-      if ((travel ?? 0) < 0 || reverse < 0) throw new RangeError(`Negative travel at ${id}`);
       const rolling: boolean = spins.has(id) && !linear && travel === 360;
       const range: [number, number] | null = rolling || (travel === undefined && (joint.kind === "crank" || !!follows))
         ? null : [reverse ? -reverse : 0, travel ?? 0];
       axes.push({ channel: "travel", direction, unit: linear ? "m" : "deg", range });
+      const branch = beam && issues.attempt("model.assembly", [...path, "beam"], () => jointBeam(input, joint, beam));
       affordances.push({ ...spec, frame, extent: null, parts, ...(parent ? { rides: parent } : {}),
         ...(travel === undefined ? {} : { travel }), ...(declared === undefined ? {} : { reverse: declared }),
-        ...(beam ? { beam: jointBeam(input, joint, beam) } : {}) });
+        ...(branch ? { beam: branch } : {}) });
+
+      /** A stated end, or none where it cannot be read. No joint goes a negative way. */
+      function reach(field: string, stop: IAutoMovieModelJointTravel["travel"], way: 1 | -1): number | undefined {
+        const value: number | undefined = issues.attempt("model.assembly", [...path, field], () => end(stop, way));
+        if (value === undefined || value >= 0) return value;
+        issues.tell("model.assembly", "range", [...path, field], `Negative travel at ${id}`, value);
+        return 0;
+      }
 
       /** How far the joint goes forward or back to a stated end. */
       function end(stop: IAutoMovieModelJointTravel["travel"], way: 1 | -1): number | undefined {
@@ -178,13 +238,15 @@ export function modelJoints(
       }
     }
     joints.push({ id, parent, kind: joint.kind, rest, axes, parts });
-    active.delete(id);
     frames.set(id, frame);
     return frame;
 
     function ball(channel: string, direction: IAutoMovieVector3, angle?: IAutoMovieAngleRange): void {
-      if (angle && (angle.min > 0 || angle.max < 0)) throw new RangeError(`Joint ${id} rests outside its ${channel} range of ${angle.min} to ${angle.max}`);
-      axes.push({ channel, direction, unit: "deg", range: angle ? [angle.min, angle.max] : null });
+      // The model is drawn at rest, so its range takes the rest in.
+      if (angle && (angle.min > 0 || angle.max < 0)) issues.tell("model.assembly", "range", [...path, channel],
+        `Joint ${id} rests outside its ${channel} range of ${angle.min} to ${angle.max}`);
+      axes.push({ channel, direction, unit: "deg",
+        range: angle ? [Math.min(angle.min, 0), Math.max(angle.max, 0)] : null });
     }
   }
 }

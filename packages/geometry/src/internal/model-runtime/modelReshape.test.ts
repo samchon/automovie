@@ -1,16 +1,14 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieCompiledModel, IAutoMovieModelShape } from "@automovie/interface";
+import type { IAutoMovieCompiledModel } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { modelForms } from "../model-form/modelForms";
-import { digestTestContent } from "../test/model/digestTestContent";
-import { assembleModel } from "./assembleModel";
+import { assembleTestModel } from "../test/model/assembleTestModel";
 import { modelReshape } from "./modelReshape";
 
 /** A pot on the floor, hollow unless stated, with a site on its lip. */
 function pot(height: number, radius: number, given: { mass?: number; segments?: number; lip?: string; solid?: true } = {}): IAutoMovieCompiledModel {
-  return assembleModel({
+  return assembleTestModel({
     id: `pot-${height}-${radius}`, family: "pot", name: "pot", stands: true, dimensions: {},
     provenance: { models: {}, bands: {}, figures: {}, units: {} },
     parts: [{ id: "wall", shape: { type: "tube", segments: given.segments ?? 8, stations: [
@@ -20,11 +18,7 @@ function pot(height: number, radius: number, given: { mass?: number; segments?: 
     connections: [], joints: [], materials: [], images: [], fragments: [], lines: [],
     sites: [{ id: given.lip ?? "lip", kind: "surface", at: { part: null, offset: { x: radius, y: height } }, width: radius }],
     physics: { mass: given.mass ?? 2, material: "composite" },
-  }, (shape: IAutoMovieModelShape, physical: boolean) => {
-    const result = modelForms({ shape, physical });
-    assert.ok(result.success);
-    return result.value;
-  }, digestTestContent).model;
+  }).model;
 }
 
 test("a pot passes from shape to shape, its lip and its wall together", (): void => {

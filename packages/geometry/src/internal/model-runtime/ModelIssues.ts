@@ -4,24 +4,68 @@ import type {
 
 import { familyFinding } from "../family/familyFinding";
 import { FormFailure } from "../model-form/FormFailure";
+import { LeftOut } from "./LeftOut";
 
-/** Only relative data leaves this evaluation. A failed input blocks just its dependants. */
+type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
+type Path = readonly (string | number)[];
+
+/**
+ * What differs from the declaration while a model is built. Only relative data leaves
+ * this evaluation. A failed statement is left out with what can only be read through
+ * it, and the rest is built.
+ */
 export class ModelIssues {
-  public readonly errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
-  public readonly warnings: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
-  public readonly blocked: Set<string> = new Set();
+  public readonly errors: Finding[] = [];
+  public readonly warnings: Finding[] = [];
+  /** The finding for which each part was left out. */
+  public readonly blocked: Map<string, Finding | undefined> = new Map();
+
+  /** Tell a difference and go on. */
+  public tell(
+    producer: string, kind: IAutoMovieModelReader.Finding, segments: Path,
+    reason: string, value: string | number | null = null, cause?: Finding,
+  ): void {
+    this.errors.push({
+      ...familyFinding(producer, kind, segments, value, reason,
+        "Correct the indicated model input and its declared references."),
+      ...(cause && { causes: [cause] }),
+    });
+  }
 
   public fail(
-    producer: string, kind: IAutoMovieModelReader.Finding, segments: readonly (string | number)[],
+    producer: string, kind: IAutoMovieModelReader.Finding, segments: Path,
     reason: string, value: string | number | null = null,
   ): never {
-    this.errors.push(familyFinding(producer, kind, segments, value, reason,
-      "Correct the indicated model input and its declared references."));
+    this.tell(producer, kind, segments, reason, value);
     throw this;
   }
 
-  public collect(error: unknown, producer: string, segments: readonly (string | number)[]): void {
+  /** Read one statement. What stops it is told at its place, and it gives nothing. */
+  public attempt<Value>(producer: string, segments: Path, read: () => Value): Value | undefined {
+    try {
+      return read();
+    } catch (error) {
+      this.collect(error, producer, segments);
+      return undefined;
+    }
+  }
+
+  /** Leave a part out for the first finding told since there were `from` of them. */
+  public block(part: string, from: number): LeftOut {
+    if (!this.blocked.has(part)) this.blocked.set(part, this.errors[from] ?? this.errors.at(-1));
+    return this.lost(part);
+  }
+
+  public lost(part: string): LeftOut {
+    return new LeftOut("part", part, this.blocked.get(part));
+  }
+
+  public collect(error: unknown, producer: string, segments: Path): void {
     if (error === this) return;
+    if (error instanceof LeftOut) {
+      this.tell(producer, "reference", segments, `The ${error.what} ${error.id} is left out.`, error.id, error.cause);
+      return;
+    }
     if (error instanceof ModelIssues) {
       this.errors.push(...error.errors);
       this.warnings.push(...error.warnings);
@@ -37,18 +81,21 @@ export class ModelIssues {
       "Correct the dimensions or placement at this model input."));
   }
 
+  /**
+   * Go on with the value of a result, telling its findings at `segments`. A value read
+   * from the `dependency` stands for itself, since that model tells its own findings.
+   */
   public take<Value>(
-    result: IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>,
-    segments: readonly (string | number)[] = [], dependency?: string,
+    result: IAutoMovieResult<Value, Finding, Value | null>, segments: Path = [], dependency?: string,
   ): Value {
-    type Relative = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
     const hop = dependency === undefined ? segments : [...segments, "model", "draw"];
-    const at = (item: Relative): Relative => !hop.length ? item
+    const at = (item: Finding): Finding => !hop.length ? item
       : { ...item, via: [{ segments: hop }, ...(item.via ?? [])] };
     if (result.warnings) this.warnings.push(...result.warnings.map(at));
     if (result.success) return result.value;
     if (dependency === undefined) this.errors.push(...result.errors.map(at));
-    else this.errors.push({
+    if (result.value !== null) return result.value;
+    if (dependency !== undefined) this.errors.push({
       ...familyFinding("model.bind", "reference", segments, dependency,
         "The referenced model could not supply this dimension.", "Correct the referenced draw."),
       causes: result.errors.map(at),

@@ -3,6 +3,7 @@ import type { IAutoMovieModelShapeStone, IAutoMovieRandom, IAutoMovieVector3 } f
 import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
 import { createRandom } from "../counter-random/createRandom";
+import { deriveSeed } from "../counter-random/deriveSeed";
 import type { IModelForm } from "./IModelForm";
 import { convexForm } from "./convexForm";
 
@@ -12,15 +13,25 @@ import { convexForm } from "./convexForm";
  */
 const BASE_SHARE: number = (1 - 1 / Math.sqrt(5)) / 2;
 
-/** Build the hull of the drawn corners, on its base and at its stated extents. */
-export function stoneForm({ seed, diameter, height, breadth, corners }: IAutoMovieModelShapeStone): IModelForm {
-  if (!/^[0-9a-fA-F]{16}$/.test(seed) || !(diameter > 0))
-    throw new RangeError("A stone needs a positive diameter and a sixteen-digit hexadecimal seed");
-  if (height !== undefined && !(height > 0) || breadth !== undefined && !(breadth > 0))
-    throw new RangeError("The height and the breadth of a stone are positive");
-  if (corners !== undefined && !(Number.isSafeInteger(corners) && corners >= 4))
-    throw new RangeError("A stone needs a whole number of at least four corners");
-  const random: IAutoMovieRandom = createRandom(seed);
+/**
+ * Build the hull of the drawn corners, on its base and at its stated extents. A stone
+ * that states an unusable height, breadth, corner count or seed is built without that
+ * statement, and `tell` names the field.
+ */
+export function stoneForm(
+  { seed, diameter, ...stated }: IAutoMovieModelShapeStone, tell: (field: string, reason: string) => void,
+): IModelForm {
+  if (!(diameter > 0)) throw new RangeError("A stone needs a positive diameter");
+  const height: number | undefined = extent("height");
+  const breadth: number | undefined = extent("breadth");
+  let corners: number | undefined = stated.corners;
+  if (corners !== undefined && !(Number.isSafeInteger(corners) && corners >= 4)) {
+    tell("corners", "A stone needs a whole number of at least four corners");
+    corners = Math.max(4, Math.round(corners));
+  }
+  const named: boolean = /^[0-9a-fA-F]{16}$/.test(seed);
+  if (!named) tell("seed", "A stone needs a sixteen-digit hexadecimal seed");
+  const random: IAutoMovieRandom = createRandom(named ? seed : deriveSeed(seed));
   const points: IAutoMovieVector3[] = corners === undefined ? rings(random) : cut(scatter(random, corners));
   let square: number = 0;
   let dx: number = 0;
@@ -48,6 +59,13 @@ export function stoneForm({ seed, diameter, height, breadth, corners }: IAutoMov
     y: y * rise,
     z: (z - (along.low + along.high) / 2) * wide,
   })));
+
+  function extent(name: "height" | "breadth"): number | undefined {
+    const value: number | undefined = stated[name];
+    if (value === undefined || value > 0) return value;
+    tell(name, `The ${name} of a stone is positive`);
+    return undefined;
+  }
 }
 
 /**
