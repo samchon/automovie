@@ -6,6 +6,7 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieStagedCurve,
+  IAutoMovieStagingAimFrame,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,6 +21,7 @@ import { readPose } from "./readPose";
 import { secondsWithin } from "./secondsWithin";
 import { shapeOver } from "./shapeOver";
 import { standCurve } from "./standCurve";
+import { turnsOver } from "./turnsOver";
 
 /** How a root is turned at one second. */
 interface ITurn {
@@ -50,8 +52,9 @@ interface ITurned {
  *
  * Over contacts it turns as in the movement so far, because the contacts can turn it. In the
  * air nothing can: the momentum with which it leaves stays, whatever its parts do. So it
- * leaves in the way that brings it to where it is turned when the next contact begins. When it
- * is let go, its momentum is given, and it goes on from the attitude at which it arrives.
+ * leaves in the way that brings it to where it is turned when the next contact begins, with as
+ * many whole turns as the movement so far makes on the way there. When it is let go, its
+ * momentum is given, and it goes on from the attitude at which it arrives.
  *
  * @param isHeld Whether another group holds this one at a second.
  */
@@ -109,6 +112,8 @@ export function turnRoot(
     });
     if (!shape.success) return shape;
     const wanted: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(by, lands.value.rotation);
+    const own: IAutoMovieStagedCurve | null = pieces.find((one) => one.body === body)!.attitude;
+    const turns: IAutoMovieStagingAimFrame.ITurns | null = own && turnsOver(own, interval);
     const flown: IAutoMovieStagingResult<AutoMoviePhysicsFlight.IFlight> = passes.fly(
       `${staging.staging.id}/${id}/${first.phase}`,
       {
@@ -131,7 +136,7 @@ export function turnRoot(
                   statement: next?.contacts[0]?.at.relation ?? -1,
                   second: interval.end,
                   at: standCurve("attitude", [wanted.x, wanted.y, wanted.z, wanted.w], { start: interval.end, end: interval.end }),
-                  turns: null,
+                  turns: turns && { ...turns, axis: AutoMovieGeometryQuaternion.rotateVector(by, turns.axis) },
                 },
               ]
             : [],
