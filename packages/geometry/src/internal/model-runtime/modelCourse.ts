@@ -7,35 +7,50 @@ import type {
 import { compose, identity, of } from "../rigid-transforms/transform";
 import { prepareAxisAngle } from "../rotation/quaternion";
 import { add, scale, subtract } from "../vectors/vector3";
+import type { ICoursePath } from "./ICoursePath";
+import { coursePath } from "./coursePath";
 import { courseShare } from "./courseShare";
 
 /** Prepare copy numbers and spacing without visiting any part. Resolve the course's frame on first use. */
 export function modelCourse(spec: IAutoMovieModelRepeat): {
   count: number;
   closed: boolean;
+  /** The straights and arcs on which the copies stand, if the course is made of them. */
+  path: ICoursePath | null;
   suffix(index: number): string;
   frame(
     index: number,
     resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
   ): IAutoMovieTransform;
+  /** The frame at a way along `path`, metres. */
+  frameAt(
+    way: number,
+    resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
+  ): IAutoMovieTransform;
 } {
   const { course, spacing, numbers, pattern } = spec;
   let count: number | undefined = spec.count;
-  const closed = course.type === "circle" || course.type === "oval";
+  const path: ICoursePath | null =
+    course.type === "oval" || course.type === "path" ? coursePath(course) : null;
+  const closed: boolean = course.type === "circle" || !!path?.closed;
   if (
     spacing !== undefined &&
     (typeof spacing === "number" ? spacing : "most" in spacing ? spacing.most : spacing.least) <= 0
   )
     throw new RangeError("A repeat needs a positive spacing");
-  if (course.type === "oval") {
-    if (
-      count !== undefined ||
-      typeof spacing !== "number" ||
-      course.radius <= 0 ||
-      course.lap < 2 * Math.PI * course.radius
-    )
-      throw new RangeError("An oval repeat requires a lap, turn radius and spacing");
-    count = Math.ceil(course.lap / spacing);
+  if (path) {
+    if (typeof spacing !== "number")
+      throw new RangeError("Copies along a path need a spacing in metres");
+    const steps: number = path.length / spacing;
+    if (path.closed) {
+      if (count !== undefined)
+        throw new RangeError("The length of a closed path gives the number of its copies");
+      count = Math.ceil(steps - WHOLE);
+    } else {
+      count ??= Math.floor(steps + WHOLE) + 1;
+      if (count - 1 > steps + WHOLE)
+        throw new RangeError(`${count} copies do not fit on a path of ${path.length} m`);
+    }
   } else if (course.type === "line") {
     const { length, space = "between" } = course;
     if (length !== undefined && length <= 0)
@@ -88,7 +103,15 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
   let base: IAutoMovieTransform | undefined;
   let end: IAutoMovieTransform | undefined;
   let active: boolean = false;
-  return { count: size, closed, suffix, frame };
+  return { count: size, closed, path, suffix, frame, frameAt };
+
+  function frameAt(
+    way: number,
+    resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
+  ): IAutoMovieTransform {
+    base ??= spec.at ? resolve(spec.at) : identity();
+    return compose(base, path!.at(way));
+  }
 
   function suffix(index: number): string {
     const number = numbers?.[index] ??
@@ -156,20 +179,15 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
           local.translation.y =
           index * course.rise;
           break;
-        case "oval": {
-          const { radius, lap } = course;
-          const straight = lap / 2 - Math.PI * radius;
-          const distance = index * Number(spacing);
-          const back = distance >= lap / 2;
-          const offset = back ? distance - lap / 2 : distance;
-          const angle = Math.max(0, offset - straight) / radius;
-          const sign = back ? -1 : 1;
-          local.translation.x = -sign * radius * Math.cos(angle);
-          local.translation.z =
-            sign * (Math.min(offset, straight) - straight / 2 +
-            radius * Math.sin(angle));
-          local.rotation = turn((back ? 180 : 0) + angle * (180 / Math.PI));
-          break;
+        case "oval":
+        case "path": {
+          const { length } = path!;
+          const way: number = index * Number(spacing);
+          if (!closed && way > length * (1 + WHOLE))
+            throw new RangeError("No step beyond the end of the path");
+          result = compose(base, path!.at(closed ? way % length : way));
+          cache.set(index, result);
+          return result;
         }
       }
       result = compose(base, local);
@@ -180,3 +198,6 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
     }
   }
 }
+
+/** Share of a step by which rounding may keep a whole number of steps from being whole. */
+const WHOLE: number = 1e-9;

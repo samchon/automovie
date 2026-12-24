@@ -58,6 +58,44 @@ describe("modelJoints", (): void => {
     ]);
   });
 
+  test("copies on a path keep their distance along it, round without end or up to its end", (): void => {
+    const make = (
+      closed: boolean, turns: boolean,
+    ): IModelRecord => assembleTestModel({
+      ...PLAIN,
+      parts: [{ id: "step", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } }],
+      repeats: [{
+        parts: ["step"], spacing: 0.5,
+        course: {
+          type: "path", turns,
+          pieces: [{ length: 1 }, { radius: 0.5, turn: 180 }, ...(closed ? [{ length: 1 }, { radius: 0.5, turn: 180 }] : [])],
+          ...(closed && { closed: true }),
+        },
+        travels: { id: "run", by: { of: "motor" }, step: 90 },
+      }],
+    });
+    const round: number = 2 + Math.PI;
+    const chain: IModelRecord = make(true, true);
+    const turned = tables(chain).filter(({ id }) => id.includes("-turn"));
+    assert.equal(turned.length, Math.ceil(round / 0.5));
+    for (const { rows, repeats } of turned) {
+      assert.equal(repeats, true);
+      assert.deepEqual(rows[0], { leader: 0, follower: 0 });
+      assert.ok(Math.abs(rows.at(-1)!.leader - round * 180) < 1e-6 && Math.abs(rows.at(-1)!.follower - 360) < 1e-6);
+    }
+    // The first copy goes a metre straight ahead before it turns.
+    const ahead = tables(chain).find(({ id }) => id.includes("run0-z"))!;
+    assert.ok(ahead.rows.some(({ leader, follower }) => Math.abs(leader - 180) < 1e-6 && Math.abs(follower - 1) < 1e-9));
+    // Steps that keep their direction slide and never turn.
+    assert.ok(make(true, false).joints.every(({ id }) => !id.includes("-turn")));
+    // An open path of 1 m and half a circle holds one copy at each half metre.
+    const door: IModelRecord = make(false, true);
+    assert.equal(tables(door).filter(({ id }) => id.includes("-turn")).length, Math.floor((1 + Math.PI / 2) / 0.5) + 1);
+    const third = tables(door).find(({ id }) => id.includes("run2-turn"))!;
+    assert.equal(third.repeats, undefined);
+    assert.ok(Math.abs(third.rows.at(-1)!.follower - 180) < 1e-6);
+  });
+
   test("a formed part has one target for each other shape, and its site goes along", (): void => {
     const box = (height: number) => ({ type: "box", width: 1, height, depth: 1 }) as const;
     const record: IModelRecord = assembleTestModel({

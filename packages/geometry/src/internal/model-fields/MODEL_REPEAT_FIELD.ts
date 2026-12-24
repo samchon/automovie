@@ -31,6 +31,20 @@ export const MODEL_REPEAT_FIELD: ModelField.IRecord<IAutoMovieModelRepeat> = {
           lap: MODEL_PLACE.metres,
           radius: MODEL_PLACE.metres,
         },
+        path: {
+          type: MODEL_PLACE.fixed,
+          pieces: {
+            list: {
+              fields: {
+                length: MODEL_PLACE.metres,
+                radius: MODEL_PLACE.metres,
+                turn: MODEL_PLACE.degrees,
+              },
+            },
+          },
+          closed: MODEL_PLACE.fixed,
+          turns: MODEL_PLACE.fixed,
+        },
         places: {
           type: MODEL_PLACE.fixed,
           places: { list: MODEL_ANCHOR_FIELD },
