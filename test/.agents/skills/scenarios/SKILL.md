@@ -5,8 +5,6 @@ description: Proves behavior across real process, installation, browser and file
 
 # Host scenarios
 
-A scenario proves what an in-memory unit test cannot: that behavior survives a real boundary such as a separate process, an installed package, a browser, a file format or a native importer.
-
 ## Cross the boundary as a user does
 
 Reach the code under test through its published entry points, a separate process or the installed packages, never through workspace internals. A probe that runs across the boundary, such as in a browser or a child process, may bundle a test module from the owning package's `src/internal/test/`.
@@ -26,7 +24,7 @@ Cover what only packing and installation can break:
 
 Derive expected bytes and values as [unit tests](../../../../.agents/skills/development/testing/unit.md#expectations) derive expectations, such as encoding the expected wire format directly from its specification. Read results through the boundary's own outputs: files, exit status, JSON reports, decoded media or pixels.
 
-Assert the observable contract, including refusals and partial results, rather than an internal intermediate the boundary does not publish.
+Assert the observable contract, including findings and partial results, rather than an internal intermediate the boundary does not publish.
 
 Loading a [declaration](../../../../.agents/skills/project/SKILL.md#compiler-ownership) through an installed SDK verifies only its packaging. Verify its compiled result as compiler ownership directs.
 

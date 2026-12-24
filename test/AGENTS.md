@@ -11,16 +11,12 @@
 
 Put a workspace host scenario in `src/e2e/<workflow>/test_e2e_<behavior>.ts` and export a function named after the file stem for `@nestia/e2e`'s `DynamicExecutor`. Assert with `node:assert/strict`. Keep its host fixtures beside the scenario or under `src/internal/`.
 
-Put a case that needs installation or published exports in `src/fixtures/e2e-template-sdk/test_sdk_<behavior>.ts`. The [template runner](../scripts/e2e-template.ts) copies these cases into a scaffolded production's `test/features/sdk/`, with `src/internal/people/{M_AVERAGE,IMotionHumanPerson}.ts`, and runs them against the installed packages. Keep their relative paths to `internal/people/` unchanged and keep workspace-only helpers out of them. Before a case imports another file outside that folder, add the file to `copySdkCases` in the runner.
-
-The [test program](tsconfig.json) type-checks every package through the entries that its `include` patterns match. When a package publishes an entry in another place, the [entry check](../config/src/internal/workspace/testProgram.test.ts) names it: add a pattern for that place.
+Put a case that needs installation or published exports in `src/fixtures/e2e-template-sdk/test_sdk_<behavior>.ts`. The [template runner](../scripts/e2e-template.ts) copies these cases into a scaffolded production and runs them against the installed packages. Keep workspace-only helpers out of them. Before a case imports another file outside that folder, add the file to `copySdkCases` in the runner.
 
 Put a check that Node runs directly in `src/executable/`. Git ignores the folder, so register the check under the [commit rules](../.agents/skills/pull-request/SKILL.md#commits) and run it from a step of an existing CI job.
 
 Keep benchmarks in `src/benchmarks/` for local runs, outside E2E scenario discovery.
 
 Follow the [native probe limits](../.agents/skills/development/tooling.md#tooling).
-
-## CI selection
 
 The [CI jobs](../.github/workflows/e2e.yml) select scenarios by a substring of the name, so use `test_e2e_export_native` in a name only for a scenario that needs the native importers.
