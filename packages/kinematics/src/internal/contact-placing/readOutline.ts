@@ -1,32 +1,35 @@
-import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
-import type { IAutoMovieResolvedFrameFixed, IAutoMovieResolvedStaging, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieResolvedFrame, IAutoMovieResolvedStaging, IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { refuseWay } from "../path-laying/refuseWay";
+import type { ISitePlace } from "../mass-movement/ISitePlace";
+import { listSurfaceShapes } from "../mass-movement/listSurfaceShapes";
+import type { IPlanePoint } from "./IPlanePoint";
 
-const PRODUCER = "AutoMovieKinematicsContactPlacing.place";
+const LINK: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+
+const hull: ReturnType<typeof AutoMovieGeometryMath.prepareConvexHull2D> = AutoMovieGeometryMath.prepareConvexHull2D();
 
 /**
- * Corners of a flat surface in the frame that a relation names on it: one for a point, those
- * of the outline for a patch, and `null` for a frame without a surface.
+ * Convex parts of a surface, as they are seen along the normal of the frame that a relation names on
+ * it: one corner for a point, two for an edge, more for an area.
+ *
+ * An outline with a hollow gives triangles, and a solid the hull of all its faces. `null` is a
+ * frame without a surface, and a ground that is drawn by its heights, which reaches as far as a
+ * chain does.
+ *
+ * @param tolerance Metres to which a round border is drawn.
  */
 export function readOutline(
-  staging: IAutoMovieResolvedStaging, { body, site, transform }: IAutoMovieResolvedFrameFixed, statement: number,
-): IAutoMovieStagingResult<readonly IAutoMovieVector3[] | null> {
-  if (body === -1 || site === -1) return { success: true, value: null };
-  const { id, on, surface } = staging.bodies[body]!.rig.rig.sites![site]!;
-  // @todo Read lines, solids and loose parts. Nearest places on a round one come from caps
-  // and strips in place of discs. An end on a bar or on a barrel needs them.
-  if (on.type !== "link" || surface.type === "line" || surface.type === "solid")
-    return refuseWay(PRODUCER, {
-      kind: "unsupported",
-      value: on.type === "link" ? surface.type : on.type,
-      expected: "A site on a link whose surface is a point or a flat patch",
-      reason: `No place on the surface of "${id}" is chosen yet.`,
-      fix: "Hold the direction at a value, or state a flat site there.",
-    }, ["statements", statement]);
-  const place = AutoMovieGeometryRigidTransform.preparePoint(AutoMovieGeometryRigidTransform.prepareRelative(transform)(on.frame));
-  return {
-    success: true,
-    value: (surface.type === "point" ? [{ x: 0, z: 0 }] : surface.outline).map(({ x, z }) => place({ x, y: 0, z })),
-  };
+  staging: IAutoMovieResolvedStaging, frame: IAutoMovieResolvedFrame, tolerance: number,
+): readonly (readonly IPlanePoint[])[] | null {
+  if (frame.type !== "fixed" || frame.body === -1 || frame.site === -1) return null;
+  const { rig } = staging.bodies[frame.body]!;
+  const site = rig.rig.sites![frame.site]!;
+  const { on, surface } = site;
+  const shape = surface.type === "solid" && on.type === "link"
+    ? rig.rig.links.find(({ id }) => id === on.id)?.solids.find(({ id }) => id === surface.solid) : undefined;
+  if (surface.type === "solid" && (!shape || shape.kind === "terrain")) return null;
+  const place: ISitePlace = { site, at: on.type === "link" ? on.frame : frame.transform, solid: shape ? { shape, at: LINK } : null };
+  const shapes = listSurfaceShapes(place, frame.transform, [], tolerance).map((one) => one.map(({ x, z }) => ({ x, y: 0, z }))).filter((one) => one.length);
+  return shape ? [hull(shapes.flat())] : shapes;
 }

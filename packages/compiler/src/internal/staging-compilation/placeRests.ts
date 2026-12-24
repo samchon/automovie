@@ -9,6 +9,7 @@ import type { AutoMovieKinematicsContactPlacing } from "@automovie/kinematics";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
 import { bodiesOfFrame } from "./bodiesOfFrame";
+import { findingsOf } from "./findingsOf";
 import { holdRest } from "./holdRest";
 import { locateFindings } from "./locateFindings";
 import { settleTurns } from "./settleTurns";
@@ -51,11 +52,8 @@ export function placeRests(read: ITimed, movement: IMovement, step: number): IAu
     ),
   );
   if (resting.size === 0) return { success: true, value: timed };
-  const places: IAutoMovieStagingResult<readonly AutoMovieKinematicsContactPlacing.IPlace[]> = passes.placeContacts(
-    `${staging.staging.id}/${step}`,
-    { staging, schedule, pieces: movement.pieces },
-  );
-  if (!places.success) return locateFindings(staging, staging.statements, places);
+  const places = passes.placeContacts(`${staging.staging.id}/${step}`, { staging, schedule, pieces: movement.pieces });
+  findingsOf(locateFindings(staging, staging.statements, places)).forEach((finding) => passes.tell(finding));
   return {
     success: true,
     value: {

@@ -29,7 +29,7 @@ describe("The nearest allowed place in a plane", (): void => {
         { type: "inside", x: 0.6 * random(), z: 0.6 * random(), size: 0.9 + 0.4 * random(), by: named("first") },
         { type: "inside", x: 0.6 * random(), z: 0.6 * random(), size: 0.9 + 0.4 * random(), by: named("second") },
         { type: "outside", x: 0.6 * random(), z: 0.6 * random(), size: 0.35 + 0.3 * random(), by: named("hole") },
-        ...(borderShapes(square, [{ x: 0.1, z: 0.1 }, { x: -0.1, z: -0.2 }], named("border")) ?? []),
+        ...borderShapes(square, [{ x: 0.1, z: 0.1 }, { x: -0.1, z: -0.2 }], named("border")),
       ];
       const wanted: IPlanePoint = { x: 2 * random(), z: 2 * random() };
       const found: INearestPlace | null = nearestPlace(wanted, shapes, aside);
@@ -52,7 +52,7 @@ describe("The nearest allowed place in a plane", (): void => {
 
   test("an allowed place stays, and a moved one names what it broke", (): void => {
     const shapes: readonly IPlaceShape[] = [
-      { type: "inside", x: 0, z: 0, size: 2, by: named("reach") }, ...(borderShapes(square, [{ x: 0, z: 0 }], named("border")) ?? []),
+      { type: "inside", x: 0, z: 0, size: 2, by: named("reach") }, ...borderShapes(square, [{ x: 0, z: 0 }], named("border")),
     ];
     assert.deepEqual(nearestPlace({ x: 0.5, z: -0.5 }, shapes, aside), { x: 0.5, z: -0.5, moved: 0, by: null });
     const moved: INearestPlace | null = nearestPlace({ x: 1.25, z: 0.5 }, shapes, aside);
@@ -80,11 +80,17 @@ describe("The nearest allowed place in a plane", (): void => {
     assert.equal(nearestPlace({ x: 9, z: 9 }, discs(2 + 1e-6), aside), null);
   });
 
-  test("an outline is convex in either order of its corners, or is refused", (): void => {
+  test("an outline counts in either order of its corners, and an edge and a point keep an end on them", (): void => {
     const inner: IPlanePoint = { x: 0.2, z: 0.3 };
     for (const outline of [square, [...square].reverse()])
-      assert.ok(borderShapes(outline, [{ x: 0, z: 0 }], named("border"))?.every((side) => excessOver(side, inner) < 0));
-    assert.equal(borderShapes([...square.slice(0, 3), { x: 0.9, z: -0.8 }], [{ x: 0, z: 0 }], named("border")), null);
+      assert.ok(borderShapes(outline, [{ x: 0, z: 0 }], named("border")).every((side) => excessOver(side, inner) < 0));
+    const on = (outline: readonly IPlanePoint[], wanted: IPlanePoint): readonly (number | undefined)[] => {
+      const found: INearestPlace | null = nearestPlace(wanted, borderShapes(outline, [{ x: 0, z: 0 }], named("border")), aside);
+      return [found?.x, found?.z];
+    };
+    const edge: readonly IPlanePoint[] = [{ x: 0, z: 1 }, { x: 2, z: 1 }];
+    assert.deepEqual([on(edge, { x: 0.5, z: 4 }), on(edge, { x: 5, z: -3 }), on(edge, { x: -1, z: 1 })], [[0.5, 1], [2, 1], [0, 1]]);
+    assert.deepEqual(on([{ x: 3, z: 4 }], { x: 0, z: 0 }), [3, 4]);
   });
 
   test("all lengths times one factor give the place times it", (): void => {

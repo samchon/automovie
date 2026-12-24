@@ -1,6 +1,8 @@
-import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { answerWith } from "../staged-answers/answerWith";
 import type { IContactSpan } from "./IContactSpan";
 import type { RelationDirection } from "./RelationDirection";
 import type { RelationStatement } from "./RelationStatement";
@@ -17,17 +19,15 @@ interface ISettled {
 
 /**
  * Choose the values of every relation that rests, in the order of time, so that a contact
- * which goes on under another statement keeps its place. The answers and all findings stand
- * in the order of the staging.
+ * which goes on under another statement keeps its place. Each of them gets a place, and what is
+ * wrong with it is told. The answers and all findings stand in the order of the staging.
  */
 export function placeContacts(
   props: AutoMovieKinematicsContactPlacing.IProps,
-): IAutoMovieStagingResult<readonly AutoMovieKinematicsContactPlacing.IPlace[]> {
-  type Finding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>;
+): IAutoMovieStagingResult<readonly AutoMovieKinematicsContactPlacing.IPlace[], readonly AutoMovieKinematicsContactPlacing.IPlace[]> {
   const { statements } = props.staging;
   const settled: ISettled[] = [];
-  const errors: (readonly [statement: number, finding: Finding])[] = [];
-  const warnings: (readonly [statement: number, finding: Finding])[] = [];
+  const told: (readonly [statement: number, finding: StagedFinding])[] = [];
   for (const span of listContactSpans(props)) {
     const { statement } = span;
     const before: ISettled | undefined = settled.find((one) => one.span.to === span.from && one.span.from < span.from
@@ -37,16 +37,11 @@ export function placeContacts(
       settled.push({ span, place: { ...before.place, statement } });
       continue;
     }
-    const answer = placeContact(props, span);
-    warnings.push(...(answer.warnings ?? []).map((one) => [statement, one] as const));
-    if (answer.success) settled.push({ span, place: answer.value });
-    else errors.push(...answer.errors.map((one) => [statement, one] as const));
+    const findings: StagedFinding[] = [];
+    settled.push({ span, place: placeContact(props, span, findings) });
+    told.push(...findings.map((one) => [statement, one] as const));
   }
-  const order = (list: readonly (readonly [statement: number, finding: Finding])[]): readonly Finding[] =>
-    [...list].sort((a, b) => a[0] - b[0]).map(([, finding]) => finding);
-  const told = warnings.length > 0 ? { warnings: order(warnings) } : {};
-  if (errors.length > 0) return { success: false, value: null, errors: order(errors), ...told };
-  return { success: true, value: settled.map(({ place }) => place).sort((a, b) => a.statement - b.statement), ...told };
+  return answerWith(settled.map(({ place }) => place).sort((a, b) => a.statement - b.statement), told.sort((a, b) => a[0] - b[0]).map(([, finding]) => finding));
 
   /** Whether two relations meet alike and let the same directions rest, so that one value serves both. */
   function restsAlike(one: number, other: number): boolean {

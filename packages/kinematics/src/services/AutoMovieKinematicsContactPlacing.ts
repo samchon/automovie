@@ -53,18 +53,20 @@ export namespace AutoMovieKinematicsContactPlacing {
    * The choice is the place at which the end would rest under its carrier in the
    * middle of the interval, brought onto the surface that it meets and into what
    * the chain can reach at the begin and at the end. A base that moves the end
-   * near that surface decides instead of the rest place. A place that another
-   * relation has already taken, or that lies beyond the border of the surface,
-   * is moved by the least distance.
+   * near that surface decides instead of the rest place. A place that lies beyond the
+   * border of the surface is moved by the least distance. A stated moment is compared in
+   * place of the middle. Of two ends that meet, the second stands on the first.
    *
    * So a contact stands still from its begin to its end, and the steps follow
    * from the way, from the times and from the rig. No length of a step is stated
-   * anywhere. A chain without a rest place is refused as `missing`, and a surface
-   * without room within reach as `missed` with the distance.
+   * anywhere. Every relation that rests gets its values. A frame without a rest place keeps
+   * the place that the movement gives it, with a `missing` warning. Where no place on the
+   * surface lies within reach, the one that is missed the least is given, and `missed` tells
+   * the distance.
    *
    * The cost grows with the relations that rest.
    */
-  export function place(props: IProps): IAutoMovieStagingResult<readonly IPlace[]> {
+  export function place(props: IProps): IAutoMovieStagingResult<readonly IPlace[], readonly IPlace[]> {
     // @todo Move an end off the places that other relations have taken on the same
     // surface at a common time. Two ends that rest at one place need it.
     return placeContacts(props);

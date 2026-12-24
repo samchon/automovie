@@ -86,9 +86,8 @@ export function placeRelationSites(
     const known: boolean = fixed || (findBodyPieces(pieces, moving.body, interval)?.place ?? null) !== null;
     const stated: boolean = DIRECTIONS.every((name) => (hold[name] ?? { type: "held" }).type === "held");
     if (!known && !stated && DIRECTIONS.some((name) => hold[name]?.type === "rested")) {
-      const chosen: IAutoMovieStagingResult<readonly AutoMovieKinematicsContactPlacing.IPlace[]> = AutoMovieKinematicsContactPlacing.place({ staging, schedule, pieces });
-      if (!chosen.success) return chosen;
-      const place: Float64Array | undefined = chosen.value.find((one) => one.statement === relation)?.values;
+      // What is not met by a place is told by the pass that places the contacts.
+      const place: Float64Array | undefined = AutoMovieKinematicsContactPlacing.place({ staging, schedule, pieces }).value.find((one) => one.statement === relation)?.values;
       if (place) values.forEach((value, index) => { if (Number.isNaN(value)) values[index] = place[index]!; });
     }
     const begins: boolean = stated && start !== null && !(schedule.seconds[from]! > schedule.seconds[born]!);
