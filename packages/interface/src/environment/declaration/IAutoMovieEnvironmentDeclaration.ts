@@ -9,10 +9,6 @@ import type { IAutoMovieEnvironmentEntry } from "./IAutoMovieEnvironmentEntry";
  *
  * Lengths are metres, angles are degrees, `+Y` is up, and a plan is seen on the
  * `XZ` plane. Each identifier is one literal segment, even with slashes.
- *
- * @todo Waits for the compiler to read a scene's surroundings from one root
- *   that lists placed models and surfaces. Then that one root replaces this
- *   type.
  */
 export interface IAutoMovieEnvironmentDeclaration extends IAutoMovieCompilerNode {
   readonly type: "environment";

@@ -17,10 +17,6 @@ import type { IAutoMovieConnectorState } from "./IAutoMovieConnectorState";
  *
  * A connector that declares an operation must list the elements it is built
  * from, because every carriage element has to be one of them or below one.
- *
- * @todo Waits for the engine's one joint family with couplings between
- *   coordinates. Then those joints replace this type, and a named state is a
- *   set of joint values.
  */
 export interface IAutoMovieConnectorOperation {
   /**

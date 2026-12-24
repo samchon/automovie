@@ -7,9 +7,6 @@
  * transformed by this root; relocating a coherent unit requires updating those
  * records too. Each root belongs to one unit and every element/logical space
  * must descend from a declared unit root.
- *
- * @todo Waits for the engine's one root of a scene. Then that root replaces
- *   this type, and the topology of its spaces is an optional layer.
  */
 export interface IAutoMovieBuildingUnit {
   /** Stable building identity within the work. */

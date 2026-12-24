@@ -11,10 +11,6 @@ import type { IAutoMovieTravelMotion } from "./IAutoMovieTravelMotion";
  *
  * An element may be driven by only one carriage or panel in the whole work,
  * because every moving member writes its displacement into one shared table.
- *
- * @todo Waits for the engine's one joint family with couplings between
- *   coordinates. Then those joints replace this type, and a named state is a
- *   set of joint values.
  */
 export interface IAutoMovieConnectorCarriage {
   /** Stable carriage identity, unique within the connector's operation. */

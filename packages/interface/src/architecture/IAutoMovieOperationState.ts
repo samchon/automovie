@@ -10,10 +10,6 @@ import type { IAutoMoviePanelValue } from "./IAutoMoviePanelValue";
  * Independent branches do not multiply each other's states. These are named
  * configurations; interpolation or simultaneous continuous travel between them
  * is not checked.
- *
- * @todo Waits for the engine's one joint family with couplings between
- *   coordinates. Then those joints replace this type, and a named state is a
- *   set of joint values.
  */
 export interface IAutoMovieOperationState {
   /**

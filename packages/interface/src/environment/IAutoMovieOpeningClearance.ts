@@ -2,27 +2,23 @@ import type { IAutoMovieOpeningClearanceBounds } from "./IAutoMovieOpeningCleara
 import type { IAutoMovieOpeningClearanceExact } from "./IAutoMovieOpeningClearanceExact";
 
 /**
- * Where one opening panel's travel meets one staged set piece.
+ * Where the travel of one opening's leaf meets one placed thing.
  *
- * `environmentOpeningClearance` in `engine` reports one finding per panel and
- * staged piece that meet. It refuses nothing, because a production may never
- * open the leaf that far. Compare {@link IExact.blockedAt} with the travel the
- * beats play, then move the piece, limit the swing or record that the leaf
- * never opens that far.
+ * There is one for each leaf and thing that meet. It refuses nothing, because a
+ * production may never open the leaf that far. Compare
+ * {@link IAutoMovieOpeningClearanceExact.blockedAt} with the travel that is played,
+ * then move the thing or limit the swing.
  *
- * A finding is exact when the panel turns about a vertical world axis or slides
- * along a horizontal one, and bounds-based otherwise.
- *
- * @todo Waits for the engine's one joint family with couplings between
- *   coordinates. Then those joints replace this type, and a named state is a
- *   set of joint values.
+ * It is exact where the leaf hangs from the frame of the opening and turns about a
+ * vertical world axis or slides along a horizontal one. Any other leaf, such as one
+ * that hangs from another leaf, is judged by boxes.
  */
 export type IAutoMovieOpeningClearance =
   | IAutoMovieOpeningClearanceExact
   | IAutoMovieOpeningClearanceBounds;
 /** The pairing every opening clearance finding reports. */
 export namespace IAutoMovieOpeningClearance {
-  /** The building, opening, panel and staged piece one finding pairs. */
+  /** The building, opening, leaf and placed thing that meet. */
   export interface IBase {
     /** Id of the building record holding the opening. */
     building: string;
@@ -30,10 +26,10 @@ export namespace IAutoMovieOpeningClearance {
     /** Opening id inside that building. */
     opening: string;
 
-    /** Panel id inside that opening's operation. */
+    /** Id of the leaf's panel in that opening's operation. */
     panel: string;
 
-    /** The staged node of the piece the panel meets. */
+    /** The placed thing that the leaf meets. */
     node: string;
   }
 }

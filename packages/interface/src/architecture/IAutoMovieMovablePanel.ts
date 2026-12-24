@@ -17,10 +17,6 @@ import type { IAutoMovieTravelMotion } from "./IAutoMovieTravelMotion";
  * {@link outline} at rest, projected into the face's own plane, must lie inside the straight hull of the
  * opening's void. One element carries one displacement, so no other panel or
  * carriage in the work may drive it.
- *
- * @todo Waits for the engine's one joint family with couplings between
- *   coordinates. Then those joints replace this type, and a named state is a
- *   set of joint values.
  */
 export interface IAutoMovieMovablePanel {
   /** Stable, non-blank panel identity, unique within the opening. */

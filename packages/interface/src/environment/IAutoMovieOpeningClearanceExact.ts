@@ -9,10 +9,6 @@ import type { IAutoMovieOpeningClearance } from "./IAutoMovieOpeningClearance";
  * rest extent through its staged transform, read in plan as the convex hull
  * of its eight corners over their vertical range. Touching counts as
  * meeting.
- *
- * @todo Waits for the engine's one joint family with couplings between
- *   coordinates. Then those joints replace this type, and a named state is a
- *   set of joint values.
  */
 export interface IAutoMovieOpeningClearanceExact
   extends IAutoMovieOpeningClearance.IBase {

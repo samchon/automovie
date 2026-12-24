@@ -4,9 +4,6 @@ import type { AutoMovieModelMaterial } from "../model/declaration/AutoMovieModel
 
 /**
  * Bounded supporting face. OSM2World AttachmentConnector.java:86–105.
- *
- * @todo Waits for the engine to rest and move bodies on any surface or joint.
- *   Then a surface with a load, or a model with joints, replaces this type.
  */
 export interface IAutoMovieEnvironmentSupport {
   /** Stable surface id in the containing space. */

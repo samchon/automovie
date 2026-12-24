@@ -8,10 +8,6 @@
  *
  * Only `validateBuiltEnvironment` reads hardware today; lowering, drawings, and
  * schedules ignore it.
- *
- * @todo Waits for the engine's one joint family with couplings between
- *   coordinates. Then those joints replace this type, and a named state is a
- *   set of joint values.
  */
 export interface IAutoMovieOpeningHardware {
   /** Stable, non-blank hardware identity, unique within the opening. */

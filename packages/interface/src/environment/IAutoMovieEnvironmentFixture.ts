@@ -2,9 +2,6 @@ import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieR
 
 /**
  * Moving assembly at rest. SDFormat FrameSemantics.cc:1745–1783 resolves the parent frame.
- *
- * @todo Waits for the engine to rest and move bodies on any surface or joint.
- *   Then a surface with a load, or a model with joints, replaces this type.
  */
 export interface IAutoMovieEnvironmentFixture {
   /** Environment-relative occurrence, also used by route links. */

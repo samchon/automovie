@@ -21,7 +21,8 @@ export interface IAutoMovieEnvironmentWall extends IAutoMovieEnvironmentWallRefe
    * The face of each of its straight walls, as a ring of corners, metres: `x` along
    * the wall from one corner of its centre line and `y` up its face from the floor.
    * A gable, a parapet or a stepped top is such a ring. Absent, it is the rectangle
-   * from corner to corner that reaches the storey's height.
+   * from corner to corner that reaches the storey's height. Where two walls meet, both
+   * end where their inner and their outer faces do.
    *
    * @minItems 3
    */

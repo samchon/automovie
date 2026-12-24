@@ -1,10 +1,6 @@
 /**
  * Named world-XZ polyline and the width along it that is free to use, by
  * whatever travels there: a walker, a vehicle or a unit.
- *
- * @todo Waits for the compiler to read a scene's surroundings from one root
- *   that lists placed models and surfaces. Then that one root replaces this
- *   type.
  */
 export interface IAutoMovieWorldRoute {
   /** Stable route id. */

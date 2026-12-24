@@ -5,10 +5,6 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  *
  * A positive value turns counter-clockwise when viewed from the tip of the
  * axis looking back at the pivot, the right-hand rule.
- *
- * @todo Waits for the engine's one joint family with couplings between
- *   coordinates. Then those joints replace this type, and a named state is a
- *   set of joint values.
  */
 export interface IAutoMovieTravelMotionRevolute {
   /** Selects the hinge joint. */

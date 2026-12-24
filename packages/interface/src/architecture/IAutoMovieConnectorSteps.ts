@@ -10,9 +10,6 @@
  * last, and the horizontal run is the summed `x`-`z` length of its segments.
  * Only validation reads this record; no lowering or drawing builds treads from
  * it.
- *
- * @todo Waits for the engine to read steps and slopes from any walkable
- *   surface. Then that surface replaces the kind of connector here.
  */
 export interface IAutoMovieConnectorSteps {
   /**

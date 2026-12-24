@@ -2,10 +2,6 @@ import type { IAutoMovieCarriageValue } from "./IAutoMovieCarriageValue";
 
 /**
  * One named operating state of a run and the travel it gives each carriage.
- *
- * @todo Waits for the engine's one joint family with couplings between
- *   coordinates. Then those joints replace this type, and a named state is a
- *   set of joint values.
  */
 export interface IAutoMovieConnectorState {
   /**

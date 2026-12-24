@@ -4,10 +4,6 @@ import type { IAutoMovieWorldBounds } from "../production/scene/IAutoMovieWorldB
 
 /**
  * Checked rest layout. Drake geometry_state.cc:435–468 distinguishes fixed geometry.
- *
- * @todo Waits for the compiler to read a scene's surroundings from one root
- *   that lists placed models and surfaces. Then that one root replaces this
- *   type.
  */
 export interface IAutoMovieEnvironment {
   /** Declaration identity in the enclosing scope. */

@@ -21,10 +21,6 @@ import type { IAutoMovieOperationState } from "./IAutoMovieOperationState";
  * An opening that declares an operation must name the element the panels belong
  * to in {@link IAutoMovieBuiltOpening.fill}: a moving leaf that fills nothing is
  * a leaf nobody can point at.
- *
- * @todo Waits for the engine's one joint family with couplings between
- *   coordinates. Then those joints replace this type, and a named state is a
- *   set of joint values.
  */
 export interface IAutoMovieOpeningOperation {
   /**

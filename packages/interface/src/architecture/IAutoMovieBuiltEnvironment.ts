@@ -29,9 +29,6 @@ import type { IAutoMovieBuiltSurface } from "./IAutoMovieBuiltSurface";
  * parameters, and reusable parts. Lowering turns it into scene models, set
  * pieces and locomotion spaces. The scene space of logical space `s` is named
  * `${id}/${s}`, and the set piece of element `e` is `${id}/${e}`.
- *
- * @todo Waits for the engine's one root of a scene. Then that root replaces
- *   this type, and the topology of its spaces is an optional layer.
  */
 export interface IAutoMovieBuiltEnvironment {
   /** Schema version. */
