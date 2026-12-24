@@ -2,65 +2,55 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type {
   IAutoMovieHumanBonePlacement,
-  IAutoMovieHumanSkeleton,
+  IAutoMovieResolvedRig,
   IAutoMovieRigidTransform,
+  IAutoMovieStagedSamplePresent,
 } from "@automovie/interface";
-import { AutoMovieRenderHumanPolygon } from "../../index";
-import { Group } from "three";
+import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
+import { AutoMovieRenderHumanPolygon, type IAutoMovieRenderBodyBinding } from "../../index";
+
+import { Box3, Mesh, type Object3D } from "three";
 
 import { createHumanPolygonFixture } from "../../internal/test/human/createHumanPolygonFixture";
 
 describe("AutoMovieRenderHumanPolygon playback", (): void => {
-  it("refreshes the staged subtree once per draw, even when a pose read reenters", (): void => {
-    const opening: ReturnType<typeof createHumanPolygonFixture> =
-      createHumanPolygonFixture();
-    const parent: Group = new Group();
-    parent.quaternion.set(0, 1, 0, 0);
-    let reenter: boolean = true;
-    const prepared: ReturnType<typeof AutoMovieRenderHumanPolygon.buildShotActor> =
-      AutoMovieRenderHumanPolygon.buildShotActor({
-        shot: { id: "shot" },
-        subject: "actor",
-        opening,
-        poseAt: (
-          seconds: number,
-        ): Pick<IAutoMovieHumanSkeleton.IOutput, "posed"> => {
-          if (seconds === 1 && reenter) {
-            reenter = false;
-            assert(actor.drawLayer({ shot: "shot", sourceFrame: 48, weight: 1 }).success);
-          }
-          return { posed: translatedPose(opening.posed, seconds) };
-        },
-        actorFrameAt: (seconds: number): IAutoMovieRigidTransform => ({
-          position: { x: 4 * seconds, y: 2, z: 0 },
-          rotation: { x: 0, y: 1, z: 0, w: 0 },
-        }),
-        frameRate: { numerator: 24, denominator: 1 },
-      });
-    assert(prepared.success);
-    const actor: AutoMovieRenderHumanPolygon.IShotActor = prepared.value;
-    const { drawing }: AutoMovieRenderHumanPolygon.IShotActor = actor;
-    const diagnostic: WorldMatrixWitness = new WorldMatrixWitness();
-    drawing.bindings.get("head")![1]!.add(diagnostic);
-    parent.add(drawing.object);
+  it("moves a figure, its diagnostics and its face by the samples of any rig that names its bones", (): void => {
+    const fixture: ReturnType<typeof createHumanPolygonFixture> = createHumanPolygonFixture();
+    const figure: AutoMovieRenderHumanPolygon.IFigure = AutoMovieRenderHumanPolygon.createFigure({
+      evaluate: (): typeof fixture => fixture,
+    });
     try {
-      parent.position.set(9, 8, 7);
-      assert.equal(drawing.sections.visible, false);
-      assert(actor.drawLayer({ shot: "shot", sourceFrame: 24, weight: 1 }).success);
-      drawing.sections.visible = true;
-      // A half turn subtracts the local X offset from the staged X.
-      assert.equal(diagnostic.matrixWorld.elements[12], 3);
-      assert.equal(diagnostic.matrixWorld.elements[13], 3.6);
-      assert.equal(diagnostic.matrixWorld.elements[14], 0);
-      parent.position.set(-6, -5, -4);
-      assert(actor.drawLayer({ shot: "shot", sourceFrame: 0, weight: 1 }).success);
-      assert.equal(diagnostic.matrixWorld.elements[12], 0);
-      assert.equal(diagnostic.matrixWorld.elements[13], 3.6);
-      assert.equal(diagnostic.matrixWorld.elements[14], 0);
-      assert.equal(diagnostic.updates, 3);
+      // The binding brings the figure to rest again before it measures it.
+      figure.place({ posed: translatedPose(fixture.posed, 5) });
+      const binding: IAutoMovieRenderBodyBinding = figure.bindBody({ rig: rig() });
+      assert.deepEqual(binding.bare, []);
+      // The cartoon has a mark for the jaw and none for a pucker.
+      assert.deepEqual(binding.silent, ["mouthPucker"]);
+
+      // The hips stand 2 m along x, and the head is turned by a half turn about y.
+      binding.write(sample([2, 0.9, 0, 0, 0, 0, 1, 2, 1.6, 0, 0, 1, 0, 0], [180, 0, 0]));
+      figure.object.updateMatrixWorld(true);
+      for (const { matrixWorld: { elements } } of [
+        figure.drawing.bones.get("head")!,
+        figure.drawing.helpers.get("head")!,
+      ]) {
+        // Float64 products of metres and a unit quaternion.
+        for (const [at, value] of [[0, -1], [5, 1], [10, -1], [12, 2], [13, 1.6], [14, 0]] as const)
+          assert.ok(Math.abs(elements[at]! - value) <= 1e-12, `${at}: ${elements[at]}`);
+      }
+      // What no link of the rig names rides the hips.
+      assert.ok(Math.abs(figure.drawing.bones.get("chest")!.matrixWorld.elements[12]! - 2) <= 1e-12);
+
+      const closed: number[] = marks(figure);
+      binding.write(sample([2, 0.9, 0, 0, 0, 0, 1, 2, 1.6, 0, 0, 0, 0, 1], [0, 1, 1]));
+      assert.notDeepEqual(marks(figure), closed);
+      assert.deepEqual(figure.unsupported, []);
+      binding.write({ type: "absent" });
+      assert.equal(figure.object.visible, false);
     } finally {
-      drawing.dispose();
+      figure.dispose();
     }
+    assert.throws((): unknown => figure.bindBody({ rig: rig() }), /disposed/u);
   });
 
   it("validates ordered placements and resolves shuffled placements by name", (): void => {
@@ -112,14 +102,46 @@ describe("AutoMovieRenderHumanPolygon playback", (): void => {
   });
 });
 
-/** Count propagation to an attached node without asking Three to update it. */
-class WorldMatrixWitness extends Group {
-  public updates: number = 0;
-
-  public override updateMatrixWorld(force?: boolean): void {
-    ++this.updates;
-    super.updateMatrixWorld(force);
+/** Hips and a head that turns on them, with two channels of a face. */
+function rig(): IAutoMovieResolvedRig {
+  function at(y: number): IAutoMovieRigidTransform {
+    return { position: { x: 0, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   }
+  const admitted: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> =
+    AutoMovieKinematicsRigAdmission.admit({
+      rig: {
+        type: "rig", id: "person", location: { file: "rigs.ts", line: 1, column: 1 },
+        links: ["hips", "head"].map((id) => ({ id, mass: null, solids: [] })),
+        joints: [{
+          id: "head", parent: "hips", child: "head", frame: at(0.7),
+          motion: {
+            type: "axes",
+            axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0 }],
+          },
+        }],
+        channels: ["jawOpen", "mouthPucker"].map((id) => ({ id, unit: "share", range: null, rest: 0 })),
+      },
+    });
+  assert(admitted.success);
+  return admitted.value;
+}
+
+function sample(frames: number[], values: number[]): IAutoMovieStagedSamplePresent {
+  return {
+    type: "present", frames: Float64Array.from(frames), values: Float64Array.from(values),
+    velocities: null, rates: null, loose: [], looseSpeeds: null, cells: [],
+  };
+}
+
+/** The heights of all marks of the face in the frame of the head. */
+function marks(figure: AutoMovieRenderHumanPolygon.IFigure): number[] {
+  const heights: number[] = [];
+  figure.drawing.head.object.getObjectByName("human.cartoon.face")!.traverse((node: Object3D): void => {
+    if (!(node instanceof Mesh)) return;
+    const { min, max }: Box3 = new Box3().setFromBufferAttribute(node.geometry.getAttribute("position"));
+    heights.push(node.position.y, node.scale.y, min.y, max.y);
+  });
+  return heights;
 }
 
 /** Translate every placement along the fixture's X axis. */

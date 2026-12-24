@@ -55,7 +55,7 @@ export function bindStagedBody(
     const [id, node] of
     list
   )
-    nodes.set(id, [node]);
+    nodes.set(id, [...(nodes.get(id) ?? []), node]);
   // The parts of the root lie at their places in the model, and the object carries them.
   for (const { id, parts } of joints) if (
     !nodes.has(id) &&
