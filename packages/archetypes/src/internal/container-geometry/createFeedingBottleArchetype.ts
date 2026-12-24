@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { columnDensity } from "../vessel-contents/columnDensity";
 import { contentsOf } from "../vessel-contents/contentsOf";
 import { FEEDING_BOTTLE_BUILD } from "./FEEDING_BOTTLE_BUILD";
 import { FEEDING_BOTTLE_UNITS } from "./FEEDING_BOTTLE_UNITS";
@@ -18,7 +19,8 @@ export function createFeedingBottleArchetype(
   AutoMovieArchetypeFeedingBottle.Affordance,
   Dimension
 > {
-  const { location, id, build: made, milk, ...fixed } = params;
+  const { location, id, build: made, milk: poured, ...fixed } = params;
+  const milk = poured?.level === 0 ? undefined : poured;
   const build = { ...FEEDING_BOTTLE_BUILD, ...made };
   const { wall, neck, teat } = build;
   const height = quantity<Dimension>("height");
@@ -45,6 +47,11 @@ export function createFeedingBottleArchetype(
           color: build.milkColor,
           on: { part: "barrel", align: { y: "min" }, offset: { y: 2 * wall } },
           share: milk.level,
+          density: columnDensity<Dimension>(
+            quantity<Dimension>("milkMass"),
+            inner,
+            scaled<Dimension>(milk.level, hollow),
+          ),
         });
   const span = authoredLimit<Dimension>(
     "m",
@@ -117,21 +124,6 @@ export function createFeedingBottleArchetype(
             ? rest
             : difference(rest, quantity<Dimension>("milkMass")),
       },
-      ...(milk === undefined
-        ? []
-        : [
-            // The milk weighs where it stands at rest, and its room shows it.
-            {
-              id: "milk",
-              shape: {
-                type: "cylinder" as const,
-                radius: inner,
-                height: scaled<Dimension>(milk.level, hollow),
-              },
-              opacity: 0,
-              mass: quantity<Dimension>("milkMass"),
-            },
-          ]),
       ...(contents?.parts ?? []),
       {
         id: "teat",
@@ -157,18 +149,6 @@ export function createFeedingBottleArchetype(
     ],
     connections: [
       { parent: { part: null }, child: { part: "barrel", align: { y: "min" } } },
-      ...(milk === undefined
-        ? []
-        : [
-            {
-              parent: {
-                part: "barrel",
-                align: { y: "min" as const },
-                offset: { y: 2 * wall },
-              },
-              child: { part: "milk", align: { y: "min" as const } },
-            },
-          ]),
       ...(contents?.connections ?? []),
       {
         parent: { part: "barrel", align: { y: "max" } },
@@ -193,7 +173,13 @@ export function createFeedingBottleArchetype(
         at: { part: "teat", align: { y: "max" } },
       },
     ]),
-    physics: { mass, material: "plastic" },
+    physics: {
+      mass:
+        milk === undefined
+          ? mass
+          : difference(mass, quantity<Dimension>("milkMass")),
+      material: "plastic",
+    },
   };
 }
 

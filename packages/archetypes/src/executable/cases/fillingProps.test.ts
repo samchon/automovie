@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
 import { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
 import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
 import { AutoMovieArchetypeFeedingBottle } from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
@@ -55,6 +56,17 @@ describe("what vessels hold", () => {
       }),
     );
     assert.ok(share > 0.9 && share < 1);
+  });
+
+  test("a barrel's contents weigh by the share of it that they fill", () => {
+    const pail = (contents: AutoMovieArchetypeBarrel.IContents) =>
+      AutoMovieArchetypeBarrel.create({
+        kind: "steelDrum", sizes: "specimen", diameter: 0.3, height: 0.36, mass: 1.5, wall: 0.0005, contents,
+      });
+    const part = pail({ mass: 12, depth: 0.17 });
+    near(full(part), 0.17 / 0.359);
+    near(dense(part)! * Math.PI * 0.1495 ** 2 * 0.17, 12);
+    near(full(pail({ mass: 25 })), 1);
   });
 
   test("milk, food and mascara fill the share their author states", () => {

@@ -9,6 +9,8 @@ import { difference } from "../authored-measures/difference";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { columnDensity } from "../vessel-contents/columnDensity";
+import { contentsOf } from "../vessel-contents/contentsOf";
 import { BARREL_BANDS } from "./BARREL_BANDS";
 import { BARREL_DRUMS } from "./BARREL_DRUMS";
 import { BARREL_LOOKS } from "./BARREL_LOOKS";
@@ -17,9 +19,7 @@ import { BARREL_WALLS } from "./BARREL_WALLS";
 
 /**
  * An upright closed barrel with its axis along model `+Y`: a thin wall with two
- * heads, and what it holds, which is weighed and not drawn.
- *
- * The contents weigh as one still block, which does not shift when the barrel tilts.
+ * heads, and what it holds, which stays level inside it while the barrel tilts.
  */
 export function createBarrelArchetype(
   params: AutoMovieArchetypeBarrel.IParams,
@@ -38,6 +38,24 @@ export function createBarrelArchetype(
     left: 0.5,
     right: { dimension: "diameter" },
   } as const;
+  const inner = difference<AutoMovieArchetypeBarrel.Dimension>(radius, wall);
+  const hollow = difference<AutoMovieArchetypeBarrel.Dimension>(height, 2 * wall);
+  const depth = contents?.depth ?? hollow;
+  const held =
+    contents === undefined
+      ? null
+      : contentsOf<AutoMovieArchetypeBarrel.Dimension>({
+          id: "contents",
+          shape: { type: "cylinder", radius: inner, height: hollow },
+          color: contents.color ?? color ?? looks.color,
+          on: { part: null, offset: { y: wall } },
+          share: { operator: "/", left: depth, right: hollow },
+          density: columnDensity<AutoMovieArchetypeBarrel.Dimension>(
+            { dimension: "load" },
+            inner,
+            depth,
+          ),
+        });
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeBarrel.Dimension> = {
     family: "barrel",
     units: BARREL_UNITS,
@@ -51,6 +69,16 @@ export function createBarrelArchetype(
         source: "Weighed contents.",
       },
     },
+    constraints:
+      contents?.depth === undefined
+        ? []
+        : [
+            {
+              terms: { height: 1 },
+              minimum: contents.depth + 2 * wall,
+              reason: "The contents stand between the two heads.",
+            },
+          ],
     choices: {
       kind: {
         value: kind,
@@ -108,35 +136,13 @@ export function createBarrelArchetype(
         surface: "steel",
         hollow: wall,
       },
-      ...(contents === undefined
-        ? []
-        : [
-            {
-              id: "contents",
-              shape: {
-                type: "cylinder" as const,
-                radius: difference<AutoMovieArchetypeBarrel.Dimension>(radius, wall),
-                height: contents.depth ?? difference<AutoMovieArchetypeBarrel.Dimension>(height, 2 * wall),
-              },
-              mass: { dimension: "load" as const },
-              opacity: 0,
-            },
-          ]),
+      ...(held?.parts ?? []),
     ],
-    relations: contents === undefined
-      ? []
-      : [{ type: "inside", things: ["contents"], of: kind }],
     connections: [
       { parent: { part: null }, child: { part: kind, align: { y: "min" } } },
-      ...(contents === undefined
-        ? []
-        : [
-            {
-              parent: { part: null, offset: { y: wall } },
-              child: { part: "contents", align: { y: "min" as const } },
-            },
-          ]),
+      ...(held?.connections ?? []),
     ],
+    ...(held === null ? {} : { outputs: held.outputs }),
     sites: touching([
       ...(
         [
@@ -164,9 +170,9 @@ export function createBarrelArchetype(
         at: { part: kind, align: { y: "max" } },
       },
     ]),
-    rig: { symmetries: sidesAlike([["leftGrip", "rightGrip"]]) },
+    rig: { ...held?.rig, symmetries: sidesAlike([["leftGrip", "rightGrip"]]) },
     physics: {
-      mass: contents === undefined ? mass : { operator: "+", left: mass, right: { dimension: "load" } },
+      mass,
       material: "steel", rests: "steel",
     },
   };

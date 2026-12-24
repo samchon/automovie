@@ -97,13 +97,13 @@ export namespace AutoMovieArchetypeFeedingBottle {
   /**
    * What stands in the bottle. It is seen level however the bottle tilts, and the
    * channel `filling` takes from it as a share of the hollow: minus `level` is drunk
-   * up. Its weight stays that of rest.
+   * up. Its weight goes with it, so the model's own mass is that of the empty bottle.
    */
   export interface IMilk {
     /** Its mass, kilograms, which is part of the bottle's. */
     mass: number;
 
-    /** How much of the hollow's height it fills, from zero to one. */
+    /** How much of the hollow's height it fills, from zero to one. At zero the bottle is empty. */
     level: number;
   }
 

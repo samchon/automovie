@@ -19,7 +19,7 @@ const barrel: (kind: "steelDrum" | "keg", seed: number) => Barrel = archetypeDra
 );
 
 describe("AutoMovieArchetypeBarrel", (): void => {
-  test("keeps the weight of an empty drum in its wall and a full one's inside it", (): void => {
+  test("keeps the weight of a drum in its wall, empty or full", (): void => {
     const drum = (contents?: AutoMovieArchetypeBarrel.IContents) =>
       prepareStationery(AutoMovieArchetypeBarrel.create({
         kind: "steelDrum", sizes: "specimen", diameter: 0.58, height: 0.88, mass: 18, wall: 0.001, contents,
@@ -30,9 +30,8 @@ describe("AutoMovieArchetypeBarrel", (): void => {
     const shell = 18 * 0.29 ** 2 * (side + heads / 2) / (side + heads);
     const empty = drum();
     assert.ok(Math.abs(empty.inertia.yy - shell) <= 0.02 * shell, `${empty.inertia.yy} ${shell}`);
-    const full = drum({ mass: 200 });
-    assert.ok(Math.abs(full.mass - 218) <= 1e-9);
-    assert.ok(Math.abs(full.inertia.yy - shell - 100 * 0.289 ** 2) <= 0.02 * full.inertia.yy);
+    // What it holds is weighed by its density, apart from the barrel.
+    assert.deepEqual(drum({ mass: 200 }), empty);
   });
 
   test("draws the 50 L DIN keg inside KegLand's 381 +/- 2 mm by 600 +/- 3 mm over every seed", (): void => {

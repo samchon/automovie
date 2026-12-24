@@ -288,10 +288,10 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     }),
     promises: [
       ...barrelHandling(),
-      { name: "the pail weighs itself and what it holds", read: { type: "mass" }, equals: 13.5, within: 1e-9 },
+      { name: "the pail itself weighs what it does empty", read: { type: "mass" }, equals: 1.5, within: 1e-9 },
       partReaches("steelDrum", "x", "max", 0.15),
       partReaches("contents", "y", "min", 0.0005),
-      partReaches("contents", "y", "max", 0.1705),
+      partReaches("contents", "y", "max", 0.3595),
     ],
   },
   "furniture-barrel-overfilled": {

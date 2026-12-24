@@ -110,13 +110,20 @@ export namespace AutoMovieArchetypeBarrel {
     | { kind: "keg"; model?: never; mass: number }
   );
 
-  /** What stands in a barrel. */
+  /**
+   * What stands in a barrel. It stays level however the barrel tilts, and the channel
+   * `filling` adds to it, from -1 to 1, as a share of the hollow. Its weight goes with it, so
+   * the model's own mass is that of the empty barrel.
+   */
   export interface IContents {
     /** Its mass, kilograms. */
     mass: number;
 
     /** How high it stands over the lower head, metres; the whole inside when absent. */
     depth?: number;
+
+    /** Its colour, as `#rrggbb`, where a cut shows it; that of the barrel when absent. */
+    color?: string;
   }
 
   /** Wall thickness by kind where the author states none, metres. */
