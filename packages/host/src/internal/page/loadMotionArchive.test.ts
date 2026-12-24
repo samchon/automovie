@@ -1,5 +1,7 @@
 import { AutoMovieCompiler, AutoMovieCompilerMotionLoading, type IAutoMovieCompilerStorage } from "@automovie/compiler";
-import type { IAutoMovieCompilerFinding, IAutoMovieStaging } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFinding, IAutoMovieCompilerStaging, IAutoMovieStaging,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -220,6 +222,13 @@ test("a storage that fails costs a line and never the result", async (): Promise
   }
 });
 
+/** What a staging did not reach. */
+const MISSED: IAutoMovieCompilerFinding<"storage"> = {
+  producer: "staging", domain: "compiler", severity: "error", kind: "storage",
+  segments: ["flight"], path: "$input.flight", value: 1, expected: "The declared height",
+  reason: "The ball does not reach it.", fix: "Give it more speed.", sources: [], iterations: [],
+};
+
 test("a staging is stored by its inputs, and the page loads its motion with the identity of the program", async (): Promise<void> => {
   const root: string = await mkdtemp(path.join(tmpdir(), "motion-staging-"));
   const storage: IAutoMovieCompilerStorage = createCompilerStorage(root);
@@ -246,15 +255,39 @@ test("a staging is stored by its inputs, and the page loads its motion with the 
       statements: [{ type: "instant", id: "end", location, at: { type: "second", second: end } }],
     };
   }
-  async function load(end: number, comment: string = ""): Promise<IMotionArchive> {
+  /** @param differs Makes the answer one that is not as declared, with or without a motion. */
+  async function load(
+    end: number,
+    comment: string = "",
+    lines: string[] = [],
+    differs?: "drawn" | "empty",
+  ): Promise<IMotionArchive> {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler({
       identity: () => ({
         compilerDigest: "one", productionDigest: comment, runtime: "runtime", platform: "platform", architecture: "architecture",
       }),
     });
+    const source: Parameters<typeof loadMotionArchive>[0]["compiler"] = {
+      open(id: string) {
+        const session: AutoMovieCompiler = compiler.open(id);
+        return {
+          replace: (nodes) => session.replace(nodes),
+          motion: session.motion,
+          staging: {
+            async keep(...args) {
+              const kept: Awaited<ReturnType<IAutoMovieCompilerStaging["keep"]>> = await session.staging.keep(...args);
+              return differs === undefined
+                ? kept
+                : { success: false, value: differs === "drawn" ? kept.value : null, errors: [MISSED] };
+            },
+          },
+        };
+      },
+    };
     try {
       return await loadMotionArchive({
-        compiler, program: "one", storage, entry: path.join(root, "ball.ts"), write: () => undefined,
+        compiler: source, program: "one", storage, entry: path.join(root, "ball.ts"),
+        write: (line: string): void => { lines.push(line); },
         bundle: `${comment}exports.default = ${JSON.stringify({ declarations: [fly(end)], staging: "flight" })}`,
       });
     } finally {
@@ -276,6 +309,13 @@ test("a staging is stored by its inputs, and the page loads its motion with the 
     const third: IMotionArchive = await load(3);
     assert.equal(third.cache, "miss");
     assert.notEqual(third.key, first.key);
+
+    // A motion that is not all as declared is played and its finding is printed.
+    const lines: string[] = [];
+    const differing: IMotionArchive = await load(2, "", lines, "drawn");
+    assert.deepEqual(differing.bytes, first.bytes);
+    assert.ok(lines.includes(JSON.stringify(MISSED)));
+    await assert.rejects(load(2, "", [], "empty"), { message: JSON.stringify([MISSED]) });
   } finally {
     await rm(root, { recursive: true });
   }

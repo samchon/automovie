@@ -38,7 +38,10 @@ export namespace AutoMovieHostMotionTake {
   /** A retained production and the exact observation admitted for this take. */
   export interface IReplay {
     readonly production: IAutoMovieProductionReader;
-    /** A separate editable continuation on the verified parent clock. */
+    /**
+     * A separate editable continuation on the verified parent clock. Absent
+     * when the branch asks for none, or when a warning tells why it was not made.
+     */
     readonly continuation?: IAutoMovieCompilerMotion.IBranch;
     /** The performers and props of a scene that names a performance, else none. */
     readonly sample: IAutoMoviePerformanceReader.ISample;
@@ -63,19 +66,19 @@ export namespace AutoMovieHostMotionTake {
   export interface IOpenFallback {
     /** Admitted edit when selection or replay refused after cut preparation. */
     cut?: ICutTimeline;
-    /** Compiled original source when its requested continuation refused. */
-    original?: IAutoMoviePerformanceReader;
   }
 
   /**
    * Verify provenance and prepare replay of the authored edit.
    *
-   * Save and branch publish only after admission. Open trusted source modules,
-   * which execute as production code.
+   * A saved take whose inputs changed is played as its source builds it today,
+   * and a warning names each input that differs. Save and branch publish only
+   * after admission. Open trusted source modules, which execute as production
+   * code.
    *
    * @param props Production root, source and artifact paths, and creation mode.
    * @returns The admitted take and the prepared performance reader.
-   * @throws On unavailable inputs or an artifact whose provenance no longer matches.
+   * @throws On inputs or an artifact that cannot be read.
    */
   export async function open(
     props: AutoMovieHostMotionTake.IOpenInput,

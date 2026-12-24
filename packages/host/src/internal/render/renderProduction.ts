@@ -49,13 +49,18 @@ export async function renderProduction(
       (options.background === "transparent" ? "layer" : "film"),
     render.AutoMovieRenderVideo.DELIVERY_FORMATS,
   );
-  if (options.tracks !== undefined && passes.length === 0)
-    throw new Error(
-      "Render --track is recorded beside control channels and needs --passes",
+  // Both are recorded beside the control channels. Without a channel the film is
+  // rendered alone.
+  const hasPasses: boolean = passes.length !== 0;
+  const tracks: AutoMovieHostRender.IOptions["tracks"] = hasPasses ? options.tracks : undefined;
+  const flow: boolean = hasPasses && options.flow === true;
+  if (!hasPasses && options.tracks !== undefined)
+    console.error(
+      "Render --track is recorded beside control channels and needs --passes. The film is rendered without the tracks.",
     );
-  if (options.flow === true && passes.length === 0)
-    throw new Error(
-      "Render --flow is written beside control channels and needs --passes",
+  if (!hasPasses && options.flow === true)
+    console.error(
+      "Render --flow is written beside control channels and needs --passes. The film is rendered without the flow.",
     );
   const data: unknown =
     options.props === null
@@ -134,10 +139,10 @@ export async function renderProduction(
                   data,
                   delivery,
                   passes,
-                  options.tracks ?? [],
+                  tracks ?? [],
                   options.pose ?? null,
                   options.landmarks ?? [],
-                  options.flow === true,
+                  flow,
                 ]),
               ).slice(0, 16),
             ),
@@ -190,12 +195,12 @@ export async function renderProduction(
       ...(options.out === null ? {} : { out: options.out }),
       ffmpeg,
       passes,
-      ...(options.tracks === undefined ? {} : { tracks: options.tracks }),
+      ...(tracks === undefined ? {} : { tracks }),
       ...(options.pose === undefined ? {} : { pose: options.pose }),
       ...(options.landmarks === undefined
         ? {}
         : { landmarks: options.landmarks }),
-      ...(options.flow === true ? { flow: true } : {}),
+      ...(flow ? { flow: true } : {}),
       delivery,
       ...(checkpoint === undefined ? {} : { checkpoint }),
       ...(props.observe === undefined ? {} : { observe: props.observe }),

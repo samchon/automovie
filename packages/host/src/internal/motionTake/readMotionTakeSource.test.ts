@@ -15,10 +15,7 @@ const ESBUILD: string = path.resolve(
   "../../../node_modules/esbuild",
 );
 
-/*
- * The source counts its evaluations on `globalThis`, so a case can tell a
- * refusal before import from one after it.
- */
+/** The source counts its evaluations on `globalThis`. */
 const SOURCE: string = `
 import "@someone/dragon-motions";
 const sway = () => 1;
@@ -36,6 +33,11 @@ export default function () {
 declare global {
   // eslint-disable-next-line no-var
   var automovieTakeImports: number | undefined;
+}
+
+/** The reasons of every changed input, in the order they are told. */
+function reasons({ changes }: IMotionTakeSourceRecord): string[] {
+  return changes.map(({ reason }): string => reason);
 }
 
 describe("readMotionTakeSource", () => {
@@ -101,45 +103,66 @@ describe("readMotionTakeSource", () => {
       );
 
       await fs.writeFile(path.join(root, "pnpm-lock.yaml"), "b\n");
-      await assert.rejects(readMotionTakeSource(root, "src/take.mjs", saved), {
-        message: `take-provenance: install:pnpm-lock changed since save from ${sha256("a\n")} to ${sha256("b\n")}`,
-      });
+      const reopened: IMotionTakeSourceRecord = await readMotionTakeSource(
+        root,
+        "src/take.mjs",
+        saved,
+      );
+      assert.deepEqual(reasons(reopened), [
+        `take-provenance: provenance.providers[install:pnpm-lock].version changed since save from ${sha256("a\n")} to ${sha256("b\n")}`,
+      ]);
+      assert.equal(reopened.recipe.sequence, "film");
     });
   });
 
-  test("admits its own saved provenance and refuses a changed file before importing it", async () => {
+  test("admits its own saved provenance and names a changed file beside the rebuilt source", async () => {
     await withProduction(async (root: string): Promise<void> => {
       const first: IMotionTakeSourceRecord = await readMotionTakeSource(
         root,
         "src/take.mjs",
       );
-      await readMotionTakeSource(root, "src/take.mjs", first);
-
-      await fs.writeFile(
-        path.join(root, "tsconfig.json"),
-        '{"compilerOptions":{}}',
+      assert.deepEqual(
+        reasons(await readMotionTakeSource(root, "src/take.mjs", first)),
+        [],
       );
-      const imports: number | undefined = globalThis.automovieTakeImports;
-      await assert.rejects(readMotionTakeSource(root, "src/take.mjs", first), {
-        message: `take-provenance: files[tsconfig.json].sha256 changed since save from ${sha256("{}")} to ${sha256('{"compilerOptions":{}}')}`,
-      });
-      assert.equal(globalThis.automovieTakeImports, imports);
+
+      const edited: string = '{"compilerOptions":{}}';
+      await fs.writeFile(path.join(root, "tsconfig.json"), edited);
+      const reopened: IMotionTakeSourceRecord = await readMotionTakeSource(
+        root,
+        "src/take.mjs",
+        first,
+      );
+      assert.deepEqual(reasons(reopened), [
+        "take-provenance: source changed in this process at tsconfig.json; reopen in a fresh process",
+        `take-provenance: provenance.files[tsconfig.json].sha256 changed since save from ${sha256("{}")} to ${sha256(edited)}`,
+      ]);
+      assert.equal(
+        reopened.provenance.files.find(({ path }) => path === "tsconfig.json")
+          ?.sha256,
+        sha256(edited),
+      );
     });
   });
 
-  test("refuses a saved take whose source, export or installed bytes differ", async () => {
+  test("names another source and other installed bytes, and refuses an export that is gone", async () => {
     await withProduction(async (root: string): Promise<void> => {
       const first: IMotionTakeSourceRecord = await readMotionTakeSource(
         root,
         "src/take.mjs",
       );
-      await assert.rejects(
-        readMotionTakeSource(root, "src/other.mjs", first),
-        {
-          message:
-            "take-provenance: independently selected source differs from the saved source",
-        },
+      await fs.writeFile(path.join(root, "src", "other.mjs"), SOURCE);
+      const other: IMotionTakeSourceRecord = await readMotionTakeSource(
+        root,
+        "src/other.mjs",
+        first,
       );
+      assert.equal(other.source.module, "src/other.mjs");
+      assert.deepEqual(reasons(other), [
+        "take-provenance: source.module changed since save from src/take.mjs to src/other.mjs",
+        `take-provenance: provenance.files[src/take.mjs].sha256 changed since save from ${sha256(SOURCE)} to absent`,
+        `take-provenance: provenance.files[src/other.mjs].sha256 changed since save from absent to ${sha256(SOURCE)}`,
+      ]);
       await assert.rejects(
         readMotionTakeSource(root, "src/take.mjs", {
           ...first,
@@ -157,16 +180,17 @@ describe("readMotionTakeSource", () => {
         "index.js": WINGS["index.js"].replace("1", "2"),
       };
       await install(root, wings);
-      await assert.rejects(
-        readMotionTakeSource(root, "src/take.mjs", first),
-        {
-          message: `take-provenance: npm:@someone/wings changed since save from ${identity(WINGS)} to ${identity(wings)}`,
-        },
+      assert.deepEqual(
+        reasons(await readMotionTakeSource(root, "src/take.mjs", first)),
+        [
+          "take-provenance: installed dependency changed in this process at npm:@someone/wings; reopen in a fresh process",
+          `take-provenance: provenance.providers[npm:@someone/wings].version changed since save from ${identity(WINGS)} to ${identity(wings)}`,
+        ],
       );
     });
   });
 
-  test("refuses a source changed after this process loaded it", async () => {
+  test("refuses to record a source changed after this process loaded it", async () => {
     await withProduction(async (root: string): Promise<void> => {
       await readMotionTakeSource(root, "src/take.mjs");
       await fs.writeFile(path.join(root, "src", "take.mjs"), SOURCE + "\n");

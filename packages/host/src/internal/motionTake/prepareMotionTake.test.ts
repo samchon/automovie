@@ -118,6 +118,50 @@ describe("prepareMotionTake", () => {
     });
   });
 
+  test("opens a saved take whose source changed as the source builds it today, and names the change", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      const props: AutoMovieHostMotionTake.IOpenInput = {
+        root, source: "src/take.mjs", artifact: "takes/take.json",
+      };
+      const saved: IPreparedMotionTake = await prepare({
+        ...props, create: { mode: "save", outputSeconds: 3 },
+      });
+      await publish(root, "takes/take.json", saved.take);
+      await fs.writeFile(path.join(root, "tsconfig.json"), '{"files":[]}');
+      const reopened: Awaited<ReturnType<typeof prepareMotionTake>> = await prepareMotionTake(props);
+      assert(reopened.success);
+      assert.deepEqual(reopened.value.take, saved.take);
+      assert.deepEqual(reopened.value.cut.anchor, ANCHOR);
+      assert.deepEqual(
+        reopened.warnings?.map(({ path: at }): string => at),
+        ["$input.source", "$artifact.provenance.files[tsconfig.json].sha256"],
+      );
+    });
+  });
+
+  test("opens a take at the end of an edit that became shorter than its anchor", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      const artifact: string = "takes/take.json";
+      const saved: IPreparedMotionTake = await prepare({
+        root, source: "src/take.mjs", artifact, create: { mode: "save", outputSeconds: 3 },
+      });
+      await publish(root, artifact, saved.take);
+      // Shot A alone lasts two seconds. A module of its own avoids the loaded one.
+      await fs.writeFile(
+        path.join(root, "src", "short.mjs"),
+        takeSource("take-1", undefined, takeSequence(["A"])),
+      );
+      const opened: Awaited<ReturnType<typeof prepareMotionTake>> = await prepareMotionTake({
+        root, source: "src/short.mjs", artifact,
+      });
+      assert(opened.success);
+      const { entry, shot, outputSeconds, side } = opened.value.cut.anchor;
+      assert.deepEqual([entry, shot, outputSeconds, side], [0, "A", 2, "before"]);
+      assert.ok(opened.warnings?.some(({ path: at }): boolean => at === "$artifact.source.module"));
+      assert.ok(opened.warnings?.some(({ domain }): boolean => domain === "compiler"));
+    });
+  });
+
   test("refuses to reopen without a saved artifact or selected time", async () => {
     await withProduction(async (root: string): Promise<void> => {
       await assert.rejects(
@@ -130,7 +174,7 @@ describe("prepareMotionTake", () => {
     });
   });
 
-  test("retains the parent reader after a continuation selects an unknown action", async () => {
+  test("opens a branch without its continuation where the edit selects an unknown action", async () => {
     await withProduction(async (root: string): Promise<void> => {
       const original = await prepare({
         root, source: "src/take.mjs", artifact: "takes/take.json",
@@ -145,11 +189,11 @@ describe("prepareMotionTake", () => {
         root, source: "src/branch.mjs", artifact: "takes/branch.json",
         create: { mode: "branch" },
       });
-      assert(!result.success);
-      assert.equal(result.value?.cut?.production.sequenceId, "film");
-      assert(result.value?.original);
-      assert.equal(result.value.original.actions.length, 1);
-      await assert.rejects(fs.access(path.join(root, "takes", "branch.json")), { code: "ENOENT" });
+      assert(result.success);
+      assert.equal(result.value.cut.production.sequenceId, "film");
+      assert.equal(result.value.take.parent?.path, "takes/take.json");
+      assert.equal(result.value.continuation, undefined);
+      assert.ok(result.warnings?.some(({ severity }): boolean => severity === "error"));
     });
   });
 
@@ -207,16 +251,26 @@ describe("prepareMotionTake", () => {
     });
   });
 
-  test("refuses a creation mode that does not match the selected source", async () => {
+  test("refuses to branch a source without an original, and saves a branch source as the branch it is", async () => {
     await withProduction(async (root: string): Promise<void> => {
-      for (const [source, create] of [
-        ["src/take.mjs", { mode: "branch" }],
-        ["src/branch.mjs", { mode: "save", outputSeconds: 3 }],
-      ] as const)
-        await refuses(
-          { root, source, artifact: "takes/take.json", create },
-          "take-provenance: select the matching original or branch source module",
-        );
+      await refuses(
+        { root, source: "src/take.mjs", artifact: "takes/take.json", create: { mode: "branch" } },
+        "take-provenance: the selected source module names no original to branch",
+      );
+      const original: IPreparedMotionTake = await prepare({
+        root, source: "src/take.mjs", artifact: "takes/take.json",
+        create: { mode: "save", outputSeconds: 3 },
+      });
+      await publish(root, "takes/take.json", original.take);
+      // The asked second is not the anchor of the original, which a branch keeps.
+      const saved: Awaited<ReturnType<typeof prepareMotionTake>> = await prepareMotionTake({
+        root, source: "src/branch.mjs", artifact: "takes/branch.json",
+        create: { mode: "save", outputSeconds: 1 },
+      });
+      assert(saved.success);
+      assert.equal(saved.value.take.parent?.path, "takes/take.json");
+      assert.deepEqual(saved.value.take.anchor, ANCHOR);
+      assert.deepEqual(saved.warnings?.map(({ path: at }): string => at), ["$input.create.mode"]);
     });
   });
 

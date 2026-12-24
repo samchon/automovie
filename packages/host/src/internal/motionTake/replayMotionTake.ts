@@ -9,7 +9,10 @@ import type {
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import type { IResolvedMotionTakeCut } from "./IResolvedMotionTakeCut";
 
-/** Read the exact retained layer, including a saved outgoing cut limit. */
+/**
+ * Read the exact retained layer, including a saved outgoing cut limit. Where the
+ * frame at that instant shows another play, the selected play is read alone.
+ */
 export function replayMotionTake(
   cut: IResolvedMotionTakeCut,
 ): IAutoMovieResult<AutoMovieHostMotionTake.IReplay, IAutoMovieCompilerFinding, null> {
@@ -20,7 +23,7 @@ export function replayMotionTake(
     );
   if (!frame.success) return frame;
   const { picture }: IAutoMovieProductionReader.IFrame = frame.value;
-  const layer: IAutoMovieFilmLayer | undefined =
+  const shown: IAutoMovieFilmLayer | undefined =
     picture.type === "blend"
       ? [picture.outgoing, picture.incoming].find(
           (entry: IAutoMovieFilmLayer): boolean => entry.entryId === cut.occurrence.entryId,
@@ -31,10 +34,19 @@ export function replayMotionTake(
               entry.entryId === cut.occurrence.entryId,
           )?.layer
         : picture.type === "play" ? picture : undefined;
-  if (layer?.entryId !== cut.occurrence.entryId)
-    throw new Error("The admitted take occurrence is absent from its retained frame.");
+  const alone: ReturnType<IAutoMovieProductionReader["layer"]> | null =
+    shown?.entryId === cut.occurrence.entryId
+      ? null
+      : cut.production.layer(cut.occurrence.entryId, cut.anchor.outputSeconds);
+  if (alone !== null && !alone.success) return alone;
+  const layer: IAutoMovieFilmLayer = alone === null ? shown! : alone.value;
+  const warnings: IAutoMovieCompilerFinding[] = [
+    ...(frame.warnings ?? []),
+    ...(alone?.warnings ?? []),
+  ];
   return {
-    ...frame,
+    success: true,
+    ...(warnings.length !== 0 ? { warnings } : {}),
     value: {
       production: cut.production,
       sample: layer.view.performance,

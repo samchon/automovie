@@ -1,5 +1,5 @@
 import { AutoMovieCompilerMotionStoring, type IAutoMovieCompilerStorage } from "@automovie/compiler";
-import type { IAutoMovieCompilerStaging } from "@automovie/interface";
+import type { IAutoMovieCompilerFinding, IAutoMovieCompilerStaging } from "@automovie/interface";
 
 import { reportStagingFindings } from "../doctor/reportStagingFindings";
 import { hashBytes } from "../file/hashBytes";
@@ -11,6 +11,9 @@ import { submitMotionDeclarations } from "./submitMotionDeclarations";
 /**
  * Compile a staging, or take what an earlier process stored of it, and print its
  * report. The session tests every stored input by its content.
+ *
+ * A motion that is not all as declared is played like any other, and everything
+ * that differs is printed.
  *
  * @param program Identity of the compiler and the machine that compile.
  */
@@ -25,8 +28,11 @@ export async function loadStagingArchive(
   const kept: Awaited<ReturnType<IAutoMovieCompilerStaging["keep"]>> =
     await session.staging.keep({ staging }, storage);
   for (const warning of kept.warnings ?? []) write(JSON.stringify(warning));
-  if (!kept.success) throw new Error(JSON.stringify(kept.errors), { cause: kept.errors });
-  const { compilation, type }: IAutoMovieCompilerStaging.IKept = kept.value;
+  const { value }: Pick<typeof kept, "value"> = kept;
+  const errors: readonly IAutoMovieCompilerFinding[] = kept.success ? [] : kept.errors;
+  if (value === null) throw new Error(JSON.stringify(errors), { cause: errors });
+  for (const error of errors) write(JSON.stringify(error));
+  const { compilation, type }: IAutoMovieCompilerStaging.IKept = value;
   reportStagingFindings(compilation.report, write);
   const stored: ReturnType<typeof AutoMovieCompilerMotionStoring.store> =
     AutoMovieCompilerMotionStoring.store({ compilation, identity: program });

@@ -68,14 +68,15 @@ export async function runExportCommand(
       const written: ReturnType<AutoMovieExport.IWriterPrepared["write"]> = plan.write();
       if (!written.success)
         return { exitCode: 1, line: JSON.stringify(written) };
+      const files: readonly IAutoMovieExportFile[] = written.value.files;
+      await checkExportInterruption(signal);
+      await publishExport(root, options.out, sidecar ? [...files, sidecar] : files, signal);
+      // The files are whole. Only the source could not be released after them.
       if (written.value.cleanupError)
         return {
           exitCode: 1,
           line: JSON.stringify({ success: false, errors: [written.value.cleanupError], value: plan.report }),
         };
-      const files: readonly IAutoMovieExportFile[] = written.value.files;
-      await checkExportInterruption(signal);
-      await publishExport(root, options.out, sidecar ? [...files, sidecar] : files, signal);
       return { exitCode: 0, line: report };
     });
     // A successful rename commits the delivery, even if a signal arrives later.

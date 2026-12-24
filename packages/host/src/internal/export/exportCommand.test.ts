@@ -54,7 +54,7 @@ describe("export through the production executable", (): void => {
   });
 
   test.each(["preview", "sidecar", "aggregate", "write"] as const)(
-    "reports one refusal including cleanup for %s",
+    "reports one failure including cleanup for %s and keeps files that were written whole",
     async (phase: "preview" | "sidecar" | "aggregate" | "write"): Promise<void> => {
       const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-cleanup-"));
       try {
@@ -89,7 +89,15 @@ describe("export through the production executable", (): void => {
         if (phase === "sidecar") assert.match(line, /audit report exceed.*release refused/u);
         if (phase === "write") assert.match(line, /source\.release/u);
         if (phase === "preview") assert.match(line, /release refused/u);
-        await assert.rejects(fs.stat(path.join(root, "delivery")), { code: "ENOENT" });
+        if (phase === "write") {
+          // The bytes are those of the same export with a source that is released.
+          const clean: IExportCommandOutput = await runExportCommand(root, ["--module", "index.ts", "--out", "clean"]);
+          assert.equal(clean.exitCode, 0);
+          assert.deepEqual(
+            await fs.readFile(path.join(root, "delivery", "scene.glb")),
+            await fs.readFile(path.join(root, "clean", "scene.glb")),
+          );
+        } else await assert.rejects(fs.stat(path.join(root, "delivery")), { code: "ENOENT" });
       } finally {
         await fs.rm(root, { recursive: true });
       }
