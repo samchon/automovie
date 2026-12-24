@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { CART_COLORS } from "./CART_COLORS";
 import type { AutoMovieArchetypeChariot } from "../../models/vehicles/land/AutoMovieArchetypeChariot";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
@@ -24,7 +25,7 @@ export function createChariotArchetype(
   AutoMovieArchetypeChariot.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
-  return declareCart("chariot", params, drawCart("chariot", params, seed), declareChariot());
+  return declareCart("chariot", params, drawCart("chariot", params, seed), declareChariot(params.spokes ?? 6));
 }
 
 /** The middle of the axle, standing as the carrier does. */
@@ -34,7 +35,7 @@ const AXLE_MIDDLE: IAutoMovieModelAnchor = { part: "axle", axes: "model" };
  * A floor on the axle with a siding round its front, and a pole rising from
  * the axle to the yoke on the horses' withers.
  */
-function declareChariot(): ICartForm[] {
+function declareChariot(spokes: number): ICartForm[] {
   const d = {
     floorDepth: { dimension: "floorDepth" },
     floorWidth: { dimension: "floorWidth" },
@@ -45,9 +46,9 @@ function declareChariot(): ICartForm[] {
     withersHeight: { dimension: "withersHeight" },
   } as const;
   const radius = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
-  // Authored, against the other parts: light siding.
-  const siding = { color: CART_COLORS.paint, density: 0.3 };
-  const wood = { color: CART_COLORS.wood };
+  // Leather over bent wood.
+  const siding = { color: CART_COLORS.paint, density: MATERIAL_DENSITIES.leather };
+  const wood = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.ash };
   const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
     {
       id: "floor",
@@ -56,8 +57,6 @@ function declareChariot(): ICartForm[] {
       on: { ...AXLE_MIDDLE, ...UPRIGHT },
       by: { y: "min", z: "min" },
       ...wood,
-      // Authored, against the other parts: a light woven floor.
-      density: 0.4,
     },
     {
       // Standing on the floor's front end, centred on it.
@@ -127,7 +126,7 @@ function declareChariot(): ICartForm[] {
     declareCartWheels({
       track: d.track,
       radius,
-      spokes: 6,
+      spokes,
       z: 0,
       prefix: "",
       spins: ["leftSpin", "rightSpin"],

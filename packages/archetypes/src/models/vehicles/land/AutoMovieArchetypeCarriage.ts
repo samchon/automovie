@@ -7,8 +7,10 @@ export namespace AutoMovieArchetypeCarriage {
   /**
    * Enclosed passenger carriage.
    *
-   * A closed body with a seat stands between the rear wheels behind the box.
-   * Each side has a hinged door, and the pole turns with the front axle.
+   * A closed body with a seat hangs on irons ahead of the rear axle and behind the
+   * circle in which the front wheels turn, over which the driver's box stands.
+   * Each side has a hinged door with a window, and the pole turns with the front
+   * axle.
    *
    * @param params The model's id, which read brougham, and any free dimension
    *   the author fixes.
@@ -51,7 +53,10 @@ export namespace AutoMovieArchetypeCarriage {
     | "seatHeight"
     | "wheelDiameter"
     | "wheelbase"
-    | "width";
+    | "width"
+    | "frontLock"
+    | "doorSwing"
+    | AutoMovieArchetypeCart.WheelDimension;
 
   /**
    * The carts' shared affordance ids, documented on
@@ -68,6 +73,7 @@ export namespace AutoMovieArchetypeCarriage {
     | "location"
     | "measurements"
     | "id"
+    | "spokes"
     | Exclude<
         Dimension,
         "frontWheelDiameter" | "height" | "length" | "wheelDiameter" | "width"

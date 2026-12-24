@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A passenger seat with a back and a footboard rides on two wheels, and a runner holds two shafts by their grips. Its coupling point lies between the runner's hands. There is no hood.
+A passenger's seat with a back and a footboard rides on two spinning wheels, and a runner holds two shafts by their grips. An author may add a hood, which folds down behind the seat on its own joints.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Shaft ends stand at the author's handle height and spacing. Whether the load balances in the runner's hands is left to the compiler's physics.
+Shaft ends stand at the author's handle height and spacing, and the wheels' build is made of dimensions. The seat's width and depth and the footboard's length are named or stated authored measures. Whether the load balances in the runner's hands is left to the compiler.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cart tests cover this form: its own function equals the rickshaw kind, both wheels meet the floor, each of three catalogue rickshaws refuses a changed figure, and a negative mass is refused.
+Cases read the open hood's height over the seat, keep it between the wheels, and fold it behind the passenger's head. A hub too large for its spokes is refused, and the cart tests check the floor contact and each catalogue rickshaw's figures.
 
 - satisfied: true

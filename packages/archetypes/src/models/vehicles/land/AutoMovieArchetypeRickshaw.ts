@@ -8,7 +8,8 @@ export namespace AutoMovieArchetypeRickshaw {
    * Pedestrian-drawn rickshaw.
    *
    * The seat stands over the axle with a footboard ahead of it. Two shafts
-   * reach forward along `+Z` to where the runner holds them.
+   * reach forward along `+Z` to where the runner holds them. A hood over the seat
+   * folds down behind it where the author gives one.
    *
    * @param params The model's id, which read rickshaw, and any free dimension
    *   the author fixes.
@@ -44,20 +45,21 @@ export namespace AutoMovieArchetypeRickshaw {
     | "seatHeight"
     | "shaftSpacing"
     | "wheelDiameter"
-    | "width";
+    | "width"
+    | AutoMovieArchetypeCart.WheelDimension;
 
   /**
    * The carts' shared affordance ids, documented on
    * `AutoMovieArchetypeCart.Affordance`. A rickshaw has `coupling`,
    * `leftShaft`, `rightShaft`, `seat`, `footboard`, `leftSpin` and
-   * `rightSpin`.
+   * `rightSpin`, and with a hood `hood` and `hoodFold`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 
   /** The model's id, its free dimensions and which rickshaw. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "measurements" | "id" | Exclude<Dimension, "length" | "width">
+    "location" | "measurements" | "id" | "spokes" | "hood" | Exclude<Dimension, "length" | "width">
   > {
     /** Which read rickshaw; drawn from the seed when absent. */
     model?: Model;

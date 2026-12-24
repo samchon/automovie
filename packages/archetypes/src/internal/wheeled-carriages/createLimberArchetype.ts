@@ -1,15 +1,31 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-import { CART_COLORS } from "./CART_COLORS";
-import { CART_LIMBER } from "./CART_LIMBER";
 import type { AutoMovieArchetypeLimber } from "../../models/vehicles/land/AutoMovieArchetypeLimber";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { CART_COLORS } from "./CART_COLORS";
+import { CART_SIDES } from "./CART_SIDES";
 import type { ICartForm } from "./ICartForm";
 import { declareCart } from "./declareCart";
 import { declareCartWheels } from "./declareCartWheels";
 import { drawCart } from "./drawCart";
 import { placeCart } from "./placeCart";
+
+type Dimension = AutoMovieArchetypeCart.Dimension;
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
+
+/** The frame's authored width and thickness, metres. */
+const FRAME = { width: 0.5, height: 0.08 } as const;
+
+/** The pintle's authored length behind the frame and where a trail hangs, metres. */
+const PINTLE = { length: 0.1, hook: 0.08 } as const;
 
 /** Two-wheeled towing limber. */
 export function createLimberArchetype(
@@ -19,39 +35,43 @@ export function createLimberArchetype(
   AutoMovieArchetypeLimber.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
-  return declareCart("limber", params, drawCart("limber", params, seed), declareLimber());
+  return declareCart(
+    "limber",
+    params,
+    drawCart("limber", params, seed),
+    declareLimber(params.spokes ?? 14),
+  );
 }
 
 /**
- * A frame on one axle carrying the ammunition chest, with a pole ahead and the
- * pintle hook behind.
+ * A frame on one axle carrying the hollow ammunition chest under its lid, with a
+ * pole ahead and the pintle hook behind.
  */
-function declareLimber(): ICartForm[] {
-  const d = {
-    length: { dimension: "length" },
-    poleLength: { dimension: "poleLength" },
-    track: { dimension: "track" },
-    wheelDiameter: { dimension: "wheelDiameter" },
-  } as const;
-  const { rear, chest, board, pintle } = CART_LIMBER;
-  const radius = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
+function declareLimber(spokes: number): ICartForm[] {
+  const board = quantity<Dimension>("board");
+  const inside = quantity<Dimension>("chestWidth");
+  const chestDepth = quantity<Dimension>("chestDepth");
+  const rear = quantity<Dimension>("frameRear");
+  const pintle = quantity<Dimension>("pintleHeight");
+  const radius = scaled(0.5, quantity<Dimension>("wheelDiameter"));
   // The chest's outside, its boards included, sits on the frame.
-  const width: number = chest.length + 2 * board;
-  const depth: number = chest.width + 2 * board;
-  const paint = { color: CART_COLORS.paint };
-  const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
+  const width = sum(quantity<Dimension>("chestLength"), scaled(2, board));
+  const depth = sum(inside, scaled(2, board));
+  const paint = { color: CART_COLORS.paint, density: MATERIAL_DENSITIES.pine };
+  const wood = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.oak };
+  const { parts, connections } = declareBoxes<Dimension>([
     {
       id: "frame",
-      size: [0.5, 0.08, d.length],
+      size: [FRAME.width, FRAME.height, quantity("length")],
       // A rear's length behind the axle's middle.
-      on: { part: "axle", axes: "model", offset: { z: -rear } },
+      on: { part: "axle", axes: "model", offset: { z: scaled(-1, rear) } },
       by: { x: "center", y: "min", z: "min" },
-      color: CART_COLORS.wood,
+      ...wood,
     },
     {
+      // The chest's floor, over the axle: a rear's length ahead of the frame's end.
       id: "chest",
-      size: [width, chest.depth + board, depth],
-      // Over the axle: the frame's top at its rear end, a rear's length on.
+      size: [width, board, depth],
       on: {
         part: "frame",
         align: { y: "max", z: "min" },
@@ -60,21 +80,33 @@ function declareLimber(): ICartForm[] {
       by: { y: "min" },
       ...paint,
     },
+    ...(["min", "max"] as const).map((end): Bind<IBoxRow> => ({
+      id: end === "max" ? "chest-front" : "chest-back",
+      size: [width, chestDepth, board],
+      on: { part: "chest", align: { y: "max", z: end } },
+      by: { y: "min", z: end },
+      ...paint,
+    })),
+    ...CART_SIDES.map(({ side, sign }): Bind<IBoxRow> => ({
+      id: `chest-${side}`,
+      size: [board, chestDepth, inside],
+      on: { part: "chest", align: { x: sign > 0 ? "max" : "min", y: "max" } },
+      by: { x: sign > 0 ? "max" : "min", y: "min" },
+      ...paint,
+    })),
     {
       id: "chest-lid",
       size: [width, board, depth],
-      on: { part: "chest", align: { y: "max" } },
+      on: { part: "chest", align: { y: "max" }, offset: { y: chestDepth } },
       by: { y: "min" },
       ...paint,
-      // Authored, against the other parts: a thin wooden lid beside a full chest.
-      density: 0.5,
     },
   ]);
   return [
     {
       parts: [
         ...parts,
-        ...declareBars<AutoMovieArchetypeCart.Dimension>([
+        ...declareBars<Dimension>([
           {
             id: "pole",
             radius: 0.04,
@@ -83,16 +115,18 @@ function declareLimber(): ICartForm[] {
             to: {
               part: "frame",
               align: { z: "max" },
-              offset: { z: d.poleLength },
+              offset: { z: quantity("poleLength") },
             },
             color: CART_COLORS.wood,
+            density: MATERIAL_DENSITIES.ash,
           },
           {
             id: "pintle",
             radius: 0.02,
-            from: placeCart(0, pintle, -rear),
-            to: placeCart(0, pintle, -rear - 0.1),
+            from: placeCart(0, pintle, scaled(-1, rear)),
+            to: placeCart(0, pintle, scaled(-1, sum(rear, PINTLE.length))),
             color: CART_COLORS.metal,
+            density: MATERIAL_DENSITIES.wroughtIron,
           },
         ]),
       ],
@@ -120,6 +154,14 @@ function declareLimber(): ICartForm[] {
           width,
         },
         {
+          // The chest's floor inside, where ammunition is packed.
+          id: "load",
+          kind: "surface",
+          at: { part: "chest", align: { y: "max" } },
+          width: quantity("chestLength"),
+          depth: inside,
+        },
+        {
           id: "coupling",
           kind: "hook",
           at: { part: "pole", align: { y: "max" }, axes: "model" },
@@ -127,14 +169,14 @@ function declareLimber(): ICartForm[] {
         {
           id: "pintle",
           kind: "hook",
-          at: placeCart(0, pintle, -rear - 0.08),
+          at: placeCart(0, pintle, difference(scaled(-1, rear), PINTLE.hook)),
         },
       ],
     },
     declareCartWheels({
-      track: d.track,
+      track: quantity("track"),
       radius,
-      spokes: 12,
+      spokes,
       z: 0,
       prefix: "",
       spins: ["leftSpin", "rightSpin"],

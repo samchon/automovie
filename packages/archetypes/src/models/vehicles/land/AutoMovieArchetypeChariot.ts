@@ -37,7 +37,8 @@ export namespace AutoMovieArchetypeChariot {
     | "railHeight"
     | "track"
     | "wheelDiameter"
-    | "withersHeight";
+    | "withersHeight"
+    | AutoMovieArchetypeCart.WheelDimension;
 
   /**
    * The carts' shared affordance ids, documented on
@@ -51,14 +52,8 @@ export namespace AutoMovieArchetypeChariot {
     AutoMovieArchetypeCart.IParams,
     | "location"
     | "id"
-    | "wheelDiameter"
-    | "track"
-    | "floorWidth"
-    | "floorDepth"
-    | "railHeight"
-    | "poleLength"
-    | "withersHeight"
-    | "mass"
+    | "spokes"
+    | Dimension
   > {
     /**
      * Which read chariot, by Carter's object number; drawn from the seed when

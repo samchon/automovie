@@ -1,10 +1,12 @@
 import type {
   AutoMovieModelMaterial,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelJointTravel,
 } from "@automovie/interface";
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 
-type Measure = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeCart.Dimension>;
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeCart.Dimension>;
+type Measure = Bind<number>;
 
 /** A four-wheeler's running gear. */
 export interface ICartGear {
@@ -26,8 +28,17 @@ export interface ICartGear {
   /** The pole's end height above the ground at rest, metres. */
   tip: Measure;
 
-  /** The front axle's lock to either side, degrees. */
-  lock: number;
+  /** The front axle's lock to either side: an angle, or where a wheel stops. */
+  lock: Measure | Bind<IAutoMovieModelJointTravel.IEnd>;
+
+  /** What the raised pole meets of the body over it. */
+  body: {
+    /** The body's lowest height ahead of the front axle, metres. */
+    height: Measure;
+
+    /** How far it reaches ahead of the front axle, metres. */
+    ahead: Measure;
+  };
 
   /** The tyres' material, where a source gives it. */
   surface?: AutoMovieModelMaterial;

@@ -2,15 +2,15 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A standing floor lies ahead of a two-wheeled axle, closed by siding under a rim bar, with one pole running forward to the yoke. Each wheel spins on six visible spokes over a light solid disc.
+A standing floor lies ahead of a two-wheeled axle, closed by siding under a rim bar, with one pole running forward to the yoke. Each wheel spins on spokes between its hub and its rim.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-How far the pole rises to the team's withers is a turn the compiler solves until its end reaches that height. Floor, rail, track and wheels are dimensions that six of Carter's measured chariots fill.
+How far the pole rises to the team's withers is a turn the compiler solves until its end reaches that height. Floor, rail, track and wheel build are dimensions, and six of Carter's measured chariots fill the ones he recorded. Siding, floor and pole thicknesses are authored.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

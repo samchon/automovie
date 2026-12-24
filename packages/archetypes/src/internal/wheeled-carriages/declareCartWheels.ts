@@ -1,78 +1,77 @@
-import type { IAutoMovieModelAnchor, IAutoMovieModelDeclaration } from "@automovie/interface";
-
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-import { CART_COLORS } from "./CART_COLORS";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { AXLE } from "../vehicle-structures/AXLE";
-import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
+import { declareSpokedWheel } from "../vehicle-structures/declareSpokedWheel";
+import { CART_COLORS } from "./CART_COLORS";
 import { CART_SIDES } from "./CART_SIDES";
 import type { ICartForm } from "./ICartForm";
 import type { ICartWheelPair } from "./ICartWheelPair";
 import { placeCart } from "./placeCart";
 
-/** An axle and its two spoked wheels, each spinning on a knob. */
+type Dimension = AutoMovieArchetypeCart.Dimension;
+
+/**
+ * An axle that ends at its hubs' outer faces and its two wooden wheels under
+ * iron tyres, each spinning on a knob.
+ */
 export function declareCartWheels(pair: ICartWheelPair): ICartForm {
   const { track, radius, spokes, z, prefix, spins, rides, surface } = pair;
-  const numbers: number[] = Array.from({ length: spokes }, (_, n) => n);
+  const hubLength = quantity<Dimension>("hubLength");
+  const axle = scaled<Dimension>(0.5, quantity("axleDiameter"));
+  const across = sum<Dimension>(track, hubLength);
+  const wood = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.ash };
+  const wheels = CART_SIDES.map(({ side, sign }) =>
+    declareSpokedWheel<Dimension>({
+      id: `${prefix}wheel-${side}`,
+      names: { hub: `${prefix}hub-${side}`, spoke: `${prefix}spoke-${side}` },
+      at: { ...placeCart(scaled(sign / 2, track), radius, z), ...AXLE },
+      radius,
+      build: {
+        width: quantity("wheelWidth"),
+        tyre: quantity("tyreDepth"),
+        rim: quantity("rimDepth"),
+        hub: scaled(0.5, quantity<Dimension>("hubDiameter")),
+        hubLength,
+        axle,
+        spoke: scaled(0.5, quantity<Dimension>("spokeDiameter")),
+        spokes,
+      },
+      finish: {
+        tyre: {
+          color: CART_COLORS.metal,
+          density: MATERIAL_DENSITIES.wroughtIron,
+          ...(surface === undefined ? {} : { surface }),
+        },
+        rim: wood,
+        spoke: { color: CART_COLORS.paint, density: MATERIAL_DENSITIES.ash },
+      },
+    }),
+  );
   return {
-    parts: declareBars<AutoMovieArchetypeCart.Dimension>([
-      {
-        id: `${prefix}axle`,
-        radius: 0.03,
-        from: placeCart({ operator: "*", left: -0.5, right: track }, radius, z),
-        to: placeCart({ operator: "*", left: 0.5, right: track }, radius, z),
-        color: CART_COLORS.metal,
-      },
-      ...CART_SIDES.flatMap(({ side, sign }): IAutoMovieModelDeclaration.IBind<IBarRow, AutoMovieArchetypeCart.Dimension>[] => {
-        // The axle's end on this side, which the wheel and its spokes sit on.
-        const end: IAutoMovieModelAnchor = {
-          part: `${prefix}axle`,
-          // The axle's own `Y` runs between its ends, left to right.
-          align: { y: sign > 0 ? "max" : "min" },
-          axes: "model",
-        };
-        return [
-          {
-            id: `${prefix}wheel-${side}`,
-            radius,
-            from: { ...end, offset: { x: -0.03 } },
-            to: { ...end, offset: { x: 0.03 } },
-            color: CART_COLORS.wood,
-            // Authored, against the other parts: a spoked wheel fills a fifth of this disc.
-            density: 0.2,
-            ...(surface === undefined ? {} : { surface }),
-          },
-          {
-            // One spoke from the hub out to the rim, in the frame of its copy.
-            id: `${prefix}spoke-${side}`,
-            radius: 0.012,
-            from: { part: null },
-            to: { part: null, reach: { x: radius } },
-            color: CART_COLORS.paint,
-          },
-        ];
-      }),
-    ]),
-    // The spokes stand round the axle, equal turns about its own `Y`, 35 mm out
-    // from the axle's end.
-    repeats: CART_SIDES.map(({ side, sign }) => ({
-      parts: [`${prefix}spoke-${side}`],
-      at: {
-        part: `${prefix}axle`,
-        align: { y: sign > 0 ? "max" : "min" },
-        offset: { y: sign * 0.035 },
-      },
-      course: { type: "circle" },
-      count: spokes,
-    })),
+    parts: [
+      ...declareBars<Dimension>([
+        {
+          id: `${prefix}axle`,
+          radius: axle,
+          from: placeCart(scaled(-0.5, across), radius, z),
+          to: placeCart(scaled(0.5, across), radius, z),
+          color: CART_COLORS.metal,
+          density: MATERIAL_DENSITIES.wroughtIron,
+        },
+      ]),
+      ...wheels.flatMap((wheel) => wheel.parts),
+    ],
+    connections: wheels.flatMap((wheel) => wheel.connections),
+    repeats: wheels.flatMap((wheel) => wheel.repeats),
     joints: CART_SIDES.map(({ side }, k) => ({
       id: spins[k]!,
       kind: "knob",
       at: { part: `${prefix}wheel-${side}`, ...AXLE },
-      carries: [
-        `${prefix}wheel-${side}`,
-        ...numbers.map((n) => `${prefix}spoke-${side}-${n}`),
-      ],
+      carries: wheels[k]!.moving,
       travel: 360,
       rides: rides ?? null,
     })),

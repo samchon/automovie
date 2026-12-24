@@ -330,7 +330,8 @@ export namespace AutoMovieArchetypeCart {
    * - `handle`: a trolley's push bar.
    * - `leftHandle`, `rightHandle`: the trolley's hand stations on its bar or the
    *   wheelbarrow's handgrips on `+X` and `-X`.
-   * - `load`: the floor of a trolley's basket or a wheelbarrow's tray.
+   * - `load`: the floor of a trolley's basket, a wheelbarrow's tray or a limber's
+   *   chest.
    * - `coupling`: where a drawn kind is drawn from: the middle between a cart's
    *   shafts at the horse's tugs or a rickshaw's at the runner's hands, or the
    *   end of a chariot's, limber's, wagon's or carriage's pole.
@@ -354,8 +355,11 @@ export namespace AutoMovieArchetypeCart {
    *   over the axle, positive to the left; the front wheels and drawbar pitch
    *   pivot ride it.
    * - `drawbarPitch`: the front-axle hinge of a four-wheeler's fixed-length pole,
-   *   about +X, positive lowering the forward end; coupling rides it. Its ±180
-   *   degrees are a principal-angle chart, not a measured working limit.
+   *   about +X, positive lowering the forward end; coupling rides it. It ends where
+   *   the pole's end meets the ground and where the pole comes under the body.
+   * - `hood`, `hoodFold`: a rickshaw's hood where it is given: its lip, a positive
+   *   travel folding it back behind the seat, and the gore between, which follows
+   *   at half the turn.
    * - `frontLeftSpin`, `frontRightSpin`, `rearLeftSpin`, `rearRightSpin`: a
    *   four-wheeled kind's road wheels' roll, the front pair riding
    *   `frontAxle`, or a trolley's castor wheels' roll.
@@ -406,7 +410,9 @@ export namespace AutoMovieArchetypeCart {
     | "leftLineGrip"
     | "rightLineGrip"
     | "leftTrace"
-    | "rightTrace";
+    | "rightTrace"
+    | "hood"
+    | "hoodFold";
 
   /** Every affordance id, for a caller that reads an id at run time. */
   export const AFFORDANCES: readonly Affordance[] = [
@@ -446,6 +452,8 @@ export namespace AutoMovieArchetypeCart {
     "rightLineGrip",
     "leftTrace",
     "rightTrace",
+    "hood",
+    "hoodFold",
   ];
 
   /**
@@ -517,6 +525,22 @@ export namespace AutoMovieArchetypeCart {
    * - `wheelWidth`, `tyreDepth`, `rimWidth`, `wheelRoom`: a wheelbarrow's tyre
    *   along the axle, its depth to the rim, the rim along the axle, and the
    *   room between the tyre and the frame beside it.
+   * - `wheelWidth`, `tyreDepth`, `rimDepth`, `hubDiameter`, `hubLength`,
+   *   `spokeDiameter`, `axleDiameter`: a drawn kind's road wheels: the rim and its
+   *   tyre along the axle, the tyre from its tread to the rim, the rim from the
+   *   tyre to the spokes, the hub, a spoke, and the axle, which ends at the hubs'
+   *   outer faces.
+   * - `board`: the thickness of a wagon body's or a limber chest's boards.
+   * - `chestLength`, `chestWidth`, `chestDepth`: a limber's chest inside, across
+   *   the limber, along it and down it. `frameRear`: its frame's end behind the
+   *   axle. `pintleHeight`: its hook above the ground.
+   * - `tongueHeight`: the end of a wagon's tongue above the ground at rest.
+   *   `bedRise`: its floor above the hind axle's middle.
+   * - `frontLock`, `doorSwing`: how far a carriage's front axle turns to either
+   *   side and how far its doors open, degrees.
+   * - `turnAcross`, `turnAlong`, `turnReach`: how far a carriage's front wheel
+   *   reaches from the pivot, across, along and straight, which follow from its
+   *   other sizes and cannot be fixed.
    * - `mass`: the empty carrier, kilograms.
    */
   export type Dimension =
@@ -584,7 +608,35 @@ export namespace AutoMovieArchetypeCart {
     | "wheelRoom"
     | "tyreDepth"
     | "rimWidth"
+    | "rimDepth"
+    | "hubDiameter"
+    | "hubLength"
+    | "axleDiameter"
+    | "spokeDiameter"
+    | "board"
+    | "chestLength"
+    | "chestWidth"
+    | "chestDepth"
+    | "frameRear"
+    | "pintleHeight"
+    | "tongueHeight"
+    | "bedRise"
+    | "frontLock"
+    | "doorSwing"
+    | "turnAcross"
+    | "turnAlong"
+    | "turnReach"
     | "mass";
+
+  /** How the wheels and axles of every drawn kind are built. */
+  export type WheelDimension =
+    | "wheelWidth"
+    | "tyreDepth"
+    | "rimDepth"
+    | "hubDiameter"
+    | "hubLength"
+    | "axleDiameter"
+    | "spokeDiameter";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = CART_UNITS;
@@ -628,8 +680,46 @@ export namespace AutoMovieArchetypeCart {
      */
     shaft?: Shaft;
 
+    /**
+     * How many spokes each of a drawn kind's wheels has. When absent it is 6 for
+     * a chariot, 14 for a limber and a wagon's hind wheels and 12 for the others.
+     *
+     * @type uint32
+     * @minimum 3
+     */
+    spokes?: number;
+
+    /** A rickshaw's folding hood over its seat; none when absent. */
+    hood?: IHood;
+
     /** The model's id, unique in a scene; `cart` when absent. */
     id?: string;
+  }
+
+  /** A rickshaw hood's figures. */
+  export interface IHood {
+    /**
+     * The hood's reach from the line across the seat that it turns about, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    radius: number;
+
+    /**
+     * How far above the seat that line lies, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    height: number;
+
+    /**
+     * How far the open hood comes round from level behind the seat, up and over
+     * the passenger, degrees.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 180
+     */
+    cover: number;
   }
 
   /**

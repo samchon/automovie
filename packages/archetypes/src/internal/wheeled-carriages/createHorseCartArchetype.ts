@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { CART_COLORS } from "./CART_COLORS";
 import { CART_LINE } from "./CART_LINE";
 import { CART_SHAFT_RADIUS } from "./CART_SHAFT_RADIUS";
@@ -25,7 +26,7 @@ export function createHorseCartArchetype(
   AutoMovieArchetypeHorseCart.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
-  return declareCart("cart", params, drawCart("cart", params, seed), declareHorseCart());
+  return declareCart("cart", params, drawCart("cart", params, seed), declareHorseCart(params.spokes ?? 12));
 }
 
 /**
@@ -33,7 +34,7 @@ export function createHorseCartArchetype(
  * the horse's tugs, and a single tree as wide as the barrel, level with the
  * points of shoulder, for the traces. The driver holds the lines at the measured grip stations.
  */
-function declareHorseCart(): ICartForm[] {
+function declareHorseCart(spokes: number): ICartForm[] {
   const d = {
     girth: { dimension: "girth" },
     seatHeight: { dimension: "seatHeight" },
@@ -55,7 +56,8 @@ function declareHorseCart(): ICartForm[] {
   const side = { operator: "*", left: d.halfWidthPerGirth, right: d.girth } as const;
   const draft = d.draftHeight;
   const radius = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
-  const floorWidth = { operator: "-", left: d.track, right: 0.16 } as const;
+  // Between the wheels' hubs, 5 mm free of each.
+  const floorWidth = { operator: "-", left: { operator: "-", left: d.track, right: { dimension: "hubLength" } }, right: 0.01 } as const;
   const inner = { operator: "-", left: floorWidth, right: 0.1 } as const;
   const seat = d.seatHeight;
   const edge: number = 0.15;
@@ -63,8 +65,8 @@ function declareHorseCart(): ICartForm[] {
   const shaft = { operator: "+", left: side, right: CART_SHAFT_RADIUS } as const;
   const tip = { operator: "+", left: tree, right: d.shaftLength } as const;
   const coupling = { operator: "-", left: tip, right: d.saddleBehind } as const;
-  const paint = { color: CART_COLORS.paint };
-  const wood = { color: CART_COLORS.wood };
+  const paint = { color: CART_COLORS.paint, density: MATERIAL_DENSITIES.pine };
+  const wood = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.ash };
   const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
     {
       id: "floor",
@@ -98,8 +100,7 @@ function declareHorseCart(): ICartForm[] {
       on: { part: "seat-box", align: { y: "max" } },
       by: { y: "min" },
       color: CART_COLORS.cloth,
-      // Authored, against the other parts: a padded cushion.
-      density: 0.2,
+      density: MATERIAL_DENSITIES.foamRubber,
     },
   ]);
   return [
@@ -147,6 +148,7 @@ function declareHorseCart(): ICartForm[] {
             from: { part: "bar" },
             to: { part: "single-tree" },
             color: CART_COLORS.metal,
+            density: MATERIAL_DENSITIES.wroughtIron,
           },
           {
             id: "single-tree",
@@ -224,7 +226,7 @@ function declareHorseCart(): ICartForm[] {
     declareCartWheels({
       track: d.track,
       radius,
-      spokes: 12,
+      spokes,
       z: 0,
       prefix: "",
       spins: ["leftSpin", "rightSpin"],

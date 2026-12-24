@@ -2,15 +2,15 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-One horse stands between two shafts at tug height and pulls on a single tree at its draft height. Behind it are a seat box with cushion, dash and footing, and grips where the driver takes the reins.
+One horse stands between two shafts at tug height and pulls on a single tree at its draft height. Behind it are a seat box with cushion, dash and footing between two spoked wheels, and grips where the driver takes the reins.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The multi-use cart has two published shaft lengths that settle the gap behind the horse. On the gig the gap is the free value, and its shafts follow by arithmetic over the author's horse. The rein grips point at the terrets by an anchor direction, which the compiler resolves.
+The gap behind the horse and the shafts' length are each a declared law of the other, so a catalogue's shafts settle the gap and a gig's gap settles its shafts. The rein grips point at the terrets by an anchor direction, which the compiler resolves. The seat's and floor's thicknesses are authored.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

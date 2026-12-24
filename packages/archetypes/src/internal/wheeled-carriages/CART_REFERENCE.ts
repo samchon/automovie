@@ -1,4 +1,9 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { CART_BOARD } from "./CART_BOARD";
+import { CART_CARRIAGE } from "./CART_CARRIAGE";
+import { CART_LIMBER } from "./CART_LIMBER";
+import { CART_WAGON } from "./CART_WAGON";
 
 /**
  * Sizes a carrier has where its author states none and its kind's bands publish
@@ -11,6 +16,10 @@ import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovi
  *   mm. The other places, the wires, the tubes and the mass are authored.
  * - `wheelbarrow`: the places of the frame and of the tray's floor, which no maker
  *   publishes, authored after the picture in the M-130-L4's data sheet.
+ * - The drawn kinds: the build of their wheels and axles is authored, since no
+ *   catalogue entry that was read gives it. A limber's chest and frame, a wagon's
+ *   tongue and a carriage's places are those of `CART_LIMBER`, `CART_WAGON` and
+ *   `CART_CARRIAGE`, which name their sources.
  *
  * @reference [Wanzl shopping trolleys](https://www.wanzl.com/Downloads/Prospekte/Retail/1193_Shopping-trolleys_EN.pdf)
  * @reference [TENTE 8377UOO125P62](https://docs.rs-online.com/7e03/A700000012773310.pdf)
@@ -55,10 +64,69 @@ export const CART_REFERENCE: Readonly<
     tyreDepth: 0.1,
     rimWidth: 0.04,
   },
-  cart: {},
-  rickshaw: {},
-  chariot: {},
-  limber: {},
-  wagon: {},
-  carriage: {},
+  cart: {
+    wheelWidth: 0.038,
+    tyreDepth: 0.01,
+    rimDepth: 0.045,
+    hubDiameter: 0.14,
+    hubLength: 0.15,
+    axleDiameter: 0.05,
+    spokeDiameter: 0.026,
+  },
+  rickshaw: {
+    wheelWidth: AutoMovieArchetypeUnits.INCH,
+    tyreDepth: 0.008,
+    rimDepth: 0.035,
+    hubDiameter: 0.09,
+    hubLength: 0.12,
+    axleDiameter: 0.035,
+    spokeDiameter: 0.016,
+  },
+  chariot: {
+    wheelWidth: 0.035,
+    tyreDepth: 0.008,
+    rimDepth: 0.035,
+    hubDiameter: 0.12,
+    hubLength: 0.36,
+    axleDiameter: 0.06,
+    spokeDiameter: 0.03,
+  },
+  limber: {
+    wheelWidth: 0.065,
+    tyreDepth: 0.013,
+    rimDepth: 0.07,
+    hubDiameter: 0.28,
+    hubLength: 0.35,
+    axleDiameter: 0.075,
+    spokeDiameter: 0.04,
+    board: CART_LIMBER.board,
+    chestLength: CART_LIMBER.chest.length,
+    chestWidth: CART_LIMBER.chest.width,
+    chestDepth: CART_LIMBER.chest.depth,
+    frameRear: CART_LIMBER.rear,
+    pintleHeight: CART_LIMBER.pintle,
+  },
+  wagon: {
+    wheelWidth: 0.05,
+    tyreDepth: 0.013,
+    rimDepth: 0.06,
+    hubDiameter: 0.26,
+    hubLength: 0.36,
+    axleDiameter: 0.08,
+    spokeDiameter: 0.04,
+    board: CART_BOARD,
+    tongueHeight: CART_WAGON.drop,
+    bedRise: CART_WAGON.bed,
+  },
+  carriage: {
+    wheelWidth: 0.035,
+    tyreDepth: 0.012,
+    rimDepth: 0.045,
+    hubDiameter: 0.16,
+    hubLength: CART_CARRIAGE.hubs,
+    axleDiameter: 0.05,
+    spokeDiameter: 0.028,
+    frontLock: CART_CARRIAGE.lock,
+    doorSwing: CART_CARRIAGE.swing,
+  },
 };

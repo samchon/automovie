@@ -6,7 +6,11 @@ import type {
 
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
+import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { CART_CONSTRAINTS } from "./CART_CONSTRAINTS";
 import { CART_KINDS } from "./CART_KINDS";
@@ -61,6 +65,22 @@ const LIMITS = {
   chariot: { withersHeight: LENGTH },
 } as const;
 
+/**
+ * How far a carriage's front wheel reaches from the pivot it turns about: over
+ * its rim's outer face and along to its tread. The width runs over the hubs.
+ */
+const TURN: NonNullable<IAutoMovieModelDraw<Dimension>["laws"]> = {
+  turnAcross: scaled(
+    0.5,
+    sum(
+      difference(quantity<Dimension>("width"), quantity<Dimension>("hubLength")),
+      quantity<Dimension>("wheelWidth"),
+    ),
+  ),
+  turnAlong: scaled(0.5, quantity<Dimension>("frontWheelDiameter")),
+  turnReach: { type: "distance", offsets: ["turnAcross", "turnAlong"] },
+};
+
 /** One kind's authored inputs and catalogue, including every candidate row. */
 export function drawCart(
   kind: AutoMovieArchetypeCart.Kind,
@@ -74,6 +94,7 @@ export function drawCart(
     fixed: params,
     limits: LIMITS[kind],
     constraints: CART_CONSTRAINTS[kind] ?? [],
+    ...(kind === "carriage" ? { laws: TURN } : {}),
     choices: {
       kind: {
         value: kind,

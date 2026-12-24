@@ -54,7 +54,8 @@ export namespace AutoMovieArchetypeHorseCart {
     | "singleTreeAhead"
     | "track"
     | "wheelDiameter"
-    | "withersHeight";
+    | "withersHeight"
+    | AutoMovieArchetypeCart.WheelDimension;
 
   /**
    * The carts' shared affordance ids, documented on
@@ -67,7 +68,7 @@ export namespace AutoMovieArchetypeHorseCart {
   /** The model's id, its free dimensions, which cart and which shafts. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "measurements" | "id" | Exclude<Dimension, "shaftLength" | "wheelDiameter">
+    "location" | "measurements" | "id" | "spokes" | Exclude<Dimension, "shaftLength" | "wheelDiameter">
   > {
     /**
      * Which read cart; drawn from the seed when absent, with a clearance fixed

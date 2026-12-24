@@ -1,6 +1,9 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { CART_BED_FLOOR } from "./CART_BED_FLOOR";
+import { CART_RICKSHAW_SEAT_WIDTH } from "./CART_RICKSHAW_SEAT_WIDTH";
+import { CART_WHEEL_CONSTRAINTS } from "./CART_WHEEL_CONSTRAINTS";
 
 /** The rows that couple a kind's dimensions, so that its parts keep a length. */
 export const CART_CONSTRAINTS: Readonly<
@@ -51,6 +54,103 @@ export const CART_CONSTRAINTS: Readonly<
       terms: { handleHeight: 1, trayHeight: -1 },
       minimum: 0,
       reason: "The handles rise from the frame under the tray.",
+    },
+  ],
+  cart: CART_WHEEL_CONSTRAINTS,
+  rickshaw: [
+    ...CART_WHEEL_CONSTRAINTS,
+    {
+      terms: { width: 1, wheelWidth: -1, hubLength: -1 },
+      minimum: CART_RICKSHAW_SEAT_WIDTH,
+      reason: "The seat lies between the wheels' hubs.",
+    },
+  ],
+  chariot: [
+    ...CART_WHEEL_CONSTRAINTS,
+    {
+      terms: { track: 1, hubLength: -1, floorWidth: -1 },
+      minimum: 0.02,
+      reason: "The floor and its siding lie between the wheels' hubs.",
+    },
+  ],
+  limber: [
+    ...CART_WHEEL_CONSTRAINTS,
+    {
+      terms: { track: 1, hubLength: -1, chestLength: -1, board: -2 },
+      minimum: 0,
+      reason: "The chest lies between the wheels' hubs.",
+    },
+    {
+      terms: { frameRear: 1, chestWidth: -0.5, board: -1 },
+      minimum: 0,
+      reason: "The chest stands on the frame.",
+    },
+    {
+      terms: { length: 1, frameRear: -1, chestWidth: -0.5, board: -1 },
+      minimum: 0,
+      reason: "The chest stands on the frame ahead of the axle too.",
+    },
+  ],
+  wagon: [
+    ...CART_WHEEL_CONSTRAINTS,
+    {
+      terms: { frontWheelDiameter: 0.5, tyreDepth: -1, rimDepth: -1, hubDiameter: -0.5 },
+      minimum: 0.01,
+      reason: "A front wheel's spokes reach from its hub to its rim.",
+    },
+    {
+      terms: { track: 1, hubLength: -1, width: -1, board: -2 },
+      minimum: 0,
+      reason: "The body stands between the wheels' hubs.",
+    },
+    {
+      terms: { wheelDiameter: 0.5, bedRise: 1, frontWheelDiameter: -0.5, axleDiameter: -0.5 },
+      minimum: CART_BED_FLOOR + 0.01,
+      reason: "The bed's floor lies over the front axle.",
+    },
+    {
+      terms: { bedRise: 1, axleDiameter: -0.5 },
+      minimum: CART_BED_FLOOR,
+      reason: "The bed's floor lies over the hind axle.",
+    },
+    {
+      // 0.23 m: the 0.15 m ahead of the bed in which the tongue meets it, the
+      // floor's 0.04 m and the tongue's radius.
+      terms: {
+        length: 0.5, wheelbase: -0.5, board: 1, wheelDiameter: -0.5, bedRise: -1,
+        frontWheelDiameter: 0.5,
+      },
+      minimum: -0.23,
+      reason: "The raised tongue meets the bed ahead of the front axle.",
+    },
+  ],
+  carriage: [
+    ...CART_WHEEL_CONSTRAINTS,
+    {
+      terms: { frontWheelDiameter: 0.5, tyreDepth: -1, rimDepth: -1, hubDiameter: -0.5 },
+      minimum: 0.01,
+      reason: "A front wheel's spokes reach from its hub to its rim.",
+    },
+    {
+      // The bench, the pillar behind it and the gaps to both axles.
+      terms: { wheelbase: 1, turnReach: -1, axleDiameter: -0.5, doorWidth: -1 },
+      minimum: 0.7,
+      reason: "The bench and the door fit between the hind axle and the turning front wheels.",
+    },
+    {
+      terms: { height: 1, floorHeight: -1, doorHeight: -1 },
+      minimum: 0.1,
+      reason: "The doors end under the roof.",
+    },
+    {
+      terms: { boxHeight: 1, frontWheelDiameter: -1 },
+      minimum: 0.5,
+      reason: "The driver's box and its footboard stand over the turning front wheels.",
+    },
+    {
+      terms: { length: 1, wheelbase: -1, wheelDiameter: -0.5, frontWheelDiameter: -0.5 },
+      minimum: 0,
+      reason: "The driver's footboard reaches ahead of the front wheels.",
     },
   ],
 };

@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { declareFoldingHood } from "../vehicle-structures/declareFoldingHood";
 import { CART_RICKSHAW_SEAT_WIDTH } from "./CART_RICKSHAW_SEAT_WIDTH";
 import { CART_RICKSHAW_FOOTBOARD } from "./CART_RICKSHAW_FOOTBOARD";
 import { CART_SHAFT_RADIUS } from "./CART_SHAFT_RADIUS";
@@ -18,6 +19,9 @@ import { placeCart } from "./placeCart";
 
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeCart.Dimension>;
 
+/** How much wider than the seat the hood is, authored, metres. */
+const HOOD_ROOM: number = 0.1;
+
 /** Pedestrian-drawn rickshaw. */
 export function createRickshawArchetype(
   params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
@@ -26,14 +30,22 @@ export function createRickshawArchetype(
   AutoMovieArchetypeRickshaw.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
-  return declareCart("rickshaw", params, drawCart("rickshaw", params, seed), declareRickshaw());
+  return declareCart(
+    "rickshaw",
+    params,
+    drawCart("rickshaw", params, seed),
+    declareRickshaw(params.spokes ?? 12, params.hood),
+  );
 }
 
 /**
  * A seat over the axle, a footboard ahead of it and two shafts reaching
  * forward to the runner's hands.
  */
-function declareRickshaw(): ICartForm[] {
+function declareRickshaw(
+  spokes: number,
+  hood: AutoMovieArchetypeCart.IHood | undefined,
+): ICartForm[] {
   const d = {
     gripHeight: { dimension: "gripHeight" },
     gripLength: { dimension: "gripLength" },
@@ -55,10 +67,19 @@ function declareRickshaw(): ICartForm[] {
   // The seat box runs from the floor's line up to under the cushion.
   const box = { operator: "-", left: { operator: "-", left: seat, right: 0.05 }, right: radius } as const;
   const footing = { operator: "+", left: radius, right: 0.04 } as const;
-  const paint = { color: CART_COLORS.paint };
-  const wood = { color: CART_COLORS.wood };
-  // Authored, against the other parts: padding and cloth.
-  const cloth = { color: CART_COLORS.cloth, density: 0.2 };
+  const paint = { color: CART_COLORS.paint, density: MATERIAL_DENSITIES.pine };
+  const wood = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.ash };
+  const cloth = { color: CART_COLORS.cloth, density: MATERIAL_DENSITIES.foamRubber };
+  // It turns about a line over the seat's rear edge and folds down behind it.
+  const cover = declareFoldingHood<AutoMovieArchetypeCart.Dimension>(
+    hood,
+    {
+      ...placeCart(0, { operator: "+", left: seat, right: hood?.height ?? 0 }, front - 0.45),
+      facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+    },
+    2 * half + HOOD_ROOM,
+    CART_COLORS.metal,
+  );
   const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
     {
       id: "floor",
@@ -94,6 +115,7 @@ function declareRickshaw(): ICartForm[] {
     {
       parts: [
         ...parts,
+        ...cover.parts,
         ...declareBars<AutoMovieArchetypeCart.Dimension>(
           CART_SIDES.flatMap(({ side, sign }): Bind<IBarRow>[] => {
             const x = shaftAt(sign);
@@ -121,7 +143,8 @@ function declareRickshaw(): ICartForm[] {
           }),
         ),
       ],
-      connections,
+      connections: [...connections, ...cover.connections],
+      joints: cover.joints,
       sites: [
         {
           id: "seat",
@@ -154,9 +177,10 @@ function declareRickshaw(): ICartForm[] {
       ],
     },
     declareCartWheels({
-      track: { operator: "-", left: d.width, right: AutoMovieArchetypeUnits.INCH },
+      // The width runs over the tyres.
+      track: { operator: "-", left: d.width, right: { dimension: "wheelWidth" } },
       radius,
-      spokes: 12,
+      spokes,
       z: 0,
       prefix: "",
       spins: ["leftSpin", "rightSpin"],

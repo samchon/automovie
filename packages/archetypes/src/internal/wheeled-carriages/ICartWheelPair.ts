@@ -15,7 +15,7 @@ export interface ICartWheelPair {
   /** The wheels' radius, metres. */
   radius: Measure;
 
-  /** How many spokes each wheel shows; an even number. */
+  /** How many spokes each wheel has. */
   spokes: number;
 
   /** The axle's station along `+Z`, metres. */

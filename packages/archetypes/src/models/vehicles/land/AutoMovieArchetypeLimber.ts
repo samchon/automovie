@@ -33,21 +33,29 @@ export namespace AutoMovieArchetypeLimber {
     | "mass"
     | "poleLength"
     | "track"
-    | "wheelDiameter";
+    | "wheelDiameter"
+    | "board"
+    | "chestLength"
+    | "chestWidth"
+    | "chestDepth"
+    | "frameRear"
+    | "pintleHeight"
+    | AutoMovieArchetypeCart.WheelDimension;
 
   /**
    * The carts' shared affordance ids, documented on
    * `AutoMovieArchetypeCart.Affordance`. A limber has `coupling`,
-   * `chest`, `seat`, `pintle`, `leftSpin` and `rightSpin`.
+   * `chest`, `seat`, `load`, `pintle`, `leftSpin` and `rightSpin`; its `load` is
+   * the floor inside the chest.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 
   /**
-   * The model's scene id and overrides of the wheel diameter, track, length,
-   * pole length and mass.
+   * The model's scene id, how many spokes its wheels have and overrides of its
+   * dimensions; the manual's limber has the others.
    */
   export type IParams = Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "id" | "wheelDiameter" | "track" | "length" | "poleLength" | "mass"
+    "location" | "id" | "spokes" | Dimension
   >;
 }
