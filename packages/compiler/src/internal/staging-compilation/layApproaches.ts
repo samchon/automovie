@@ -16,8 +16,10 @@ import type { IApproachPlan } from "./IApproachPlan";
 import type { IMovement } from "./IMovement";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ITimed } from "./ITimed";
+import { findingsOf } from "./findingsOf";
 import { layKeys } from "./layKeys";
 import { overwriteCurve } from "./overwriteCurve";
+import { placeFinding } from "./placeFinding";
 import { placeStarts } from "./placeStarts";
 import { playMovement } from "./playMovement";
 import { readPose } from "./readPose";
@@ -85,14 +87,15 @@ export function layApproaches(
       if (!answer.success) return answer;
       laid = answer.value;
     } else if (meets.length > 0) {
-      const answer: IAutoMovieStagingResult<AutoMovieKinematicsApproachLaying.ILaid> = passes.layApproach(
+      // All lists of a group meet the same targets, and that of the root leads the rest.
+      const leading: IApproachPlan = root ?? first;
+      const answer: ReturnType<typeof passes.layApproach> = passes.layApproach(
         `${staging.staging.id}/${staging.bodies[body]!.id}/${begin}/${coordinates[0] ?? "root"}`,
         {
           from: { bodies: [now] },
           over: null,
           start: begin,
-          // All lists of a group meet the same targets, and that of the root leads the rest.
-          targets: (root ?? first).meets.map(({ target, time }, k): AutoMovieKinematicsApproachLaying.ITarget => ({
+          targets: leading.meets.map(({ target, time }, k): AutoMovieKinematicsApproachLaying.ITarget => ({
             second: targets[target]!.second,
             pose: { bodies: targets[target]!.knot.pose.bodies.filter((one) => one.body === body) },
             half: null,
@@ -117,8 +120,17 @@ export function layApproaches(
           tolerance,
         },
       );
-      if (!answer.success) return answer;
-      laid = answer.value.pieces[0]!;
+      for (const finding of findingsOf(answer)) {
+        const [list, target] = finding.segments;
+        const met: IApproachPlan.IMeet | undefined = list === "targets" ? leading.meets[Number(target)] : undefined;
+        passes.tell(
+          met === undefined
+            ? { ...finding, segments: ["bodies", body] }
+            : placeFinding(staging, met.statement, { ...finding, segments: [] }),
+        );
+      }
+      // Where nothing could be laid the body keeps what it has.
+      laid = answer.value.pieces[0] ?? null;
       for (const one of answer.value.beyond) {
         const freedom: "root" | number = typeof one.coordinate === "number" ? one.coordinate : "root";
         const own: IApproachPlan = group.find((plan) => plan.freedom === freedom)!;
