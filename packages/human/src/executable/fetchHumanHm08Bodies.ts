@@ -14,41 +14,28 @@ const WEIGHTS = [
   "154b866774a8c2b055a8e86419f22a87b76c60440fdcb70bcb78345f00924e89",
 ] as const;
 
-/** The target that flattens the buttocks of either sex. */
-const SEAT: ITarget = ["buttocks/buttocks-volume-decr", 1,
-  "e7752ede368fb2b16c2a61fb1a2c57d70493e8cd5689574e3dc2dc22bd74ca1f"];
-
-/** The macro targets of the woman and the man, and the one that flattens her chest. */
-const SEXES: readonly { readonly macro: readonly ITarget[]; readonly chest: ITarget | null }[] = [
-  {
-    macro: [
-      ["macrodetails/universal-female-young-averagemuscle-averageweight", 1,
-        "30046c85a461249824548d5319d74c16392842a1ee00ca9a4485ea3eeb06e2e8"],
-      ["macrodetails/african-female-young", 1 / 3,
-        "1147ae55ecb0f66bade3f45176b3af187e265878322db172ad1090e9f3108e84"],
-      ["macrodetails/asian-female-young", 1 / 3,
-        "ee17da733288434e5b6fa120497f1fa6e72bf7faad5d694b0431d7275139170d"],
-      ["macrodetails/caucasian-female-young", 1 / 3,
-        "e9d6212373ac5f1e2c596fa145e363385f4d169c3c6c88ede3bab93b681af041"],
-    ],
-    chest: [
-      "breast/female-young-averagemuscle-averageweight-mincup-averagefirmness", 1,
-      "d891d82f4514e72f7d5691d8c83b934a195006ecd7b37954158b7b5fd9fb0804",
-    ],
-  },
-  {
-    macro: [
-      ["macrodetails/universal-male-young-averagemuscle-averageweight", 1,
-        "e814651195c53971503d9823d6841216718a561951ef064f81d132297f4fa494"],
-      ["macrodetails/african-male-young", 1 / 3,
-        "05ed84d6df36e788cdfa8da0be15376850524b960cf2f17f3e592b9cf7d21c85"],
-      ["macrodetails/asian-male-young", 1 / 3,
-        "0928ed8b9f08f60afb9884cf9e9f33a939ed3a85d7f136de9ccc88a76981d6d7"],
-      ["macrodetails/caucasian-male-young", 1 / 3,
-        "ffe69537e53148edff2776204ba48cf3bf1f3cbc72966592c8a562ab80b07333"],
-    ],
-    chest: null,
-  },
+/** The macro targets of the woman and the man. */
+const SEXES: readonly (readonly ITarget[])[] = [
+  [
+    ["macrodetails/universal-female-young-averagemuscle-averageweight", 1,
+      "30046c85a461249824548d5319d74c16392842a1ee00ca9a4485ea3eeb06e2e8"],
+    ["macrodetails/african-female-young", 1 / 3,
+      "1147ae55ecb0f66bade3f45176b3af187e265878322db172ad1090e9f3108e84"],
+    ["macrodetails/asian-female-young", 1 / 3,
+      "ee17da733288434e5b6fa120497f1fa6e72bf7faad5d694b0431d7275139170d"],
+    ["macrodetails/caucasian-female-young", 1 / 3,
+      "e9d6212373ac5f1e2c596fa145e363385f4d169c3c6c88ede3bab93b681af041"],
+  ],
+  [
+    ["macrodetails/universal-male-young-averagemuscle-averageweight", 1,
+      "e814651195c53971503d9823d6841216718a561951ef064f81d132297f4fa494"],
+    ["macrodetails/african-male-young", 1 / 3,
+      "05ed84d6df36e788cdfa8da0be15376850524b960cf2f17f3e592b9cf7d21c85"],
+    ["macrodetails/asian-male-young", 1 / 3,
+      "0928ed8b9f08f60afb9884cf9e9f33a939ed3a85d7f136de9ccc88a76981d6d7"],
+    ["macrodetails/caucasian-male-young", 1 / 3,
+      "ffe69537e53148edff2776204ba48cf3bf1f3cbc72966592c8a562ab80b07333"],
+  ],
 ];
 
 /** A target's path, its share and the pin of its bytes. */
@@ -100,7 +87,7 @@ export async function fetchHumanHm08Bodies(): Promise<[IHumanHm08Body, IHumanHm0
       }
 
   const bodies: IHumanHm08Body[] = [];
-  for (const { macro, chest } of SEXES) {
+  for (const macro of SEXES) {
     const positions: Float64Array = await shape(vertices, macro);
     const joints: Map<string, AutoMovieVector3Tuple> = new Map();
     for (const [name, cube] of cubes) {
@@ -116,9 +103,6 @@ export async function fetchHumanHm08Bodies(): Promise<[IHumanHm08Body, IHumanHm0
       tongue,
       joints,
       dominant,
-      weights,
-      flatChest: chest && await shape(vertices, [...macro, chest]),
-      flatSeat: await shape(vertices, [...macro, SEAT]),
     });
   }
   return [bodies[0]!, bodies[1]!];

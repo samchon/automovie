@@ -1,9 +1,5 @@
-import type { IAutoMovieVector2 } from "@automovie/interface";
-
-/** The hull of a cut in a frame of its own, `x` to the front and `y` to the side. */
+/** The reach and the girth of a cut's hull in a frame of its own, `x` to the front and `y` to the side. */
 export interface ISection {
-  readonly points: readonly IAutoMovieVector2[];
-  readonly hull: readonly IAutoMovieVector2[];
   readonly front: number;
   readonly back: number;
   readonly lateral: number;

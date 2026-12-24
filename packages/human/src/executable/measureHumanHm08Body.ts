@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieVector2,
@@ -8,17 +8,11 @@ import type {
 import type { IHumanSkinContour } from "../internal/garment-wearer/IHumanSkinContour";
 import { prepareHumanSkinContours } from "../internal/garment-wearer/prepareHumanSkinContours";
 import { HUMAN_TRUNK_LANDMARKS_ACROMION } from "../internal/trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_ACROMION";
-import { HUMAN_TRUNK_LANDMARKS_AXILLA } from "../internal/trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_AXILLA";
-import { HUMAN_TRUNK_LANDMARKS_BUTTOCK } from "../internal/trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_BUTTOCK";
-import { HUMAN_TRUNK_LANDMARKS_CHEST } from "../internal/trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_CHEST";
-import { HUMAN_TRUNK_LANDMARKS_FOLD_DROP } from "../internal/trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_FOLD_DROP";
-import { HUMAN_TRUNK_LANDMARKS_WAIST } from "../internal/trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_WAIST";
 import type { IHumanHm08Body } from "./IHumanHm08Body";
 import type { IHumanHm08Measure } from "./IHumanHm08Measure";
 import type { ISection } from "./ISection";
 import { nearest } from "./nearest";
 import { section } from "./section";
-import { shoulderOf } from "./shoulderOf";
 
 /** The step of clad-body's sweeps, metres. */
 const SWEEP: number = 0.002;
@@ -31,11 +25,11 @@ const ARM: RegExp = /^(?:shoulder01|upperarm0\d|lowerarm0\d|wrist|metacarpal\d|f
  *
  * Every section is the hull of a plane cut as clad-body a2140a7455 (Apache-2.0)
  * `clad_body/measure/_slicer.py` takes it, the torso is the skin without the arms
- * of `anny.py` `build_arm_mask` and `build_torso_mesh`, and the crotch and the
- * armpit are the last levels where the limbs stand apart. The left side is read.
+ * of `anny.py` `build_arm_mask` and `build_torso_mesh`, and the crotch is
+ * the last level where the legs stand apart. The left side is read.
  */
 export function measureHumanHm08Body(body: IHumanHm08Body): IHumanHm08Measure {
-  const { positions, indices, joints, dominant, flatChest, flatSeat } = body;
+  const { positions, indices, joints, dominant } = body;
   const armed = (vertex: number): boolean => ARM.test(dominant[vertex] ?? "");
   const faces = (keep: (corners: readonly number[]) => boolean): number[] => {
     const kept: number[] = [];
@@ -45,13 +39,10 @@ export function measureHumanHm08Body(body: IHumanHm08Body): IHumanHm08Measure {
     }
     return kept;
   };
-  const cutter = (kept: readonly number[], skin: Float64Array = positions) =>
-    prepareHumanSkinContours({ positions: skin, indices: kept });
-  const unarmed: readonly number[] = faces((corners) => !corners.some(armed));
-  const torso = cutter(unarmed);
+  const cutter = (kept: readonly number[]) =>
+    prepareHumanSkinContours({ positions, indices: kept });
+  const torso = cutter(faces((corners) => !corners.some(armed)));
   const whole = cutter(indices);
-  const arm = cutter(faces((corners) =>
-    corners.every((vertex) => armed(vertex) && positions[3 * vertex + 2]! < 0)));
   const joint = (name: string): AutoMovieVector3Tuple => {
     const found: AutoMovieVector3Tuple | undefined = joints.get(name);
     if (!found) throw new Error(`HM08 has no joint ${name}.`);
@@ -67,7 +58,7 @@ export function measureHumanHm08Body(body: IHumanHm08Body): IHumanHm08Measure {
   const hip: AutoMovieVector3Tuple = joint("l-upper-leg");
 
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const level = (y: number, part: "whole" | "torso" | "leg"): ISection => {
+  const level = (y: number, part: "whole" | "leg"): ISection => {
     const contours: IHumanSkinContour[] =
       (part === "whole" ? whole : torso)({ x: 0, y, z: 0 }, up);
     const kept: IHumanSkinContour[] = part !== "leg" ? contours : contours.filter(
@@ -78,56 +69,12 @@ export function measureHumanHm08Body(body: IHumanHm08Body): IHumanHm08Measure {
 
   let crotch: number = knee[1];
   while (torso({ x: 0, y: crotch + SWEEP, z: 0 }, up).length > 1) crotch += SWEEP;
-  const ring: number = crotch + SWEEP;
   const neck: AutoMovieVector3Tuple = joint("neck");
-  /** The skin at the median plane of a level, or to the side of it. */
-  const reach = (y: number, side: "front" | "back", lateral: number): number => {
-    const xs: number[] = crossings(torso, y, lateral);
-    if (!xs.length) throw new Error(`The torso of HM08 has no skin at ${y}.`);
-    return side === "front" ? Math.max(...xs) : Math.min(...xs);
-  };
-  const cervicale: number = reach(neck[1], "back", 0);
-  const at = (share: number): number => Math.max(ring, crotch + share * (neck[1] - crotch));
+  const cervicale: number = Math.min(...crossings(torso, neck[1], 0));
+  // The arms widen the trunk there, as the acromion's breadth does.
+  const shoulder: number =
+    level(crotch + HUMAN_TRUNK_LANDMARKS_ACROMION * (neck[1] - crotch), "whole").widest;
 
-  const shapeOf = (share: number, part: "whole" | "torso" = "torso"): IHumanHm08Measure => {
-    const cut: ISection = level(at(share), part);
-    return {
-      half: cut.lateral,
-      depthRatio: (cut.front - cut.back) / (2 * cut.lateral),
-      frontShare: (cut.front - cut.widest) / (cut.front - cut.back),
-      front: (cut.front - ankle[0]) / stature,
-      back: (cut.back - ankle[0]) / stature,
-      middle: (cut.widest - ankle[0]) / stature,
-      squareFront: exponentOf(shoulderOf(cut, cut.widest, 0, 1, 1)),
-      squareBack: exponentOf(shoulderOf(cut, cut.widest, 0, -1, 1)),
-    };
-  };
-
-  // The crease between a thigh and the belly and the cleft between the buttocks:
-  // how far the skin stays behind its hull, in shares of the depth to the side.
-  const bottom: ISection = level(ring, "torso");
-  const creaseOf = (side: "front" | "back"): IHumanHm08Measure => {
-    const pull = (y: number): number => {
-      const cut: ISection = level(y, "torso");
-      return (cut[side] - reach(y, side, 0)) / (cut[side] - cut.widest);
-    };
-    const full: number = pull(ring);
-    let rise: number = 0;
-    while (pull(ring + rise) > full / Math.E) rise += SWEEP;
-    const depth = (lateral: number): number =>
-      Math.abs(edgeOf(bottom, side, lateral) - reach(ring, side, lateral));
-    const deepest: number = depth(0);
-    let groove: number = 0;
-    while (depth(groove) > deepest / Math.E) groove += SWEEP;
-    return { pull: full, decay: 1000 * rise, groove: 1000 * groove };
-  };
-
-  const along = (
-    from: AutoMovieVector3Tuple,
-    to: AutoMovieVector3Tuple,
-    share: number,
-  ): AutoMovieVector3Tuple =>
-    from.map((value, i) => value + share * (to[i]! - value)) as AutoMovieVector3Tuple;
   const stations = (from: number, to: number, step: number): number[] =>
     Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) =>
       Math.round(1000 * (from + i * step)) / 1000);
@@ -137,69 +84,11 @@ export function measureHumanHm08Body(body: IHumanHm08Body): IHumanHm08Measure {
   ): IHumanHm08Measure =>
     Object.fromEntries(shares.map((share) => [String(share), read(share)]));
 
-  // The leg's sections are level and stand about the straight lines of its bones.
-  const thighs: readonly number[] = stations(0.05, 0.95, 0.05)
-    .filter((share) => along(hip, knee, share)[1] <= crotch);
-  const legAt = (y: number): ISection => level(y, "leg");
-  const lineAt = (y: number): AutoMovieVector3Tuple => y >= knee[1]
-    ? along(knee, hip, (y - knee[1]) / (hip[1] - knee[1]))
-    : along(knee, ankle, (knee[1] - y) / (knee[1] - ankle[1]));
-  const splitAt = (y: number): number => {
-    const cut: ISection = legAt(y);
-    return (cut.lateral + lineAt(y)[2]) / (cut.lateral - cut.medial);
-  };
-  const aheadAt = (y: number): number => {
-    const cut: ISection = legAt(y);
-    return (cut.front - lineAt(y)[0]) / (cut.front - cut.back);
-  };
-  const thickest: number = Math.max(
-    ...thighs.map((share) => legAt(along(hip, knee, share)[1]).girth));
   let least: { readonly y: number; readonly girth: number } = { y: 0, girth: Infinity };
   for (let y: number = ankle[1]; y < (ankle[1] + knee[1]) / 2; y += SWEEP) {
-    const { girth } = legAt(y);
+    const { girth } = level(y, "leg");
     if (girth < least.girth) least = { y, girth };
   }
-
-  // The arm is cut across its own bones.
-  const shoulder: AutoMovieVector3Tuple = joint("l-shoulder");
-  const elbow: AutoMovieVector3Tuple = joint("l-elbow");
-  const wrist: AutoMovieVector3Tuple = joint("l-hand");
-  const armAt = (
-    from: AutoMovieVector3Tuple,
-    to: AutoMovieVector3Tuple,
-    share: number,
-  ): ISection => {
-    const point: IAutoMovieVector3 = vector(along(from, to, share));
-    const normal: IAutoMovieVector3 = V.normalize(V.subtract(vector(to), vector(from)));
-    const ahead: IAutoMovieVector3 =
-      V.normalize(V.addScaled({ x: 1, y: 0, z: 0 }, normal, -normal.x));
-    const side: IAutoMovieVector3 = V.cross(ahead, normal);
-    const out: IAutoMovieVector3 = V.scale(side, side.z < 0 ? 1 : -1);
-    const contours: IAutoMovieVector2[][] = arm(point, normal).map(({ points }) =>
-      points.map((one) => {
-        const delta: IAutoMovieVector3 = V.subtract(one, point);
-        return { x: V.dot(delta, ahead), y: V.dot(delta, out) };
-      }));
-    return section(nearest(contours));
-  };
-  const boxOf = (cut: ISection): IHumanHm08Measure => ({
-    anterior: cut.front / cut.girth,
-    lateral: cut.lateral / cut.girth,
-    posterior: -cut.back / cut.girth,
-    medial: -cut.medial / cut.girth,
-    shoulderFront: (shoulderOf(cut, 0, 0, 1, 1) + shoulderOf(cut, 0, 0, 1, -1)) / 2,
-    shoulderBack: (shoulderOf(cut, 0, 0, -1, 1) + shoulderOf(cut, 0, 0, -1, -1)) / 2,
-  });
-  let armpit: number = elbow[1];
-  while (whole({ x: 0, y: armpit + SWEEP, z: 0 }, up).length > 1) armpit += SWEEP;
-  const axilla: AutoMovieVector3Tuple =
-    along(elbow, shoulder, (armpit - elbow[1]) / (shoulder[1] - elbow[1]));
-  // The forearm narrows below the elbow and swells again to its greatest girth.
-  const forearms: readonly (readonly [number, number])[] = stations(0, 1, 0.005)
-    .map((share) => [share, armAt(elbow, wrist, share).girth]);
-  const narrow: number = forearms.findIndex(([, girth], i) => forearms[i + 1]![1] > girth);
-  const belly: number = forearms.slice(narrow)
-    .reduce((best, one) => one[1] > best[1] ? one : best)[0];
 
   // The foot lies under the leg's least girth, along its line from heel to tip.
   const soles: number[] = [...used].filter((vertex) =>
@@ -231,18 +120,13 @@ export function measureHumanHm08Body(body: IHumanHm08Body): IHumanHm08Measure {
   });
   const origin: IAutoMovieVector3 = vertexOf(heel);
   const footAt = (share: number): IHumanHm08Measure => {
-    const points: IAutoMovieVector3[] = torso(
+    const low: IAutoMovieVector3[] = torso(
       V.addScaled(origin, axis, share * length), axis,
-    ).map((contour) => contour.points).filter((contour) =>
-      contour.some(({ y, z }) => y <= least.y && z < 0)).flat();
-    const low: IAutoMovieVector3[] = points.filter(({ y, z }) => y <= least.y && z < 0);
+    ).flatMap(({ points }) => points).filter(({ y, z }) => y <= least.y && z < 0);
     const sides: number[] = low.map((point) => planOf(point).y);
     return {
       lateral: Math.max(...sides),
       medial: -Math.min(...sides),
-      dorsum: ((low.length < points.length ? least.y : Math.max(...low.map(({ y }) => y))) -
-        floor) / length,
-      plantar: (Math.min(...low.map(({ y }) => y)) - floor) / length,
     };
   };
   const plans: IAutoMovieVector2[] = soles.map((vertex) => planOf(vertexOf(vertex)));
@@ -338,138 +222,17 @@ export function measureHumanHm08Body(body: IHumanHm08Body): IHumanHm08Measure {
   const heelSite: number =
     (((heelAt.lateral as number) - (heelAt.medial as number)) / 2 - inner) / breadth;
 
-  // A breast or a buttock is what the body has over its flattest self. Its edges are
-  // those of the dome (1 - rho^2)^3 with the same reach at half its height.
-  const riseOf = (flat: Float64Array, sign: 1 | -1) => {
-    const bare = cutter(unarmed, flat);
-    return (y: number, lateral: number): number => {
-      const skin: number[] = crossings(torso, y, lateral);
-      const wall: number[] = crossings(bare, y, lateral);
-      return skin.length && wall.length
-        ? Math.max(...skin.map((x) => sign * x)) - Math.max(...wall.map((x) => sign * x)) : 0;
-    };
-  };
-  const moundOf = (flat: Float64Array, sign: 1 | -1): IHumanHm08Measure => {
-    const rise = riseOf(flat, sign);
-    const apex: IAutoMovieVector3 = vertexOf(extreme(
-      [...used].filter((vertex) => positions[3 * vertex + 2]! < 0 &&
-        sign * (positions[3 * vertex]! - flat[3 * vertex]!) > 0),
-      (vertex) => sign * positions[3 * vertex]!));
-    const amplitude: number = rise(apex.y, -apex.z);
-    const half: number = Math.sqrt(1 - AutoMovieGeometryMath.pow(0.5, 1 / 3));
-    const edge = (up: number, out: number): number => {
-      let run: number = 0;
-      while (rise(apex.y + up * run, -apex.z + out * run) > amplitude / 2) run += SWEEP;
-      return run / half / stature;
-    };
-    // It ends at the latest at the median plane, where its twin begins, and at
-    // the trunk's side.
-    const side: number = level(apex.y, "torso").lateral;
-    return {
-      amplitude: amplitude / stature,
-      up: edge(1, 0),
-      down: edge(-1, 0),
-      lateral: Math.min(edge(0, 1), (side + apex.z) / stature),
-      medial: Math.min(edge(0, -1), -apex.z / stature),
-      halfPointWidth: -apex.z / stature,
-    };
-  };
-  // The seat as MakeHuman's own target moves the skin: how far behind its
-  // flattest self the back and the front stand at each level and place to the
-  // side, over every face the target moves. Levels are shares of crotch to the
-  // neck, below the crotch too; places are shares of the half breadth at the
-  // buttock point.
-  const fieldOf = (flat: Float64Array): IHumanHm08Measure => {
-    const back = riseOf(flat, -1);
-    const front = riseOf(flat, 1);
-    const moves = (vertex: number): boolean => [0, 1, 2].some((axis) =>
-      positions[3 * vertex + axis] !== flat[3 * vertex + axis]);
-    const touched: number[] = faces((corners) => corners.some(moves))
-      .filter((vertex) => positions[3 * vertex + 2]! < 0);
-    const ys: number[] = touched.flatMap((vertex) =>
-      [positions[3 * vertex + 1]!, flat[3 * vertex + 1]!]);
-    const sides: number[] = touched.flatMap((vertex) =>
-      [-positions[3 * vertex + 2]!, -flat[3 * vertex + 2]!]);
-    const span: number = neck[1] - crotch;
-    const half: number = level(at(HUMAN_TRUNK_LANDMARKS_BUTTOCK), "torso").lateral;
-    const levels: number[] = stations(
-      Math.floor(100 * (Math.min(...ys) - crotch) / span) / 100,
-      Math.ceil(100 * (Math.max(...ys) - crotch) / span) / 100, 0.01);
-    const places: number[] = stations(
-      0, Math.ceil(20 * Math.max(...sides) / half) / 20, 0.05);
-    const read = (rise: (y: number, lateral: number) => number, sign: 1 | -1) =>
-      table(levels, (share) => table(places, (place) =>
-        sign * rise(crotch + share * span, place * half) / stature));
-    return { back: read(back, 1), front: read(front, -1) };
-  };
-
   return {
-    stature,
-    crotch: (crotch - floor) / stature,
     cervicale: (cervicale - ankle[0]) / stature,
-    perineum: ((reach(ring, "front", 0) + reach(ring, "back", 0)) / 2 - ankle[0]) / stature,
     hip: (hip[0] - ankle[0]) / stature,
-    trunk: table(stations(0, 1, 0.05), (share) => {
-      const cut: ISection = level(at(share), "torso");
-      return {
-        front: (cut.front - cervicale) / stature,
-        back: (cut.back - cervicale) / stature,
-        shoulderFront: shoulderOf(cut, cut.widest, 0, 1, 1),
-        shoulderBack: shoulderOf(cut, cut.widest, 0, -1, 1),
-      };
-    }),
-    shapes: {
-      crotch: shapeOf(0),
-      buttock: shapeOf(HUMAN_TRUNK_LANDMARKS_BUTTOCK),
-      highHip: shapeOf((HUMAN_TRUNK_LANDMARKS_BUTTOCK + HUMAN_TRUNK_LANDMARKS_WAIST) / 2),
-      waist: shapeOf(HUMAN_TRUNK_LANDMARKS_WAIST),
-      fold: shapeOf(HUMAN_TRUNK_LANDMARKS_CHEST - HUMAN_TRUNK_LANDMARKS_FOLD_DROP),
-      bust: shapeOf(HUMAN_TRUNK_LANDMARKS_CHEST),
-      axilla: shapeOf(HUMAN_TRUNK_LANDMARKS_AXILLA),
-      // The arms widen the trunk there, as the acromion's breadth does.
-      shoulder: shapeOf(HUMAN_TRUNK_LANDMARKS_ACROMION, "whole"),
-    },
-    inguinal: creaseOf("front"),
-    cleft: creaseOf("back"),
-    leg: {
-      shankSplit: table(stations(0.1, 0.9, 0.1), (share) =>
-        splitAt(ankle[1] + share * (knee[1] - ankle[1]))),
-      thighSplit: table(stations(0.1, 0.9, 0.1), (share) =>
-        splitAt(knee[1] + share * (crotch - knee[1]))),
-      girth: table(thighs, (share) => legAt(along(hip, knee, share)[1]).girth / thickest),
-      thigh: table(thighs, (share) => aheadAt(along(hip, knee, share)[1])),
-      shank: table(stations(0.05, 0.95, 0.05), (share) => aheadAt(along(knee, ankle, share)[1])),
-      section: table(stations(0.05, 0.95, 0.05), (share) => {
-        const { front, back, lateral, medial, girth } =
-          legAt(ankle[1] + share * (crotch - ankle[1]));
-        const ratio: number = (lateral - medial) / (front - back);
-        const diagonal: number = Math.hypot(ratio, 1);
-        return {
-          ratio,
-          fullness: (girth / (2 * (front - back)) - diagonal) / (ratio + 1 - diagonal),
-        };
-      }),
-      ankle: (least.y - floor) / (ankle[1] - floor),
-    },
-    arm: {
-      forearm: table(stations(0, 1, 0.1), (share) => boxOf(armAt(wrist, elbow, share))),
-      upper: table(stations(0, 1, 0.1), (share) => boxOf(armAt(elbow, axilla, share))),
-      belly,
-      root: armAt(shoulder, elbow, 0.3).girth / armAt(shoulder, elbow, 0.5).girth,
-    },
+    shoulder: (shoulder - ankle[0]) / stature,
     foot: {
-      length,
-      breadth,
-      outline: table(stations(0.05, 0.95, 0.05), footAt),
       ankle: placeOf("l-ankle"),
       heel: heelSite,
       toes,
       lateral: malleolus(1),
       medial: malleolus(-1),
     },
-    ...(flatChest ? { breast: moundOf(flatChest, 1) } : {}),
-    seat: moundOf(flatSeat, -1),
-    seatField: fieldOf(flatSeat),
   };
 }
 
@@ -490,19 +253,4 @@ function crossings(
       return -a.z < lateral === -b.z < lateral
         ? [] : [a.x + (lateral + a.z) / (a.z - b.z) * (b.x - a.x)];
     }));
-}
-
-/** The exponent of the superellipse quadrant of a shoulder: `2 ((1 + s) / 2)^n = 1`. */
-function exponentOf(shoulder: number): number {
-  return -Math.LN2 / Math.log((1 + shoulder) / 2);
-}
-
-/** The hull's reach to the front or the back at a place to the side. */
-function edgeOf({ hull }: ISection, side: "front" | "back", lateral: number): number {
-  const xs: number[] = hull.flatMap((a, i): number[] => {
-    const b: IAutoMovieVector2 = hull[(i + 1) % hull.length]!;
-    return a.y < lateral === b.y < lateral
-      ? [] : [a.x + (lateral - a.y) / (b.y - a.y) * (b.x - a.x)];
-  });
-  return side === "front" ? Math.max(...xs) : Math.min(...xs);
 }

@@ -3,19 +3,15 @@
  *
  * Run
  * `pnpm exec ttsx --no-plugins --noCheck src/executable/convertHumanBodyShape.ts --write`
- * from packages/human. Without `--write` it only reports the readings, those of
- * the palm of SOMA-X's template, whose joints place Human's hand, among them.
+ * from packages/human. Without `--write` it only reports the readings.
  * The inputs stay in memory and their pins must match before writing.
  */
 import { writeFileSync } from "node:fs";
 
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../internal/foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 import { fetchHumanHm08Bodies } from "./fetchHumanHm08Bodies";
-import { fetchHumanSomaAsset } from "./fetchHumanSomaAsset";
 import type { IHumanHm08Measure } from "./IHumanHm08Measure";
 import { measureHumanHm08Body } from "./measureHumanHm08Body";
-import { measureHumanSomaPalm } from "./measureHumanSomaPalm";
-import { readHumanSomaRig } from "./readHumanSomaRig";
 
 /** What a generated constant may hold. */
 type Literal = number | string | readonly Literal[] | { readonly [key: string]: Literal };
@@ -35,11 +31,7 @@ const BODIES: string = "MakeHuman's average young woman and man (MPFB2 d9648f325
 async function main(): Promise<void> {
   const bodies: IHumanHm08Measure[] =
     (await fetchHumanHm08Bodies()).map(measureHumanHm08Body);
-  const palm: IHumanHm08Measure = measureHumanSomaPalm(readHumanSomaRig((await fetchHumanSomaAsset(
-    "SOMA_template_rig.usda",
-    "a952cb7bdf4ccd801e355d53122d395b985b69d0d9181439edad5081bb171856",
-  )).toString("utf8")));
-  for (const body of [...bodies, palm])
+  for (const body of bodies)
     console.log(JSON.stringify(body, (_key, value: unknown) =>
       typeof value === "number" ? round(value) : value));
   if (!process.argv.includes("--write")) return;
@@ -71,7 +63,7 @@ function constantsOf(
   return [
     scalar("arm/shoulder-datum", "HUMAN_SHOULDER_DATUM_FORWARD",
       "The shoulder point's widest place forward of the ankles' midpoint, per stature (negative: behind).",
-      mean("shapes", "shoulder", "middle")),
+      mean("shoulder")),
     scalar("body-anatomy/body-places", "HUMAN_BODY_PLACES_CERVICALE",
       "Cervicale's skin forward of the ankles' midpoint, per stature (negative: behind).",
       mean("cervicale")),

@@ -19,13 +19,4 @@ export interface IHumanHm08Body {
 
   /** The bone of the standard rig that binds each vertex most. */
   readonly dominant: readonly (string | undefined)[];
-
-  /** Vertices and weights of each bone of the standard rig. */
-  readonly weights: Readonly<Record<string, readonly (readonly [vertex: number, weight: number])[]>>;
-
-  /** The same body with MakeHuman's smallest cup, or null for a man. */
-  readonly flatChest: Float64Array | null;
-
-  /** The same body with MakeHuman's smallest buttocks. */
-  readonly flatSeat: Float64Array;
 }
