@@ -432,6 +432,16 @@ describe("Seconds of all moments", (): void => {
     return reach(count, hard)![0];
   };
 
+  test("bounds in both directions can be met exactly when some whole seconds meet them", (): void => {
+    const steps = [-2, -1, 0, 1, 2];
+    for (const a of steps) for (const b of steps) for (const c of steps) {
+      // Two moments from 2 s before a stated one up to a and b after it, the second at least c after the first.
+      const possible = steps.some((x) => x <= a && steps.some((y) => y <= b && y - x >= c));
+      const result = solve([...free(0), moment(5), ...free(2).slice(2)], [bound(2, 3, -2, a), bound(2, 4, -2, b), bound(3, 4, c, Infinity)]);
+      assert.equal(result.success, possible, `${a} ${b} ${c}`);
+    }
+  });
+
   test("random bounds and wishes give the times of the plain method, in any order", (): void => {
     let state = 1;
     const draw = (from: number, to: number): number => {
