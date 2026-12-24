@@ -2,11 +2,11 @@
 
 Make turnaround views for commissioned [detail](../development/entities.md#detail) or a standalone 3D asset. A coarse entity alone needs none.
 
-Keep turnarounds separate from canon references. Follow [image hints](../3d-modeling/diffusion/image-hints.md) for the required views and format.
+Keep turnarounds separate from canon references. Follow [image requests](../3d-modeling/diffusion/request.md#images) for the required views and format.
 
 ## Making the views
 
-Pose the coarse form under [image hints](../3d-modeling/diffusion/image-hints.md#pose). Render the required views with matched framing and even light, then restyle them from the same canon references through [render control](diffusion/conditioning.md#routes).
+Pose the coarse form under [pose requests](../3d-modeling/diffusion/request.md#pose). Render the required views with matched framing and even light, then restyle them from the same canon references through [render control](diffusion/conditioning.md#routes).
 
 Give the accepted front view and the coarse mesh their documented input roles for the other views.
 

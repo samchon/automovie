@@ -10,7 +10,7 @@ Test angular limits separately from interference between body surfaces. A pose w
 
 ## Binding
 
-Define each region's binding during construction. Distinguish the source surface from the driving joints. Keep [surface correspondence](../../../../../.agents/skills/3d-modeling/modularization.md#surface-correspondence) through joins and trims.
+Define each region's binding during construction. Distinguish the source surface from the driving joints. Keep [surface correspondence](../../../../../.agents/skills/3d-modeling/crafting/construction.md#surface-correspondence) through joins and trims.
 
 Evaluate weights only for surviving rows at their original station and phase. Follow the final remap even when a copy survives without its source.
 

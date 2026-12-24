@@ -6,121 +6,52 @@ Declare dimensions, curves, parts, joints and densities through the modeling SDK
 
 ## Representation
 
-<!-- @reference IAutoMovieRevolveProfile and IAutoMovieModelShapeRevolution. -->
-
-Craft a form in code when controlled dimensions, functional parts or a designed silhouette guide it. Build from whole form to local detail, attaching details to the coarser form.
-
-Choose the simplest representation that preserves each part's required dimensions, motion and silhouette exactly. Before adding a control, identify the required degree of freedom missing under the existing constraints.
+Choose the simplest representation that preserves each part's required dimensions, motion and silhouette:
 
 | Representation | The form |
 | --- | --- |
 | Code CAD | Made of dimensions, such as furniture or a building |
-| Lofted parts | Sections change along a path, as in a limb or bottle, or several such parts join, as in a body |
+| [Lofted parts](lofting.md) | Sections change along a path, as in a limb or bottle, or several such parts join, as in a body |
 | Procedural grammar or scattering | Repeats such as fences or foliage |
-| Implicit surfaces such as [metaballs](#metaballs) | Rounded masses that blend into one rigid part |
+| Implicit surfaces such as metaballs | Rounded masses that blend into one rigid part |
 | Formula fields, such as displacement | Fine detail over any of these |
 
-In code CAD, build dimensioned primitives, extrusions and sweeps, and revolve a radius profile about its axis for rotational symmetry.
+Apply stylization as separate transforms over the generating curves and parts, and record it as a project decision.
 
-Display the construction alongside the result to trace defects. Identify which geometry supplies mass, collision and contact sites.
+## Parts
 
-## Metaballs
+Name parts by how the object is assembled and moves, with each moving group on its physical pivot. Define each shared connection once and have both parts consume it.
 
-<!-- @reference [Blender's compact cubic kernel](https://github.com/blender/blender/blob/93044e114a5ba9a8faa154882ad3f6b4e4d2d95c/source/blender/blenkernel/intern/mball_tessellate.cc#L397-L401) gives the radial falloff. -->
+Give each part one generating definition. Evaluate placements, attachments, weights, UVs and measurements on it before display tessellation.
 
-Choose metaballs when moving a rounded mass should reshape its neighbours. Loft the part when a section must keep its profile. Keep a fixed mesh when deformation needs stable vertex identities.
+### Surface correspondence
 
-Group only masses that may fuse in one field. Give a removable cap its own field. Use metres for local centres, support radii and grid spacing.
+<!-- @reference AutoMovieExport.IShapePart and the [glTF winding rules](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#meshes). -->
 
-After each edit, request the prepared field through the SDK. Sample the intended boundary points on it. Overlapping supports add density, and the surface lies where density equals one.
+Map duplicates at UV or normal splits to the same physical vertex, so they share its motion and count its mass once.
 
-Extract each resolution from the same prepared field. Use a failed mesh only for diagnosis, and report the errors.
+Carry source coordinates and winding through cuts, reflection and reindexing. Recheck attachments after a topology change, because equal vertex counts and coincident positions cannot identify the surviving face.
 
-At each delivery resolution, compare the mesh with the field at the narrowest gaps, and check for missing branches and unintended bridges. For missing gaps or branches, refine spacing within budget. Mark features undecided when the budget runs out.
+## Dimensions
 
-Apply [form inspection](../inspection.md#measures) to the assembled parts.
+Derive positions from named dimensions and ratios. Keep independently measured dimensions independent, cite their source, and construct and check each at its defined site.
 
-## Definition and dimensions
-
-### Generating definition
-
-Use one generating definition for paths, sections and parameter directions. Evaluate placements, attachments, weights, UVs, joins and measurements before display tessellation. Measure subdivision geometry on its limit surface.
-
-Measure the triangles themselves where no generating definition exists. That covers a mesh used or generated as it is, an imported mesh's weights and a mesh recovery's fixed source.
-
-### Dimensions
-
-Prefer labelled dimensions to conflicting pixel distances. Calibrate each axis separately using available scale bars. Overlay a metric grid to check detected features against the source.
-
-Derive positions in local frames from named dimensions and dimensionless ratios. Give related curves shared axes, parameters and constraints. Keep independently measured dimensions independent and cite calibration inputs.
-
-Construct and check published measurements at their defined sites.
-
-Size a feature on a surface in physical units through the surface's metric, never in chart parameters.
-
-## Resolution
-
-Keep dimensions and feature locations independent of tessellation. Concentrate samples along silhouettes and high curvature.
-
-When simplifying the generating law, compare at the same mesh resolution. Choose subdivision, cards, instances or detail levels according to the required views and contacts.
-
-On a subdivision surface, place extraordinary vertices where curvature is low. Where the layout allows, keep their valence within one of the scheme's regular valence, such as 3 or 5 around the 4 of Catmull-Clark, because higher valences and clustered poles leave visible pinches on the limit surface.
+Size a feature on a surface in physical units, never in chart parameters.
 
 ### Form tiers
 
-Plan each part in one of three form tiers, together with the closest distance a camera sees it from:
+Plan each part by the closest distance a camera sees it from. Drop only relief that leaves the overall shape intact and whose period of feature and gap spans less than two pixels.
 
-| Tier | Parts |
-| --- | --- |
-| Primary | Overall size and proportions, as in a chair's seat, back and legs |
-| Secondary | Local shape or contact surfaces, such as a handle |
-| Tertiary | Relief that leaves the part's overall shape intact, such as seams, grooves or panel lines |
-
-Keep independently moving parts, pivots, supports, contact surfaces and required clearances at any projected size. A drawer needs its grip and running clearance even when the camera cannot resolve the gap.
-
-For repeating visual detail, the smallest feature and adjacent gap form one period. Require at least two pixels per period at the intended distance to resolve it ([Shannon 1949](https://doi.org/10.1109/JRPROC.1949.232969)).
-
-For a perspective camera with image height $H$ pixels and vertical field of view $\theta$, the image scale in pixels per metre at positive camera depth $d$ is
-
-```math
-p=\frac{H}{2d\tan(\theta/2)}.
-```
-
-When the part spans several depths, use the depth of its nearest point visible in the shot.
+Keep independently moving parts, pivots, supports, contact surfaces and required clearances at any projected size.
 
 ### Segment budget
 
-<!-- @reference Humanoit 6612ede, [accessory admission](https://github.com/azakhary/humanoit/blob/6612ede220f1366add3ab441c0e4e19cf3812ffe/src/content/accessories.js#L39-L50). -->
-
-Omit the segment count of a round form. The compiler chooses the fewest segments that stay within a millimetre of the curve and turn at most 20 degrees from one to the next.
-
-State a count only in these cases:
-
-- It is part of the design, such as the six sides of a nut.
-- An action addresses a numbered segment.
-- One pixel footprint $1/p$ of the closest view, or a contact or clearance tolerance, is below a millimetre. A circle of radius $r$ with $n$ equal segments leaves its curve by $r(1-\cos(\pi/n))$.
-- Many copies seen only from afar would exceed the consumer's limits. The same error then stays below the pixel footprint.
-
-Before generating geometry, bound the triangle count from the selected resolution, repeats and vertex splits, and keep it within the consumer's limits. Preserve the error budget and functional constraints when simplifying.
+Omit the segment count of a round form, so that the compiler chooses it. State a count only when it is part of the design, an action addresses a numbered segment, the closest view or a contact tolerance needs less than a millimetre of error, or many distant copies would exceed the consumer's limits.
 
 ## Tests
 
-Audit these invariants over every section and join of the finished form:
+Test the finished form, not the construction's formulas: closed and continuous surfaces, the declared continuity of each join, and each input measured at its own site.
 
-- each section is closed and free of self-intersection;
-- each surface is continuous;
-- each join holds its declared continuity.
+A band is the range a seeded form draws one free dimension from. Accept every banded dimension as a parameter that sets it exactly. Test the centre and both ends of each band, one dimension at a time, and verify that each control changes its intended feature.
 
-Check each input on the finished form at its own definition, such as a measurement taken at its site the way it is defined. A per-part test that recomputes the construction's formulas passes whatever the construction does.
-
-A band is the range a seeded form draws one free dimension from. Accept every banded dimension as a parameter that, when given, sets the dimension to exactly that value instead of drawing it from the seed.
-
-Test the centre and both ends of each band, varying one dimension at a time. Check admission, positive area, attachment and movement. Verify that each control changes its intended feature.
-
-Compare placement bounds and support surfaces with detail off and on. A decorative mesh without mass can still extend the bounds, so check that supported objects still rest on their surfaces and that the form fits its space.
-
-Record with its reason a dimension that moves no rest geometry by design, such as an articulation's limit or a mass property.
-
-## Stylization
-
-Apply stylization as separate transforms over the generating curves and parts, and record it as a project decision.
+Check that supported objects still rest on their surfaces with detail off and on.

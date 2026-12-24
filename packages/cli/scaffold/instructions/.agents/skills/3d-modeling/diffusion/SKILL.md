@@ -5,11 +5,10 @@ description: Generates a commissioned detail option's form with a text- or image
 
 # Diffusion
 
+When the model accepts images but no shape, restyle [turnaround views](../../image/turnaround-views.md) of the coarse form. When text is the only input, use the record's wording.
+
 | Read | To |
 | --- | --- |
 | [Generate a form](workflow.md) | Choose a model, request a form and adopt the result |
-| [Geometry condition](shape-hints.md#geometry-condition) | Preserve the coarse layout |
-| [Texture on the given mesh](shape-hints.md#texture-on-the-given-mesh) | Paint a final crafted form from references |
-| [Bodies](shape-hints.md#bodies) | Condition on the joints of the body's own skeleton and bind to it |
-| [Rendered views](shape-hints.md#views-rendered-from-the-shape) | Restyle [turnaround views](../../image/turnaround-views.md) of the coarse form under [image hints](image-hints.md) when the model accepts images but no shape |
-| [Text prompts](prompts.md) | Use the record's wording when it is the only input |
+| [Shapes](request.md#shapes) | Preserve the coarse layout, texture a final form or keep the body's own skeleton |
+| [Images](request.md#images) | Prepare the images a model receives |

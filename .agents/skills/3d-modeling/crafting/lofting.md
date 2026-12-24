@@ -1,77 +1,37 @@
 # Lofting
 
-Split a form into parts, loft each part through its own sketch profiles, then join and cut the parts with solid operations. Declare them and let a [shared operation](construction.md#shared-operations) build the surface. Choose lofting by [representation](construction.md#representation), and assign parts under [Modularization](../modularization.md).
+Split a form into parts, loft each part through its own sketch profiles, then join and cut the parts with solid operations.
 
 ## Parts
 
 Start a new part where a branch leaves, a feature folds back on itself or the section changes its number of loops. Give an opening or a cavity its own cutter.
 
-Give each part its own path, profiles and number of points. A part needs no correspondence with its neighbours. Run it into the neighbour it joins until the neighbour encloses its end.
+Give each part its own path, profiles and number of points, without correspondence to its neighbours. Run it into the neighbour it joins until the neighbour encloses its end.
 
 ## Sketch profiles
 
-Define the path, section planes, frames and stations from independent [dimensions](construction.md#dimensions).
+Draw each profile as one closed 2D curve through a few points, placed at the features that shape the section. Use the prescribed plane of each published measurement. Keep neighbouring planes from crossing inside the part.
 
-A bone-relative part can take profiles normal to its path, carried by a rotation-minimizing frame. At a bend, turn the plane to bisect it. Verify that neighbouring planes do not cross inside the part.
+Match the start, direction and corresponding points of a part's profiles. Carry a groove, crease or valley through the same point of each.
 
-Draw each profile as one closed 2D curve through a few points, placed at the features that shape the section. Preserve its concavities. Declare its plane and frame map, verify the map, and use each published measurement's prescribed plane.
+Draw one half of a symmetric profile and reflect it.
 
-Align the starting landmark and traversal direction of a part's profiles, then match corresponding points. Carry a groove, crease or valley along the path through the same point of each profile. Trace the lines through corresponding points for unintended twist.
-
-Draw and reflect one half of a symmetric profile, with both endpoints constrained to the symmetry plane.
-
-Keep the smallest set of profiles and points that holds the form. Add a profile where the surface between its neighbours misses the form. Remove a profile or point when the form without it looks the same.
-
-Choose a curve representation that preserves continuity. Distinguish waypoints, control points and evaluated points.
-
-Compose shared 2D pieces in their declared plane and frame before lofting. Keep the controls, maps, profile correspondence, components, holes and topology changes. Verify exact conversions and the stated bounds of approximations against independent expectations.
-
-## Closed ends
-
-Close an exposed end smoothly over a tip point, matching the wall's slope and curvature. Keep a hidden end inside the part that covers it.
+Keep the smallest set of profiles and points that holds the form. Add a profile where the surface between its neighbours misses the form. Remove a profile or point when the form without it looks the same. Profiles closer than the features reproduce noise in the source as ripples.
 
 ## Joins and cuts
 
-Join parts by union and open recesses by difference. Extend a cutter past the surface it opens.
+Join parts by union and open recesses by difference. Extend a cutter past the surface it opens. Close an exposed end smoothly over a tip point.
 
-Give each join and cut one blend radius, sized to the transition the form shows. Keep it smaller than the gap between parts that must stay apart, such as fingers. Keep a declared crease sharp.
+Give each join and cut one blend radius, sized to the transition the form shows and smaller than the gap between parts that must stay apart, such as fingers. Keep a declared crease sharp.
 
-Check the combined form at every join and cut:
-
-- each part keeps its own loft beyond the blend radius;
-- the result is closed and consistently oriented, without self-intersection;
-- no gap is bridged and no thin part is lost;
-- the transition shows no dent, ridge or pinch.
-
-Mesh the combined solid once, after every join and cut.
-
-Where two open surfaces meet along a declared boundary instead, supply that boundary once with compatible transverse derivatives, accounting for parameter direction and scale. Check seams, orientation and self-intersections.
-
-Apply C2 or G2 only where promised and report unavailable support.
-
-## Sampling
-
-For physical spacing, place stations by arc length.
-
-Match profile spacing to the scale of the part's features. Closer profiles reproduce noise in the source as ripples.
+Mesh the combined solid once. Check that it is closed without self-intersection, that no gap is bridged and no thin part lost, and that no join shows a dent, ridge or pinch.
 
 ## Fitting and verification
 
-Before fitting, construct each value geometry gives in closed form, such as a frame on the path or a point on the symmetry plane.
+Construct each value geometry gives in closed form before fitting the rest.
 
-Fair all profiles of a part together: keep each point in its plane and let curvature change slowly around the section and along the path. Judge the flow of the surface in clay renders, beside the source with matched cameras where one exists.
+Fair all profiles of a part together, so that curvature changes slowly around the section and along the path. Judge the flow of the surface in clay renders beside the source.
 
-Fit named coefficients after registration under matched measurement conditions. Preserve independent dimensions. Check the loft against measured section dimensions and against shapes, sections or views held out of the fit. Check for local regressions.
+Check the loft against measured dimensions and against sections or views held out of the fit. When a fit misses, find what binds it, such as too few points or profiles, a constraint or a weighting, before refitting.
 
-Check every section at stored precision and keep a margin from the operator's admission limits.
-
-When a fit misses, find what binds it before refitting:
-
-- too few points to express the section;
-- too few profiles along the path;
-- a constraint that holds the fit off the data;
-- a weighting that favors another region.
-
-Keep every correction in the inputs of the fit, such as the split into parts, the planes, the point layout or a constraint, so that fitting again reproduces it. When a correct change moves the surface a feature or cutter meets, refit that feature or cutter on the new surface. Never revert the surface to keep a fitted part.
-
-Trace the same observations through sampling, fitting and refinement to the displayed surface. Isolate any downstream loss instead of compensating with shape coefficients. Accept the result through [form inspection](../inspection.md).
+Keep every correction in the inputs of the fit, never on its output, so that fitting again reproduces it. When a correct change moves the surface a feature or cutter meets, refit that feature or cutter. Never revert the surface to keep a fitted part.
