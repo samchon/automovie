@@ -8,6 +8,7 @@ import type {
   IAutoMovieRigCouplingSum,
   IAutoMovieRigCouplingSwing,
   IAutoMovieRigCouplingTable,
+  IAutoMovieRigCoupling,
   IAutoMovieRigRange,
 } from "@automovie/interface";
 
@@ -17,6 +18,7 @@ import type { IReadingReport } from "./IReadingReport";
 import type { IRigLayout } from "./IRigLayout";
 import type { ReadingPath } from "./ReadingPath";
 import { addFinding } from "./addFinding";
+import { checkBreaking } from "./checkBreaking";
 import { checkCoordinateRings } from "./checkCoordinateRings";
 import { checkDirection } from "./checkDirection";
 import { checkNumber } from "./checkNumber";
@@ -26,7 +28,10 @@ import { checkRising } from "./checkRising";
 import { findRigCoordinate } from "./findRigCoordinate";
 import { findRigCoordinates } from "./findRigCoordinates";
 import { readRigFrame } from "./readRigFrame";
+import { readRigTie } from "./readRigTie";
 import { refuseName } from "./refuseName";
+import { spanRows } from "./spanRows";
+import { spanTerm } from "./spanTerm";
 
 /** Find what all couplings name and test that some pose can meet each of them. */
 export function readRigCouplings(
@@ -69,17 +74,28 @@ export function readRigCouplings(
   );
   return couplings;
 
-  /** Note what gives a coordinate its value, and refuse a second one. */
+  /**
+   * Note what always gives a coordinate its value, and refuse a second one. Ties that bind
+   * for a while take turns, as the wheels of a gear do, so what two of them say at one time
+   * is told where they are played.
+   */
   function follow(
     segments: ReadingPath,
     index: number,
     follower: number,
     by: readonly number[],
   ): void {
+    if (tieOf(index) !== undefined) return;
     const { of }: IAutoMovieResolvedCoordinate = coordinates[follower]!;
     if (givers[follower]! >= 0)
       refuse("duplicate", [...segments, "follower"], of, "One coupling for each follower", `couplings.${givers[follower]!} already gives "${of}".`, "Remove one of both couplings.");
     else [leaders[follower], givers[follower]] = [by, index];
+  }
+
+  /** What has to be met for a coupling to bind, if anything has. */
+  function tieOf(index: number): object | undefined {
+    const coupling: IAutoMovieRigCoupling = rig.couplings![index]!;
+    return "while" in coupling ? coupling.while : undefined;
   }
 
   /** Refuse a law of which the follower can take no value. */
@@ -88,6 +104,8 @@ export function readRigCouplings(
     field: string,
     coupling: IAutoMovieResolvedRig.IRod | IAutoMovieResolvedRig.ISwing,
   ): void {
+    // What counts from the value that it finds can lie anywhere.
+    if (coupling.engaged) return;
     const { least, most }: IAutoMovieRigRange = boundLaw(coupling);
     const to: IAutoMovieRigRange = coordinates[coupling.follower]!;
     if (least > to.most || most < to.least)
@@ -107,29 +125,59 @@ export function readRigCouplings(
   }
 
   function readSum(
-    { terms, range, holds }: IAutoMovieRigCouplingSum,
+    coupling: IAutoMovieRigCouplingSum,
     segments: ReadingPath,
   ): IAutoMovieResolvedRig.ISum | null {
+    const { terms, range, holds } = coupling;
     const before: number = report.errors.length;
     const found: number[] = [];
     const factors: number[] = [];
+    const tables: (IAutoMovieResolvedRig.IRows | null)[] = [];
+    const times: number[] = [];
     let [low, high] = [0, 0];
     checkRange(report, [...segments, "range"], range);
-    terms.forEach(({ coordinate, factor }, term: number): void => {
+    const tie: IAutoMovieResolvedRig.ITie = readRigTie(
+      layout,
+      report,
+      segments,
+      coupling,
+    );
+    terms.forEach(({ coordinate, factor, table, times: by }, term: number): void => {
       const place: ReadingPath = [...segments, "terms", term];
       if (factor === 0)
         refuse("range", [...place, "factor"], factor, "A factor that is not 0", "The term says nothing.", "Remove the term.", false, { at: place });
+      const read: IAutoMovieResolvedRig.IRows | null = table === undefined ||
+        checkRising(report, [...place, "table", "rows"], "at", table.rows.map((
+          { at },
+        ): number => at), 2) === false
+        ? null
+        : {
+            rows: Float64Array.from(
+              table.rows.flatMap(({ at, value }): readonly number[] => [at, value]),
+            ),
+            repeats: table.repeats ?? false,
+          };
+      const other: number = by === undefined
+        ? -1
+        : findRigCoordinate(layout, report, [...place, "times"], by) ?? -1;
       for (
         const number of
         findRigCoordinates(layout, report, [...place, "coordinate"], coordinate) ?? []
       ) {
         if (found.includes(number))
           refuse("duplicate", [...place, "coordinate"], coordinate.of, "Each coordinate once", `"${coordinate.of}" stands in the sum already.`, "Add up both factors.");
-        const { least, most }: IAutoMovieResolvedCoordinate = coordinates[number]!;
+        const { least, most }: IAutoMovieRigRange = spanTerm(
+          factor,
+          coordinates[number]!,
+          read,
+          coordinates[other],
+        );
         found.push(number);
         factors.push(factor);
-        low += factor * (factor > 0 ? least : most);
-        high += factor * (factor > 0 ? most : least);
+        tables.push(read);
+        times.push(other);
+        low += least;
+        high += most;
       }
     });
     const held: number | null = holds === undefined
@@ -138,23 +186,37 @@ export function readRigCouplings(
     if (held !== null && found.includes(held) === false)
       refuse("reference", [...segments, "holds"], holds!.of, "A coordinate of the sum", `"${holds!.of}" is no term of the sum, so the sum bears nothing of it.`, "Name one of the terms.");
     if (report.errors.length > before) return null;
-    if (low > range.most || high < range.least)
+    if (
+      tie.engaged === undefined && (low > range.most || high < range.least)
+    )
       refuse("conflict", [...segments, "range"], [range.least, range.most], `A range that meets the possible sums from ${low} to ${high}`, "No pose reaches the range of the sum.", "Widen the range of the sum or those of its coordinates.");
     return {
       type: "sum",
       coordinates: Int32Array.from(found),
       factors: Float64Array.from(factors),
+      ...(tables.some((read): boolean => read !== null) ? { tables } : {}),
+      ...(times.some((other: number): boolean => other >= 0)
+        ? { times: Int32Array.from(times) }
+        : {}),
       least: range.least,
       most: range.most,
       ...(held === null ? {} : { holds: held }),
+      ...tie,
     };
   }
 
   function readTable(
-    { leader, follower, rows, holds }: IAutoMovieRigCouplingTable,
+    coupling: IAutoMovieRigCouplingTable,
     segments: ReadingPath,
     index: number,
   ): IAutoMovieResolvedRig.ITable | null {
+    const { leader, follower, rows, repeats, holds } = coupling;
+    const tie: IAutoMovieResolvedRig.ITie = readRigTie(
+      layout,
+      report,
+      segments,
+      coupling,
+    );
     const rising: boolean = checkRising(
       report,
       [...segments, "rows"],
@@ -179,30 +241,43 @@ export function readRigCouplings(
     if (rising === false) return null;
     const [from, to] = [coordinates[first]!, coordinates[second]!];
     if (
-      rows[0]!.leader > from.least ||
+      repeats === undefined && (rows[0]!.leader > from.least ||
       rows[rows.length -
-      1]!.leader < from.most
+      1]!.leader < from.most)
     )
       refuse("range", [...segments, "rows"], [rows[0]!.leader, rows[rows.length - 1]!.leader], `Rows from ${from.least} to ${from.most}, the range of the leader`, "The table does not cover its leader.", "Add the missing rows, or narrow the leader's range.");
-    const values: readonly number[] = rows.map((row): number => row.follower);
-    if (Math.min(...values) > to.most || Math.max(...values) < to.least)
-      refuse("conflict", [...segments, "rows"], [Math.min(...values), Math.max(...values)], `Values that meet the follower's range from ${to.least} to ${to.most}`, "No value of the table can be taken.", "Widen the follower's range or correct the rows.");
+    const read: Float64Array = Float64Array.from(
+      rows.flatMap((row): readonly number[] => [row.leader, row.follower]),
+    );
+    const { least, most }: IAutoMovieRigRange = spanRows(
+      { rows: read, repeats: repeats ?? false },
+      from,
+    );
+    if (tie.engaged === undefined && (least > to.most || most < to.least))
+      refuse("conflict", [...segments, "rows"], [least, most], `Values that meet the follower's range from ${to.least} to ${to.most}`, "No value of the table can be taken.", "Widen the follower's range or correct the rows.");
     return {
       type: "table",
       leader: first,
       follower: second,
-      rows: Float64Array.from(
-        rows.flatMap((row): readonly number[] => [row.leader, row.follower]),
-      ),
+      rows: read,
+      ...(repeats === undefined ? {} : { repeats }),
       ...(holds === undefined ? {} : { holds }),
+      ...tie,
     };
   }
 
   function readRod(
-    { leader, follower, crank, rod, offset = 0, dead = 0, holds }: IAutoMovieRigCouplingRod,
+    coupling: IAutoMovieRigCouplingRod,
     segments: ReadingPath,
     index: number,
   ): IAutoMovieResolvedRig.IRod | null {
+    const { leader, follower, crank, rod, offset = 0, dead = 0, holds } = coupling;
+    const tie: IAutoMovieResolvedRig.ITie = readRigTie(
+      layout,
+      report,
+      segments,
+      coupling,
+    );
     const sound: boolean = checkNumber(report, [...segments, "crank"], crank, { above: 0, unit: "m" }) &&
       checkNumber(report, [...segments, "rod"], rod, { above: crank + Math.abs(offset), unit: "m" });
     const found: readonly (number | null)[] = ([["leader", leader, "deg", "turns"], ["follower", follower, "m", "slides"]] as const).map(
@@ -239,16 +314,24 @@ export function readRigCouplings(
       offset,
       dead,
       ...(holds === undefined ? {} : { holds }),
+      ...tie,
     };
     meet(segments, "crank", read);
     return read;
   }
 
   function readSwing(
-    { ball, from, follower, rows }: IAutoMovieRigCouplingSwing,
+    coupling: IAutoMovieRigCouplingSwing,
     segments: ReadingPath,
     index: number,
   ): IAutoMovieResolvedRig.ISwing | null {
+    const { ball, from, follower, rows } = coupling;
+    const tie: IAutoMovieResolvedRig.ITie = readRigTie(
+      layout,
+      report,
+      segments,
+      coupling,
+    );
     const sound: boolean = [
       checkDirection(report, [...segments, "from"], from),
       ...rows.map(({ angle }, row: number): boolean => checkNumber(report, [...segments, "rows", row, "angle"], angle, { least: 0, most: 180, unit: "deg" })),
@@ -298,6 +381,7 @@ export function readRigCouplings(
           value,
         ]),
       ),
+      ...tie,
     };
     meet(segments, "rows", read);
     tellCorners(read, segments);
@@ -347,9 +431,10 @@ export function readRigCouplings(
   }
 
   function readLoop(
-    { a, b, hold }: IAutoMovieRigCouplingLoop,
+    { a, b, hold, breaks }: IAutoMovieRigCouplingLoop,
     segments: ReadingPath,
   ): IAutoMovieResolvedRig.ILoop | null {
+    checkBreaking(report, [...segments, "breaks"], breaks);
     const [first, second] = [
       readRigFrame(layout, report, [...segments, "a"], a),
       readRigFrame(layout, report, [...segments, "b"], b),

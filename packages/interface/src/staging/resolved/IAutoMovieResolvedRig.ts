@@ -63,8 +63,53 @@ export namespace IAutoMovieResolvedRig {
   /** A condition that always holds. A share in it is written as its parts. */
   export type ICoupling = ISum | ITable | IRod | ISwing | ILoop | ILatch;
 
+  /**
+   * When a tie between coordinates binds, and which way. Every member is absent in a tie
+   * that always binds, both ways.
+   */
+  export interface ITie {
+    /** What has to be met, all of it, while the tie is engaged. */
+    readonly while?: readonly ICondition[];
+
+    /** Whether the slack counts from the value that it has when the tie engages. */
+    readonly engaged?: true;
+
+    /** The one way in which the slack may change. */
+    readonly oneWay?: IOneWay;
+  }
+
+  /** A coordinate that lies in a range, its bounds included. */
+  export interface ICondition {
+    /** Number of the coordinate. */
+    readonly coordinate: number;
+
+    /** Least value at which the condition is met. */
+    readonly least: number;
+
+    /** Greatest value at which the condition is met. */
+    readonly most: number;
+  }
+
+  /** One way of a slack, with the places at which it is caught. */
+  export interface IOneWay {
+    /** 1 where the slack may only become greater, -1 where it may only become smaller. */
+    readonly sign: 1 | -1;
+
+    /** Distance between two places at which it is caught. 0 catches it everywhere. */
+    readonly pitch: number;
+  }
+
+  /** Values over a coordinate, linear between the rows. */
+  export interface IRows {
+    /** Value of the coordinate and what is read there in turn, the first rising. */
+    readonly rows: Float64Array;
+
+    /** Whether the rows are one round that goes on without end. */
+    readonly repeats: boolean;
+  }
+
   /** A weighted sum that stays in a range. */
-  export interface ISum {
+  export interface ISum extends ITie {
     /** The variant. */
     readonly type: "sum";
 
@@ -73,6 +118,18 @@ export namespace IAutoMovieResolvedRig {
 
     /** Their factors. */
     readonly factors: Float64Array;
+
+    /**
+     * What each term reads at its coordinate, `null` for the value itself. Absent, every
+     * term reads the value.
+     */
+    readonly tables?: readonly (IRows | null)[];
+
+    /**
+     * Number of the coordinate whose value multiplies each term, -1 for none. Absent, no
+     * term has one.
+     */
+    readonly times?: Int32Array;
 
     /** Least sum. */
     readonly least: number;
@@ -85,7 +142,7 @@ export namespace IAutoMovieResolvedRig {
   }
 
   /** A coordinate that follows another one. */
-  export interface ITable {
+  export interface ITable extends ITie {
     /** The variant. */
     readonly type: "table";
 
@@ -98,12 +155,15 @@ export namespace IAutoMovieResolvedRig {
     /** Value of the leader and of the follower in turn, the leader's rising. */
     readonly rows: Float64Array;
 
+    /** Whether the rows are one round that goes on without end. Absent, they are not. */
+    readonly repeats?: true;
+
     /** Whether it bears what pushes the follower. Absent, it does not. */
     readonly holds?: true;
   }
 
   /** A slide that a crank drives through a rod. */
-  export interface IRod {
+  export interface IRod extends ITie {
     /** The variant. */
     readonly type: "rod";
 
@@ -130,7 +190,7 @@ export namespace IAutoMovieResolvedRig {
   }
 
   /** A coordinate that follows how far a ball has swung away from a direction. */
-  export interface ISwing {
+  export interface ISwing extends ITie {
     /** The variant. */
     readonly type: "swing";
 

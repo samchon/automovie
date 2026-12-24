@@ -77,7 +77,7 @@ export function checkRigMaterials(
     segments: ReadingPath,
   ): void {
     if (pressed === undefined) return;
-    const { area, rows, greatest } = pressed;
+    const { area, rows, greatest, keeps } = pressed;
     const place: ReadingPath = [...segments, "pressed"];
     for (
       const [field, value] of
@@ -93,6 +93,7 @@ export function checkRigMaterials(
           fix: "Keep the measured rows, or remove them.",
         });
     checkNumber(report, [...place, "area"], area, { above: 0, unit: "m²" });
+    checkNumber(report, [...place, "keeps"], keeps, { least: 0, most: 1 });
     if (rows.length === 0)
       addFinding(report, {
         kind: "missing",

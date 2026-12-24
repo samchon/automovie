@@ -1,6 +1,7 @@
 import type {
   IAutoMovieRigFactor,
   IAutoMovieRigFreedom,
+  IAutoMovieRigPassive,
 } from "@automovie/interface";
 
 import type { IReadingReport } from "./IReadingReport";
@@ -114,6 +115,17 @@ export function checkFreedom(
   }
   for (const field of ["stiffness", "damping", "friction"] as const)
     checkNumber(report, [...segments, field], freedom[field], { least: 0 });
+  for (const field of ["byValue", "bySpeed"] as const) {
+    const rows: readonly IAutoMovieRigPassive.IRow[] | undefined = freedom.passive?.[field];
+    if (rows !== undefined)
+      checkRising(
+        report,
+        [...segments, "passive", field],
+        "at",
+        rows.map(({ at }): number => at),
+        2,
+      );
+  }
   for (const field of ["speed", "acceleration"] as const)
     checkNumber(report, [...segments, field], freedom[field], { above: 0 });
   if (strength)

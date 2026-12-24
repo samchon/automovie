@@ -1,6 +1,7 @@
 import { AutoMovieGeometryDependency as Dependency } from "@automovie/geometry";
 import type {
   IAutoMovieRigLoose,
+  IAutoMovieRigLooseCord,
   IAutoMovieRigLooseJoints,
 } from "@automovie/interface";
 
@@ -85,6 +86,9 @@ export function checkRigLoose(
     checkNumber(report, [...segments, "breaks"], breaks, { above: 0 });
     if (yields !== undefined && breaks !== undefined && yields >= breaks)
       refuse("conflict", [...segments, "yields"], yields, `A strain below ${breaks}`, `"${id}" parts before it yields.`, "Leave yields out, or state a smaller one.");
+    if (part.begin !== undefined && part.begin.length !== rest.length)
+      refuse("range", [...segments, "begin"], part.begin.length, `${rest.length} numbers, as many as "rest" has`, `The list has ${part.begin.length} numbers.`, "State where each point begins, or leave the list out.", { at: [...segments, "begin"], note: `"${id}" begins at rest.` });
+    checkWeaker(part, segments, count);
     checkKind(part, segments);
     const seen: Set<number> = new Set<number>();
     fixed.forEach(({ link, points, at }, index: number): void => {
@@ -124,6 +128,43 @@ export function checkRigLoose(
     return mass;
   }
 
+  /** Test the lines on which a part is weaker than its matter. */
+  function checkWeaker(
+    { id, weaker }: Matter,
+    segments: ReadingPath,
+    count: number,
+  ): void {
+    weaker?.forEach(({ points, breaks }, index: number): void => {
+      const place: ReadingPath = [...segments, "weaker", index];
+      checkNumber(report, [...place, "breaks"], breaks, { above: 0 });
+      const wrong: number = points.findIndex(
+        (point: number): boolean => point >= count,
+      );
+      if (wrong >= 0)
+        refuse("range", [...place, "points", wrong], points[wrong]!, `A number below ${count}`, `"${id}" has ${count} points.`, "Name a point of the part.", { at: place, note: "It is as strong there as its matter." });
+    });
+  }
+
+  /** Test the factors on the numbers of a cord along it. */
+  function checkVaries(
+    { id, rest, varies }: IAutoMovieRigLooseCord,
+    segments: ReadingPath,
+  ): void {
+    for (const field of ["radius", "density", "stretch", "bend", "twist"] as const) {
+      const factors: Float64Array | undefined = varies?.[field];
+      if (factors === undefined) continue;
+      const place: ReadingPath = [...segments, "varies", field];
+      if (3 * factors.length !== rest.length)
+        refuse("range", place, factors.length, `${rest.length / 3} factors, one for each point`, `The list has ${factors.length} factors.`, "State a factor for each point.", { at: place, note: `"${id}" has one ${field} along its whole length.` });
+      const wrong: number = factors.findIndex(
+        (factor: number): boolean =>
+          field === "bend" || field === "twist" ? factor < 0 : factor <= 0,
+      );
+      if (wrong >= 0 && 3 * factors.length === rest.length)
+        refuse("range", [...place, wrong], factors[wrong]!, field === "bend" || field === "twist" ? "A factor of 0 or more" : "A factor above 0", `The factor at point ${wrong} of "${id}" is ${factors[wrong]!}.`, "State the share of the number that holds there.", { at: place, note: `"${id}" has one ${field} along its whole length.` });
+    }
+  }
+
   function checkKind(part: Matter, segments: ReadingPath): void {
     checkNumber(report, [...segments, "density"], part.density, { above: 0 });
     if (part.type === "volume") {
@@ -150,8 +191,13 @@ export function checkRigLoose(
       checkNumber(report, [...segments, "flat", "bend"], part.flat?.bend, {
         least: 0,
       });
+      checkVaries(part, segments);
       return;
     }
+    checkNumber(report, [...segments, "open"], part.open, {
+      least: 0,
+      below: 1,
+    });
     checkNumber(report, [...segments, "thickness"], part.thickness, {
       above: 0,
       unit: "m",

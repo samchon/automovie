@@ -11,6 +11,7 @@ import { ROUNDING } from "./ROUNDING";
 import type { ReadingPath } from "./ReadingPath";
 import { UNIT_TOLERANCE } from "./UNIT_TOLERANCE";
 import { addFinding } from "./addFinding";
+import { checkBreaking } from "./checkBreaking";
 import { checkCoordinateRings } from "./checkCoordinateRings";
 import { checkDirection } from "./checkDirection";
 import { checkFreedom } from "./checkFreedom";
@@ -31,7 +32,11 @@ export function checkRigJoints(
 ): readonly number[] {
   const narrowed: number[] = layout.coordinates.map((): number => -1);
   const places: ReadingPath[] = [];
-  layout.rig.joints?.forEach(({ id, frame, motion }, index: number): void => {
+  layout.rig.joints?.forEach((
+    { id, frame, motion, breaks },
+    index: number,
+  ): void => {
+    checkBreaking(report, ["joints", index, "breaks"], breaks);
     const first: number = layout.coordinates.findIndex(({ of }): boolean => of === id);
     checkRotation(report, ["joints", index, "frame", "rotation"], frame.rotation);
     if (motion.type === "ball")
