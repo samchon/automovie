@@ -6,6 +6,7 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeSnorkel } from "./AutoMovieArchetypeSnorkel";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const LOCATION = {
   file: "src/models/props/equipment/AutoMovieArchetypeSnorkel.test.ts",
@@ -80,16 +81,16 @@ describe("AutoMovieArchetypeSnorkel", (): void => {
     );
   });
 
-  test("names both missing measures in one refusal", (): void => {
+  test("names both missing measures in one fault", (): void => {
     const unmeasured = { location: LOCATION } as AutoMovieArchetypeSnorkel.IParams;
     const result = compiler.model.compile(
       AutoMovieArchetypeSnorkel.create(unmeasured),
     );
-    assert.ok(!result.success);
+    const faults = requireDrawnFaults(result);
     for (const name of ["length", "mass"])
       assert.ok(
-        result.errors.some(({ segments }) => segments.includes(name)),
-        `${name}: ${JSON.stringify(result.errors)}`,
+        faults.some(({ segments }) => segments.includes(name)),
+        `${name}: ${JSON.stringify(faults)}`,
       );
   });
 });

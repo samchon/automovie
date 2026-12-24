@@ -14,6 +14,6 @@ The compiler winds into the coil what the loop, the eye and the straight length 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Two ropes of different thickness, loop, eye and coil lie on the floor. The cases find the eye round the loop's rim without cutting it, the hand at the stated length and the coil past the stated slack, and refuse an eye too small for the rope and a hand on the eye. They are written and not run; a passing run completes this.
+Two ropes of different thickness, loop, eye and coil lie on the floor. The cases find the eye round the loop's rim without cutting it, the hand at the stated length and the coil past the stated slack, and report an eye too small for the rope and a hand on the eye. They are written and not run; a passing run completes this.
 
 - satisfied: false

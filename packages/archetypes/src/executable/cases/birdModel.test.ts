@@ -5,6 +5,7 @@ import { afterAll, describe, test } from "vitest";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -45,8 +46,8 @@ describe("a pigeon", (): void => {
         mass: 0,
       }),
     );
-    assert.ok(!result.success, "admitted");
-    const fields = result.errors
+    const faults = requireDrawnFaults(result);
+    const fields = faults
       .map(({ segments }) => segments[segments.length - 1])
       .sort();
     assert.deepEqual(fields, ["length", "mass", "span"]);
@@ -65,8 +66,8 @@ describe("a pigeon", (): void => {
             `${joint} at ${travel}`,
           );
         for (const travel of outside)
-          assert.ok(
-            !reader.read({ type: "pose", state: { [joint]: [travel] } }).success,
+          requireDrawnFaults(
+            reader.read({ type: "pose", state: { [joint]: [travel] } }),
             `${joint} at ${travel}`,
           );
       }

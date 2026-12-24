@@ -14,6 +14,6 @@ Eleven measurements are the author's. That both rails stand on the pad's undersi
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests top the crutch with its pad at the stated length, keep the handgrip at its own measured height, close the hand across the bar and stand the tip on the floor. Cases build a child's crutch and refuse one per row.
+Tests top the crutch with its pad at the stated length, keep the handgrip at its own measured height, close the hand across the bar and stand the tip on the floor. Cases build a child's crutch and report one per row. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

@@ -10,6 +10,7 @@ import { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoM
 import { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
 import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
 import { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -88,7 +89,7 @@ function stockBow() {
   ));
 }
 
-test("reads a measured friction for a part's surface and refuses an unmeasured pair", () => {
+test("reads a measured friction for a part's surface and reports an unmeasured pair", () => {
   const crossbow = stockBow();
   const part = "upperLimb";
   assert.equal(requireArchetypeFixture(
@@ -127,8 +128,8 @@ test("both string spans keep their rest lengths as the crank drives the display"
       near(state.string![0]!, travel * fraction, "string travel");
       near(at(angle), rest, line);
     }
-    assert.ok(!reader.read({ type: "span", line, state: { string: [travel] } }).success);
-    near(at(0), rest, "rest after refused follower");
+    requireDrawnFaults(reader.read({ type: "span", line, state: { string: [travel] } }));
+    near(at(0), rest, "rest after reported follower");
   }
 });
 

@@ -14,6 +14,6 @@ One museum record fixes the overall length, the barrel and the stock's depth and
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A test holds the match's burning end over the pan's footprint and above its socket. Named cases hold the lock to the right of the barrel and the sling on the fore-stock's underside, lift the match a centimetre off the pan when the serpentine is drawn, refuse a turn past its stop, and build a longer gun of its author's sizes with a clear bore and its cord beside the wrist. These tests have not run since the source changed.
+A test holds the match's burning end over the pan's footprint and above its socket. Named cases hold the lock to the right of the barrel and the sling on the fore-stock's underside, lift the match a centimetre off the pan when the serpentine is drawn, report a turn past its stop, and build a longer gun of its author's sizes with a clear bore and its cord beside the wrist. These tests have not run since the source changed.
 
 - satisfied: false

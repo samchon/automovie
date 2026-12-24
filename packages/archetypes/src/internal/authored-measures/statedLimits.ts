@@ -8,7 +8,7 @@ import { authoredLimit } from "./authoredLimit";
 /**
  * Limits, each above zero, of the sizes an author gave in place of their law.
  *
- * A dimension with a law refuses a limit beside it, so the limit stands only
+ * A dimension with a law reports a limit beside it, so the limit stands only
  * where `openLaws` leaves the law out.
  *
  * @param stated The sizes the author gave; an undefined one keeps its law.

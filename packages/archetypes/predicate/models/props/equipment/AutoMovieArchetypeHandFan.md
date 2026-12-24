@@ -14,6 +14,6 @@ A blade's ratio is its place among the blades, which shares the spread evenly. I
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Closed blades lie one on another, and neighbours of the open fan each reach past the middle between them, in a fan of twenty-one blades and in one of thirteen wider ones. A second paddle stands at its own sizes. Spreading past the stop, a foot wider than the tip and a stick too short or too long are refused by name. The second fan, the second paddle and the long stick are written and not run.
+Closed blades lie one on another, and neighbours of the open fan each reach past the middle between them, in a fan of twenty-one blades and in one of thirteen wider ones. A second paddle stands at its own sizes. Spreading past the stop, a foot wider than the tip and a stick too short or too long are reported by name. The second fan, the second paddle and the long stick are written and not run.
 
 - satisfied: false

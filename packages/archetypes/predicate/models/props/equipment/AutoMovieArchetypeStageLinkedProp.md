@@ -14,6 +14,6 @@ Ball, shaft, hold and links follow the height by authored shares until the autho
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Turning the hinge moves the ball's end, and an angle past the half turn is refused. A named case turns both hinges and reads where the ball goes. That case is written, and neither it nor the test has run on this declaration.
+Turning the hinge moves the ball's end, and an angle past the half turn is reported. A named case turns both hinges and reads where the ball goes. That case is written, and neither it nor the test has run on this declaration.
 
 - satisfied: false

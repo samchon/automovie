@@ -18,7 +18,7 @@ What is hidden: `halfway` in `declareSki.ts` works out a point of the sidecut an
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The 163 cm size is measured at its length and weight with the boot's place the maker's twenty millimetres behind the middle. A short ski of an author's sizes is measured along, across the tip and up to it, with the boot's sole between the two pieces and an edge on either side. Seven skis are refused, among them a listed size given another length.
+The 163 cm size is measured at its length and weight with the boot's place the maker's twenty millimetres behind the middle. A short ski of an author's sizes is measured along, across the tip and up to it, with the boot's sole between the two pieces and an edge on either side. Seven skis are reported, among them a listed size given another length.
 
 What is unproven: `glidingCases.ts` has not run since the ski became one curved body; a run that passes repairs this section.
 

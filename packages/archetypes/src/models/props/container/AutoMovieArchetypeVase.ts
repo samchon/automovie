@@ -14,7 +14,7 @@ export namespace AutoMovieArchetypeVase {
    * @param params Optional scene ID and finite outside span and height in
    *   metres or mass in kilograms. The ID defaults to `vase`.
    * @param seed Numeric seed for omitted values. Without it an omitted value is
-   *   refused.
+   *   reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

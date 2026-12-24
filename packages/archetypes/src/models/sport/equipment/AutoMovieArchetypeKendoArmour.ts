@@ -194,7 +194,7 @@ export namespace AutoMovieArchetypeKendoArmour {
 
   /**
    * The parameters: the kind, its outer sizes, its padding and mass, and any
-   * lesser size its author measured. A size of another kind is refused.
+   * lesser size its author measured. A size of another kind is reported.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;

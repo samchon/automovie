@@ -29,7 +29,7 @@ import { RELAY_BATON_RULE_SOURCE } from "../../internal/sport-implements/RELAY_B
 import { STICK_SIXES_SOURCE } from "../../internal/sport-implements/STICK_SIXES_SOURCE";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
@@ -213,7 +213,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     ],
   },
-  ...refusalCases(thinFlag, {
+  ...faultyCases(thinFlag, {
     "carried-football-flag-too-long": [
       { length: 0.42 },
       "Value outside IFAF Flag Football Rules, a flag 15 to 16 in long",
@@ -273,7 +273,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("lace3", { x: 0.087, y: 0.1335, z: 0 }),
     ],
   },
-  ...refusalCases(deepCrosse, {
+  ...faultyCases(deepCrosse, {
     "carried-lacrosse-crosse-too-narrow": [
       { width: 0.14 },
       `Value outside ${STICK_SIXES_SOURCE}`,
@@ -343,7 +343,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(lariat, {
+  ...faultyCases(lariat, {
     "carried-lariat-eye-too-small": [
       { hondoLength: 0.02 },
       "The rope runs through the hondo.",
@@ -384,7 +384,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("headSeat", { x: 0, y: 0.0225, z: 0 }),
     ],
   },
-  ...refusalCases(poloMallet, {
+  ...faultyCases(poloMallet, {
     "carried-polo-mallet-thick-head": [
       { headDiameter: 0.3 },
       "The head is a cigar, longer than it is thick.",
@@ -623,7 +623,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("forearm", { x: -0.15, y: 0, z: -0.1275 }),
     ],
   },
-  ...refusalCases(fistBuckler, {
+  ...faultyCases(fistBuckler, {
     "carried-shield-boss-inside-its-hole": [
       { holeRadius: 0.06 },
       "The boss's edge sits on the board round the hand's hole.",
@@ -645,7 +645,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       OTHER_KIND_REASON,
     ],
   }),
-  ...refusalCases(longArmed, {
+  ...faultyCases(longArmed, {
     "carried-shield-loop-past-its-edge": [
       { strapOffset: 0.4 },
       "over the edge of a face of",
@@ -816,7 +816,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(magazineOf, {
+  ...faultyCases(magazineOf, {
     "carried-magazine-specimen-without-a-width": [
       { width: undefined },
       "The specimen has a width.",
@@ -1034,7 +1034,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "carried-stage-holster-closed-refused": {
+  "carried-stage-holster-closed-faulty": {
     create: () =>
       AutoMovieArchetypeStageHolster.create(
         {
@@ -1049,7 +1049,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: true,
+    faults: true,
   },
   "carried-stage-holster-strapped": {
     create: () =>
@@ -1091,7 +1091,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("tooth-0", "z", "max", 0.025),
     ],
   },
-  "weapon-rack-posts-meet-refused": {
+  "weapon-rack-posts-meet-faulty": {
     create: () =>
       AutoMovieArchetypeWeaponRack.create({
         location: { file: "src/executable/cases/carriedCases.ts", line: 973, column: 7 },
@@ -1103,7 +1103,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
         post: 0.2,
         mass: 10,
       }),
-    refused: true,
+    faults: true,
   },
   "carried-stage-quiver-own-sizes": {
     create: () =>
@@ -1122,16 +1122,16 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("strap", { x: -0.06, y: 0.31 }),
     ],
   },
-  "carried-stage-quiver-solid-refused": {
+  "carried-stage-quiver-solid-faulty": {
     create: () =>
       AutoMovieArchetypeStageQuiver.create({
         location: { file: "src/executable/cases/carriedCases.ts", line: 892, column: 7 },
         ...COSTUME_INPUTS.quiver,
         wall: 0.045,
       }),
-    refused: true,
+    faults: true,
   },
-  "carried-stage-scabbard-solid-refused": {
+  "carried-stage-scabbard-solid-faulty": {
     create: () =>
       AutoMovieArchetypeStageBladeCarrier.create({
         location: { file: "src/executable/cases/carriedCases.ts", line: 901, column: 7 },
@@ -1140,7 +1140,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
         ...COSTUME_INPUTS.scabbard,
         wall: 0.01,
       }),
-    refused: true,
+    faults: true,
   },
   "carried-stage-quiver": {
     create: () =>
@@ -1420,7 +1420,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(fletchedShaft, {
+  ...faultyCases(fletchedShaft, {
     "carried-stage-shaft-token-with-feathers-on-its-head": [
       { fletching: { ...PROJECTILE_INPUTS.arrowSpecimen.fletching, place: 0.69 } },
       "The feathers lie on the shaft behind its head.",
@@ -1465,7 +1465,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("grip", { x: 0, y: 0.14, z: 0 }),
     ],
   },
-  ...refusalCases(relayBaton, {
+  ...faultyCases(relayBaton, {
     "carried-relay-baton-too-light": [
       { mass: 0.04 },
       `Value outside ${RELAY_BATON_RULE_SOURCE}`,

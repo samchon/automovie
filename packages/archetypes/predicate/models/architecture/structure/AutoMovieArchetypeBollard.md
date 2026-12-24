@@ -14,6 +14,6 @@ The radius is half of the diameter. Nothing else is computed from a figure.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A street test weighs each catalogued pipe and measures its post bar. The bollard cases measure a specimen's height and width, and the street fixture's test builds one of a stated height and refuses one of none. They have not run since the bollard took an author's sizes.
+A street test weighs each catalogued pipe and measures its post bar. The bollard cases measure a specimen's height and width, and the street fixture's test builds one of a stated height and reports one of none. They have not run since the bollard took an author's sizes.
 
 - satisfied: false

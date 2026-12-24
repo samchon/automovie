@@ -160,7 +160,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         31,
       ),
-    refused: true,
+    faults: true,
   },
   "seat-sofa-feet-as-tall-as-the-seat": {
     create: () =>
@@ -173,7 +173,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         31,
       ),
-    refused: true,
+    faults: true,
   },
   "seat-bench-without-sofa-feet": {
     create: () =>
@@ -186,7 +186,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         31,
       ),
-    refused: true,
+    faults: true,
   },
   "seat-armchair-lifts": {
     create: () =>
@@ -272,7 +272,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: "The back of a hand goes under the lifted edge.",
+    faults: "The back of a hand goes under the lifted edge.",
   },
   "bed-platform-that-nobody-lifts": {
     create: () =>
@@ -344,7 +344,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: true,
+    faults: true,
   },
   "scenicContainer-moldedCrate-hand-holds": {
     create: () =>

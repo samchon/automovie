@@ -14,6 +14,6 @@ Plan, door, call station, buttons and clearances are dimensions of the draw. The
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The elevator cases measure the inside plan, the returns and the clear entrance, shut the leaves at the middle and find the call button outside the entrance and out of the wall. Pressed, the button meets the wall behind it, and the open leaf stays behind that wall. A small lift takes its author's sizes, and a door as high as its car is refused. With a panel of five floors, the fifth button faces into the car four pitches above the first. `conveyanceModels.test.ts` opens each leaf by half the width.
+The elevator cases measure the inside plan, the returns and the clear entrance, shut the leaves at the middle and find the call button outside the entrance and out of the wall. Pressed, the button meets the wall behind it, and the open leaf stays behind that wall. A small lift takes its author's sizes, and a door as high as its car is reported. With a panel of five floors, the fifth button faces into the car four pitches above the first. `conveyanceModels.test.ts` opens each leaf by half the width. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

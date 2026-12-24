@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeSwitch {
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed Draws each dimension left free inside its band. Without a seed
-   *   a free dimension is refused.
+   *   a free dimension is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

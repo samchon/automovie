@@ -14,6 +14,6 @@ Each edge of a collar cuts the taper at its distance below the tip, and the radi
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cone cases compare the heights with the MUTCD's and the plate with the maker's ratio, measure the manual's two collars and the gap between them, and build a measured cone without any. They refuse a wall as thick as the tip and a collar on the plate. A street test finds the handle at the very top. They have not run since the cone became a shell.
+The cone cases compare the heights with the MUTCD's and the plate with the maker's ratio, measure the manual's two collars and the gap between them, and build a measured cone without any. They report a wall as thick as the tip and a collar on the plate. A street test finds the handle at the very top. They have not run since the cone became a shell.
 
 - satisfied: false

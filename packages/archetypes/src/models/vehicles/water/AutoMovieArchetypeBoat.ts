@@ -40,7 +40,7 @@ export namespace AutoMovieArchetypeBoat {
    * @param params Source location, saved boat kind, scene ID, and the
    *   applicable catalogue choices and fixed dimensions.
    * @param seed Chooses omitted catalogue values and draws dimensions.
-   *   Without a seed, a value left free is refused.
+   *   Without a seed, a value left free is reported.
    * @returns The boat model declaration including its running gear.
    */
   export function create(
@@ -320,7 +320,7 @@ export namespace AutoMovieArchetypeBoat {
   /**
    * The parameters: source location, the kind, its read hull and a canoe's
    * layup, and any free dimension the kind has. A size its catalogue hull
-   * publishes is that hull's and refuses another.
+   * publishes is that hull's and reports another.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
@@ -337,7 +337,7 @@ export namespace AutoMovieArchetypeBoat {
     /**
      * Catalogue hull of a `rowboat` or a `canoe`, or `specimen` for a hull that
      * the author measures: its length, beam, depth, draft and mass, and a canoe's
-     * `endHeight`. A launch is stated by its dimensions and refuses a model.
+     * `endHeight`. A launch is stated by its dimensions and reports a model.
      */
     model?: Model | "specimen";
 
@@ -346,14 +346,14 @@ export namespace AutoMovieArchetypeBoat {
 
     /**
      * How many thwarts a launch has, up to eight; `LAUNCH.thwarts` when absent.
-     * Another kind refuses one.
+     * Another kind reports one.
      */
     thwarts?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
     /**
      * Whether a rowboat or a launch has its oars and locks; `fitted` when absent. A
      * rowboat has one pair, a launch one oar a side at every thwart. A canoe has
-     * neither and refuses a choice.
+     * neither and reports a choice.
      */
     oars?: "fitted" | "none";
 

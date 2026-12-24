@@ -19,9 +19,9 @@ const kit = (changes: Changes = {}) =>
     ...changes,
   });
 
-const refusal = (changes: Changes, reason: string): IArchetypeCase => ({
+const fault = (changes: Changes, reason: string): IArchetypeCase => ({
   create: () => kit(changes),
-  refused: reason,
+  faults: reason,
 });
 
 const PRESSED = (K.pedalTravel * Math.PI) / 180;
@@ -34,7 +34,7 @@ const TOE_HEIGHT =
 /** Pieces placed into one another. */
 const meeting = (changes: Changes): IArchetypeCase => ({
   create: () => kit(changes),
-  refused: true,
+  faults: true,
 });
 
 /** The beater's rod turns back by three and a half pedal travels at rest. */
@@ -157,15 +157,15 @@ export const drumKitCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("bassDrumHoop", "x", "max", 0.2392, 1e-3),
     ],
   },
-  "drumKit-low-throne": refusal(
+  "drumKit-low-throne": fault(
     { throneHeight: 0.2 },
     "The throne's legs leave its column below the seat.",
   ),
-  "drumKit-snare-below-floor": refusal(
+  "drumKit-snare-below-floor": fault(
     { snareHeight: 0.1 },
     "The snare drum stands above its legs.",
   ),
-  "drumKit-deep-floor-tom": refusal(
+  "drumKit-deep-floor-tom": fault(
     { floorTomDepth: 0.65 },
     "The floor tom stands above the floor.",
   ),
@@ -179,15 +179,15 @@ export const drumKitCases: Readonly<Record<string, IArchetypeCase>> = {
   "drumKit-low-crash": meeting({ crashHeight: 0.8 }),
   "drumKit-throne-on-pedal": meeting({ throneBack: 0.34, throneDiameter: 0.2 }),
   "drumKit-snare-in-throne": meeting({ snareSide: 0.1, snareBack: 0.55 }),
-  "drumKit-pedal-in-axle": refusal(
+  "drumKit-pedal-in-axle": fault(
     { pedalHeight: 0.09 },
     "The beater's axle stands above the pedal.",
   ),
-  "drumKit-low-pedal": refusal(
+  "drumKit-low-pedal": fault(
     { pedalHeight: 0.06 },
     "A pressed pedal's toe stays above the floor.",
   ),
-  "drumKit-steep-pedal": refusal(
+  "drumKit-steep-pedal": fault(
     { pedalTravel: 15 },
     "A pedal goes down at most 12 degrees.",
   ),

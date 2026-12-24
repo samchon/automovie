@@ -14,6 +14,6 @@ Bore, height and wheel are a catalogued valve's row or the author's own, and the
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The plumbing cases measure the four inch valve's 254 mm wheel 610 mm over the pipe's axis, take the six inch row, open the gate out of the bore and build a measured valve. They refuse a wheel in the bonnet, a rim on its stem, a pipe inside the body and a gate above its bonnet. They have not run since the valve changed.
+The plumbing cases measure the four inch valve's 254 mm wheel 610 mm over the pipe's axis, take the six inch row, open the gate out of the bore and build a measured valve. They report a wheel in the bonnet, a rim on its stem, a pipe inside the body and a gate above its bonnet. They have not run since the valve changed.
 
 - satisfied: false

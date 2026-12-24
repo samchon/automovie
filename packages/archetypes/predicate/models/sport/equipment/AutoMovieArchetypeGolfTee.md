@@ -14,6 +14,6 @@ Height and density are given, and the compiler weighs the peg from them. The sev
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`sport-golf-tee` rests the tee on the turf and finds the ball's seat at the given height. `sport-golf-tee-tall` measures a tee of stated sizes with its spike, and three rows refuse a profile out of order. The second and the refusals are written and have not run, nor has the first since the tee was redrawn.
+`sport-golf-tee` rests the tee on the turf and finds the ball's seat at the given height. `sport-golf-tee-tall` measures a tee of stated sizes with its spike, and three rows report a profile out of order. The second and the faults are written and have not run, nor has the first since the tee was redrawn.
 
 - satisfied: false

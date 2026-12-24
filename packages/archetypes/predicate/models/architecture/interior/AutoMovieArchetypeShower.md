@@ -14,6 +14,6 @@ Outer sizes add the author's wall to the interior, and the seat stops the author
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The plumbing cases turn the valve 150 degrees and refuse a turn past it, a threshold or a gap past the rule, a valve or an arm above the wall, a head in its wall, a seat in the floor and a drain wider than it. A second shower of its author's own sizes is measured at its head, its water and its valve. They have not run.
+The plumbing cases turn the valve 150 degrees and report a turn past it, a threshold or a gap past the rule, a valve or an arm above the wall, a head in its wall, a seat in the floor and a drain wider than it. A second shower of its author's own sizes is measured at its head, its water and its valve. They have not run.
 
 - satisfied: false

@@ -14,6 +14,6 @@ Where the handle meets the round side is a cast that the compiler answers, as is
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Each kind is sat on at two sizes, at its height, with fingers behind the handle, and the bean bag's back leans away from the sitter. A half empty bag takes its author's own outline. Unit tests read the squeeze back, and rims taller than the pouf, a tight handle and a deep bolster are refused. These tests have not run since the source changed.
+Each kind is sat on at two sizes, at its height, with fingers behind the handle, and the bean bag's back leans away from the sitter. A half empty bag takes its author's own outline. Unit tests read the squeeze back, and rims taller than the pouf, a tight handle and a deep bolster are reported. These tests have not run since the source changed.
 
 - satisfied: false

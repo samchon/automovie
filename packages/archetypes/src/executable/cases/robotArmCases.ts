@@ -3,7 +3,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
@@ -146,7 +146,7 @@ export const robotArmCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(robotArm, {
+  ...faultyCases(robotArm, {
     "robot-arm-in-the-floor": [{ shoulderHeight: 0.05 }, "shoulderHousing"],
     "robot-arm-column-over-its-plate": [{ baseDiameter: 0.15 }, "column"],
     "robot-arm-hand-all-wrist": [
@@ -165,6 +165,6 @@ export const robotArmCases: Readonly<Record<string, IArchetypeCase>> = {
   "robot-arm-past-its-waist": {
     create: () => robotArm({ waistTurn: 120 }),
     state: { waist: 121 },
-    refused: true,
+    faults: true,
   },
 };

@@ -14,6 +14,6 @@ The reflecting face is the frame less two rails, and a standing panel the room b
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The mirror cases hang the glass's lower edge at 40 inches, exclude all four rails from the face, set a 1/4 in glass flush in an open frame and stand the cheval mirror at its three outside sizes. A standing mirror tilts 20 degrees either way clear of its posts, feet and rail. A mirror that is all frame, all post or all glass, and one pinned over its own top, are refused. The cases have not run since the mirror got its frame and its pins.
+The mirror cases hang the glass's lower edge at 40 inches, exclude all four rails from the face, set a 1/4 in glass flush in an open frame and stand the cheval mirror at its three outside sizes. A standing mirror tilts 20 degrees either way clear of its posts, feet and rail. A mirror that is all frame, all post or all glass, and one pinned over its own top, are reported. The cases have not run since the mirror got its frame and its pins.
 
 - satisfied: false

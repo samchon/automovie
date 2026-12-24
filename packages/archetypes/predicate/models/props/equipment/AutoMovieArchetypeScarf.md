@@ -16,6 +16,6 @@ The compiler measures the cloth round the neck as the length of an arc of the st
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cases measure both ends of every drape, find them before the neck, under the roll or the knot and clear of each other, and keep the neck's radius free. An author's short scarf places its ends by its own turn and leaves the right one what the neck does not take, and a longer one goes round once more. They refuse a scarf too short for its turns, ends too wide to hang side by side, a gap that closes, a tail wider than the cloth, a knot smaller than the roll and one that is all corner. They have not been run since the wound length became the compiler's.
+The cases measure both ends of every drape, find them before the neck, under the roll or the knot and clear of each other, and keep the neck's radius free. An author's short scarf places its ends by its own turn and leaves the right one what the neck does not take, and a longer one goes round once more. They report a scarf too short for its turns, ends too wide to hang side by side, a gap that closes, a tail wider than the cloth, a knot smaller than the roll and one that is all corner. They have not been run since the wound length became the compiler's.
 
 - satisfied: false

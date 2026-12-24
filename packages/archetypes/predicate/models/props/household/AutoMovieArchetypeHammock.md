@@ -14,6 +14,6 @@ Every size and the swing are the author's, and only the swing has a default. The
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The hammock cases find both anchors on the hinge's line and the cloth hanging its sag below the bars, and swing it and see the anchors stay. A second hammock of other sizes swings the other way by its own angle. A cloth on the ground, one too long for its posts, bars above their anchors and a swing past level are refused. The second hammock and the last three refusals are written and not run.
+The hammock cases find both anchors on the hinge's line and the cloth hanging its sag below the bars, and swing it and see the anchors stay. A second hammock of other sizes swings the other way by its own angle. A cloth on the ground, one too long for its posts, bars above their anchors and a swing past level are reported. The second hammock and the last three faults are written and not run.
 
 - satisfied: false

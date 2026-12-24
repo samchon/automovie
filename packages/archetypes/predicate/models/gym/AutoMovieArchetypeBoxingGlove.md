@@ -14,6 +14,6 @@ The mass follows the chosen ounces, and the fist's width is the author's. The ru
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit tests shape a glove of the rules and a large one for the right hand at an author's own sizes, read a measured squeeze back in the fist and the thumb, and refuse a cuff or a thumb under the floor and a fist that never swells. The training cases weigh 8, 10 and 12 ounces, measure the 20 cm fist ahead of the origin and the cuff behind it, and turn the face forward. Until continuous integration runs them on this source, the section stays open.
+The unit tests shape a glove of the rules and a large one for the right hand at an author's own sizes, read a measured squeeze back in the fist and the thumb, and report a cuff or a thumb under the floor and a fist that never swells. The training cases weigh 8, 10 and 12 ounces, measure the 20 cm fist ahead of the origin and the cuff behind it, and turn the face forward. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

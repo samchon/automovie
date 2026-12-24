@@ -38,7 +38,7 @@ export namespace AutoMovieArchetypeLongGun {
    *   fixes.
    * @param seed The seed that picks the model left free and draws every
    *   dimension left free inside its band. Without a seed, a model or dimension
-   *   left free is refused.
+   *   left free is reported.
    * @returns The model, or every finding about the parameters.
    */
   export function create(

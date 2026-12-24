@@ -14,6 +14,6 @@ The barrel is as long as the leg less the foot and the slide, so that the foot m
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The pogo-stick cases find the foot its leg below the origin, press it up by its whole slide until it meets the barrel, and refuse a slide longer than the leg allows. Others take the author's own bore and grip, and refuse a bore narrower than the shaft or wider than the barrel. They were written with this source and have not run.
+The pogo-stick cases find the foot its leg below the origin, press it up by its whole slide until it meets the barrel, and report a slide longer than the leg allows. Others take the author's own bore and grip, and report a bore narrower than the shaft or wider than the barrel. They were written with this source and have not run.
 
 - satisfied: false

@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeCellFront {
    *
    * @param params The cell's width and any dimension the author fixes.
    * @param seed Draws each dimension left free inside its band. Without a seed
-   *   a free dimension is refused.
+   *   a free dimension is reported.
    * @returns The admitted model or findings about the authored inputs.
    */
   export function create(
@@ -89,7 +89,7 @@ export namespace AutoMovieArchetypeCellFront {
 
   /**
    * The parameters: the cell's width, and any free dimension the author states.
-   * A published front refuses other sizes than the read ones.
+   * A published front reports other sizes than the read ones.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Source position of the authored model declaration. */

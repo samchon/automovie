@@ -181,7 +181,7 @@ export function drawRetailCheckout(
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
   // Every dimension the author states is fixed, so a dimension of the other
-  // kind reaches the chosen kind's limits and is refused.
+  // kind reaches the chosen kind's limits and is reported.
   const { location: _location, id: _id, kind, ...fixed } = params;
   return {
     family: "retailCheckout",

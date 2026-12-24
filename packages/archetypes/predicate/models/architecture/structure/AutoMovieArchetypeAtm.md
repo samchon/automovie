@@ -14,6 +14,6 @@ The guide gives a slot's height, its depth from the shelf and its straight dista
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases hold every bezel to the cabinet's front and find its slot open for a card's length, stand the keypad on the shelf, find the No. 5 key and the card slot at the guide's places, press the key to its stop and refuse a press beyond it. A smaller machine with its receipt on the other side is built at an author's own sizes. A test finds the screen upright, 70 mm back and with a 15 inch diagonal. These tests have not run since the source changed.
+Cases hold every bezel to the cabinet's front and find its slot open for a card's length, stand the keypad on the shelf, find the No. 5 key and the card slot at the guide's places, press the key to its stop and report a press beyond it. A smaller machine with its receipt on the other side is built at an author's own sizes. A test finds the screen upright, 70 mm back and with a 15 inch diagonal. These tests have not run since the source changed.
 
 - satisfied: false

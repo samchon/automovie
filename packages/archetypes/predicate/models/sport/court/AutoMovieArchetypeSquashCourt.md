@@ -14,6 +14,6 @@ The floor, the three line heights, the tin's depth and the walls' thickness are 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`court-squash` checks 9.75 m and 6.4 m between the inner faces, the front wall's 4.57 m out line, a tin that tops at 48 cm and where the T lies. `court-squash-practice` checks a smaller court with thicker walls at an author's own sizes, and two rows refuse what the constraints forbid. The practice court, the T and the refusals are written and have not run.
+`court-squash` checks 9.75 m and 6.4 m between the inner faces, the front wall's 4.57 m out line, a tin that tops at 48 cm and where the T lies. `court-squash-practice` checks a smaller court with thicker walls at an author's own sizes, and two rows report what the constraints forbid. The practice court, the T and the faults are written and have not run.
 
 - satisfied: false

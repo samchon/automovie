@@ -129,7 +129,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
 
     /**
      * Positive integer count of dining groups. A count the room cannot hold is
-     * refused by the environment with the count that fits.
+     * reported by the environment with the count that fits.
      *
      * @minimum 1
      * @multipleOf 1
@@ -173,7 +173,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
 
     /**
      * Positive integer count of desk groups. A count the room cannot hold is
-     * refused by the environment with the count that fits.
+     * reported by the environment with the count that fits.
      *
      * @minimum 1
      * @multipleOf 1
@@ -251,7 +251,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
 
     /**
      * Positive integer count of free-weight stations. A count the room cannot
-     * hold is refused by the environment with the count that fits.
+     * hold is reported by the environment with the count that fits.
      *
      * @minimum 1
      * @multipleOf 1
@@ -370,7 +370,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * @param location Where the author's call stands, for the kit's own models.
    * @param params The room layout, the pieces and the number of tables.
    * @param seed Seeds the kit's own models.
-   * @returns The room declaration. The environment compiler refuses a room or
+   * @returns The room declaration. The environment compiler reports a room or
    *   an aisle without positive size and an override that names no piece.
    */
   export function cafeKit(
@@ -395,7 +395,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * @param location Where the author's call stands, for the kit's own models.
    * @param params The room layout, the pieces and the number of desks.
    * @param seed Seeds the kit's own models.
-   * @returns The room declaration. The environment compiler refuses a room or
+   * @returns The room declaration. The environment compiler reports a room or
    *   an aisle without positive size and an override that names no piece.
    */
   export function officeKit(
@@ -419,7 +419,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * @param location Where the author's call stands, for the kit's own models.
    * @param params The room layout, the pieces and the wardrobe-to-chest gap.
    * @param seed Seeds the kit's own models.
-   * @returns The room declaration. The environment compiler refuses a negative
+   * @returns The room declaration. The environment compiler reports a negative
    *   gap, a room without positive size and an override that names no piece.
    */
   export function bedroomKit(
@@ -466,7 +466,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * @param params The useful room layout, the equipment and the number of
    *   stations.
    * @param seed Seeds the kit's own models.
-   * @returns The room declaration. The environment compiler refuses a room or
+   * @returns The room declaration. The environment compiler reports a room or
    *   an aisle without positive size and an override that names no piece.
    */
   export function gymKit(

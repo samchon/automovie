@@ -3,7 +3,7 @@ import { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoM
 import { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 const IN: number = 0.0254;
 
@@ -168,7 +168,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases((change) => AutoMovieArchetypeKayakPaddle.create({ ...KAYAK_PADDLE, length: 2.3, ...change }), {
+  ...faultyCases((change) => AutoMovieArchetypeKayakPaddle.create({ ...KAYAK_PADDLE, length: 2.3, ...change }), {
     "kayak-paddle-with-hands-on-its-blades": [
       { gripSpacing: 1.3 },
       "Both hands hold the shaft between the blades.",
@@ -178,7 +178,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       "Each hand holds its own half of the shaft beside the ferrule.",
     ],
   }),
-  ...refusalCases((change) => AutoMovieArchetypeCanoePaddle.create({ ...CANOE_PADDLE, ...change }), {
+  ...faultyCases((change) => AutoMovieArchetypeCanoePaddle.create({ ...CANOE_PADDLE, ...change }), {
     "canoe-paddle-with-a-hand-on-its-blade": [
       { gripSetback: 0.05 },
       "The lower hand holds the shaft above the blade.",
@@ -274,7 +274,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases((change) => AutoMovieArchetypeDoubleScull.create({ ...SCULL, ...change }), {
+  ...faultyCases((change) => AutoMovieArchetypeDoubleScull.create({ ...SCULL, ...change }), {
     "double-scull-handles-through-each-other": [
       { handleStep: 0.03 },
       "The crossing handles pass clear of each other.",

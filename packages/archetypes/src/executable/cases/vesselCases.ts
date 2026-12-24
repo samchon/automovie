@@ -4,7 +4,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
@@ -219,7 +219,7 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
       given("the vase tapers to the author's foot", { type: "extent", parts: ["floor"], along: "x" }, 0.063),
     ],
   },
-  ...refusalCases(pot, {
+  ...faultyCases(pot, {
     "vessel-stockpot-specimen-without-a-diameter": [
       { diameter: undefined },
       "The specimen has a diameter.",
@@ -227,6 +227,6 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "vessel-stockpot-handles-below-the-stove": {
     create: () => pot({ height: 0.03 }),
-    refused: true,
+    faults: true,
   },
 };

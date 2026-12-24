@@ -14,6 +14,6 @@ Plinth, fascia, walls, door, handle, knobs, rack and the list of zones are input
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases keep the zones inside the hob, drop the oven door level before a free oven, hold it off the fascia where its inner edge stands highest and refuse it past its stop. One knob is turned while its neighbour stays, and a narrow range of two zones is built at an author's own sizes. A unit test sets every zone at the hob's height. These tests have not run since the source changed.
+Cases keep the zones inside the hob, drop the oven door level before a free oven, hold it off the fascia where its inner edge stands highest and report it past its stop. One knob is turned while its neighbour stays, and a narrow range of two zones is built at an author's own sizes. A unit test sets every zone at the hob's height. These tests have not run since the source changed.
 
 - satisfied: false

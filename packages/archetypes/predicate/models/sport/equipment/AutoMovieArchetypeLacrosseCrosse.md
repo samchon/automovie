@@ -14,6 +14,6 @@ The rim's bar, the strings and the pocket's depth are authored figures in `REFER
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`carriedCases.ts` puts the scoop on the floor and the shaft's foot at the throat, places a ball in a deeper pocket, laces a limp mesh to the rim, and refuses a head too narrow and a pocket that swallows the ball. No case loads the mesh. They are written and have not run.
+`carriedCases.ts` puts the scoop on the floor and the shaft's foot at the throat, places a ball in a deeper pocket, laces a limp mesh to the rim, and reports a head too narrow and a pocket that swallows the ball. No case loads the mesh. They are written and have not run.
 
 - satisfied: false

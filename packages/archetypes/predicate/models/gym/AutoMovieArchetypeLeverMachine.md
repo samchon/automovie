@@ -18,6 +18,6 @@ What is missing: `createLeverMachine.ts` asks by hand that the arms swing beside
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests build a leg extension, a prone and a seated leg curl and a chest press. They follow the end of the lever round its axis at three places of the swing, find the selected plates risen by their share while the others and the seat stay, and read the weights. They read the roller, the grips, the bench without a back and the roller over the thighs. They build the axle, the guide rods and the thigh roller's posts at an author's own sizes, and see five refusals. Until continuous integration runs them on this source, the section stays open.
+Tests build a leg extension, a prone and a seated leg curl and a chest press. They follow the end of the lever round its axis at three places of the swing, find the selected plates risen by their share while the others and the seat stay, and read the weights. They read the roller, the grips, the bench without a back and the roller over the thighs. They build the axle, the guide rods and the thigh roller's posts at an author's own sizes, and see five faults. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

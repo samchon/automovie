@@ -29,7 +29,7 @@ interface IStated extends Readonly<Partial<Record<Dimension, number>>> {
 
 /**
  * The dimensions of a ball or a puck. Every kind is offered, so a dimension only
- * another kind has is refused. The sizes are the rule's or, for a specimen, the
+ * another kind has is reported. The sizes are the rule's or, for a specimen, the
  * author's own.
  */
 export function drawBall(

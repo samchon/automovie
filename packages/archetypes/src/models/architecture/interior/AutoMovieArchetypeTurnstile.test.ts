@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeTurnstile } from "./AutoMovieArchetypeTurnstile";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const FILE = "src/models/architecture/interior/AutoMovieArchetypeTurnstile.test.ts";
 const REFERENCE = AutoMovieArchetypeTurnstile.REFERENCE;
@@ -46,9 +47,9 @@ describe("AutoMovieArchetypeTurnstile", (): void => {
         armLength: 0,
       }),
     );
-    assert.ok(!built.success);
+    const faults = requireDrawnFaults(built);
     assert.ok(
-      built.errors.some(({ segments }) => segments.includes("armLength")),
+      faults.some(({ segments }) => segments.includes("armLength")),
     );
   });
 });

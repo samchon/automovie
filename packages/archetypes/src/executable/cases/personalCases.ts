@@ -23,7 +23,7 @@ import { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovie
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -305,12 +305,12 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("wear", { y: -0.405, z: -0.0015 }),
     ],
   },
-  ...refusalCases(ownMedal, {
-    "personal-medal-without-a-disc-refused": [
+  ...faultyCases(ownMedal, {
+    "personal-medal-without-a-disc-faulty": [
       { thickness: 0 },
       "The object has a thickness.",
     ],
-    "personal-medal-pinched-at-its-nape-refused": [
+    "personal-medal-pinched-at-its-nape-faulty": [
       { holdHeight: 0.2 },
       "The pinch lies on the lower half of the loop.",
     ],
@@ -366,16 +366,16 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownClipboard, {
-    "personal-clipboard-with-a-wide-clip-refused": [
+  ...faultyCases(ownClipboard, {
+    "personal-clipboard-with-a-wide-clip-faulty": [
       { clip: { clipWidth: 0.2 } },
       "Value outside The clip is narrower than its board.",
     ],
-    "personal-clipboard-with-a-long-jaw-refused": [
+    "personal-clipboard-with-a-long-jaw-faulty": [
       { clip: { clipLength: 0.3 } },
       "Value outside The clip's jaw lies on the board.",
     ],
-    "personal-clipboard-with-a-short-tail-refused": [
+    "personal-clipboard-with-a-short-tail-faulty": [
       { clip: { clipTail: 0.005 } },
       "Value outside The clip's tail reaches down to the board.",
     ],
@@ -442,16 +442,16 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownLipstick, {
-    "personal-lipstick-with-a-bullet-longer-than-its-bore-refused": [
+  ...faultyCases(ownLipstick, {
+    "personal-lipstick-with-a-bullet-longer-than-its-bore-faulty": [
       { exposure: 0.06 },
       "Value outside The bullet turns down into its case.",
     ],
-    "personal-lipstick-with-a-short-cap-refused": [
+    "personal-lipstick-with-a-short-cap-faulty": [
       { capLength: 0.01 },
       "Value outside The cap covers the bullet.",
     ],
-    "personal-lipstick-with-a-thick-bullet-refused": [
+    "personal-lipstick-with-a-thick-bullet-faulty": [
       { tipDiameter: 0.02 },
       "Value outside The bullet fits inside the case.",
     ],
@@ -517,7 +517,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownNecklace, {
+  ...faultyCases(ownNecklace, {
     "personal-necklace-with-a-thread-as-thick-as-its-loop": [
       { thread: 0.06 },
       "The thread is thinner than the loop is wide.",
@@ -582,20 +582,20 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
       THUMB_PASSES,
     ],
   },
-  ...refusalCases(ownPalette, {
-    "personal-palette-with-a-hole-over-its-edge-refused": [
+  ...faultyCases(ownPalette, {
+    "personal-palette-with-a-hole-over-its-edge-faulty": [
       { fixed: { thumbHole: 0.06 } },
       "Value outside Wood stays round the thumb hole.",
     ],
-    "personal-palette-without-a-face-refused": [
+    "personal-palette-without-a-face-faulty": [
       { fixed: { held: 0.4 } },
       "Value outside The hand leaves a working face.",
     ],
-    "personal-palette-held-on-its-face-refused": [
+    "personal-palette-held-on-its-face-faulty": [
       { fixed: { inset: 0.12 } },
       "Value outside The hold lies in the band left to the hand.",
     ],
-    "personal-cloth-with-a-thumb-hole-refused": [
+    "personal-cloth-with-a-thumb-hole-faulty": [
       { kind: "cloth", fixed: { thumbHole: 0.02 } },
       OTHER_KIND_REASON,
     ],
@@ -655,7 +655,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
       travelPromise("visor"),
     ],
   },
-  "personal-armour-visor-in-its-crown-refused": {
+  "personal-armour-visor-in-its-crown-faulty": {
     create: () =>
       AutoMovieArchetypeArmour.create({
         location: { file: "src/executable/cases/personalCases.ts", line: 580, column: 7 },
@@ -664,7 +664,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
         thickness: 0.0015,
         build: { visor: { proud: 1.003, temple: 10, pin: 0.006, lift: 70 } },
       }, 1),
-    refused: true,
+    faults: true,
   },
   "personal-armour-sallet-visor": {
     create: () =>
@@ -952,20 +952,20 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownHandcuffs, {
-    "personal-handcuffs-with-strands-thicker-than-their-lock-refused": [
+  ...faultyCases(ownHandcuffs, {
+    "personal-handcuffs-with-strands-thicker-than-their-lock-faulty": [
       { strand: 0.007 },
       "The fixed strands lie above and below the swinging one.",
     ],
-    "personal-handcuffs-with-a-slot-through-the-lock-refused": [
+    "personal-handcuffs-with-a-slot-through-the-lock-faulty": [
       { slotDepth: 0.02 },
       "The slot ends inside the lock box.",
     ],
-    "personal-handcuffs-with-a-shallow-slot-refused": [
+    "personal-handcuffs-with-a-shallow-slot-faulty": [
       { slotDepth: 0.004 },
       "wornSingle",
     ],
-    "personal-handcuffs-without-a-mass-refused": [
+    "personal-handcuffs-without-a-mass-faulty": [
       { mass: 0 },
       "The pair has a mass.",
     ],

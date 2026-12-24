@@ -11,6 +11,7 @@ import { requireArchetypeFixture } from "../../../internal/seeded-parameters/req
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { AutoMovieArchetypeSledgehammer } from "./AutoMovieArchetypeSledgehammer";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const LOCATION = {
   file: "src/models/props/equipment/AutoMovieArchetypeSledgehammer.test.ts",
@@ -33,7 +34,7 @@ function near(
 }
 
 describe("AutoMovieArchetypeSledgehammer", (): void => {
-  test("weighs the handle at least a hickory bar of its own volume, refusing a fixed whole lighter than that and the head", (): void => {
+  test("weighs the handle at least a hickory bar of its own volume, reporting a fixed whole lighter than that and the head", (): void => {
     for (const [length, head, headMass, mass] of [
       [0.85, 0.18, 3.6, 4.8],
       [0.9, 0.2, 4.5, 5.5],
@@ -71,7 +72,7 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
         `${length}: ${publication.model.masses.handle} under ${least}`,
       );
     }
-    const refused = compiler.model.compile(
+    const faulty = compiler.model.compile(
       AutoMovieArchetypeSledgehammer.create({
         location: LOCATION,
         kind: "sledgehammer",
@@ -81,9 +82,9 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
         mass: 4.6,
       }),
     );
-    assert.equal(refused.success, false);
+    const faults = requireDrawnFaults(faulty);
     assert.ok(
-      refused.errors.some(({ reason }) =>
+      faults.some(({ reason }) =>
         /handle weighs .* less than 800 kg\/m3/.test(reason),
       ),
     );
@@ -263,7 +264,7 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
         "both arms have fallen below the middle of the eye",
       );
     }
-    const refused = compiler.model.compile(
+    const faulty = compiler.model.compile(
       AutoMovieArchetypeSledgehammer.create({
         location: LOCATION,
         kind: "pickaxe",
@@ -274,8 +275,8 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
       }),
     );
     assert.ok(
-      !refused.success &&
-        refused.errors.some(({ reason }) => /head reaches .* below/.test(reason)),
+      requireDrawnFaults(faulty).some(({ reason }) => /head reaches .* below/.test(reason)),
+
     );
   });
 });

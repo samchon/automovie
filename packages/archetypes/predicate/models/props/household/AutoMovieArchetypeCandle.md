@@ -14,6 +14,6 @@ The two places stand at the wick's end and at half the length. The wax is the le
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The candle stands its measured length tall with its wick at the top, on the wax, and the hand halfway up. A length or diameter that is not positive and a wick as long as the candle are refused.
+The candle stands its measured length tall with its wick at the top, on the wax, and the hand halfway up. A length or diameter that is not positive and a wick as long as the candle are reported. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

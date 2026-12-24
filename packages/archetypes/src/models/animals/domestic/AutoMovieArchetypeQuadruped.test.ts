@@ -14,6 +14,7 @@ import { AutoMovieArchetypeDonkey } from "./AutoMovieArchetypeDonkey";
 import { AutoMovieArchetypeMule } from "./AutoMovieArchetypeMule";
 import { AutoMovieArchetypeOx } from "./AutoMovieArchetypeOx";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const OWN = {
   horse: (seed: number) => AutoMovieArchetypeHorse.create(QUADRUPED_INPUTS.horse, seed),
@@ -38,12 +39,12 @@ test("builds each kind as that kind's own family builds it from the same seed", 
   );
 });
 
-test("refuses an undocumented kind, offering the documented kinds", (): void => {
+test("reports an undocumented kind, offering the documented kinds", (): void => {
   const input = { ...QUADRUPED_INPUTS.dog };
   Reflect.set(input, "kind", "zebra");
   const result = compiler.model.compile(AutoMovieArchetypeQuadruped.create(input, 1));
-  assert.ok(!result.success);
-  const issue = result.errors.find(({ segments }) => segments.includes("kind"));
+  const faults = requireDrawnFaults(result);
+  const issue = faults.find(({ segments }) => segments.includes("kind"));
   assert.equal(issue?.value, "zebra");
   assert.deepEqual(issue?.feasible, {
     kind: "alternatives", values: [...AutoMovieArchetypeQuadruped.KINDS].sort(),

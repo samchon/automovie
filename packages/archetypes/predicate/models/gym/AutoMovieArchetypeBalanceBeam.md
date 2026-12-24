@@ -14,6 +14,6 @@ Six outline points name the section, which the beam and its pads share. A post i
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit tests close a beam of the norm and a low short one with pads within their length, stand the second on braced stands of an author's own sizes, and refuse stands beyond the beam, a post beyond its base and a brace thicker than its post. The gym case measures the section, the top's width at the stated height, and both stands from their feet to the beam's underside. Until continuous integration runs them on this source, the section stays open.
+The unit tests close a beam of the norm and a low short one with pads within their length, stand the second on braced stands of an author's own sizes, and report stands beyond the beam, a post beyond its base and a brace thicker than its post. The gym case measures the section, the top's width at the stated height, and both stands from their feet to the beam's underside. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

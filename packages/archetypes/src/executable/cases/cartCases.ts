@@ -302,7 +302,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
   "cart-wagon-turned-into-its-body": {
     create: () => AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 248, column: 19 }, kind: "wagon" }),
     state: { frontAxle: 30 },
-    refused: true,
+    faults: true,
   },
   "cart-carriage": {
     create: () => carriage(),
@@ -414,7 +414,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "cart-carriage-without-room-for-its-door": {
     create: () => carriage({ doorWidth: 1 }),
-    refused: "The bench and the door fit between the hind axle and the turning front wheels.",
+    faults: "The bench and the door fit between the hind axle and the turning front wheels.",
   },
   "cart-limber-chest-open": {
     create: () => AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 310, column: 19 }, kind: "limber" }),
@@ -436,7 +436,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
   "cart-limber-chest-wider-than-its-track": {
     create: () =>
       AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 329, column: 7 }, kind: "limber", chestLength: 1.3 }),
-    refused: "The chest lies between the wheels' hubs.",
+    faults: "The chest lies between the wheels' hubs.",
   },
   "cart-rickshaw-hood-open": {
     create: () => rickshaw(),
@@ -467,6 +467,6 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "cart-wheels-without-spokes": {
     create: () => rickshaw({ hubDiameter: 0.98, hubLength: 0.1 }),
-    refused: "A wheel's spokes reach from its hub to its rim.",
+    faults: "A wheel's spokes reach from its hub to its rim.",
   },
 };

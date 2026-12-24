@@ -14,6 +14,6 @@ A string's pitch is a number of the author's list. Its pin has an even share of 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The harp cases find a string upright, the lowest longer than the highest and the highest nearer the player, and refuse a shoulder above the pillar. They build a larger harp of twenty-nine strings and find its lowest string on the soundboard and room for a finger between two strings, and see strings set into the neck refused.
+The harp cases find a string upright, the lowest longer than the highest and the highest nearer the player, and report a shoulder above the pillar. They build a larger harp of twenty-nine strings and find its lowest string on the soundboard and room for a finger between two strings, and see strings set into the neck reported. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

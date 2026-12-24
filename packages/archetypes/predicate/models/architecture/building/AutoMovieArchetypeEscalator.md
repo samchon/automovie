@@ -14,9 +14,9 @@ Level run and transition radii come from the standard's table by speed and rise.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `conveyanceModels.test.ts` sizes the transitions by speed and rise, lands at the floor and at the rise, and refuses 35 degrees above 6 m or 0.5 m/s.
+The test `conveyanceModels.test.ts` sizes the transitions by speed and rise, lands at the floor and at the rise, and reports 35 degrees above 6 m or 0.5 m/s. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/architecture/building/AutoMovieArchetypeEscalator.ts#AutoMovieArchetypeEscalator.tread
 

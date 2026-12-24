@@ -4,7 +4,7 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { AutoMovieArchetypeLandingMat } from "../../models/sport/equipment/AutoMovieArchetypeLandingMat";
 import { AutoMovieArchetypeVaultingPole } from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
 import { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMovieArchetypeVaultingTable";
@@ -129,7 +129,7 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("surface", { x: 0, y: 0.85, z: 1.25 }),
     ],
   },
-  ...refusalCases(highJumpMat, {
+  ...faultyCases(highJumpMat, {
     "vaulting-landing-mat-too-short": [
       { length: 3 },
       `Value outside ${LANDING_MAT_HIGH_SOURCE}`,
@@ -139,7 +139,7 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
       `Value outside ${LANDING_MAT_HIGH_SOURCE}`,
     ],
   }),
-  ...refusalCases(paddedMat, {
+  ...faultyCases(paddedMat, {
     "vaulting-landing-mat-pads-eat-bed": [
       { padLength: 3 },
       `${LANDING_MAT_POLE_SOURCE}: 6 m of it behind the box`,
@@ -221,7 +221,7 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("surface", { y: 1.35, z: 0.25 }),
     ],
   },
-  ...refusalCases(menTable, {
+  ...faultyCases(menTable, {
     "vaulting-table-nose-below-top": [
       { noseDrop: 0.3 },
       "The nose curves down within the top.",
@@ -238,7 +238,7 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
   "vaulting-table-women-at-men-height": {
     create: () =>
       AutoMovieArchetypeVaultingTable.create({ location: { file: "src/executable/cases/vaultingCases.ts", line: 84, column: 7 },  ...SPORT_INPUTS.vaultingTable, kind: "women", height: 1.35 }, 1),
-    refused: "Value outside the vaulting table of the FIG apparatus norms",
+    faults: "Value outside the vaulting table of the FIG apparatus norms",
   },
   "vaulting-table-women": {
     create: () => AutoMovieArchetypeVaultingTable.create({ location: { file: "src/executable/cases/vaultingCases.ts", line: 88, column: 19 },  ...SPORT_INPUTS.vaultingTable, kind: "women" }, 2),

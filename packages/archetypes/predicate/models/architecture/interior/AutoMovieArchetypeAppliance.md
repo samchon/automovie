@@ -14,6 +14,6 @@ Only the kind is read here, to choose the producer. No measure is touched on the
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit test builds each kind from the same seed as its own family and compares them, and reads the producer table entry by entry. A cooker taller than its band is refused, and the kind test refuses one appliance's dimension on another. These tests have not run since the source changed.
+The unit test builds each kind from the same seed as its own family and compares them, and reads the producer table entry by entry. A cooker taller than its band is reported, and the kind test reports one appliance's dimension on another. These tests have not run since the source changed.
 
 - satisfied: false

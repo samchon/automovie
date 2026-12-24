@@ -14,6 +14,6 @@ Knees, hips and feet stand at shares of the stated body length that `build` lets
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The spider cases stand it on the floor with a front and a hind foot down on each side, raise its knees over its back, raise the abdomen about its stalk, stand it on six legs, and refuse a twisted knee and a spider without mass. The cases of the abdomen, the six legs and the knee are written and have not run. Repair: run them in CI.
+The spider cases stand it on the floor with a front and a hind foot down on each side, raise its knees over its back, raise the abdomen about its stalk, stand it on six legs, and report a twisted knee and a spider without mass. The cases of the abdomen, the six legs and the knee are written and have not run. Repair: run them in CI.
 
 - satisfied: false

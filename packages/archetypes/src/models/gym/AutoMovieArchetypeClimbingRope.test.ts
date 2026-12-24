@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeClimbingRope } from "./AutoMovieArchetypeClimbingRope";
@@ -55,8 +55,8 @@ describe("AutoMovieArchetypeClimbingRope", (): void => {
     assertNear(affordance("line").length!, hung.size, "held where it hangs");
   });
 
-  test("refuses a rope without a length", (): void => {
-    assertArchetypeRefused(
+  test("reports a rope without a length", (): void => {
+    assertArchetypeFault(
       AutoMovieArchetypeClimbingRope.create({ location, ...gym, length: 0 }),
       /Measured length of the installed apparatus/,
     );

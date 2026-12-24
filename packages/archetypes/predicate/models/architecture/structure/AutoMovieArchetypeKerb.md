@@ -14,6 +14,6 @@ The block hangs from the stated height, so a kerb reaches below the road by what
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The kerb case finds the edge at the front of the top. A street test stands both kinds with their backs at the origin and reads the top and front edge of the HB2 unit. Further cases measure a battered kerb and a deep step and refuse a kerb that hangs over the road. They have not run.
+The kerb case finds the edge at the front of the top. A street test stands both kinds with their backs at the origin and reads the top and front edge of the HB2 unit. Further cases measure a battered kerb and a deep step and report a kerb that hangs over the road. They have not run.
 
 - satisfied: false

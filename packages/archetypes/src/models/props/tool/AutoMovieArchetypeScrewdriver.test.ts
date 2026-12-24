@@ -13,6 +13,7 @@ import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExte
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeScrewdriver } from "./AutoMovieArchetypeScrewdriver";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const LOCATION = {
   file: "src/models/props/tool/AutoMovieArchetypeScrewdriver.test.ts",
@@ -90,7 +91,7 @@ describe("AutoMovieArchetypeScrewdriver", (): void => {
       [{ shankDiameter: 0.04 }, "enters the handle"],
       [{ tipThickness: 0.006 }, "cut from the shank"],
     ] as const) {
-      const refused = compiler.model.compile(
+      const faulty = compiler.model.compile(
         AutoMovieArchetypeScrewdriver.create({
           location: LOCATION,
           gripDiameter: TOOL_INPUTS.screwdriver.gripDiameter,
@@ -98,8 +99,8 @@ describe("AutoMovieArchetypeScrewdriver", (): void => {
         }),
       );
       assert.ok(
-        !refused.success &&
-          refused.errors.some((error) => error.reason.includes(reason)),
+        requireDrawnFaults(faulty).some((error) => error.reason.includes(reason)),
+
         reason,
       );
     }

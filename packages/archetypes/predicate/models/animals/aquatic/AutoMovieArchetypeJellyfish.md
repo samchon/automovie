@@ -14,6 +14,6 @@ Each limb is a straight way from a root to a tip that the author's shares place,
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The jellyfish cases find the bell its height ahead of the margin and the tentacles their length behind it, bend one tentacle at its third joint, build a bell with 24 tentacles and refuse a wall as thick as the bell is high. They have not run. Repair: run them in CI.
+The jellyfish cases find the bell its height ahead of the margin and the tentacles their length behind it, bend one tentacle at its third joint, build a bell with 24 tentacles and report a wall as thick as the bell is high. They have not run. Repair: run them in CI.
 
 - satisfied: false

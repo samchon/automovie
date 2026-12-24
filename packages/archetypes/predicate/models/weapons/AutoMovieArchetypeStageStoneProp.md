@@ -14,6 +14,6 @@ Weight and specific gravity come from their cited ranges or from the author, and
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Several weights and gravities are compared with the law, along with the declared restitution, and a stated diameter is refused. A named case measures the finished stone and its central grip. The tests were not run since the author's own sizes were added.
+Several weights and gravities are compared with the law, along with the declared restitution, and a stated diameter is reported. A named case measures the finished stone and its central grip. The tests were not run since the author's own sizes were added.
 
 - satisfied: false

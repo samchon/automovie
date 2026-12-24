@@ -15,7 +15,7 @@ import { AutoMovieArchetypeSwing } from "../../models/architecture/structure/Aut
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
@@ -657,19 +657,19 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownBar, {
+  ...faultyCases(ownBar, {
     "bar-high-with-posts-that-meet": [{ post: 1.3 }, "enters"],
     "bar-high-on-a-wall": [{ wall: "rear" }, "Unknown option on wall"],
   }),
-  ...refusalCases(ownGrab, {
+  ...faultyCases(ownGrab, {
     "bar-grab-measured-and-on-a-wall": [{ wall: "rear" }, "Unknown option on wall"],
   }),
-  "bar-high-with-a-gap": { create: () => ownBar({ gap: 0.04 }), refused: true },
+  "bar-high-with-a-gap": { create: () => ownBar({ gap: 0.04 }), faults: true },
   "bar-high-published-of-another-height": {
     create: () => ownBar({ source: "published" }),
-    refused: true,
+    faults: true,
   },
-  "bar-grab-in-its-wall": { create: () => ownGrab({ gap: 0 }), refused: true },
+  "bar-grab-in-its-wall": { create: () => ownGrab({ gap: 0 }), faults: true },
   "bin-wheelie-240": {
     // SULO 240 litre: bin depth 660 mm, total depth 730 mm, bin height 990 mm,
     // handle 400 mm, 12.5 kg; the lid hinges at the back edge of its 1060 mm top.
@@ -790,7 +790,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         model: "240L",
         lidTravel: 270,
       }),
-    refused: "lid enters",
+    faults: "lid enters",
   },
   "bin-wheelie-of-an-own-size-open": {
     create: () => ownBin({}),
@@ -841,7 +841,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownBin, {
+  ...faultyCases(ownBin, {
     "bin-wheelie-with-its-handle-in-its-body": [{ bar: 0.08 }, "handle enters"],
     "bin-wheelie-with-a-handle-wider-than-its-body": [{ handle: 0.52 }, "arm-left reaches"],
     "bin-wheelie-with-a-handle-of-one-arm": [{ handle: 0.04 }, "arm-left enters"],
@@ -850,7 +850,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     "bin-wheelie-with-its-lid-in-its-body": [{ top: 0.8 }, "The lid lies over the body's upper edge."],
     "bin-wheelie-measured-and-catalogued": [{ model: "240L" }, "Unknown option on model"],
   }),
-  ...refusalCases(ownDumpster, {
+  ...faultyCases(ownDumpster, {
     "bin-dumpster-of-pockets-alone": [{ pocketWidth: 0.75 }, "The body stands between its two fork pockets."],
     "bin-dumpster-with-pockets-over-its-edge": [{ pocketHeight: 0.6 }, "pocket-left reaches"],
     "bin-dumpster-wider-at-its-base": [{ baseDepth: 1.1 }, "The body is no deeper at its base than at its lid."],
@@ -985,11 +985,11 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "board-specimen-of-a-catalogue-size": {
     create: () => specimenBoard({ size: "48-15/32x72-1/2" }),
-    refused: "Unknown option on size",
+    faults: "Unknown option on size",
   },
   "board-specimen-without-its-width": {
     create: () => specimenBoard({ width: undefined }),
-    refused: true,
+    faults: true,
   },
   "board-published-of-another-width": {
     create: () =>
@@ -999,7 +999,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         size: "48-15/32x72-1/2",
         width: 1.1,
       }),
-    refused: true,
+    faults: true,
   },
   "control-lever-80": {
     // DIN 6337 80 mm lever: hub b 14.5 mm along the bore, ball d5 20 mm, 53 g,
@@ -1107,14 +1107,14 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(lever, {
+  ...faultyCases(lever, {
     "control-lever-thicker-than-its-hub": [{ arm: 0.05 }, "The arm is no thicker than the hub it stands in."],
     "control-lever-shorter-than-its-hub": [{ length: 0.03 }, "The knob lies beyond the hub."],
     "control-lever-measured-and-catalogued": [{ lever: "80" }, "Unknown option on lever"],
   }),
   "control-dial-published-of-another-head": {
     create: () => dial({ source: "published" }),
-    refused: true,
+    faults: true,
   },
   "mirror-wall": {
     create: () => AutoMovieArchetypeMirror.create(MIRROR_INPUTS.wall, 3),
@@ -1208,7 +1208,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         frame: 0.25,
         offset: 0.03,
       }),
-    refused: "The frame leaves a glass to look into.",
+    faults: "The frame leaves a glass to look into.",
   },
   "mirror-wall-glass": {
     create: () => AutoMovieArchetypeMirror.create(MIRROR_INPUTS.wall, 3),
@@ -1277,7 +1277,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(standingMirror, {
+  ...faultyCases(standingMirror, {
     "mirror-cheval-all-post": [{ post: 0.26 }, "The two posts leave room for a glass between them."],
     "mirror-cheval-pinned-over-its-top": [{ pivot: 1.7 }, "The panel hangs on pins under its upper edge."],
     "mirror-cheval-all-glass": [{ glass: 0.03 }, "The glass has a board behind it."],
@@ -1509,7 +1509,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases<
+  ...faultyCases<
     Partial<Record<AutoMovieArchetypeBellFrame.AuthoredDimension, number>> & {
       bell?: Partial<AutoMovieArchetypeBellFrame.IBellForm>;
     }
@@ -1695,7 +1695,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases<
+  ...faultyCases<
     Partial<Record<AutoMovieArchetypeLoadingTower.Dimension, number>>
   >(tower, {
     "loading-tower-hub-wider-than-its-wheel": [

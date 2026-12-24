@@ -14,6 +14,6 @@ Barrel rise and mass are required. Tube width, passage and the mouthpiece's reac
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests run the barrel from the mouthpiece's level to the top opening, wear it at the origin, and name both missing measures in one refusal. Cases pass the breath through two snorkels, turning it into the barrel past the mouthpiece's rim, and refuse three that do not fit. The refusal and the cases have not run.
+Tests run the barrel from the mouthpiece's level to the top opening, wear it at the origin, and name both missing measures in one fault. Cases pass the breath through two snorkels, turning it into the barrel past the mouthpiece's rim, and report three that do not fit. The fault and the cases have not run.
 
 - satisfied: false

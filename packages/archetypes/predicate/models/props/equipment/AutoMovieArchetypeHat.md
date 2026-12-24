@@ -14,6 +14,6 @@ The author states crown, thickness and mass of every hat, and the brim, the viso
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cases `hat-*` build each style at two sizes. They read that every pinch lies on its edge and faces out of it, that the visor meets the crown's side, stands its length before it and arches, and that brim, crown and cuff have their sizes. They refuse a crown without room for a head, a brim narrower than its pinch, a visor arched over the crown's side, a cuff as tall as the hat, and a wide brim or a small head that is called published. The second sizes, the visor's seam and the side pinches are written and not run.
+The cases `hat-*` build each style at two sizes. They read that every pinch lies on its edge and faces out of it, that the visor meets the crown's side, stands its length before it and arches, and that brim, crown and cuff have their sizes. They report a crown without room for a head, a brim narrower than its pinch, a visor arched over the crown's side, a cuff as tall as the hat, and a wide brim or a small head that is called published. The second sizes, the visor's seam and the side pinches are written and not run.
 
 - satisfied: false

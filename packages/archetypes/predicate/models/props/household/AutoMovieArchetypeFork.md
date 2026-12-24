@@ -14,6 +14,6 @@ The plate and the grip's diameter are stated by the author, and the handle takes
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeFork.test.ts` builds forks of two, three and four tines, sends a line through every tine, every gap and the bridge, and reads every size the author states. Tines as long as the plate, a plate as long as the fork and a plate without thickness are refused. The tableware cases find the contact at the tines' tip and refuse a negative grip diameter. The lines are corrected after a run that counted a tine's inner seam, and not run since.
+`AutoMovieArchetypeFork.test.ts` builds forks of two, three and four tines, sends a line through every tine, every gap and the bridge, and reads every size the author states. Tines as long as the plate, a plate as long as the fork and a plate without thickness are reported. The tableware cases find the contact at the tines' tip and report a negative grip diameter. The lines are corrected after a run that counted a tine's inner seam, and not run since.
 
 - satisfied: false

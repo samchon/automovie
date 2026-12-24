@@ -14,9 +14,9 @@ It is a switch over five kinds. What reaches the compiler is the chosen family's
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit test shows that each kind equals what its own family builds from the same seed. It refuses another kind's dimension, and a banded one at zero or at twice its maximum, by name.
+The unit test shows that each kind equals what its own family builds from the same seed. It reports another kind's dimension, and a banded one at zero or at twice its maximum, by name. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.createCymbal
 
@@ -28,15 +28,15 @@ A cymbal rocks on the felt of a tripod: plate, bell, felt, mast and one leg repe
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The plate's underside is its height less its thickness, and the felt and the mast end at the compiled plate instead of at computed heights. A relation refuses a rock or a felt with which the plate would enter the mast.
+The plate's underside is its height less its thickness, and the felt and the mast end at the compiled plate instead of at computed heights. A relation reports a rock or a felt with which the plate would enter the mast.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit test measures the 16-inch plate on its felt and the felt on the mast, and finds the edge at -Z and the raised bell, both facing up. The instrument cases rock a wider cymbal to its end and find the struck edge lower and the plate clear of the mast, and see a rock too far for its felt refused.
+The unit test measures the 16-inch plate on its felt and the felt on the mast, and finds the edge at -Z and the raised bell, both facing up. The instrument cases rock a wider cymbal to its end and find the struck edge lower and the plate clear of the mast, and see a rock too far for its felt reported. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.createDrumstick
 
@@ -114,9 +114,9 @@ Fret distances are a law in the guitar's repeat. No table of them passes through
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The instrument test calls this entry and holds the guitar it builds equal to the selector's. It also refuses an octave law supplied as a dimension.
+The instrument test calls this entry and holds the guitar it builds equal to the selector's. It also reports an octave law supplied as a dimension. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.IProducers.violin
 

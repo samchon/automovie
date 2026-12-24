@@ -16,6 +16,6 @@ Boards, slot and tissue are the author's. How many tissues are left, their gap t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The tissue-box cases lead the slot downward and draw the tissue half and fully out of the long carton and fully out of the cube. An author's nearly empty box does the same. They refuse a slot longer or wider than the top, a tissue thicker or wider than the slot allows and a stack higher than the box. The own box and the relation's refusals have not run. Repair: run `src/executable/cases/tissueBoxCases.ts` in CI.
+The tissue-box cases lead the slot downward and draw the tissue half and fully out of the long carton and fully out of the cube. An author's nearly empty box does the same. They report a slot longer or wider than the top, a tissue thicker or wider than the slot allows and a stack higher than the box. The own box and the relation's faults have not run. Repair: run `src/executable/cases/tissueBoxCases.ts` in CI.
 
 - satisfied: false

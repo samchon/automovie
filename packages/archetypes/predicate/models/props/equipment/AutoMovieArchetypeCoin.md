@@ -14,6 +14,6 @@ How wide the rim is, how far it stands over the face and how its edge is bevelle
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A quarter dollar, a one-euro and a two-euro coin come out at their minted diameter, thickness and weight, both faces lie inside the rim, and a coin as thick as a pellet is refused. A coin of an author's own rim is measured too, in a case that has not run yet.
+A quarter dollar, a one-euro and a two-euro coin come out at their minted diameter, thickness and weight, both faces lie inside the rim, and a coin as thick as a pellet is reported. A coin of an author's own rim is measured too, in a case that has not run yet.
 
 - satisfied: false

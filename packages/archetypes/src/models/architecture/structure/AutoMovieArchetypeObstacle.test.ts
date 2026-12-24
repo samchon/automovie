@@ -11,6 +11,7 @@ import { AutoMovieArchetypeJerseyBarrier } from "./AutoMovieArchetypeJerseyBarri
 import { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
 import { AutoMovieArchetypeRopeStanchions } from "./AutoMovieArchetypeRopeStanchions";
 import { AutoMovieArchetypeSandbag } from "./AutoMovieArchetypeSandbag";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -51,7 +52,7 @@ test("reports a foreign dimension and a missing mass independently", () => {
     location: { file: "src/models/architecture/structure/AutoMovieArchetypeObstacle.test.ts", line: 49, column: 40 },
     kind: "sandbag", ropeDiameter: 0.03,
   }, 1));
-  assert.ok(!built.success);
+  const faults = requireDrawnFaults(built);
   for (const id of ["ropeDiameter", "mass"])
-    assert.ok(built.errors.some(({ segments }) => segments.includes(id)), id);
+    assert.ok(faults.some(({ segments }) => segments.includes(id)), id);
 });

@@ -135,7 +135,7 @@ export namespace AutoMovieArchetypeMirror {
 
   /**
    * The parameters: the kind, and any free dimension the author states. A
-   * published mirror refuses other sizes than its maker's.
+   * published mirror reports other sizes than its maker's.
    */
   export type IParams = {
     [K in Kind]: IKindParams<K>;

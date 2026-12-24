@@ -31,11 +31,11 @@ describe("AutoMovieArchetypeKeyRing", (): void => {
     }
   });
 
-  test("refuses a wire thicker than the bow's hole", (): void => {
+  test("reports a wire thicker than the bow's hole", (): void => {
     assert.ok(!compiles(bunch({ ...reference, keyCount: 3, wireDiameter: 0.007 })));
   });
 
-  test("refuses more keys than one turn of the ring holds", (): void => {
+  test("reports more keys than one turn of the ring holds", (): void => {
     assert.ok(compiles(bunch({ ...reference, keyCount: 18 })));
     assert.ok(!compiles(bunch({ ...reference, keyCount: 19 })));
   });
@@ -45,13 +45,13 @@ describe("AutoMovieArchetypeKeyRing", (): void => {
     assert.ok(!compiles(bunch(thick)));
     assert.ok(compiles(bunch({ ...thick, keyStep: 40 })));
   });
-  test("refuses keys that meet only when both swing the same way", (): void => {
+  test("reports keys that meet only when both swing the same way", (): void => {
     const near = { ...reference, keyCount: 3, keyStep: 12 };
     assert.ok(!compiles(bunch(near)));
     assert.ok(compiles(bunch({ ...near, swingTravel: 20 })));
   });
 
-  test("refuses keys too thick to hang side by side, but not one alone", (): void => {
+  test("reports keys too thick to hang side by side, but not one alone", (): void => {
     assert.ok(!compiles(bunch({ ...reference, keyCount: 3, keyThickness: 0.004 })));
     assert.ok(compiles(bunch({ ...reference, keyCount: 1, keyThickness: 0.004 })));
   });

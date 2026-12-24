@@ -32,13 +32,13 @@ const equipment = (kind: Kind, changes: Changes = {}) =>
     ...changes,
   });
 
-const refusal = (
+const fault = (
   kind: Kind,
   changes: Changes,
   reason: string,
 ): IArchetypeCase => ({
   create: () => equipment(kind, changes),
-  refused: reason,
+  faults: reason,
 });
 
 const BARREL_FRONT = Y.barrelLength / 2;
@@ -357,86 +357,86 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("spreaderFoot", "z", "center", 0.4 * C.length),
     ],
   },
-  "clinicalMedical-short-tube": refusal(
+  "clinicalMedical-short-tube": fault(
     "stethoscope",
     { stemLength: 0.07 },
     "The tube reaches from the yoke to the chestpiece.",
   ),
-  "clinicalMedical-thin-chestpiece": refusal(
+  "clinicalMedical-thin-chestpiece": fault(
     "stethoscope",
     { chestThickness: 0.008 },
     "The chestpiece is no thinner than its tube.",
   ),
-  "clinicalMedical-narrow-ears": refusal(
+  "clinicalMedical-narrow-ears": fault(
     "stethoscope",
     { earSpread: 0.02 },
     "The ear tubes spread from the yoke.",
   ),
-  "clinicalMedical-short-cap": refusal(
+  "clinicalMedical-short-cap": fault(
     "needleCap",
     { capLength: 0.01 },
     "The cap covers the needle and its hub.",
   ),
   "clinicalMedical-long-stroke": {
     create: () => equipment("syringe", { stroke: 0.069 }),
-    refused: true,
+    faults: true,
   },
-  "clinicalMedical-narrow-flange": refusal(
+  "clinicalMedical-narrow-flange": fault(
     "syringe",
     { flangeDiameter: 0.016 },
     "The flange stands out from the barrel.",
   ),
-  "clinicalMedical-thick-needle": refusal(
+  "clinicalMedical-thick-needle": fault(
     "syringe",
     { needleDiameter: 0.006 },
     "The needle is thinner than its hub.",
   ),
-  "clinicalMedical-deep-key": refusal(
+  "clinicalMedical-deep-key": fault(
     "medicalThermometer",
     { travel: 0.002 },
     "The pressed key stays in the case.",
   ),
-  "clinicalMedical-wide-key": refusal(
+  "clinicalMedical-wide-key": fault(
     "medicalThermometer",
     { buttonSize: 0.013 },
     "The key fits the case's width.",
   ),
-  "clinicalMedical-key-under-display": refusal(
+  "clinicalMedical-key-under-display": fault(
     "medicalThermometer",
     { length: 0.02 },
     "The key lies beside the display.",
   ),
-  "clinicalMedical-short-probe": refusal(
+  "clinicalMedical-short-probe": fault(
     "medicalThermometer",
     { probeLength: 0.01 },
     "The probe reaches beyond the nose.",
   ),
-  "clinicalMedical-thick-probe": refusal(
+  "clinicalMedical-thick-probe": fault(
     "medicalThermometer",
     { probeDiameter: 0.007 },
     "The nose narrows to the probe.",
   ),
-  "clinicalMedical-wide-core": refusal(
+  "clinicalMedical-wide-core": fault(
     "bandageRoll",
     { coreDiameter: 0.055 },
     "The cloth winds round the core.",
   ),
-  "clinicalMedical-short-tail": refusal(
+  "clinicalMedical-short-tail": fault(
     "bandageRoll",
     { tailLength: 0.03 },
     "The tail reaches out from under the roll.",
   ),
-  "clinicalMedical-narrow-stretcher": refusal(
+  "clinicalMedical-narrow-stretcher": fault(
     "stretcher",
     { width: 0.1 },
     "The poles lie apart beside the canvas.",
   ),
-  "clinicalMedical-thick-canvas": refusal(
+  "clinicalMedical-thick-canvas": fault(
     "stretcher",
     { thickness: 0.02 },
     "The canvas is thinner than its poles.",
   ),
-  "clinicalMedical-stroke-on-stretcher": refusal(
+  "clinicalMedical-stroke-on-stretcher": fault(
     "stretcher",
     { stroke: 0.05 },
     OTHER_KIND_REASON,

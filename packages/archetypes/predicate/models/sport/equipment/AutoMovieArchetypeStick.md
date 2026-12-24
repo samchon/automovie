@@ -14,7 +14,7 @@ What the author wrote reaches the chosen family unchanged, seed included. The si
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeStick.test.ts` asks for the same stick here and from its own family and expects the same body, then refuses an oversized dimension. An ice hockey stick made this way is also a named case. The families have changed since these last ran.
+`AutoMovieArchetypeStick.test.ts` asks for the same stick here and from its own family and expects the same body, then reports an oversized dimension. An ice hockey stick made this way is also a named case. The families have changed since these last ran.
 
 - satisfied: false
 

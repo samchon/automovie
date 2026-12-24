@@ -5,7 +5,7 @@ import { test } from "vitest";
 
 import { LIGHT_INPUTS } from "../../../executable/cases/internal/LIGHT_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { inspectArchetypeKindRefusals } from "../../../executable/cases/internal/inspectArchetypeKindRefusals";
+import { inspectArchetypeKindFaults } from "../../../executable/cases/internal/inspectArchetypeKindFaults";
 import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
@@ -19,6 +19,7 @@ import { AutoMovieArchetypeCandle } from "./AutoMovieArchetypeCandle";
 import { AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
 import { AutoMovieArchetypePendantLamp } from "./AutoMovieArchetypePendantLamp";
 import { AutoMovieArchetypeStandingLamp } from "./AutoMovieArchetypeStandingLamp";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 /** The family that declares each kind on its own. */
 const OWN: Readonly<
@@ -123,9 +124,9 @@ test("builds each kind as that kind's own family builds it from the same seed", 
   );
 });
 
-test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
+test("reports every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
-    inspectArchetypeKindRefusals(
+    inspectArchetypeKindFaults(
       AutoMovieArchetypeLight.BANDS,
       (kind, dimensions) =>
         AutoMovieArchetypeLight.create(
@@ -145,7 +146,7 @@ test("refuses every kind's banded dimension at twice its maximum, naming it", ()
   );
 });
 
-test("refuses missing or nonpositive required measurements independently, naming each", (): void => {
+test("reports missing or nonpositive required measurements independently, naming each", (): void => {
   for (const kind of AutoMovieArchetypeLight.KINDS) {
     const declaration = OWN[kind](1);
     for (const field of Object.keys(LIGHT_INPUTS[kind])) {
@@ -159,8 +160,8 @@ test("refuses missing or nonpositive required measurements independently, naming
           },
         });
         assert.ok(
-          !invalid.success &&
-            invalid.errors.some(({ segments }) => segments.includes(field)),
+          requireDrawnFaults(invalid).some(({ segments }) => segments.includes(field)),
+
           `${kind}.${field}=${String(value)}`,
         );
       }
@@ -168,7 +169,7 @@ test("refuses missing or nonpositive required measurements independently, naming
   }
 });
 
-test("refuses impossible fire-torch head and lantern fount or bail fits", (): void => {
+test("reports impossible fire-torch head and lantern fount or bail fits", (): void => {
   const overHead = compiler.model.compile(
     AutoMovieArchetypeFireTorch.create({
       location: {
@@ -181,8 +182,8 @@ test("refuses impossible fire-torch head and lantern fount or bail fits", (): vo
     }),
   );
   assert.ok(
-    !overHead.success &&
-      overHead.errors.some(({ segments }) => segments.includes("headLength")),
+    requireDrawnFaults(overHead).some(({ segments }) => segments.includes("headLength")),
+
     "fire torch head must leave positive shaft length",
   );
 
@@ -197,7 +198,7 @@ test("refuses impossible fire-torch head and lantern fount or bail fits", (): vo
       fount: 0.25,
     }),
   );
-  assert.ok(!overFount.success, "fount and globe must fit within overall height");
+  requireDrawnFaults(overFount, "fount and globe must fit within overall height");
 
   const overWire = compiler.model.compile(
     AutoMovieArchetypeLantern.create({
@@ -211,8 +212,8 @@ test("refuses impossible fire-torch head and lantern fount or bail fits", (): vo
     }),
   );
   assert.ok(
-    !overWire.success &&
-      overWire.errors.some(({ segments }) => segments.includes("wire")),
+    requireDrawnFaults(overWire).some(({ segments }) => segments.includes("wire")),
+
     "bail wire must be thinner than the bail is high",
   );
 });
@@ -478,7 +479,7 @@ test("leaves the light in a hollow open to where it shines, in the product and t
     }
 });
 
-test("takes every size of a specimen, and refuses one without a size or with parts that do not fit", (): void => {
+test("takes every size of a specimen, and reports one without a size or with parts that do not fit", (): void => {
   for (const [kind, specimen] of Object.entries(SPECIMENS)) {
     const { size: _size, kind: _kind, location: _location, ...sizes } = specimen;
     const { model } = prepareStationery(AutoMovieArchetypeLight.create(specimen));
@@ -491,8 +492,8 @@ test("takes every size of a specimen, and refuses one without a size or with par
         } as AutoMovieArchetypeLight.IParams),
       );
       assert.ok(
-        !missing.success &&
-          missing.errors.some(({ segments }) => segments.includes(name)),
+        requireDrawnFaults(missing).some(({ segments }) => segments.includes(name)),
+
         `${kind} without ${name}`,
       );
     }
@@ -512,10 +513,10 @@ test("takes every size of a specimen, and refuses one without a size or with par
     [{ ...SPECIMENS.lantern, lift: 0.04 }, "stays in the ring"],
     [{ ...SPECIMENS.lantern, wall: 0.04 }, "hollow at its top"],
   ] as const) {
-    const refused = compiler.model.compile(AutoMovieArchetypeLight.create(params));
+    const faulty = compiler.model.compile(AutoMovieArchetypeLight.create(params));
     assert.ok(
-      !refused.success &&
-        refused.errors.some((error) => error.reason.includes(reason)),
+      requireDrawnFaults(faulty).some((error) => error.reason.includes(reason)),
+
       `${params.kind}: ${reason}`,
     );
   }
@@ -569,12 +570,12 @@ test("swings the pendant as one piece until its shade meets the ceiling, and fol
     [90, "swings below the ceiling"],
     [0, "swings below the ceiling"],
   ] as const) {
-    const refused = compiler.model.compile(
+    const faulty = compiler.model.compile(
       AutoMovieArchetypeLight.create({ ...SPECIMENS.pendant, sway }),
     );
     assert.ok(
-      !refused.success &&
-        refused.errors.some((error) => error.reason.includes(reason)),
+      requireDrawnFaults(faulty).some((error) => error.reason.includes(reason)),
+
       `sway ${sway}`,
     );
   }
@@ -697,7 +698,7 @@ test("holds a standing lamp by its free stem and stands a wick out of the candle
     }),
   );
   assert.ok(
-    !bare.success && bare.errors.some(({ segments }) => segments.includes("wick")),
+    requireDrawnFaults(bare).some(({ segments }) => segments.includes("wick")),
     "a wick as long as the candle leaves no wax",
   );
 });

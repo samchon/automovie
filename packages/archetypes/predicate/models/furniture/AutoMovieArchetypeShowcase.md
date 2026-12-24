@@ -14,6 +14,6 @@ Length and mass are the row of a catalogue entry or the author's own. The panes 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The furniture cases read all three sizes and the weight of either entry, and run the counter edge along the top's front. The storage cases slide each pane to its end, space three shelves evenly, build a case at an author's own sizes and refuse three misfits. These have not run since the source changed.
+The furniture cases read all three sizes and the weight of either entry, and run the counter edge along the top's front. The storage cases slide each pane to its end, space three shelves evenly, build a case at an author's own sizes and report three misfits. These have not run since the source changed.
 
 - satisfied: false

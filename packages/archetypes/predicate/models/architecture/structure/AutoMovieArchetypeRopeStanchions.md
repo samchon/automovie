@@ -14,6 +14,6 @@ Halves of the length place the posts, and the rope's ends lie half its own thick
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `fixtureModels.test.ts` stands each post on its base, grips it at mid height and hangs a straight rope level with the post tops and a slack one down to its author's sag. It refuses a rope on the ground or in a base, bases that meet and a post wider than its base. The new tests have not run in CI.
+The test `fixtureModels.test.ts` stands each post on its base, grips it at mid height and hangs a straight rope level with the post tops and a slack one down to its author's sag. It reports a rope on the ground or in a base, bases that meet and a post wider than its base. The new tests have not run in CI.
 
 - satisfied: false

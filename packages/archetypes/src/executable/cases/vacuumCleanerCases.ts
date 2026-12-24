@@ -44,30 +44,30 @@ export const vacuumCleanerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vacuum-cleaner-head-narrower-than-tall": {
     create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 46, column: 19 }, ...R, headWidth: 0.07 }, 1),
-    refused: "The floor head is wider than it is tall.",
+    faults: "The floor head is wider than it is tall.",
   },
   "vacuum-cleaner-neck-off-the-head": {
     create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 50, column: 19 }, ...R, headDepth: 0.05 }, 1),
-    refused: "The neck stands on the floor head.",
+    faults: "The neck stands on the floor head.",
   },
   "vacuum-cleaner-axle-above-the-head": {
     create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 54, column: 19 }, ...R, wheelDiameter: 0.15 }, 1),
-    refused: "The axle runs through the head.",
+    faults: "The axle runs through the head.",
   },
   "vacuum-cleaner-canister-longer-than-wand": {
     create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 58, column: 19 }, ...R, canisterHeight: 0.82 }, 1),
-    refused: "The canister hangs on the wand.",
+    faults: "The canister hangs on the wand.",
   },
   "vacuum-cleaner-loop-meets-the-floor": {
     create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 62, column: 19 }, ...R, handleReach: 0.3 }, 1),
-    refused: "The leaned handle stays above the floor.",
+    faults: "The leaned handle stays above the floor.",
   },
   "vacuum-cleaner-loop-too-short": {
     create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 66, column: 19 }, ...R, handleReach: 0.1 }, 1),
-    refused: "A whole hand fits along the loop's top.",
+    faults: "A whole hand fits along the loop's top.",
   },
   "vacuum-cleaner-trigger-fills-the-loop": {
     create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 70, column: 19 }, ...R, triggerTravel: 0.03 }, 1),
-    refused: "Fingers pass under the trigger.",
+    faults: "Fingers pass under the trigger.",
   },
 };

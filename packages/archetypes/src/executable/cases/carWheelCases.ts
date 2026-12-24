@@ -168,11 +168,11 @@ function rearDoors(kind: "sedan" | "hatchback" | "pickup"): Readonly<Record<stri
   };
 }
 
-const refused = (
+const faulty = (
   kind: AutoMovieArchetypeCar.Kind,
   params: Parameters<typeof car>[1],
   reason: string,
-): IArchetypeCase => ({ create: () => car(kind, params), refused: reason });
+): IArchetypeCase => ({ create: () => car(kind, params), faults: reason });
 
 /** The wheels of every class inside their wheelhouses, and what has no room. */
 export const carWheelCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -211,42 +211,42 @@ export const carWheelCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     ),
   },
-  "car-front-wheelhouse-shallower-than-its-tyre": refused(
+  "car-front-wheelhouse-shallower-than-its-tyre": faulty(
     "sedan",
     { frontWheelhouse: 0.2 },
     "The front wheelhouse is deeper than its tyre is wide.",
   ),
-  "car-rear-wheelhouse-shallower-than-its-tyre": refused(
+  "car-rear-wheelhouse-shallower-than-its-tyre": faulty(
     "sedan",
     { rearWheelhouse: 0.2 },
     "The rear wheelhouse is deeper than its tyre is wide.",
   ),
-  "car-front-wheel-in-the-bumper": refused(
+  "car-front-wheel-in-the-bumper": faulty(
     "sedan",
     { frontOverhang: 0.4 },
     "The front wheel arch ends behind the bumper.",
   ),
-  "car-front-door-over-the-wheel": refused(
+  "car-front-door-over-the-wheel": faulty(
     "sedan",
     { doorAxle: 0.3 },
     "The front door hangs behind the front wheel arch.",
   ),
-  "car-belt-under-the-wheel-arch": refused(
+  "car-belt-under-the-wheel-arch": faulty(
     "sedan",
     { beltHeight: 0.74 },
     "The belt line lies over the wheel arch.",
   ),
-  "car-rear-door-ahead-of-the-arch": refused(
+  "car-rear-door-ahead-of-the-arch": faulty(
     "sedan",
     { rearDoorAxle: 0.6 },
     "The rear door ends over the rear wheel arch.",
   ),
-  "car-bed-rail-under-the-wheel-arch": refused(
+  "car-bed-rail-under-the-wheel-arch": faulty(
     "pickup",
     { bedDepth: 0.02 },
     "The bed's rail lies over the wheel arch.",
   ),
-  "car-window-deeper-than-its-door": refused(
+  "car-window-deeper-than-its-door": faulty(
     "sedan",
     { windowHeight: 0.7 },
     "A side window goes down into its door.",

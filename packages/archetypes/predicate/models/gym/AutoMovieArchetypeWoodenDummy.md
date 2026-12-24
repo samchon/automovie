@@ -14,6 +14,6 @@ Heights step down from the shoulder by the author's two drops, and reaches start
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A mechanism test keeps each arm's contact on its top rim at two shoulder heights. Unit tests build two dummies, hang one trunk on slats that pass through it from post to post, turn each arm up, down and aside while the others stay, and refuse eight layouts whose parts would meet, miss the trunk or be rooted outside it. The gym case reads the trunk's height, stands the leg on the floor and turns the trunk's face to +Z. Until continuous integration runs them on this source, the section stays open.
+A mechanism test keeps each arm's contact on its top rim at two shoulder heights. Unit tests build two dummies, hang one trunk on slats that pass through it from post to post, turn each arm up, down and aside while the others stay, and report eight layouts whose parts would meet, miss the trunk or be rooted outside it. The gym case reads the trunk's height, stands the leg on the floor and turns the trunk's face to +Z. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

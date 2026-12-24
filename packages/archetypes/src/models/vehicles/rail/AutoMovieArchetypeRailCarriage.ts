@@ -100,7 +100,7 @@ export namespace AutoMovieArchetypeRailCarriage {
    * @param params Source location, model id and floor-relative seat height. An
    *   authored `seatHeight` wins over the seed.
    * @param seed Numeric seed that draws an omitted seat height inside the band.
-   *   Without it an omitted seat height is refused.
+   *   Without it an omitted seat height is reported.
    * @returns The rail carriage model declaration.
    */
   export function create(

@@ -14,6 +14,6 @@ A kind takes its maker's published figures or, as a specimen, its author's own w
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The swung cases stand all five kinds at their full length and weigh them. They find the ball's place on the strings or the rubber, the strings' end at the frame, a shaft's thickness and a hole through a padel racket. A child's tennis racket has its author's sizes, its handle by width or by grip size. Refused are rackets past the rules, a head on the handle, a neck wider than the grip, a grip past the maker's sizes, too many strings, a rubber on a tennis racket and a maker's racket with a width of its own. The cases are written and have not run.
+The swung cases stand all five kinds at their full length and weigh them. They find the ball's place on the strings or the rubber, the strings' end at the frame, a shaft's thickness and a hole through a padel racket. A child's tennis racket has its author's sizes, its handle by width or by grip size. Reported are rackets past the rules, a head on the handle, a neck wider than the grip, a grip past the maker's sizes, too many strings, a rubber on a tennis racket and a maker's racket with a width of its own. The cases are written and have not run.
 
 - satisfied: false

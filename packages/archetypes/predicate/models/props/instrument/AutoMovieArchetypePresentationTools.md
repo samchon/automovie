@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Four tools are declared: a bare-tipped whiteboard marker, its hollow cap as a model of its own, a board eraser and a laser pointer whose thumb button presses. The compiler refuses a ridge that overhangs the eraser's plate and a button whose foot leaves the pointer's body, up or pressed. The pointer names the axis its light would leave along and emits none, and the marker draws no line.
+Four tools are declared: a bare-tipped whiteboard marker, its hollow cap as a model of its own, a board eraser and a laser pointer whose thumb button presses. The compiler reports a ridge that overhangs the eraser's plate and a button whose foot leaves the pointer's body, up or pressed. The pointer names the axis its light would leave along and emits none, and the marker draws no line.
 
 - satisfied: true
 
@@ -14,6 +14,6 @@ Each kind requires its own measures from the author. Neck, plug, nib, a cap's bo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The presentation cases build every kind at its reference and at an author's own sizes and build. They keep the marker's tip clear, the cap open over the whole tip and closed behind it, and the pressed thumb button proud of the pointer. They refuse six misfits and measures of another kind. The second sizes and three of the refusals are written and not run.
+The presentation cases build every kind at its reference and at an author's own sizes and build. They keep the marker's tip clear, the cap open over the whole tip and closed behind it, and the pressed thumb button proud of the pointer. They report six misfits and measures of another kind. The second sizes and three of the faults are written and not run.
 
 - satisfied: false

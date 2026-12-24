@@ -14,6 +14,6 @@ Six measurements are the author's, bounded so that the poles stay apart and reac
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests ground a pole at each panel edge, grip each pole along the length left bare, and lay the upright face on the panel's front. Others find the panel limp, build a banner of other sizes and refuse two that do not fit.
+Tests ground a pole at each panel edge, grip each pole along the length left bare, and lay the upright face on the panel's front. Others find the panel limp, build a banner of other sizes and report two that do not fit. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

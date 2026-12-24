@@ -8,6 +8,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { stationerySite } from "../../../internal/test/archetypes/prepareStationery";
 import { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 function build(input: IAutoMovieModelDeclaration) {
   const publication = requireArchetypeFixture(compiler.model.compile(input));
@@ -125,16 +126,16 @@ describe("AutoMovieArchetypeWheelService", (): void => {
     assert.ok(Math.abs(seat.high - seatThickness) <= 1e-9);
     assert.ok(stationerySite(hub.model, "fastenerMount").frame.translation.x <= seat.high + 1e-9);
 
-    const refused = (declaration: IAutoMovieModelDeclaration): void => {
-      assert.ok(!compiler.model.compile(declaration).success);
+    const faulty = (declaration: IAutoMovieModelDeclaration): void => {
+      requireDrawnFaults(compiler.model.compile(declaration));
     };
-    refused(AutoMovieArchetypeWheelService.createFastener({ location, mass: 0.24, sizes: { clampRadius: boreRadius } }));
-    refused(AutoMovieArchetypeWheelService.createFastener({ location, mass: 0.24, sizes: { clampRadius: seatRadius + 0.001 } }));
-    refused(AutoMovieArchetypeWheelService.createHub({ location, mass: 5, sizes: { pilotRadius: boreRadius + 0.001 } }));
-    refused(AutoMovieArchetypeWheelService.createHub({ location, mass: 5, sizes: { pilotLength: seatThickness + 0.001 } }));
-    refused(AutoMovieArchetypeWheelService.createWheel({ location, mass: 18, sizes: { boreRadius: seatRadius } }));
-    refused(AutoMovieArchetypeWheelService.createWrench({ location, mass: 1.1, sizes: { socketOuterRadius: 0.024 } }));
-    refused(AutoMovieArchetypeWheelService.createJack({ location, mass: 4.8, sizes: { rackWidth: 0.05 } }));
+    faulty(AutoMovieArchetypeWheelService.createFastener({ location, mass: 0.24, sizes: { clampRadius: boreRadius } }));
+    faulty(AutoMovieArchetypeWheelService.createFastener({ location, mass: 0.24, sizes: { clampRadius: seatRadius + 0.001 } }));
+    faulty(AutoMovieArchetypeWheelService.createHub({ location, mass: 5, sizes: { pilotRadius: boreRadius + 0.001 } }));
+    faulty(AutoMovieArchetypeWheelService.createHub({ location, mass: 5, sizes: { pilotLength: seatThickness + 0.001 } }));
+    faulty(AutoMovieArchetypeWheelService.createWheel({ location, mass: 18, sizes: { boreRadius: seatRadius } }));
+    faulty(AutoMovieArchetypeWheelService.createWrench({ location, mass: 1.1, sizes: { socketOuterRadius: 0.024 } }));
+    faulty(AutoMovieArchetypeWheelService.createJack({ location, mass: 4.8, sizes: { rackWidth: 0.05 } }));
   });
 
   test("builds every component to a smaller wheel's sizes", (): void => {
@@ -172,6 +173,6 @@ describe("AutoMovieArchetypeWheelService", (): void => {
           0.08,
       ) <= 1e-9,
     );
-    assert.ok(!jack.reader.read({ type: "pose", state: { turn: [361] } }).success);
+    requireDrawnFaults(jack.reader.read({ type: "pose", state: { turn: [361] } }));
   });
 });

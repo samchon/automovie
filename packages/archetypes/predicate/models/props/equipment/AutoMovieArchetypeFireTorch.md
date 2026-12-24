@@ -14,6 +14,6 @@ The bare shaft is the length less the head. The declaration marks where the flam
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The light test stands the torch at its length with the hand's grip clear below the head and refuses a head as long as the torch. It builds three torches from 0.4 to 1.6 m and reads every size and the mass of each. The three torches and the refusal by the head's length are new and have not run yet.
+The light test stands the torch at its length with the hand's grip clear below the head and reports a head as long as the torch. It builds three torches from 0.4 to 1.6 m and reads every size and the mass of each. The three torches and the fault by the head's length are new and have not run yet.
 
 - satisfied: false

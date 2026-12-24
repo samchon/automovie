@@ -14,6 +14,6 @@ The named sled gives the footprint, height and mass that the author leaves out. 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A mechanism test weighs both named models with the poles as part of the total. Unit tests build both and a sled of an author's own, state one size over a named sled's, and refuse poles that miss the base, grips in the deck and poles heavier than the sled. The gym case spaces the handles and reads the sled's three sizes. Until continuous integration runs them on this source, the section stays open.
+A mechanism test weighs both named models with the poles as part of the total. Unit tests build both and a sled of an author's own, state one size over a named sled's, and report poles that miss the base, grips in the deck and poles heavier than the sled. The gym case spaces the handles and reads the sled's three sizes. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

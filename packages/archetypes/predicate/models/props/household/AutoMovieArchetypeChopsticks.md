@@ -14,6 +14,6 @@ Length, diameter, hold, grip, spread and mass are inputs, filled by one authored
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-After the whole hinge travel the upper tip lies beside the lower one at the tips socket. A further test moves the index pad's contact on the upper stick by that hinge. Cases build an author's long pair and a single stick of half the weight, and refuse a hold beyond either end and a single stick with a spread.
+After the whole hinge travel the upper tip lies beside the lower one at the tips socket. A further test moves the index pad's contact on the upper stick by that hinge. Cases build an author's long pair and a single stick of half the weight, and report a hold beyond either end and a single stick with a spread. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

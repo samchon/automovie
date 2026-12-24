@@ -12,7 +12,7 @@ import {
   prepareStationery,
   stationerySite,
 } from "../../../internal/test/archetypes/prepareStationery";
-import { refusedReason } from "../../../internal/test/archetypes/refusedReason";
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeMop } from "./AutoMovieArchetypeMop";
 
@@ -98,8 +98,8 @@ describe("AutoMovieArchetypeMop", (): void => {
     }
   });
 
-  test("refuses a lower hand on the pad's joint", (): void => {
-    refusedReason(
+  test("reports a lower hand on the pad's joint", (): void => {
+    assertArchetypeFault(
       AutoMovieArchetypeMop.create({ ...OWN_LONG_TOOL_INPUTS.mop, lowerGripHeight: 0.07 }),
       "The lower hand holds the shaft above the pad's joint.",
     );

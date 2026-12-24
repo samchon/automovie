@@ -14,6 +14,6 @@ The compiler's ellipse law gives the neck's radius for its surveyed girth. A hum
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `quadrupedModels.test.ts` repeats one seed's cohort and refuses a camel of no mass, and also one without a cohort when no seed is given. A domestic animal case puts the stock hump behind the middle of the back. Two more cases lay two humps, bare and under a pack; they are written and have not run. The limbs are not compared with their survey. Repair: run the cases in CI and add that comparison.
+The test `quadrupedModels.test.ts` repeats one seed's cohort and reports a camel of no mass, and also one without a cohort when no seed is given. A domestic animal case puts the stock hump behind the middle of the back. Two more cases lay two humps, bare and under a pack; they are written and have not run. The limbs are not compared with their survey. Repair: run the cases in CI and add that comparison.
 
 - satisfied: false

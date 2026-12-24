@@ -105,7 +105,7 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
 
     /**
      * A key's stroke. The caps leave half a stroke of room over the floor below
-     * it, so a floor and a stroke too thick for the height are refused.
+     * it, so a floor and a stroke too thick for the height are reported.
      */
     press: number;
 

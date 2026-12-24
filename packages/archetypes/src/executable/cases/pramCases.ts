@@ -86,19 +86,19 @@ export const pramCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pram-without-its-own-sizes": {
     create: () => specimen({ length: undefined }),
-    refused: "Supply the required measurement",
+    faults: "Supply the required measurement",
   },
   "pram-bar-reaching-over-its-bassinet": {
     create: () => specimen({ reach: 0.68 }),
-    refused: "Bassinet interior must leave positive length ahead of the push bar.",
+    faults: "Bassinet interior must leave positive length ahead of the push bar.",
   },
   "pram-wheels-wider-than-its-chassis": {
     create: () => specimen({ wheelWidth: 0.22 }),
-    refused: "The bassinet's interior lies between the wheels.",
+    faults: "The bassinet's interior lies between the wheels.",
   },
   "pram-rear-wheels-behind-its-bar": {
     create: () => specimen({ rearWheelDiameter: 0.7 }),
-    refused: "The rear wheels stand under the push bar's reach.",
+    faults: "The rear wheels stand under the push bar's reach.",
   },
   "pram-front-wheels-turned": {
     create: specimen,
@@ -161,11 +161,11 @@ export const pramCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pram-front-wheels-under-a-low-bassinet": {
     create: () => specimen({ clearance: 0.02 }),
-    refused: "The front wheels turn about their pins under the bassinet.",
+    faults: "The front wheels turn about their pins under the bassinet.",
   },
   "pram-wheels-without-spokes": {
     create: () => specimen({ frontWheelDiameter: 0.1 }),
-    refused: "A wheel's spokes reach from its hub to its rim.",
+    faults: "A wheel's spokes reach from its hub to its rim.",
   },
   "pram-brake-pressed": {
     create: () =>

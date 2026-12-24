@@ -18,7 +18,7 @@ export function createPellArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePell.Affordance, Dimension> {
   const { footing = "stand" } = params;
-  /** The footing that is not chosen names its sizes, which are then refused. */
+  /** The footing that is not chosen names its sizes, which are then reported. */
   const option = (
     name: AutoMovieArchetypePell.Footing,
   ): IAutoMovieModelOption<Dimension> =>

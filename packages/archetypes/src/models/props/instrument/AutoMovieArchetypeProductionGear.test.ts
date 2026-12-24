@@ -39,7 +39,7 @@ describe("AutoMovieArchetypeProductionGear", (): void => {
       assert.ok(compiles(gear(kind, REFERENCE[kind])), kind);
   });
 
-  test("refuses the measures of another kind", (): void => {
+  test("reports the measures of another kind", (): void => {
     assert.ok(!compiles(gear("clapperboard", REFERENCE.boomPole)));
   });
 
@@ -63,7 +63,7 @@ describe("AutoMovieArchetypeProductionGear", (): void => {
     assert.ok(!compiles(wide), "the feet stand inside the pivots");
   });
 
-  test("refuses to draw the inner tube out of the outer one", (): void => {
+  test("reports an inner tube drawn out of the outer one", (): void => {
     const pole = { ...REFERENCE.boomPole, extension: 1.3 };
     assert.ok(!compiles(gear("boomPole", pole)));
   });

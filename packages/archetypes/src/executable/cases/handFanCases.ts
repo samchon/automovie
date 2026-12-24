@@ -3,7 +3,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise }from "./internal/spanPromise";
 import { travelPromise } from "./internal/travelPromise";
 
@@ -147,9 +147,9 @@ export const handFanCases: Readonly<Record<string, IArchetypeCase>> = {
   "handFan-folding-spread-past-its-stop": {
     create: () => folding(),
     state: { spread: 170 },
-    refused: "Coordinate outside travel on spread",
+    faults: "Coordinate outside travel on spread",
   },
-  ...refusalCases(folding, {
+  ...faultyCases(folding, {
     "handFan-folding-foot-wider-than-its-tip": [{ ribWidth: 0.05 }, "A blade is wider at its tip than at its foot."],
     "handFan-folding-stick-wider-than-long": [{ radius: 0.03 }, "The narrow stick is longer than it is wide."],
     "handFan-folding-stick-past-its-shoulder": [{ stickLength: 0.2 }, "A blade widens before its shoulder."],

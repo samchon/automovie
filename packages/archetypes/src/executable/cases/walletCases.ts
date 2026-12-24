@@ -5,7 +5,7 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 
 const W = AutoMovieArchetypeWallet.REFERENCE;
@@ -156,7 +156,7 @@ export const walletCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches(part, "y", "max", OWN.leather),
     ]),
   },
-  ...refusalCases<Changes>(wallet, {
+  ...faultyCases<Changes>(wallet, {
     "wallet-narrower-than-a-card": [{ width: 0.1 }, "A bank card lies across the card pocket."],
     "wallet-pocket-too-tight": [{ thickness: 0.012 }, "A bank card slides into the card pocket."],
     "wallet-of-too-thick-a-leather": [

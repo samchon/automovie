@@ -12,7 +12,7 @@ import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 const FILE: string = "src/executable/cases/throwingCases.ts";
 
@@ -112,7 +112,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(discus, {
+  ...faultyCases(discus, {
     "throwing-discus-too-light": [
       { mass: 0.9 },
       `Value outside ${DISCUS_RULE_SOURCE}: the women's at least 1 kg for admission`,
@@ -166,7 +166,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("handle", { x: 0, y: 1.207, z: 0 }),
     ],
   },
-  ...refusalCases(hammer, {
+  ...faultyCases(hammer, {
     "throwing-hammer-too-long": [
       { length: 1.22 },
       `Value outside ${HAMMER_THROW_RULE_SOURCE}: at most 1.215 m from the inside of the handle`,
@@ -259,7 +259,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("grip", { x: 0, y: 0.85, z: 0 }),
     ],
   },
-  ...refusalCases(javelin, {
+  ...faultyCases(javelin, {
     "throwing-javelin-too-light": [
       { mass: 0.59 },
       `Value outside ${JAVELIN_RULE_SOURCE}: at least 0.6 kg for admission`,
@@ -302,7 +302,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
         kind: "men",
         mass: 7,
       }, 5),
-    refused: `Value outside ${SHOT_RULE_SOURCE}: the men's at least 7.26 kg for admission`,
+    faults: `Value outside ${SHOT_RULE_SOURCE}: the men's at least 7.26 kg for admission`,
   },
   "throwing-shot-men": {
     create: () => AutoMovieArchetypeShot.create({ location: { file: "src/executable/cases/throwingCases.ts", line: 115, column: 19 },  kind: "men" }, 5),

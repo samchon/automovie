@@ -14,6 +14,6 @@ The author gives the bay's length, height, bar thickness and weight. The legs ar
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Two bays of different length, height, tube and spread stand on the floor with the bar at its height, and the second finds a foot where the author's spread puts it. A bar on the floor and legs without spread are refused. The second bay and the refusals are written and not run; a passing run completes this.
+Two bays of different length, height, tube and spread stand on the floor with the bar at its height, and the second finds a foot where the author's spread puts it. A bar on the floor and legs without spread are reported. The second bay and the faults are written and not run; a passing run completes this.
 
 - satisfied: false

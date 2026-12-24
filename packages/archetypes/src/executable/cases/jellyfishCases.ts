@@ -89,6 +89,6 @@ export const jellyfishCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "jellyfish-wall-as-thick-as-the-bell": {
     create: () => jellyfish({ bellHeight: 0.01 }),
-    refused: "The bell is hollow under its top.",
+    faults: "The bell is hollow under its top.",
   },
 };

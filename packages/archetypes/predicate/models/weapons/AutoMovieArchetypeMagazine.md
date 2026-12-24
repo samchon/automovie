@@ -14,6 +14,6 @@ Outer sizes and the empty mass are the maker's or, for a specimen, the author's.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The carried cases stand the pistol's magazine on its base plate at its length with the feed up, weigh a full one and find its topmost round under the lips. A rifle's has its author's length, depth, bend and masses. Refused are a specimen without a width, a round wider than the box, lips that meet and a round in an empty magazine. The cases are written and have not run.
+The carried cases stand the pistol's magazine on its base plate at its length with the feed up, weigh a full one and find its topmost round under the lips. A rifle's has its author's length, depth, bend and masses. Reported are a specimen without a width, a round wider than the box, lips that meet and a round in an empty magazine. The cases are written and have not run.
 
 - satisfied: false

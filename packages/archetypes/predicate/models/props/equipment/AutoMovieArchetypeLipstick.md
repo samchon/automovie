@@ -14,6 +14,6 @@ One cited lipstick gives the case where the author measured none. The hollow is 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests bring three bullets out of their case's far end with the applying face along +Z and pinch the case over its whole length. Cases turn a bullet in until its tip lies in the case's mouth, cap it without touching it, draw the cap off and refuse three sizes that do not fit. The varied sizes and the cases have not run.
+Tests bring three bullets out of their case's far end with the applying face along +Z and pinch the case over its whole length. Cases turn a bullet in until its tip lies in the case's mouth, cap it without touching it, draw the cap off and report three sizes that do not fit. The varied sizes and the cases have not run.
 
 - satisfied: false

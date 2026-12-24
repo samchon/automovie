@@ -7,6 +7,7 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeCrutch } from "./AutoMovieArchetypeCrutch";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 /**
  * Walk Easy 445 adult half-cuff forearm crutch: grip to floor 29.8 to 38.0 in,
@@ -44,8 +45,8 @@ describe("AutoMovieArchetypeCrutch", (): void => {
     assert.ok(x.size > z.size, "wider than deep: half a ring");
   });
 
-  test("refuses a handle height past the 38 in envelope", (): void => {
+  test("reports a handle height past the 38 in envelope", (): void => {
     const high = compiler.model.compile(AutoMovieArchetypeCrutch.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeCrutch.test.ts", line: 48, column: 41 }, ...MOBILITY_INPUTS.Crutch, height: 40 * INCH }));
-    assert.ok(!high.success && high.errors.some(({ segments }) => segments.includes("height")));
+    assert.ok(requireDrawnFaults(high).some(({ segments }) => segments.includes("height")));
   });
 });

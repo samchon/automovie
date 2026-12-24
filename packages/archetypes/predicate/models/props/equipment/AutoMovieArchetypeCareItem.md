@@ -14,6 +14,6 @@ The switch returns the producer's declaration as it is. Limits, catalogue rows a
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Every kind is compared with its own family from the same seed. Each missing or nonpositive span is refused by itself, and so is a lipstick case of twice the recorded maximum.
+Every kind is compared with its own family from the same seed. Each missing or nonpositive span is reported by itself, and so is a lipstick case of twice the recorded maximum. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

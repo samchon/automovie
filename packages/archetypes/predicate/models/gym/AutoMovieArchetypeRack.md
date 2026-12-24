@@ -14,6 +14,6 @@ The rest's height is a law of the lowest hole, the pitch and the pin, and the ho
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit tests rest both bar sizes over their hooks at every pin and refuse a pin between holes. They stand two racks on their tied feet, and rest a bar on a low rack with an author's own holes and safety arms. The gym case turns the hooks to -Z.
+The unit tests rest both bar sizes over their hooks at every pin and report a pin between holes. They stand two racks on their tied feet, and rest a bar on a low rack with an author's own holes and safety arms. The gym case turns the hooks to -Z. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

@@ -94,7 +94,7 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
         aisleWidth: 0.59,
         cab: { lock: 60 },
       }),
-    refused: "into wheel-housing-front",
+    faults: "into wheel-housing-front",
   },
   "transit-bus-front-door-open": {
     create: () =>

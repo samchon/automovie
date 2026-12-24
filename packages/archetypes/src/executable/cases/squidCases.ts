@@ -85,6 +85,6 @@ export const squidCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "squid-fins-inside-the-mantle": {
     create: () => squid({ finSpan: 0.05 }),
-    refused: "The fins reach beyond the mantle.",
+    faults: "The fins reach beyond the mantle.",
   },
 };

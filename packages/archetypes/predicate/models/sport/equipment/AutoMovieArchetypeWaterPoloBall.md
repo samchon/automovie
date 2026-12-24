@@ -14,6 +14,6 @@ The rule measures round the ball, so the draw holds that circumference and a law
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases find the ball centred, graspable across its width and one radius high at the top. Its circumference and mass are checked against the men's and the women's rule for several seeds, a youth ball is built from its author's sizes and a specimen that also names a game is refused. The cases of the women's ball and of the specimen have not run.
+Cases find the ball centred, graspable across its width and one radius high at the top. Its circumference and mass are checked against the men's and the women's rule for several seeds, a youth ball is built from its author's sizes and a specimen that also names a game is reported. The cases of the women's ball and of the specimen have not run.
 
 - satisfied: false

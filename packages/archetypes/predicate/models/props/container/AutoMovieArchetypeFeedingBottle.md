@@ -14,6 +14,6 @@ The barrel is what the teat leaves of the height, and what teat and milk leave o
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit tests put the teat on the barrel, hold the barrel round its middle and feed from the teat's tip. They refuse a teat as tall as the bottle or wider than the barrel. `smallGoodsCases.ts` looks into the hollow of a larger bottle, weighs its milk and refuses milk heavier than the bottle. Those cases have not run yet.
+The unit tests put the teat on the barrel, hold the barrel round its middle and feed from the teat's tip. They report a teat as tall as the bottle or wider than the barrel. `smallGoodsCases.ts` looks into the hollow of a larger bottle, weighs its milk and reports milk heavier than the bottle. Those cases have not run yet.
 
 - satisfied: false

@@ -32,11 +32,11 @@ describe("AutoMovieArchetypeComputerMouse", (): void => {
     assert.ok(compiles(device("mousepad", mousepad)));
   });
 
-  test("refuses a click longer than its plate is thick", (): void => {
+  test("reports a click longer than its plate is thick", (): void => {
     assert.ok(!compiles(device("mouse", { ...mouse, clickTravel: 0.006 })));
   });
 
-  test("refuses the measures of the other kind", (): void => {
+  test("reports the measures of the other kind", (): void => {
     assert.ok(!compiles(device("mousepad", mouse)));
   });
 });

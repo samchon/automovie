@@ -102,7 +102,7 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
         ...COSTUME_INPUTS.pouch,
         slots: 0,
       }),
-    refused: "Value outside the 1841 Ordnance Manual, the infantry cartridge box",
+    faults: "Value outside the 1841 Ordnance Manual, the infantry cartridge box",
   },
   "stage-pouch-too-many-places": {
     create: () =>
@@ -111,7 +111,7 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
         ...COSTUME_INPUTS.pouch,
         slots: 21,
       }),
-    refused: "Value outside the 1841 Ordnance Manual, the infantry cartridge box",
+    faults: "Value outside the 1841 Ordnance Manual, the infantry cartridge box",
   },
   "stage-pouch-walls-over-its-tins": {
     create: () =>
@@ -120,7 +120,7 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
         ...COSTUME_INPUTS.pouch,
         wall: 0.004,
       }),
-    refused: true,
+    faults: true,
   },
   "stage-pouch-part-of-a-place": {
     create: () =>
@@ -129,6 +129,6 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
         ...COSTUME_INPUTS.pouch,
         slots: 2.5,
       }),
-    refused: "Value outside the 1841 Ordnance Manual, the infantry cartridge box",
+    faults: "Value outside the 1841 Ordnance Manual, the infantry cartridge box",
   },
 };

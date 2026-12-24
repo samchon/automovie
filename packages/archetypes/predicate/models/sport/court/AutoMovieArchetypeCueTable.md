@@ -14,6 +14,6 @@ Cushion height is the drawn share of a ball's diameter, and rail lengths are the
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`court-cue-table` sets the cabinet on the floor and the left and head rails against the bed without a gap. `court-cue-table-deep-bags` measures the cabinet, the bed, the cushions and two bags on a table at the rules' other ends, and four rows refuse what the constraints forbid. The family sweep draws three seeds, takes each banded size to both ends and expects a refusal beyond them. The second table, the refusals and the sweep over the two mouths are written and have not run.
+`court-cue-table` sets the cabinet on the floor and the left and head rails against the bed without a gap. `court-cue-table-deep-bags` measures the cabinet, the bed, the cushions and two bags on a table at the rules' other ends, and four rows report what the constraints forbid. The family sweep draws three seeds, takes each banded size to both ends and expects a fault beyond them. The second table, the faults and the sweep over the two mouths are written and have not run.
 
 - satisfied: false

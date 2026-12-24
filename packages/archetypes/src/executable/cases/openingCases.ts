@@ -186,7 +186,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
         wing: 0.02,
         mass: 120,
       }),
-    refused: true,
+    faults: true,
   },
   "hatch-curbs": {
     create: () =>
@@ -256,7 +256,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: "mass",
+    faults: "mass",
   },
   "saloon-door-swings": {
     create: () =>
@@ -372,7 +372,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: true,
+    faults: true,
   },
   "window-made-otherwise": {
     create: () =>

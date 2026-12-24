@@ -30,11 +30,11 @@ describe("AutoMovieArchetypeCameraStand", (): void => {
     assert.ok(compiles(stand("ringLightStand", ringLightStand)));
   });
 
-  test("refuses a ring on the plain tripod", (): void => {
+  test("reports a ring on the plain tripod", (): void => {
     assert.ok(!compiles(stand("tripod", ringLightStand)));
   });
 
-  test("refuses a ring light without its ring", (): void => {
+  test("reports a ring light without its ring", (): void => {
     assert.ok(!compiles(stand("ringLightStand", tripod)));
   });
 });

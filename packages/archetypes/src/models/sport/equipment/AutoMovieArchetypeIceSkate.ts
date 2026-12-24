@@ -61,7 +61,7 @@ export namespace AutoMovieArchetypeIceSkate {
    * - `quarter`: how high the wall stands round the foot over the sole.
    * - `cuffLength`, `cuffWidth`: the ankle shell, front to back and across. The
    *   boot's heel is rounded by half of `cuffWidth` too, so the shell stands
-   *   flush with it; a shell wider than the boot is refused.
+   *   flush with it; a shell wider than the boot is reported.
    * - `toe`: how far the toe cap reaches back from the boot's front.
    * - `flex`: how far the ankle shell leans forward, degrees.
    * - `holderLength`, `holderWidth`, `holderSpacing`: each holder and the

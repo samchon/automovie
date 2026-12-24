@@ -14,6 +14,6 @@ The one authored side serves as width and as length. The folded packet's mass is
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The handkerchief cases weigh either state at the areal mass over the opened square, measure the packet at a quarter by a half by eight layers, and refuse a cloth whose folds would be thick beside it. A larger, thicker cloth is weighed and measured in both states; those two cases are written and not run.
+The handkerchief cases weigh either state at the areal mass over the opened square, measure the packet at a quarter by a half by eight layers, and report a cloth whose folds would be thick beside it. A larger, thicker cloth is weighed and measured in both states; those two cases are written and not run.
 
 - satisfied: false

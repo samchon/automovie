@@ -73,9 +73,9 @@ const dispenser = (changes: Changes = {}): IAutoMovieModelDeclaration =>
     ...changes,
   });
 
-const refuse = (create: () => IAutoMovieModelDeclaration): IArchetypeCase => ({
+const faulty = (create: () => IAutoMovieModelDeclaration): IArchetypeCase => ({
   create,
-  refused: true,
+  faults: true,
 });
 
 /** What a packer needs of the box cutter and the packing-tape dispenser. */
@@ -186,13 +186,13 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "packing-tools-box-cutter-tight-channel": refuse(() =>
+  "packing-tools-box-cutter-tight-channel": faulty(() =>
     cutter({ channelHeight: 0.0004 }),
   ),
-  "packing-tools-box-cutter-wide-slit": refuse(() =>
+  "packing-tools-box-cutter-wide-slit": faulty(() =>
     cutter({ slitWidth: 0.016 }),
   ),
-  "packing-tools-box-cutter-deep-corners": refuse(() =>
+  "packing-tools-box-cutter-deep-corners": faulty(() =>
     cutter({ cornerCut: 0.012 }),
   ),
   "packing-tools-dispenser-small-taping": {
@@ -215,34 +215,34 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "packing-tools-dispenser-axle-fills-the-core": refuse(() =>
+  "packing-tools-dispenser-axle-fills-the-core": faulty(() =>
     dispenser({ axleDiameter: 0.08 }),
   ),
-  "packing-tools-dispenser-pin-fills-the-roller": refuse(() =>
+  "packing-tools-dispenser-pin-fills-the-roller": faulty(() =>
     dispenser({ pinDiameter: 0.022 }),
   ),
-  "packing-tools-box-cutter-foreign-dimension": refuse(() =>
+  "packing-tools-box-cutter-foreign-dimension": faulty(() =>
     cutter({ rollDiameter: packingTapeDispenser.rollDiameter }),
   ),
-  "packing-tools-box-cutter-overlong-travel": refuse(() =>
+  "packing-tools-box-cutter-overlong-travel": faulty(() =>
     cutter({ sliderTravel: 0.12, bladeLength: 0.155 }),
   ),
-  "packing-tools-box-cutter-overlong-blade": refuse(() =>
+  "packing-tools-box-cutter-overlong-blade": faulty(() =>
     cutter({ bladeLength: 0.17 }),
   ),
-  "packing-tools-box-cutter-short-blade": refuse(() =>
+  "packing-tools-box-cutter-short-blade": faulty(() =>
     cutter({ bladeLength: 0.05 }),
   ),
-  "packing-tools-box-cutter-overwide-blade": refuse(() =>
+  "packing-tools-box-cutter-overwide-blade": faulty(() =>
     cutter({ bladeWidth: 0.034 }),
   ),
-  "packing-tools-box-cutter-thick-blade": refuse(() =>
+  "packing-tools-box-cutter-thick-blade": faulty(() =>
     cutter({ bladeThickness: 0.005 }),
   ),
-  "packing-tools-box-cutter-overwide-slider": refuse(() =>
+  "packing-tools-box-cutter-overwide-slider": faulty(() =>
     cutter({ sliderWidth: 0.034 }),
   ),
-  "packing-tools-box-cutter-narrow-blade": refuse(() =>
+  "packing-tools-box-cutter-narrow-blade": faulty(() =>
     cutter({ bladeWidth: 0.005 }),
   ),
   "packing-tools-dispenser-rest": {
@@ -308,25 +308,25 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("tapeLead", "z", 0),
     ],
   },
-  "packing-tools-dispenser-foreign-dimension": refuse(() =>
+  "packing-tools-dispenser-foreign-dimension": faulty(() =>
     dispenser({ bladeLength: boxCutter.bladeLength }),
   ),
-  "packing-tools-dispenser-empty-roll": refuse(() =>
+  "packing-tools-dispenser-empty-roll": faulty(() =>
     dispenser({ rollDiameter: 0.07 }),
   ),
-  "packing-tools-dispenser-cutter-in-roller": refuse(() =>
+  "packing-tools-dispenser-cutter-in-roller": faulty(() =>
     dispenser({ leadLength: 0.008 }),
   ),
-  "packing-tools-dispenser-long-lead": refuse(() =>
+  "packing-tools-dispenser-long-lead": faulty(() =>
     dispenser({ leadLength: 0.04 }),
   ),
-  "packing-tools-dispenser-deep-cutter": refuse(() =>
+  "packing-tools-dispenser-deep-cutter": faulty(() =>
     dispenser({ cutterDepth: 0.03 }),
   ),
-  "packing-tools-dispenser-low-roller": refuse(() =>
+  "packing-tools-dispenser-low-roller": faulty(() =>
     dispenser({ rollerDrop: 0.07 }),
   ),
-  "packing-tools-dispenser-wide-handle": refuse(() =>
+  "packing-tools-dispenser-wide-handle": faulty(() =>
     dispenser({ handleWidth: 0.06 }),
   ),
 };

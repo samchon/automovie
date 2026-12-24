@@ -218,7 +218,7 @@ export namespace AutoMovieArchetypeStageWeaponProp {
    * - `gripHeight`, `gripLength`: the one hand's hold, by its middle.
    * - `headWidth`: the head across, a ball's diameter.
    *
-   * Of some outlines only, and refused for the others:
+   * Of some outlines only, and reported for the others:
    *
    * - `headLength`: the head's height; all but the mace and the linked form.
    * - `headDepth`: through a flat head, an axe or a block.

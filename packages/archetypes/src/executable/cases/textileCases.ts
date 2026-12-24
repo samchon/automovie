@@ -7,7 +7,7 @@ import { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieA
 import { AutoMovieArchetypeTableKnife } from "../../models/props/tool/AutoMovieArchetypeTableKnife";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 /** A short, thick standard with a large banner, of an author's own sizes. */
 function ownStandard(
@@ -468,7 +468,7 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownRope, {
+  ...faultyCases(ownRope, {
     "textile-rope-without-a-thickness": [{ diameter: 0 }, "Measured line diameter."],
     "textile-rope-without-a-weight": [{ linearMass: 0 }, "Mass of one metre of line."],
   }),
@@ -477,7 +477,7 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
   "textile-standard-of-an-authors-sizes": standard("banner", () => ownStandard({})),
   "textile-parade-banner": paradeBanner(),
   "textile-parade-banner-of-an-authors-sizes": paradeBanner(() => ownParadeBanner({})),
-  ...refusalCases(ownStandard, {
+  ...faultyCases(ownStandard, {
     "textile-standard-shorter-than-its-head": [
       { length: 0.8 },
       "Staff extending below the head.",
@@ -492,7 +492,7 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
       "Shaft narrower than its head.",
     ],
   }),
-  ...refusalCases(ownParadeBanner, {
+  ...faultyCases(ownParadeBanner, {
     "textile-parade-banner-with-poles-in-one": [
       { width: 0.05 },
       "The poles must be separate.",

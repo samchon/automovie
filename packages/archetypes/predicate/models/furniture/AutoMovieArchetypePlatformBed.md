@@ -14,6 +14,6 @@ The base fills the height that the mattress and the feet leave, and the feet dro
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The bed test adds feet and grips only with a foot height. The lifting cases keep the mattress's top at its height on feet and let no part cross the hand under a grip. They measure the free edge about a grip, refuse feet too low for a hand and take the same feet where the author leaves less room. A specimen has an author's own width, feet and headboard, and a low single stands at 0.35 m. The low bed and the cases of the hand's room are written and have not run.
+The bed test adds feet and grips only with a foot height. The lifting cases keep the mattress's top at its height on feet and let no part cross the hand under a grip. They measure the free edge about a grip, report feet too low for a hand and take the same feet where the author leaves less room. A specimen has an author's own width, feet and headboard, and a low single stands at 0.35 m. The low bed and the cases of the hand's room are written and have not run.
 
 - satisfied: false

@@ -125,6 +125,6 @@ export const bicycleCases: Readonly<Record<string, IArchetypeCase>> = {
   "bicycle-pedals-in-the-ground": {
     create: () =>
       AutoMovieArchetypeBicycle.create({ location: { file: "src/executable/cases/bicycleCases.ts", line: 104, column: 7 }, gears: [{ chainring: 46, sprocket: 16 }], bottomBracket: 0.15 }, 2),
-    refused: "The pedals pass over the ground.",
+    faults: "The pedals pass over the ground.",
   },
 };

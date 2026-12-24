@@ -14,6 +14,6 @@ An author gives a piece's three outer sizes, its padding and its mass. Every les
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Every piece has a case at the usual sizes and one at sizes and materials of an author's own. They measure the outer sizes, the struck places, the bars of the grille and each hinge at the end of its swing, for a left and a right hand. Refusals cover padding that fills a piece, a grille that leaves no throat flap, flaps wider than the belt and a size of another piece. The cases are written and have not run.
+Every piece has a case at the usual sizes and one at sizes and materials of an author's own. They measure the outer sizes, the struck places, the bars of the grille and each hinge at the end of its swing, for a left and a right hand. Faults cover padding that fills a piece, a grille that leaves no throat flap, flaps wider than the belt and a size of another piece. The cases are written and have not run.
 
 - satisfied: false

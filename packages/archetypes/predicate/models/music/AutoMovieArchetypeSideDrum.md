@@ -14,6 +14,6 @@ Every length is a share of the diameter or the depth. The strands stand side by 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The instrument cases check the drum's weight, that its head looks up, that a drum of an author's sizes is as deep as stated and stands on its lower hoop with its snares against the skin and off the floor, and that snares too thick for their width are refused. The unit test keeps a value the author fixes and refuses the drum's own dimensions at zero.
+The instrument cases check the drum's weight, that its head looks up, that a drum of an author's sizes is as deep as stated and stands on its lower hoop with its snares against the skin and off the floor, and that snares too thick for their width are reported. The unit test keeps a value the author fixes and reports the drum's own dimensions at zero. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

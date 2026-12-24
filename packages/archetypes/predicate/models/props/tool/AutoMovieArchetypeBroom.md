@@ -14,6 +14,6 @@ Length, head width, shaft, hand heights and mass are given in the scene. The hea
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The bristles stand on the ground and sweep with their whole underside, and the hands hold the shaft one above the other between the head and the end. Hands that swap places or leave the clear shaft are refused. `AutoMovieArchetypeBroom.test.ts` measures the block, its bristles and each row of tufts at the reference sizes and at an author's, reads the stated squeeze back and refuses bristles without a block.
+The bristles stand on the ground and sweep with their whole underside, and the hands hold the shaft one above the other between the head and the end. Hands that swap places or leave the clear shaft are reported. `AutoMovieArchetypeBroom.test.ts` measures the block, its bristles and each row of tufts at the reference sizes and at an author's, reads the stated squeeze back and reports bristles without a block. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

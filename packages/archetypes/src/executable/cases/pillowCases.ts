@@ -120,10 +120,10 @@ export const pillowCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "pillow-bed-seam-too-tall": {
     create: () => pillow("bed", { seam: 0.15 }),
-    refused: true,
+    faults: true,
   },
   "pillow-throw-cushion-negative-width": {
     create: () => pillow("throwCushion", { width: -0.1 }),
-    refused: true,
+    faults: true,
   },
 };

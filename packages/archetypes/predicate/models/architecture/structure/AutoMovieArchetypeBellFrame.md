@@ -14,6 +14,6 @@ Every measure of the frame and the bell is the author's. The bell's drawn form, 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The bell frame cases stand the plinth on the ground, span the step across it in front of the posts, hang the clapper free in the hollow bell and keep the swung bell clear of its frame. A struck clapper reaches the lip and not the flare over it. A bell of its author's form has the stated waist and ball and swings clear of its hangers. Low eaves, a bell as wide as its posts are apart, one against its own hangers, a solid or flat bell and a clapper too long, too short or swung past the lip are refused. The cases have not run since the author could state the bell's form.
+The bell frame cases stand the plinth on the ground, span the step across it in front of the posts, hang the clapper free in the hollow bell and keep the swung bell clear of its frame. A struck clapper reaches the lip and not the flare over it. A bell of its author's form has the stated waist and ball and swings clear of its hangers. Low eaves, a bell as wide as its posts are apart, one against its own hangers, a solid or flat bell and a clapper too long, too short or swung past the lip are reported. The cases have not run since the author could state the bell's form.
 
 - satisfied: false

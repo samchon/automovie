@@ -14,6 +14,6 @@ The base's measured mass is a declared share of the stand's, which the compiler 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cases raise and lower the hooks to the ends of their range, roll the turned castors along the floor, build a four-legged stand of own sizes and refuse a height outside the range, an inner tube wider than the outer one, a base heavier than the stand and hooks sunk into the tube. They are written and not run.
+The cases raise and lower the hooks to the ends of their range, roll the turned castors along the floor, build a four-legged stand of own sizes and report a height outside the range, an inner tube wider than the outer one, a base heavier than the stand and hooks sunk into the tube. They are written and not run.
 
 - satisfied: false

@@ -2,7 +2,7 @@ import { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchety
 import { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
 import { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
 import type { IArchetypeCase } from "./IArchetypeCase";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 /** A six-sided ring of its author's own sizes, its plates this thick. */
 const ownRing = (wall: number) =>
@@ -112,7 +112,7 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "fire-ring-without-room": {
     create: () => ownRing(0.61),
-    refused: "The wall leaves room for the fire.",
+    faults: "The wall leaves room for the fire.",
   },
   "fire-ring-published-in-own-size": {
     create: () =>
@@ -121,7 +121,7 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
         kind: "campground",
         diameter: 1.2,
       }),
-    refused: true,
+    faults: true,
   },
   "tent-relief-family-doors": {
     create: () =>
@@ -167,7 +167,7 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownTent, {
+  ...faultyCases(ownTent, {
     "tent-inner-tent-in-vestibule-cloth": [{ cabinLength: 3 }, " enters "],
     "tent-doorway-through-roof": [{ innerHeight: 1.5 }, "crosses itself"],
     "tent-inner-tent-too-wide": [

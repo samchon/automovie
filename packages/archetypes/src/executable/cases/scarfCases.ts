@@ -4,7 +4,7 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 
 const { flat: FLAT, drapedOpen, singleLoop, parisKnot } = AutoMovieArchetypeScarf.REFERENCE;
@@ -178,19 +178,19 @@ export const scarfCases: Readonly<Record<string, IArchetypeCase>> = {
       neckClear("the knot", 0, 1),
     ],
   },
-  ...refusalCases(open, {
+  ...faultyCases(open, {
     "scarf-open-tails-too-wide": [{ tailWidth: 0.12 }, "right-tail"],
     "scarf-open-but-closed-in-front": [{ turn: 355 }, "right-tail"],
   }),
-  ...refusalCases(loop, {
+  ...faultyCases(loop, {
     "scarf-loop-too-short": [{ length: 1.2 }, "What the neck and the left end leave hangs below the roll."],
     "scarf-tail-wider-than-cloth": [{ tailWidth: 0.3 }, "A tail is the cloth's width or folded narrower."],
   }),
-  ...refusalCases(knot, {
+  ...faultyCases(knot, {
     "scarf-knot-inside-its-roll": [{ knotSize: 0.05 }, "The knot closes round the roll."],
     "scarf-knot-all-corner": [{ knotCut: 0.04 }, "The knot keeps a face between its corners."],
   }),
-  ...refusalCases(scarf, {
+  ...faultyCases(scarf, {
     "scarf-wider-than-long": [{ width: 1.2 }, "A scarf is a long strip."],
     "scarf-as-thick-as-wide": [{ thickness: 0.08 }, "The strip is wider than it is thick."],
   }),

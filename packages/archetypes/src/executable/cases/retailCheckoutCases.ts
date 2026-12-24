@@ -31,9 +31,9 @@ const counter = (changes: Changes = {}) =>
     ...changes,
   });
 
-const refused = (create: IArchetypeCase["create"]): IArchetypeCase => ({
+const faulty = (create: IArchetypeCase["create"]): IArchetypeCase => ({
   create,
-  refused: true,
+  faults: true,
 });
 
 /** Turn of the leaning grip from upright, degrees. */
@@ -129,47 +129,47 @@ export const retailCheckoutCases: Readonly<Record<string, IArchetypeCase>> = {
   "retail-checkout-barcode-scanner-trigger-past-stop": {
     create: () => scanner(),
     state: { trigger: SCANNER.triggerTravel * 2 },
-    refused: true,
+    faults: true,
   },
-  "retail-checkout-barcode-scanner-negative-head-width": refused(() =>
+  "retail-checkout-barcode-scanner-negative-head-width": faulty(() =>
     scanner({ headWidth: -0.1 }),
   ),
-  "retail-checkout-barcode-scanner-wide-back": refused(() =>
+  "retail-checkout-barcode-scanner-wide-back": faulty(() =>
     scanner({ headBackWidth: 0.07 }),
   ),
-  "retail-checkout-barcode-scanner-chamfers-across-height": refused(() =>
+  "retail-checkout-barcode-scanner-chamfers-across-height": faulty(() =>
     scanner({ headHeight: 0.015, windowHeight: 0.005 }),
   ),
-  "retail-checkout-barcode-scanner-chamfers-across-back": refused(() =>
+  "retail-checkout-barcode-scanner-chamfers-across-back": faulty(() =>
     scanner({ headBackWidth: 0.015, handleWidth: 0.014, triggerWidth: 0.01 }),
   ),
-  "retail-checkout-barcode-scanner-wide-grip": refused(() =>
+  "retail-checkout-barcode-scanner-wide-grip": faulty(() =>
     scanner({ handleWidth: 0.055 }),
   ),
-  "retail-checkout-barcode-scanner-deep-grip": refused(() =>
+  "retail-checkout-barcode-scanner-deep-grip": faulty(() =>
     scanner({ handleDepth: 0.08 }),
   ),
-  "retail-checkout-barcode-scanner-lean-past-length": refused(() =>
+  "retail-checkout-barcode-scanner-lean-past-length": faulty(() =>
     scanner({ handleLean: 0.12 }),
   ),
-  "retail-checkout-barcode-scanner-long-trigger": refused(() =>
+  "retail-checkout-barcode-scanner-long-trigger": faulty(() =>
     scanner({ triggerHeight: 0.12 }),
   ),
-  "retail-checkout-barcode-scanner-wide-trigger": refused(() =>
+  "retail-checkout-barcode-scanner-wide-trigger": faulty(() =>
     scanner({ triggerWidth: 0.04 }),
   ),
-  "retail-checkout-barcode-scanner-long-travel": refused(() =>
+  "retail-checkout-barcode-scanner-long-travel": faulty(() =>
     scanner({ triggerTravel: 0.02 }),
   ),
-  "retail-checkout-barcode-scanner-wide-window": refused(() =>
+  "retail-checkout-barcode-scanner-wide-window": faulty(() =>
     scanner({ windowWidth: 0.06 }),
   ),
-  "retail-checkout-barcode-scanner-tall-window": refused(() =>
+  "retail-checkout-barcode-scanner-tall-window": faulty(() =>
     scanner({
       windowHeight: SCANNER.headHeight - 2 * SCANNER.headChamfer + 0.001,
     }),
   ),
-  "retail-checkout-barcode-scanner-counter-dimension": refused(() =>
+  "retail-checkout-barcode-scanner-counter-dimension": faulty(() =>
     scanner({ beltLength: 1 }),
   ),
   "retail-checkout-checkout-counter-rest": {
@@ -248,40 +248,40 @@ export const retailCheckoutCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("baggingHook", "y", 0),
     ],
   },
-  "retail-checkout-checkout-counter-short-length": refused(() =>
+  "retail-checkout-checkout-counter-short-length": faulty(() =>
     counter({ packingLength: 1.2 }),
   ),
-  "retail-checkout-checkout-counter-deep-belt": refused(() =>
+  "retail-checkout-checkout-counter-deep-belt": faulty(() =>
     counter({ beltWidth: 1 }),
   ),
-  "retail-checkout-checkout-counter-deep-scanner-glass": refused(() =>
+  "retail-checkout-checkout-counter-deep-scanner-glass": faulty(() =>
     counter({ scannerWidth: 1 }),
   ),
-  "retail-checkout-checkout-counter-short-belt": refused(() =>
+  "retail-checkout-checkout-counter-short-belt": faulty(() =>
     counter({ beltLength: 0.005 }),
   ),
-  "retail-checkout-checkout-counter-thick-belt": refused(() =>
+  "retail-checkout-checkout-counter-thick-belt": faulty(() =>
     counter({ beltThickness: 0.05 }),
   ),
-  "retail-checkout-checkout-counter-tall-toe-kick": refused(() =>
+  "retail-checkout-checkout-counter-tall-toe-kick": faulty(() =>
     counter({ toeKick: 0.95 }),
   ),
-  "retail-checkout-checkout-counter-thick-ledge": refused(() =>
+  "retail-checkout-checkout-counter-thick-ledge": faulty(() =>
     counter({ ledgeThickness: 0.9 }),
   ),
-  "retail-checkout-checkout-counter-recess-past-length": refused(() =>
+  "retail-checkout-checkout-counter-recess-past-length": faulty(() =>
     counter({ length: 2.2, toeRecess: 1.11 }),
   ),
-  "retail-checkout-checkout-counter-recess-past-depth": refused(() =>
+  "retail-checkout-checkout-counter-recess-past-depth": faulty(() =>
     counter({ toeRecess: 0.5 }),
   ),
-  "retail-checkout-checkout-counter-curl-past-reach": refused(() =>
+  "retail-checkout-checkout-counter-curl-past-reach": faulty(() =>
     counter({ baggingRadius: 0.3 }),
   ),
-  "retail-checkout-checkout-counter-tight-curl": refused(() =>
+  "retail-checkout-checkout-counter-tight-curl": faulty(() =>
     counter({ wireDiameter: 0.07 }),
   ),
-  "retail-checkout-checkout-counter-scanner-dimension": refused(() =>
+  "retail-checkout-checkout-counter-scanner-dimension": faulty(() =>
     counter({ triggerTravel: 0.004 }),
   ),
 };

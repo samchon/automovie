@@ -14,6 +14,6 @@ The front axle's lock is no angle: its turn ends where the wheel's inner edge co
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The Army wagon case measures the bed as 3 ft 6 in by 10 ft inside, its front axle 6 ft 1 in ahead, its tongue as 10 ft 8 in and the travel the lock comes to. Another turns the front axle to 14° without touching the bed, and a turn to 30° is refused. Two more raise the tongue to its end, straight and turned. The wagon was refused in the last run of CI because its lock was stated against the wrong plane, so none of these has passed since.
+The Army wagon case measures the bed as 3 ft 6 in by 10 ft inside, its front axle 6 ft 1 in ahead, its tongue as 10 ft 8 in and the travel the lock comes to. Another turns the front axle to 14° without touching the bed, and a turn to 30° is reported. Two more raise the tongue to its end, straight and turned. The wagon was reported in the last run of CI because its lock was stated against the wrong plane, so none of these has passed since.
 
 - satisfied: false

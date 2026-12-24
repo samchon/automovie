@@ -9,7 +9,7 @@ import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
@@ -135,7 +135,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
-  ...refusalCases(safe, {
+  ...faultyCases(safe, {
     "storage-safe-thick-wall": [
       { wall: 0.12 },
       "The frame stands before the walls on both sides of the door.",
@@ -202,7 +202,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
-  ...refusalCases(showcase, {
+  ...faultyCases(showcase, {
     "storage-showcase-deep-shelf": [
       { shelfDepth: 0.5 },
       "The shelves end before the panes.",
@@ -251,9 +251,9 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "storage-wardrobe-pull-over-door": {
     create: () => wardrobe({ pullHeight: 2.3 }),
-    refused: true,
+    faults: true,
   },
-  ...refusalCases(wardrobe, {
+  ...faultyCases(wardrobe, {
     "storage-wardrobe-plinth": [{ plinth: 0.1 }, OTHER_KIND_REASON],
     "storage-wardrobe-catalogue-swing": [
       { swing: 100 },
@@ -288,7 +288,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
       travelPromise("door"),
     ],
   },
-  ...refusalCases(locker, {
+  ...faultyCases(locker, {
     "storage-locker-high-shelf": [
       { shelfHeight: 1.9 },
       "The hat shelf stands under the roof.",
@@ -334,7 +334,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("pull4", { x: 0, y: 1.1557, z: 0.3535 }),
     ],
   },
-  ...refusalCases(chest, {
+  ...faultyCases(chest, {
     "storage-chest-thick-slide": [
       { slideMember: 0.005 },
       "Three slide members lie side by side beside a drawer.",
@@ -370,7 +370,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
-  ...refusalCases(bookcase, {
+  ...faultyCases(bookcase, {
     "storage-bookcase-too-many-shelves": [
       { shelves: 120 },
       "Every shelf has room above it.",

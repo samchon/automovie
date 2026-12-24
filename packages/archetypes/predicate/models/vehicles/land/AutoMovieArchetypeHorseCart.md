@@ -14,6 +14,6 @@ The gap behind the horse and the shafts' length are each a declared law of the o
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Clearance tests lengthen the gig's shafts by exactly the gap and the horse length added, and refuse a gap beside published shafts. Tall horses draw only the gig, and a changed catalogue figure is refused by name.
+Clearance tests lengthen the gig's shafts by exactly the gap and the horse length added, and report a gap beside published shafts. Tall horses draw only the gig, and a changed catalogue figure is reported by name. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

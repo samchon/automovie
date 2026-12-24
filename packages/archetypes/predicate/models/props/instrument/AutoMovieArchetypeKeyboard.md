@@ -14,7 +14,7 @@ The kind selects the declaration and nothing is worked out here. Models, own siz
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeKeyboard.test.ts` builds both kinds through this entry and through the table of producers and finds no difference, reads the laptop's hinge at the stated opening and refuses a width that contradicts a model. A keyboard case measures the desktop's key places through this entry. The laptop's comparison and its hinge are written and not run.
+The test `AutoMovieArchetypeKeyboard.test.ts` builds both kinds through this entry and through the table of producers and finds no difference, reads the laptop's hinge at the stated opening and reports a width that contradicts a model. A keyboard case measures the desktop's key places through this entry. The laptop's comparison and its hinge are written and not run.
 
 - satisfied: false
 

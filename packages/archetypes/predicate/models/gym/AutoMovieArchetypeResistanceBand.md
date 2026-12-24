@@ -10,12 +10,12 @@ The part that is missing: the compiler has no line that stretches elastically. T
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Length, width, thickness, opening, tube, handles, weight, greatest stretch and pull are the author's own, with no range from one product. The one refusal is a flat band thicker than it is wide. The case takes the Rogue Monster Band #4: 41 inches long, 1.75 inches wide, 0.18 inch thick, 65 pounds at twice its length.
+Length, width, thickness, opening, tube, handles, weight, greatest stretch and pull are the author's own, with no range from one product. The one fault is a flat band thicker than it is wide. The case takes the Rogue Monster Band #4: 41 inches long, 1.75 inches wide, 0.18 inch thick, 65 pounds at twice its length.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests lay a long loop, a short one open for the legs and a tube on the floor and read their sizes and weights. They draw the far end out, turn a drawn loop about its near end in three directions, and draw one half of a tube while the other stays. They find each run of a loop as one flat band at rest, drawn and turned. They read the measured pull and see a band thicker than it is wide refused. Until continuous integration runs them on this source, the section stays open.
+Tests lay a long loop, a short one open for the legs and a tube on the floor and read their sizes and weights. They draw the far end out, turn a drawn loop about its near end in three directions, and draw one half of a tube while the other stays. They find each run of a loop as one flat band at rest, drawn and turned. They read the measured pull and see a band thicker than it is wide reported. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

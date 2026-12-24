@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypePourVessel {
    * @param params Vessel kind, scene id, the read model or its author's own
    *   sizes.
    * @param seed Draws one of {@link MODELS} whole when `params` names none.
-   *   Without a seed an open choice is refused.
+   *   Without a seed an open choice is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

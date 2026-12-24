@@ -119,7 +119,7 @@ export namespace AutoMovieArchetypeBaseballBat {
 
     /**
      * A recorded bat, or `specimen`, whose `length` and `mass` the author
-     * states. Drawn from the seed when absent and refused without one.
+     * states. Drawn from the seed when absent and reported without one.
      */
     model?: Model | "specimen";
 

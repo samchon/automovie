@@ -3,7 +3,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelPromise } from "./internal/travelPromise";
 import { travelEndState } from "./internal/travelEndState";
@@ -243,14 +243,14 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "window-covering-curtain-of-tight-rings": {
     create: () => fitted({ ring: 0.55 }),
-    refused: "The rod passes through its rings.",
+    faults: "The rod passes through its rings.",
   },
   "window-covering-curtain-past-stop": {
     create: () => curtain(),
     state: { track: CURTAIN.drawTravel * 1.1 },
-    refused: true,
+    faults: true,
   },
-  ...refusalCases(curtain, {
+  ...faultyCases(curtain, {
     "window-covering-curtain-sides-past-rod": [
       { panelWidth: 0.99 },
       "Both closed sides hang between the ends of the rod.",
@@ -278,11 +278,11 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "window-covering-curtain-blinds-dimension": {
     create: () => curtain({ slatDepth: 0.05 }),
-    refused: true,
+    faults: true,
   },
   "window-covering-curtain-cloth-rod-dimension": {
     create: () => cloth({ hemWidth: 0.04 }),
-    refused: true,
+    faults: true,
   },
   "window-covering-blinds-rest": {
     create: () => blinds(),
@@ -431,9 +431,9 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
   "window-covering-blinds-past-stop": {
     create: () => blinds(),
     state: { lift: BLINDS.drop },
-    refused: true,
+    faults: true,
   },
-  ...refusalCases(blinds, {
+  ...faultyCases(blinds, {
     "window-covering-blinds-bar-under-floor": [
       { mountHeight: 1.1 },
       "bottom-bar reaches",
@@ -473,10 +473,10 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "window-covering-blinds-tilt-past-upright": {
     create: () => blinds({ tiltTravel: 120 }),
-    refused: true,
+    faults: true,
   },
   "window-covering-blinds-curtain-dimension": {
     create: () => blinds({ drawTravel: 0.1 }),
-    refused: true,
+    faults: true,
   },
 };

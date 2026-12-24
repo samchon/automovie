@@ -14,6 +14,6 @@ Equal temperament appears as `octave: 12` in the repeats' spacing and in the law
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The instrument cases put the twelfth fret at its equal-temperament distance, each stop midway behind its fret and the outer strings at the scale's length. A right-handed guitar is asked for its high string and its lap on `+Z`, a left-handed one for both on `-Z`. They build a guitar of an author's own scale, widths and twelve-fret joint and measure it, turn a peg, and see a saddle so low that the strings enter the frets refused. The unit test refuses laws that an author tries to supply as dimensions.
+The instrument cases put the twelfth fret at its equal-temperament distance, each stop midway behind its fret and the outer strings at the scale's length. A right-handed guitar is asked for its high string and its lap on `+Z`, a left-handed one for both on `-Z`. They build a guitar of an author's own scale, widths and twelve-fret joint and measure it, turn a peg, and see a saddle so low that the strings enter the frets reported. The unit test reports laws that an author tries to supply as dimensions. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

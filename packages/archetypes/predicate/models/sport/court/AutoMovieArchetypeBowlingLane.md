@@ -14,6 +14,6 @@ Eleven sizes are parameters. The author states any of them, and an unstated one 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`court-bowling-lane` measures the USBC's lane, approach and all ten spots; `court-bowling-lane-short` measures the same places on a lane at an author's own metric sizes, and three rows refuse a layout that its constraints forbid. The short lane, nine of the spots and the refusals are written and have not run.
+`court-bowling-lane` measures the USBC's lane, approach and all ten spots; `court-bowling-lane-short` measures the same places on a lane at an author's own metric sizes, and three rows report a layout that its constraints forbid. The short lane, nine of the spots and the faults are written and have not run.
 
 - satisfied: false

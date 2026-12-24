@@ -7,7 +7,7 @@ import { AutoMovieArchetypeSnorkel } from "../../models/props/equipment/AutoMovi
 import { AutoMovieArchetypeSwimFin } from "../../models/props/equipment/AutoMovieArchetypeSwimFin";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 /** At the helmet's front and side, half a millimetre before and past its inner face. */
 const HELMET_WALLS = ([
@@ -241,7 +241,7 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases((change: Partial<Record<AutoMovieArchetypeDiveMask.Dimension, number>>) =>
+  ...faultyCases((change: Partial<Record<AutoMovieArchetypeDiveMask.Dimension, number>>) =>
     AutoMovieArchetypeDiveMask.create({
       location: { file: "src/executable/cases/divingCases.ts", line: 100, column: 5 },
       ...WEARABLE_INPUTS.diveMask,
@@ -335,16 +335,16 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownSnorkel, {
-    "gear-snorkel-without-a-wall-refused": [
+  ...faultyCases(ownSnorkel, {
+    "gear-snorkel-without-a-wall-faulty": [
       { bore: 0.028 },
       "Value outside The passage lies inside the tube's wall.",
     ],
-    "gear-snorkel-with-a-short-mouthpiece-refused": [
+    "gear-snorkel-with-a-short-mouthpiece-faulty": [
       { reach: 0.02 },
       "Value outside The mouthpiece reaches past the tube's side.",
     ],
-    "gear-snorkel-without-a-rise-refused": [
+    "gear-snorkel-without-a-rise-faulty": [
       { length: 0 },
       "Value outside Measured snorkel barrel rise",
     ],
@@ -418,7 +418,7 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
       onFace("the blade grows out of the toe at its root", "root", "toe", "z", "max"),
     ],
   },
-  ...refusalCases(ownFin, {
+  ...faultyCases(ownFin, {
     "gear-swim-fin-blade-thicker-than-its-pocket": [{ bladeThickness: 0.1 }, "The blade grows out of the pocket's toe."],
     "gear-swim-fin-roofed-over-the-ankle": [{ roofLength: 0.2 }, "The ankle rises behind the roof."],
     "gear-swim-fin-heel-wall-over-its-pocket": [{ counterHeight: 0.07 }, "The heel wall is no higher than the pocket."],
@@ -471,7 +471,7 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...SCUBA_JOINED,
     ],
   },
-  ...refusalCases(ownScubaSet, {
+  ...faultyCases(ownScubaSet, {
     "gear-scuba-set-hose-through-its-jacket": [{ jacketHeight: 0.9 }, "hose-2"],
     "gear-scuba-set-valve-wider-than-its-cylinder": [{ valveDiameter: 0.3 }, "valve"],
     "gear-scuba-set-without-a-hose": [{ hoseDiameter: 0 }, "The object has a hoseDiameter."],
@@ -543,7 +543,7 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownHelmet, {
+  ...faultyCases(ownHelmet, {
     "gear-cycling-helmet-without-a-cap": [{ domeHeight: 0.18 }, "The cap lies over the head."],
     "gear-cycling-helmet-with-its-brow-over-the-dome": [{ browHeight: 0.15 }, "The dome closes over the brow."],
     "gear-cycling-helmet-wider-above": [{ domeShare: 0.95 }, "The shell narrows from the brow to the dome."],

@@ -18,7 +18,7 @@ What is hidden: `halfway` in `declareSnowboard.ts` works out a point of the side
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The listed board's case measures 1.54 m from tip to tail, a base resting on the floor and a highback on the heel side. A goofy board of an author's sizes is measured along and across, with its bindings the stated distance apart and its highbacks on the other side. The opened strap leaves the whole pad free. Five boards whose bindings find no room are refused, each for its own reason.
+The listed board's case measures 1.54 m from tip to tail, a base resting on the floor and a highback on the heel side. A goofy board of an author's sizes is measured along and across, with its bindings the stated distance apart and its highbacks on the other side. The opened strap leaves the whole pad free. Five boards whose bindings find no room are reported, each for its own reason.
 
 What is unproven: `glidingCases.ts` has not run since the straps came in; a run that passes repairs this section.
 

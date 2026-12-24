@@ -14,6 +14,6 @@ The nose wire, the pleats and a cup's loops end where the compiler's casts meet 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Every kind is built in two sizes, is open toward the face and holds its wire and its loops to the shell. Both loops reach back by the stated length and the pleats lie on the front. One mask takes its author's own cords, wire and pleats. A mask as flat as its cloth is thick and one without mass are refused. These tests have not run since the source changed.
+Every kind is built in two sizes, is open toward the face and holds its wire and its loops to the shell. Both loops reach back by the stated length and the pleats lie on the front. One mask takes its author's own cords, wire and pleats. A mask as flat as its cloth is thick and one without mass are reported. These tests have not run since the source changed.
 
 - satisfied: false

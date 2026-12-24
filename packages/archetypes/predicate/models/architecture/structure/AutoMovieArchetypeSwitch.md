@@ -14,6 +14,6 @@ Every size is the author's, except the banded height. The wall belongs to the ro
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The switch cases press the button by its travel, tilt the rocker either way and find that end in and the other out, and keep both off the wall. They refuse a press beyond the travel, a travel or tilt into the wall, a button below its plate or not round and a rocker mounted out of reach.
+The switch cases press the button by its travel, tilt the rocker either way and find that end in and the other out, and keep both off the wall. They report a press beyond the travel, a travel or tilt into the wall, a button below its plate or not round and a rocker mounted out of reach. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

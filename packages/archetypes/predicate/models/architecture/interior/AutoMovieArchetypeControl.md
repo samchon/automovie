@@ -14,6 +14,6 @@ Radii are half of the sheet's or the author's diameters, and the arm leans off t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The fixture cases measure the 80 mm lever's 20 mm ball and turn the dial 45 degrees each way. A lever of its author's sizes turns three quarters round without a stop and 60 degrees with one, and a dial of its author's sizes carries its bar round. An arm thicker than its hub, a lever shorter than its hub and knob, a catalogue lever beside own sizes and a published dial of another size are refused. The shared sweep builds the lever and the dial each at three seeds. The cases have not run since the author could state the sizes.
+The fixture cases measure the 80 mm lever's 20 mm ball and turn the dial 45 degrees each way. A lever of its author's sizes turns three quarters round without a stop and 60 degrees with one, and a dial of its author's sizes carries its bar round. An arm thicker than its hub, a lever shorter than its hub and knob, a catalogue lever beside own sizes and a published dial of another size are reported. The shared sweep builds the lever and the dial each at three seeds. The cases have not run since the author could state the sizes.
 
 - satisfied: false

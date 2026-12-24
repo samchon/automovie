@@ -90,13 +90,13 @@ const gear = (kind: Kind, changes: Changes = {}) =>
     ...changes,
   });
 
-const refusal = (
+const fault = (
   kind: Kind,
   changes: Changes,
   reason: string,
 ): IArchetypeCase => ({
   create: () => gear(kind, changes),
-  refused: reason,
+  faults: reason,
 });
 
 /** One case at the kind's reference and the same at the author's own sizes. */
@@ -345,57 +345,57 @@ export const productionGearCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   ...focused("travel"),
   ...focused("reverse"),
-  "productionGear-stubby-stick": refusal(
+  "productionGear-stubby-stick": fault(
     "clapperboard",
     { stickHeight: 0.06 },
     "The clap stick is a long bar.",
   ),
-  "productionGear-thick-inner": refusal(
+  "productionGear-thick-inner": fault(
     "boomPole",
     { innerDiameter: 0.034 },
     "The inner tube runs inside the outer one.",
   ),
-  "productionGear-short-inner": refusal(
+  "productionGear-short-inner": fault(
     "boomPole",
     { extension: 1.3 },
     "The drawn-out inner tube stays in the outer one.",
   ),
-  "productionGear-long-inner": refusal(
+  "productionGear-long-inner": fault(
     "boomPole",
     { innerLength: 1.25 },
     "The inner tube is no longer than the outer one.",
   ),
-  "productionGear-sleeves-in-one": refusal(
+  "productionGear-sleeves-in-one": fault(
     "boomPole",
     { build: { sleeve: { length: 0.6, diameter: 1.4, upper: 0.25 } } },
     "upperSleeve enters",
   ),
-  "productionGear-tall-lens": refusal(
+  "productionGear-tall-lens": fault(
     "tripodCameraRig",
     { cameraHeight: 0.1 },
     "The lens is no taller than the camera.",
   ),
-  "productionGear-wide-lens": refusal(
+  "productionGear-wide-lens": fault(
     "tripodCameraRig",
     { cameraWidth: 0.1 },
     "The lens is no wider than the camera.",
   ),
-  "productionGear-feet-within-the-hub": refusal(
+  "productionGear-feet-within-the-hub": fault(
     "tripodCameraRig",
     { spread: 0.05 },
     "The feet stand further out than the legs' pivots.",
   ),
-  "productionGear-tipped-too-far-forward": refusal(
+  "productionGear-tipped-too-far-forward": fault(
     "tripodCameraRig",
     { tiltDown: 80 },
     "tiltPlate enters",
   ),
-  "productionGear-tipped-too-far-back": refusal(
+  "productionGear-tipped-too-far-back": fault(
     "tripodCameraRig",
     { tiltUp: 80 },
     "tiltPlate enters",
   ),
-  "productionGear-lens-on-slate": refusal(
+  "productionGear-lens-on-slate": fault(
     "clapperboard",
     { lensLength: 0.1 },
     OTHER_KIND_REASON,

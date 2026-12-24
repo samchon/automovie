@@ -508,7 +508,7 @@ export function listArchetypeFamilies(): Readonly<
         alternatives: modelFormsOf(value, key, { ...base, ...choice }),
         excludes: (form, dimension, figure) => {
           // Read shafts settle a cart's gap behind the horse, so a model that
-          // has them refuses a stated one.
+          // has them reports a stated one.
           const shafts = (
             value as { MODELS?: { shafts?: Record<string, unknown> } }
           ).MODELS?.shafts?.[form];

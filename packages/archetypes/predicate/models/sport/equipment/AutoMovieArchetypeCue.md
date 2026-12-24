@@ -14,6 +14,6 @@ The butt's and the tip's diameters are chosen from two makers' catalogues, and t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A case measures a 58 inch cue with its butt ending at the origin, another a cue of stated sizes along its whole length, and two the halves alone. Five rows refuse what the constraints forbid, and the family sweep makes one at the smallest and the largest weight. All but the first and the sweep are written and have not run, and those two have not run since the cue was redrawn.
+A case measures a 58 inch cue with its butt ending at the origin, another a cue of stated sizes along its whole length, and two the halves alone. Five rows report what the constraints forbid, and the family sweep makes one at the smallest and the largest weight. All but the first and the sweep are written and have not run, and those two have not run since the cue was redrawn.
 
 - satisfied: false

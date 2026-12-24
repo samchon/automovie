@@ -14,6 +14,6 @@ The chosen kind goes to the projectile family, which reads the cited sizes or ta
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The pocket grenade case checks diameter, overall length and a grip on the body. Another test refuses an oversized fuze.
+The pocket grenade case checks diameter, overall length and a grip on the body. Another test reports an oversized fuze.
 
 - satisfied: false

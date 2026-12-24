@@ -20,6 +20,6 @@ What is fixed: the lengths of the handle and the runner, the shaft's and the run
 
 Tests take both catalogued models whole, close the hand on the 120 mm handle, furl the ribs on the runner and span the full canopy when open. The canopy cases run the mechanism.
 
-What is not tested: a length, a canopy or a mass that the author states in place of the catalogue's. Of the refusals only the grip diameter's is.
+What is not tested: a length, a canopy or a mass that the author states in place of the catalogue's. Of the faults only the grip diameter's is.
 
 - satisfied: false

@@ -38,7 +38,7 @@ export namespace AutoMovieArchetypeBag {
    * @param params The kind, the load and any dimension the author fixes.
    * @param seed The seed that picks the model when none is given and draws
    *   every dimension left free inside its band. Without a seed, a model or
-   *   dimension left free is refused.
+   *   dimension left free is reported.
    * @returns The admitted model or findings about the authored inputs.
    */
   export function create(
@@ -482,7 +482,7 @@ export namespace AutoMovieArchetypeBag {
   /**
    * The parameters every bag shares: its kind, catalogue choices, id and load,
    * and an override for any of its dimensions, in that dimension's unit. An
-   * override out of its band is refused, and each dimension left out comes from
+   * override out of its band is reported, and each dimension left out comes from
    * the chosen model or is drawn from the seed.
    */
   interface ISharedParams
@@ -525,7 +525,7 @@ export namespace AutoMovieArchetypeBag {
     /**
      * The most the bag and its load may weigh together, kilograms, as an airline
      * or a lifting rule sets it, such as `GROSS_LIMITS.iataPiece`. A heavier
-     * packed bag is refused. Absent, nothing limits it.
+     * packed bag is reported. Absent, nothing limits it.
      */
     grossLimit?: number;
   }

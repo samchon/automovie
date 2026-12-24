@@ -78,7 +78,7 @@ export namespace AutoMovieArchetypeTorch {
   /**
    * Source location, optional scene ID, model selection and explicit head and
    * switch dimensions. The selected catalogue row supplies length, diameters
-   * and mass together, and an override of one of them is refused; a specimen
+   * and mass together, and an override of one of them is reported; a specimen
    * names no model and states all four.
    */
   export interface IParams extends Partial<

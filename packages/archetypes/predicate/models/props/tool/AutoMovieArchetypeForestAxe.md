@@ -14,6 +14,6 @@ The ranges come from one maker's catalogue, the author's own sizes take their pl
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Two hundred seeds stay inside the catalogue's ranges, the edge looks forward a head's length from the poll, and a head weight the author fixes is taken as it is. `AutoMovieArchetypeForestAxe.test.ts` builds an axe of an author's sizes and wood, lays a line beside the thin bit and through the cheek, and refuses a bit thicker than the poll. Those parts are written and not run.
+Two hundred seeds stay inside the catalogue's ranges, the edge looks forward a head's length from the poll, and a head weight the author fixes is taken as it is. `AutoMovieArchetypeForestAxe.test.ts` builds an axe of an author's sizes and wood, lays a line beside the thin bit and through the cheek, and reports a bit thicker than the poll. Those parts are written and not run.
 
 - satisfied: false

@@ -14,6 +14,6 @@ Where the author says nothing the bat takes the greatest length, width, depth an
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`strikingCases.ts` measures the largest legal bat, a youth's bat with every size stated, and three refusals: a bat too long, a handle over 52% and a blade without a spine. They are written and have not run.
+`strikingCases.ts` measures the largest legal bat, a youth's bat with every size stated, and three faults: a bat too long, a handle over 52% and a blade without a spine. They are written and have not run.
 
 - satisfied: false

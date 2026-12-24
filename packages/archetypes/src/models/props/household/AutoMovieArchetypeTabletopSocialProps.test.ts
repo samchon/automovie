@@ -66,7 +66,7 @@ describe("AutoMovieArchetypeTabletopSocialProps", (): void => {
     assert.ok(compiles(clock()));
   });
 
-  test("refuses a dimension of another prop", (): void => {
+  test("reports a dimension of another prop", (): void => {
     assert.ok(!compiles(deck({ wall: matchbox.wall })));
     assert.ok(!compiles(box({ cardWidth: cardDeck.cardWidth })));
     assert.ok(!compiles(match({ trayTravel: matchbox.trayTravel })));
@@ -96,7 +96,7 @@ describe("AutoMovieArchetypeTabletopSocialProps", (): void => {
     );
   });
 
-  test("refuses a button that sinks into the clock's case", (): void => {
+  test("reports a button that sinks into the clock's case", (): void => {
     assert.ok(!compiles(clock({ buttonTravel: chessClock.buttonRise * 2 })));
   });
 });

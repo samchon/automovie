@@ -14,6 +14,6 @@ Ash fills the burner as its own solid at an authored 0.07 of the bronze's densit
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeRitualProps.test.ts` builds every prop from its reference layout, refuses a dimension of another one and refuses ash that would stand above the rim. Cases measure the cushion's seat, the mat's knee, palm and forehead zones from its near end, and what the stick and burner offer the hand. No test lays a body on the mat.
+The test `AutoMovieArchetypeRitualProps.test.ts` builds every prop from its reference layout, reports a dimension of another one and reports ash that would stand above the rim. Cases measure the cushion's seat, the mat's knee, palm and forehead zones from its near end, and what the stick and burner offer the hand. No test lays a body on the mat.
 
 - satisfied: false

@@ -14,6 +14,6 @@ The bowl ends one ring under the seat's height, and the tank fills the rest up t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The toilet cases lower the lid and find it lying on the ring, measure the hollow bowl and its foot, keep the open lid off the tank and build a second toilet of its author's own sizes. They refuse an opening past the ring, a bowl through the floor and a lid in the tank. They have not run.
+The toilet cases lower the lid and find it lying on the ring, measure the hollow bowl and its foot, keep the open lid off the tank and build a second toilet of its author's own sizes. They report an opening past the ring, a bowl through the floor and a lid in the tank. They have not run.
 
 - satisfied: false

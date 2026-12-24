@@ -21,7 +21,7 @@ import { AutoMovieArchetypeTrebuchet } from "../../models/siege/AutoMovieArchety
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -263,7 +263,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     0.35,
     0.035 - 0.02,
   ),
-  "implement-pickaxe-arms-below-its-eye-refused": {
+  "implement-pickaxe-arms-below-its-eye-faulty": {
     create: () =>
       AutoMovieArchetypeSledgehammer.create({
         location: SLEDGE_LOCATION,
@@ -273,7 +273,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         mass: 4.5,
         droop: 0.06,
       }),
-    refused: "below what carries the model",
+    faults: "below what carries the model",
   },
   "implement-sledgehammer-of-its-author": sledge(
     {
@@ -290,7 +290,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     0.08,
     0.03,
   ),
-  "implement-sledgehammer-whole-as-light-as-its-head-refused": {
+  "implement-sledgehammer-whole-as-light-as-its-head-faulty": {
     // The whole weighs at least its head and its hickory handle.
     create: () =>
       AutoMovieArchetypeSledgehammer.create({
@@ -301,7 +301,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         headMass: 4.5,
         mass: 4.5,
       }),
-    refused: "handle weighs 0 kg, less than 800 kg/m3",
+    faults: "handle weighs 0 kg, less than 800 kg/m3",
   },
   "implement-fishing-rod": {
     create: () => AutoMovieArchetypeFishingRod.create(LONG_TOOL_INPUTS.fishingRod, 1),
@@ -329,12 +329,12 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownFishingRod, {
-    "implement-fishing-rod-of-handle-alone-refused": [
+  ...faultyCases(ownFishingRod, {
+    "implement-fishing-rod-of-handle-alone-faulty": [
       { gripLength: 3.1 },
       "The blank stands out of its handle.",
     ],
-    "implement-fishing-rod-thicker-than-its-handle-refused": [
+    "implement-fishing-rod-thicker-than-its-handle-faulty": [
       { blankDiameter: 0.03 },
       "The handle holds the blank.",
     ],
@@ -381,9 +381,9 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "implement-lure-without-a-hook-refused": {
+  "implement-lure-without-a-hook-faulty": {
     create: () => AutoMovieArchetypeLure.create({ ...OWN_LURE, hook: 0 }),
-    refused: "Value outside The object has a hook.",
+    faults: "Value outside The object has a hook.",
   },
   "implement-hose-line": {
     create: () =>
@@ -429,7 +429,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownHoseLine, {
+  ...faultyCases(ownHoseLine, {
     "implement-hose-line-without-a-wall": [
       { bore: 0.034 },
       "The hose has a wall round its bore.",
@@ -521,7 +521,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("bar", { x: 0, y: 1.05, z: 0 }),
     ],
   },
-  ...refusalCases(
+  ...faultyCases(
     (change: Partial<AutoMovieArchetypeTransitionRack.IParams>) =>
       AutoMovieArchetypeTransitionRack.create(
         {
@@ -790,7 +790,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         length: 0.16, height: 0.115, width: 0.023, sightRadius: 0.13,
         triggerReach: 0.066, triggerTravel: 0.006, gripDepth: 0.046, mass: 0.52,
       }),
-    refused: true,
+    faults: true,
   },
 
   "implement-handgun-sights-beside-own-sizes": {
@@ -801,7 +801,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         length: 0.16, height: 0.115, width: 0.023, sightRadius: 0.13,
         triggerReach: 0.066, triggerTravel: 0.006, gripDepth: 0.046, mass: 0.52,
       }),
-    refused: true,
+    faults: true,
   },
 
   "implement-handgun-own-revolver": {
@@ -1012,7 +1012,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("sling", "reverse"),
     promises: placedAt("pouch", { x: 0, y: 2.53, z: 0.9 }, 1e-6),
   },
-  ...refusalCases(slungTrebuchet, {
+  ...faultyCases(slungTrebuchet, {
     "implement-siege-engine-low-axle": [
       { axleHeight: 2.15 },
       "The cocked arm's tip stays above the ground.",
@@ -1207,7 +1207,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         kind: "mortar", model: "coehorn24", sizes: "specimen",
         bore: 0.2, length: 0.5, bedLength: 0.9, bedWidth: 0.6, mass: 400,
       }),
-    refused: true,
+    faults: true,
   },
 
   "implement-stage-matchlock": {
@@ -1298,7 +1298,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         },
       }),
     state: { cock: 90 },
-    refused: "Coordinate outside travel on cock",
+    faults: "Coordinate outside travel on cock",
   },
   "implement-stage-matchlock-own-sizes": {
     create: () =>
@@ -1425,7 +1425,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         },
       }),
     state: { cock: 90 },
-    refused: "Coordinate outside travel on cock",
+    faults: "Coordinate outside travel on cock",
   },
   "implement-stage-percussion-rifle-own-loaded": {
     create: () =>

@@ -20,9 +20,9 @@ const monitor = (kind: AutoMovieArchetypeDeskMonitor.Kind, changes: Changes = {}
     ...changes,
   });
 
-const refusal = (changes: Changes, reason: string): IArchetypeCase => ({
+const fault = (changes: Changes, reason: string): IArchetypeCase => ({
   create: () => monitor("single", changes),
-  refused: reason,
+  faults: reason,
 });
 
 /** Height of the panel's lower edge at rest. */
@@ -160,34 +160,34 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "deskMonitor-tipped-into-its-base": {
     create: () => monitor("single", { panelHeight: 0.54, baseDepth: 0.4, tiltForward: 40 }),
-    refused: true,
+    faults: true,
   },
-  "deskMonitor-gap-on-single": refusal({ screenGap: 0.02 }, OTHER_KIND_REASON),
-  "deskMonitor-bezel-over-width": refusal(
+  "deskMonitor-gap-on-single": fault({ screenGap: 0.02 }, OTHER_KIND_REASON),
+  "deskMonitor-bezel-over-width": fault(
     { panelWidth: 0.02 },
     "The bezel leaves a screen across the panel.",
   ),
-  "deskMonitor-bezel-over-height": refusal(
+  "deskMonitor-bezel-over-height": fault(
     { panelHeight: 0.02 },
     "The bezel leaves a screen down the panel.",
   ),
   "deskMonitor-panel-on-base": {
     create: () => monitor("single", { panelHeight: 0.6 }),
-    refused: true,
+    faults: true,
   },
-  "deskMonitor-column-out-of-sleeve": refusal(
+  "deskMonitor-column-out-of-sleeve": fault(
     { columnTravel: 0.15 },
     "The raised column stays in its sleeve.",
   ),
-  "deskMonitor-head-in-sleeve": refusal(
+  "deskMonitor-head-in-sleeve": fault(
     { sleeveHeight: 0.27 },
     "The tilt head stands above the sleeve.",
   ),
-  "deskMonitor-button-wider-than-edge": refusal(
+  "deskMonitor-button-wider-than-edge": fault(
     { buttonDiameter: 0.03 },
     "The power button fits the panel's edge.",
   ),
-  "deskMonitor-sunk-button": refusal(
+  "deskMonitor-sunk-button": fault(
     { buttonTravel: 0.01 },
     "The pressed power button stays proud of the panel.",
   ),

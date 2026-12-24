@@ -13,6 +13,7 @@ import { inspectArchetypeModel } from "../../executable/cases/internal/inspectAr
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeStageBladeCarrier } from "./AutoMovieArchetypeStageBladeCarrier";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const location: IAutoMovieCompilerLocation = {
   file: "src/models/weapons/AutoMovieArchetypeStageBladeCarrier.test.ts",
@@ -126,7 +127,7 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
     const outline = build(create()).model;
     assert.equal(outline.properties, null);
     assert.deepEqual(outline.affordances, build(create(0.45)).model.affordances);
-    assert.ok(!compiler.model.compile(create(0)).success);
+    requireDrawnFaults(compiler.model.compile(create(0)));
   });
 
   test("takes the length its blade's source gives, or its author's", (): void => {
@@ -153,7 +154,7 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
     assert.ok(katana.length! >= 0.615 && katana.length! <= 0.815, "a katana's scabbard");
   });
 
-  test("refuses throat not shorter than carrier length and a missing width that the blade's source does not give", (): void => {
+  test("reports throat not shorter than carrier length and a missing width that the blade's source does not give", (): void => {
     assert.ok(
       !compiler.model.compile(
         AutoMovieArchetypeStageBladeCarrier.create({

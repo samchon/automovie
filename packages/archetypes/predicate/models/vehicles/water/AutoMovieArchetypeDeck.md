@@ -14,6 +14,6 @@ One stanchion and one lower rail per side are declared with the largest spacing 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Two named cases build stretches of 4 m and 3 m. The unit test puts the toprail's top at 1 m, keeps the walking surface between the stanchions, and refuses a deck of no length or one narrower than its two stanchions.
+Two named cases build stretches of 4 m and 3 m. The unit test puts the toprail's top at 1 m, keeps the walking surface between the stanchions, and reports a deck of no length or one narrower than its two stanchions. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

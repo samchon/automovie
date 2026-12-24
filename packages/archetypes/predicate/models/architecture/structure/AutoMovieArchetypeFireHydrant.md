@@ -14,6 +14,6 @@ The barrel ends one nut below the stated height, and a nut whose height is absen
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The hydrant cases find the nut at the top of the body at the drawing's 30 1/2 inches and each nozzle's face at its reach. They measure a second hydrant of its author's sizes with its nut turned open, and refuse a nozzle inside the barrel or in the ground and a nut wider than the barrel. They have not run since the hydrant changed.
+The hydrant cases find the nut at the top of the body at the drawing's 30 1/2 inches and each nozzle's face at its reach. They measure a second hydrant of its author's sizes with its nut turned open, and report a nozzle inside the barrel or in the ground and a nut wider than the barrel. They have not run since the hydrant changed.
 
 - satisfied: false

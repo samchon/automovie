@@ -5,6 +5,7 @@ import { afterAll, describe, test } from "vitest";
 import { CAR_INPUTS } from "../../../executable/cases/internal/CAR_INPUTS";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeCar } from "./AutoMovieArchetypeCar";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -38,7 +39,7 @@ describe("AutoMovieArchetypeCar seat geometry", () => {
     assert.ok(!fixed.affordances.some(({ id }) => id === "driverSeatBack"));
   });
 
-  test("requires both equipment measurements and refuses nonfinite values", () => {
+  test("requires both equipment measurements and reports nonfinite values", () => {
     const invalid = build(0.2, Number.NaN, Number.POSITIVE_INFINITY);
     assert.ok(!invalid.success);
     for (const key of ["seatAft", "pedalPlane"])
@@ -49,8 +50,8 @@ describe("AutoMovieArchetypeCar seat geometry", () => {
     const missing = compiler.model.compile(AutoMovieArchetypeCar.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeCar.test.ts", line: 37, column: 44 },
       ...params,
     }, 3));
-    assert.ok(!missing.success);
+    const faults = requireDrawnFaults(missing);
     for (const key of ["seatAft", "pedalPlane"])
-      assert.ok(missing.errors.some(({ segments }) => segments.includes(key)));
+      assert.ok(faults.some(({ segments }) => segments.includes(key)));
   });
 });

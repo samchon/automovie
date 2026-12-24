@@ -16,7 +16,7 @@ The author gives the cylinder and the whole mass, and may give the size of every
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The jacket's inside meets the diver its own depth before the plate, the mouth takes the second stage's back, and every piece touches the next from the jacket to the mouth. A small set with every size stated keeps this, and a hose through its jacket, a valve wider than its cylinder and a hose of no thickness are refused.
+The jacket's inside meets the diver its own depth before the plate, the mouth takes the second stage's back, and every piece touches the next from the jacket to the mouth. A small set with every size stated keeps this, and a hose through its jacket, a valve wider than its cylinder and a hose of no thickness are reported.
 
 What is unproven: the scuba cases in `divingCases.ts` have not run since the hose, valve and second stage were added. A passing run repairs this section.
 

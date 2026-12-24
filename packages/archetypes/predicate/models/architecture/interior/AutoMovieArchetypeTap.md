@@ -14,6 +14,6 @@ The spout's axis lies one spout radius over the outlet. Every size is one series
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The tap cases measure the body's height, the spout's reach and the outlet's height, turn the lever a quarter and lift it. They build a taller mixer of its author's own sizes and refuse a reach beyond the series' range, a spout over its lever and one short of the sink. They have not run since the tap changed.
+The tap cases measure the body's height, the spout's reach and the outlet's height, turn the lever a quarter and lift it. They build a taller mixer of its author's own sizes and report a reach beyond the series' range, a spout over its lever and one short of the sink. They have not run since the tap changed.
 
 - satisfied: false

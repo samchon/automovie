@@ -14,6 +14,6 @@ Every size is the author's. The counts of openings, slots and wire loops, the fi
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The kitchen cases rest each utensil, close the tongs until the tips meet, turn the pin's barrel between still handles and point the whisk's crown along its handle. Each kind is measured at a second set of sizes too: a grater of five columns, a turner of four slots, a whisk of five loops. Refusals each name one fit, such as grater openings that run together or loops narrower than the whisk's handle. The second sizes, the turning barrel and the refusals of arms, slots, rod and finger room are written and not run.
+The kitchen cases rest each utensil, close the tongs until the tips meet, turn the pin's barrel between still handles and point the whisk's crown along its handle. Each kind is measured at a second set of sizes too: a grater of five columns, a turner of four slots, a whisk of five loops. Faults each name one fit, such as grater openings that run together or loops narrower than the whisk's handle. The second sizes, the turning barrel and the faults of arms, slots, rod and finger room are written and not run.
 
 - satisfied: false

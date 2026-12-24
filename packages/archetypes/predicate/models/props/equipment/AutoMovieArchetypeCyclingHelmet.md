@@ -14,8 +14,8 @@ Three rings and a flat top are lofted at stated heights and outlines. An author 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The helmet spans its three measures, the head seats under the cap, and the two side holds mirror each other on the wall. A second helmet with every size stated seats the head at its own height and closes wall to cap, and four wrong ones are refused.
+The helmet spans its three measures, the head seats under the cap, and the two side holds mirror each other on the wall. A second helmet with every size stated seats the head at its own height and closes wall to cap, and four wrong ones are reported.
 
-What is unproven: the first case failed on lines along a seam of the shell and has not run since they were moved, and the own-size and refused cases in `divingCases.ts` have never run. A passing run repairs this section.
+What is unproven: the first case failed on lines along a seam of the shell and has not run since they were moved, and the own-size and reported cases in `divingCases.ts` have never run. A passing run repairs this section.
 
 - satisfied: false

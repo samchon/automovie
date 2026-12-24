@@ -28,11 +28,11 @@ describe("AutoMovieArchetypeCoin", (): void => {
       assert.ok(compiles(coin(sizes)));
   });
 
-  test("refuses a coin without mass", (): void => {
+  test("reports a coin without mass", (): void => {
     assert.ok(!compiles(coin({ ...REFERENCE, mass: 0 })));
   });
 
-  test("refuses a pellet", (): void => {
+  test("reports a pellet", (): void => {
     assert.ok(!compiles(coin({ ...REFERENCE, thickness: 0.013 })));
   });
 });

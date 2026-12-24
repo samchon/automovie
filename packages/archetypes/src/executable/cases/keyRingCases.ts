@@ -20,9 +20,9 @@ const bunch = (changes: Changes = {}) =>
     ...changes,
   });
 
-const refusal = (changes: Changes, reason: string): IArchetypeCase => ({
+const fault = (changes: Changes, reason: string): IArchetypeCase => ({
   create: () => bunch(changes),
-  refused: reason,
+  faults: reason,
 });
 
 /** Two long keys of an author's own, short in the bow, each size stated. */
@@ -127,31 +127,31 @@ export const keyRingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "keyRing-blade-inside-bow": refusal(
+  "keyRing-blade-inside-bow": fault(
     { keyLength: 0.03 },
     "The blade reaches out of the bow.",
   ),
-  "keyRing-wire-too-thick": refusal(
+  "keyRing-wire-too-thick": fault(
     { wireDiameter: 0.007 },
     "The wire passes the hole of each bow.",
   ),
-  "keyRing-more-than-one-turn": refusal(
+  "keyRing-more-than-one-turn": fault(
     { keyCount: 19 },
     "The keys share one turn of the ring.",
   ),
-  "keyRing-keys-crowded": refusal(
+  "keyRing-keys-crowded": fault(
     { keyThickness: 0.004 },
     "key0Bow enters",
   ),
-  "keyRing-swing-too-wide-for-its-step": refusal(
+  "keyRing-swing-too-wide-for-its-step": fault(
     { keyStep: 12 },
     "key0Bow enters",
   ),
-  "keyRing-hole-wider-than-bow": refusal(
+  "keyRing-hole-wider-than-bow": fault(
     { holeDiameter: 0.021 },
     "The bow closes round its hole.",
   ),
-  "keyRing-bow-too-short": refusal(
+  "keyRing-bow-too-short": fault(
     { bowLength: 0.012 },
     "The bow is long enough for its round corners.",
   ),

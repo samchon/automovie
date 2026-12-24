@@ -16,9 +16,9 @@ What is fixed: the sheet thicknesses, the places of the seat and the way in alon
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The ride test asks for a box above the track-height origin, a level threshold on +X and a seat that faces +Z. It also stands a wider car with a lap bar on its wheels and refuses wheels that do not fit under the floor. Riding through a track is asked with this same car.
+The ride test asks for a box above the track-height origin, a level threshold on +X and a seat that faces +Z. It also stands a wider car with a lap bar on its wheels and reports wheels that do not fit under the floor. Riding through a track is asked with this same car. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironmentRide.ts#AutoMovieArchetypeEnvironmentRide.trackedRide
 
@@ -38,7 +38,7 @@ What is fixed: `src/internal/environment-declaration/declareEnvironmentRide.ts` 
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The test `AutoMovieArchetypeEnvironmentRide.test.ts` asks for the car at its rest distance, a stop at the threshold of the car held there, one walkable platform per stop, two rails at the stated gauge and clearance of the platform all along the track. It also asks that a car without a boarding surface and a stop past the end of the path are refused.
+The test `AutoMovieArchetypeEnvironmentRide.test.ts` asks for the car at its rest distance, a stop at the threshold of the car held there, one walkable platform per stop, two rails at the stated gauge and clearance of the platform all along the track. It also asks that a car without a boarding surface and a stop past the end of the path are reported.
 
 What is not tested: that the platform takes the length, width and thickness its author states.
 

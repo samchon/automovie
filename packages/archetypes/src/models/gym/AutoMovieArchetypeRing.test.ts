@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeRing } from "./AutoMovieArchetypeRing";
@@ -68,12 +68,12 @@ describe("AutoMovieArchetypeRing", (): void => {
     assertNear(model.properties!.mass, 640, "mass");
   });
 
-  test("refuses a post inside the ropes or beyond the deck", (): void => {
-    assertArchetypeRefused(
+  test("reports a post inside the ropes or beyond the deck", (): void => {
+    assertArchetypeFault(
       AutoMovieArchetypeRing.create({ location, ...training, postInset: 0.5 }),
       /posts stand at the ropes' corners or outside them/,
     );
-    assertArchetypeRefused(
+    assertArchetypeFault(
       AutoMovieArchetypeRing.create({ location, ...training, postDiameter: 1 }),
       /corner\dPost reaches .* over the edge of a face of platform/,
     );

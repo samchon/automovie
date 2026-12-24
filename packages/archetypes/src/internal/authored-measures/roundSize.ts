@@ -37,7 +37,7 @@ interface IRoundSize<D extends string> {
  * @param across The dimension across.
  * @param girth The dimension once round.
  * @param units The family's units.
- * @param stated The author's values. Stating both is refused, since the second
+ * @param stated The author's values. Stating both is reported, since the second
  *   follows from the first.
  * @param published The published range or bound of either dimension; without one
  *   the author states a size.

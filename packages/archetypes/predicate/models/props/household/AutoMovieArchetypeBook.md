@@ -14,6 +14,6 @@ Width, length, thickness, one leaf and the mass must be given; the covers are a 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests stack covers, pages and leaf into the stated thickness and turn front, cover and leaf about the spine at -X. A leaf as thick as the book is refused, and cases refuse opening past the hinge and a book of covers alone. A hardcover opens its cover beside its pages.
+Tests stack covers, pages and leaf into the stated thickness and turn front, cover and leaf about the spine at -X. A leaf as thick as the book is reported, and cases report opening past the hinge and a book of covers alone. A hardcover opens its cover beside its pages. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

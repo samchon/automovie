@@ -12,7 +12,7 @@ import { test } from "vitest";
 
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeShuttlecock } from "./AutoMovieArchetypeShuttlecock";
 
 const LOCATION = { file: "src/models/sport/ball/AutoMovieArchetypeShuttlecock.test.ts", line: 1, column: 1 } as const;
@@ -98,7 +98,7 @@ test("divides the mass between the cork and the skirt", (): void => {
   }
 });
 
-test("refuses a cork, quills and vanes that do not fit each other", (): void => {
+test("reports a cork, quills and vanes that do not fit each other", (): void => {
   for (const [params, reason] of [
     [{ corkDiameter: 0.026, corkHeight: 0.012 }, /at least as tall as its round nose/],
     [{ corkDiameter: 0.026, quillCircle: 0.025 }, /quills stand within the cork's top/],
@@ -107,7 +107,7 @@ test("refuses a cork, quills and vanes that do not fit each other", (): void => 
     [{ mass: 0.005, skirtMass: 0.006 }, /weighs no more than the whole shuttlecock/],
     // Sixteen quills of this width stand through each other on so small a circle.
     [{ quillCircle: 0.012 }, /quill-\d+ .*quill-\d+ at rest/],
-  ] as const) assertArchetypeRefused(declare(params, 1), reason);
+  ] as const) assertArchetypeFault(declare(params, 1), reason);
 });
 
 test("points the grip and the strike face down through the cork, which leads in flight", (): void => {

@@ -11,7 +11,7 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 /**
  * The draw of a family of several kinds whose dimensions are authored: each
  * kind requires its own dimensions, except those with a measured band or a
- * law, and refuses those of the others.
+ * law, and reports those of the others.
  */
 export function authoredKindDraw<D extends string, K extends string>(
   family: string,

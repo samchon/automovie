@@ -14,6 +14,6 @@ Every size is a dimension the author may state. One left out takes the EL 150's 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The EL 150 case measures the overall length, the bar's height and each castor on the floor, trailing its pin. A second case turns all four about and measures them again. Other tests refuse the trolley as a towed cart and hold it to the shared laws of mass, surfaces and sites.
+The EL 150 case measures the overall length, the bar's height and each castor on the floor, trailing its pin. A second case turns all four about and measures them again. Other tests report the trolley as a towed cart and hold it to the shared laws of mass, surfaces and sites. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

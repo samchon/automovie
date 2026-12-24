@@ -12,7 +12,7 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 import { HANDLE_CLEARANCE } from "./HANDLE_CLEARANCE";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
@@ -236,7 +236,7 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("inside", { x: 0, y: 0.01, z: 0 }),
     ],
   },
-  ...refusalCases(ownBasket, {
+  ...faultyCases(ownBasket, {
     // The folded bar would lie in the side wall.
     "carrier-basket-folded-into-its-rim": [{ fold: 88 }, "handle"],
     "carrier-basket-bar-in-the-rim": [{ clearance: 0.01 }, "handle"],
@@ -247,7 +247,7 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "carrier-serving-tray-all-wall": {
     create: () => ownTray({ wall: 0.05 }),
-    refused: true,
+    faults: true,
   },
   "carrier-cargo-pod": {
     create: () =>
@@ -376,7 +376,7 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("zipper"),
     promises: [travelPromise("zipper"), tabAt(1)],
   },
-  ...refusalCases(ownPouch, {
+  ...faultyCases(ownPouch, {
     "carrier-wash-bag-with-its-stops-past-its-ends": [
       { travel: 0.285 },
       "The end stops stand on the pouch.",

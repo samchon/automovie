@@ -19,6 +19,7 @@ import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeEnvironmentRide } from "./AutoMovieArchetypeEnvironmentRide";
+import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 
 /** A straight 10 m track along +Z with one stop for the car at 5 m. */
 function input(
@@ -57,13 +58,12 @@ function compile(content: IAutoMovieEnvironmentRide): IAutoMovieCompiledEnvironm
   return result.value;
 }
 
-function refuse(content: IAutoMovieEnvironmentRide): readonly IAutoMovieError[] {
+function faultsOf(content: IAutoMovieEnvironmentRide): readonly IAutoMovieError[] {
   const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentRide.test.ts", line: 59, column: 18 },
     id: "park",
     entries: [{ id: "ride", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentRide.test.ts", line: 61, column: 29 }, content }],
   });
-  assert.ok(!result.success, "the ride refuses");
-  return result.errors;
+  return requireDrawnFaults(result);
 }
 
 function carSites(): readonly IAutoMovieAffordance[] {
@@ -139,13 +139,13 @@ describe("a tracked ride with the coaster car", (): void => {
       ] } });
     }
     compile(returning(8));
-    const errors = refuse(returning(1));
+    const errors = faultsOf(returning(1));
     assert.equal(errors[0]!.path, "$.entries.ride.content.stations.platform");
     assert.match(errors[0]!.reason, /swept car envelope/);
   });
 
-  test("refuses a car that names no boarding surface", (): void => {
-    const errors = refuse(declare({ boarding: "absent" }));
+  test("reports a car that names no boarding surface", (): void => {
+    const errors = faultsOf(declare({ boarding: "absent" }));
     assert.ok(
       errors.some(({ path }) => path.includes("boarding")),
       JSON.stringify(errors),
@@ -165,8 +165,8 @@ describe("a tracked ride with the coaster car", (): void => {
     assert.ok(across(1.2) > 1.2, "each rail stands on its gauge line");
   });
 
-  test("refuses a stop past the end of the path with the path's range", (): void => {
-    const errors = refuse(declare({ stops: { platform: 5, beyond: 12 } }));
+  test("reports a stop past the end of the path with the path's range", (): void => {
+    const errors = faultsOf(declare({ stops: { platform: 5, beyond: 12 } }));
     assert.deepEqual(
       errors.map(({ path }) => path),
       ["$.entries.ride.content.stations.beyond.at"],
@@ -253,15 +253,15 @@ describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
     }
   });
 
-  test("refuses wheels too large to turn under the floor", (): void => {
+  test("reports wheels too large to turn under the floor", (): void => {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     try {
       const result = compiler.model.product(
         AutoMovieArchetypeEnvironmentRide.coasterCar({ file: "src/environments/AutoMovieArchetypeEnvironmentRide.test.ts", line: 262, column: 9 }, "car", { wheelDiameter: 0.35 }),
         { type: "restExtent" },
       );
-      assert.ok(!result.success);
-      assert.match(JSON.stringify(result.errors), /The wheels turn under the floor/);
+      const faults = requireDrawnFaults(result);
+      assert.match(JSON.stringify(faults), /The wheels turn under the floor/);
     } finally {
       compiler.close();
     }

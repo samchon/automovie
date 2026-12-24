@@ -14,6 +14,6 @@ Length, reach and section take the Rule Book's greatest values where the author 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`strikingCases.ts` measures 1.63 m from the heel along the leaning shaft and 0.32 m along the blade, and a right shooter's straight stick with a square lie. Two rows refuse a stick too long and one that leans over its own blade. They are written and have not run.
+`strikingCases.ts` measures 1.63 m from the heel along the leaning shaft and 0.32 m along the blade, and a right shooter's straight stick with a square lie. Two rows report a stick too long and one that leans over its own blade. They are written and have not run.
 
 - satisfied: false

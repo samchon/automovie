@@ -16,7 +16,7 @@ What is not kept: a steered tyre's room in its wheelhouse. `CAR_BODY_REFERENCE.t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases read the gap round each of the four wheels of every class at rest, at full bump and at both steering locks, close the rear doors over the arch with their windows down, and refuse a wheelhouse, an overhang, a door, a belt, a bed or a window without room for the wheel. Others keep reclined backs off the partition, a van's pressed pedals out of its bonnet and a manual cockpit's levers, stalk, belt holders and doors apart at both ends of their travels, short and long, and look into every buckle. Unit tests draw whole catalogue rows over 100 seeds, set the pedals on their 60° plane, fit cushions inside the door openings and refuse a tyre on a car with one.
+Cases read the gap round each of the four wheels of every class at rest, at full bump and at both steering locks, close the rear doors over the arch with their windows down, and report a wheelhouse, an overhang, a door, a belt, a bed or a window without room for the wheel. Others keep reclined backs off the partition, a van's pressed pedals out of its bonnet and a manual cockpit's levers, stalk, belt holders and doors apart at both ends of their travels, short and long, and look into every buckle. Unit tests draw whole catalogue rows over 100 seeds, set the pedals on their 60° plane, fit cushions inside the door openings and report a tyre on a car with one.
 
 What is unproven: the cases of `carWheelCases.ts` and `carCockpitCases.ts` failed on a side panel whose outline crossed itself and have not run since it was repaired; a run that passes repairs this section.
 

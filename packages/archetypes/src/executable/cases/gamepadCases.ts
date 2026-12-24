@@ -41,9 +41,9 @@ const gamepad = (changes: Changes = {}) =>
     ...changes,
   });
 
-const refusal = (changes: Changes, reason: string): IArchetypeCase => ({
+const fault = (changes: Changes, reason: string): IArchetypeCase => ({
   create: () => gamepad(changes),
-  refused: reason,
+  faults: reason,
 });
 
 const KEY_TOP = 1.12 * G.bodyHeight;
@@ -208,51 +208,51 @@ export const gamepadCases: Readonly<Record<string, IArchetypeCase>> = {
     "buttonEastCap",
     "buttonWestCap",
   ),
-  "gamepad-sticks-wider-than-body": refusal(
+  "gamepad-sticks-wider-than-body": fault(
     { stickSpread: 0.2 },
     "leftRing stands",
   ),
-  "gamepad-d-pad-off-body": refusal(
+  "gamepad-d-pad-off-body": fault(
     { dPadSize: 0.05 },
     "The d-pad lies on the body.",
   ),
-  "gamepad-buttons-off-body": refusal(
+  "gamepad-buttons-off-body": fault(
     { buttonDiameter: 0.02 },
     "The face buttons lie on the body.",
   ),
-  "gamepad-controls-overlap": refusal(
+  "gamepad-controls-overlap": fault(
     { controlSpread: 0.01 },
     "Key enters",
   ),
-  "gamepad-d-pad-over-front-edge": refusal(
+  "gamepad-d-pad-over-front-edge": fault(
     { controlAhead: 0.02 },
     "The d-pad lies behind the front edge.",
   ),
-  "gamepad-buttons-over-front-edge": refusal(
+  "gamepad-buttons-over-front-edge": fault(
     { controlAhead: 0.018 },
     "The face buttons lie behind the front edge.",
   ),
-  "gamepad-stick-on-d-pad": refusal(
+  "gamepad-stick-on-d-pad": fault(
     { stickSpread: 0.08, dPadSize: 0.028 },
     "leftRing enters",
   ),
-  "gamepad-stick-on-buttons": refusal(
+  "gamepad-stick-on-buttons": fault(
     { stickSpread: 0.085, buttonDiameter: 0.009 },
     "rightRing enters",
   ),
-  "gamepad-sunk-button": refusal(
+  "gamepad-sunk-button": fault(
     { buttonTravel: 0.005 },
     "A pressed button stays proud of the body.",
   ),
-  "gamepad-low-stick": refusal(
+  "gamepad-low-stick": fault(
     { stickHeight: 0.004 },
     "leftCap enters",
   ),
-  "gamepad-far-tilt": refusal(
+  "gamepad-far-tilt": fault(
     { stickTilt: 45 },
     "leftCap enters",
   ),
-  "gamepad-wide-triggers": refusal(
+  "gamepad-wide-triggers": fault(
     { triggerWidth: 0.06 },
     "leftTriggerLever enters",
   ),

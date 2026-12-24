@@ -14,6 +14,6 @@ A model fills rim and mass, and an author's own piece states them. The foot foll
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`tabletopCases` builds a read plate and platter and the reference saucer, and each kind again at an author's own sizes. They read the rim's height, the floor inside, the pinch across the thickness and the open well, and refuse six shapes. The family's tests read the catalogued sizes and refuse conflicting, cross-kind and unseeded input. Both are written and have not run on this form; the repair is their first run in CI.
+`tabletopCases` builds a read plate and platter and the reference saucer, and each kind again at an author's own sizes. They read the rim's height, the floor inside, the pinch across the thickness and the open well, and report six shapes. The family's tests read the catalogued sizes and report conflicting, cross-kind and unseeded input. Both are written and have not run on this form; the repair is their first run in CI.
 
 - satisfied: false

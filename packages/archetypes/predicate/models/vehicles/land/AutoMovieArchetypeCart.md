@@ -14,9 +14,9 @@ The selector itself holds no measure. A kind's bands, limits, relations and cata
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A unit test compares every carrier's own function with the cart of the same kind and refuses a negative mass. Others stand every kind's wheels on the floor with evenly spaced spokes, and refuse a catalogue model on a trolley. Cases turn, open and fold what each carrier moves.
+A unit test compares every carrier's own function with the cart of the same kind and reports a negative mass. Others stand every kind's wheels on the floor with evenly spaced spokes, and report a catalogue model on a trolley. Cases turn, open and fold what each carrier moves. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/vehicles/land/AutoMovieArchetypeCart.ts#AutoMovieArchetypeCart.harnessLines
 

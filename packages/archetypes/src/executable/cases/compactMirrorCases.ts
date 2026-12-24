@@ -57,22 +57,22 @@ export const compactMirrorCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "compact-mirror-thinner-than-its-hinge": {
     create: () => AutoMovieArchetypeCompactMirror.create({ location: { file: "src/executable/cases/compactMirrorCases.ts", line: 43, column: 19 }, kind: "clamshellCompact", ...R.clamshellCompact, thickness: 0.005 }, 1),
-    refused: "The case's wall holds the hinge.",
+    faults: "The case's wall holds the hinge.",
   },
   "compact-mirror-as-tall-as-wide": {
     create: () => AutoMovieArchetypeCompactMirror.create({ location: { file: "src/executable/cases/compactMirrorCases.ts", line: 47, column: 19 }, kind: "clamshellCompact", ...R.clamshellCompact, diameter: 0.03 }, 1),
-    refused: "The shut case is flatter than it is wide.",
+    faults: "The shut case is flatter than it is wide.",
   },
   "compact-mirror-frame-wider-than-mirror": {
     create: () => AutoMovieArchetypeCompactMirror.create({ location: { file: "src/executable/cases/compactMirrorCases.ts", line: 51, column: 19 }, kind: "handMirror", ...R.handMirror, frameWidth: 0.1 }, 1),
-    refused: "The frame leaves a glass inside it.",
+    faults: "The frame leaves a glass inside it.",
   },
   "compact-mirror-frame-narrower-than-its-bevel": {
     create: () => AutoMovieArchetypeCompactMirror.create({ location: { file: "src/executable/cases/compactMirrorCases.ts", line: 55, column: 19 }, kind: "handMirror", ...R.handMirror, frameWidth: 0.003 }, 1),
-    refused: "The frame is wide beside its bevelled edge.",
+    faults: "The frame is wide beside its bevelled edge.",
   },
   "compact-mirror-handle-shorter-than-a-hand": {
     create: () => AutoMovieArchetypeCompactMirror.create({ location: { file: "src/executable/cases/compactMirrorCases.ts", line: 59, column: 19 }, kind: "handMirror", ...R.handMirror, handleLength: 0.08 }, 1),
-    refused: "A whole hand holds the handle.",
+    faults: "A whole hand holds the handle.",
   },
 };

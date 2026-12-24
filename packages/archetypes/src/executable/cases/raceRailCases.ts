@@ -78,6 +78,6 @@ export const raceRailCases: Readonly<Record<string, IArchetypeCase>> = {
         location: { file: "src/executable/cases/raceRailCases.ts", line: 77, column: 7 },
         lap: 900, radius: 150, height: 1.05, post: 0.045, spacing: 8, mass: 20,
       }),
-    refused: "lap",
+    faults: "lap",
   },
 };

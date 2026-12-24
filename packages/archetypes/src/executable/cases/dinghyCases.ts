@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 const BOAT: AutoMovieArchetypeDinghy.IParams = {
   location: { file: "src/executable/cases/dinghyCases.ts", line: 6, column: 50 },
@@ -80,7 +80,7 @@ export const dinghyCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases((change) => AutoMovieArchetypeDinghy.create({ ...BOAT, ...change }), {
+  ...faultyCases((change) => AutoMovieArchetypeDinghy.create({ ...BOAT, ...change }), {
     "dinghy-board-behind-the-flat-bottom": [
       { boardAhead: 0.7 },
       "The daggerboard's slot lies in the flat of the bottom.",

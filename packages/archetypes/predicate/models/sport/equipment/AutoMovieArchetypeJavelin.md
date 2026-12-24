@@ -14,6 +14,6 @@ Length, thickness and balance are drawn in the rule's ranges. The thickness at e
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A case finds the solved balance in the middle of the cord, which would fail with an even shaft. Others weigh the two classes at 800 and 600 grams, measure a women's javelin of stated sizes, and refuse a light one and four profiles that the rule or the taper forbids. None has run since the shaft tapers.
+A case finds the solved balance in the middle of the cord, which would fail with an even shaft. Others weigh the two classes at 800 and 600 grams, measure a women's javelin of stated sizes, and report a light one and four profiles that the rule or the taper forbids. None has run since the shaft tapers.
 
 - satisfied: false

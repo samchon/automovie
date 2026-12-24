@@ -10,6 +10,7 @@ import type { IArchetypeCase } from "../IArchetypeCase";
 import { checkArchetypeCase } from "./checkArchetypeCase";
 import { FURNITURE_INPUTS } from "./FURNITURE_INPUTS";
 import { inspectArchetypeModel } from "./inspectArchetypeModel";
+import { requireDrawnFaults } from "./requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -40,8 +41,7 @@ describe("inspectArchetypeModel", (): void => {
       ...input,
       parts: input.parts.map((part) => part.id === id ? { ...part, shape: open } : part),
     });
-    assert.ok(!result.success);
-    assert.ok(result.errors.some(({ reason }) => /closed|watertight|manifold|volume/i.test(reason)));
+    assert.ok(requireDrawnFaults(result).some(({ reason }) => /closed|watertight|manifold|volume/i.test(reason)));
     const findings = inspectArchetypeModel(compiler, {
       ...publication,
       model: { ...model, masses: { ...model.masses, [id]: model.masses[id]! + 1 } },
@@ -107,32 +107,48 @@ describe("checkArchetypeCase", (): void => {
     );
   });
 
-  it("reports a model that accepts what it must refuse", (): void => {
-    assert.deepEqual(checkArchetypeCase({ create, refused: "Any reason." }), [
-      "the model accepts what it must refuse",
+  it("reports a model that names no fault where the case expects one", (): void => {
+    assert.deepEqual(checkArchetypeCase({ create, faults: "Any reason." }), [
+      "the model names no fault",
     ]);
   });
 
-  it("takes a refusal only for the reason the case states", (): void => {
+  it("reads the promises of a faulty model too", (): void => {
+    const found: string[] = checkArchetypeCase({
+      create,
+      state: { nobody: 1 },
+      faults: true,
+      promises: [
+        { name: "kept", read: height, least: 0 },
+        { name: "low", read: height, least: 100 },
+      ],
+    });
+    assert.deepEqual(
+      found.map((finding: string): string => finding.split(":")[0]!),
+      ["low"],
+    );
+  });
+
+  it("takes a fault only for the reason the case states", (): void => {
     const state = { nobody: 1 };
     assert.deepEqual(
       checkArchetypeCase({
         create,
         state,
-        refused: "Invalid coordinates for nobody",
+        faults: "Invalid coordinates for nobody",
       }),
       [],
     );
     const found: string[] = checkArchetypeCase({
       create,
       state,
-      refused: "The top is higher than its legs.",
+      faults: "The top is higher than its legs.",
     });
     assert.equal(found.length, 1);
     assert.ok(found[0]!.includes("Invalid coordinates for nobody"));
   });
 
-  it("takes a refusal only at the statement the case names", (): void => {
+  it("takes a fault only at the statement the case names", (): void => {
     const table = create();
     const [lost, sound] = ["lost-site", "sound-site"].map((id, index) => ({
       id,
@@ -142,16 +158,14 @@ describe("checkArchetypeCase", (): void => {
       depth: 0.1,
     }));
     const astray = () => ({ ...table, sites: [...(table.sites ?? []), lost!, sound!] });
-    const built = compiler.model.compile(astray());
-    assert.ok(!built.success);
-    const { reason } = built.errors[0]!;
+    const { reason } = requireDrawnFaults(compiler.model.compile(astray()))[0]!;
     assert.deepEqual(
-      checkArchetypeCase({ create: astray, refused: { reason, at: "lost-site" } }),
+      checkArchetypeCase({ create: astray, faults: { reason, at: "lost-site" } }),
       [],
     );
     const found: string[] = checkArchetypeCase({
       create: astray,
-      refused: { reason, at: "sound-site" },
+      faults: { reason, at: "sound-site" },
     });
     assert.equal(found.length, 1);
     assert.ok(found[0]!.includes("at sound-site"));

@@ -42,7 +42,7 @@ describe("AutoMovieArchetypeClayWorkpiece", (): void => {
     for (const stage of later) assert.deepEqual(stage, first);
   });
 
-  test("refuses a mouth as wide as the rim", (): void => {
+  test("reports a mouth as wide as the rim", (): void => {
     assert.ok(
       !compiler.model.compile(clay("vessel", { mouthDiameter: 0.12 })).success,
     );

@@ -14,6 +14,6 @@ Length and thickness are the rule's until the author states others, and none out
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-One case compares the weight with the author's 50 grams and finds both ends and the grip over the whole length; another measures a short wooden baton at its author's sizes. A baton too light, too long or without a hole is refused. The cases are written and not run; a passing run completes this.
+One case compares the weight with the author's 50 grams and finds both ends and the grip over the whole length; another measures a short wooden baton at its author's sizes. A baton too light, too long or without a hole is reported. The cases are written and not run; a passing run completes this.
 
 - satisfied: false

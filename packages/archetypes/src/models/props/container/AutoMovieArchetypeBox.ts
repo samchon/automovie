@@ -154,7 +154,7 @@ export namespace AutoMovieArchetypeBox {
 
     /**
      * The payload the carton's maker rates it for, kilograms. A heavier `load` is
-     * refused. Absent, nothing limits the load.
+     * reported. Absent, nothing limits the load.
      */
     rating?: number;
 

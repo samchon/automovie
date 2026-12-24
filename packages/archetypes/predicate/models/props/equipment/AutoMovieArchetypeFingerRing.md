@@ -14,6 +14,6 @@ Ring sizes are sold by inner circumference, so the hole's radius is written as t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The finger's round stays free inside the wire, the side pinches stand opposite each other, and turning past one full turn is refused.
+The finger's round stays free inside the wire, the side pinches stand opposite each other, and turning past one full turn is reported.
 
 - satisfied: false

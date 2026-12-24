@@ -14,6 +14,6 @@ Height, diameter, mass and the chain's measures are the author's. The strands me
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit tests hang a gym's bag and a longer one on a chain at an author's own sizes, follow each strand from the hook to the top, swing both bags three ways about a hook that stays, and refuse a chain without a length. The gym case finds the hook at the origin and the target halfway down.
+The unit tests hang a gym's bag and a longer one on a chain at an author's own sizes, follow each strand from the hook to the top, swing both bags three ways about a hook that stays, and report a chain without a length. The gym case finds the hook at the origin and the target halfway down. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

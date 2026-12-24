@@ -14,6 +14,6 @@ The rays' radius, their incline and their rise are three laws in the draw, the r
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`natureModels.test.ts` admits the stem's 90 degrees each way and refuses 91, and the plant cases lean it toward +Z and stand it on the ground. Further plant cases build a flower of own sizes, tilt and leaves, and refuse a centre wider than its rays and a bloom that reaches the ground. The cases of own sizes have not run yet.
+`natureModels.test.ts` admits the stem's 90 degrees each way and reports 91, and the plant cases lean it toward +Z and stand it on the ground. Further plant cases build a flower of own sizes, tilt and leaves, and report a centre wider than its rays and a bloom that reaches the ground. The cases of own sizes have not run yet.
 
 - satisfied: false

@@ -4,6 +4,7 @@ import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieArchetypeHobble } from "../../models/animals/equine/AutoMovieArchetypeHobble";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 /** A cannon's radius, metres. */
 const CANNON: number = 0.03;
@@ -71,18 +72,18 @@ describe("a fore hobble", (): void => {
     assert.ok(Math.abs(hobble.model.properties!.mass - 0.6) <= 1e-9);
   });
 
-  test("refuses a cannon that is not positive, naming it", (): void => {
-    const refused = fit(0, 0.4);
-    assert.ok(!refused.success, "a cannon of no radius is admitted");
-    assert.ok(refused.errors.some((issue) => issue.segments.includes("cannon")));
+  test("reports a cannon that is not positive, naming it", (): void => {
+    const faulty = fit(0, 0.4);
+    const faults = requireDrawnFaults(faulty);
+    assert.ok(faults.some((issue) => issue.segments.includes("cannon")));
   });
 
-  test("refuses a strap too short for the two cuffs round the cannons", (): void => {
+  test("reports a strap too short for the two cuffs round the cannons", (): void => {
     // Two cannons and the leather round each take up this much.
     const cuffs: number = 2 * (CANNON + 0.008);
-    const refused = fit(CANNON, cuffs);
-    assert.ok(!refused.success);
-    assert.ok(refused.errors.some((issue) => issue.segments.includes("strap")));
+    const faulty = fit(CANNON, cuffs);
+    const faults = requireDrawnFaults(faulty);
+    assert.ok(faults.some((issue) => issue.segments.includes("strap")));
     assert.ok(
       fit(CANNON, cuffs + 0.01).success,
     );

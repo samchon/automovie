@@ -167,7 +167,7 @@ export function createDoorArchetype(
         value: kind,
         options: {
           hinged: {
-            // Stated here, so that a sliding door refuses a swing.
+            // Stated here, so that a sliding door reports a swing.
             ...(swing === undefined ? {} : {
               limits: {
                 swing: { minimum: 0, maximum: 180, open: "minimum" as const, unit: "degrees" as const, source: "A leaf opens until it lies back against the wall" },
@@ -204,7 +204,7 @@ export function createDoorArchetype(
 
 /**
  * One of a catalogue's sizes, or the author's own in its place: a figure the
- * author states needs no name, and one stated beside a name is refused.
+ * author states needs no name, and one stated beside a name is reported.
  */
 function sized<Name extends string>(
   what: string,

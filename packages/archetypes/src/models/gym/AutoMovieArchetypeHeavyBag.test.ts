@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeHeavyBag } from "./AutoMovieArchetypeHeavyBag";
@@ -57,7 +57,7 @@ describe("AutoMovieArchetypeHeavyBag", (): void => {
     }
   });
 
-  test("gives only as it was measured and refuses a chain without a length", (): void => {
+  test("gives only as it was measured and reports a chain without a length", (): void => {
     const squeeze = {
       type: "squeeze", area: 0.02, readings: [{ load: 900, depth: 0.03 }], greatest: 0.1,
       source: "authored reading for this test",
@@ -66,6 +66,6 @@ describe("AutoMovieArchetypeHeavyBag", (): void => {
       AutoMovieArchetypeHeavyBag.create({ location, ...gym, ...params });
     assert.equal(bag({}).parts[0]!.yields, undefined);
     assert.deepEqual(bag({ squeeze }).parts[0]!.yields, squeeze);
-    assertArchetypeRefused(bag({ chain: { length: 0, diameter: 0.01, mass: 2 } }), /The hook stands above the bag/);
+    assertArchetypeFault(bag({ chain: { length: 0, diameter: 0.01, mass: 2 } }), /The hook stands above the bag/);
   });
 });

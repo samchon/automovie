@@ -14,6 +14,6 @@ Halves of the height and the thickness place the contacts. The energy that break
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `fixtureModels.test.ts` tiles a breaking wall in half-bond courses, breaks off each breached block at its calibrated energy, and refuses a breach without a calibration or off the face. A wall of bricks breaks into bricks of the author's size. The new test has not run in CI.
+The test `fixtureModels.test.ts` tiles a breaking wall in half-bond courses, breaks off each breached block at its calibrated energy, and reports a breach without a calibration or off the face. A wall of bricks breaks into bricks of the author's size. The new test has not run in CI.
 
 - satisfied: false

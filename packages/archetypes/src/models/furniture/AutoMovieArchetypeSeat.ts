@@ -245,7 +245,7 @@ export namespace AutoMovieArchetypeSeat {
   /**
    * The parameters every seat shares: its kind and id, and an
    * override for any of its dimensions, in that dimension's unit. A size only
-   * another kind has is refused, and each one left out is its reference.
+   * another kind has is reported, and each one left out is its reference.
    */
   interface ISharedParams extends Partial<Record<AuthoredDimension, number>> {
     /** Which seat, which sets its contacts and sizes. */

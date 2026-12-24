@@ -165,7 +165,7 @@ export namespace AutoMovieArchetypeFireExtinguisher {
 
   /**
    * Source location, unit and scene id, and the four sizes of an `authored`
-   * unit, which every other kind fixes and refuses.
+   * unit, which every other kind fixes and reports.
    */
   export interface IParams extends Partial<Record<UnitDimension, number>> {
     /** Authoring source location. */

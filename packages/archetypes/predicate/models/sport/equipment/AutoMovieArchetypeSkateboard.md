@@ -16,7 +16,7 @@ Named relations on the finished shapes keep both stances, and the trucks right u
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A case stands a wheel of a listed board on the ground, sets the axles fifteen inches apart and measures the board from nose to tail. A second board of an author's sizes is measured along, across and up to its tail, leaned to the right until both axles steer right, and stood on a wheel turned a quarter. Seven boards are refused, among them one whose wheel bites the leaned deck and a listed deck given another width.
+A case stands a wheel of a listed board on the ground, sets the axles fifteen inches apart and measures the board from nose to tail. A second board of an author's sizes is measured along, across and up to its tail, leaned to the right until both axles steer right, and stood on a wheel turned a quarter. Seven boards are reported, among them one whose wheel bites the leaned deck and a listed deck given another width.
 
 What is unproven: `glidingCases.ts` has not run since the relations came in; a run that passes repairs this section.
 

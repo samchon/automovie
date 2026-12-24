@@ -3,7 +3,7 @@ import { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArc
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { partReaches } from "./internal/partReaches";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 
 /** The long jump's take-off board and the sand beyond it. */
@@ -159,7 +159,7 @@ export const jumpPitCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
-  ...refusalCases(
+  ...faultyCases(
     (changes: Partial<AutoMovieArchetypeJumpPit.IParams>) =>
       AutoMovieArchetypeJumpPit.create(
         {

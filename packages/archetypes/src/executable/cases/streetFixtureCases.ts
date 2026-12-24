@@ -9,7 +9,7 @@ import { AutoMovieArchetypeBollard } from "../../models/architecture/structure/A
 import { AutoMovieArchetypeLampPost } from "../../models/architecture/structure/AutoMovieArchetypeLampPost";
 import { AutoMovieArchetypeTrafficCone } from "../../models/architecture/structure/AutoMovieArchetypeTrafficCone";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 const LOCATION = {
@@ -341,7 +341,7 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(cone, {
+  ...faultyCases(cone, {
     "traffic-cone-solid-tip": [
       { wall: 0.03 },
       "The cone stays open inside up to its tip.",
@@ -351,7 +351,7 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       "The collars lie on the cone.",
     ],
   }),
-  ...refusalCases(hydrant, {
+  ...faultyCases(hydrant, {
     "fire-hydrant-nozzle-inside-its-barrel": [
       { pumperReach: 0.1 },
       "The pumper nozzle reaches out of the barrel.",
@@ -367,11 +367,11 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       AutoMovieArchetypeLampPost.create({
         location: LOCATION, ...STREET_INPUTS.lampPost, height: 0.3, baseHeight: 0.3,
       }),
-    refused: "The shaft rises out of its base.",
+    faults: "The shaft rises out of its base.",
   },
   "kerb-above-the-road": {
     create: () =>
       AutoMovieArchetypeKerb.create({ location: LOCATION, kind: "kerb", height: 0.26 }),
-    refused: "The kerb reaches down to the road.",
+    faults: "The kerb reaches down to the road.",
   },
 };

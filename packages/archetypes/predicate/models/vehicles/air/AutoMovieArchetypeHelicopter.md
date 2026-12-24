@@ -14,6 +14,6 @@ The tail rotor's place follows from the certified overall length, which runs fro
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The helicopter case tops the rotor hub at 3.28 m and finds the two axes upright and across. A unit test checks that each blade reaches the rim of its disc and that the discs together span 11.66 m. Skids without a radius are refused.
+The helicopter case tops the rotor hub at 3.28 m and finds the two axes upright and across. A unit test checks that each blade reaches the rim of its disc and that the discs together span 11.66 m. Skids without a radius are reported. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

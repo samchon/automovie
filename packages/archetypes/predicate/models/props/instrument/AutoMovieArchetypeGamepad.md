@@ -14,6 +14,6 @@ Seventeen sizes are required from the author. How far the sticks stand back, how
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The gamepad cases rest the controller, tilt each stick, press every key alone and pull both triggers, and place the controls of a second, larger controller where its author puts them. Eleven refusals name what would leave the body, touch or sink. The test varies the tilt, the depth of the body and the spread of the sticks. The second controller and the refusals by relation are written and not run.
+The gamepad cases rest the controller, tilt each stick, press every key alone and pull both triggers, and place the controls of a second, larger controller where its author puts them. Eleven faults name what would leave the body, touch or sink. The test varies the tilt, the depth of the body and the spread of the sticks. The second controller and the faults by relation are written and not run.
 
 - satisfied: false

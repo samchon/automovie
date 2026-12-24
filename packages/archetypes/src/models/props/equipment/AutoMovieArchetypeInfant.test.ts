@@ -5,6 +5,7 @@ import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExte
 import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeInfant } from "./AutoMovieArchetypeInfant";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const specimen = { length: 0.46, head: 0.12, width: 0.14, depth: 0.12, mass: 4, headMass: 1 } as const;
 
@@ -42,7 +43,7 @@ test("a head cannot consume the entire length or the entire mass", () => {
   const invalid = compiler.model.compile(AutoMovieArchetypeInfant.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeInfant.test.ts", line: 42, column: 42 },
     ...specimen, head: specimen.length, headMass: specimen.mass,
   }));
-  assert.ok(!invalid.success);
+  const faults = requireDrawnFaults(invalid);
   for (const name of ["head", "headMass"])
-    assert.ok(invalid.errors.some(({ segments }) => segments.includes(name)), name);
+    assert.ok(faults.some(({ segments }) => segments.includes(name)), name);
 });

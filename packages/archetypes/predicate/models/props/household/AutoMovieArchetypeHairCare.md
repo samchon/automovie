@@ -14,6 +14,6 @@ The author counts the bristles of each column or ring and states their radius an
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The hair-care cases end the paddle's bristles in the working face, set the round brush's face square to its handle and slide the dryer's switch with the thumb's place on it. A second paddle, round brush and dryer stand at an author's own sizes and counts. Eight misfits are refused by name. The three second layouts and four of the refusals are written and not run.
+The hair-care cases end the paddle's bristles in the working face, set the round brush's face square to its handle and slide the dryer's switch with the thumb's place on it. A second paddle, round brush and dryer stand at an author's own sizes and counts. Eight misfits are reported by name. The three second layouts and four of the faults are written and not run.
 
 - satisfied: false

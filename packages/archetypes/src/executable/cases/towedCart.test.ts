@@ -6,6 +6,7 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
 import { CART_SPECIMENS } from "./internal/CART_SPECIMENS";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -72,25 +73,25 @@ describe("a cart's running gear", (): void => {
     for (const wheel of front.wheels) near(wheel.radius, front.pivot.y, "radius");
   });
 
-  test("refuses a pushed kind, naming the coupling it lacks", (): void => {
+  test("reports a pushed kind, naming the coupling it lacks", (): void => {
     const result = pushedGear();
-    assert.ok(!result.success);
+    const faults = requireDrawnFaults(result);
     assert.ok(
-      result.errors.map((issue) => issue.value).includes("coupling"),
-      result.errors.map((issue) => String(issue.value)).join(", "),
+      faults.map((issue) => issue.value).includes("coupling"),
+      faults.map((issue) => String(issue.value)).join(", "),
     );
   });
 
   test("reports a pushed kind's missing wheels beside its missing coupling", (): void => {
     const result = pushedGear();
-    assert.ok(!result.success);
+    const faults = requireDrawnFaults(result);
     assert.deepEqual(
-      result.errors.map((issue) => issue.value),
+      faults.map((issue) => issue.value),
       ["coupling", "leftSpin", "rightSpin"],
     );
   });
 
-  test("refuses a wagon whose wheels share no transverse axle", (): void => {
+  test("reports a wagon whose wheels share no transverse axle", (): void => {
     const wagon = cartOf("wagon");
     const result = gear({
       ...wagon,
@@ -100,9 +101,9 @@ describe("a cart's running gear", (): void => {
           : joint,
       ),
     });
-    assert.ok(!result.success, "a skewed axle is admitted");
+    const faults = requireDrawnFaults(result);
     assert.deepEqual(
-      result.errors.map((issue) => issue.segments.at(-1)),
+      faults.map((issue) => issue.segments.at(-1)),
       ["frontRightSpin", "rearRightSpin"],
     );
   });

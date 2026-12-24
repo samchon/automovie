@@ -14,7 +14,7 @@ Only the choice of producer happens here. Its parameters are those of the two fa
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests check that either kind builds exactly as its own family does from the same seed, and refuse an oversize barrel, a handle wider than its barrel and a massless baton. They have not run since both families changed; run `src/models/weapons/AutoMovieArchetypeClub.test.ts`.
+Tests check that either kind builds exactly as its own family does from the same seed, and report an oversize barrel, a handle wider than its barrel and a massless baton. They have not run since both families changed; run `src/models/weapons/AutoMovieArchetypeClub.test.ts`.
 
 - satisfied: false
 

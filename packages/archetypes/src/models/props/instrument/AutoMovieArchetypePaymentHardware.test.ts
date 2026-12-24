@@ -33,7 +33,7 @@ describe("AutoMovieArchetypePaymentHardware", (): void => {
     assert.ok(compiles(hardware("cardTerminal", cardTerminal)));
   });
 
-  test("refuses a build whose keypad reaches the screen", (): void => {
+  test("reports a build whose keypad reaches the screen", (): void => {
     const terminal = AutoMovieArchetypePaymentHardware.create({
       ...cardTerminal,
       location: {
@@ -47,11 +47,11 @@ describe("AutoMovieArchetypePaymentHardware", (): void => {
     assert.ok(!compiles(terminal));
   });
 
-  test("refuses the measures of the other kind", (): void => {
+  test("reports the measures of the other kind", (): void => {
     assert.ok(!compiles(hardware("paymentCard", cardTerminal)));
   });
 
-  test("refuses a chip slot narrower than a card", (): void => {
+  test("reports a chip slot narrower than a card", (): void => {
     const terminal = { ...cardTerminal, slotWidth: 0.05 };
     assert.ok(!compiles(hardware("cardTerminal", terminal)));
   });

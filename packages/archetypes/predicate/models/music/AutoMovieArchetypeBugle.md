@@ -14,6 +14,6 @@ The runs lie at shares of the bell's width, and each bend's radius is half the d
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The instrument cases build a bugle of an author's sizes, measure it from rim to rim, find the mouthpiece at its rear end and facing the player and room for a hand beside the grip, and see a fold that shuts on the bell's run refused. The test `AutoMovieArchetypeInstrument.test.ts` weighs the bugle at its resolved mass, compares it with what the instrument selector builds from the same seed, and refuses a bell that is not positive.
+The instrument cases build a bugle of an author's sizes, measure it from rim to rim, find the mouthpiece at its rear end and facing the player and room for a hand beside the grip, and see a fold that shuts on the bell's run reported. The test `AutoMovieArchetypeInstrument.test.ts` weighs the bugle at its resolved mass, compares it with what the instrument selector builds from the same seed, and reports a bell that is not positive. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

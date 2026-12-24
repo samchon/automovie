@@ -14,6 +14,6 @@ The bar's free length is the depth, since its posts stand outside the walls. Its
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The carrier cases span a read basket's width and depth and pass a hand between the rim and the bar. An author's own basket reads its bar upright and folded, and three bars that meet the rim or fold too far are refused. The author's own basket is written and has not run; the repair is its first run in CI.
+The carrier cases span a read basket's width and depth and pass a hand between the rim and the bar. An author's own basket reads its bar upright and folded, and three bars that meet the rim or fold too far are reported. The author's own basket is written and has not run; the repair is its first run in CI.
 
 - satisfied: false

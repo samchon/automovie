@@ -122,19 +122,19 @@ export const ironingSetCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "ironing-set-handle-too-low": {
     create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 80, column: 19 }, kind: "clothesIron", ...R.clothesIron, handleHeight: 0.03 }, 1),
-    refused: "Fingers need room between the handle and the dial.",
+    faults: "Fingers need room between the handle and the dial.",
   },
   "ironing-set-dial-wider-than-body": {
     create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 84, column: 19 }, kind: "clothesIron", ...R.clothesIron, soleWidth: 0.069 }, 1),
-    refused: "The dial sits on the body.",
+    faults: "The dial sits on the body.",
   },
   "ironing-set-legs-too-thick-to-cross": {
     create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 88, column: 19 }, kind: "ironingBoard", ...R.ironingBoard, legDiameter: 0.04 }, 1),
-    refused: "innerLegLeft enters",
+    faults: "innerLegLeft enters",
   },
   "ironing-set-nose-longer-than-board": {
     create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 92, column: 19 }, kind: "ironingBoard", ...R.ironingBoard, noseLength: 1.3 }, 1),
-    refused: "The nose is part of the board's length.",
+    faults: "The nose is part of the board's length.",
   },
   "ironing-set-iron-own-sizes": {
     create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 96, column: 19 }, kind: "clothesIron", ...TRAVEL_IRON }, 1),
@@ -166,34 +166,34 @@ export const ironingSetCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "ironing-set-button-past-the-bar": {
     create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 99, column: 19 }, kind: "clothesIron", ...R.clothesIron, buttonAhead: 0.02 }, 1),
-    refused: "The button stands on the level part of the bar.",
+    faults: "The button stands on the level part of the bar.",
   },
   "ironing-set-dial-behind-the-body": {
     create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 99, column: 19 }, kind: "clothesIron", ...R.clothesIron, dialBehind: 0.11 }, 1),
-    refused: "The dial sits on the body.",
+    faults: "The dial sits on the body.",
   },
   "ironing-set-dial-in-the-heel-plate": {
     create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 99, column: 19 }, kind: "clothesIron", ...R.clothesIron, dialBehind: 0.101 }, 1),
-    refused: "dialKnob enters",
+    faults: "dialKnob enters",
   },
   "ironing-set-heel-wider-than-sole": {
     create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 99, column: 19 }, kind: "clothesIron", ...R.clothesIron, heelWidth: 0.13 }, 1),
-    refused: "The heel plate is no wider than the sole it stands on.",
+    faults: "The heel plate is no wider than the sole it stands on.",
   },
   "ironing-set-nose-wider-than-board": {
     create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 99, column: 19 }, kind: "ironingBoard", ...R.ironingBoard, noseWidth: 0.4 }, 1),
-    refused: "The nose is no wider than the board.",
+    faults: "The nose is no wider than the board.",
   },
   "ironing-set-feet-beyond-the-board": {
     create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 99, column: 19 }, kind: "ironingBoard", ...R.ironingBoard, rearFoot: 0.65 }, 1),
-    refused: "The frames bear the board from below.",
+    faults: "The frames bear the board from below.",
   },
   "ironing-set-button-wider-than-bar": {
     create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 96, column: 19 }, kind: "clothesIron", ...R.clothesIron, buttonDiameter: 0.04 }, 1),
-    refused: "The button stands in the handle's bar.",
+    faults: "The button stands in the handle's bar.",
   },
   "ironing-set-board-lower-than-its-frames": {
     create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 100, column: 19 }, kind: "ironingBoard", ...R.ironingBoard, height: 0.05 }, 1),
-    refused: "The folded frames lie between floor and top.",
+    faults: "The folded frames lie between floor and top.",
   },
 };

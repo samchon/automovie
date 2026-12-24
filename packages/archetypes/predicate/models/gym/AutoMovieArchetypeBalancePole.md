@@ -14,6 +14,6 @@ Every size comes from the author. Each hand stands half the grip width from the 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The gym case reads the length and the two hands their width apart, left on +X. The mechanism tests refuse a rod too short for its hands and hands that would overlap. Unit tests build a straight pole and a long hanging one, find its ends below the hands by the drop and its weight below them too, and refuse the same faults at other sizes. Until continuous integration runs them on this source, the section stays open.
+The gym case reads the length and the two hands their width apart, left on +X. The mechanism tests report a rod too short for its hands and hands that would overlap. Unit tests build a straight pole and a long hanging one, find its ends below the hands by the drop and its weight below them too, and report the same faults at other sizes. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

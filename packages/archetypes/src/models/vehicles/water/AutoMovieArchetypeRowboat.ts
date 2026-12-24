@@ -53,7 +53,7 @@ export namespace AutoMovieArchetypeRowboat {
 
   /**
    * The source location, scene id, sizes and this form's catalogue choice. A size
-   * the chosen hull publishes is that hull's and refuses another.
+   * the chosen hull publishes is that hull's and reports another.
    */
   export interface IParams extends Omit<
     AutoMovieArchetypeBoat.IParams,

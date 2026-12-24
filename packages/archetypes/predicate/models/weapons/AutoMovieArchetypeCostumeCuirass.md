@@ -14,6 +14,6 @@ The two museum records supply sizes, and the record without a depth requires the
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A named case measures one record's height and finds the socket at the origin, and the costume test refuses the other record without a depth. Another case opens a cuirass of an author's own openings and reads where its breast ends. That case has not run in CI.
+A named case measures one record's height and finds the socket at the origin, and the costume test reports the other record without a depth. Another case opens a cuirass of an author's own openings and reads where its breast ends. That case has not run in CI.
 
 - satisfied: false

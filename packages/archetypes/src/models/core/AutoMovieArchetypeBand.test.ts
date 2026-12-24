@@ -5,6 +5,7 @@ import { afterAll, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeBand } from "./AutoMovieArchetypeBand";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -55,15 +56,15 @@ test("a band keeps the unit its author names", () => {
   });
 });
 
-test("the compiler refuses reversed and provisional measurements", () => {
+test("the compiler reports reversed and provisional measurements", () => {
   for (const band of [
     AutoMovieArchetypeBand.of("m", 2, 1, "reversed"),
     AutoMovieArchetypeBand.metres(2, 1, "reversed"),
     AutoMovieArchetypeBand.metres(1, 2, "unsupported estimate", true),
   ]) {
     const result = publish(band);
-    assert.ok(!result.success);
-    assert.ok(result.errors.some(({ path }) => path.includes("length")));
+    const faults = requireDrawnFaults(result);
+    assert.ok(faults.some(({ path }) => path.includes("length")));
   }
 });
 
@@ -75,6 +76,6 @@ test("spans observed lengths, skips missing lengths and accepts enclosing bounds
       minimum: bounds.least ?? 1.2, maximum: bounds.most ?? 1.6, unit: "m", source: "read rows",
     });
   }
-  assert.ok(!publish(AutoMovieArchetypeBand.across(rows, "length", "excluded", { least: 1.5 })).success);
-  assert.ok(!publish(AutoMovieArchetypeBand.across({}, "length", "empty")).success);
+  requireDrawnFaults(publish(AutoMovieArchetypeBand.across(rows, "length", "excluded", { least: 1.5 })));
+  requireDrawnFaults(publish(AutoMovieArchetypeBand.across({}, "length", "empty")));
 });

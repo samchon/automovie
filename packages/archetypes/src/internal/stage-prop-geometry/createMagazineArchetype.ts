@@ -95,7 +95,7 @@ export function createMagazineArchetype(
               rifle: { choices: { model: choice("rifle") } },
             },
           },
-          // An empty magazine refuses the size and mass of a round.
+          // An empty magazine reports the size and mass of a round.
           ...(loaded
             ? {}
             : {

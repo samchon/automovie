@@ -14,6 +14,6 @@ Two catalogued boards keep their size and weight in one row that is never mixed,
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Two hundred seeds stay inside the maker's sizes and weights. Further tests keep each board's face flat on top with its head toward -Z, and the pinch across its edge. Cases lay the clip on the board, open it on a board of an author's sizes until its tail lies down, and refuse three clips that do not fit; a test refuses a size beside a catalogue model. The cases and that test have not run.
+Two hundred seeds stay inside the maker's sizes and weights. Further tests keep each board's face flat on top with its head toward -Z, and the pinch across its edge. Cases lay the clip on the board, open it on a board of an author's sizes until its tail lies down, and report three clips that do not fit; a test reports a size beside a catalogue model. The cases and that test have not run.
 
 - satisfied: false

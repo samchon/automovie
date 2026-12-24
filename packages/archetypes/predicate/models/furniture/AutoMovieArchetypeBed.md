@@ -14,7 +14,7 @@ The body is a switch on the kind, which narrows the recipe's type. Behind it a r
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The bed test builds every kind twice from one seed, here and in the kind's own family, and finds them equal. It also doubles each banded maximum and sees it refused by name. It has not run since the beds took a build and a specimen's sizes.
+The bed test builds every kind twice from one seed, here and in the kind's own family, and finds them equal. It also doubles each banded maximum and sees it reported by name. It has not run since the beds took a build and a specimen's sizes.
 
 - satisfied: false
 

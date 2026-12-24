@@ -218,7 +218,7 @@ export namespace AutoMovieArchetypeTable {
 
   /**
    * The parameters: the kind, what its author measures and any other size. A
-   * size only another kind has is refused.
+   * size only another kind has is reported.
    */
   export type IParams = {
     [K in Kind]: IKindParams<K>;

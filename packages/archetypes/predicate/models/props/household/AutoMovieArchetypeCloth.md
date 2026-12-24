@@ -14,6 +14,6 @@ Nothing here multiplies an area or hangs a cloth. The declared panel is flat and
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The panel weighs its area at any thickness, and a flag's staff weighs what it was given whatever the panel. A staff no longer than the hoist leaves no grip and is refused.
+The panel weighs its area at any thickness, and a flag's staff weighs what it was given whatever the panel. A staff no longer than the hoist leaves no grip and is reported. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

@@ -9,7 +9,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { OWN_LONG_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_LONG_TOOL_INPUTS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
-import { refusedReason } from "../../../internal/test/archetypes/refusedReason";
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeFishingRod } from "./AutoMovieArchetypeFishingRod";
 
@@ -95,12 +95,12 @@ describe("AutoMovieArchetypeFishingRod", (): void => {
     }
   });
 
-  test("refuses a handle as long as the rod and a blank thicker than its handle", (): void => {
+  test("reports a handle as long as the rod and a blank thicker than its handle", (): void => {
     for (const [change, reason] of [
       [{ gripLength: 3.1 }, "The blank stands out of its handle."],
       [{ blankDiameter: 0.03 }, "The handle holds the blank."],
     ] as const)
-      refusedReason(
+      assertArchetypeFault(
         AutoMovieArchetypeFishingRod.create({ ...OWN_LONG_TOOL_INPUTS.fishingRod, ...change }),
         reason,
       );

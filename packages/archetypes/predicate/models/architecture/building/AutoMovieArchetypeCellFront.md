@@ -14,6 +14,6 @@ The flats run between planes cast onto the first and the last compiled bar, so n
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cell cases stand 7/8 inch bars 8 ft tall and 4 inches apart, centred across the reference cell and a wider one, and a measured grille at its author's sizes. A cell with room for one bar, bars or flats that meet and a grille without a brace are refused.
+The cell cases stand 7/8 inch bars 8 ft tall and 4 inches apart, centred across the reference cell and a wider one, and a measured grille at its author's sizes. A cell with room for one bar, bars or flats that meet and a grille without a brace are reported. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

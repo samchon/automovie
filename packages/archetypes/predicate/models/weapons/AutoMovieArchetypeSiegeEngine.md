@@ -14,6 +14,6 @@ The measured arms, axles, stones and cocked angle of Hansen's and Tarver's engin
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Two cases stand a trebuchet on its base and throw its arm to the stop, where the box has turned back by the same angle. A third places the arm and pouch of Tarver's mangonel. A smaller trebuchet of the author's own sizes checks its hung sling, its folded-back pouch and the weights of arm and box, and six more are refused, among them a low axle and a narrow frame. None has run since the sizes were freed; run `src/executable/cases/implementCases.ts`.
+Two cases stand a trebuchet on its base and throw its arm to the stop, where the box has turned back by the same angle. A third places the arm and pouch of Tarver's mangonel. A smaller trebuchet of the author's own sizes checks its hung sling, its folded-back pouch and the weights of arm and box, and six more are reported, among them a low axle and a narrow frame. None has run since the sizes were freed; run `src/executable/cases/implementCases.ts`.
 
 - satisfied: false

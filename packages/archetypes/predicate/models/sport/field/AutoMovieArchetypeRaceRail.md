@@ -14,6 +14,6 @@ The lap, the turns' radius, height, post and spacing are the author's; a lap lef
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The case takes turns of 150 m and measures the straights two radii apart, the rail at its height and the lap starting at the foot of the first post. A half-mile track must come out as long as its lap leaves it, and a lap shorter than its two turns is refused. The last two were written with this source and have not run.
+The case takes turns of 150 m and measures the straights two radii apart, the rail at its height and the lap starting at the foot of the first post. A half-mile track must come out as long as its lap leaves it, and a lap shorter than its two turns is reported. The last two were written with this source and have not run.
 
 - satisfied: false

@@ -14,6 +14,6 @@ Length, beam, depths and mass come from one of four makers' sheets, the mass by 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The form test finds the same parts as the canoe kind and refuses a seat below the bottom. The hull tests stand it at a 4 in draft, admit a deeper one and an own hull, and refuse a rowboat's hull with the list of its own. A named case measures a side as high as its end posts and the gunwale at the depth amidships.
+The form test finds the same parts as the canoe kind and reports a seat below the bottom. The hull tests stand it at a 4 in draft, admit a deeper one and an own hull, and report a rowboat's hull with the list of its own. A named case measures a side as high as its end posts and the gunwale at the depth amidships. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

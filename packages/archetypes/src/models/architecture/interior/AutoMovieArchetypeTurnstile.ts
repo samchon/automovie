@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeTurnstile {
    * outline of a catalogue lane instead.
    *
    * @param params The kind, source location, optional scene ID and every
-   *   dimension of that kind. A dimension of the other kind is refused.
+   *   dimension of that kind. A dimension of the other kind is reported.
    * @param seed Compiler seed, unused: every dimension is stated.
    * @returns A model declaration for the compiler.
    */

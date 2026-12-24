@@ -14,6 +14,6 @@ Every size, mass, travel and turn is the author's or a named default. The heel p
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The ironing cases press the button, turn the dial and take the board standing, lowered and folded with its frames still bearing it. The thumb's place sinks with the steam button. A travel iron and a low board of other sizes are measured, and that board is folded too. Refusals name what does not fit, from fingers without room under the iron's handle to legs too thick to cross. The two further objects and the refusals of controls, heel, nose, feet and legs are written and not run.
+The ironing cases press the button, turn the dial and take the board standing, lowered and folded with its frames still bearing it. The thumb's place sinks with the steam button. A travel iron and a low board of other sizes are measured, and that board is folded too. Faults name what does not fit, from fingers without room under the iron's handle to legs too thick to cross. The two further objects and the faults of controls, heel, nose, feet and legs are written and not run.
 
 - satisfied: false

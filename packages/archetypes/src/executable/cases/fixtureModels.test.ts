@@ -12,6 +12,7 @@ import { BREACHING } from "./internal/BREACHING";
 import { WALL_INPUTS } from "./internal/WALL_INPUTS";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 // A millimetre, the tolerance of a placed contact.
@@ -207,14 +208,14 @@ describe("a wall", (): void => {
     );
   });
 
-  const refuses = (
+  const reports = (
     params: AutoMovieArchetypeWall.IParams,
     axis: string,
   ): void => {
-    const refused = obstacleCompiler.model.compile(AutoMovieArchetypeWall.create(params));
-    assert.ok(!refused.success, JSON.stringify(params));
+    const faulty = obstacleCompiler.model.compile(AutoMovieArchetypeWall.create(params));
+    const faults = requireDrawnFaults(faulty, JSON.stringify(params));
     assert.deepEqual(
-      refused.errors.map((error) =>
+      faults.map((error) =>
         error.segments.at(-1),
       ),
       [axis],
@@ -222,15 +223,15 @@ describe("a wall", (): void => {
     );
   };
 
-  test("refuses a calibration that is not positive by the parameter's name", (): void => {
+  test("reports a calibration that is not positive by the parameter's name", (): void => {
     for (const energy of [0, -1, Infinity, NaN])
-      refuses({ ...BREACHING, fractureEnergy: energy }, "fractureEnergy");
+      reports({ ...BREACHING, fractureEnergy: energy }, "fractureEnergy");
   });
 
-  test("refuses a breach without its calibration and one off the face or holding no block", (): void => {
+  test("reports a breach without its calibration and one off the face or holding no block", (): void => {
     const { breach, fractureEnergy, ...whole } = BREACHING;
-    refuses({ ...whole, breach }, "fractureEnergy");
-    refuses({ ...whole, fractureEnergy }, "fragments");
+    reports({ ...whole, breach }, "fractureEnergy");
+    reports({ ...whole, fractureEnergy }, "fragments");
     for (const off of [
       { ...breach, bottom: -0.1 },
       { ...breach, bottom: 2, height: 0.6 },
@@ -240,7 +241,7 @@ describe("a wall", (): void => {
       // Below the first course's middle, so no block's centre lies inside.
       { ...breach, bottom: 0, height: 0.05 },
     ])
-      refuses({ ...BREACHING, breach: off }, "loose");
+      reports({ ...BREACHING, breach: off }, "loose");
   });
 });
 
@@ -358,18 +359,18 @@ describe("rope stanchions", (): void => {
     near(rope.length!, (LENGTH - POST) / 9, "gripped length");
   });
 
-  test("refuses a rope on the ground or on a base and bases that meet", (): void => {
+  test("reports a rope on the ground or on a base and bases that meet", (): void => {
     for (const [change, reason] of [
       [{ sag: 1 }, "The rope hangs clear of the ground."],
       [{ plate: 0.99 }, "enters"],
       [{ length: 0.3 }, "enters"],
       [{ post: 0.4 }, "over the edge"],
     ] as const) {
-      const refused = slack(change);
-      assert.ok(!refused.success, JSON.stringify(change));
+      const faulty = slack(change);
+      const faults = requireDrawnFaults(faulty, JSON.stringify(change));
       assert.ok(
-        refused.errors.some((error) => JSON.stringify(error).includes(reason)),
-        `${JSON.stringify(change)}: ${JSON.stringify(refused.errors)}`,
+        faults.some((error) => JSON.stringify(error).includes(reason)),
+        `${JSON.stringify(change)}: ${JSON.stringify(faults)}`,
       );
     }
   });
@@ -419,8 +420,8 @@ describe("a sandbag", (): void => {
     near(edge.frame.translation.z, 0.33 - 0.04, "ledge", 1e-9);
   });
 
-  test("refuses edges that leave no flat face", (): void => {
+  test("reports edges that leave no flat face", (): void => {
     for (const change of [{ edge: 0.07 }, { width: 0.08 }, { height: 0 }])
-      assert.ok(!own(change).success, JSON.stringify(change));
+      requireDrawnFaults(own(change), JSON.stringify(change));
   });
 });

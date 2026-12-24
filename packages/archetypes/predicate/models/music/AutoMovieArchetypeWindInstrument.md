@@ -14,6 +14,6 @@ Keys, posts and bends stand at authored shares of the tube. The saxophone's keys
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The wind cases close keys of either hand onto their tone holes while a neighbour stays open, measure how high an open key stands, press each valve, hold the saxophone's lowest key above the bell and the trumpet's tuning slide clear of its bell. The unit test refuses overlapping valves and another kind's measures.
+The wind cases close keys of either hand onto their tone holes while a neighbour stays open, measure how high an open key stands, press each valve, hold the saxophone's lowest key above the bell and the trumpet's tuning slide clear of its bell. The unit test reports overlapping valves and another kind's measures.
 
 - satisfied: false

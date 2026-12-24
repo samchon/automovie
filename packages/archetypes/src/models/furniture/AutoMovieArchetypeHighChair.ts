@@ -83,7 +83,7 @@ export namespace AutoMovieArchetypeHighChair {
 
   /**
    * Source location, required mass, optional tray and object ID and any other
-   * size. A tray's size without a tray is refused.
+   * size. A tray's size without a tray is reported.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */

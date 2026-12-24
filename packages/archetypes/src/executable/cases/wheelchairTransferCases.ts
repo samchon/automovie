@@ -173,11 +173,11 @@ export const wheelchairTransferCases: Readonly<Record<string, IArchetypeCase>> =
   "wheelchair-lock-past-the-tyre": {
     create: chair,
     state: { leftWheelLock: 45 },
-    refused: true,
+    faults: true,
   },
   "wheelchair-armrest-past-its-stop": {
     create: chair,
     state: { leftArmRelease: 0.2 },
-    refused: true,
+    faults: true,
   },
 };

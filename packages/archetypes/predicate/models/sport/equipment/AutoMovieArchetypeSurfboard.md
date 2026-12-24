@@ -14,6 +14,6 @@ Length, width and thickness are one of the maker's three boards or the author's 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The gliding cases lay a maker's board flat at its length, put seven of the rider's distances where the author does and open the carry grip as wide as the board is thick. A second board has its author's sizes, a bent nose and tail and three fins, each measured. Refused are a foot, palms or a deck that leave the level part, palms that meet, a nose that dips, a rail rounder than the board and a maker's board with a length of its own. The cases are written and have not run.
+The gliding cases lay a maker's board flat at its length, put seven of the rider's distances where the author does and open the carry grip as wide as the board is thick. A second board has its author's sizes, a bent nose and tail and three fins, each measured. Reported are a foot, palms or a deck that leave the level part, palms that meet, a nose that dips, a rail rounder than the board and a maker's board with a length of its own. The cases are written and have not run.
 
 - satisfied: false

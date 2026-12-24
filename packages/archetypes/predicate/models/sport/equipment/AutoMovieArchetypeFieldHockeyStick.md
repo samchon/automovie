@@ -14,6 +14,6 @@ Head and shaft are placed by one sum: the bend's outer side continues the shaft'
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`strikingCases.ts` stands the stick 1.05 m tall with its head on the floor, and measures a second one with a long hook: where heel, toe and handle end and that one plane holds the whole face. Three rows refuse a head too broad, a section that misses the ring and a head too short to bend. They are written and have not run.
+`strikingCases.ts` stands the stick 1.05 m tall with its head on the floor, and measures a second one with a long hook: where heel, toe and handle end and that one plane holds the whole face. Three rows report a head too broad, a section that misses the ring and a head too short to bend. They are written and have not run.
 
 - satisfied: false

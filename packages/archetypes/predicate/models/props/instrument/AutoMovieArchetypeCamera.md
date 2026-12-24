@@ -14,6 +14,6 @@ The draw picks one catalogued camera whole, or takes the author's five measures,
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeCamera.test.ts` reads each body at its maker's size and weight whatever the seed, with the lens in front, the power grip at -X under the shutter place and the brace on the lower +X edge. The device cases measure barrel, glass, shutter and viewfinder on a camera of an author's own sizes, press its shutter, find the X100VI's window over its screen and refuse a camera whose lens has no length. The device cases on own sizes, the pressed shutter, the window and the refusal are written and not run.
+The test `AutoMovieArchetypeCamera.test.ts` reads each body at its maker's size and weight whatever the seed, with the lens in front, the power grip at -X under the shutter place and the brace on the lower +X edge. The device cases measure barrel, glass, shutter and viewfinder on a camera of an author's own sizes, press its shutter, find the X100VI's window over its screen and report a camera whose lens has no length. The device cases on own sizes, the pressed shutter, the window and the fault are written and not run.
 
 - satisfied: false

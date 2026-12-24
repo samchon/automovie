@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeHandFan } from "../../models/props/equipment/Aut
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { HAND_FAN_UNITS } from "./HAND_FAN_UNITS";
 
-/** The authored limits of each kind, which refuse the other's dimensions. */
+/** The authored limits of each kind, which report the other's dimensions. */
 export const HAND_FAN_LIMITS: IAutoMovieModelChoice<
   AutoMovieArchetypeHandFan.Dimension,
   AutoMovieArchetypeHandFan.Kind

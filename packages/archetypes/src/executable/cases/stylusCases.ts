@@ -113,23 +113,23 @@ export const stylusCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "stylus-length-of-no-pen": {
     create: () => AutoMovieArchetypeStylus.create({ location: { file: "src/executable/cases/stylusCases.ts", line: 116, column: 19 }, ...AutoMovieArchetypeStylus.REFERENCE, model: "surfacePen", length: 0.155 }, 1),
-    refused: true,
+    faults: true,
   },
   "stylus-model-beside-own-sizes": {
     create: () => AutoMovieArchetypeStylus.create({ location: { file: "src/executable/cases/stylusCases.ts", line: 120, column: 19 }, ...AutoMovieArchetypeStylus.REFERENCE, model: "proPen2", sizes: "specimen", length: 0.15, diameter: 0.012, mass: 0.018 }, 1),
-    refused: true,
+    faults: true,
   },
   "stylus-button-past-its-stop": {
     create: () => AutoMovieArchetypeStylus.create({ location: { file: "src/executable/cases/stylusCases.ts", line: 96, column: 19 }, ...AutoMovieArchetypeStylus.REFERENCE, buttonTravel: 0.00025 }, 1),
     state: { sideButton: 0.0005 },
-    refused: true,
+    faults: true,
   },
   "stylus-button-on-the-nose": {
     create: () => AutoMovieArchetypeStylus.create({ location: { file: "src/executable/cases/stylusCases.ts", line: 101, column: 19 }, ...AutoMovieArchetypeStylus.REFERENCE, buttonSetback: 0.02 }, 1),
-    refused: true,
+    faults: true,
   },
   "stylus-button-on-the-eraser": {
     create: () => AutoMovieArchetypeStylus.create({ location: { file: "src/executable/cases/stylusCases.ts", line: 105, column: 19 }, ...AutoMovieArchetypeStylus.REFERENCE, buttonSetback: 0.14 }, 1),
-    refused: true,
+    faults: true,
   },
 };

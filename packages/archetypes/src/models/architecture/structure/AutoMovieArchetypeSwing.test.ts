@@ -6,6 +6,7 @@ import { SWING_INPUTS } from "../../../executable/cases/internal/SWING_INPUTS";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 
 import { AutoMovieArchetypeSwing } from "./AutoMovieArchetypeSwing";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll((): void => compiler.close());
@@ -79,7 +80,7 @@ describe("AutoMovieArchetypeSwing", (): void => {
       );
   });
 
-  it("refuses a seat on the ground, over its pivot or too wide for its posts", (): void => {
+  it("reports a seat on the ground, over its pivot or too wide for its posts", (): void => {
     const location = { file: "src/models/architecture/structure/AutoMovieArchetypeSwing.test.ts", line: 75, column: 5 };
     for (const [change, reason] of [
       [{ clearance: 0.02 }, /clear of the ground/],
@@ -89,8 +90,8 @@ describe("AutoMovieArchetypeSwing", (): void => {
       const result = compiler.model.compile(
         AutoMovieArchetypeSwing.create({ location, ...SWING_INPUTS, ...change }),
       );
-      assert.ok(!result.success);
-      assert.match(JSON.stringify(result.errors), reason);
+      const faults = requireDrawnFaults(result);
+      assert.match(JSON.stringify(faults), reason);
     }
   });
 
@@ -106,7 +107,7 @@ describe("AutoMovieArchetypeSwing", (): void => {
     }
   });
 
-  it("refuses a seat that cannot hang below its chain grips", (): void => {
+  it("reports a seat that cannot hang below its chain grips", (): void => {
     for (const grip of [1.2, 1, 0.05]) {
       const inputs = { ...SWING_INPUTS, pivot: 1.5, clearance: 0.45, grip };
       for (const declaration of [
@@ -114,9 +115,9 @@ describe("AutoMovieArchetypeSwing", (): void => {
         AutoMovieArchetypeSwing.seat({ location: { file: "src/models/architecture/structure/AutoMovieArchetypeSwing.test.ts", line: 87, column: 9 },  ...inputs }),
       ]) {
         const result = compiler.model.compile(declaration);
-        assert.ok(!result.success);
+        const faults = requireDrawnFaults(result);
         // The frame states its rule, and the seat names the chain that ends inside the hold.
-        assert.match(JSON.stringify(result.errors), /grip must|Chain reaches .* out of .*ChainLink/);
+        assert.match(JSON.stringify(faults), /grip must|Chain reaches .* out of .*ChainLink/);
       }
     }
   });

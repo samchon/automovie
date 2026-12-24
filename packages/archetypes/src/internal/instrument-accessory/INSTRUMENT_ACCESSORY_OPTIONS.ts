@@ -5,7 +5,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { INSTRUMENT_ACCESSORY_UNITS } from "./INSTRUMENT_ACCESSORY_UNITS";
 
 /**
- * The limits of each accessory's measurements. An accessory refuses a
+ * The limits of each accessory's measurements. An accessory reports a
  * measurement that only another one has.
  */
 export const INSTRUMENT_ACCESSORY_OPTIONS: Readonly<

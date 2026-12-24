@@ -18,6 +18,6 @@ Length, width and mass are the author's. Places along and across the sole are st
 
 The shoe rests on its sole over the stated length, the rear eyelets stand on either side of the tongue and a line from the heel's seat reaches the toe through empty room. A tall shoe with five rows of eyelets and its own heights spans them.
 
-What is unproven: the tall shoe, its three refusals and the empty room in `craftCases.ts` are written and have not run. A passing run repairs this section.
+What is unproven: the tall shoe, its three faults and the empty room in `craftCases.ts` are written and have not run. A passing run repairs this section.
 
 - satisfied: false

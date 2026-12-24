@@ -14,6 +14,6 @@ The norm gives the diagonal between the rails. The low rail is cast backward unt
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit tests build bars of the norm and lower ones at every size an author states, follow each post to its foot, count the four cables, and refuse a post wider than its foot and posts beyond the rail. Three more cases take the bars to the middle and to both ends of the norm's diagonal. Until continuous integration runs them on this source, the section stays open.
+The unit tests build bars of the norm and lower ones at every size an author states, follow each post to its foot, count the four cables, and report a post wider than its foot and posts beyond the rail. Three more cases take the bars to the middle and to both ends of the norm's diagonal. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

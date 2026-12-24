@@ -14,6 +14,6 @@ Spacer and head carry the maker's millimetres as they are, and the controls stan
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Its unit test reads the head's three sizes, the 90 mm spacer and the body's height, and checks that the body's two contacts look forward and sideways. Cases press a button to its stop and refuse a press beyond it, find each slot open for a card's length and build a station with a larger head at an author's own sizes. These tests have not run since the source changed.
+Its unit test reads the head's three sizes, the 90 mm spacer and the body's height, and checks that the body's two contacts look forward and sideways. Cases press a button to its stop and report a press beyond it, find each slot open for a card's length and build a station with a larger head at an author's own sizes. These tests have not run since the source changed.
 
 - satisfied: false

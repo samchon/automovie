@@ -14,6 +14,6 @@ Tubes run between points written from the frame's measures, and the construction
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cases fold the standard frame at published and own sizes until one side lies behind the other, turn its wheels, steer the rollator's front wheels right round, squeeze its levers and fold its seat, and refuse sizes at which wheels, legs, seat or grips meet. The folded, steered and own-sized cases are written and not run.
+The cases fold the standard frame at published and own sizes until one side lies behind the other, turn its wheels, steer the rollator's front wheels right round, squeeze its levers and fold its seat, and report sizes at which wheels, legs, seat or grips meet. The folded, steered and own-sized cases are written and not run.
 
 - satisfied: false

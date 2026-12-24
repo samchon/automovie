@@ -14,6 +14,6 @@ This names the ball kind and passes the author's diameter, mass and optional dra
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The pocket ball case checks the rest on the floor, the diameter and the grip at half of it. A ball missing its measures is refused in the projectile test.
+The pocket ball case checks the rest on the floor, the diameter and the grip at half of it. A ball missing its measures is reported in the projectile test.
 
 - satisfied: false

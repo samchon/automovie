@@ -14,6 +14,6 @@ The length is held to a cited range, and shaft and grip sizes and the weight are
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-One test holds the cane round the middle of the handle that tops its length. The other runs the red foot from the floor up to where the white begins. Cases measure a longer foot and refuse a grip on it.
+One test holds the cane round the middle of the handle that tops its length. The other runs the red foot from the floor up to where the white begins. Cases measure a longer foot and report a grip on it. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

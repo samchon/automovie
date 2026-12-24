@@ -9,6 +9,7 @@ import {
   stationerySite,
 } from "../../../internal/test/archetypes/prepareStationery";
 import { AutoMovieArchetypeTableware } from "./AutoMovieArchetypeTableware";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const location: IAutoMovieCompilerLocation = {
   file: "src/models/props/household/AutoMovieArchetypeTableware.test.ts",
@@ -110,7 +111,7 @@ test("declares catalogued plates, platters and the recorded saucer with stacking
   );
 });
 
-test("refuses conflicting, cross-kind, sizeless and unseeded tableware inputs", (): void => {
+test("reports conflicting, cross-kind, sizeless and unseeded tableware inputs", (): void => {
   const override = compiler.model.compile(
     AutoMovieArchetypeTableware.create({
       location,
@@ -119,10 +120,10 @@ test("refuses conflicting, cross-kind, sizeless and unseeded tableware inputs", 
       diameter: 0.25,
     }),
   );
-  assert.ok(!override.success, "override catalogued plate diameter");
+  const overrideFaults = requireDrawnFaults(override, "override catalogued plate diameter");
   assert.ok(
-    override.errors.some(({ segments }) => segments.includes("diameter")),
-    "override refusal names diameter",
+    overrideFaults.some(({ segments }) => segments.includes("diameter")),
+    "override fault names diameter",
   );
 
   const crossKind = compiler.model.compile(
@@ -133,10 +134,10 @@ test("refuses conflicting, cross-kind, sizeless and unseeded tableware inputs", 
       length: 0.27,
     }),
   );
-  assert.ok(!crossKind.success, "platter length on round plate");
+  const crossKindFaults = requireDrawnFaults(crossKind, "platter length on round plate");
   assert.ok(
-    crossKind.errors.some(({ segments }) => segments.includes("length")),
-    "cross-kind refusal names length",
+    crossKindFaults.some(({ segments }) => segments.includes("length")),
+    "cross-kind fault names length",
   );
 
   const flat = compiler.model.compile(
@@ -146,10 +147,10 @@ test("refuses conflicting, cross-kind, sizeless and unseeded tableware inputs", 
       diameter: 0,
     }),
   );
-  assert.ok(!flat.success, "saucer without a diameter");
+  const flatFaults = requireDrawnFaults(flat, "saucer without a diameter");
   assert.ok(
-    flat.errors.some(({ segments }) => segments.includes("diameter")),
-    "saucer refusal names diameter",
+    flatFaults.some(({ segments }) => segments.includes("diameter")),
+    "saucer fault names diameter",
   );
 
   const unseeded = compiler.model.compile(
@@ -158,5 +159,5 @@ test("refuses conflicting, cross-kind, sizeless and unseeded tableware inputs", 
       kind: "plate",
     }),
   );
-  assert.ok(!unseeded.success, "plate without model or seed");
+  requireDrawnFaults(unseeded, "plate without model or seed");
 });

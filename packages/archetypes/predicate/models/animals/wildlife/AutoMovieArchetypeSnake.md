@@ -14,6 +14,6 @@ A link is an equal share of the length, as an expression, and its radius is the 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The wildlife cases stand all eleven hinges a twelfth of the length apart on the axis, turn the body behind a bent neck by the hinge's own angle and place the last hinge of an author's snake of 24 links. `animalAndAircraftModels.test.ts` admits 90 degrees each way and refuses 91. The new case has not run. Repair: run it in CI.
+The wildlife cases stand all eleven hinges a twelfth of the length apart on the axis, turn the body behind a bent neck by the hinge's own angle and place the last hinge of an author's snake of 24 links. `animalAndAircraftModels.test.ts` admits 90 degrees each way and reports 91. The new case has not run. Repair: run it in CI.
 
 - satisfied: false

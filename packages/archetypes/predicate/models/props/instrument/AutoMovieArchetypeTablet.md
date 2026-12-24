@@ -14,6 +14,6 @@ The wifi and the cellular tablet each bring their catalogued size and mass whole
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeTablet.test.ts` reads both catalogued tablets at their size and weight on the bottom edge and the screen at the display's size. The device cases find the screen upright on the glass, measure display, lens and key on a tablet of an author's own sizes, press its power key and refuse one without a width. All but the size, weight and stand of the catalogued tablets is written and not run.
+The test `AutoMovieArchetypeTablet.test.ts` reads both catalogued tablets at their size and weight on the bottom edge and the screen at the display's size. The device cases find the screen upright on the glass, measure display, lens and key on a tablet of an author's own sizes, press its power key and report one without a width. All but the size, weight and stand of the catalogued tablets is written and not run.
 
 - satisfied: false

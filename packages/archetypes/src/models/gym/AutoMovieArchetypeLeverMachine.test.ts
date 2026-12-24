@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeLeverMachine } from "./AutoMovieArchetypeLeverMachine";
@@ -75,7 +75,7 @@ describe("AutoMovieArchetypeLeverMachine", (): void => {
     assertNear((rod.low + rod.high) / 2, 0.09, "half the rods' distance");
   });
 
-  test("refuses arms in the seat, a stack through its beam and more plates than it has", (): void => {
+  test("reports arms in the seat, a stack through its beam and more plates than it has", (): void => {
     for (const [change, reason] of [
       [{ lever: { ...extension.lever, spacing: 0.3 } }, /beside the seat/],
       [{ stack: { ...extension.stack, rise: 1.5 } }, /under its beam/],
@@ -83,6 +83,6 @@ describe("AutoMovieArchetypeLeverMachine", (): void => {
       [{ end: { type: "handles", length: 0.5, diameter: 0.03 } }, /between the arms/],
       [{ stack: { ...extension.stack, rodSpacing: extension.stack.width } }, /rods run through the plates/],
     ] as const)
-      assertArchetypeRefused(AutoMovieArchetypeLeverMachine.create({ location, ...extension, ...change }), reason);
+      assertArchetypeFault(AutoMovieArchetypeLeverMachine.create({ location, ...extension, ...change }), reason);
   });
 });

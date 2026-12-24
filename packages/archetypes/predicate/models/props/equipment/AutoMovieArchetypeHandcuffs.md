@@ -16,8 +16,8 @@ The wrist opening's radius is its circumference over two pi, and the overall spa
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Both locks stand their measured spacing apart with a socket for each wrist. A model whose maker prints no chain length is refused until the author measures it, and so is a chain that outgrows the printed length. Both strands are turned to the ends of their swing, where they leave the lock box or slide between the fixed two.
+Both locks stand their measured spacing apart with a socket for each wrist. A model whose maker prints no chain length is reported until the author measures it, and so is a chain that outgrows the printed length. Both strands are turned to the ends of their swing, where they leave the lock box or slide between the fixed two.
 
-What is unproven: the turned strands, the pair of an author's sizes and its four refusals in `personalCases.ts` are written and have not run. A passing run repairs this section.
+What is unproven: the turned strands, the pair of an author's sizes and its four faults in `personalCases.ts` are written and have not run. A passing run repairs this section.
 
 - satisfied: false

@@ -10,7 +10,7 @@ import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 
 const location = {
@@ -320,7 +320,7 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     promises: [RESTING_PROMISE, spanPromise("x", "length"), MASS_PROMISE],
   },
-  ...refusalCases(dining, {
+  ...faultyCases(dining, {
     "table-leg-past-its-edge": [
       { leg: 0.12 },
       "Each leg stands under the top.",
@@ -339,19 +339,19 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "table-dining-knee-room": [{ knee: 0.3 }, OTHER_KIND_REASON],
   }),
-  ...refusalCases(bar, {
+  ...faultyCases(bar, {
     "table-bar-knee-room-through-the-base": [
       { knee: 0.92 },
       "The base is hollow behind the knee room.",
     ],
   }),
-  ...refusalCases(altar, {
+  ...faultyCases(altar, {
     "table-altar-wide-pedestals": [
       { pedestalWidth: 1 },
       "The two pedestals stand apart.",
     ],
   }),
-  ...refusalCases(pupilDesk, {
+  ...faultyCases(pupilDesk, {
     "table-pupil-desk-listed-height": [
       { height: 0.6 },
       "A selected option fixes this measurement.",
@@ -382,7 +382,7 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
-  ...refusalCases(console60, {
+  ...faultyCases(console60, {
     "console-surface-over-the-bay": [
       { reach: 0.9 },
       "The bay behind the work surface is hollow.",
@@ -425,7 +425,7 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
-  ...refusalCases(lectern, {
+  ...faultyCases(lectern, {
     "lectern-lower-than-its-slope": [
       { height: 0.1 },
       "The cabinet is hollow at its lower front.",

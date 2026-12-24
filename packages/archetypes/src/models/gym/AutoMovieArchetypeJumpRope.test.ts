@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeJumpRope } from "./AutoMovieArchetypeJumpRope";
@@ -49,11 +49,11 @@ describe("AutoMovieArchetypeJumpRope", (): void => {
     assertNear(archetypeExtent(reader, "x", ["cordLeg1"]).high, swing.separation / 2 + beaded.cord / 2, "loop width");
   });
 
-  test("refuses a loop longer than its cable and one narrower than its cord", (): void => {
+  test("reports a loop longer than its cable and one narrower than its cord", (): void => {
     const create = (params: Partial<AutoMovieArchetypeJumpRope.IParams>) =>
       AutoMovieArchetypeJumpRope.create({ location, ...beaded, ...params });
-    assertArchetypeRefused(create({ swing: { separation: 0.4, reach: 1.1 } }), /cut from the available cable/);
-    assertArchetypeRefused(create({ swing: { separation: 0.008 } }), /clear its cable diameter/);
-    assertArchetypeRefused(create({ stock: 0 }), /cable has a length/);
+    assertArchetypeFault(create({ swing: { separation: 0.4, reach: 1.1 } }), /cut from the available cable/);
+    assertArchetypeFault(create({ swing: { separation: 0.008 } }), /clear its cable diameter/);
+    assertArchetypeFault(create({ stock: 0 }), /cable has a length/);
   });
 });

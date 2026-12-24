@@ -14,6 +14,6 @@ The outer radius is half the diameter and the inner one that less the wall, both
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The structure tests compare the published ring with the maker's figures. The outdoor cases put the rim at the wall's top and the fire at the ring's centre, build a six-sided ring of the author's own sizes, and refuse a wall that leaves no room and an own size without its source. The new cases have not run in CI.
+The structure tests compare the published ring with the maker's figures. The outdoor cases put the rim at the wall's top and the fire at the ring's centre, build a six-sided ring of the author's own sizes, and report a wall that leaves no room and an own size without its source. The new cases have not run in CI.
 
 - satisfied: false

@@ -14,6 +14,6 @@ The keeper of the fastened belt is an input with a default and lies where a cast
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Each belt is built at two sizes. The lifted pin leaves the buckle's frame open and refuses to turn past its stop, a fastened strap leaves the waist's breadth free, its tongue runs on past the buckle and its keeper holds the tongue beside it. A strap wider than its buckle, one as thick as it is wide and a waist too narrow for the keeper are refused. These tests have not run since the source changed.
+Each belt is built at two sizes. The lifted pin leaves the buckle's frame open and reports a turn past its stop, a fastened strap leaves the waist's breadth free, its tongue runs on past the buckle and its keeper holds the tongue beside it. A strap wider than its buckle, one as thick as it is wide and a waist too narrow for the keeper are reported. These tests have not run since the source changed.
 
 - satisfied: false

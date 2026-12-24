@@ -5,7 +5,7 @@ import { facingPromise } from "./internal/facingPromise";
 import { padPromises } from "./internal/padPromises";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 
 const R = AutoMovieArchetypeSelfieStick.REFERENCE;
@@ -145,7 +145,7 @@ export const selfieStickCases: Readonly<Record<string, IArchetypeCase>> = {
       ...wristAt(R.strapRadius, OWN.strapThickness),
     ],
   },
-  ...refusalCases<Changes>(stick, {
+  ...faultyCases<Changes>(stick, {
     "selfieStick-tube-pulled-out": [
       { extension: 1 },
       "Each drawn tube keeps its overlap in the one before it.",

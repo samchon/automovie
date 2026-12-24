@@ -51,7 +51,7 @@ export function createAccessHardwareArchetype(
     params.kind,
     params,
     seed,
-    // @todo A relation that rests a thing on a face refuses a key as soon as it is
+    // @todo A relation that rests a thing on a face reports a key as soon as it is
     // pressed in. One that reads the thing at rest replaces the two rows that keep
     // the keys on the plate.
     [

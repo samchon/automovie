@@ -198,7 +198,7 @@ function referenced(kind: Kind): Limits {
 
 /**
  * One kind's sizes. Another kind's option also names what only that kind has,
- * so that a racket with a size of another sport is refused.
+ * so that a racket with a size of another sport is reported.
  */
 function option(
   kind: Kind,

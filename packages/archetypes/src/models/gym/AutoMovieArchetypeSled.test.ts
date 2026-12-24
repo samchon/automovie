@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeSled } from "./AutoMovieArchetypeSled";
@@ -43,16 +43,16 @@ describe("AutoMovieArchetypeSled", (): void => {
     }
   });
 
-  test("takes one size over the named sled's and refuses poles that miss the base", (): void => {
+  test("takes one size over the named sled's and reports poles that miss the base", (): void => {
     const create = (params: Partial<AutoMovieArchetypeSled.IParams>) =>
       AutoMovieArchetypeSled.create({ location, ...gym, model: "Slice", ...params });
     const { model, reader } = prepareArchetype(create({ height: 1.2 }));
     assertNear(archetypeExtent(reader, "y").size, 1.2, "stated height");
     assertNear(model.properties!.mass, SLICE.mass, "the named sled's mass");
-    assertArchetypeRefused(create({ spacing: 0.56 }), /leftPole reaches .* over the edge of a face of base/);
-    assertArchetypeRefused(create({ base: 0.8 }), /left enters .* into base/);
-    assertArchetypeRefused(create({ spacing: 0.02 }), /leftPole enters .* into rightPole/);
-    assertArchetypeRefused(create({ poleMass: 20 }), /part of the sled's weight/);
+    assertArchetypeFault(create({ spacing: 0.56 }), /leftPole reaches .* over the edge of a face of base/);
+    assertArchetypeFault(create({ base: 0.8 }), /left enters .* into base/);
+    assertArchetypeFault(create({ spacing: 0.02 }), /leftPole enters .* into rightPole/);
+    assertArchetypeFault(create({ poleMass: 20 }), /part of the sled's weight/);
     assert.ok(model.masses.base! > 0);
   });
 });

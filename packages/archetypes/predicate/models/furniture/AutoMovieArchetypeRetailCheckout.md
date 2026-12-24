@@ -14,6 +14,6 @@ Both layouts are sums and halves of the author's figures. The trigger's hollow f
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The checkout cases stand the head on its grip with the palm square on its back, pass goods from the belt onto the glass at one level and hang a full bag clear of the floor. A unit test refuses a packing area that leaves the counter. The pulled trigger takes the finger's place in its hollow front with it. A window one millimetre taller than the flat between the chamfers is refused. That case in `retailCheckoutCases.ts` was changed and not run. Repair: run the suite.
+The checkout cases stand the head on its grip with the palm square on its back, pass goods from the belt onto the glass at one level and hang a full bag clear of the floor. A unit test reports a packing area that leaves the counter. The pulled trigger takes the finger's place in its hollow front with it. A window one millimetre taller than the flat between the chamfers is reported. That case in `retailCheckoutCases.ts` was changed and not run. Repair: run the suite.
 
 - satisfied: false

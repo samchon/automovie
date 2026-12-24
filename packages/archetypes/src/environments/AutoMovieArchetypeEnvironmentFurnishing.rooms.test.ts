@@ -21,6 +21,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeTable } from "../models/furniture/AutoMovieArchetypeTable";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
+import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 
 interface IBox {
   min: IAutoMovieVector3;
@@ -151,7 +152,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     );
   });
 
-  test("a bedroom 0.10 m wider than the bed and both side clearances fits, and one 0.10 m narrower is refused", (): void => {
+  test("a bedroom 0.10 m wider than the bed and both side clearances fits, and one 0.10 m narrower is reported", (): void => {
     const roomy = build(
       AutoMovieArchetypeEnvironmentFurnishing.bedroomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 147, column: 7 }, {
         ...ROOM_INPUTS.bedroom,
@@ -172,14 +173,14 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
         room: { type: "size", width: bound - 0.1, depth: 4.2 },
       }),
     );
-    assert.ok(!narrow.success);
+    const faults = requireDrawnFaults(narrow);
     assert.ok(
-      narrow.errors.some(({ reason }) => /side/.test(reason)),
-      JSON.stringify(narrow.errors),
+      faults.some(({ reason }) => /side/.test(reason)),
+      JSON.stringify(faults),
     );
   });
 
-  test("a kitchen leaving 1.10 m before its run serves one cook and refuses two at the work aisle", (): void => {
+  test("a kitchen leaving 1.10 m before its run serves one cook and reports two at the work aisle", (): void => {
     const wide = build(
       AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 173, column: 7 }, { ...ROOM_INPUTS.kitchen, 
         room: { type: "size", width: 8, depth: 3 },
@@ -207,10 +208,10 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     const two = attempt(
       AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 197, column: 7 }, { ...ROOM_INPUTS.kitchen,  room, workAisle: AutoMovieArchetypeEnvironmentFurnishing.CLEARANCES.sharedWorkAisle.depth }),
     );
-    assert.ok(!two.success);
+    const faults = requireDrawnFaults(two);
     assert.ok(
-      two.errors.some(({ reason }) => /work aisle/.test(reason)),
-      JSON.stringify(two.errors),
+      faults.some(({ reason }) => /work aisle/.test(reason)),
+      JSON.stringify(faults),
     );
   });
 
@@ -431,7 +432,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     assert.ok(table.min.z > counter.max.z, "the dining groups stand beyond the counter's approach");
   });
 
-  test("a gym sets a dumbbell on each side of the bench on the floor and refuses more stations than fit", (): void => {
+  test("a gym sets a dumbbell on each side of the bench on the floor and reports more stations than fit", (): void => {
     const room: IAutoMovieEnvironmentRoomSpaceSize = { type: "size", width: 8, depth: 7 };
     const gym = build(
       AutoMovieArchetypeEnvironmentFurnishing.gymKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 424, column: 7 },
@@ -456,8 +457,8 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
         ),
       );
     const crowded = compile(50);
-    assert.ok(!crowded.success);
-    const error = crowded.errors.find(({ domain }) => domain === "compiler");
+    const faults = requireDrawnFaults(crowded);
+    const error = faults.find(({ domain }) => domain === "compiler");
     assert.ok(error !== undefined && "feasible" in error);
     assert.equal(error.path, "$.entries.room.content.rows.bench.count");
     assert.ok(error.feasible?.kind === "range");
@@ -467,10 +468,10 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     const fits = error.feasible.maximum!;
     assert.ok(fits >= 1);
     assert.ok(compile(fits).success);
-    assert.ok(!compile(fits + 1).success);
+    requireDrawnFaults(compile(fits + 1));
   });
 
-  test("an office stands the filing cabinet and bookcase on their walls and refuses more desks than fit", (): void => {
+  test("an office stands the filing cabinet and bookcase on their walls and reports more desks than fit", (): void => {
     const room: IAutoMovieEnvironmentRoomSpaceSize = { type: "size", width: 8, depth: 7 };
     const office = build(
       AutoMovieArchetypeEnvironmentFurnishing.officeKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 460, column: 7 },
@@ -490,8 +491,8 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
         ),
       );
     const crowded = compile(50);
-    assert.ok(!crowded.success);
-    const error = crowded.errors.find(({ domain }) => domain === "compiler");
+    const faults = requireDrawnFaults(crowded);
+    const error = faults.find(({ domain }) => domain === "compiler");
     assert.ok(error !== undefined && "feasible" in error);
     assert.equal(error.path, "$.entries.room.content.rows.desk.count");
     assert.ok(error.feasible?.kind === "range");
@@ -501,7 +502,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     const fits = error.feasible.maximum!;
     assert.ok(fits >= 1);
     assert.ok(compile(fits).success);
-    assert.ok(!compile(fits + 1).success);
+    requireDrawnFaults(compile(fits + 1));
   });
 
   test("repeated groups stand one aisle from the walls and from each other, and a wider aisle widens both", (): void => {
@@ -545,13 +546,13 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     }
   });
 
-  test("a kit refuses a row of no group by the row's count", (): void => {
+  test("a kit reports a row of no group by the row's count", (): void => {
     const empty = attempt(
       AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 532, column: 7 }, { ...ROOM_INPUTS.cafe, room: OFFICE, aisle: 0.915, tables: 0 }, 1),
     );
-    assert.ok(!empty.success);
+    const faults = requireDrawnFaults(empty);
     assert.deepEqual(
-      empty.errors.map(({ path }) => path),
+      faults.map(({ path }) => path),
       ["$.entries.room.content.rows.table.count"],
     );
   });
@@ -590,7 +591,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
       }
   });
 
-  test("a furnished room hangs a wall piece at its stated elevation and refuses repeated or empty clearances by name", (): void => {
+  test("a furnished room hangs a wall piece at its stated elevation and reports repeated or empty clearances by name", (): void => {
     const panel = cube("panel", 1, 0.6, 0.05);
     const hung = build(
       AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
@@ -603,7 +604,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     const board: IBox = box(hung, "board");
     assert.ok(nclose(board.min.y, 1.2, 1e-9), `${board.min.y}`);
     assert.ok(nclose(board.max.x, 2, 1e-9), "its back meets the +x wall");
-    const refused = attempt(
+    const faulty = attempt(
       AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
         room: { type: "size", width: 4, depth: 4 },
         pieces: [
@@ -620,9 +621,9 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
         ],
       }),
     );
-    assert.ok(!refused.success);
+    const faults = requireDrawnFaults(faulty);
     assert.deepEqual(
-      refused.errors.map(({ path }) => path),
+      faults.map(({ path }) => path),
       [
         "$.entries.room.content.pieces.board.clear.none.depth",
         "$.entries.room.content.pieces.board.clear.reach",
@@ -667,8 +668,8 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
       [],
     );
     const deep = cafe(7);
-    assert.ok(!deep.success);
-    assert.ok(deep.errors.some(({ reason }) => /service approach/.test(reason)), JSON.stringify(deep.errors));
+    const faults = requireDrawnFaults(deep);
+    assert.ok(faults.some(({ reason }) => /service approach/.test(reason)), JSON.stringify(faults));
   });
 
   test("a bedroom of its author's own models keeps the stated floor beside the bed and before the wardrobe", (): void => {
@@ -692,13 +693,13 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     assert.ok(made.success, JSON.stringify(made));
     const bed: IBox = box(made.value, "bed");
     assert.ok(nclose(bed.max.x - bed.min.x, 1.6, 1e-9), "the bed is the author's own");
-    for (const [refused, name] of [
+    for (const [faulty, name] of [
       [bedroom(2.5), /side/],
       [bedroom(2.7, { bedSide: undefined }), /side/],
       [bedroom(2.7, { approach: { depth: 1.8, width: 0.6 } }), /forward approach/],
     ] as const) {
-      assert.ok(!refused.success);
-      assert.ok(refused.errors.some(({ reason }) => name.test(reason)), JSON.stringify(refused.errors));
+      const faults = requireDrawnFaults(faulty);
+      assert.ok(faults.some(({ reason }) => name.test(reason)), JSON.stringify(faults));
     }
   });
 
@@ -869,12 +870,12 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
         ],
       });
     const blocked = stand(swing, 0.3);
-    assert.ok(!blocked.success, "admitted");
+    const faults = requireDrawnFaults(blocked);
     assert.ok(
-      blocked.errors.some(({ reason }) =>
+      faults.some(({ reason }) =>
         reason.includes('clearance "swing" intersects staged prop "hall/crate"'),
       ),
-      JSON.stringify(blocked.errors),
+      JSON.stringify(faults),
     );
     const clear = stand(swing, 0.8);
     assert.ok(clear.success, JSON.stringify(clear));

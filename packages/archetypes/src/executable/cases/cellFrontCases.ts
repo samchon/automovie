@@ -156,19 +156,19 @@ export const cellFrontCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "cell-front-one-bar": {
     create: () => specimen({ width: 0.16 }),
-    refused: "at least two bars",
+    faults: "at least two bars",
   },
   "cell-front-bars-that-meet": {
     create: () => specimen({ spacing: 0.03 }),
-    refused: "Neighbouring bars stand apart.",
+    faults: "Neighbouring bars stand apart.",
   },
   "cell-front-flats-that-meet": {
     create: () => specimen({ brace: 0.05 }),
-    refused: "Neighbouring flat bars lie apart.",
+    faults: "Neighbouring flat bars lie apart.",
   },
   "cell-front-without-a-brace": {
     create: () => specimen({ brace: 2.5 }),
-    refused: "A flat bar braces the grille below the ceiling.",
+    faults: "A flat bar braces the grille below the ceiling.",
   },
 };
 

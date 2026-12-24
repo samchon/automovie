@@ -1,7 +1,7 @@
 import type { IAutoMovieModelPublication } from "@automovie/interface";
 import { archetypeFamilyCompiler as compiler } from "./archetypeFamilyCompiler";
 import type { IArchetypeFamily } from "./IArchetypeFamily";
-import { explainArchetypeRefusal } from "./explainArchetypeRefusal";
+import { explainArchetypeFaults } from "./explainArchetypeFaults";
 import { inspectArchetypeModel } from "./inspectArchetypeModel";
 import { measureArchetypeBody } from "./measureArchetypeBody";
 
@@ -23,7 +23,7 @@ export function inspectArchetypeFamilyDefault(
     const built = compiler.model.compile(family.create(undefined, seed));
     if (!built.success) {
       findings.push(
-        `seed ${seed} is refused: ${explainArchetypeRefusal(built)}`,
+        `seed ${seed} is faulty: ${explainArchetypeFaults(built)}`,
       );
       continue;
     }
@@ -39,7 +39,7 @@ export function inspectArchetypeFamilyDefault(
   if (!again.success)
     return [
       ...findings,
-      `seed ${SEEDS[0]} built again is refused: ${explainArchetypeRefusal(again)}`,
+      `seed ${SEEDS[0]} built again is faulty: ${explainArchetypeFaults(again)}`,
     ];
   return measureArchetypeBody(compiler, first) === measureArchetypeBody(compiler, again.value)
     ? findings

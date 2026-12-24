@@ -128,26 +128,26 @@ export const clayWorkpieceCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "clay-workpiece-floor-beyond-base": {
     create: () => clay("vessel", { floorDiameter: 0.1 }),
-    refused: "The clay stands round the floor of its hollow.",
+    faults: "The clay stands round the floor of its hollow.",
   },
   "clay-workpiece-hollow-beyond-belly": {
     create: () => clay("vessel", { hollowDiameter: 0.16 }),
-    refused: "The clay stands round its hollow.",
+    faults: "The clay stands round its hollow.",
   },
   "clay-workpiece-mouth-beyond-rim": {
     create: () => clay("vessel", { mouthDiameter: 0.12 }),
-    refused: "The rim runs round the mouth.",
+    faults: "The rim runs round the mouth.",
   },
   "clay-workpiece-wide-base": {
     create: () => clay("vessel", { baseDiameter: 0.16 }),
-    refused: "The clay leans out from its base to its belly.",
+    faults: "The clay leans out from its base to its belly.",
   },
   "clay-workpiece-wide-rim": {
     create: () => clay("vessel", { rimDiameter: 0.16 }),
-    refused: "The clay is widest at its belly, not at its rim.",
+    faults: "The clay is widest at its belly, not at its rim.",
   },
   "clay-workpiece-thick-floor": {
     create: () => clay("vessel", { floorThickness: 0.14 }),
-    refused: "The wall rises from the floor to the rim.",
+    faults: "The wall rises from the floor to the rim.",
   },
 };

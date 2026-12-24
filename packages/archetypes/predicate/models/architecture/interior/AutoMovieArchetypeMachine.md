@@ -14,6 +14,6 @@ The function is a switch over the kind. Sizes stay in the bands, rows and limits
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests compare each kind with its own family, read the producer table entry by entry, and refuse twice the largest size and a mass of zero or less. These tests have not run since the source changed.
+Tests compare each kind with its own family, read the producer table entry by entry, and report twice the largest size and a mass of zero or less. These tests have not run since the source changed.
 
 - satisfied: false

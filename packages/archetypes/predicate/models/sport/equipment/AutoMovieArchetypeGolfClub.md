@@ -14,6 +14,6 @@ How far the face falls back is the head's height times the ratio of two projecti
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`sport-golf-club-iron` soles the head, starts the shaft at the hosel and measures the loft and the heel's side. `sport-golf-club-left-lie` measures a left-handed iron of stated angles, and six rows refuse what a limit or constraint forbids. The sweep covers the three kinds. None of them has run since the head has a loft.
+`sport-golf-club-iron` soles the head, starts the shaft at the hosel and measures the loft and the heel's side. `sport-golf-club-left-lie` measures a left-handed iron of stated angles, and six rows report what a limit or constraint forbids. The sweep covers the three kinds. None of them has run since the head has a loft.
 
 - satisfied: false

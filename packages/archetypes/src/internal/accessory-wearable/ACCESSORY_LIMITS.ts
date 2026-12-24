@@ -11,7 +11,7 @@ const STRAP = {
   mass: "A belt has a weight.",
 } as const;
 
-/** The authored limits of each form, which refuse the other's dimensions. */
+/** The authored limits of each form, which report the other's dimensions. */
 export const ACCESSORY_LIMITS: IAutoMovieModelChoice<
   AutoMovieArchetypeAccessoryWearable.Dimension,
   AutoMovieArchetypeAccessoryWearable.Kind

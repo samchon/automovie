@@ -14,6 +14,6 @@ The bar's axis lies half a diameter under its height. The posts are as thick as 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The fixture cases measure the high bar's 2.4 m and 2.8 cm and every grab bar's least length, with its supports reaching the wall 38 mm behind the bar. A low bar and a short grab bar take their authors' sizes. Posts that meet, a wall named for a measured bar, a high bar with a gap and a published bar of another height are refused. The new cases have not run in CI.
+The fixture cases measure the high bar's 2.4 m and 2.8 cm and every grab bar's least length, with its supports reaching the wall 38 mm behind the bar. A low bar and a short grab bar take their authors' sizes. Posts that meet, a wall named for a measured bar, a high bar with a gap and a published bar of another height are reported. The new cases have not run in CI.
 
 - satisfied: false

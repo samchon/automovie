@@ -10,7 +10,7 @@ export namespace AutoMovieArchetypeGurney {
    * @param params Optional ID and fixed values in the stretcher bands. The ID
    *   defaults to `bed`.
    * @param seed Numeric seed for omitted dimensions. Without it an omitted
-   *   dimension is refused.
+   *   dimension is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

@@ -14,6 +14,6 @@ An arm is a loft through seven sections from its height at the joint to its stoc
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The garment-storage cases keep the hook's inside a wire below its top with room for a rail, set the shoulders above the trouser bar and leave a coat clear of the lower rail. A second hanger and a second rack stand at an author's own sizes, and ten misfits are refused by name. Another kind's figure is refused. The second layouts and the named refusals are written and not run.
+The garment-storage cases keep the hook's inside a wire below its top with room for a rail, set the shoulders above the trouser bar and leave a coat clear of the lower rail. A second hanger and a second rack stand at an author's own sizes, and ten misfits are reported by name. Another kind's figure is reported. The second layouts and the named faults are written and not run.
 
 - satisfied: false

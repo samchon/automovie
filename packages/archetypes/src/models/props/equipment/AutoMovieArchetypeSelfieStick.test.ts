@@ -24,7 +24,7 @@ describe("AutoMovieArchetypeSelfieStick", (): void => {
     assert.ok(compiles({}));
   });
 
-  test("refuses a draw longer than its tubes together", (): void => {
+  test("reports a draw longer than its tubes together", (): void => {
     assert.ok(
       !compiles({
         extension: AutoMovieArchetypeSelfieStick.REFERENCE.sectionLength * 6,

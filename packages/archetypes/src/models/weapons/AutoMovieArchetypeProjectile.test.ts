@@ -10,7 +10,7 @@ import { inspectArchetypeModel } from "../../executable/cases/internal/inspectAr
 import { PROJECTILE_INPUTS } from "../../executable/cases/internal/PROJECTILE_INPUTS";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 import { AutoMovieArchetypeStageBallProp } from "./AutoMovieArchetypeStageBallProp";
 import { AutoMovieArchetypeStageCartridgeProp } from "./AutoMovieArchetypeStageCartridgeProp";
@@ -18,6 +18,7 @@ import { AutoMovieArchetypeStageGrenadeProp } from "./AutoMovieArchetypeStageGre
 import { AutoMovieArchetypeStageRoundProp } from "./AutoMovieArchetypeStageRoundProp";
 import { AutoMovieArchetypeStageShaftToken } from "./AutoMovieArchetypeStageShaftToken";
 import { AutoMovieArchetypeStageStoneProp } from "./AutoMovieArchetypeStageStoneProp";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const location: IAutoMovieCompilerLocation = {
   file: "src/models/weapons/AutoMovieArchetypeProjectile.test.ts",
@@ -63,7 +64,7 @@ describe("stage stone and projectile declarations", (): void => {
       assert.deepEqual(inspectArchetypeModel(compiler, built.publication), []);
     }
     // Diameter is owned by Sphere.specificGravityDiameter and cannot be fixed.
-    const refused = compiler.model.compile(
+    const faulty = compiler.model.compile(
       AutoMovieArchetypeProjectile.create({
         location,
         kind: "stone",
@@ -72,7 +73,7 @@ describe("stage stone and projectile declarations", (): void => {
         diameter: 0.08,
       }),
     );
-    assert.ok(!refused.success);
+    requireDrawnFaults(faulty);
   });
 
   test("NMM 11461 bolt requires explicit headWidth and mass and Met 33754 requires explicit diameter", (): void => {
@@ -173,11 +174,11 @@ describe("stage stone and projectile declarations", (): void => {
     assert.ok(Math.abs(archetypeExtent(cartridge.reader, "y").size - 0.08) <= 1e-9);
     const stone = build(AutoMovieArchetypeStageStoneProp.create({ location, sizes: "specimen", mass: 4, gravity: 2.4 }));
     assert.ok(Math.abs(stone.model.dimensions.diameter! - Math.cbrt((6 * 4) / (Math.PI * 1000 * 2.4))) <= 1e-12);
-    assertArchetypeRefused(
+    assertArchetypeFault(
       AutoMovieArchetypeStageRoundProp.create({ location, sizes: "specimen", diameter: 0.05 }),
       /The specimen has a mass/,
     );
-    assertArchetypeRefused(
+    assertArchetypeFault(
       AutoMovieArchetypeStageGrenadeProp.create({
         location, sizes: "specimen", diameter: 0.057, length: 0.05, mass: 0.35, fuzeRadius: 0.012,
       }),

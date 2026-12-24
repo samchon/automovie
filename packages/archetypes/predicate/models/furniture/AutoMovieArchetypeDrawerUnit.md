@@ -14,6 +14,6 @@ Fronts and boxes are the bay's height and the case's width less the gaps the aut
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cabinet cases stand the four drawers in equal bays and pull each out by its filing length, until its front stands that far from the case and each slide member still laps the next. The storage cases draw two of five drawers of a chest at an author's own sizes, find the cabinet's pulls and refuse four misfits. These have not run since the source changed.
+The cabinet cases stand the four drawers in equal bays and pull each out by its filing length, until its front stands that far from the case and each slide member still laps the next. The storage cases draw two of five drawers of a chest at an author's own sizes, find the cabinet's pulls and report four misfits. These have not run since the source changed.
 
 - satisfied: false

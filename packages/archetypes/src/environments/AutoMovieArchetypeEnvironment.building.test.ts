@@ -14,6 +14,7 @@ import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
+import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 
 /** Walls and slabs of a level plan. */
 const SHELL = { type: "levels", color: "#c1b7a5", wallThickness: 0.15, slabThickness: 0.18 } as const;
@@ -248,7 +249,7 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
   });
 });
 
-describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
+describe("AutoMovieArchetypeEnvironment.building faults", (): void => {
   const house = declare();
   const windowed = (height: number, width: number) =>
     declare({
@@ -292,12 +293,12 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
       },
     ],
   ] as const) {
-    test(`refuses ${name}`, (): void => {
+    test(`reports ${name}`, (): void => {
       const result = compose([{ id: "house", ...entry }]);
-      assert.ok(!result.success, "admitted");
+      const faults = requireDrawnFaults(result);
       assert.ok(
-        result.errors.every(({ path }) => path.startsWith("$.entries.house")),
-        result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"),
+        faults.every(({ path }) => path.startsWith("$.entries.house")),
+        faults.map(({ path, reason }) => `${path}: ${reason}`).join("\n"),
       );
     });
   }
@@ -438,19 +439,19 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
     Parameters<typeof AutoMovieArchetypeEnvironment.building>[1],
     string,
   ][]) {
-    test(`refuses ${name} by name`, (): void => {
+    test(`reports ${name} by name`, (): void => {
       const result = compose([{ id: "house", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.building.test.ts", line: 420, column: 46 }, content: declare(props) }]);
-      assert.ok(!result.success, "admitted");
+      const faults = requireDrawnFaults(result);
       assert.ok(
-        result.errors.some(
+        faults.some(
           ({ path }) => path === `$.entries.house.content.${reason}`,
         ),
-        result.errors.map(({ path }) => path).join("\n"),
+        faults.map(({ path }) => path).join("\n"),
       );
     });
   }
 
-  test("refuses a door family option and a turn past the hinge", (): void => {
+  test("reports a door family option and a turn past the hinge", (): void => {
     const base = {
       ...SHELL,
       levels: [
@@ -496,9 +497,9 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
       location: { file: "src/environments/AutoMovieArchetypeEnvironment.building.test.ts", line: 462, column: 21 },
       content: invalid,
     }]);
-    assert.ok(!family.success);
-    assert.equal(family.errors.length, 1);
-    assert.match(family.errors[0]!.path, /door.*latchTurn/);
+    const familyFaults = requireDrawnFaults(family);
+    assert.equal(familyFaults.length, 1);
+    assert.match(familyFaults[0]!.path, /door.*latchTurn/);
     assert.equal(invalid.type, "building");
     const level = invalid.levels[0]!;
     const door = level.openings![0]!;
@@ -513,9 +514,9 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
         door, ...["east", "west"].map((id) => ({ ...door, id, fill: { ...fill, model: ref } })),
       ] }] },
     }]);
-    assert.ok(!repeated.success);
-    assert.deepEqual(repeated.errors.map((e) => e.path).sort(), ["door", "east", "west"].map((id) =>
-      family.errors[0]!.path.replace(".openings.door.", ".openings." + id + ".")));
+    const repeatedFaults = requireDrawnFaults(repeated);
+    assert.deepEqual(repeatedFaults.map((e) => e.path).sort(), ["door", "east", "west"].map((id) =>
+      repeatedFaults[0]!.path.replace(".openings.door.", ".openings." + id + ".")));
     const far = compose([
       {
         id: "house",
@@ -532,9 +533,9 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
         }),
       },
     ]);
-    assert.ok(!far.success);
+    const farFaults = requireDrawnFaults(far);
     assert.match(
-      far.errors[0]!.path,
+      farFaults[0]!.path,
       /^\$\.entries\.house\.content\.levels\.ground\.openings\.door\./,
     );
   });

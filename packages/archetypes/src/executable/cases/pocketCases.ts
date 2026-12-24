@@ -17,7 +17,7 @@ import { AutoMovieArchetypeStageGrenadeProp } from "../../models/weapons/AutoMov
 import { AutoMovieArchetypeStageRoundProp } from "../../models/weapons/AutoMovieArchetypeStageRoundProp";
 import { AutoMovieArchetypeStageStoneProp } from "../../models/weapons/AutoMovieArchetypeStageStoneProp";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -219,16 +219,16 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownChopsticks, {
-    "pocket-chopsticks-held-at-the-tips-refused": [
+  ...faultyCases(ownChopsticks, {
+    "pocket-chopsticks-held-at-the-tips-faulty": [
       { fixed: { hold: 0.22 } },
       "The hold ends before the tips.",
     ],
-    "pocket-chopsticks-held-off-the-end-refused": [
+    "pocket-chopsticks-held-off-the-end-faulty": [
       { fixed: { hold: 0.02 } },
       "The hold begins on the stick.",
     ],
-    "pocket-chopstick-alone-with-a-spread-refused": [
+    "pocket-chopstick-alone-with-a-spread-faulty": [
       { kind: "single", fixed: { spread: 12 } },
       OTHER_KIND_REASON,
     ],
@@ -311,7 +311,7 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownHead, {
+  ...faultyCases(ownHead, {
     "pocket-fire-extinguisher-with-a-pin-thicker-than-its-gap": [
       { pinDiameter: 0.02 },
       "The safety pin lies between handle and lever.",
@@ -383,12 +383,12 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownLighter, {
-    "pocket-lighter-with-a-sunk-button-refused": [
+  ...faultyCases(ownLighter, {
+    "pocket-lighter-with-a-sunk-button-faulty": [
       { buttonTravel: 0.02 },
       "Value outside The button sinks no further than it stands out",
     ],
-    "pocket-lighter-with-a-wide-wheel-refused": [
+    "pocket-lighter-with-a-wide-wheel-faulty": [
       { wheelWidth: 0.05 },
       "Value outside The wheel lies within the case's width",
     ],
@@ -415,14 +415,14 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "pocket-cigarette-held-beyond-its-paper-refused": {
+  "pocket-cigarette-held-beyond-its-paper-faulty": {
     create: () =>
       AutoMovieArchetypeCigarette.create({
         location: { file: "src/executable/cases/pocketCases.ts", line: 292, column: 7 },
         ...ACCESSORY_INPUTS.smoking.cigarette,
         pinch: 1.2,
       }),
-    refused: "Value outside The fingers hold the paper",
+    faults: "Value outside The fingers hold the paper",
   },
   "pocket-cigarette": {
     create: () =>
@@ -464,8 +464,8 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownToothbrush, {
-    "pocket-toothbrush-without-a-head-plate-refused": [
+  ...faultyCases(ownToothbrush, {
+    "pocket-toothbrush-without-a-head-plate-faulty": [
       { bristleHeight: 0.02 },
       "Value outside The bristles stand on a head plate.",
     ],
@@ -622,7 +622,7 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(casingOf, {
+  ...faultyCases(casingOf, {
     "pocket-stage-casing-without-a-neck": [
       { neck: undefined },
       "The author's casing has a neck.",
@@ -772,7 +772,7 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownScissors, {
+  ...faultyCases(ownScissors, {
     "pocket-scissors-with-rings-over-the-pivot": [
       { length: 0.18 },
       "The rings lie behind the pivot.",

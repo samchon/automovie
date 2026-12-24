@@ -3,7 +3,7 @@ import { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArch
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { partReaches } from "./internal/partReaches";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
@@ -210,7 +210,7 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("rightWeight", "z", "max", -0.0125),
     ],
   },
-  ...refusalCases(
+  ...faultyCases(
     (changes: Partial<AutoMovieArchetypeHurdle.IParams>) =>
       AutoMovieArchetypeHurdle.create({ ...SPRINT, ...changes }),
     {
@@ -225,10 +225,10 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "hurdle-underweight": {
     create: () => AutoMovieArchetypeHurdle.create({ ...SPRINT, mass: 9 }, 5),
-    refused: "Value outside World Athletics TR22 hurdle minimum mass",
+    faults: "Value outside World Athletics TR22 hurdle minimum mass",
   },
   "hurdle-height-off-the-race": {
     create: () => AutoMovieArchetypeHurdle.create({ ...SPORT_INPUTS.hurdle, location: { file: "src/executable/cases/hurdleCases.ts", line: 145, column: 77 }, kind: "men110", height: 1.0 }),
-    refused: "1.067 m, with a 3 mm tolerance above and below",
+    faults: "1.067 m, with a 3 mm tolerance above and below",
   },
 };

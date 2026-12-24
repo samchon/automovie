@@ -14,6 +14,6 @@ Each place is a share of the stated snout-to-vent length that `build` lets the a
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The frog cases stand its four feet on the floor, measure trunk and head at the stated length, find the hind knee ahead of the ankle, turn a shank about itself, stand a frog of another trunk, and refuse a knee sideways, a twisted ankle and a frog without mass. The cases of the joints and of the other trunk are written and have not run. Repair: run them in CI.
+The frog cases stand its four feet on the floor, measure trunk and head at the stated length, find the hind knee ahead of the ankle, turn a shank about itself, stand a frog of another trunk, and report a knee sideways, a twisted ankle and a frog without mass. The cases of the joints and of the other trunk are written and have not run. Repair: run them in CI.
 
 - satisfied: false

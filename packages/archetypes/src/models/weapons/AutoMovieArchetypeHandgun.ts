@@ -36,7 +36,7 @@ export namespace AutoMovieArchetypeHandgun {
    *   loaded and any dimension the author fixes.
    * @param seed The seed that picks the model and the sights left free and
    *   draws every dimension left free inside its band. Without a seed, a model,
-   *   sights or dimension left free is refused.
+   *   sights or dimension left free is reported.
    * @returns The model, or every finding about the parameters.
    */
   export function create(

@@ -14,6 +14,6 @@ The boxes read their sizes from the resolved dimensions. Mass and the back's thi
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `animalAndAircraftModels.test.ts` draws 40 seeds and finds only whole maker rows, refuses a length of one maker with a width of the other, and measures the bristles on the floor, the back above them and both sites' directions. The test of the author's own brush is written and has not run. Repair: run it in CI.
+The test `animalAndAircraftModels.test.ts` draws 40 seeds and finds only whole maker rows, reports a length of one maker with a width of the other, and measures the bristles on the floor, the back above them and both sites' directions. The test of the author's own brush is written and has not run. Repair: run it in CI.
 
 - satisfied: false

@@ -5,7 +5,7 @@ import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeKettlebell } from "./AutoMovieArchetypeKettlebell";
@@ -48,12 +48,12 @@ describe("AutoMovieArchetypeKettlebell", (): void => {
     assert.ok(!parts.some(({ id }) => id === "foot"));
   });
 
-  test("refuses horns beside the bell, a handle in it and a foot wider than it", (): void => {
+  test("reports horns beside the bell, a handle in it and a foot wider than it", (): void => {
     const create = (params: Partial<AutoMovieArchetypeKettlebell.IParams>) =>
       AutoMovieArchetypeKettlebell.create({ location, ...cast, ...params });
-    assertArchetypeRefused(create({ window: 0.1 }), /the y-max end of horn-\w+ reaches .* out of body/);
-    assertArchetypeRefused(create({ height: 0.2 }), /handle enters .* into body/);
-    assertArchetypeRefused(create({ base: 0.17 }), /foot narrower than the bell/);
+    assertArchetypeFault(create({ window: 0.1 }), /the y-max end of horn-\w+ reaches .* out of body/);
+    assertArchetypeFault(create({ height: 0.2 }), /handle enters .* into body/);
+    assertArchetypeFault(create({ base: 0.17 }), /foot narrower than the bell/);
   });
 
   test("rests the bell on the floor and grips the handle round its own thickness on its axis under the bell's height", (): void => {

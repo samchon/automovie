@@ -14,6 +14,6 @@ The deck is the ring's size with an apron on either side. Each rope lies at its 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit tests rope the guide's levels, spread them with a higher top rope, stand the guide's posts outside the ropes, and build a low ring of three ropes at an author's own sizes, its posts at the ropes' corners. They refuse a post inside the ropes or beyond the deck. The gym case finds the canvas at the platform's height, as wide as the ring, and the top rope at its height over the canvas. Until continuous integration runs them on this source, the section stays open.
+The unit tests rope the guide's levels, spread them with a higher top rope, stand the guide's posts outside the ropes, and build a low ring of three ropes at an author's own sizes, its posts at the ropes' corners. They report a post inside the ropes or beyond the deck. The gym case finds the canvas at the platform's height, as wide as the ring, and the top rope at its height over the canvas. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

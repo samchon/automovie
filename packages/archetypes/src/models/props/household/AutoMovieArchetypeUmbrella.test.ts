@@ -6,6 +6,7 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUmbrella } from "./AutoMovieArchetypeUmbrella";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const LOCATION = {
   file: "src/models/props/household/AutoMovieArchetypeUmbrella.test.ts",
@@ -41,7 +42,7 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
     }
   });
 
-  test("closes the hand on the 120 mm handle at the authored grip diameter and refuses non-positive grip diameters", (): void => {
+  test("closes the hand on the 120 mm handle at the authored grip diameter and reports non-positive grip diameters", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeUmbrella.create({
@@ -63,7 +64,7 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
     assert.ok(
       Math.abs(archetypeExtent(reader, "x", ["handle"]).size - 0.035) <= 1e-12,
     );
-    const refused = compiler.model.compile(
+    const faulty = compiler.model.compile(
       AutoMovieArchetypeUmbrella.create({
         location: LOCATION,
         model: "classic",
@@ -71,9 +72,9 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
         gripDiameter: 0,
       }),
     );
-    assert.equal(refused.success, false);
+    const faults = requireDrawnFaults(faulty);
     assert.ok(
-      refused.errors.some(({ segments }) => segments.includes("gripDiameter")),
+      faults.some(({ segments }) => segments.includes("gripDiameter")),
     );
   });
 

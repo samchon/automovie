@@ -7,7 +7,7 @@ import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 /** One contact's place from the origin along one axis. */
 function placed(
@@ -185,7 +185,7 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("opening", { y: 0.12, z: 0.15 }),
     ],
   },
-  ...refusalCases(thickShoe, {
+  ...faultyCases(thickShoe, {
     "craft-stage-shoe-with-a-pull-wider-than-its-heel": [
       { pullSpan: 0.14 },
       "The pull stands within the heel's width.",
@@ -263,7 +263,7 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(tallShoe, {
+  ...faultyCases(tallShoe, {
     "craft-lace-up-shoe-without-room-for-toes": [
       { toeHeight: 0.026 },
       "The toes fit under the upper.",

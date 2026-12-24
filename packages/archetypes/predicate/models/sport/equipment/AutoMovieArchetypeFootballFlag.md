@@ -14,6 +14,6 @@ Length, width and thickness are parameters within the rules' ranges, and the mid
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`carried-football-flag` hangs the whole strip below its fastening at the origin. `carried-football-flag-thin` finds the grip and the tip of a flag of stated sizes in four lengths, a third swings its lower lengths about the first hinge, and two rows refuse one too long and one that folds through itself. None has run since the flag is limp.
+`carried-football-flag` hangs the whole strip below its fastening at the origin. `carried-football-flag-thin` finds the grip and the tip of a flag of stated sizes in four lengths, a third swings its lower lengths about the first hinge, and two rows report one too long and one that folds through itself. None has run since the flag is limp.
 
 - satisfied: false

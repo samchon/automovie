@@ -14,9 +14,9 @@ Seat height is the one dimension left to the author or the seed. Length, door sp
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A case finds the seat 0.44 m over the aisle as authored, and two more hang and swing the straps and press the button. The unit test draws 17 to 19 in seats from three seeds and refuses 16 in, 0.5 m and none.
+A case finds the seat 0.44 m over the aisle as authored, and two more hang and swing the straps and press the button. The unit test draws 17 to 19 in seats from three seeds and reports 16 in, 0.5 m and none. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/vehicles/rail/AutoMovieArchetypeRailCarriage.ts#AutoMovieArchetypeRailCarriage.createPlatform
 

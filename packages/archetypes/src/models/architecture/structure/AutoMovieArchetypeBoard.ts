@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypeBoard {
    * @param params The kind, its size and any dimension the author fixes.
    * @param seed The seed that draws the size when it is not given and every
    *   dimension left free inside its band. Without a seed, a size or dimension
-   *   left free is refused.
+   *   left free is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -161,7 +161,7 @@ export namespace AutoMovieArchetypeBoard {
 
   /**
    * One kind's parameters. A published board takes its width and height from its
-   * `size` and refuses other ones; a specimen states every dimension and takes
+   * `size` and reports other ones; a specimen states every dimension and takes
    * no `size`.
    */
   export interface IKindParams<K extends Kind>

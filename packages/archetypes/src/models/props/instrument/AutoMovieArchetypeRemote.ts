@@ -84,7 +84,7 @@ export namespace AutoMovieArchetypeRemote {
     /**
      * The smaller keys: how many, the height of the top row, and, of the width,
      * the steps between two columns and between two rows and their diameter. A key
-     * that runs into its neighbour is refused.
+     * that runs into its neighbour is reported.
      */
     keys: {
       columns: number;

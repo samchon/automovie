@@ -22,6 +22,7 @@ import { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieA
 import { BICYCLE_INPUTS } from "./internal/BICYCLE_INPUTS";
 import { GYM_INPUTS } from "./internal/GYM_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const file = "src/executable/cases/gymMechanisms.test.ts";
 
@@ -153,8 +154,8 @@ test("a rope may touch the floor and lays what is longer on it, but cannot lack 
   near(archetypeExtent(longer, "y", ["tail"]).low, 0);
   near(archetypeExtent(longer, "y", ["rope"]).size + archetypeExtent(longer, "z", ["tail"]).size, 5.01);
   const result = compiler.model.compile(AutoMovieArchetypeClimbingRope.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 146, column: 41 },  ...input, length: 0 }));
-  assert.ok(!result.success);
-  assert.ok(result.errors.some(({ segments }) => segments.includes("length")));
+  const faults = requireDrawnFaults(result);
+  assert.ok(faults.some(({ segments }) => segments.includes("length")));
 });
 
 test("handholds and physical supports must fit the measured apparatus", () => {
@@ -164,7 +165,7 @@ test("handholds and physical supports must fit the measured apparatus", () => {
     AutoMovieArchetypeTightrope.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 152, column: 5 },  ...GYM_INPUTS.tightrope, overhang: 0.01 }),
     AutoMovieArchetypeStilt.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 153, column: 5 },  ...GYM_INPUTS.stilt, platform: 0.65 }),
     AutoMovieArchetypeStilt.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 154, column: 5 },  ...GYM_INPUTS.stilt, width: 0.04 }),
-  ]) assert.ok(!compiler.model.compile(declaration).success, declaration.name);
+  ]) requireDrawnFaults(compiler.model.compile(declaration), declaration.name);
 });
 
 test("the mat sizes preserve the manufacturer's paired measurements", () => {
@@ -187,9 +188,9 @@ test("the rhythmic ball has a minimum mass without a guessed upper cutoff", () =
     const { model } = requireArchetypeFixture(compiler.model.compile(declaration));
     near(model.properties!.mass, mass);
   }
-  const refused = compiler.model.compile(AutoMovieArchetypeRhythmicBall.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 180, column: 42 },  mass: 0.399 }, 1));
-  assert.ok(!refused.success);
-  assert.ok(refused.errors.some(({ segments }) => segments.includes("mass")));
+  const faulty = compiler.model.compile(AutoMovieArchetypeRhythmicBall.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 180, column: 42 },  mass: 0.399 }, 1));
+  const faults = requireDrawnFaults(faulty);
+  assert.ok(faults.some(({ segments }) => segments.includes("mass")));
 });
 
 test("the regulation frame includes the rail diameter outside the bed", () => {

@@ -14,6 +14,6 @@ Sizes, stretch, swivel and mass come from the author. A pad's thickness and the 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The headphone cases leave the stated width between the pads, keep the stretched sleeves on their arms and the flat cups apart. A child's pair has its own pads and turns by its own angle. They refuse a turn past the stop, cups that would meet, a pad wider than its cup, a band thicker than a cup allows and an arch that sinks into its arms. The child's pair and the refusals of meeting cups and of a wide pad are written and not run.
+The headphone cases leave the stated width between the pads, keep the stretched sleeves on their arms and the flat cups apart. A child's pair has its own pads and turns by its own angle. They report a turn past the stop, cups that would meet, a pad wider than its cup, a band thicker than a cup allows and an arch that sinks into its arms. The child's pair and the faults of meeting cups and of a wide pad are written and not run.
 
 - satisfied: false

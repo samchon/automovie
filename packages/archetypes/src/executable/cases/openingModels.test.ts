@@ -21,6 +21,7 @@ import { AutoMovieArchetypeWindow } from "../../models/architecture/building/Aut
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";
 import { inspectArchetypeModel } from "./internal/inspectArchetypeModel";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const IN: number = AutoMovieArchetypeUnits.INCH;
 const MM: number = 1e-3;
@@ -162,7 +163,7 @@ describe("a door", (): void => {
     assert.equal(resistance.frictionTorque, light!.resistance.frictionTorque);
   });
 
-  test("refuses a sliding door's hinge resistance", (): void => {
+  test("reports a sliding door's hinge resistance", (): void => {
     const sliding = requireArchetypeFixture(compiler.model.compile(
       AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/openingModels.test.ts", line: 165, column: 7 },  hinge: "right", kind: "sliding", latchBackset: "2-3/4in" }, 31),
     ));
@@ -242,12 +243,12 @@ describe("a gate", (): void => {
       }
   });
 
-  test("requires wing thickness on a speed gate and refuses it on a turnstile", (): void => {
+  test("requires wing thickness on a speed gate and reports it on a turnstile", (): void => {
     const missingWing = compiler.model.compile(
       AutoMovieArchetypeGate.create({ location: LOCATION, kind: "speedGate", mass: 150 }, 11),
     );
-    assert.equal(missingWing.success, false);
-    assert.ok(missingWing.errors.some((error) => error.segments.at(-1) === "wing"));
+    const missingWingFaults = requireDrawnFaults(missingWing);
+    assert.ok(missingWingFaults.some((error) => error.segments.at(-1) === "wing"));
 
     const turnstileWing = compiler.model.compile(
       AutoMovieArchetypeGate.create(
@@ -255,8 +256,8 @@ describe("a gate", (): void => {
         11,
       ),
     );
-    assert.equal(turnstileWing.success, false);
-    assert.ok(turnstileWing.errors.some((error) => error.segments.at(-1) === "wing"));
+    const turnstileWingFaults = requireDrawnFaults(turnstileWing);
+    assert.ok(turnstileWingFaults.some((error) => error.segments.at(-1) === "wing"));
   });
 });
 
@@ -313,8 +314,8 @@ describe("a saloon door", (): void => {
         4,
       ),
     );
-    assert.equal(negative.success, false);
-    assert.ok(negative.errors.some((error) => error.segments.at(-1) === "gap"));
+    const negativeFaults = requireDrawnFaults(negative);
+    assert.ok(negativeFaults.some((error) => error.segments.at(-1) === "gap"));
   });
 
   test("swings each leaf a quarter turn out and back as far, by its width from the mid-thickness axis", (): void => {
@@ -395,17 +396,17 @@ describe("a roof hatch", (): void => {
 describe("a window", (): void => {
   const windowInput = (kind: AutoMovieArchetypeWindow.Kind) => BUILDING_INPUTS[kind];
 
-  test("refuses a pane calibration that is not positive", (): void => {
+  test("reports a pane calibration that is not positive", (): void => {
     for (const fractureEnergy of [0, -1]) {
-      const refused = compiler.model.compile(
+      const faulty = compiler.model.compile(
         AutoMovieArchetypeWindow.create(
           { location: LOCATION, ...BUILDING_INPUTS.casement, fractureEnergy },
           1,
         ),
       );
-      assert.equal(refused.success, false, `${fractureEnergy}`);
+      const faults = requireDrawnFaults(faulty, `${fractureEnergy}`);
       assert.ok(
-        refused.errors.some((error) => error.segments.at(-1) === "fractureEnergy"),
+        faults.some((error) => error.segments.at(-1) === "fractureEnergy"),
         `${fractureEnergy}`,
       );
     }
@@ -577,7 +578,7 @@ describe("a window", (): void => {
       }
   });
 
-  test("keeps every kind's uncalibrated pane whole and refuses its nonpositive calibration", (): void => {
+  test("keeps every kind's uncalibrated pane whole and reports its nonpositive calibration", (): void => {
     for (const kind of AutoMovieArchetypeWindow.KINDS) {
       const unknown = build(
         AutoMovieArchetypeWindow.create({ location: LOCATION, ...windowInput(kind) }, 1),
@@ -596,14 +597,14 @@ describe("a window", (): void => {
       );
       // The finding names the author's own input.
       for (const fractureEnergy of [0, -1]) {
-        const refused = compiler.model.compile(
+        const faulty = compiler.model.compile(
           AutoMovieArchetypeWindow.create(
             { location: LOCATION, ...windowInput(kind), fractureEnergy },
             1,
           ),
         );
-        assert.equal(refused.success, false, `${kind} ${fractureEnergy}`);
-        const finding = refused.errors.find(
+        const faults = requireDrawnFaults(faulty, `${kind} ${fractureEnergy}`);
+        const finding = faults.find(
           (error) => error.segments.at(-1) === "fractureEnergy",
         );
         assert.ok(finding, `${kind} ${fractureEnergy}`);

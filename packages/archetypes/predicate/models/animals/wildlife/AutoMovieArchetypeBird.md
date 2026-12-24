@@ -14,6 +14,6 @@ The bones are measured lengths of a bird of the build's `boneLength` and scale w
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `birdModel.test.ts` measures the wing and leg bones against the published lengths, puts the toes on the floor, tries each wing joint inside and outside its travel, and asks that a positive shoulder travel raises the wing and a positive wrist travel sweeps the hand back. The leg cases straighten a hock to its end, where the leg measures both bones, and refuse a hock past it or sideways, toes sideways or twisted and a knee twisted beyond its half. A specimen is a bird of an author's own sizes. The leg cases and the specimen are written and have not run.
+The test `birdModel.test.ts` measures the wing and leg bones against the published lengths, puts the toes on the floor, tries each wing joint inside and outside its travel, and asks that a positive shoulder travel raises the wing and a positive wrist travel sweeps the hand back. The leg cases straighten a hock to its end, where the leg measures both bones, and report a hock past it or sideways, toes sideways or twisted and a knee twisted beyond its half. A specimen is a bird of an author's own sizes. The leg cases and the specimen are written and have not run.
 
 - satisfied: false

@@ -190,7 +190,7 @@ function required(dimensions: readonly Dimension[]): Limits {
   );
 }
 
-/** Refuse a stated choice that a kind does not offer. */
+/** Report a stated choice that a kind does not offer. */
 function lacking(axis: string, value: string | number | undefined): Choices {
   return value === undefined ? {} : { [axis]: { value: `${value}`, options: {} } };
 }

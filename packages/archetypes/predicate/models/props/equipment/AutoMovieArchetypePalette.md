@@ -14,6 +14,6 @@ A table fills each size and weight an author leaves out. The working face is the
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests hold every kind from below inside that band through its thickness, and offer all the rest of the top as the face. Cases pass a thumb through two palettes, refuse four sizes that do not fit, and `limpProps.test.ts` finds both fabrics only where they are given.
+Tests hold every kind from below inside that band through its thickness, and offer all the rest of the top as the face. Cases pass a thumb through two palettes, report four sizes that do not fit, and `limpProps.test.ts` finds both fabrics only where they are given. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

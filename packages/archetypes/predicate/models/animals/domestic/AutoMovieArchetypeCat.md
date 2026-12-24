@@ -14,6 +14,6 @@ The row's measures are written as shares of the withers height and scaled back b
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `quadrupedModels.test.ts` refuses a cat of no mass on its own field, keeps the measured weight under a new coat and asks for one with a new height. A case stands the cat on the ground, reads the head's radius against its tape circumference and weighs the bare reference mass. The test of the coat and the height is written and has not run, and no test compares the limbs with the reference measures. Repair: run them in CI and add that comparison.
+The test `quadrupedModels.test.ts` reports a cat of no mass on its own field, keeps the measured weight under a new coat and asks for one with a new height. A case stands the cat on the ground, reads the head's radius against its tape circumference and weighs the bare reference mass. The test of the coat and the height is written and has not run, and no test compares the limbs with the reference measures. Repair: run them in CI and add that comparison.
 
 - satisfied: false

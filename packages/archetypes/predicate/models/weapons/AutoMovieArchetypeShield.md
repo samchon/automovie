@@ -14,6 +14,6 @@ Two museum bucklers give diameter and mass whole, and `specimen` takes both from
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A centre grip touches the board's back and a strapped one stands a hand's room off it, the slung socket lies behind the rearmost part, and bucklers from 200 seeds stay within the cited diameters and weights. Named cases read a bound buckler and a strapped shield of an author's sizes, and refuse a boss inside its hole, a grip too short or past the edge, a binding on a plain edge, a loop on a buckler and a loop past the edge. The cases and the changed grip test are written and have not run.
+A centre grip touches the board's back and a strapped one stands a hand's room off it, the slung socket lies behind the rearmost part, and bucklers from 200 seeds stay within the cited diameters and weights. Named cases read a bound buckler and a strapped shield of an author's sizes, and report a boss inside its hole, a grip too short or past the edge, a binding on a plain edge, a loop on a buckler and a loop past the edge. The cases and the changed grip test are written and have not run.
 
 - satisfied: false

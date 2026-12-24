@@ -2,7 +2,7 @@ import { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMo
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 
 /** A site stands this far from the model's origin along one axis. */
@@ -136,7 +136,7 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ship("oared"), {
+  ...faultyCases(ship("oared"), {
     "scenic-ship-oared-lighter-than-its-hull": [
       { mass: 8000 },
       "The mass is no less than a hull of this draft and form displaces.",
@@ -226,7 +226,7 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ship("wheelhouse"), {
+  ...faultyCases(ship("wheelhouse"), {
     "scenic-ship-barge-overloaded": [
       { ...BARGE, mass: 1.01 * BARGE.mass },
       "The mass is no more than a hull of this draft and form displaces.",

@@ -14,6 +14,6 @@ The stand's travel is its highest less its lowest clip height, and its rows keep
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeMicrophone.test.ts` draws both measured kinds over 200 seeds, stands the tripod on three feet with one under the boom, and raises clip and boom together through the whole travel. It keeps the mass centre of the stand and a mounted microphone over the feet with the boom level, up and down, tilts the boom about the clamp, opens the lavalier's jaws until the lever stops, and weighs the desk stand's base. It takes authored sizes and refuses a missing one, a button off the flat top or into the gooseneck, and a button that sinks through the top. The microphone cases press the mute button and refuse one kind's dimension on another.
+The test `AutoMovieArchetypeMicrophone.test.ts` draws both measured kinds over 200 seeds, stands the tripod on three feet with one under the boom, and raises clip and boom together through the whole travel. It keeps the mass centre of the stand and a mounted microphone over the feet with the boom level, up and down, tilts the boom about the clamp, opens the lavalier's jaws until the lever stops, and weighs the desk stand's base. It takes authored sizes and reports a missing one, a button off the flat top or into the gooseneck, and a button that sinks through the top. The microphone cases press the mute button and report one kind's dimension on another. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

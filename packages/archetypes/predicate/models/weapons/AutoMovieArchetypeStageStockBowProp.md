@@ -14,6 +14,6 @@ With the crank, the string's stroke is declared to follow it over the crank's wh
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A test refuses moving the string alone while the crank drives it, accepts the crank, then removes the crank and draws the string directly. The named case checks butt and mass, and finds a shod foot's height free before a tread that faces back toward the stock. A second case turns the cranequin of an author's own crossbow and finds its arm above the string; it has not run.
+A test reports moving the string alone while the crank drives it, accepts the crank, then removes the crank and draws the string directly. The named case checks butt and mass, and finds a shod foot's height free before a tread that faces back toward the stock. A second case turns the cranequin of an author's own crossbow and finds its arm above the string; it has not run.
 
 - satisfied: false

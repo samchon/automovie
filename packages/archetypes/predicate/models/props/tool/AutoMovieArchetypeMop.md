@@ -14,6 +14,6 @@ The author measures the pad's width, the shaft, the hand heights and the mass. T
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The pad rests on the ground with its face down, the mop reaches its stated length, and the upper hand holds at least ten centimetres above the lower. `AutoMovieArchetypeMop.test.ts` turns the pad about both hinges to either end at two sets of sizes, with the shaft standing still, and refuses a hand on the joint.
+The pad rests on the ground with its face down, the mop reaches its stated length, and the upper hand holds at least ten centimetres above the lower. `AutoMovieArchetypeMop.test.ts` turns the pad about both hinges to either end at two sets of sizes, with the shaft standing still, and reports a hand on the joint. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

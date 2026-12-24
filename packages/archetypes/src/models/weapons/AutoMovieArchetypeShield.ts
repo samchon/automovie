@@ -35,7 +35,7 @@ export namespace AutoMovieArchetypeShield {
    *   author fixes.
    * @param seed The seed that picks the model left free and draws every
    *   dimension left free inside its band. Without a seed, a model or dimension
-   *   left free is refused.
+   *   left free is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

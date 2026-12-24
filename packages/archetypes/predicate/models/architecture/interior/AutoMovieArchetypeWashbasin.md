@@ -14,6 +14,6 @@ The mixer stands in the middle of the deck that the centred bowl leaves at the b
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The washbasin cases turn the lever 50 degrees to both sides, lift it 39 and find it on the mixer's edge, and build a second basin of its author's own sizes. They refuse a mixer wider than its deck, a basin on the floor and a spout that misses the bowl. They have not run since the basin changed.
+The washbasin cases turn the lever 50 degrees to both sides, lift it 39 and find it on the mixer's edge, and build a second basin of its author's own sizes. They report a mixer wider than its deck, a basin on the floor and a spout that misses the bowl. They have not run since the basin changed.
 
 - satisfied: false

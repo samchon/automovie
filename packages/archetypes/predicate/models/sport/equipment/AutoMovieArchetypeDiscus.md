@@ -14,6 +14,6 @@ Diameter, thickness, the flat and the rim are drawn in the rule's ranges. The we
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`throwing-discus-men` weighs the men's discus at two kilograms and compares its rim with its middle. `throwing-discus-heavy-rim` measures a women's discus of stated sizes, and a third case refuses one that is too light. Every range is also tried at both ends. The new profile has not run in any of them.
+`throwing-discus-men` weighs the men's discus at two kilograms and compares its rim with its middle. `throwing-discus-heavy-rim` measures a women's discus of stated sizes, and a third case reports one that is too light. Every range is also tried at both ends. The new profile has not run in any of them.
 
 - satisfied: false

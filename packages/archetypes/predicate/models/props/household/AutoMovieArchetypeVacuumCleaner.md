@@ -14,6 +14,6 @@ All thirteen measures are the author's, and linear constraints say which of them
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The vacuum-cleaner cases leave the trigger its travel under the bar, pull it, and pull it again while the wand leans. Seven refusals name the misfit, such as an axle above the head or a loop that would meet the floor. The finger's place stays on the underside of the pulled trigger.
+The vacuum-cleaner cases leave the trigger its travel under the bar, pull it, and pull it again while the wand leans. Seven faults name the misfit, such as an axle above the head or a loop that would meet the floor. The finger's place stays on the underside of the pulled trigger.
 
 - satisfied: false

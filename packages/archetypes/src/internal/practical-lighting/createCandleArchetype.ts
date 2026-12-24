@@ -33,7 +33,7 @@ export function createCandleArchetype(
     draw: drawLight(
       "candle",
       {
-        // A size that only another kind has is refused by the draw, not dropped.
+        // A size that only another kind has is reported by the draw, not dropped.
         ...params,
         wick: params.wick ?? WICK.wick,
         wire: params.wire ?? WICK.wire,

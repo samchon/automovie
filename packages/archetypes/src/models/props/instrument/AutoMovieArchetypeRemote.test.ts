@@ -7,6 +7,7 @@ import { describe, test } from "vitest";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
 import { AutoMovieArchetypeRemote } from "./AutoMovieArchetypeRemote";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 
 describe("AutoMovieArchetypeRemote", (): void => {
@@ -21,12 +22,12 @@ describe("AutoMovieArchetypeRemote", (): void => {
     }
   });
 
-  test("builds the recorded Siri Remote without a seed and refuses overriding its fixed width", () => {
+  test("builds the recorded Siri Remote without a seed and reports overriding its fixed width", () => {
     const fixed = prepareStationery(AutoMovieArchetypeRemote.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeRemote.test.ts", line: 24, column: 37 }, model: "siri" }));
     assert.ok(Math.abs(archetypeExtent(fixed.reader, "x").size - 0.035) <= 1e-12);
     for (const width of [0.035, 0.043]) {
       const invalid = compiler.model.compile(AutoMovieArchetypeRemote.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeRemote.test.ts", line: 26, column: 44 }, model: "siri", width }));
-      assert.ok(!invalid.success && invalid.errors.some(({ segments }) => segments.includes("width")), `${width}`);
+      assert.ok(requireDrawnFaults(invalid).some(({ segments }) => segments.includes("width")), `${width}`);
     }
   });
   test("presses the button out of the front and holds the case by its back and a pinch across its width", (): void => {

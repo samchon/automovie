@@ -18,7 +18,7 @@ import { authoredLimit } from "./authoredLimit";
  * @param limits Limits of the specimen that are more than "above zero".
  * @param catalogue The maker's own choices, such as its standard sizes, and the
  *   dimensions they fix, which a specimen states too. A specimen is none of the
- *   maker's, so one named beside it is refused.
+ *   maker's, so one named beside it is reported.
  * @returns The choice, for an axis of the family's draw.
  */
 export function specimenChoice<D extends string>(

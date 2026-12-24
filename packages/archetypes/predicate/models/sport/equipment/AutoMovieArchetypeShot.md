@@ -14,6 +14,6 @@ Diameter and weight are separate figures from the rule's table, neither worked o
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Two cases weigh the men's shot at 7.26 kg and the women's at 4 kg, a third lets an author's heavier one rest on its lowest point, and a fourth refuses one below the rule's weight. The sweep moves the diameter across its range. The last two cases are written and have not run.
+Two cases weigh the men's shot at 7.26 kg and the women's at 4 kg, a third lets an author's heavier one rest on its lowest point, and a fourth reports one below the rule's weight. The sweep moves the diameter across its range. The last two cases are written and have not run.
 
 - satisfied: false

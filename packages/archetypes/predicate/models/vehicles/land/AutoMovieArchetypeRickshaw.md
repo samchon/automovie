@@ -14,6 +14,6 @@ Shaft ends stand at the author's handle height and spacing, and the wheels' buil
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases read the open hood's height over the seat, keep it between the wheels, and fold it behind the passenger's head. A hub too large for its spokes is refused, and the cart tests check the floor contact and each catalogue rickshaw's figures.
+Cases read the open hood's height over the seat, keep it between the wheels, and fold it behind the passenger's head. A hub too large for its spokes is reported, and the cart tests check the floor contact and each catalogue rickshaw's figures. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

@@ -1,4 +1,4 @@
-﻿import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { FURNITURE_INPUTS } from "./internal/FURNITURE_INPUTS";
 import { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
@@ -429,7 +429,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
         thickness: 0.3,
         mass: 35,
       }),
-    refused: "Unknown option on size",
+    faults: "Unknown option on size",
   },
   "bed-gurney-lifted": {
     create: () =>
@@ -452,7 +452,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
         5,
       ),
     state: { lift: 0.3 },
-    refused: true,
+    faults: true,
   },
   "bed-gurney-specimen": {
     create: () =>
@@ -606,7 +606,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
         3,
       ),
     state: { backrestTurn: 61 },
-    refused: true,
+    faults: true,
   },
   "bed-single-low": {
     create: () =>
@@ -714,7 +714,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
         litter: 0.4,
         build: { lowest: 0.45 },
       }),
-    refused: "Negative travel",
+    faults: "Negative travel",
   },
   "bed-hospital": {
     create: () =>

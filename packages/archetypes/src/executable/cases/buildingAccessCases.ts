@@ -140,7 +140,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: "Value outside a flight has 2 to 20 risers between landings",
+    faults: "Value outside a flight has 2 to 20 risers between landings",
   },
   "stairs-of-21-risers": {
     create: () =>
@@ -152,7 +152,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: "Value outside a flight has 2 to 20 risers between landings",
+    faults: "Value outside a flight has 2 to 20 risers between landings",
   },
   "ladder-of-31-rungs": {
     create: () =>
@@ -164,7 +164,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: "Value outside a ladder has 2 to 30 rungs",
+    faults: "Value outside a ladder has 2 to 30 rungs",
   },
   "ramp-steeper-than-1-in-12": {
     create: () =>
@@ -176,7 +176,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: "a ramp run no steeper than 1:12",
+    faults: "a ramp run no steeper than 1:12",
   },
   "ramp-slope": {
     create: () =>

@@ -7,6 +7,7 @@ import { inspectArchetypeModel } from "../../../executable/cases/internal/inspec
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeSeesaw } from "./AutoMovieArchetypeSeesaw";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -51,7 +52,7 @@ describe("AutoMovieArchetypeSeesaw.beam", (): void => {
     });
   }
 
-  test("refuses a beam on the ground, inside its post or with crossing handles", (): void => {
+  test("reports a beam on the ground, inside its post or with crossing handles", (): void => {
     const location = { file: "src/models/architecture/structure/AutoMovieArchetypeSeesaw.test.ts", line: 57, column: 5 };
     const { seesaw } = PLAYGROUND_INPUTS;
     for (const [declaration, reason] of [
@@ -63,8 +64,8 @@ describe("AutoMovieArchetypeSeesaw.beam", (): void => {
       [AutoMovieArchetypeSeesaw.beam({ location, ...seesaw, handleDiameter: 0.13 }), /over the edge of a face of/],
     ] as const) {
       const result = compiler.model.compile(declaration);
-      assert.ok(!result.success);
-      assert.match(JSON.stringify(result.errors), reason);
+      const faults = requireDrawnFaults(result);
+      assert.match(JSON.stringify(faults), reason);
     }
   });
 });

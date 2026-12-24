@@ -14,6 +14,6 @@ The hinges' height is the ring's inner height with the suspension added. A ring'
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A mechanism test swings the left ring by 30 degrees each way along its arc while the right one stays, and weighs every hung piece. The unit tests build a low frame at an author's own sizes, swing a ring sideways and turn it a quarter, limit its travel, and refuse a ring without a weight or one that rises over the beam. The gym case spaces the hinges and reads both grips. Until continuous integration runs them on this source, the section stays open.
+A mechanism test swings the left ring by 30 degrees each way along its arc while the right one stays, and weighs every hung piece. The unit tests build a low frame at an author's own sizes, swing a ring sideways and turn it a quarter, limit its travel, and report a ring without a weight or one that rises over the beam. The gym case spaces the hinges and reads both grips. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

@@ -14,6 +14,6 @@ Every shape, place, hinge range and colour is a parameter of `build`, as a share
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The wildlife cases stand all six feet on the floor, root both wings level and side by side, fold each straight back clear of the body, give an author's insect two pairs of wings and refuse a twisted knee. `animalAndAircraftModels.test.ts` admits a wing at 45 degrees ahead and 90 back and refuses one degree more. The new cases have not run. Both wings folded together overlap in one plane. Repair: run the cases in CI.
+The wildlife cases stand all six feet on the floor, root both wings level and side by side, fold each straight back clear of the body, give an author's insect two pairs of wings and report a twisted knee. `animalAndAircraftModels.test.ts` admits a wing at 45 degrees ahead and 90 back and reports one degree more. The new cases have not run. Both wings folded together overlap in one plane. Repair: run the cases in CI.
 
 - satisfied: false

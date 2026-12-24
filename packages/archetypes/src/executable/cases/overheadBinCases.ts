@@ -126,18 +126,18 @@ export const overheadBinCases: Readonly<Record<string, IArchetypeCase>> = {
   "overheadBin-door-past-stop": {
     create: () => bin(),
     state: { doorHinge: 101 },
-    refused: true,
+    faults: true,
   },
   "overheadBin-too-thick-a-wall": {
     create: () => bin({ wall: 0.3 }),
-    refused: true,
+    faults: true,
   },
   "overheadBin-latch-off-the-curved-door": {
     create: () => bin({ latchHeight: 0.25 }),
-    refused: "The latch is seated in the curved door over its whole height.",
+    faults: "The latch is seated in the curved door over its whole height.",
   },
   "overheadBin-latch-through-the-door": {
     create: () => bin({ latchTravel: 0.02, latchDepth: 0.03 }),
-    refused: true,
+    faults: true,
   },
 };

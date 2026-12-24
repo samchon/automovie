@@ -5,7 +5,7 @@ import { JACKET_INPUTS } from "./internal/JACKET_INPUTS";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { partReaches } from "./internal/partReaches";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
@@ -88,7 +88,7 @@ export const stageJacketCases: Readonly<Record<string, IArchetypeCase>> = {
   "stageJacket-zip-past-its-stop": {
     create: () => jacket(),
     state: { zip: 0.16 },
-    refused: "Coordinate outside travel on zip",
+    faults: "Coordinate outside travel on zip",
   },
   "stageJacket-deep-pockets": {
     create: () =>
@@ -133,7 +133,7 @@ export const stageJacketCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("back", "x", "max", JACKET_INPUTS.width / 2),
     ],
   },
-  ...refusalCases(jacket, {
+  ...faultyCases(jacket, {
     "stageJacket-pocket-through-its-hem": [{ pocketDepth: 0.4 }, "The pocket's bag ends above the hem."],
     "stageJacket-pocket-past-its-front": [{ pocketAcross: 0.15 }, "The pocket lies within its front."],
     "stageJacket-closed-front": [{ frontWidth: 0.4 }, "The fronts leave the middle open."],

@@ -14,6 +14,6 @@ The mantle's outline, the fins' corners, the places of the head, eyes and funnel
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The squid cases find the mantle's tip its length ahead and the tentacles reaching farther back than the arms, spread one arm, build a squid of six arms with other fins and refuse fins narrower than the mantle. They have not run. Repair: run them in CI.
+The squid cases find the mantle's tip its length ahead and the tentacles reaching farther back than the arms, spread one arm, build a squid of six arms with other fins and report fins narrower than the mantle. They have not run. Repair: run them in CI.
 
 - satisfied: false

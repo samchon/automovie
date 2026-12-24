@@ -14,6 +14,6 @@ The tower's and the faucet's sizes are two makers' drawings or the author's own,
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The beer tap cases measure the published tower and faucet, pull one lever forward past the other and build a second tower of its author's own sizes. They refuse a head too narrow for two faucets, a base that swallows the column and a faucet thicker than its length. They have not run since the tower changed.
+The beer tap cases measure the published tower and faucet, pull one lever forward past the other and build a second tower of its author's own sizes. They report a head too narrow for two faucets, a base that swallows the column and a faucet thicker than its length. They have not run since the tower changed.
 
 - satisfied: false

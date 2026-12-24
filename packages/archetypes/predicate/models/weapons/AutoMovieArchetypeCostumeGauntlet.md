@@ -14,6 +14,6 @@ The author gives the plate, which has no default, and the record or the wearer t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Omitting the thickness is refused in the costume test, and a named case reads the recorded height. Others bend a right gauntlet of an author's own lengths and read where its fingers end, and find a left one's hinges on the other side. These cases have not run in CI.
+Omitting the thickness is reported in the costume test, and a named case reads the recorded height. Others bend a right gauntlet of an author's own lengths and read where its fingers end, and find a left one's hinges on the other side. These cases have not run in CI.
 
 - satisfied: false

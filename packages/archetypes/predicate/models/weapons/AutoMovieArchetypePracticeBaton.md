@@ -14,6 +14,6 @@ Two catalogued batons fix their length, and a specimen's is stated like every ba
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The shorter catalogued baton's case reads its stance, length and strike direction. A specimen's reads the hand's and the blow's places at its own sizes, and two refuse a hand past the butt and a blow on the hand. They have not run since the sizes became the author's; run `src/executable/cases/strikingCases.ts`.
+The shorter catalogued baton's case reads its stance, length and strike direction. A specimen's reads the hand's and the blow's places at its own sizes, and two report a hand past the butt and a blow on the hand. They have not run since the sizes became the author's; run `src/executable/cases/strikingCases.ts`.
 
 - satisfied: false

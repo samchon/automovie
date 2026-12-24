@@ -6,9 +6,10 @@ import { describe, test } from "vitest";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeSpinningRod } from "./AutoMovieArchetypeSpinningRod";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 describe("AutoMovieArchetypeSpinningRod", (): void => {
-  test("runs the blank up the given length at the given weight, gripped over its butt, refusing a length past the installation limit", (): void => {
+  test("runs the blank up the given length at the given weight, gripped over its butt, reporting a length past the installation limit", (): void => {
     const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeSpinningRod.create(FISHING_INPUTS.rod)));
     const rod = publication.model;
     const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
@@ -18,11 +19,11 @@ describe("AutoMovieArchetypeSpinningRod", (): void => {
     assert.ok(grip.length !== undefined && grip.length > 0 && grip.length < 2.1, "a butt grip shorter than the blank");
     assert.ok(Math.abs(grip.frame.translation.y - grip.length / 2) <= 1e-12, "at the middle of the run up from the butt");
     assert.ok(Math.abs((rod.properties?.mass ?? 0) - 0.4) <= 1e-12);
-    const refused = compiler.model.compile(AutoMovieArchetypeSpinningRod.create({
+    const faulty = compiler.model.compile(AutoMovieArchetypeSpinningRod.create({
       ...FISHING_INPUTS.rod, length: FISHING_INPUTS.rod.maximumLength + 0.5,
     }));
-    assert.ok(!refused.success);
-    assert.ok(refused.errors.some(({ segments }) => segments.includes("length")));
+    const faults = requireDrawnFaults(faulty);
+    assert.ok(faults.some(({ segments }) => segments.includes("length")));
   });
 
   test("narrows the blank to its tip and runs the line through a guide at the tip", (): void => {

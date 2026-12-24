@@ -122,12 +122,12 @@ export const microphoneCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "microphone-lavalier-refuses-desk-dimension": {
+  "microphone-lavalier-reports-desk-dimension": {
     create: () => AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/cases/microphoneCases.ts", line: 115, column: 19 }, kind: "lavalier", ...AutoMovieArchetypeMicrophone.REFERENCE.lavalier, baseDiameter: 0.14 }, 1),
-    refused: true,
+    faults: true,
   },
-  "microphone-desk-stand-refuses-handheld-dimension": {
+  "microphone-desk-stand-reports-handheld-dimension": {
     create: () => AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/cases/microphoneCases.ts", line: 119, column: 19 }, kind: "deskStand", ...AutoMovieArchetypeMicrophone.REFERENCE.deskStand, length: 0.18 }, 1),
-    refused: true,
+    faults: true,
   },
 };

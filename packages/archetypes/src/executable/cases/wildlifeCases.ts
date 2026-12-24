@@ -83,7 +83,7 @@ function leg(
   return {
     [`bird-pigeon-${name}`]:
       promises === null
-        ? { create, state, refused: true }
+        ? { create, state, faults: true }
         : { create, state, promises },
   };
 }
@@ -317,7 +317,7 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
         ...CHAIN_INPUTS.fish,
         sizes: "specimen",
       }),
-    refused: true,
+    faults: true,
   },
   "snake-specimen": {
     create: () =>
@@ -430,7 +430,7 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
         mass: 0.0001,
       }),
     state: { leftLeg1Joint2: [0, 0, 1] },
-    refused: true,
+    faults: true,
   },
   "insect-honey-bee-wings": {
     create: () =>

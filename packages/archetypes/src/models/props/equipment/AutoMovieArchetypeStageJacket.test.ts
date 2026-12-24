@@ -9,6 +9,7 @@ import { inspectArchetypeModel } from "../../../executable/cases/internal/inspec
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeStageJacket } from "./AutoMovieArchetypeStageJacket";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 type Jacket = IAutoMovieModelPublication["model"];
 
@@ -85,13 +86,13 @@ describe("AutoMovieArchetypeStageJacket", (): void => {
     const pull = end.parts.find(({ id }) => id === "zipPull")!;
     assert.ok(Math.abs(pull.transform!.translation.y - zip.frame.translation.y - zipTravel) <= 1e-15);
     assert.ok(end.affordances.find(({ id }) => id === "zip")!.frame.translation.y > zip.frame.translation.y);
-    assert.ok(!reader.read({ type: "pose", state: { zip: [zipTravel + 0.001] } }).success);
+    requireDrawnFaults(reader.read({ type: "pose", state: { zip: [zipTravel + 0.001] } }));
   });
 
-  test("refuses zipper stops beyond the hem", () => {
-    const refused = compiler.model.compile(AutoMovieArchetypeStageJacket.create({
+  test("reports zipper stops beyond the hem", () => {
+    const faulty = compiler.model.compile(AutoMovieArchetypeStageJacket.create({
       ...JACKET_INPUTS, zipTravel: 0.4,
     }));
-    assert.ok(!refused.success);
+    requireDrawnFaults(faulty);
   });
 });

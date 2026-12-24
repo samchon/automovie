@@ -14,6 +14,6 @@ The crate's mass is one declared sum of tare and contents, and the compiler spre
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The furniture cases weigh a crate with its contents, without them and a 25 kg sack. A tote and a long sack at an author's own sizes place their walls, holds and contents, and a finger passes through the hole. The tests refuse negative contents, contents beside a sack and a crate too low for its holes. The new cases have not run in CI.
+The furniture cases weigh a crate with its contents, without them and a 25 kg sack. A tote and a long sack at an author's own sizes place their walls, holds and contents, and a finger passes through the hole. The tests report negative contents, contents beside a sack and a crate too low for its holes. The new cases have not run in CI.
 
 - satisfied: false

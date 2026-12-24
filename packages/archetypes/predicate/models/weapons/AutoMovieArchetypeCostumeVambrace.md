@@ -14,6 +14,6 @@ Side, plate, wearer and swing come from the author, and sizes from the record or
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-An armour fit test shows that a right vambrace asks for forearm measures alone and attaches to the right lower arm, and an absent plate thickness is refused. A named case opens a left one to the end of its travel. That case has not run in CI.
+An armour fit test shows that a right vambrace asks for forearm measures alone and attaches to the right lower arm, and an absent plate thickness is reported. A named case opens a left one to the end of its travel. That case has not run in CI.
 
 - satisfied: false

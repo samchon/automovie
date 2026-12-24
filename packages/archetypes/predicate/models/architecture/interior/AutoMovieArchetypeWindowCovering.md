@@ -16,6 +16,6 @@ Relations keep the hems, the lowered bar and the tassel of the raised blind over
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The covering cases draw the curtain with evenly hanging hooks, hang one on six rings of its author's own form, tilt the slats until they overlap, and raise the bar by exactly the pull on the cord. Another kind's sizes, a rod too thick for its rings, a hem, bar or tassel under the floor and a stroke past the stop are refused. The changed cases have not run in CI.
+The covering cases draw the curtain with evenly hanging hooks, hang one on six rings of its author's own form, tilt the slats until they overlap, and raise the bar by exactly the pull on the cord. Another kind's sizes, a rod too thick for its rings, a hem, bar or tassel under the floor and a stroke past the stop are reported. The changed cases have not run in CI.
 
 - satisfied: false

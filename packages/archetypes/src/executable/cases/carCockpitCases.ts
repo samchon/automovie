@@ -444,6 +444,6 @@ export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
   "car-parking-brake-past-its-stop": {
     create: sedan,
     state: { parkingBrake: 31 },
-    refused: true,
+    faults: true,
   },
 };

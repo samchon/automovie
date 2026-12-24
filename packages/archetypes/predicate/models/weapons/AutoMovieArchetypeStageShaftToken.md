@@ -14,6 +14,6 @@ The kind the author states is passed to the projectile declaration, with the rec
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Named cases run a recorded arrow and a fletched one from the nock to the tip and refuse feathers and a pinch on the head. The projectile test checks bolts of both records and shafts of the author's sizes. They were not run since heads and feathers were added.
+Named cases run a recorded arrow and a fletched one from the nock to the tip and report feathers and a pinch on the head. The projectile test checks bolts of both records and shafts of the author's sizes. They were not run since heads and feathers were added.
 
 - satisfied: false

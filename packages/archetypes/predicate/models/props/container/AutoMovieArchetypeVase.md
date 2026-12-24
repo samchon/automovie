@@ -14,6 +14,6 @@ The grip lies at half of the height. The height has a maker's band, while the ri
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The container cases read the height and width that were given and refuse a height outside the maker's and a negative rim, each by its reason. `vesselCases.ts` measures a smaller tapered specimen. That case has not run yet.
+The container cases read the height and width that were given and report a height outside the maker's and a negative rim, each by its reason. `vesselCases.ts` measures a smaller tapered specimen. That case has not run yet.
 
 - satisfied: false

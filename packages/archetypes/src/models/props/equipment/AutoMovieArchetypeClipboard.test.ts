@@ -7,6 +7,7 @@ import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExte
 import { assertArchetypeSurface } from "../../../internal/test/archetypes/assertArchetypeSurface";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeClipboard } from "./AutoMovieArchetypeClipboard";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 type Clipboard = ReturnType<typeof prepareStationery>;
 
@@ -48,13 +49,13 @@ describe("AutoMovieArchetypeClipboard", (): void => {
     }
   });
 
-  test("refuses an author's size beside a catalogue model", (): void => {
+  test("reports an author's size beside a catalogue model", (): void => {
     const result = compiler.model.compile(AutoMovieArchetypeClipboard.create({
       location: { file: "src/models/props/equipment/AutoMovieArchetypeClipboard.test.ts", line: 51, column: 43 },
       model: "56055",
       size: { width: 0.17, length: 0.23, thickness: 0.004, mass: 0.12 },
     }));
-    assert.ok(!result.success && result.errors.some(({ segments }) => segments.includes("width")));
+    assert.ok(requireDrawnFaults(result).some(({ segments }) => segments.includes("width")));
   });
 
   test("lays each model's face flat on the board, its top toward model -Z", (): void => {

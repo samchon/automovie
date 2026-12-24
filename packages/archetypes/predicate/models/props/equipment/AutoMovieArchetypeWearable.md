@@ -14,8 +14,8 @@ One lookup and one call, with the caller's parameters and seed handed over uncha
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Every kind equals the model of its own family for the same seed. A hat's dimension at twice its largest value is refused, and so is a watch's or spectacles' own size of zero.
+Every kind equals the model of its own family for the same seed. A hat's dimension at twice its largest value is reported, and so is a watch's or spectacles' own size of zero.
 
-What is unproven: the test passed while a watch and spectacles refused every size but one, and has not run since they take an author's. A passing run of `AutoMovieArchetypeWearable.test.ts` repairs this section.
+What is unproven: the test passed while a watch and spectacles reported every size but one, and has not run since they take an author's. A passing run of `AutoMovieArchetypeWearable.test.ts` repairs this section.
 
 - satisfied: false

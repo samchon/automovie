@@ -14,6 +14,6 @@ Length, head width and mass are the author's inputs. Where the author states not
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The tines work forward across the head's whole width, two hands hold the handle above the head, and the hoe stands on its blade's lower edge. A tool too short for its head is refused. `AutoMovieArchetypeRake.test.ts` drops a line through every tine and every gap of two rakes, measures both tools at an author's sizes and refuses tines thicker than their bar and a blade above its head. The line first met the seam of a tine's two prisms and the comb's mass was read under one name; both readings are corrected and not run since.
+The tines work forward across the head's whole width, two hands hold the handle above the head, and the hoe stands on its blade's lower edge. A tool too short for its head is reported. `AutoMovieArchetypeRake.test.ts` drops a line through every tine and every gap of two rakes, measures both tools at an author's sizes and reports tines thicker than their bar and a blade above its head. The line first met the seam of a tine's two prisms and the comb's mass was read under one name; both readings are corrected and not run since.
 
 - satisfied: false

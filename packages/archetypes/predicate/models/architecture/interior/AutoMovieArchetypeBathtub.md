@@ -14,6 +14,6 @@ The walls are half of what the well leaves of the bath's length and width, and t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The plumbing cases measure a 60 inch alcove bath with a 14 inch rim and a ledge along all of it, and a second bath of its author's own sizes. They refuse a well longer than its bath. The sanitary test keeps the bottom below the overflow. They have not run since the bath changed.
+The plumbing cases measure a 60 inch alcove bath with a 14 inch rim and a ledge along all of it, and a second bath of its author's own sizes. They report a well longer than its bath. The sanitary test keeps the bottom below the overflow. They have not run since the bath changed.
 
 - satisfied: false

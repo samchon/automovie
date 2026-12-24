@@ -86,7 +86,7 @@ const LAWS: Readonly<
 /**
  * The dimensions of a sport stick.
  *
- * Every kind is offered, so a dimension only another kind has is refused.
+ * Every kind is offered, so a dimension only another kind has is reported.
  */
 export function drawStick(
   kind: AutoMovieArchetypeStick.Kind,

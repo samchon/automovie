@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeStorage {
    * @param params Saved kind, optional scene ID and the applicable sizes, count
    *   and catalogue choice. Defaults to ID `storage`.
    * @param seed Numeric seed for the catalogue choice. Without it a choice left
-   *   free is refused.
+   *   free is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -265,7 +265,7 @@ export namespace AutoMovieArchetypeStorage {
   /**
    * Saved storage recipe with the kind and what its author states.
    *
-   * A size another kind has is refused. Supply the model name for
+   * A size another kind has is reported. Supply the model name for
    * catalogue-owned figures such as drawer travel on a chest or locker width and
    * depth.
    */

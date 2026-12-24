@@ -11,6 +11,7 @@ import { TOOL_INPUTS } from "../../../executable/cases/internal/TOOL_INPUTS";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeHandSaw } from "./AutoMovieArchetypeHandSaw";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const LOCATION = {
   file: "src/models/props/tool/AutoMovieArchetypeHandSaw.test.ts",
@@ -90,7 +91,7 @@ describe("AutoMovieArchetypeHandSaw", (): void => {
       );
       assert.ok(publication.model.masses.blade! > publication.model.masses.handle!);
     }
-    const refused = compiler.model.compile(
+    const faulty = compiler.model.compile(
       AutoMovieArchetypeHandSaw.create({
         location: LOCATION,
         ...sawInputs,
@@ -98,8 +99,8 @@ describe("AutoMovieArchetypeHandSaw", (): void => {
       }),
     );
     assert.ok(
-      !refused.success &&
-        refused.errors.some(({ reason }) => reason.includes("cut into the blade")),
+      requireDrawnFaults(faulty).some(({ reason }) => reason.includes("cut into the blade")),
+
     );
   });
 

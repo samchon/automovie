@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeExerciseMat } from "./AutoMovieArchetypeExerciseMat";
@@ -61,7 +61,7 @@ describe("AutoMovieArchetypeExerciseMat", (): void => {
       );
   });
 
-  test("gives only as it was measured and refuses a hole wider than its roll", (): void => {
+  test("gives only as it was measured and reports a hole wider than its roll", (): void => {
     const squeeze = {
       type: "squeeze", area: 0.05, readings: [{ load: 700, depth: 0.01 }], greatest: 0.04,
       source: "authored reading for this test",
@@ -70,7 +70,7 @@ describe("AutoMovieArchetypeExerciseMat", (): void => {
       assert.deepEqual(
         AutoMovieArchetypeExerciseMat.create({ location, ...landing, squeeze: given }).parts[0]!.yields, given,
       );
-    assertArchetypeRefused(
+    assertArchetypeFault(
       AutoMovieArchetypeExerciseMat.create({ location, ...landing, rolled: { diameter: 0.2, core: 0.3 } }),
       /The hole lies inside the roll/,
     );

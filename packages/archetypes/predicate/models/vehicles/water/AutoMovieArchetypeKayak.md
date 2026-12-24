@@ -14,6 +14,6 @@ Hull and decks are lofts over stations that are shares of the author's length, b
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases measure the read hull's length and beam and the seat on its bottom, slide one footbrace forward and the other back clear of the hull, build a narrower and longer kayak, and refuse a seat wider than its cockpit. The watercraft test reads the same size for any seed and ties the seat to its two footbraces.
+Cases measure the read hull's length and beam and the seat on its bottom, slide one footbrace forward and the other back clear of the hull, build a narrower and longer kayak, and report a seat wider than its cockpit. The watercraft test reads the same size for any seed and ties the seat to its two footbraces. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

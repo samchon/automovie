@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 import type { IArchetypeFamily } from "./internal/IArchetypeFamily";
 import { inspectArchetypeFamilyBands } from "./internal/inspectArchetypeFamilyBands";
 import { inspectArchetypeFamilyDefault } from "./internal/inspectArchetypeFamilyDefault";
-import { inspectArchetypeFamilyRefusals } from "./internal/inspectArchetypeFamilyRefusals";
+import { inspectArchetypeFamilyFaults } from "./internal/inspectArchetypeFamilyFaults";
 import { listArchetypeFamilies } from "./internal/listArchetypeFamilies";
 
 // Run one family with `-t "<its export name>"`.
@@ -24,8 +24,8 @@ describe("a family honours the smallest and the largest of each dimension", (): 
   });
 });
 
-describe("a family refuses a dimension outside its band", (): void => {
+describe("a family reports a dimension outside its band", (): void => {
   test.each(FAMILIES)("%s", (_name: string, family: IArchetypeFamily): void => {
-    assert.deepEqual(inspectArchetypeFamilyRefusals(family), []);
+    assert.deepEqual(inspectArchetypeFamilyFaults(family), []);
   });
 });

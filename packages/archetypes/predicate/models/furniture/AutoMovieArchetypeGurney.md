@@ -14,6 +14,6 @@ The deck has the depth its build states, and the height under it is left open bu
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The stretcher cases read the litter's height at rest, raised by the lift to 0.864 m and refused beyond it, the axles over the floor, the reach of the column's stages into one another, the mattress's thickness and the two sitting edges. A specimen has an author's own sizes and siderails. These cases are written and have not run.
+The stretcher cases read the litter's height at rest, raised by the lift to 0.864 m and reported beyond it, the axles over the floor, the reach of the column's stages into one another, the mattress's thickness and the two sitting edges. A specimen has an author's own sizes and siderails. These cases are written and have not run.
 
 - satisfied: false

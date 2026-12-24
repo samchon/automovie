@@ -8,6 +8,7 @@ import { archetypeFamilyCompiler as compiler } from "../../executable/cases/inte
 import { AutoMovieArchetypeBaseballBat } from "../sport/equipment/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypeClub } from "./AutoMovieArchetypeClub";
 import { AutoMovieArchetypePracticeBaton } from "./AutoMovieArchetypePracticeBaton";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 /** The family that builds each kind on its own. */
 const OWN: Readonly<
@@ -48,14 +49,14 @@ function select(
     : AutoMovieArchetypeClub.create({ location: { file: "src/models/weapons/AutoMovieArchetypeClub.test.ts", line: 51, column: 7 },  kind, mass: 0.61, ...dimensions }, seed);
 }
 
-test("refuses the oversize barrel, a handle wider than its barrel and a massless baton", () => {
+test("reports the oversize barrel, a handle wider than its barrel and a massless baton", () => {
   for (const [kind, field, value] of [
     ["bat", "diameter", 2 * 2.61 * 0.0254],
     ["bat", "handleDiameter", 0.07],
     ["baton", "mass", 0],
   ] as const) {
     const built = compiler.model.compile(select(kind, 1, { [field]: value }));
-    assert.equal(built.success, false);
-    assert.ok(built.errors.some(({ segments }) => segments.includes(field)));
+    const faults = requireDrawnFaults(built);
+    assert.ok(faults.some(({ segments }) => segments.includes(field)));
   }
 });

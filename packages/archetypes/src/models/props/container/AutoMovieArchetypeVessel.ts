@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypeVessel {
    *   measurements. The model field selects only a bowl or ashtray. The default
    *   ID is the kind.
    * @param seed Numeric seed for omitted band values or catalogue choice.
-   *   Without it an omitted value or choice is refused.
+   *   Without it an omitted value or choice is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

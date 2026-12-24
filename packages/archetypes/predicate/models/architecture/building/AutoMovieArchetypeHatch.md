@@ -14,6 +14,6 @@ The curbs' outer length is the opening plus two walls. The cover lies on the com
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The hatch case leaves 30 by 36 inches clear with the cover on the curbs. Another builds a smaller hatch, opens it square and sees the cover stand up by its own width, and one without a mass is refused. `openingModels.test.ts` hinges the cover at the curb's outer top edge and passes the opening at the ladder's side. These tests have not run since the source changed.
+The hatch case leaves 30 by 36 inches clear with the cover on the curbs. Another builds a smaller hatch, opens it square and sees the cover stand up by its own width, and one without a mass is reported. `openingModels.test.ts` hinges the cover at the curb's outer top edge and passes the opening at the ladder's side. These tests have not run since the source changed.
 
 - satisfied: false

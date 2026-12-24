@@ -14,6 +14,6 @@ The diameter is the author's, length and mass are the cited cartridge's or the a
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The pocket cartridge case reads its length, the grip at mid-height and the powder end on top. The projectile test refuses a cartridge whose measures are missing.
+The pocket cartridge case reads its length, the grip at mid-height and the powder end on top. The projectile test reports a cartridge whose measures are missing.
 
 - satisfied: false

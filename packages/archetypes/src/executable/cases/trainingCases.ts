@@ -5,7 +5,7 @@ import { AutoMovieArchetypeGlove } from "../../models/sport/equipment/AutoMovieA
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
@@ -126,7 +126,7 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "plyo-box-without-height": {
     create: () => AutoMovieArchetypePlyoBox.create({ location: { file: "src/executable/cases/trainingCases.ts", line: 84, column: 19 },  ...GYM_INPUTS.plyo, height: 0 }, 1),
-    refused: "The box has a height to jump to.",
+    faults: "The box has a height to jump to.",
   },
   "boxing-glove-8-oz": boxingGloveOf("8oz", 8),
   "boxing-glove-10-oz": boxingGloveOf("10oz", 10),
@@ -352,7 +352,7 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(gloveOf, {
+  ...faultyCases(gloveOf, {
     "glove-longer-than-the-rules": [
       { length: 0.34 },
       "a finger's tip to the heel not more than 13 in",

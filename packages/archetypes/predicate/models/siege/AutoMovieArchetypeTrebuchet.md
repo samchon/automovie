@@ -14,6 +14,6 @@ Only the kind and the default id are added here. Hansen's replica gives the arm,
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeTrebuchet.test.ts` raises the pouch from the cocked arm to the release while the counterweight stays plumb, and refuses a weightless counterweight and an arm turned past its reach. It has not run since the counterweight's range was opened.
+The test `AutoMovieArchetypeTrebuchet.test.ts` raises the pouch from the cocked arm to the release while the counterweight stays plumb, and reports a weightless counterweight and an arm turned past its reach. It has not run since the counterweight's range was opened.
 
 - satisfied: false

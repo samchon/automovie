@@ -14,6 +14,6 @@ A panel is as wide as the box less two boards. Boards of three quarters of an in
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit tests build a gym's box and a low wide step at an author's own sizes, set the lid and the bottom one board thick between the sides, and find a box of thin boards harder to turn than one of thick. They refuse boards that fill the box. The training cases refuse a box without a height.
+The unit tests build a gym's box and a low wide step at an author's own sizes, set the lid and the bottom one board thick between the sides, and find a box of thin boards harder to turn than one of thick. They report boards that fill the box. The training cases report a box without a height. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

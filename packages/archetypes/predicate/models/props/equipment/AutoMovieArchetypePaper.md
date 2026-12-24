@@ -14,6 +14,6 @@ A layer is its share of the folded thickness. The sheet's pinch lies an authored
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The map keeps its cited footprint and each supplied stack mass over 200 seeds, keeps its face in place on the panel at any fold, and the sheet's face has its head toward -Z. Further tests fold a map of an author's own size in four layers and unfold it, lay one of five panels flat, move the pinch, hang a sheet from it and refuse a pinch past the head.
+The map keeps its cited footprint and each supplied stack mass over 200 seeds, keeps its face in place on the panel at any fold, and the sheet's face has its head toward -Z. Further tests fold a map of an author's own size in four layers and unfold it, lay one of five panels flat, move the pinch, hang a sheet from it and report a pinch past the head. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

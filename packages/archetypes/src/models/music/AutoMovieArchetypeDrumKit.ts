@@ -70,7 +70,7 @@ export namespace AutoMovieArchetypeDrumKit {
    * side it belongs to, `Back` behind the batter head and `Front` before it. The
    * snare, high tom, hi-hat and crash stand to the left, the floor tom and ride
    * to the right. The kick pedal stands under its beater and the hi-hat's under
-   * its column. A kit whose pieces would meet is refused.
+   * its column. A kit whose pieces would meet is reported.
    */
   export type Dimension =
     | "throneHeight"

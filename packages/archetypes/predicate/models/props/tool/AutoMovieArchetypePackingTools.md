@@ -14,6 +14,6 @@ Every size and mass is the author's. The cutter's cut edges, channel and slit an
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The retracted blade ends at the nose and comes out by the slider's travel, lying free in its channel. One turn of the roller draws its own girth off the roll. A slim cutter and a small gun do so at sizes of their own. Blades that outgrow the body, an empty roll and a cutter inside the roller are among the refused sizes. The thumb's place lies in the slider's hollow and goes forward with it. The second sizes, the refusals of channel, slit, axle and pin and the relation of the cutter are written and not run.
+The retracted blade ends at the nose and comes out by the slider's travel, lying free in its channel. One turn of the roller draws its own girth off the roll. A slim cutter and a small gun do so at sizes of their own. Blades that outgrow the body, an empty roll and a cutter inside the roller are among the reported sizes. The thumb's place lies in the slider's hollow and goes forward with it. The second sizes, the faults of channel, slit, axle and pin and the relation of the cutter are written and not run.
 
 - satisfied: false

@@ -14,6 +14,6 @@ Width and length are a trade size or a specimen's of the author's. Each edge sea
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The bed test compares this family with the bed recipe's mattress kind. The shared sweep keeps it closed and weighed at the ends of each band. A specimen of an author's sizes, and its refusal beside a catalogue size, are written and have not run. No case presses a mattress.
+The bed test compares this family with the bed recipe's mattress kind. The shared sweep keeps it closed and weighed at the ends of each band. A specimen of an author's sizes, and its fault beside a catalogue size, are written and have not run. No case presses a mattress.
 
 - satisfied: false

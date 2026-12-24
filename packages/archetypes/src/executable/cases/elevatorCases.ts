@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { facingPromise } from "./internal/facingPromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 /** What rounding leaves of a stated size or a placed part, metres. */
 const PLACED: number = 1e-6;
@@ -186,7 +186,7 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases((change: Partial<AutoMovieArchetypeElevator.IParams>) => AutoMovieArchetypeElevator.create({ ...HOME, ...change }), {
+  ...faultyCases((change: Partial<AutoMovieArchetypeElevator.IParams>) => AutoMovieArchetypeElevator.create({ ...HOME, ...change }), {
     "elevator-door-as-high-as-its-car": [
       { heights: { car: 2, door: 2 } },
       "A header closes the car over the door.",

@@ -6,6 +6,7 @@ import { describe, test } from "vitest";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeBook } from "./AutoMovieArchetypeBook";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 describe("AutoMovieArchetypeBook", (): void => {
   test("closes the covers and one leaf into the drawn thickness, the leaf between them", (): void => {
@@ -50,7 +51,7 @@ describe("AutoMovieArchetypeBook", (): void => {
     assert.ok(Math.abs(pages.low - x.low) <= 1e-12, "the pages in place");
   });
 
-  test("compiles REFERENCE explicitly while still refusing omitted required dimensions or an oversized leaf", (): void => {
+  test("compiles REFERENCE explicitly while still reporting omitted required dimensions or an oversized leaf", (): void => {
     const location = { file: "src/models/props/household/AutoMovieArchetypeBook.test.ts", line: 42, column: 22 };
     const book = prepareStationery(AutoMovieArchetypeBook.create({
       location,
@@ -65,18 +66,18 @@ describe("AutoMovieArchetypeBook", (): void => {
     for (const field of ["width", "length", "thickness", "leaf", "mass"] as const) {
       const partial: Record<string, unknown> = { location, ...AutoMovieArchetypeBook.REFERENCE };
       delete partial[field];
-      const refused = compiler.model.compile(
+      const faulty = compiler.model.compile(
         AutoMovieArchetypeBook.create(partial as unknown as AutoMovieArchetypeBook.IParams),
       );
-      assert.equal(refused.success, false, `omitting ${field} must still be refused`);
-      assert.ok(refused.errors.some(({ segments }): boolean => segments.includes(field)), field);
+      const faults = requireDrawnFaults(faulty, `without ${field}`);
+      assert.ok(faults.some(({ segments }): boolean => segments.includes(field)), field);
     }
     const thickLeaf = compiler.model.compile(AutoMovieArchetypeBook.create({
       location,
       ...AutoMovieArchetypeBook.REFERENCE,
       leaf: AutoMovieArchetypeBook.REFERENCE.thickness,
     }));
-    assert.equal(thickLeaf.success, false);
-    assert.ok(thickLeaf.errors.some(({ segments }): boolean => segments.includes("leaf")));
+    const faults = requireDrawnFaults(thickLeaf);
+    assert.ok(faults.some(({ segments }): boolean => segments.includes("leaf")));
   });
 });

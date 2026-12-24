@@ -14,6 +14,6 @@ Only the selection happens here. Which measures an implement needs, and which of
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-For one seed every kind comes out the same as its own family builds it. A banded dimension at twice its maximum is refused by name for each kind that has bands.
+For one seed every kind comes out the same as its own family builds it. A banded dimension at twice its maximum is reported by name for each kind that has bands. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

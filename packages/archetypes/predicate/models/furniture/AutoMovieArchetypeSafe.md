@@ -14,6 +14,6 @@ Stiles and rails are half of what the clear opening leaves of the outside, and t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The furniture cases find the door filling its opening from stile to stile, its site on the hinged side for both hands and the whole at 1081 pounds. The storage cases open the door with the lever down, find the floor inside and equal shelves, build a small safe at an author's own sizes and refuse four misfits. These have not run since the source changed.
+The furniture cases find the door filling its opening from stile to stile, its site on the hinged side for both hands and the whole at 1081 pounds. The storage cases open the door with the lever down, find the floor inside and equal shelves, build a small safe at an author's own sizes and report four misfits. These have not run since the source changed.
 
 - satisfied: false

@@ -93,30 +93,30 @@ export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "hair-care-bristles-past-cushion": {
     create: () => AutoMovieArchetypeHairCare.create({ location: { file: FILE, line: 108, column: 19 }, kind: "hairbrush", ...R.hairbrush, bristleSpacing: 0.015 }, 1),
-    refused: "The longest column of bristles stands on the cushion.",
+    faults: "The longest column of bristles stands on the cushion.",
   },
   "hair-care-dryer-handle-under-nozzle": {
     create: () => AutoMovieArchetypeHairCare.create({ location: { file: FILE, line: 112, column: 19 }, kind: "hairdryer", ...R.hairdryer, handleSetback: 0.15 }, 1),
-    refused: "The handle stands behind the housing's narrowing.",
+    faults: "The handle stands behind the housing's narrowing.",
   },
   "hair-care-dryer-all-motor": {
     create: () => AutoMovieArchetypeHairCare.create({ location: { file: FILE, line: 116, column: 19 }, kind: "hairdryer", ...R.hairdryer, motorMass: 0.6 }, 1),
-    refused: "The motor is a part of the dryer's mass.",
+    faults: "The motor is a part of the dryer's mass.",
   },
   "hair-care-nozzle-wider-than-housing": {
     create: () => AutoMovieArchetypeHairCare.create({ location: { file: "src/executable/cases/hairCareCases.ts", line: 51, column: 19 }, kind: "hairdryer", ...R.hairdryer, nozzleDiameter: 0.1 }, 1),
-    refused: "The nozzle narrows from the housing.",
+    faults: "The nozzle narrows from the housing.",
   },
   "hair-care-switch-into-housing": {
     create: () => AutoMovieArchetypeHairCare.create({ location: { file: "src/executable/cases/hairCareCases.ts", line: 55, column: 19 }, kind: "hairdryer", ...R.hairdryer, switchTravel: 0.03 }, 1),
-    refused: "powerSwitch enters",
+    faults: "powerSwitch enters",
   },
   "hair-care-head-narrower-than-handle": {
     create: () => AutoMovieArchetypeHairCare.create({ location: { file: "src/executable/cases/hairCareCases.ts", line: 59, column: 19 }, kind: "hairbrush", ...R.hairbrush, headWidth: 0.03 }, 1),
-    refused: "The handle runs into a wider head.",
+    faults: "The handle runs into a wider head.",
   },
   "hair-care-dryer-handle-deeper-than-housing": {
     create: () => AutoMovieArchetypeHairCare.create({ location: { file: "src/executable/cases/hairCareCases.ts", line: 63, column: 19 }, kind: "hairdryer", ...R.hairdryer, handleDepth: 0.2 }, 1),
-    refused: "The handle stands under the full round of the housing.",
+    faults: "The handle stands under the full round of the housing.",
   },
 };

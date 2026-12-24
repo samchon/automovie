@@ -14,6 +14,6 @@ The size and mass of each read vessel are one set of published figures, and a sp
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The container cases keep the inside open from the mouth to the floor and pass a finger through the loop. Unit tests pour the pitcher over its spout's tip and root both stubs in the wall. `containerCases.ts` also measures a large jug of an author's own size and build and has a loop refused that would reach the table. It also names a jug and reads its maker's height and mass, and has a jug refused that joins one maker's height to another's mass. Those four have not run yet.
+The container cases keep the inside open from the mouth to the floor and pass a finger through the loop. Unit tests pour the pitcher over its spout's tip and root both stubs in the wall. `containerCases.ts` also measures a large jug of an author's own size and build and has a loop reported that would reach the table. It also names a jug and reads its maker's height and mass, and has a jug reported that joins one maker's height to another's mass. Those four have not run yet.
 
 - satisfied: false

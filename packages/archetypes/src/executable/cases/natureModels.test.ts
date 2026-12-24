@@ -11,6 +11,7 @@ import { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeS
 import { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { afterAll } from "vitest";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const rounded = (values: object) =>
   Object.fromEntries(
@@ -130,14 +131,11 @@ describe("a plant drawn within its species' bands", (): void => {
             reader.read({ type: "pose", state: { [hinge]: [travel] } }).success,
             hinge,
           );
-        assert.ok(
-          !reader.read({ type: "pose", state: { [hinge]: [91] } }).success,
-          `${hinge} +91`,
-        );
-        assert.ok(
-          !reader.read({ type: "pose", state: { [hinge]: [-91] } }).success,
-          `${hinge} -91`,
-        );
+        for (const beyond of [91, -91])
+          requireDrawnFaults(
+            reader.read({ type: "pose", state: { [hinge]: [beyond] } }),
+            `${hinge} at ${beyond}`,
+          );
       }
     }
   });

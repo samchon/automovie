@@ -14,6 +14,6 @@ The bridge stands the scale's length from the nut, written as the scale less the
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The instrument cases measure an outer string at the scale's length, find the highest string on the `+Z` edge of a right-handed violin and on the `-Z` edge of a left-handed one, and compare the weight with the mass dimension. They build a half-size violin and one of an author's own widths, measure both, turn a peg, and see a board that rises into the strings and a waist too wide refused.
+The instrument cases measure an outer string at the scale's length, find the highest string on the `+Z` edge of a right-handed violin and on the `-Z` edge of a left-handed one, and compare the weight with the mass dimension. They build a half-size violin and one of an author's own widths, measure both, turn a peg, and see a board that rises into the strings and a waist too wide reported. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

@@ -14,6 +14,6 @@ Each model is one row of the maker's sheet with the ranges it prints, and `speci
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases measure the Ergo 3 chair at rest, locked, with footplates away and armrests off, an S-Ergo chair with its casters turned back and sideways, and a child's chair of stated sizes. They refuse a lever past its stop and a handrim larger than its wheel. Unit tests read the sheet's seat, width and mass and find no rim on the transport chair.
+Cases measure the Ergo 3 chair at rest, locked, with footplates away and armrests off, an S-Ergo chair with its casters turned back and sideways, and a child's chair of stated sizes. They report a lever past its stop and a handrim larger than its wheel. Unit tests read the sheet's seat, width and mass and find no rim on the transport chair. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

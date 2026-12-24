@@ -14,6 +14,6 @@ The body is the wall along the maker's side view, whose inner side the compiler 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The fixture cases weigh the 240 litre bin at 12.5 kg and the two-yard dumpster at 505 lb. They measure the wheeled bin's depth over its handle, set its wheels on the ground clear of the body, drop a line through its open mouth to the floor and lay the opened lid over the handle. The dumpster's base is narrower than its lid, which hinges at the back's height. A second bin and a second dumpster have their author's own sizes, the one opened and the other passed through its pocket. A lid that would turn through the handle is refused, and so are ten containers that do not fit together. They are written and not run.
+The fixture cases weigh the 240 litre bin at 12.5 kg and the two-yard dumpster at 505 lb. They measure the wheeled bin's depth over its handle, set its wheels on the ground clear of the body, drop a line through its open mouth to the floor and lay the opened lid over the handle. The dumpster's base is narrower than its lid, which hinges at the back's height. A second bin and a second dumpster have their author's own sizes, the one opened and the other passed through its pocket. A lid that would turn through the handle is reported, and so are ten containers that do not fit together. They are written and not run.
 
 - satisfied: false

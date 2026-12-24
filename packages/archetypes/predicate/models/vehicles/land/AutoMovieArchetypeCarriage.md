@@ -14,6 +14,6 @@ Two declared distance laws place what the front gear moves under: how far a fron
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases measure the museum's length and width on the finished parts, turn the front axle to 40° with a door open and keep the wheels clear of body and door, and refuse a door too wide for the body. The cart tests compare it with the carriage kind. Newer ones raise the pole to its end, straight and with the axle turned, and keep it clear of footboard and post, and state another wall, bench and hinge; CI has not run these yet.
+Cases measure the museum's length and width on the finished parts, turn the front axle to 40° with a door open and keep the wheels clear of body and door, and report a door too wide for the body. The cart tests compare it with the carriage kind. Newer ones raise the pole to its end, straight and with the axle turned, and keep it clear of footboard and post, and state another wall, bench and hinge; CI has not run these yet.
 
 - satisfied: false

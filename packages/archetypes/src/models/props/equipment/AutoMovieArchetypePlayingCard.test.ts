@@ -8,6 +8,7 @@ import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExte
 import { markCentre } from "../../../internal/test/archetypes/markCentre";
 import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
 import { AutoMovieArchetypePlayingCard } from "./AutoMovieArchetypePlayingCard";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 test("prints a back inside its border on top and the suit on the underside", () => {
   for (const suit of ["hearts", "diamonds", "clubs", "spades"] as const) {
@@ -38,8 +39,8 @@ test("card stock edits move the top socket and change the pinch and mass togethe
   });
   const heavy = prepareStationery(edit(0.00045, 0.0024));
   const invalid = compiler.model.compile(edit(0, 0.0024));
-  assert.ok(!invalid.success);
-  assert.ok(invalid.errors.some((error) => error.segments.includes("thickness")));
+  const faults = requireDrawnFaults(invalid);
+  assert.ok(faults.some((error) => error.segments.includes("thickness")));
   for (const [{ reader, model }, thickness, mass] of [
     [heavy, 0.00045, 0.0024],
     [original, 0.0003, 0.0018],

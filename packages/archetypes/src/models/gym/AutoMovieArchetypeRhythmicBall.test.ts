@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeRhythmicBall } from "./AutoMovieArchetypeRhythmicBall";
@@ -49,8 +49,8 @@ describe("AutoMovieArchetypeRhythmicBall", (): void => {
     assert.ok(Math.abs(prepareArchetype(measured).model.restitution! - 0.8) <= 1e-12);
   });
 
-  test("refuses a ball lighter than the rule and one without a size", (): void => {
-    assertArchetypeRefused(AutoMovieArchetypeRhythmicBall.create({ location, mass: 0.399, diameter: 0.19 }), /400 g/);
-    assertArchetypeRefused(AutoMovieArchetypeRhythmicBall.create({ location, mass: 0.41, diameter: 0 }), /./);
+  test("reports a ball lighter than the rule and one without a size", (): void => {
+    assertArchetypeFault(AutoMovieArchetypeRhythmicBall.create({ location, mass: 0.399, diameter: 0.19 }), /400 g/);
+    assertArchetypeFault(AutoMovieArchetypeRhythmicBall.create({ location, mass: 0.41, diameter: 0 }), /./);
   });
 });

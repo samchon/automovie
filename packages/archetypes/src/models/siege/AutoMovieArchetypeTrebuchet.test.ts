@@ -7,6 +7,7 @@ import { test } from "vitest";
 import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeTrebuchet } from "./AutoMovieArchetypeTrebuchet";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 const LOCATION: IAutoMovieCompilerLocation = {
@@ -72,7 +73,7 @@ test("raises the pouch from the cocked arm to the release, and the counterweight
   }
 });
 
-test("refuses a weightless counterweight and an arm turned past its reach", (): void => {
+test("reports a weightless counterweight and an arm turned past its reach", (): void => {
   const weightless = compiler.model.compile(
     AutoMovieArchetypeTrebuchet.create({
       location: LOCATION,
@@ -80,9 +81,9 @@ test("refuses a weightless counterweight and an arm turned past its reach", (): 
       counterweight: 0,
     }),
   );
-  assert.equal(weightless.success, false);
+  const faults = requireDrawnFaults(weightless);
   assert.ok(
-    weightless.errors.some(({ segments }) => segments.includes("counterweight")),
+    faults.some(({ segments }) => segments.includes("counterweight")),
   );
 
   const publication = requireArchetypeFixture(
@@ -101,5 +102,5 @@ test("refuses a weightless counterweight and an arm turned past its reach", (): 
   )?.travel;
   assert.ok(reach !== undefined);
   const over = reader.read({ type: "pose", state: { arm: [reach + 1] } });
-  assert.equal(over.success, false);
+  requireDrawnFaults(over);
 });

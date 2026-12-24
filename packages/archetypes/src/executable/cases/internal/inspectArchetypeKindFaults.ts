@@ -2,21 +2,21 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
+
 import { archetypeFamilyCompiler as compiler } from "./archetypeFamilyCompiler";
 import { declaredModelLimit } from "./declaredModelLimit";
-
-import { explainArchetypeRefusal } from "./explainArchetypeRefusal";
+import { inspectArchetypeFault } from "./inspectArchetypeFault";
 
 /**
- * Every banded dimension a selecting family accepts beyond its kind's band, or
- * refuses for a reason that does not name it: each kind's every banded
- * dimension is asked at twice its band's maximum, or at its declared limit
+ * Every banded dimension a selecting family takes in silence beyond its kind's
+ * band, does not draw, or finds at fault without naming it: each kind's every
+ * banded dimension is asked at twice its band's maximum, or at its declared limit
  * boundary when the declaration replaces a provisional band with an authored limit.
  *
  * @param bands The selector's bands, by kind.
  * @param create The selector, building one kind with one dimension.
  */
-export function inspectArchetypeKindRefusals<K extends string>(
+export function inspectArchetypeKindFaults<K extends string>(
   bands: Readonly<Record<K, Readonly<Partial<Record<string, IAutoMovieModelBand>>>>>,
   create: (
     kind: K,
@@ -39,18 +39,11 @@ export function inspectArchetypeKindRefusals<K extends string>(
             : band.maximum > 0
               ? band.maximum * 2
               : band.maximum + 1;
-        const built = compiler.model.compile(create(
-          kind,
-          { [dimension]: value },
-        ));
-        if (built.success) return [`${kind} ${dimension} at ${value} is accepted`];
-        return built.errors.some(
-          ({ segments }) => segments.includes(dimension),
-        )
-          ? []
-          : [
-              `${kind} ${dimension} at ${value} is refused for another reason: ${explainArchetypeRefusal(built)}`,
-            ];
+        return inspectArchetypeFault(
+          compiler.model.compile(create(kind, { [dimension]: value })),
+          dimension,
+          value,
+        ).map((finding: string): string => `${kind} ${finding}`);
       },
     ),
   );

@@ -7,10 +7,13 @@ import type { IArchetypePromise } from "../IArchetypePromise";
 import { inspectArchetypeModel } from "./inspectArchetypeModel";
 import { expandArchetypePromise } from "./expandArchetypePromise";
 import type { IArchetypeObservation } from "./IArchetypeObservation";
+import { explainArchetypeFaults } from "./explainArchetypeFaults";
+import { listArchetypeFaults } from "./listArchetypeFaults";
 import { readArchetypeMeasure } from "./readArchetypeMeasure";
 
 /**
- * Compile one case, inspect the model and read its promises.
+ * Compile one case, inspect the model and read its promises. A faulty case is
+ * drawn as well, and has to name its fault.
  *
  * @returns One line per finding; empty when the case holds.
  */
@@ -19,9 +22,10 @@ export function checkArchetypeCase(one: IArchetypeCase): string[] {
   try {
     const declaration: IAutoMovieModelDeclaration = one.create();
     const built = compiler.model.compile(declaration);
-    if (!built.success && one.refused !== undefined)
-      return explainRefusal(one.refused, built.errors, declaration);
-    const publication = requireArchetypeFixture(built);
+    const publication =
+      one.faults === undefined ? requireArchetypeFixture(built) : built.value;
+    if (publication === null)
+      return [`nothing is drawn: ${explainArchetypeFaults(built)}`];
     const state = Object.fromEntries(
       Object.entries(typeof one.state === "function" ? one.state(publication.model) : one.state ?? {}).map(([id, value]) => [
         id,
@@ -33,15 +37,19 @@ export function checkArchetypeCase(one: IArchetypeCase): string[] {
       sites: publication.model.affordances.map(({ id }) => id),
     }));
     const posed = reader.read({ type: "pose", state });
-    if (one.refused !== undefined)
-      return posed.success
-        ? ["the model accepts what it must refuse"]
-        : explainRefusal(one.refused, posed.errors, declaration);
-    requireArchetypeFixture(posed);
     const observation = { compiler, publication, reader, state };
+    if (one.faults === undefined) requireArchetypeFixture(posed);
+    else if (posed.value === null)
+      return [`no pose is drawn: ${explainArchetypeFaults(posed)}`];
     return [
-      ...inspectArchetypeModel(compiler, publication),
-      ...one.promises.flatMap((promise) =>
+      ...(one.faults === undefined
+        ? inspectArchetypeModel(compiler, publication)
+        : compareFaults(
+            one.faults,
+            [...listArchetypeFaults(built), ...listArchetypeFaults(posed)],
+            declaration,
+          )),
+      ...(one.promises ?? []).flatMap((promise) =>
         expandArchetypePromise(publication.model, promise).flatMap((each) =>
           keep(observation, each),
         ),
@@ -53,30 +61,31 @@ export function checkArchetypeCase(one: IArchetypeCase): string[] {
 }
 
 /**
- * A refusal holds when one of its findings states the case's reason, at the
- * statement the case names.
+ * A faulty model holds when one of its findings states the case's reason, at
+ * the statement the case names.
  */
-function explainRefusal(
-  expected: IArchetypeCase.IRefused["refused"],
-  errors: readonly {
+function compareFaults(
+  expected: IArchetypeCase.IFaulty["faults"],
+  found: readonly {
     readonly reason: string;
     readonly segments: readonly (string | number)[];
   }[],
   declaration: IAutoMovieModelDeclaration,
 ): string[] {
+  if (found.length === 0) return ["the model names no fault"];
   if (expected === true) return [];
   const { reason: stated, at } =
     typeof expected === "string" ? { reason: expected, at: undefined } : expected;
-  return errors.some(
+  return found.some(
     ({ reason, segments }) =>
       reason.includes(stated) &&
       (at === undefined || listPassedIds(declaration, segments).includes(at)),
   )
     ? []
     : [
-        `the model refuses for another reason than "${stated}"${
+        `the model has another fault than "${stated}"${
           at === undefined ? "" : ` at ${at}`
-        }: ${errors
+        }: ${found
           .map(({ reason, segments }) =>
             at === undefined ? reason : `${reason} (${segments.join(".")})`,
           )

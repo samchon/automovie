@@ -14,6 +14,6 @@ The chosen shot's printed diameter and mass are used whole. Its drag coefficient
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The projectile test reads the six-pounder's drag and area. The pocket round case rests one on the floor with its grip at half the diameter. A shot of the author's sizes is built and refused without its mass. The tests were not run since those sizes were added.
+The projectile test reads the six-pounder's drag and area. The pocket round case rests one on the floor with its grip at half the diameter. A shot of the author's sizes is built and reported without its mass. The tests were not run since those sizes were added.
 
 - satisfied: false

@@ -14,6 +14,6 @@ The mass is stated for each square metre across the panel's thickness, and the c
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests build all three kinds as that single panel. Named cases read its sizes, its weight and its edges, fold a duvet at two places, give a throw of its own sizes square edges, and refuse a fold past its end and a throw too narrow for its thickness. These tests have not run since the source changed.
+Tests build all three kinds as that single panel. Named cases read its sizes, its weight and its edges, fold a duvet at two places, give a throw of its own sizes square edges, and report a fold past its end and a throw too narrow for its thickness. These tests have not run since the source changed.
 
 - satisfied: false

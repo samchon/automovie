@@ -14,6 +14,6 @@ The rule measures from the inside of the grip to the far side of the head, and t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases check the men's 1.215 m and the women's 1.195 m along the rule's own measure, that the head touches the wire, and that the braces join the wire to the grip. Another measures a hammer of stated sizes, and four refuse a long, a light, a thin-wired and a wireless one. The braces and the later cases have not run.
+Cases check the men's 1.215 m and the women's 1.195 m along the rule's own measure, that the head touches the wire, and that the braces join the wire to the grip. Another measures a hammer of stated sizes, and four report a long, a light, a thin-wired and a wireless one. The braces and the later cases have not run.
 
 - satisfied: false

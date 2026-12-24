@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
    * under a cap with a carrying bar, one facing `+Z` and one `-Z`.
    *
    * @param params The kind, source location, an optional scene ID and that
-   *   kind's sizes. A size of another kind is refused.
+   *   kind's sizes. A size of another kind is reported.
    * @param seed Compiler seed, unused: every value is stated.
    * @returns A model declaration for the compiler.
    */

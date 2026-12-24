@@ -14,6 +14,6 @@ Stock thickness and mass must be stated. The poker format fills width and length
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-One test edits the stock and sees the top socket, the pinch and the mass change with it. Another measures the back inside its border and all four suits below, `limpProps.test.ts` finds the sheet only where its stock is given, and the cases lay a bridge card and refuse one without width.
+One test edits the stock and sees the top socket, the pinch and the mass change with it. Another measures the back inside its border and all four suits below, `limpProps.test.ts` finds the sheet only where its stock is given, and the cases lay a bridge card and report one without width. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

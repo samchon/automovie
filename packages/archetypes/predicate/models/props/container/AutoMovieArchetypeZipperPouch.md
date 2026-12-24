@@ -14,6 +14,6 @@ Ten sizes are one authored pouch's, and the author may state any of them. The li
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The tests run the slider against both stops, keep each lip shut until the stem's rear face has passed its far edge, and pinch the tab from above and below clear of the stem. Cases open a wash bag of its own sizes, hang the panels from the mouth and refuse three pouches. The cases and the hanging panels are written and not run.
+The tests run the slider against both stops, keep each lip shut until the stem's rear face has passed its far edge, and pinch the tab from above and below clear of the stem. Cases open a wash bag of its own sizes, hang the panels from the mouth and report three pouches. The cases and the hanging panels are written and not run.
 
 - satisfied: false

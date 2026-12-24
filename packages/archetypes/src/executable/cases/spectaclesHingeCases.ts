@@ -2,7 +2,7 @@ import { AutoMovieArchetypeSpectacles } from "../../models/props/equipment/AutoM
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise }from "./internal/spanPromise";
 
 const REFERENCE = AutoMovieArchetypeSpectacles.REFERENCE;
@@ -142,12 +142,12 @@ export const spectaclesHingeCases: Readonly<Record<string, IArchetypeCase>> = {
   "spectacles-hinge-past-its-stop": {
     create: () => pair(),
     state: { leftHinge: 95 },
-    refused: "Coordinate outside travel on leftHinge",
+    faults: "Coordinate outside travel on leftHinge",
   },
   "spectacles-other-hinge-past-its-stop": {
     create: () => pair(),
     state: { rightHinge: 95 },
-    refused: "Coordinate outside travel on rightHinge",
+    faults: "Coordinate outside travel on rightHinge",
   },
   "spectacles-reading": {
     create: () =>
@@ -201,7 +201,7 @@ export const spectaclesHingeCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(pair, {
+  ...faultyCases(pair, {
     "spectacles-narrower-than-its-temples-run": [{ width: 0.1 }, "rightTempleEnd"],
     "spectacles-without-room-for-two-lenses": [{ width: 0.035 }, "A rim and a lens fit on either side of the bridge."],
     "spectacles-hinged-over-the-front": [{ templeHeight: 0.045 }, "The hinge stands within the front."],

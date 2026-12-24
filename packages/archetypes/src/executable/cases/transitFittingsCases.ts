@@ -151,6 +151,6 @@ export const transitFittingsCases: Readonly<Record<string, IArchetypeCase>> = {
   "transit-strap-past-its-swing": {
     create: () => bus(6),
     state: { strapPendulum1: 31 },
-    refused: true,
+    faults: true,
   },
 };

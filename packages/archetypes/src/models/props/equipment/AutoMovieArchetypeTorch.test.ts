@@ -10,6 +10,7 @@ import {
   stationerySite,
 } from "../../../internal/test/archetypes/prepareStationery";
 import { AutoMovieArchetypeTorch } from "./AutoMovieArchetypeTorch";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 describe("AutoMovieArchetypeTorch", (): void => {
   test("places barrel, wider head, power grip, lens and inward switch for both Maglite models", (): void => {
@@ -127,7 +128,7 @@ describe("AutoMovieArchetypeTorch", (): void => {
     assert.ok(Math.abs((button.travel ?? 0) - custom.switchTravel) <= 1e-12);
   });
 
-  test("builds a small flashlight of its author's sizes and refuses one that lacks a size, names a model or has a head narrower than its barrel", (): void => {
+  test("builds a small flashlight of its author's sizes and reports one that lacks a size, names a model or has a head narrower than its barrel", (): void => {
     const pocket: AutoMovieArchetypeTorch.IParams = {
       location: {
         file: "src/models/props/equipment/AutoMovieArchetypeTorch.test.ts",
@@ -169,7 +170,7 @@ describe("AutoMovieArchetypeTorch", (): void => {
       );
   });
 
-  test("refuses missing, nonpositive, out-of-range, overridden catalogue and unseeded inputs", (): void => {
+  test("reports missing, nonpositive, out-of-range, overridden catalogue and unseeded inputs", (): void => {
     const base = AutoMovieArchetypeTorch.create({
       location: {
         file: "src/models/props/equipment/AutoMovieArchetypeTorch.test.ts",
@@ -191,8 +192,8 @@ describe("AutoMovieArchetypeTorch", (): void => {
           draw: { ...base.draw, fixed: { ...base.draw.fixed, [field]: value } },
         });
         assert.ok(
-          !invalid.success &&
-            invalid.errors.some(({ segments }) => segments.includes(field)),
+          requireDrawnFaults(invalid).some(({ segments }) => segments.includes(field)),
+
           `${field}=${String(value)}`,
         );
       }
@@ -211,8 +212,8 @@ describe("AutoMovieArchetypeTorch", (): void => {
       }),
     );
     assert.ok(
-      !headTooLong.success &&
-        headTooLong.errors.some(({ segments }) =>
+      requireDrawnFaults(headTooLong).some(({ segments }) =>
+
           segments.includes("headLength"),
         ),
     );
@@ -229,7 +230,7 @@ describe("AutoMovieArchetypeTorch", (): void => {
         model: "twoCellD",
       }),
     );
-    assert.ok(!switchPastTail.success);
+    requireDrawnFaults(switchPastTail);
 
     const travelTooDeep = compiler.model.compile(
       AutoMovieArchetypeTorch.create({
@@ -245,8 +246,8 @@ describe("AutoMovieArchetypeTorch", (): void => {
       }),
     );
     assert.ok(
-      !travelTooDeep.success &&
-        travelTooDeep.errors.some(({ segments }) =>
+      requireDrawnFaults(travelTooDeep).some(({ segments }) =>
+
           segments.includes("switchTravel"),
         ),
     );
@@ -264,8 +265,8 @@ describe("AutoMovieArchetypeTorch", (): void => {
       }),
     );
     assert.ok(
-      !catalogueOverride.success &&
-        catalogueOverride.errors.some(({ segments }) =>
+      requireDrawnFaults(catalogueOverride).some(({ segments }) =>
+
           segments.includes("length"),
         ),
     );
@@ -280,6 +281,6 @@ describe("AutoMovieArchetypeTorch", (): void => {
         ...TORCH_INPUTS,
       }),
     );
-    assert.ok(!unseededNoModel.success);
+    requireDrawnFaults(unseededNoModel);
   });
 });

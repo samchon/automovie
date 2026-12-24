@@ -10,6 +10,7 @@ import { test } from "vitest";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeRamp } from "./AutoMovieArchetypeRamp";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 // An ADA 405.2 steepest ramp, 1:12, rising 0.6 m over a 7.2 m run.
 const RAMP: AutoMovieArchetypeRamp.IParams = {
@@ -101,18 +102,18 @@ test("holds each rail's gripping top the rail height above the face, the whole w
   assert.deepEqual(bare.parts.map(({ id }) => id).sort(), ["incline", "landing"]);
 });
 
-test("refuses a clear width below ADA 405.5's 915 mm minimum or nonpositive mass", (): void => {
+test("reports a clear width below ADA 405.5's 915 mm minimum or nonpositive mass", (): void => {
   const narrow = compiler.model.compile(
     AutoMovieArchetypeRamp.create({ ...RAMP, width: 0.9 }),
   );
-  assert.equal(narrow.success, false);
-  const widthFinding = narrow.errors.find((error) => error.segments.at(-1) === "width");
+  const narrowFaults = requireDrawnFaults(narrow);
+  const widthFinding = narrowFaults.find((error) => error.segments.at(-1) === "width");
   assert.ok(widthFinding);
   assert.deepEqual(widthFinding.feasible, { kind: "range", minimum: 0.915, maximum: null, unit: "m" });
 
   const zeroMass = compiler.model.compile(
     AutoMovieArchetypeRamp.create({ ...RAMP, mass: 0 }),
   );
-  assert.equal(zeroMass.success, false);
-  assert.ok(zeroMass.errors.some((error) => error.segments.at(-1) === "mass"));
+  const zeroMassFaults = requireDrawnFaults(zeroMass);
+  assert.ok(zeroMassFaults.some((error) => error.segments.at(-1) === "mass"));
 });

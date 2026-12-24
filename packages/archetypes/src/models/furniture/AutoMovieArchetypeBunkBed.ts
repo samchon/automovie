@@ -11,7 +11,7 @@ export namespace AutoMovieArchetypeBunkBed {
    * @param params Optional ID and fixed dimensions from the bunk bands. The ID
    *   defaults to `bed`.
    * @param seed Numeric seed for omitted settings. Without it an omitted
-   *   setting is refused.
+   *   setting is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

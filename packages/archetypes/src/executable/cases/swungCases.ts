@@ -12,7 +12,7 @@ import { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovie
 import { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -148,12 +148,12 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownBroom, {
-    "swung-broom-of-bristles-alone-refused": [
+  ...faultyCases(ownBroom, {
+    "swung-broom-of-bristles-alone-faulty": [
       { bristle: 0.11 },
       "Value outside The bristles stand in a block.",
     ],
-    "swung-broom-held-by-its-head-refused": [
+    "swung-broom-held-by-its-head-faulty": [
       { lowerGripHeight: 0.1 },
       "Value outside Measure this implement in metres.",
     ],
@@ -348,7 +348,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
-  ...refusalCases(racketOf, {
+  ...faultyCases(racketOf, {
     "racket-longer-than-the-rules": [{ length: 0.75 }, "at most 73.7 cm long"],
     "racket-wider-than-the-rules": [
       { headWidth: 0.33 },

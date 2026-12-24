@@ -91,7 +91,7 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bag-luggage-handbag-too-thin": {
     create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 95, column: 19 }, ...BAG.handbag, sizes: "specimen", width: 0.3, height: 0.28, depth: 0.015 }),
-    refused: "The bag's walls fit before its seam.",
+    faults: "The bag's walls fit before its seam.",
   },
   "bag-luggage-suitcase-in-use": {
     create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 43, column: 19 }, ...BAG.suitcase, model: "lufthansa", pull: "pull100", hoist: true, wheels: WHEELS, zip: ZIP }),
@@ -132,26 +132,26 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bag-luggage-wheels-wider-than-case": {
     create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 69, column: 19 }, ...BAG.suitcase, model: "lufthansa", pull: "pull100", wheels: { diameter: 0.06, width: 0.2 } }),
-    refused: "The two wheels stand apart under the case's back.",
+    faults: "The two wheels stand apart under the case's back.",
   },
   "bag-luggage-pull-tab-past-the-top": {
     create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 73, column: 19 }, ...BAG.suitcase, model: "lufthansa", pull: "pull100", zip: { pullLength: 0.05 } }),
-    refused: "The pull tab lies on the bag's top.",
+    faults: "The pull tab lies on the bag's top.",
   },
   "bag-luggage-pull-tab-below-the-pocket": {
     create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 77, column: 19 }, ...BAG.tote, zip: { pullLength: 0.12 } }),
-    refused: "The pull tab hangs on the pocket.",
+    faults: "The pull tab hangs on the pocket.",
   },
   "bag-luggage-tote-without-walls": {
     create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 81, column: 19 }, ...BAG.tote, height: 0.01 }),
-    refused: "The tote's walls rise above its bottom.",
+    faults: "The tote's walls rise above its bottom.",
   },
   "bag-luggage-tote-without-width": {
     create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 85, column: 19 }, ...BAG.tote, width: 0.02 }),
-    refused: "The tote's side walls stand apart.",
+    faults: "The tote's side walls stand apart.",
   },
   "bag-luggage-tote-without-depth": {
     create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 89, column: 19 }, ...BAG.tote, depth: 0.02 }),
-    refused: "The tote's front and back walls stand apart.",
+    faults: "The tote's front and back walls stand apart.",
   },
 };

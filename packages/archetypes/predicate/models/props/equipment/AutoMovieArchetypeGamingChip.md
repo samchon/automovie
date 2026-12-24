@@ -14,6 +14,6 @@ Diameter, thickness and mass are the specimen's own and none has a default. Only
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test lays a 10 g chip its stated thickness over the floor, pinches it across its diameter and stacks the next on it. The cases do the same with a broader and thicker chip and refuse one without a diameter or a thickness; those are written and not run.
+The test lays a 10 g chip its stated thickness over the floor, pinches it across its diameter and stacks the next on it. The cases do the same with a broader and thicker chip and report one without a diameter or a thickness; those are written and not run.
 
 - satisfied: false

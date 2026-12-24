@@ -14,6 +14,6 @@ The author measures every size but the cuff's gap, which is an authored 100 degr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The gym case stands the tip on the origin and the foot at the stated height. The mechanism tests refuse a platform narrower than its pole or thicker than the stilt is tall. Unit tests build a strapped stilt and a low bare one, read the strap over the instep, the cuff round the calf and the end of its gap, and refuse a pole that shows, a strap without room for a foot, a cuff in the platform and one open on half its circle. Until continuous integration runs them on this source, the section stays open.
+The gym case stands the tip on the origin and the foot at the stated height. The mechanism tests report a platform narrower than its pole or thicker than the stilt is tall. Unit tests build a strapped stilt and a low bare one, read the strap over the instep, the cuff round the calf and the end of its gap, and report a pole that shows, a strap without room for a foot, a cuff in the platform and one open on half its circle. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

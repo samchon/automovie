@@ -20,7 +20,7 @@ What is hidden: a row in `createIceSkateArchetype.ts` still compares sizes for t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-One case holds the listed size to its two lengths, with both edges on the ice and the hollow between them at its depth. Another builds a longer skate of an author's sizes and measures runner, boot, edges and rocker. The leaned shell is followed to the end of its travel, and nine skates whose parts leave no room for each other are refused, each for its own reason.
+One case holds the listed size to its two lengths, with both edges on the ice and the hollow between them at its depth. Another builds a longer skate of an author's sizes and measures runner, boot, edges and rocker. The leaned shell is followed to the end of its travel, and nine skates whose parts leave no room for each other are reported, each for its own reason.
 
 What is unproven: `glidingCases.ts` has not run since the runner was ground, the boot hollowed and its heel rounded; a run that passes repairs this section.
 

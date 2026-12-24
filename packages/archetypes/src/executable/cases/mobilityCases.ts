@@ -10,7 +10,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { partReaches } from "./internal/partReaches";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 
 /** The model's lowest point is on the floor it stands on. */
@@ -246,8 +246,8 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownCrutch, {
-    "mobility-forearm-crutch-without-a-cuff-refused": [
+  ...faultyCases(ownCrutch, {
+    "mobility-forearm-crutch-without-a-cuff-faulty": [
       { cuffDiameter: 0 },
       "Value outside Measured support component.",
     ],
@@ -265,8 +265,8 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownLongCane, {
-    "mobility-long-cane-held-on-its-foot-refused": [
+  ...faultyCases(ownLongCane, {
+    "mobility-long-cane-held-on-its-foot-faulty": [
       { foot: 1.1 },
       "handle enters",
     ],
@@ -285,16 +285,16 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(childCrutch, {
-    "mobility-axillary-crutch-with-rails-past-its-pad-refused": [
+  ...faultyCases(childCrutch, {
+    "mobility-axillary-crutch-with-rails-past-its-pad-faulty": [
       { padWidth: 0.1 },
       "Rail reaches",
     ],
-    "mobility-axillary-crutch-with-its-handgrip-in-the-fork-refused": [
+    "mobility-axillary-crutch-with-its-handgrip-in-the-fork-faulty": [
       { gripHeight: 0.37 },
       "handgrip enters",
     ],
-    "mobility-axillary-crutch-with-its-handgrip-in-the-pad-refused": [
+    "mobility-axillary-crutch-with-its-handgrip-in-the-pad-faulty": [
       { gripHeight: 0.87 },
       "handgrip enters",
     ],
@@ -414,20 +414,20 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("extension"),
     promises: [topAt(1.5)],
   },
-  "mobility-infusion-stand-with-sunk-hooks-refused": {
+  "mobility-infusion-stand-with-sunk-hooks-faulty": {
     create: () => ownStand({ build: { ...OWN_STAND, lowest: 0.78 } }),
-    refused: true,
+    faults: true,
   },
-  ...refusalCases(ownStand, {
-    "mobility-infusion-stand-drawn-out-of-its-tube-refused": [
+  ...faultyCases(ownStand, {
+    "mobility-infusion-stand-drawn-out-of-its-tube-faulty": [
       { height: 1.6 },
       "The inner tube slides between its lowest and highest height.",
     ],
-    "mobility-infusion-stand-with-a-thick-inner-tube-refused": [
+    "mobility-infusion-stand-with-a-thick-inner-tube-faulty": [
       { diameter: 0.015 },
       "The inner tube runs in the outer one.",
     ],
-    "mobility-infusion-stand-lighter-than-its-base-refused": [
+    "mobility-infusion-stand-lighter-than-its-base-faulty": [
       { mass: 3 },
       "The stand weighs more than its base alone.",
     ],
@@ -483,16 +483,16 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { leftWheelSpin: 90, rightWheelSpin: 90 },
     promises: [STANDING, measures("z", "depth")],
   },
-  ...refusalCases(ownWalker, {
-    "mobility-walker-with-meeting-wheels-refused": [
+  ...faultyCases(ownWalker, {
+    "mobility-walker-with-meeting-wheels-faulty": [
       { width: 0.08 },
       "The wheels fit inside the front legs.",
     ],
-    "mobility-walker-with-its-feet-on-its-wheels-refused": [
+    "mobility-walker-with-its-feet-on-its-wheels-faulty": [
       { depth: 0.115 },
       "The rear feet stand clear of the front wheels.",
     ],
-    "mobility-walker-folded-through-its-front-refused": [
+    "mobility-walker-folded-through-its-front-faulty": [
       { build: { fold: { left: 90, right: 60 } } },
       "legBackLeft enters",
     ],

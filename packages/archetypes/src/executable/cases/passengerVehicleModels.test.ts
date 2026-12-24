@@ -9,6 +9,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 const location = {
@@ -33,7 +34,7 @@ function build(declaration: IAutoMovieModelDeclaration) {
   const { model } = publication;
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, {
-      tables: ["extent", "pose"],
+      tables: ["extent", "pose", "state"],
       sites: model.affordances.map(({ id }) => id),
     }),
   );
@@ -67,12 +68,12 @@ describe("a transit bus", (): void => {
     near(aisle.frame.translation.y, FLOOR, "height");
   });
 
-  test("refuses an aisle left without a width or a seed", (): void => {
-    const refused = compiler.model.compile(
+  test("reports an aisle left without a width or a seed", (): void => {
+    const faulty = compiler.model.compile(
       AutoMovieArchetypeTransitBus.create({ location }),
     );
-    assert.ok(!refused.success);
-    assert.ok(refused.errors.some(({ segments }) => segments.includes("aisleWidth")));
+    const faults = requireDrawnFaults(faulty);
+    assert.ok(faults.some(({ segments }) => segments.includes("aisleWidth")));
   });
 
   test("draws the aisle within the brochure's 559 to 610 mm and keeps the doors", (): void => {
@@ -240,12 +241,12 @@ describe("a rail carriage", (): void => {
     }
     assert.ok(heights.size > 1, "no seed varies the seat");
     for (const seatHeight of [undefined, 16 * INCH, 0.5]) {
-      const refused = compiler.model.compile(
+      const faulty = compiler.model.compile(
         AutoMovieArchetypeRailCarriage.create({ location, seatHeight }),
       );
-      assert.ok(!refused.success, `${seatHeight} admitted`);
+      const faults = requireDrawnFaults(faulty, `${seatHeight}`);
       assert.ok(
-        refused.errors.some(({ segments }) => segments.includes("seatHeight")),
+        faults.some(({ segments }) => segments.includes("seatHeight")),
         `${seatHeight} names seatHeight`,
       );
     }

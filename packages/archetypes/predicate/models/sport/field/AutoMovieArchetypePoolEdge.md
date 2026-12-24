@@ -14,6 +14,6 @@ Depths, heights and slope are the federation's or the author's, and the pedestal
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Unit tests put the ledge 1.2 m under water, join the pedestal to the top, set it the hand's room behind the bar, keep the front edge inside the wall's line and refuse a grip that runs into the platform. A case measures the water 0.3 m below the deck and the wall 1.35 m deeper. The refusals by relation and the author's own top have not run in CI.
+Unit tests put the ledge 1.2 m under water, join the pedestal to the top, set it the hand's room behind the bar, keep the front edge inside the wall's line and report a grip that runs into the platform. A case measures the water 0.3 m below the deck and the wall 1.35 m deeper. The faults by relation and the author's own top have not run in CI.
 
 - satisfied: false

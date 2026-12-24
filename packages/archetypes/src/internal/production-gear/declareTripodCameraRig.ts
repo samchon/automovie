@@ -21,7 +21,7 @@ const FORWARD = { x: 90 } as const;
 /**
  * An operator's camera on a fluid head over a tripod, lens toward `+Z`, the pan
  * handle reaching back and down toward the operator at `-Z`. The tilt drum
- * stands on a neck above the pan base, and the compiler refuses a tilt that
+ * stands on a neck above the pan base, and the compiler reports a tilt that
  * brings the plate or what it carries into that base. The legs fold in and
  * shorten for the way to the set.
  */

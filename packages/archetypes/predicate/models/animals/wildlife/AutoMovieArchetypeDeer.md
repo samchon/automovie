@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Adult male and female sika are two options, and antlers are a choice that only the male offers. Asking for antlers without a cohort leaves the male as the only option, while a female with antlers reaches the compiler and is refused there. A `build` makes a deer of another height, girth or shape. In `declareQuadrupedEntity.ts` the body still says which way each leg folds as it swings and names the kind of each contact. Repair: contacts without a kind, and a gait that folds a leg by its joints' limits.
+Adult male and female sika are two options, and antlers are a choice that only the male offers. Asking for antlers without a cohort leaves the male as the only option, while a female with antlers reaches the compiler and is reported there. A `build` makes a deer of another height, girth or shape. In `declareQuadrupedEntity.ts` the body still says which way each leg folds as it swings and names the kind of each contact. Repair: contacts without a kind, and a gait that folds a leg by its joints' limits.
 
 - satisfied: false
 

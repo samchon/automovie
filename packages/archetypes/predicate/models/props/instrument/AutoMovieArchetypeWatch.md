@@ -12,7 +12,7 @@ What is missing: a strap cannot be closed, so a worn one is a stiff ring round a
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Case sizes and mass are the author's, or those Casio publishes for one watch where the author states none. The bezel, buckle, crown's reach, wrist's depth and the hands' lesser sizes are stated or follow by a stated share of a greater size. A minute hand longer than half the case is refused, since it would turn past the dial.
+Case sizes and mass are the author's, or those Casio publishes for one watch where the author states none. The bezel, buckle, crown's reach, wrist's depth and the hands' lesser sizes are stated or follow by a stated share of a greater size. A minute hand longer than half the case is reported, since it would turn past the dial.
 
 - satisfied: true
 
@@ -20,6 +20,6 @@ Case sizes and mass are the author's, or those Casio publishes for one watch whe
 
 The watch cases put the clasp opposite the dial, stand the crown past the case at three or at nine o'clock and turn it once round. A dress watch with every size stated spans them, and three turns of its minute hand bring the hour hand to three.
 
-What is unproven: the dress watch and its four refusals in `watchStyleCases.ts`, and the limp strap in `limpProps.test.ts`, are written and have not run. A passing run repairs this section.
+What is unproven: the dress watch and its four faults in `watchStyleCases.ts`, and the limp strap in `limpProps.test.ts`, are written and have not run. A passing run repairs this section.
 
 - satisfied: false

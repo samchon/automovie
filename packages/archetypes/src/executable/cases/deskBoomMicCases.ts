@@ -16,9 +16,9 @@ const boom = (changes: Changes = {}) =>
     ...changes,
   });
 
-const refusal = (changes: Changes, reason: string): IArchetypeCase => ({
+const fault = (changes: Changes, reason: string): IArchetypeCase => ({
   create: () => boom(changes),
-  refused: reason,
+  faults: reason,
 });
 
 const POP_FACE =
@@ -150,15 +150,15 @@ export const deskBoomMicCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "deskBoomMic-end-below-shoulder": refusal(
+  "deskBoomMic-end-below-shoulder": fault(
     { upperDrop: 0.5 },
     "The arm's end stays above the shoulder.",
   ),
-  "deskBoomMic-post-off-jaw": refusal(
+  "deskBoomMic-post-off-jaw": fault(
     { clampDepth: 0.02 },
     "The post stands on the upper jaw.",
   ),
-  "deskBoomMic-grip-over-springs": refusal(
+  "deskBoomMic-grip-over-springs": fault(
     { gripLength: 0.2 },
     "The hand's grip fits below the springs of the lower arm.",
   ),

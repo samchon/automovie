@@ -10,13 +10,13 @@ Cards are declared one by one, so a deck can be cut on a slider and fanned by hi
 
 The number of cards or matches only sets how often a part is written and what share each follows. Every other measure is a dimension of the prop, down to a card's margin, the tray's play and the striking strip. Card faces are blank, the clock's displays show a drawn 5:00 that never runs, and pressing one button does not raise the other.
 
-What is hidden: `createMatchbox.ts` refuses matches that do not lie inside the tray and a tray drawn out of its sleeve by four sums over its own walls and gaps, and `createChessClock.ts` keeps displays and buttons on its case by five more. The repair is a general check in the compiler that a part stays inside another, at rest and over a joint's travel; the sums stay until it refuses the same sizes.
+What is hidden: `createMatchbox.ts` reports matches that do not lie inside the tray and a tray drawn out of its sleeve by four sums over its own walls and gaps, and `createChessClock.ts` keeps displays and buttons on its case by five more. The repair is a general check in the compiler that a part stays inside another, at rest and over a joint's travel; the sums stay until it reports the same sizes.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Every prop is built in two layouts, the reference and an author's own: a deck cut and fanned, a hand opened to both sides, a box drawn, a card, a match and a clock with a button down. Each promise is read as a distance, a turn or a gap. A dimension of another prop and every size without room are refused, each for its own reason.
+Every prop is built in two layouts, the reference and an author's own: a deck cut and fanned, a hand opened to both sides, a box drawn, a card, a match and a clock with a button down. Each promise is read as a distance, a turn or a gap. A dimension of another prop and every size without room are reported, each for its own reason.
 
 What is unproven: `tabletopSocialPropsCases.ts` has not run since the second layouts and the single card came in; a run that passes repairs this section.
 

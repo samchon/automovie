@@ -14,6 +14,6 @@ Handle, cuff opening, cuff height and weight are the cited product's unless the 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests put the handle at the height with the cuff 9 inches above it, close the half cuff behind the arm, and refuse a height past the product's 38 inches. Cases measure a child's crutch and refuse one without a cuff.
+Tests put the handle at the height with the cuff 9 inches above it, close the half cuff behind the arm, and report a height past the product's 38 inches. Cases measure a child's crutch and report one without a cuff. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

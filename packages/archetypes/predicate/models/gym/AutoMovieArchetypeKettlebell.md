@@ -14,6 +14,6 @@ The horns stand one handle radius outside the hand's window, and the handle's ax
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit tests grip the handle on its axis round its own thickness, lay two halves of that grip side by side within the window, and end each horn's grip under the handle and on the ball. They set the horns beside the window and down to the ball's middle. They build a small cast bell at an author's own sizes, measure its foot up to where the ball is as wide, and refuse horns beside the bell, a handle in it and a foot wider than it. The gym case tops the handle at the bell's height. Until continuous integration runs them on this source, the section stays open.
+The unit tests grip the handle on its axis round its own thickness, lay two halves of that grip side by side within the window, and end each horn's grip under the handle and on the ball. They set the horns beside the window and down to the ball's middle. They build a small cast bell at an author's own sizes, measure its foot up to where the ball is as wide, and report horns beside the bell, a handle in it and a foot wider than it. The gym case tops the handle at the bell's height. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

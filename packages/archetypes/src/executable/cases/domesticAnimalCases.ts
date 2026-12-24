@@ -30,7 +30,7 @@ const GROUND: IArchetypePromise = {
 };
 
 /**
- * The four-legged animals: their stock bodies, what is refused, and the horns,
+ * The four-legged animals: their stock bodies, what is reported, and the horns,
  * humps, antlers and heights an author states in place of the stock ones.
  */
 export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -53,11 +53,11 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "dog-nonpositive-mass-refused": {
+  "dog-nonpositive-mass-faulty": {
     create: () => AutoMovieArchetypeDog.create({ location: { file: "src/executable/cases/domesticAnimalCases.ts", line: 52, column: 19 },  mass: 0 }, 43),
-    refused: "Value outside Positive whole-body mass including tack",
+    faults: "Value outside Positive whole-body mass including tack",
   },
-  "dog-nonpositive-collar-refused": {
+  "dog-nonpositive-collar-faulty": {
     create: () =>
       AutoMovieArchetypeDog.create({ location: { file: "src/executable/cases/domesticAnimalCases.ts", line: 57, column: 7 },
           mass: 22,
@@ -65,7 +65,7 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         43,
       ),
-    refused: "Value outside A physical collar and lead require positive lengths",
+    faults: "Value outside A physical collar and lead require positive lengths",
   },
   "pony-default-builds": {
     create: () => AutoMovieArchetypePony.create(EQUID_INPUTS.pony),
@@ -126,9 +126,9 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "ox-nonpositive-mass-refused": {
+  "ox-nonpositive-mass-faulty": {
     create: () => AutoMovieArchetypeOx.create({ location: { file: "src/executable/cases/domesticAnimalCases.ts", line: 125, column: 19 },  ...AutoMovieArchetypeOx.REFERENCE, mass: 0 }),
-    refused: "Value outside Positive complete animal mass including tack",
+    faults: "Value outside Positive complete animal mass including tack",
   },
   "ox-long-upright-horns": {
     create: () =>
@@ -200,13 +200,13 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "deer-doe-with-antlers-refused": {
+  "deer-doe-with-antlers-faulty": {
     create: () =>
       AutoMovieArchetypeDeer.create({ location: { file: "src/executable/cases/domesticAnimalCases.ts", line: 147, column: 7 },
         cohort: "boso-adult-female",
         antlers: true,
       }),
-    refused: "Unknown option on antlers",
+    faults: "Unknown option on antlers",
   },
   "camel-hump-behind-the-back-centre": {
     create: () =>

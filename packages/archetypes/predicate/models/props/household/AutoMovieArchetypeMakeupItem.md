@@ -14,6 +14,6 @@ Every size and mass is the author's. The brush's butt, the belly and tip of its 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The makeup cases open the compact, run the brush's tip along its handle and measure rod and brush beyond the cap's rim. A smaller compact, an eye brush and a slim tube with its wand are measured at sizes of their own. Among the refusals are a rod longer than its tube, a brush wider than the neck and bristles thinner than the ferrule. The second sizes and the refusals of butt, belly, tip, neck and skirt are written and not run.
+The makeup cases open the compact, run the brush's tip along its handle and measure rod and brush beyond the cap's rim. A smaller compact, an eye brush and a slim tube with its wand are measured at sizes of their own. Among the faults are a rod longer than its tube, a brush wider than the neck and bristles thinner than the ferrule. The second sizes and the faults of butt, belly, tip, neck and skirt are written and not run.
 
 - satisfied: false

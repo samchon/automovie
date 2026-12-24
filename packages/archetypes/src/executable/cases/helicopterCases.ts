@@ -1,4 +1,4 @@
-﻿import { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
+import { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
 import { AIR_INPUTS } from "./internal/AIR_INPUTS";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
@@ -49,6 +49,6 @@ export const helicopterCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: "Value outside Positive airframe measurement in metres.",
+    faults: "Value outside Positive airframe measurement in metres.",
   },
 };

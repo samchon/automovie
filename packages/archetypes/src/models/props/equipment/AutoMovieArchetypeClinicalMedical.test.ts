@@ -40,11 +40,11 @@ describe("AutoMovieArchetypeClinicalMedical", (): void => {
       assert.ok(compiles(equipment(kind, REFERENCE[kind])), kind);
   });
 
-  test("refuses the measures of another kind", (): void => {
+  test("reports the measures of another kind", (): void => {
     assert.ok(!compiles(equipment("syringe", REFERENCE.stretcher)));
   });
 
-  test("refuses a cap shorter than the needle", (): void => {
+  test("reports a cap shorter than the needle", (): void => {
     const cap = { ...REFERENCE.needleCap, capLength: 0.01 };
     assert.ok(!compiles(equipment("needleCap", cap)));
   });

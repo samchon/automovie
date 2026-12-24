@@ -14,6 +14,6 @@ Each edge of the outline is a sum of named sizes. The author states nine of them
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A case looks through the slot and the blade's window, finds steel below that window, puts the shoulder on the origin and weighs the whole. Others are refused for a slot wider than the plate and for a window wider or longer than its blade. The cases of three cars pass the four edges of the reference blade into each buckle as deep as its shoulder.
+A case looks through the slot and the blade's window, finds steel below that window, puts the shoulder on the origin and weighs the whole. Others are reported for a slot wider than the plate and for a window wider or longer than its blade. The cases of three cars pass the four edges of the reference blade into each buckle as deep as its shoulder. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

@@ -7,7 +7,7 @@ import { test } from "vitest";
 
 import { COSTUME_INPUTS } from "../../executable/cases/internal/COSTUME_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { inspectArchetypeKindRefusals } from "../../executable/cases/internal/inspectArchetypeKindRefusals";
+import { inspectArchetypeKindFaults } from "../../executable/cases/internal/inspectArchetypeKindFaults";
 import { inspectArchetypeKindSelection } from "../../executable/cases/internal/inspectArchetypeKindSelection";
 import { AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
 import { AutoMovieArchetypeStageBladeCarrier } from "./AutoMovieArchetypeStageBladeCarrier";
@@ -80,9 +80,9 @@ test("builds each kind as that kind's own family builds it from the same seed", 
   );
 });
 
-test("refuses every kind's cited banded dimension at twice its maximum, naming it", (): void => {
+test("reports every kind's cited banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
-    inspectArchetypeKindRefusals(
+    inspectArchetypeKindFaults(
       AutoMovieArchetypeHolster.BANDS,
       (kind, dimensions) =>
         AutoMovieArchetypeHolster.create(
@@ -99,7 +99,7 @@ test("refuses every kind's cited banded dimension at twice its maximum, naming i
   );
 });
 
-test("refuses omitted unmeasured dimensions and inactive cross-kind dimensions", (): void => {
+test("reports omitted unmeasured dimensions and inactive cross-kind dimensions", (): void => {
   assert.ok(
     !compiler.model.compile(
       AutoMovieArchetypeHolster.create({ location, kind: "holster" }, 1),

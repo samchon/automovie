@@ -16,6 +16,6 @@ Two terms in `src/internal/turnstile/declareTripodBarrier.ts` still state by han
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The turnstile cases find one arm level across the passage with the others hanging, touching neither cabinet nor floor through the turn, and the open leaves standing beside the cabinets with the corridor free. An author's own tripod and flap gate keep their stated plinth, lid and held arm, and twelve impossible gates are refused by the part or rule that fails. The own gates and the named refusals have not run. Repair: run `src/executable/cases/turnstileCases.ts` in CI.
+The turnstile cases find one arm level across the passage with the others hanging, touching neither cabinet nor floor through the turn, and the open leaves standing beside the cabinets with the corridor free. An author's own tripod and flap gate keep their stated plinth, lid and held arm, and twelve impossible gates are reported by the part or rule that fails. The own gates and the named faults have not run. Repair: run `src/executable/cases/turnstileCases.ts` in CI.
 
 - satisfied: false

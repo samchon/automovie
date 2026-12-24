@@ -14,6 +14,6 @@ Overall length, barrel, bore and mass belong to one recorded rifle, or the autho
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A test seats the cap's socket on the nipple's top a centimetre ahead of the breech. Named cases hold the lock to the right of the barrel, the fallen hammer down to the nipple and the sling on the fore-stock's underside. At full cock a centimetre stays free over the nipple, and a hammer turned further is refused. Another rifle of its author's sizes has a clear bore, wears a cap and lets its rod out of the pipe. These tests have not run since the source changed.
+A test seats the cap's socket on the nipple's top a centimetre ahead of the breech. Named cases hold the lock to the right of the barrel, the fallen hammer down to the nipple and the sling on the fore-stock's underside. At full cock a centimetre stays free over the nipple, and a hammer turned further is reported. Another rifle of its author's sizes has a clear bore, wears a cap and lets its rod out of the pipe. These tests have not run since the source changed.
 
 - satisfied: false

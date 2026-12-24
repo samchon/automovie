@@ -10,6 +10,7 @@ import { inspectArchetypeModel } from "../../executable/cases/internal/inspectAr
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeArrow } from "./AutoMovieArchetypeArrow";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const location: IAutoMovieCompilerLocation = {
   file: "src/models/archery/AutoMovieArchetypeArrow.test.ts",
@@ -99,7 +100,7 @@ test("weighs the read specimens and computes circular drag area only when dragCo
   assert.equal(az472.model.drag, null);
 });
 
-test("refuses out-of-band length, missing specimen measurements, invalid pinch or drag, and unknown specimen", (): void => {
+test("reports out-of-band length, missing specimen measurements, invalid pinch or drag, and unknown specimen", (): void => {
   const cases: readonly [string, AutoMovieArchetypeArrow.IParams][] = [
     ["length below the band", { location, model: "westminster", length: 0.5, pinch: 0.03 }],
     ["length above the band", { location, model: "westminster", length: 1.2, pinch: 0.03 }],
@@ -111,6 +112,6 @@ test("refuses out-of-band length, missing specimen measurements, invalid pinch o
   ];
   for (const [label, params] of cases) {
     const result = compiler.model.compile(AutoMovieArchetypeArrow.create(params, 1));
-    assert.ok(!result.success, label);
+    requireDrawnFaults(result, label);
   }
 });

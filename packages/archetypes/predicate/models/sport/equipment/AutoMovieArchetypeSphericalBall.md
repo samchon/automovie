@@ -14,6 +14,6 @@ Size and mass are drawn from the kind's rule or stated by the author of a specim
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Unit tests rest the ball with its top one diameter up, drop it to a rebound inside its rule's range and carry an author's own contact figures. Others compare the inertia of a walled tennis ball with a thick shell's and take a stated rebound. Named cases build a mini basketball by its width and by its girth, a golf ball smaller than the rule's and a 10 lb bowling ball, and refuse a size past a rule in either measure, a ball with both measures, a specimen without its mass and a wall that fills the ball. The added ones have not run.
+Unit tests rest the ball with its top one diameter up, drop it to a rebound inside its rule's range and carry an author's own contact figures. Others compare the inertia of a walled tennis ball with a thick shell's and take a stated rebound. Named cases build a mini basketball by its width and by its girth, a golf ball smaller than the rule's and a 10 lb bowling ball, and report a size past a rule in either measure, a ball with both measures, a specimen without its mass and a wall that fills the ball. The added ones have not run.
 
 - satisfied: false

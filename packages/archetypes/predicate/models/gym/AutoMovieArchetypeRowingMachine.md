@@ -14,6 +14,6 @@ The rail's top is the seat's height less its thickness. The published machine gi
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A mechanism test moves the seat, then the handle, then both, on either leg height, while the foot plates stay where they were. Unit tests build the published machine and a short one of an author's own, draw the chain out as far as the handle goes, centre the fan in its housing, and refuse seven layouts that cannot meet, a handle inside a closed housing and one inside an open one among them. The gym case reads the seat's height and the grips' spacing. Until continuous integration runs them on this source, the section stays open.
+A mechanism test moves the seat, then the handle, then both, on either leg height, while the foot plates stay where they were. Unit tests build the published machine and a short one of an author's own, draw the chain out as far as the handle goes, centre the fan in its housing, and report seven layouts that cannot meet, a handle inside a closed housing and one inside an open one among them. The gym case reads the seat's height and the grips' spacing. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

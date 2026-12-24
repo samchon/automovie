@@ -14,6 +14,6 @@ The only thing it adds to a recipe is the paper format that the saved kind stand
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Kind by kind it equals the named family from the same seed. A zero in any measured field is refused at that field, and so is a zero in a map's footprint.
+Kind by kind it equals the named family from the same seed. A zero in any measured field is reported at that field, and so is a zero in a map's footprint. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

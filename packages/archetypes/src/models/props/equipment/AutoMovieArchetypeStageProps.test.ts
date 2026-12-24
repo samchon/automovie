@@ -17,6 +17,7 @@ import { AutoMovieArchetypeStagePracticeSwordProp } from "./AutoMovieArchetypeSt
 import { AutoMovieArchetypeStageShaftProp } from "./AutoMovieArchetypeStageShaftProp";
 import { AutoMovieArchetypeStageTwoHandedSwordProp } from "./AutoMovieArchetypeStageTwoHandedSwordProp";
 import { AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 function near(actual: number, expected: number, label: string): void {
   assert.ok(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual} is not ${expected}`);
@@ -62,7 +63,7 @@ describe("stage prop blades", (): void => {
       assert.equal(hasEdge, kind !== "foil" && kind !== "epee", kind);
       assert.deepEqual(inspectArchetypeModel(compiler, model.publication), []);
     }
-    assert.ok(!compiler.model.compile(AutoMovieArchetypeStageBladeProp.create({ ...inputs,  kind: "foil", length: -1 })).success);
+    requireDrawnFaults(compiler.model.compile(AutoMovieArchetypeStageBladeProp.create({ ...inputs,  kind: "foil", length: -1 })));
   });
 
   test("fencing props keep their point and only the sabre adds its blade edge", (): void => {
@@ -97,7 +98,7 @@ describe("stage prop blades", (): void => {
       near(archetypeExtent(model.reader, "y").high, model.model.dimensions.length!, name);
       assert.deepEqual(inspectArchetypeModel(compiler, model.publication), []);
     }
-    assert.ok(!compiler.model.compile(AutoMovieArchetypeStageTwoHandedSwordProp.create({ ...inputs,  length: 0 })).success);
+    requireDrawnFaults(compiler.model.compile(AutoMovieArchetypeStageTwoHandedSwordProp.create({ ...inputs,  length: 0 })));
   });
 });
 
@@ -124,7 +125,7 @@ describe("stage prop shafts and ornaments", (): void => {
       near(facing.z, -1, `${kind} grip +Y`);
       assert.deepEqual(inspectArchetypeModel(compiler, model.publication), []);
     }
-    assert.ok(!compiler.model.compile(AutoMovieArchetypeStageShaftProp.create({ ...inputs,  kind: "pike", height: 0 })).success);
+    requireDrawnFaults(compiler.model.compile(AutoMovieArchetypeStageShaftProp.create({ ...inputs,  kind: "pike", height: 0 })));
   });
 
   test("a mace carries the grip, point and strike contacts", (): void => {
@@ -147,7 +148,7 @@ describe("stage prop shafts and ornaments", (): void => {
     );
     assert.ok(strike.frame.translation.y > grip.frame.translation.y);
     assert.deepEqual(inspectArchetypeModel(compiler, model.publication), []);
-    assert.ok(!compiler.model.compile(AutoMovieArchetypeStageMaceProp.create({ ...inputs,  height: 0 })).success);
+    requireDrawnFaults(compiler.model.compile(AutoMovieArchetypeStageMaceProp.create({ ...inputs,  height: 0 })));
   });
 
   test("a pole blade exposes its shaft marks and adds the side edge only on the side-blade profile", (): void => {
@@ -166,14 +167,14 @@ describe("stage prop shafts and ornaments", (): void => {
     }
   });
 
-  test("a linked prop hinges its ornament end and refuses a turn beyond its hinge", (): void => {
+  test("a linked prop hinges its ornament end and reports a turn beyond its hinge", (): void => {
     const model = build(AutoMovieArchetypeStageLinkedProp.create({ ...inputs,  height: 1.4 }, 1),
     );
     assert.equal(model.model.affordances.find(({ id }) => id === "link")!.kind, "hinge");
     const end = model.model.affordances.find(({ id }) => id === "end")!.frame.translation;
     const swung = requireArchetypeFixture(model.reader.read({ type: "pose", state: { link: [90] } }));
     assert.notDeepEqual(swung.affordances.find(({ id }) => id === "end")!.frame.translation, end);
-    assert.ok(!model.reader.read({ type: "pose", state: { link: [181] } }).success);
+    requireDrawnFaults(model.reader.read({ type: "pose", state: { link: [181] } }));
     assert.deepEqual(inspectArchetypeModel(compiler, model.publication), []);
   });
 
@@ -236,7 +237,7 @@ describe("stage prop shafts and ornaments", (): void => {
     assert.ok(
       strike.frame.translation.y > mace.model.affordances.find(({ id }) => id === "grip")!.frame.translation.y,
     );
-    assert.ok(!compiler.model.compile(AutoMovieArchetypeStageWeaponProp.create({ ...inputs,  kind: "mace", height: 0 })).success);
+    requireDrawnFaults(compiler.model.compile(AutoMovieArchetypeStageWeaponProp.create({ ...inputs,  kind: "mace", height: 0 })));
   });
 
   test("a fitted carrier holds a display down the channel with a belt hook facing its wearer", (): void => {
@@ -294,6 +295,6 @@ describe("stage prop shafts and ornaments", (): void => {
         `${id} inner face`,
       );
     }
-    assert.ok(!compiler.model.compile(AutoMovieArchetypeStageFittedCarrier.create({ ...inputs, mass: 0.25, display: 0 })).success);
+    requireDrawnFaults(compiler.model.compile(AutoMovieArchetypeStageFittedCarrier.create({ ...inputs, mass: 0.25, display: 0 })));
   });
 });

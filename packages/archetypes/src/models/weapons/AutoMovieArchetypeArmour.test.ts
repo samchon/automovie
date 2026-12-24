@@ -12,6 +12,7 @@ import { AutoMovieArchetypeCostumeGreave } from "./AutoMovieArchetypeCostumeGrea
 import { AutoMovieArchetypeCostumeHelmet } from "./AutoMovieArchetypeCostumeHelmet";
 import { AutoMovieArchetypeCostumeMail } from "./AutoMovieArchetypeCostumeMail";
 import { AutoMovieArchetypeCostumeVambrace } from "./AutoMovieArchetypeCostumeVambrace";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const location: IAutoMovieCompilerLocation = {
   file: "src/models/weapons/AutoMovieArchetypeArmour.test.ts",
@@ -61,7 +62,7 @@ describe("costume armour producers", (): void => {
     }
   });
 
-  test("refuse omitted required thickness on helmets and limb armour and omitted depth on mail or Met 22359 cuirass", (): void => {
+  test("report omitted required thickness on helmets and limb armour and omitted depth on mail or Met 22359 cuirass", (): void => {
     const missing = [
       AutoMovieArchetypeCostumeHelmet.create({ location, kind: "openHelmet" }, 1),
       AutoMovieArchetypeCostumeGauntlet.create({ location }, 1),
@@ -71,7 +72,7 @@ describe("costume armour producers", (): void => {
       AutoMovieArchetypeCostumeCuirass.create({ location, model: "met22359" }, 1),
     ];
     for (const declaration of missing) {
-      assert.ok(!compiler.model.compile(declaration).success, declaration.name);
+      requireDrawnFaults(compiler.model.compile(declaration), declaration.name);
     }
   });
 });

@@ -182,7 +182,7 @@ export namespace AutoMovieArchetypeHat {
   /** How a hat is made up. */
   export type Style = IParams["style"];
 
-  /** Every style. Any other is refused with this list. */
+  /** Every style. Any other is reported with this list. */
   export const STYLES: readonly Style[] = HAT_STYLES;
 
   /** Spans in metres and mass in kilograms, with the style selecting them. */

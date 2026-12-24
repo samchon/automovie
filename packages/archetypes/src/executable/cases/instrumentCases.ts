@@ -246,11 +246,11 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
       location: { file: "src/executable/cases/instrumentCases.ts", line: 246, column: 19 }, ...INSTRUMENT_INPUTS.violin,
       build: { neck: { board: 0.29, flare: 1.755, length: 0.826, projection: 1.1 } },
     }, 1),
-    refused: "enters",
+    faults: "enters",
   },
   "instrument-violin-wide-waist": {
     create: () => AutoMovieArchetypeViolin.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 252, column: 19 }, ...INSTRUMENT_INPUTS.violin, waist: 0.16 }, 1),
-    refused: "The waist is narrower than the upper bout.",
+    faults: "The waist is narrower than the upper bout.",
   },
   "instrument-guitar-left-handed": {
     create: () => AutoMovieArchetypeGuitar.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 256, column: 19 }, ...INSTRUMENT_INPUTS.guitar, handed: "left" }, 1),
@@ -372,7 +372,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "instrument-cymbal-on-its-mast": {
     create: () => AutoMovieArchetypeInstrument.createCymbal({ location: { file: "src/executable/cases/instrumentCases.ts", line: 374, column: 19 }, ...CYMBAL_INPUTS, tilt: 40, felt: 0.002 }),
-    refused: "enters",
+    faults: "enters",
   },
   "instrument-drumstick-of-its-author": {
     create: () => AutoMovieArchetypeInstrument.createDrumstick({ location: { file: "src/executable/cases/instrumentCases.ts", line: 378, column: 19 }, ...DRUMSTICK_INPUTS, length: 0.43, diameter: 0.016, mass: 0.062 }),
@@ -443,7 +443,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "instrument-side-drum-crowded-snares": {
     create: () => AutoMovieArchetypeSideDrum.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 445, column: 19 }, ...INSTRUMENT_INPUTS.sideDrum, build: { snares: { count: 30, long: 0.9, wide: 0.1, thick: 0.005 } } }, 1),
-    refused: "enters",
+    faults: "enters",
   },
   "instrument-bugle-of-its-author": {
     create: () => AutoMovieArchetypeInstrument.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 449, column: 19 }, kind: "bugle", length: 0.45, bell: 0.15, mass: 0.8, tube: 0.012, flare: 0.09 }),
@@ -475,7 +475,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "instrument-bugle-shut-fold": {
     create: () => AutoMovieArchetypeInstrument.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 477, column: 19 }, ...INSTRUMENT_INPUTS.bugle, build: { fold: 0.08 } }),
-    refused: "The folded run lies beside the bell's.",
+    faults: "The folded run lies beside the bell's.",
   },
   "instrument-guitar-of-its-author": {
     create: () => AutoMovieArchetypeGuitar.create({
@@ -527,6 +527,6 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
       location: { file: "src/executable/cases/instrumentCases.ts", line: 526, column: 19 }, ...INSTRUMENT_INPUTS.guitar,
       build: { strings: { ...AutoMovieArchetypeGuitar.BUILD.strings, saddle: 0.01 } },
     }, 1),
-    refused: "enters",
+    faults: "enters",
   },
 };

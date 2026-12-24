@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeBoxingGlove } from "./AutoMovieArchetypeBoxingGlove";
@@ -55,11 +55,11 @@ describe("AutoMovieArchetypeBoxingGlove", (): void => {
     }
   });
 
-  test("refuses a cuff or a thumb under the floor and a fist that never swells", (): void => {
+  test("reports a cuff or a thumb under the floor and a fist that never swells", (): void => {
     const create = (params: Partial<AutoMovieArchetypeBoxingGlove.IParams>) =>
       AutoMovieArchetypeBoxingGlove.create({ location, ...sparring, ...params });
-    assertArchetypeRefused(create({ cuffShare: 1.2 }), /The cuff lies above the floor/);
-    assertArchetypeRefused(create({ swell: 0.6 }), /swells before its middle/);
-    assertArchetypeRefused(create({ height: 0.04 }), /thumb reaches .* below/);
+    assertArchetypeFault(create({ cuffShare: 1.2 }), /The cuff lies above the floor/);
+    assertArchetypeFault(create({ swell: 0.6 }), /swells before its middle/);
+    assertArchetypeFault(create({ height: 0.04 }), /thumb reaches .* below/);
   });
 });

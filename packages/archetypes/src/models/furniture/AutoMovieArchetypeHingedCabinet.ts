@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeHingedCabinet {
    * @param params Cabinet kind, optional scene ID, sizes and hinge or body-size
    *   choice. Defaults to ID `storage`.
    * @param seed Numeric seed for the model choice. Without it a model left free
-   *   is refused.
+   *   is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

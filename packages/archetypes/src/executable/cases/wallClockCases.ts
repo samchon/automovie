@@ -2,7 +2,7 @@ import { AutoMovieArchetypeWallClock } from "../../models/props/household/AutoMo
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 
 const REFERENCE = AutoMovieArchetypeWallClock.REFERENCE;
@@ -109,7 +109,7 @@ export const wallClockCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(wallClock, {
+  ...faultyCases(wallClock, {
     "wall-clock-hand-past-the-dial": [{ minuteLength: 0.2 }, "minutePointer"],
     "wall-clock-hands-out-of-the-case": [{ dialHeight: 0.036 }, "arbor"],
     "wall-clock-marks-into-the-arbor": [{ markLength: 0.135 }, "arbor"],

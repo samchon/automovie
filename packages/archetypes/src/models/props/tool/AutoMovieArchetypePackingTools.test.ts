@@ -37,12 +37,12 @@ describe("AutoMovieArchetypePackingTools", (): void => {
     assert.ok(dispenser({}));
   });
 
-  test("refuses a dimension of the other kind", (): void => {
+  test("reports a dimension of the other kind", (): void => {
     assert.ok(!cutter({ rollDiameter: packingTapeDispenser.rollDiameter }));
     assert.ok(!dispenser({ bladeLength: boxCutter.bladeLength }));
   });
 
-  test("refuses a blade wider than its body", (): void => {
+  test("reports a blade wider than its body", (): void => {
     assert.ok(!cutter({ bladeWidth: boxCutter.bodyWidth * 2 }));
   });
 });

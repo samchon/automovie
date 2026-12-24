@@ -14,6 +14,6 @@ Sizes are read from a table that converts the catalogue's inches. A published wh
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The fixture cases hang the whiteboard's base at 915 mm with a tray 3 1/8 inches out, a blackboard where it is mounted and a measured board at its author's sizes. They refuse a specimen with a catalogue size or without a width and a published board of another width.
+The fixture cases hang the whiteboard's base at 915 mm with a tray 3 1/8 inches out, a blackboard where it is mounted and a measured board at its author's sizes. They report a specimen with a catalogue size or without a width and a published board of another width. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

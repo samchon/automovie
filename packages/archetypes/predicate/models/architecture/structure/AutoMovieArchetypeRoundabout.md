@@ -14,9 +14,9 @@ Every number is a dimension of the draw, stated by the author. The spindle ends 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeRoundabout.test.ts` builds this frame at two radii under the platform. The dimension cases refuse a platform on the ground and a spindle wider than the platform.
+The test `AutoMovieArchetypeRoundabout.test.ts` builds this frame at two radii under the platform. The dimension cases report a platform on the ground and a spindle wider than the platform. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/architecture/structure/AutoMovieArchetypeRoundabout.ts#AutoMovieArchetypeRoundabout.disc
 
@@ -34,6 +34,6 @@ Every number is stated by the author; four bars, an authored count, stand where 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit test stands four bars a quarter turn apart, the first toward +Z, and applies the shared model checks. The disc case finds the next bar as far out as the first. The dimension cases space six bars, refuse bars that meet, stand over the rim or are shorter than their hold, refuse more bars than fit and measure the gap of two bars set as close as they may stand. The changed cases have not run in CI.
+The unit test stands four bars a quarter turn apart, the first toward +Z, and applies the shared model checks. The disc case finds the next bar as far out as the first. The dimension cases space six bars, report bars that meet, stand over the rim or are shorter than their hold, report more bars than fit and measure the gap of two bars set as close as they may stand. The changed cases have not run in CI.
 
 - satisfied: false

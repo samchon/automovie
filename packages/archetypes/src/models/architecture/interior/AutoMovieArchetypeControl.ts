@@ -36,7 +36,7 @@ export namespace AutoMovieArchetypeControl {
    * @param params The kind, a lever's model and any dimension the author fixes.
    * @param seed The seed that draws a lever's model when it is not given and
    *   every dimension left free inside its band. Without a seed, a model or
-   *   dimension left free is refused.
+   *   dimension left free is reported.
    * @returns The admitted model or findings about the authored inputs.
    */
   export function create(
@@ -181,7 +181,7 @@ export namespace AutoMovieArchetypeControl {
   /**
    * The parameters a lever and a dial share. A `height` left out is drawn from
    * the seed. A `specimen` states each of its kind's sizes, and a `published`
-   * control refuses other sizes than its maker's.
+   * control reports other sizes than its maker's.
    */
   interface ISharedParams
     extends Partial<Record<Exclude<Dimension, "radius">, number>> {

@@ -397,7 +397,7 @@ export namespace AutoMovieArchetypeDoor {
    * The parameters every leaf shares: its nominal sizes or its own, and an
    * override for any other dimension in that dimension's unit. An override out
    * of its band
-   * is refused, and each dimension left out is drawn from the seed.
+   * is reported, and each dimension left out is drawn from the seed.
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     /** What the door is made to, over {@link BUILD}. */

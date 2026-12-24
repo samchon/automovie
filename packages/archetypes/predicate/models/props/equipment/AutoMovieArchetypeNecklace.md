@@ -14,6 +14,6 @@ Length is the perimeter and breadth the width. These, the pendant and the mass c
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests make the ellipse deeper than wide exactly when it is longer than its breadth's circle, keep the loop's perimeter within 0.4 percent, and swing the gate of a chain's clasp. Cases build a choker of its own sizes and refuse four necklaces, a ribbon with a clasp among them.
+Tests make the ellipse deeper than wide exactly when it is longer than its breadth's circle, keep the loop's perimeter within 0.4 percent, and swing the gate of a chain's clasp. Cases build a choker of its own sizes and report four necklaces, a ribbon with a clasp among them. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

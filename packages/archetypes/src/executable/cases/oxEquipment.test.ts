@@ -5,6 +5,7 @@ import { afterAll, describe, test } from "vitest";
 import { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const HOOK: AutoMovieArchetypeQuadrupedEquipment.IHook = {
   radius: 0.01,
@@ -60,7 +61,7 @@ describe("an ox's yoke and pack", (): void => {
       assert.ok(at(id).y > at("pack-left-rail").y - PACK.railRadius, id);
   });
 
-  test("refuses a yoke the neck cannot carry, naming the field", (): void => {
+  test("reports a yoke the neck cannot carry, naming the field", (): void => {
     for (const [yoke, field] of [
       [{ ...YOKE, width: 0.05 }, "width"],
       [{ ...YOKE, neckAt: 100 }, "neckAt"],
@@ -71,18 +72,18 @@ describe("an ox's yoke and pack", (): void => {
       [{ ...YOKE, clearance: -1e-9 }, "clearance"],
     ] as const) {
       const result = ox({ yoke });
-      assert.ok(!result.success, field);
+      const faults = requireDrawnFaults(result, field);
       assert.ok(
-        result.errors.some(({ segments }) => segments.at(-1) === `yoke.${field}`),
-        `${field}: ${result.errors.map(({ path }) => path)}`,
+        faults.some(({ segments }) => segments.at(-1) === `yoke.${field}`),
+        `${field}: ${faults.map(({ path }) => path)}`,
       );
     }
   });
 
-  test("carries a yoke down to the least neck place its refusal states", (): void => {
+  test("carries a yoke down to the least neck place its fault states", (): void => {
     const behind = ox({ yoke: { ...YOKE, neckAt: 0.02 } });
-    assert.ok(!behind.success);
-    const range = behind.errors.find(({ segments }) =>
+    const behindFaults = requireDrawnFaults(behind);
+    const range = behindFaults.find(({ segments }) =>
       segments.at(-1) === "yoke.neckAt",
     )?.feasible;
     assert.ok(range?.kind === "range" && range.minimum !== null);
@@ -92,33 +93,33 @@ describe("an ox's yoke and pack", (): void => {
       true,
     );
     const short = ox({ yoke: { ...YOKE, neckAt: least - 1e-6 } });
-    assert.ok(!short.success);
+    const shortFaults = requireDrawnFaults(short);
     assert.deepEqual(
-      short.errors.map(({ segments }) => segments.at(-1)),
+      shortFaults.map(({ segments }) => segments.at(-1)),
       ["yoke.neckAt"],
     );
   });
 
-  test("carries a pack up to the greatest width its one refusal states", (): void => {
+  test("carries a pack up to the greatest width its one fault states", (): void => {
     const wide = ox({ pack: { ...PACK, width: 10 } });
-    assert.ok(!wide.success);
+    const wideFaults = requireDrawnFaults(wide);
     assert.deepEqual(
-      wide.errors.map(({ segments }) => segments.at(-1)),
+      wideFaults.map(({ segments }) => segments.at(-1)),
       ["pack.width"],
     );
-    const range = wide.errors[0]!.feasible;
+    const range = wideFaults[0]!.feasible;
     assert.ok(range?.kind === "range" && range.maximum !== null);
     const most: number = range.maximum;
     assert.equal(ox({ pack: { ...PACK, width: most - 1e-6 } }).success, true);
     const over = ox({ pack: { ...PACK, width: most + 1e-6 } });
-    assert.ok(!over.success);
+    const overFaults = requireDrawnFaults(over);
     assert.deepEqual(
-      over.errors.map(({ segments }) => segments.at(-1)),
+      overFaults.map(({ segments }) => segments.at(-1)),
       ["pack.width"],
     );
   });
 
-  test("refuses a pack the barrel cannot carry, naming the field", (): void => {
+  test("reports a pack the barrel cannot carry, naming the field", (): void => {
     for (const [pack, field] of [
       [{ ...PACK, width: 10 }, "width"],
       [{ ...PACK, length: 10 }, "length"],
@@ -129,10 +130,10 @@ describe("an ox's yoke and pack", (): void => {
       [{ ...PACK, thickness: 0 }, "thickness"],
     ] as const) {
       const result = ox({ pack });
-      assert.ok(!result.success, field);
+      const faults = requireDrawnFaults(result, field);
       assert.ok(
-        result.errors.some(({ segments }) => segments.at(-1) === `pack.${field}`),
-        `${field}: ${result.errors.map(({ path }) => path)}`,
+        faults.some(({ segments }) => segments.at(-1) === `pack.${field}`),
+        `${field}: ${faults.map(({ path }) => path)}`,
       );
     }
   });

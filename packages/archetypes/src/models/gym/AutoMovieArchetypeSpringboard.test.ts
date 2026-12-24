@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeSpringboard } from "./AutoMovieArchetypeSpringboard";
@@ -49,11 +49,11 @@ describe("AutoMovieArchetypeSpringboard", (): void => {
     assert.ok(archetypeExtent(reader, "y", ["board"], { press: [6] }).low > rest.high, "over the base");
   });
 
-  test("refuses a deck thicker than its edge is high and a crest past the end", (): void => {
+  test("reports a deck thicker than its edge is high and a crest past the end", (): void => {
     const create = (params: Partial<AutoMovieArchetypeSpringboard.IParams>) =>
       AutoMovieArchetypeSpringboard.create({ location, ...junior, ...params });
-    assertArchetypeRefused(create({ deck: 0.05 }), /board reaches .* below/);
-    assertArchetypeRefused(create({ press: 11 }), /board \w+ .* with press at/);
-    assertArchetypeRefused(create({ crest: 1 }), /reaches its height within its length/);
+    assertArchetypeFault(create({ deck: 0.05 }), /board reaches .* below/);
+    assertArchetypeFault(create({ press: 11 }), /board \w+ .* with press at/);
+    assertArchetypeFault(create({ crest: 1 }), /reaches its height within its length/);
   });
 });

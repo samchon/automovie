@@ -14,6 +14,6 @@ Ball, shaft and hold follow the height by authored shares, and each may be the a
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The mace stands from the ground to its height with the point at the top, and the striking place lies on the ball's forward side above the hand. A height of zero is refused. The test has not run on this declaration.
+The mace stands from the ground to its height with the point at the top, and the striking place lies on the ball's forward side above the hand. A height of zero is reported. The test has not run on this declaration.
 
 - satisfied: false

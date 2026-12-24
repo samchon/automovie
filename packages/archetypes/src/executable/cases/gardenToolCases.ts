@@ -54,9 +54,9 @@ const pot = (changes: Changes = {}): IAutoMovieModelDeclaration =>
     ...changes,
   });
 
-const refuse = (create: () => IAutoMovieModelDeclaration): IArchetypeCase => ({
+const faulty = (create: () => IAutoMovieModelDeclaration): IArchetypeCase => ({
   create,
-  refused: true,
+  faults: true,
 });
 
 /** What a gardener needs of the trowel, the shears, the seedling and its pot. */
@@ -130,7 +130,7 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "garden-tools-hand-trowel-foreign-dimension": refuse(() =>
+  "garden-tools-hand-trowel-foreign-dimension": faulty(() =>
     trowel({ opening: pruningShears.opening }),
   ),
   "garden-tools-pruning-shears-rest": {
@@ -244,21 +244,21 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
           ],
         },
       }),
-    refused: true,
+    faults: true,
   },
-  "garden-tools-pruning-shears-foreign-dimension": refuse(() =>
+  "garden-tools-pruning-shears-foreign-dimension": faulty(() =>
     shears({ potWall: nurseryPot.potWall }),
   ),
-  "garden-tools-pruning-shears-long-grip": refuse(() =>
+  "garden-tools-pruning-shears-long-grip": faulty(() =>
     shears({ gripLength: 0.13 }),
   ),
-  "garden-tools-pruning-shears-crossed-handles": refuse(() =>
+  "garden-tools-pruning-shears-crossed-handles": faulty(() =>
     shears({ handleSpread: 0.005 }),
   ),
-  "garden-tools-pruning-shears-thick-handle": refuse(() =>
+  "garden-tools-pruning-shears-thick-handle": faulty(() =>
     shears({ handleThickness: 0.034 }),
   ),
-  "garden-tools-pruning-shears-thick-blade": refuse(() =>
+  "garden-tools-pruning-shears-thick-blade": faulty(() =>
     shears({ bladeThickness: 0.005 }),
   ),
   "garden-tools-seedling-rest": {
@@ -294,10 +294,10 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "garden-tools-seedling-foreign-dimension": refuse(() =>
+  "garden-tools-seedling-foreign-dimension": faulty(() =>
     potted({ rootHeight: seedlingPlug.rootHeight }),
   ),
-  "garden-tools-seedling-thick-pot": refuse(() => potted({ potWall: 0.04 })),
+  "garden-tools-seedling-thick-pot": faulty(() => potted({ potWall: 0.04 })),
   "garden-tools-seedling-plug-rest": {
     create: () => plug(),
     promises: [
@@ -374,10 +374,10 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "garden-tools-seedling-plug-foreign-dimension": refuse(() =>
+  "garden-tools-seedling-plug-foreign-dimension": faulty(() =>
     plug({ potHeight: nurseryPot.potHeight }),
   ),
-  "garden-tools-seedling-plug-undercut": refuse(() =>
+  "garden-tools-seedling-plug-undercut": faulty(() =>
     plug({ rootTopDiameter: 0.05 }),
   ),
   "garden-tools-nursery-pot-rest": {
@@ -423,11 +423,11 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "garden-tools-nursery-pot-foreign-dimension": refuse(() =>
+  "garden-tools-nursery-pot-foreign-dimension": faulty(() =>
     pot({ stemHeight: seedling.stemHeight }),
   ),
-  "garden-tools-nursery-pot-narrow-top": refuse(() =>
+  "garden-tools-nursery-pot-narrow-top": faulty(() =>
     pot({ potTopDiameter: 0.06 }),
   ),
-  "garden-tools-nursery-pot-flat": refuse(() => pot({ potHeight: 0.0016 })),
+  "garden-tools-nursery-pot-flat": faulty(() => pot({ potHeight: 0.0016 })),
 };

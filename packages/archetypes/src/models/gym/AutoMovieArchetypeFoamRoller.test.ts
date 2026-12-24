@@ -2,7 +2,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeFoamRoller } from "./AutoMovieArchetypeFoamRoller";
@@ -28,8 +28,8 @@ describe("AutoMovieArchetypeFoamRoller", (): void => {
     assertNear(affordance("leftGrip").aperture!, solid.diameter, "aperture");
   });
 
-  test("refuses a bore as wide as the roller", (): void => {
-    assertArchetypeRefused(AutoMovieArchetypeFoamRoller.create({
+  test("reports a bore as wide as the roller", (): void => {
+    assertArchetypeFault(AutoMovieArchetypeFoamRoller.create({
       location, ...bored, bore: bored.diameter,
     }), /./);
   });

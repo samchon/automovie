@@ -118,10 +118,10 @@ export const myriapodCases: Readonly<Record<string, IArchetypeCase>> = {
   "myriapod-bent-too-far": {
     create: () => myriapod(),
     state: { segment3: 61 },
-    refused: true,
+    faults: true,
   },
   "myriapod-without-mass": {
     create: () => myriapod({ mass: 0 }),
-    refused: "The animal weighs something.",
+    faults: "The animal weighs something.",
   },
 };

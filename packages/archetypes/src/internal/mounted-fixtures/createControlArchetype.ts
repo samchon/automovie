@@ -25,7 +25,7 @@ export function createControlArchetype(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeControl.Affordance, Dimension> {
   const { location: _location, id: _id, kind, lever, source, ...fixed } = params;
   const { head, proud, turn, mass } = CONTROL_SELECTOR;
-  // A dial has no lever to choose, so one named beside it is refused.
+  // A dial has no lever to choose, so one named beside it is reported.
   const none =
     lever === undefined ? undefined : { lever: { value: lever, options: {} } };
   const draw: IAutoMovieModelDeclaration<

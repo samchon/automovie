@@ -4,7 +4,7 @@ import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { spanPromise } from "./internal/spanPromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import type { IArchetypePromise } from "./IArchetypePromise";
 const R = AutoMovieArchetypeWateringCan.REFERENCE;
 
@@ -40,17 +40,17 @@ export const wateringCanCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "watering-can-rear-handle-too-short": {
     create: () => AutoMovieArchetypeWateringCan.create({ location: { file: "src/executable/cases/wateringCanCases.ts", line: 26, column: 19 }, ...R, rearHandleTop: 0.1 }, 1),
-    refused: "A whole hand holds the rear handle's upright bar.",
+    faults: "A whole hand holds the rear handle's upright bar.",
   },
   "watering-can-spout-through-floor": {
     create: () => AutoMovieArchetypeWateringCan.create({ location: { file: "src/executable/cases/wateringCanCases.ts", line: 30, column: 19 }, ...R, spoutRootHeight: 0.02 }, 1),
-    refused: "The spout's root lies above the floor.",
+    faults: "The spout's root lies above the floor.",
   },
   "watering-can-fill-wider-than-body": {
     create: () => AutoMovieArchetypeWateringCan.create({ location: { file: "src/executable/cases/wateringCanCases.ts", line: 34, column: 19 }, ...R, fillDiameter: 0.2 }, 1),
-    refused: "The fill opening lies inside the wall.",
+    faults: "The fill opening lies inside the wall.",
   },
-  ...refusalCases((change: Partial<typeof R>) =>
+  ...faultyCases((change: Partial<typeof R>) =>
     AutoMovieArchetypeWateringCan.create({ location: { file: "src/executable/cases/wateringCanCases.ts", line: 38, column: 5 }, ...R, ...change }, 1), {
     "watering-can-spout-above-cover": [{ spoutRootHeight: 0.2 }, "The spout leaves the body below its cover."],
     "watering-can-spout-ending-low": [{ spoutRise: 0.1 }, "The spout ends above the cover, so a full can does not run out."],

@@ -5,7 +5,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { GARDEN_TOOLS_UNITS } from "./GARDEN_TOOLS_UNITS";
 
 /**
- * The limits of each kind's measurements. A kind refuses a measurement that
+ * The limits of each kind's measurements. A kind reports a measurement that
  * only another kind has.
  */
 export const GARDEN_TOOLS_OPTIONS: Readonly<

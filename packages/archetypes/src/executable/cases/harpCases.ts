@@ -55,7 +55,7 @@ export const harpCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "harp-shoulder-over-the-pillar": {
     create: () => harp({ shoulderHeight: 1.2 }),
-    refused: "The neck does not climb toward the player.",
+    faults: "The neck does not climb toward the player.",
   },
   "harp-of-its-author": {
     create: () => harp({
@@ -88,6 +88,6 @@ export const harpCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "harp-strings-against-the-neck": {
     create: () => harp({ build: { pins: { aside: 0, thick: 0.1, out: 0.4 } } }),
-    refused: "enters",
+    faults: "enters",
   },
 };

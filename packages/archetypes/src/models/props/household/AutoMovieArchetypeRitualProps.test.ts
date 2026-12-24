@@ -54,14 +54,14 @@ describe("AutoMovieArchetypeRitualProps", (): void => {
     assert.ok(compiles(burner()));
   });
 
-  test("refuses a dimension of another prop", (): void => {
+  test("reports a dimension of another prop", (): void => {
     assert.ok(!compiles(cushion({ thickness: prayerMat.thickness })));
     assert.ok(!compiles(mat({ diameter: meditationCushion.diameter })));
     assert.ok(!compiles(stick({ ashDepth: incenseBurner.ashDepth })));
     assert.ok(!compiles(burner({ bareLength: incenseStick.bareLength })));
   });
 
-  test("refuses ash above the bowl's rim", (): void => {
+  test("reports ash above the bowl's rim", (): void => {
     assert.ok(!compiles(burner({ ashDepth: incenseBurner.height })));
   });
 });

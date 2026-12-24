@@ -14,6 +14,6 @@ Every axis stands at a sum of the author's own lengths. The lesser sizes, such a
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The robot-arm cases find the grip ahead of the waist by the forearm and below the elbow by hand and finger, close the fingers upon each other and raise the hand by the elbow. A heavier arm of an author's own sizes keeps its fingers on the beam while the waist and shoulder turn, and an arm in the floor, a column over its plate, a hand without a palm and an axis past its range are refused. The own arm and the new refusals have not run. Repair: run `src/executable/cases/robotArmCases.ts` in CI.
+The robot-arm cases find the grip ahead of the waist by the forearm and below the elbow by hand and finger, close the fingers upon each other and raise the hand by the elbow. A heavier arm of an author's own sizes keeps its fingers on the beam while the waist and shoulder turn, and an arm in the floor, a column over its plate, a hand without a palm and an axis past its range are reported. The own arm and the new faults have not run. Repair: run `src/executable/cases/robotArmCases.ts` in CI.
 
 - satisfied: false

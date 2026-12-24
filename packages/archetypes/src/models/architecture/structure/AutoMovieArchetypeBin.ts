@@ -31,7 +31,7 @@ export namespace AutoMovieArchetypeBin {
    * @param params The kind, the model if the author fixes it, and the
    *   construction sizes that no sheet gives, authored when absent.
    * @param seed The seed that draws the model when it is not given. Without a
-   *   seed, an omitted model is refused.
+   *   seed, an omitted model is reported.
    * @returns The container.
    */
   export function create(

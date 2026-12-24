@@ -45,9 +45,9 @@ const burner = (changes: Changes = {}): IAutoMovieModelDeclaration =>
     ...changes,
   });
 
-const refuse = (create: () => IAutoMovieModelDeclaration): IArchetypeCase => ({
+const faulty = (create: () => IAutoMovieModelDeclaration): IArchetypeCase => ({
   create,
-  refused: true,
+  faults: true,
 });
 
 /** What a sitter and a hand need of the cushion, mat, stick and burner. */
@@ -92,7 +92,7 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "ritual-props-meditation-cushion-foreign-dimension": refuse(() =>
+  "ritual-props-meditation-cushion-foreign-dimension": faulty(() =>
     cushion({ thickness: prayerMat.thickness }),
   ),
   "ritual-props-prayer-mat-rest": {
@@ -159,23 +159,23 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "ritual-props-prayer-mat-foreign-dimension": refuse(() =>
+  "ritual-props-prayer-mat-foreign-dimension": faulty(() =>
     mat({ diameter: meditationCushion.diameter }),
   ),
-  "ritual-props-prayer-mat-square": refuse(() => mat({ width: 1.2 })),
-  "ritual-props-prayer-mat-knees-off-the-mat": refuse(() =>
+  "ritual-props-prayer-mat-square": faulty(() => mat({ width: 1.2 })),
+  "ritual-props-prayer-mat-knees-off-the-mat": faulty(() =>
     mat({ kneeDistance: 0.05 }),
   ),
-  "ritual-props-prayer-mat-palms-before-knees": refuse(() =>
+  "ritual-props-prayer-mat-palms-before-knees": faulty(() =>
     mat({ palmDistance: 0.3 }),
   ),
-  "ritual-props-prayer-mat-forehead-before-palms": refuse(() =>
+  "ritual-props-prayer-mat-forehead-before-palms": faulty(() =>
     mat({ foreheadDistance: 0.8 }),
   ),
-  "ritual-props-prayer-mat-forehead-off-the-mat": refuse(() =>
+  "ritual-props-prayer-mat-forehead-off-the-mat": faulty(() =>
     mat({ foreheadDistance: 1.12 }),
   ),
-  "ritual-props-prayer-mat-wide-zones": refuse(() => mat({ zoneWidth: 0.8 })),
+  "ritual-props-prayer-mat-wide-zones": faulty(() => mat({ zoneWidth: 0.8 })),
   "ritual-props-incense-stick-rest": {
     create: () => stick(),
     promises: [
@@ -207,13 +207,13 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "ritual-props-incense-stick-foreign-dimension": refuse(() =>
+  "ritual-props-incense-stick-foreign-dimension": faulty(() =>
     stick({ ashDepth: incenseBurner.ashDepth }),
   ),
-  "ritual-props-incense-stick-bare-too-long": refuse(() =>
+  "ritual-props-incense-stick-bare-too-long": faulty(() =>
     stick({ bareLength: 0.3 }),
   ),
-  "ritual-props-incense-stick-thin-coating": refuse(() =>
+  "ritual-props-incense-stick-thin-coating": faulty(() =>
     stick({ coatedDiameter: 0.001 }),
   ),
   "ritual-props-incense-burner-rest": {
@@ -255,16 +255,16 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "ritual-props-incense-burner-foreign-dimension": refuse(() =>
+  "ritual-props-incense-burner-foreign-dimension": faulty(() =>
     burner({ bareLength: incenseStick.bareLength }),
   ),
-  "ritual-props-incense-burner-solid-wall": refuse(() =>
+  "ritual-props-incense-burner-solid-wall": faulty(() =>
     burner({ wallThickness: 0.04 }),
   ),
-  "ritual-props-incense-burner-overfilled": refuse(() =>
+  "ritual-props-incense-burner-overfilled": faulty(() =>
     burner({ ashDepth: 0.052 }),
   ),
-  "ritual-props-incense-burner-wide-feet": refuse(() =>
+  "ritual-props-incense-burner-wide-feet": faulty(() =>
     burner({ footDiameter: 0.02 }),
   ),
 };

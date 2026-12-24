@@ -177,6 +177,6 @@ export const deviceCases: Readonly<Record<string, IArchetypeCase>> = {
   "device-laptop-air13-past-travel": {
     create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/deviceCases.ts", line: 178, column: 19 }, ...KEYBOARD_INPUTS.laptop, model: "air13" }),
     state: { hinge: 111 },
-    refused: "Coordinate outside travel on hinge",
+    faults: "Coordinate outside travel on hinge",
   },
 };

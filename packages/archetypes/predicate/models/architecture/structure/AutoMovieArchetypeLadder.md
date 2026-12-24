@@ -14,6 +14,6 @@ The rails run one spacing past the last rung and lie a radius outside the clear 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeLadder.test.ts` spaces every rung along rails that lean 1 to 4 and refuses 1, 31 or a fraction of rungs and a clear width under the regulation's.
+The test `AutoMovieArchetypeLadder.test.ts` spaces every rung along rails that lean 1 to 4 and reports 1, 31 or a fraction of rungs and a clear width under the regulation's. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

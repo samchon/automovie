@@ -14,6 +14,6 @@ The hem and fold are sums of the stated cord, tape and twine widths. The cord ru
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A case holds the panels to 0.914 m past the doubles court on each side, 0.914 m high at the centre and 1.07 m at the posts, and another builds a short court's net at its author's sizes. The goal test checks agreement with the dispatcher and the refusal of oversized dimensions. These tests have not run since the source changed.
+A case holds the panels to 0.914 m past the doubles court on each side, 0.914 m high at the centre and 1.07 m at the posts, and another builds a short court's net at its author's sizes. The goal test checks agreement with the dispatcher and the fault of oversized dimensions. These tests have not run since the source changed.
 
 - satisfied: false

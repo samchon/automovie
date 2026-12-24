@@ -14,6 +14,6 @@ Every size and the mass are the author's. The jambs fill the front beside the do
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The tower cases span the clear doorway from jamb to jamb and up to the lintel at its author's width, set its threshold on the platform at the gangway's end, stand the wheels apart and on the ground, and turn two of them on a stated wheelbase. A door wider than the front, a platform on the boarding floor, a hub wider than its wheel and wheels that meet are refused. The cases have not run since the wheels got their joints.
+The tower cases span the clear doorway from jamb to jamb and up to the lintel at its author's width, set its threshold on the platform at the gangway's end, stand the wheels apart and on the ground, and turn two of them on a stated wheelbase. A door wider than the front, a platform on the boarding floor, a hub wider than its wheel and wheels that meet are reported. The cases have not run since the wheels got their joints.
 
 - satisfied: false

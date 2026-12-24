@@ -46,7 +46,7 @@ export const ballSpecimenCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeSphericalBall.create({
       location, kind: "football", grip: "two-hand", diameter: 0.23,
     }, 1),
-    refused: "circumference 68 to 70 cm",
+    faults: "circumference 68 to 70 cm",
   },
   // ITF: 6.54 to 6.86 cm across, so 0.21 m round is 6.68 cm.
   "ball-tennis-by-its-girth": {
@@ -57,17 +57,17 @@ export const ballSpecimenCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "ball-golf-narrower-round-than-its-rule": {
     create: () => AutoMovieArchetypeSphericalBall.create({ location, kind: "golf", grip: "power", circumference: 0.13 }, 1),
-    refused: "42.67 mm",
+    faults: "42.67 mm",
   },
   "ball-of-a-width-and-a-girth": {
     create: () => AutoMovieArchetypeSphericalBall.create({
       location, kind: "football", grip: "two-hand", diameter: 0.22, circumference: 0.69,
     }, 1),
-    refused: "A law owns the quantity or its option is inactive.",
+    faults: "A law owns the quantity or its option is inactive.",
   },
   "ball-puck-with-a-girth": {
     create: () => AutoMovieArchetypeBall.create({ location, kind: "puck", grip: "power", circumference: 0.24 }, 1),
-    refused: OTHER_KIND_REASON,
+    faults: OTHER_KIND_REASON,
   },
   "ball-specimen-golf-below-the-rule": {
     create: () => AutoMovieArchetypeSphericalBall.create({
@@ -81,7 +81,7 @@ export const ballSpecimenCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "ball-golf-narrower-than-its-rule": {
     create: () => AutoMovieArchetypeSphericalBall.create({ location, kind: "golf", grip: "power", diameter: 0.0411 }, 1),
-    refused: "42.67 mm",
+    faults: "42.67 mm",
   },
   "ball-bowling-of-10-lb": {
     create: () => AutoMovieArchetypeSphericalBall.create({
@@ -91,23 +91,23 @@ export const ballSpecimenCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "ball-bowling-over-16-lb": {
     create: () => AutoMovieArchetypeSphericalBall.create({ location, kind: "bowling", grip: "two-hand", mass: 7.5 }, 1),
-    refused: "16.00 lb",
+    faults: "16.00 lb",
   },
   "ball-specimen-without-its-mass": {
     create: () => AutoMovieArchetypeBall.create({
       location, kind: "football", grip: "two-hand", sizes: "specimen", diameter: 0.15,
     }, 1),
-    refused: "mass",
+    faults: "mass",
   },
   "ball-wall-fills-the-ball": {
     create: () => AutoMovieArchetypeSphericalBall.create({
       location, kind: "tennis", grip: "power", diameter: 0.067, wall: 0.0335,
     }, 1),
-    refused: "fills the hollow part ball",
+    faults: "fills the hollow part ball",
   },
   "ball-puck-with-a-wall": {
     create: () => AutoMovieArchetypeBall.create({ location, kind: "puck", grip: "power", wall: 0.002 }, 1),
-    refused: OTHER_KIND_REASON,
+    faults: OTHER_KIND_REASON,
   },
   "ball-specimen-youth-rugby": {
     create: () => AutoMovieArchetypeOvalBall.create({
@@ -153,6 +153,6 @@ export const ballSpecimenCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeWaterPoloBall.create({
       location, sizes: "specimen", game: "women", circumference: 0.6, mass: 0.32,
     }, 1),
-    refused: "game",
+    faults: "game",
   },
 };

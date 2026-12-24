@@ -14,6 +14,6 @@ Six units take height, width, diameter and mass from one maker's table, and the 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests press the lever of every unit to the end of its travel and find it on the handle, draw the pin from under the web, compare each unit's height, width, cylinder and mass with its row, close the hand between the valve's back and the handle's end, and aim the horn ahead of the cylinder. They refuse a size beside a maker's unit and an authored unit without its sizes, with a horn over its cylinder or without room for the head. Cases draw the pin from a head of its own sizes and refuse four heads.
+Tests press the lever of every unit to the end of its travel and find it on the handle, draw the pin from under the web, compare each unit's height, width, cylinder and mass with its row, close the hand between the valve's back and the handle's end, and aim the horn ahead of the cylinder. They report a size beside a maker's unit and an authored unit without its sizes, with a horn over its cylinder or without room for the head. Cases draw the pin from a head of its own sizes and report four heads. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

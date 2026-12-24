@@ -119,7 +119,7 @@ export namespace AutoMovieArchetypeStageBladeProp {
    * - `guardWidth`: across the bell or disc, or the length of the crossguard.
    * - `guardThickness`: a bell's wall and its bow, a disc's or a bar's height.
    *
-   * Of some silhouettes only, and refused for the others:
+   * Of some silhouettes only, and reported for the others:
    *
    * - `guardDepth`: how far a bell hangs below the handle's top; foil, épée and
    *   sabre.

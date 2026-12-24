@@ -14,6 +14,6 @@ All eleven sizes are dimensions, authored once and replaced by whatever the call
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The wheel's own test turns a 300 mm head at 450 mm under centred clay, sets two fingers 8 mm apart and finds the mark at two stated distances. The workshop cases turn the mark a quarter round, draw the wall up, build a second wheel at an author's sizes and refuse six that cannot stand. The new ones have not run.
+The wheel's own test turns a 300 mm head at 450 mm under centred clay, sets two fingers 8 mm apart and finds the mark at two stated distances. The workshop cases turn the mark a quarter round, draw the wall up, build a second wheel at an author's sizes and report six that cannot stand. The new ones have not run.
 
 - satisfied: false

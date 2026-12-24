@@ -14,6 +14,6 @@ Every size is the author's, and so are the distances of the cut and of the holdi
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The wood-stock cases find the cut line its distance in from the measured end and square across the plank, and lay the sawhorse's top at its height with all feet down. A timber and a low trestle of an author's own sizes keep the holding place, the legs' span and the rungs' height. A cut or a hand beyond the plank, feet closer than the beam is wide, legs past or thicker than the beam and a rung in the beam are refused. The own sizes and the relations' refusals have not run. Repair: run `src/executable/cases/woodStockCases.ts` in CI.
+The wood-stock cases find the cut line its distance in from the measured end and square across the plank, and lay the sawhorse's top at its height with all feet down. A timber and a low trestle of an author's own sizes keep the holding place, the legs' span and the rungs' height. A cut or a hand beyond the plank, feet closer than the beam is wide, legs past or thicker than the beam and a rung in the beam are reported. The own sizes and the relations' faults have not run. Repair: run `src/executable/cases/woodStockCases.ts` in CI.
 
 - satisfied: false

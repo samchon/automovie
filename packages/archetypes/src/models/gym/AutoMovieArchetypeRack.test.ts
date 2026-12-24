@@ -5,10 +5,11 @@ import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeRack } from "./AutoMovieArchetypeRack";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const location = { file: "src/models/gym/AutoMovieArchetypeRack.test.ts", line: 14, column: 5 };
 
@@ -40,7 +41,7 @@ describe("AutoMovieArchetypeRack", (): void => {
     }
   });
 
-  test("locates both shaft sizes over their hooks at every pin and rejects fractional holes", (): void => {
+  test("locates both shaft sizes over their hooks at every pin and reports fractional holes", (): void => {
     for (const diameter of [0.025, 0.028]) {
       for (let pin = 0; pin <= 28; pin++) {
         const { reader, rest } = prepare(1, pin, diameter);
@@ -55,7 +56,7 @@ describe("AutoMovieArchetypeRack", (): void => {
     const result = compiler.model.compile(AutoMovieArchetypeRack.create({
       ...GYM_INPUTS.rack, location, pin: 12.5,
     }, 1));
-    assert.ok(!result.success && result.errors.some(({ segments }) => segments.at(-1) === "pin"));
+    assert.ok(requireDrawnFaults(result).some(({ segments }) => segments.at(-1) === "pin"));
   });
 
   test("stands each upright on the floor at the rack's full height", (): void => {
@@ -113,9 +114,9 @@ describe("AutoMovieArchetypeRack", (): void => {
         assertNear(archetypeExtent(reader, "y", [`safety-${side}`]).high, 0.6, `${side} arm's top`);
       }
     }
-    assertArchetypeRefused(AutoMovieArchetypeRack.create({ ...own, pin: 20 }), /./);
-    assertArchetypeRefused(AutoMovieArchetypeRack.create({ ...own, pin: 2 }), /safety arms stand below the hooks/);
-    assertArchetypeRefused(AutoMovieArchetypeRack.create({ ...own, pin: 7, hole: 0.055 }), /between two holes/);
-    assertArchetypeRefused(AutoMovieArchetypeRack.create({ ...own, pin: 7, height: 1.3 }), /./);
+    assertArchetypeFault(AutoMovieArchetypeRack.create({ ...own, pin: 20 }), /./);
+    assertArchetypeFault(AutoMovieArchetypeRack.create({ ...own, pin: 2 }), /safety arms stand below the hooks/);
+    assertArchetypeFault(AutoMovieArchetypeRack.create({ ...own, pin: 7, hole: 0.055 }), /between two holes/);
+    assertArchetypeFault(AutoMovieArchetypeRack.create({ ...own, pin: 7, height: 1.3 }), /./);
   });
 });

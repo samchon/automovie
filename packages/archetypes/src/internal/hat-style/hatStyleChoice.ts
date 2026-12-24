@@ -9,7 +9,7 @@ type Dimension = AutoMovieArchetypeHat.Dimension;
 
 /**
  * The style of a hat as a choice of its draw, so a style that no hat has and a
- * size that the chosen style lacks are refused by name.
+ * size that the chosen style lacks are reported by name.
  *
  * @param style The author's style.
  * @param own Every size of that style.

@@ -2,7 +2,7 @@ import { AutoMovieArchetypeTurnstile } from "../../models/architecture/interior/
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 const FILE = "src/executable/cases/turnstileCases.ts";
 const REFERENCE = AutoMovieArchetypeTurnstile.REFERENCE;
@@ -232,7 +232,7 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
   "turnstile-flap-past-stop": {
     create: () => flap(),
     state: { leftPaddleLeaf: 91 },
-    refused: true,
+    faults: true,
   },
   "turnstile-own-tripod": {
     create: () => tripod(OWN_TRIPOD),
@@ -284,7 +284,7 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(tripod, {
+  ...faultyCases(tripod, {
     "turnstile-arm-past-the-passage": [
       { armLength: 0.55 },
       "The level arm stops short of the passage's far side.",
@@ -306,7 +306,7 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
       "The body stands between its plinth and its lid.",
     ],
   }),
-  ...refusalCases(flap, {
+  ...faultyCases(flap, {
     "turnstile-leaves-taller-than-cabinet": [
       { leafHeight: 0.8 },
       "bearing-high-left",

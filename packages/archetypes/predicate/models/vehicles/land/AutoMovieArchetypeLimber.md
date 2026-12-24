@@ -14,6 +14,6 @@ Chest, frame, pintle height, pole, track and wheel build are dimensions, and the
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A case opens the lid, measures 40 in between the chest's end walls and finds nothing over its floor. A chest wider than the space between the hubs is refused, and the cart tests stand both wheels on the floor.
+A case opens the lid, measures 40 in between the chest's end walls and finds nothing over its floor. A chest wider than the space between the hubs is reported, and the cart tests stand both wheels on the floor. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

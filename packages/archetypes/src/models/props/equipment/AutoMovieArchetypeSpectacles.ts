@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeSpectacles {
    *
    * A temple length, front height or bridge left out takes the figure Ray-Ban
    * publishes for the RB2140. Each temple, folded alone, must pass the other
-   * side's hinge, so a front narrower than its temples' straight run is refused.
+   * side's hinge, so a front narrower than its temples' straight run is reported.
    *
    * @param params Source and measured dimensions for this item, and the lens
    *   style.

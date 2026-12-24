@@ -12,6 +12,7 @@ import { requireArchetypeFixture } from "../../../internal/seeded-parameters/req
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { AutoMovieArchetypeSpoon } from "./AutoMovieArchetypeSpoon";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const LOCATION = {
   file: "src/models/props/household/AutoMovieArchetypeSpoon.test.ts",
@@ -171,7 +172,7 @@ describe("AutoMovieArchetypeSpoon", (): void => {
         "two walls round a hollow",
       );
     }
-    const refused = compiler.model.compile(
+    const faulty = compiler.model.compile(
       AutoMovieArchetypeSpoon.create({
         location: LOCATION,
         ...spoonInputs,
@@ -179,8 +180,8 @@ describe("AutoMovieArchetypeSpoon", (): void => {
       }),
     );
     assert.ok(
-      !refused.success &&
-        refused.errors.some(({ reason }) => reason.includes("deeper than its wall")),
+      requireDrawnFaults(faulty).some(({ reason }) => reason.includes("deeper than its wall")),
+
     );
   });
 });

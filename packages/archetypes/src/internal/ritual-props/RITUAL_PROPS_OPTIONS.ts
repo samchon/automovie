@@ -5,7 +5,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";
 
 /**
- * The limits of each prop's measurements. A prop refuses a measurement that
+ * The limits of each prop's measurements. A prop reports a measurement that
  * only another prop has.
  */
 export const RITUAL_PROPS_OPTIONS: Readonly<

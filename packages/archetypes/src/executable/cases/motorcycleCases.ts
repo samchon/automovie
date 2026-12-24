@@ -2,7 +2,7 @@ import { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMov
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MOTORCYCLE_INPUTS } from "./internal/MOTORCYCLE_INPUTS";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 
 const location = { file: "src/executable/cases/motorcycleCases.ts", line: 8, column: 1 } as const;
@@ -149,7 +149,7 @@ export const motorcycleCases: Readonly<Record<string, IArchetypeCase>> = {
       ),
     ),
   ),
-  ...refusalCases(motorcycle, {
+  ...faultyCases(motorcycle, {
     "motorcycle-pegs-below-its-body": [
       { footrestHeight: 0.15 },
       "The pegs stand no lower than the body they are fixed to.",
@@ -160,7 +160,7 @@ export const motorcycleCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "motorcycle-pegs-without-length": [{ pegLength: 0.05 }, "A peg is long enough for a sole."],
   }),
-  ...refusalCases(scooter, {
+  ...faultyCases(scooter, {
     "scooter-without-a-footwell": [
       { pedestal: 0.5 },
       "The floorboard has room for the feet between the pedestal and the shield.",
@@ -170,7 +170,7 @@ export const motorcycleCases: Readonly<Record<string, IArchetypeCase>> = {
       "The floorboard lies no lower than the machine's ground clearance.",
     ],
   }),
-  ...refusalCases(specimen, {
+  ...faultyCases(specimen, {
     "motorcycle-specimen-hung-at-its-seat": [
       { groundClearance: 0.75, footrestHeight: 0.8 },
       "The body stands between the ground clearance and the seat.",

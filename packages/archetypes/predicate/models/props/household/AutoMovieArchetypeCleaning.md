@@ -14,6 +14,6 @@ One cited cloth and one cited sponge give each size the author leaves out; a see
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests point the face down over the whole pad and close the hand through its thickness at mid-height. The dish cases read each kind's size and put the face on the floor. Cases of two further sizes and a refusal, the sponge's squeeze and the cloth's sheet have not run.
+Tests point the face down over the whole pad and close the hand through its thickness at mid-height. The dish cases read each kind's size and put the face on the floor. Cases of two further sizes and a fault, the sponge's squeeze and the cloth's sheet have not run.
 
 - satisfied: false

@@ -14,7 +14,7 @@ It passes the recipe, its sizes, build and lid with it, to the producer of its k
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit tests set every kind beside its own family from the same seed and find no difference. Twice a banded maximum is refused under the dimension's name. The first stopped at the ashtray when it last ran and has not run since that was repaired.
+The unit tests set every kind beside its own family from the same seed and find no difference. Twice a banded maximum is reported under the dimension's name. The first stopped at the ashtray when it last ran and has not run since that was repaired.
 
 - satisfied: false
 

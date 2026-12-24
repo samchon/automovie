@@ -14,6 +14,6 @@ Inner outlines are the outer ones less the wall. Rows over the sizes give the re
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The bin cases hang the underside at the mounting height, close the door without a slit, open it above the opening with the latch on it, and refuse a turn past the stop, a thick wall, a latch higher than the curved door seats and a latch pushed through the door. The test accepts that higher latch on a flatter door.
+The bin cases hang the underside at the mounting height, close the door without a slit, open it above the opening with the latch on it, and report a turn past the stop, a thick wall, a latch higher than the curved door seats and a latch pushed through the door. The test accepts that higher latch on a flatter door. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

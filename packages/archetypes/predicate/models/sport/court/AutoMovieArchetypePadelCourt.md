@@ -14,6 +14,6 @@ Twenty-two sizes and densities are parameters. An unstated one is the federation
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`court-padel` measures 20 m and 10 m between the walls' inner faces, a net 0.88 m high at its centre and 0.92 m at its posts, and where the fence begins and ends. `court-padel-single` measures a court 6 m wide with shorter walls and its fence at one height, and nine rows refuse what a limit or constraint forbids. All but the two distances and the net's middle is written and has not run.
+`court-padel` measures 20 m and 10 m between the walls' inner faces, a net 0.88 m high at its centre and 0.92 m at its posts, and where the fence begins and ends. `court-padel-single` measures a court 6 m wide with shorter walls and its fence at one height, and nine rows report what a limit or constraint forbids. All but the two distances and the net's middle is written and has not run.
 
 - satisfied: false

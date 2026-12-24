@@ -14,6 +14,6 @@ Each figure of the four events is a parameter whose unstated value is the rules'
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases put the shot circle's marked place on its floor, a diameter across both ways, and the javelin's arc on the end of the runway's top, with the runway's width and the arc's radius. A second circle and a second runway at an author's own sizes measure the rim, the lines, the board, the arc and the sector, and six rows refuse what a band or constraint forbids. The second layouts and the refusals are written and have not run.
+Cases put the shot circle's marked place on its floor, a diameter across both ways, and the javelin's arc on the end of the runway's top, with the runway's width and the arc's radius. A second circle and a second runway at an author's own sizes measure the rim, the lines, the board, the arc and the sector, and six rows report what a band or constraint forbids. The second layouts and the faults are written and have not run.
 
 - satisfied: false

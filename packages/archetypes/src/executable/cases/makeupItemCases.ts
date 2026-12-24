@@ -3,7 +3,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 
@@ -61,27 +61,27 @@ export const makeupItemCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "makeup-item-bristle-thinner-than-ferrule": {
     create: () => AutoMovieArchetypeMakeupItem.create({ location: { file: "src/executable/cases/makeupItemCases.ts", line: 58, column: 19 }, kind: "makeupBrush", ...R.makeupBrush, ferruleDiameter: 0.5 }, 1),
-    refused: "The bristles spread from the ferrule.",
+    faults: "The bristles spread from the ferrule.",
   },
   "makeup-item-bristle-thinner-than-handle": {
     create: () => AutoMovieArchetypeMakeupItem.create({ location: { file: "src/executable/cases/makeupItemCases.ts", line: 62, column: 19 }, kind: "makeupBrush", ...R.makeupBrush, handleDiameter: 0.04 }, 1),
-    refused: "The brush head is no narrower than the handle it rests with.",
+    faults: "The brush head is no narrower than the handle it rests with.",
   },
   "makeup-item-mascara-rod-longer-than-tube": {
     create: () => AutoMovieArchetypeMakeupItem.create({ location: { file: "src/executable/cases/makeupItemCases.ts", line: 66, column: 19 }, kind: "mascaraWand", ...R.mascaraWand, stemLength: 0.09 }, 1),
-    refused: "The rod and brush fit inside the shut tube.",
+    faults: "The rod and brush fit inside the shut tube.",
   },
   "makeup-item-mascara-cap-wider-than-tube": {
     create: () => AutoMovieArchetypeMakeupItem.create({ location: { file: "src/executable/cases/makeupItemCases.ts", line: 70, column: 19 }, kind: "mascaraTube", ...R.mascaraTube, capDiameter: 0.024 }, 1),
-    refused: "The cap stands on the tube's shoulder.",
+    faults: "The cap stands on the tube's shoulder.",
   },
   "makeup-item-mascara-brush-wider-than-neck": {
     create: () => AutoMovieArchetypeMakeupItem.create({ location: { file: "src/executable/cases/makeupItemCases.ts", line: 74, column: 19 }, kind: "mascaraWand", ...R.mascaraWand, brushDiameter: 0.015 }, 1),
-    refused: "The brush passes through the neck.",
+    faults: "The brush passes through the neck.",
   },
   "makeup-item-mascara-rod-wider-than-brush": {
     create: () => AutoMovieArchetypeMakeupItem.create({ location: { file: "src/executable/cases/makeupItemCases.ts", line: 78, column: 19 }, kind: "mascaraWand", ...R.mascaraWand, stemDiameter: 0.01 }, 1),
-    refused: "The brush is wider than its rod.",
+    faults: "The brush is wider than its rod.",
   },
   "makeup-item-compact-small-open": {
     create: () => create({ location: LOCATION, kind: "compactMirror", diameter: 0.06, thickness: 0.016, mass: 0.05 }, 1),
@@ -118,16 +118,16 @@ export const makeupItemCases: Readonly<Record<string, IArchetypeCase>> = {
       { name: "the skirt is open round the rod", read: { type: "gap", from: ["stem"], to: ["capSkirt"] }, least: 0.001 },
     ],
   },
-  ...refusalCases((change: Readonly<Partial<Record<AutoMovieArchetypeMakeupItem.BrushOpenDimension, number>>>) => create({ location: LOCATION, kind: "makeupBrush", ...R.makeupBrush, ...change }, 1), {
+  ...faultyCases((change: Readonly<Partial<Record<AutoMovieArchetypeMakeupItem.BrushOpenDimension, number>>>) => create({ location: LOCATION, kind: "makeupBrush", ...R.makeupBrush, ...change }, 1), {
     "makeup-item-butt-wider-than-handle": [{ buttDiameter: 0.014 }, "The handle narrows toward its butt."],
     "makeup-item-belly-beyond-the-tip": [{ bristleBelly: 0.05 }, "The bristles are widest before their tip."],
     "makeup-item-tip-wider-than-head": [{ bristleTip: 0.04 }, "The bristles close toward their tip."],
   }),
-  ...refusalCases((change: Readonly<{ neckLength?: number; tubeLength?: number }>) => create({ location: LOCATION, kind: "mascaraTube", ...R.mascaraTube, ...change }, 1), {
+  ...faultyCases((change: Readonly<{ neckLength?: number; tubeLength?: number }>) => create({ location: LOCATION, kind: "mascaraTube", ...R.mascaraTube, ...change }, 1), {
     "makeup-item-mascara-neck-longer-than-cap": [{ neckLength: 0.04 }, "The neck ends inside the cap."],
     "makeup-item-mascara-tube-without-a-hollow": [{ tubeLength: 0.005 }, "The tube is hollow between its bottom and its shoulder."],
   }),
-  ...refusalCases((change: Readonly<{ skirtDepth?: number }>) => create({ location: LOCATION, kind: "mascaraWand", ...R.mascaraWand, ...change }, 1), {
+  ...faultyCases((change: Readonly<{ skirtDepth?: number }>) => create({ location: LOCATION, kind: "mascaraWand", ...R.mascaraWand, ...change }, 1), {
     "makeup-item-mascara-skirt-through-the-cap": [{ skirtDepth: 0.034 }, "The cap is closed beyond its skirt."],
   }),
 };

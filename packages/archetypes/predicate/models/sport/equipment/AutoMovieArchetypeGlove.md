@@ -14,6 +14,6 @@ The baseball rules bound the sizes they name, and a free glove has its author's 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The training cases measure the greatest fielder's glove and mitt the rules allow, the open and the shut thickness, the crotch and the pocket's place. A child's glove for the right hand has its author's sizes and its thumb on the other side. Refused are a glove past the rules, a web past the thumb, leather that leaves no room, a pocket off the palm, a fold past shut, and a mitt with a ring finger or without a width. The cases are written and have not run.
+The training cases measure the greatest fielder's glove and mitt the rules allow, the open and the shut thickness, the crotch and the pocket's place. A child's glove for the right hand has its author's sizes and its thumb on the other side. Reported are a glove past the rules, a web past the thumb, leather that leaves no room, a pocket off the palm, a fold past shut, and a mitt with a ring finger or without a width. The cases are written and have not run.
 
 - satisfied: false

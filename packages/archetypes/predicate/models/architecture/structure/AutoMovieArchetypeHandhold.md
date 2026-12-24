@@ -14,6 +14,6 @@ The tape is the strap's drop less its loop, whose height, opening, clamp and swi
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeHandhold.test.ts` draws the pole across the regulation's diameters and the makers' drops and masses, and refuses a figure of the other kind or a missing authored one. Cases pass a hand through the loop, swing the strap, and build a pole and a strap at an author's own sizes. These tests have not run since the source changed.
+The test `AutoMovieArchetypeHandhold.test.ts` draws the pole across the regulation's diameters and the makers' drops and masses, and reports a figure of the other kind or a missing authored one. Cases pass a hand through the loop, swing the strap, and build a pole and a strap at an author's own sizes. These tests have not run since the source changed.
 
 - satisfied: false

@@ -1,4 +1,4 @@
-﻿import { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
+import { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
 import { AIR_INPUTS } from "./internal/AIR_INPUTS";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
@@ -201,7 +201,7 @@ export const aircraftCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: true,
+    faults: true,
   },
   "aircraft-seat-through-cabin-back": {
     create: () =>
@@ -213,7 +213,7 @@ export const aircraftCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: true,
+    faults: true,
   },
   "aircraft-zero-wing-thickness": {
     create: () =>
@@ -225,6 +225,6 @@ export const aircraftCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: "Value outside Positive proportion of the specified airframe dimension.",
+    faults: "Value outside Positive proportion of the specified airframe dimension.",
   },
 };

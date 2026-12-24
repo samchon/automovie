@@ -14,6 +14,6 @@ Density is a thousand times the specific gravity, as an expression, and the mass
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`natureModels.test.ts` checks that both forms keep their diameter and their footing and weigh their volume, the irregular one by the volume inside its drawn surface. It takes a stone larger and lighter than its class from an author, refuses the same as a published one, and reads friction against a ground no source covers as unsupported. The volume of the irregular stone and the author's own stone are new and have not run yet.
+`natureModels.test.ts` checks that both forms keep their diameter and their footing and weigh their volume, the irregular one by the volume inside its drawn surface. It takes a stone larger and lighter than its class from an author, reports the same as a published one, and reads friction against a ground no source covers as unsupported. The volume of the irregular stone and the author's own stone are new and have not run yet.
 
 - satisfied: false

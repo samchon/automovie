@@ -105,34 +105,34 @@ export const deskToolsCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "desk-tools-ink-pad-inset-past-middle": {
     create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 70, column: 19 }, kind: "inkPad", ...R.inkPad, inset: 0.05 }, 1),
-    refused: "The pad stays within the tray's depth.",
+    faults: "The pad stays within the tray's depth.",
   },
   "desk-tools-ink-pad-lid-on-the-ink": {
     create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 74, column: 19 }, kind: "inkPad", ...R.inkPad, padThickness: 0.006 }, 1),
-    refused: "The shut lid clears the inked face.",
+    faults: "The shut lid clears the inked face.",
   },
   "desk-tools-folder-tab-longer-than-cover": {
     create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 78, column: 19 }, kind: "fileFolder", ...R.fileFolder, tabLength: 0.32 }, 1),
-    refused: "The tab lies along the fore edge.",
+    faults: "The tab lies along the fore edge.",
   },
   "desk-tools-stamp-handle-wider-than-mount": {
     create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 82, column: 19 }, kind: "rubberStamp", ...R.rubberStamp, handleDiameter: 0.04 }, 1),
-    refused: "The handle's foot stands on the mount.",
+    faults: "The handle's foot stands on the mount.",
   },
   "desk-tools-ink-pad-inset-past-width": {
     create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 86, column: 19 }, kind: "inkPad", ...R.inkPad, inset: 0.06 }, 1),
-    refused: "The pad stays within the tray's width.",
+    faults: "The pad stays within the tray's width.",
   },
   "desk-tools-stapler-all-front": {
     create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 90, column: 19 }, kind: "stapler", ...R.stapler, width: 0.09 }, 1),
-    refused: "The arm is longer than its round front.",
+    faults: "The arm is longer than its round front.",
   },
   "desk-tools-folder-covers-thicker-than-spine": {
     create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 94, column: 19 }, kind: "fileFolder", ...R.fileFolder, coverThickness: 0.011 }, 1),
-    refused: "The spine holds both covers apart.",
+    faults: "The spine holds both covers apart.",
   },
   "desk-tools-folder-cover-above-desk": {
     create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 98, column: 19 }, kind: "fileFolder", ...R.fileFolder, width: 0.01 }, 1),
-    refused: "The open cover reaches down to the desk.",
+    faults: "The open cover reaches down to the desk.",
   },
 };

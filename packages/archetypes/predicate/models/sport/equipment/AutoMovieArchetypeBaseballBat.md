@@ -14,6 +14,6 @@ A measured bat brings its length and weight, and a specimen's are its author's. 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases compare the swing moment of the four measured bats with the published ones, within a tenth, and hold `s154` to 35.2 inches. A short bat of the author's own sizes places each piece and hand, and four more refuse a bat without a taper, hands on it, a blow at the tip and an unweighed specimen. None has run since the parts took their sizes from the draw; run `src/executable/cases/strikingCases.ts` and `batCases.ts`.
+Cases compare the swing moment of the four measured bats with the published ones, within a tenth, and hold `s154` to 35.2 inches. A short bat of the author's own sizes places each piece and hand, and four more report a bat without a taper, hands on it, a blow at the tip and an unweighed specimen. None has run since the parts took their sizes from the draw; run `src/executable/cases/strikingCases.ts` and `batCases.ts`.
 
 - satisfied: false

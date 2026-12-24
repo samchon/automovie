@@ -10,6 +10,7 @@ import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeB
 import { archetypeDrawOnce } from "../../../internal/test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeBag } from "./AutoMovieArchetypeBag";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 type Kind = "suitcase" | "briefcase" | "toolbox" | "handbag" | "duffel";
 
@@ -69,11 +70,11 @@ describe("AutoMovieArchetypeBag", (): void => {
     );
   });
 
-  test("refuses bags missing required authored dimensions or mass", (): void => {
+  test("reports bags missing required authored dimensions or mass", (): void => {
     const missing = compiler.model.compile(
       AutoMovieArchetypeBag.create({ location: LOCATION, kind: "suitcase" }, 1),
     );
-    assert.equal(missing.success, false);
+    requireDrawnFaults(missing);
   });
 
   test("raises a cased bag's 11.5 cm handle 5 cm over the body, framed at the bar", (): void => {

@@ -14,6 +14,6 @@ Cohort measures are divided by the withers height and the limb segments are hand
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `quadrupedModels.test.ts` asks that each cohort keeps its measured height and girth, that a seed draws one whole row, that the lead lies at the requested height on the left, and that a collar wider than the neck and nonpositive figures are refused together. It also halves the dog's height and gives it another head with its own ears, and `declareQuadrupedJoints.test.ts` replaces one joint's range. The tests of the author's own dog are written and have not run, and none states its limbs by lengths and stance. Repair: run them in CI and add a dog of such limbs.
+The test `quadrupedModels.test.ts` asks that each cohort keeps its measured height and girth, that a seed draws one whole row, that the lead lies at the requested height on the left, and that a collar wider than the neck and nonpositive figures are reported together. It also halves the dog's height and gives it another head with its own ears, and `declareQuadrupedJoints.test.ts` replaces one joint's range. The tests of the author's own dog are written and have not run, and none states its limbs by lengths and stance. Repair: run them in CI and add a dog of such limbs.
 
 - satisfied: false

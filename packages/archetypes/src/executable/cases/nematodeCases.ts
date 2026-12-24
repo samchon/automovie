@@ -86,10 +86,10 @@ export const nematodeCases: Readonly<Record<string, IArchetypeCase>> = {
   "nematode-bent-too-far": {
     create: () => nematode(),
     state: { segment6: 61 },
-    refused: true,
+    faults: true,
   },
   "nematode-thicker-than-a-link": {
     create: () => nematode({ diameter: 0.03 }),
-    refused: "A link is longer than it is thick.",
+    faults: "A link is longer than it is thick.",
   },
 };

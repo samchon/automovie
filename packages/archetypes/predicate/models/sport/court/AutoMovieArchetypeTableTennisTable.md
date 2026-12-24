@@ -14,6 +14,6 @@ Table size, height, the net's height and its overhang are parameters whose unsta
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`court-table-tennis` measures the surface 76 cm up and 1.525 m wide, a net 15.25 cm above it, end lines 2.74 m apart and posts 15.25 cm outside the side lines. `court-table-tennis-small` measures a child's table at an author's own sizes, and seven rows refuse what the relations and the constraints forbid. The posts, the small table and the refusals are written and have not run.
+`court-table-tennis` measures the surface 76 cm up and 1.525 m wide, a net 15.25 cm above it, end lines 2.74 m apart and posts 15.25 cm outside the side lines. `court-table-tennis-small` measures a child's table at an author's own sizes, and seven rows report what the relations and the constraints forbid. The posts, the small table and the faults are written and have not run.
 
 - satisfied: false

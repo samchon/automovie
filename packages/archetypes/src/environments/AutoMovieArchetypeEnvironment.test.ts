@@ -187,7 +187,7 @@ describe("AutoMovieArchetypeEnvironment station views", (): void => {
     assert.ok(vclose(resolve(key, { ...fixture.views, [key]: (): IAutoMovieRenderDrawView => own }).position, own.position));
   });
 
-  test("refuses a space id holding a space, and one two buildings share, naming the space and station", (): void => {
+  test("reports a space id holding a space, and one two buildings share, naming the space and station", (): void => {
     const [living, bedroom] = fixture.groups;
     assert.ok(living && bedroom);
     assert.throws(

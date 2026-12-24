@@ -14,6 +14,6 @@ The nose takes three tenths of the length and narrows to six tenths of the width
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cases put the opening at the rear on the level of the cabin floor and the walkway, and seat the crew behind the console. A unit test swings the hatch with its handle through 90 degrees while walkway and handrails stay, and refuses a hatch 0.4 m wide.
+The cases put the opening at the rear on the level of the cabin floor and the walkway, and seat the crew behind the console. A unit test swings the hatch with its handle through 90 degrees while walkway and handrails stay, and reports a hatch 0.4 m wide. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

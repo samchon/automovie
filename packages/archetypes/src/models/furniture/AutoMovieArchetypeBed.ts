@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeBed {
    * @param params Saved kind, scene ID and applicable fixed dimensions. Only a
    *   loose mattress accepts `size`. The ID defaults to `bed`.
    * @param seed Numeric seed for free dimensions and the loose mattress size.
-   *   Without a seed, a dimension or size left free is refused.
+   *   Without a seed, a dimension or size left free is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -525,7 +525,7 @@ export namespace AutoMovieArchetypeBed {
   /**
    * The parameters every bed shares: its id and an override for any of its
    * dimensions, in that dimension's unit. An override out of its band is
-   * refused, and each dimension left out is drawn from the seed. A specimen has
+   * reported, and each dimension left out is drawn from the seed. A specimen has
    * no bands and states every dimension of its kind.
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {

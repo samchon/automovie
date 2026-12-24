@@ -14,6 +14,6 @@ Fork and stay ends are cast lines whose lengths the compiler solves from the fra
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases measure the left grip half a metre ahead of the saddle and level with its top, a fork turned 40 degrees with its wheel clear of the frame, and a child's bicycle of stated sizes, and refuse pedals that reach the ground. Unit tests read wheelbase, caster, lean and gears off the running gear, and hold the axles level over 24 seeds with the front one a fork offset ahead of the steering axis.
+Cases measure the left grip half a metre ahead of the saddle and level with its top, a fork turned 40 degrees with its wheel clear of the frame, and a child's bicycle of stated sizes, and report pedals that reach the ground. Unit tests read wheelbase, caster, lean and gears off the running gear, and hold the axles level over 24 seeds with the front one a fork offset ahead of the steering axis. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

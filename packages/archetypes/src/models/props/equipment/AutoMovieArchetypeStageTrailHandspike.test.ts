@@ -9,7 +9,7 @@ import {
   prepareStationery,
   stationerySite,
 } from "../../../internal/test/archetypes/prepareStationery";
-import { refusedReason } from "../../../internal/test/archetypes/refusedReason";
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeStageTrailHandspike } from "./AutoMovieArchetypeStageTrailHandspike";
 
@@ -55,12 +55,12 @@ describe("AutoMovieArchetypeStageTrailHandspike", (): void => {
     }
   });
 
-  test("refuses a stop above the foot and a foot as long as the lever", (): void => {
+  test("reports a stop above the foot and a foot as long as the lever", (): void => {
     for (const [change, reason] of [
       [{ stopHeight: 0.21 }, "The stop passes through the foot."],
       [{ footLength: 1.3 }, "The foot leaves a lever of the length."],
     ] as const)
-      refusedReason(
+      assertArchetypeFault(
         AutoMovieArchetypeStageTrailHandspike.create({ ...OWN_LONG_TOOL_INPUTS.trailHandspike, ...change }),
         reason,
       );

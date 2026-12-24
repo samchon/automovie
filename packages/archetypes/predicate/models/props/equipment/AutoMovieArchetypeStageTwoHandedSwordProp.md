@@ -14,6 +14,6 @@ The author states how long and how heavy it is. The outline's shares of the leng
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-It ends at its given length, its edge faces along +Z, and a length of zero is refused. The changed test is written and has not run.
+It ends at its given length, its edge faces along +Z, and a length of zero is reported. The changed test is written and has not run.
 
 - satisfied: false

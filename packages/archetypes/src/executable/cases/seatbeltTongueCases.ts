@@ -68,14 +68,14 @@ export const seatbeltTongueCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "seatbelt-tongue-window-through-its-end": {
     create: () => tongue({ windowHeight: 0.018 }),
-    refused: "The blade's window lies below its shoulder.",
+    faults: "The blade's window lies below its shoulder.",
   },
   "seatbelt-tongue-window-wider-than-its-blade": {
     create: () => tongue({ windowWidth: 0.03 }),
-    refused: "The blade goes round its window.",
+    faults: "The blade goes round its window.",
   },
   "seatbelt-tongue-wide-slot": {
     create: () => tongue({ slotWidth: 0.07 }),
-    refused: "The plate goes round the slot.",
+    faults: "The plate goes round the slot.",
   },
 };

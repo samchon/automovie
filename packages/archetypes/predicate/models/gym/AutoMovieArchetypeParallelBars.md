@@ -14,6 +14,6 @@ The norm gives the upper edge, so a law takes half the rail's rise off it to fin
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit tests take gymnastics' bars at two seeds and low ones at an author's own sizes, follow each post from its girder to its rail and each crossbar between the girders. They stand two dip stations on feet outward, and refuse girders that would meet and posts beyond the rail. A mechanism test reads the oval's section and its upper edge. The gym case spaces the two axes. Until continuous integration runs them on this source, the section stays open.
+The unit tests take gymnastics' bars at two seeds and low ones at an author's own sizes, follow each post from its girder to its rail and each crossbar between the girders. They stand two dip stations on feet outward, and report girders that would meet and posts beyond the rail. A mechanism test reads the oval's section and its upper edge. The gym case spaces the two axes. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

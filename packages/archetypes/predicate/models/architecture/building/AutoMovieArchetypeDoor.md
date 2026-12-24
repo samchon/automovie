@@ -14,6 +14,6 @@ Sizes are chosen from the published nominal tables or stated by the author, fram
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The opening case leaves 34 1/4 inches clear of a 3 ft leaf. The hardware cases turn keyhole and thumbturn with the leaf and refuse a deadbolt that meets the lever, the jamb or its stop, find the latch in the jamb's opening until the knob turns and throw the deadbolt by its thumbturn. A narrow door is built at an author's own sizes, and `openingModels.test.ts` compares a heavy door's resistance with a light one's. These tests have not run since the source changed.
+The opening case leaves 34 1/4 inches clear of a 3 ft leaf. The hardware cases turn keyhole and thumbturn with the leaf and report a deadbolt that meets the lever, the jamb or its stop, find the latch in the jamb's opening until the knob turns and throw the deadbolt by its thumbturn. A narrow door is built at an author's own sizes, and `openingModels.test.ts` compares a heavy door's resistance with a light one's. These tests have not run since the source changed.
 
 - satisfied: false

@@ -33,11 +33,11 @@ describe("AutoMovieArchetypeWindInstrument", (): void => {
       assert.ok(compiles(instrument(kind, REFERENCE[kind])), kind);
   });
 
-  test("refuses the measures of another kind", (): void => {
+  test("reports the measures of another kind", (): void => {
     assert.ok(!compiles(instrument("flute", REFERENCE.trumpet)));
   });
 
-  test("refuses valves that overlap", (): void => {
+  test("reports valves that overlap", (): void => {
     const trumpet = { ...REFERENCE.trumpet, valveSpacing: 0.01 };
     assert.ok(!compiles(instrument("trumpet", trumpet)));
   });

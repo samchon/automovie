@@ -14,6 +14,6 @@ The shaft is the mounting height less the base's height, used for the body and f
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A street test reads the luminaire and base back at their published sizes, the base's height among them. The lamp cases measure a post of its author's sizes with a shaft wider at its top and refuse a base as high as the post. They have not run since the shaft tapers.
+A street test reads the luminaire and base back at their published sizes, the base's height among them. The lamp cases measure a post of its author's sizes with a shaft wider at its top and report a base as high as the post. They have not run since the shaft tapers.
 
 - satisfied: false

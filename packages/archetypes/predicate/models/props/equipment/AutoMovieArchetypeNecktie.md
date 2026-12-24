@@ -14,6 +14,6 @@ Every size, the knot's drop and the mass are the author's. The knot's width at t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The tail lies against the back of the blade, the blade comes down with its loosened knot, and only the two blades, or a bow tie's two wings, yield when a cloth is given. A wide tie and a small bow are measured at sizes of their own. Loosening past the stop, a tail wider than its blade, a knot that widens downward and a knot taller than its bow are refused. The second sizes and the refusals of the knot are written and not run.
+The tail lies against the back of the blade, the blade comes down with its loosened knot, and only the two blades, or a bow tie's two wings, yield when a cloth is given. A wide tie and a small bow are measured at sizes of their own. Loosening past the stop, a tail wider than its blade, a knot that widens downward and a knot taller than its bow are reported. The second sizes and the faults of the knot are written and not run.
 
 - satisfied: false

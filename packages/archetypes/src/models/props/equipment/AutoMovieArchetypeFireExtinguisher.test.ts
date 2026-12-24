@@ -6,6 +6,7 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeFireExtinguisher } from "./AutoMovieArchetypeFireExtinguisher";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const LOCATION = {
   file: "src/models/props/equipment/AutoMovieArchetypeFireExtinguisher.test.ts",
@@ -180,7 +181,7 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
     }
   });
 
-  test("refuses a size beside a maker's unit, and an authored unit without one or with a horn over its cylinder", (): void => {
+  test("reports a size beside a maker's unit, and an authored unit without one or with a horn over its cylinder", (): void => {
     for (const [params, name] of [
       [{ location: LOCATION, kind: "lb5", height: 0.5 }, "height"],
       [{ ...AUTHORED, height: undefined }, "height"],
@@ -192,9 +193,9 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
       const result = compiler.model.compile(
         AutoMovieArchetypeFireExtinguisher.create(params),
       );
-      assert.ok(!result.success, `${name} admitted`);
+      const faults = requireDrawnFaults(result, `${name}`);
       assert.ok(
-        result.errors.some(({ segments }) => segments.includes(name)),
+        faults.some(({ segments }) => segments.includes(name)),
         `finding names ${name}`,
       );
     }

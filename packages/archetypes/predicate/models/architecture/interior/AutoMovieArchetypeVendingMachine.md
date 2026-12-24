@@ -14,6 +14,6 @@ Walls, front, window, trays, goods, bin, flap and controls are inputs with a def
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Its unit test stands each catalogued cabinet at the brochure's height, depth and width. Cases push the flap in, hold it off the sill where it hangs lowest and refuse it pulled out, stand the packets on their trays with free fall to the bin, and press a key. A narrower machine with four empty trays is built at an author's own sizes. These tests have not run since the source changed.
+Its unit test stands each catalogued cabinet at the brochure's height, depth and width. Cases push the flap in, hold it off the sill where it hangs lowest and report it pulled out, stand the packets on their trays with free fall to the bin, and press a key. A narrower machine with four empty trays is built at an author's own sizes. These tests have not run since the source changed.
 
 - satisfied: false

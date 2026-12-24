@@ -10,7 +10,7 @@ const HEAD: AutoMovieArchetypeHalter.IHead = { length: 0.6, radius: 0.1 };
 /**
  * A halter fitted to a head clears the head all round and stops at the nose,
  * holds its seat at the poll and its grip on the crown, opens at the crown, fits
- * a smaller head in an author's own webbing, and refuses a head without a length
+ * a smaller head in an author's own webbing, and reports a head without a length
  * and a radius.
  */
 export const halterCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -88,8 +88,8 @@ export const halterCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "halter-refuses-a-head-without-size": {
+  "halter-reports-a-head-without-size": {
     create: () => AutoMovieArchetypeHalter.create({ length: 0, radius: 0 }, { location: { file: "src/executable/cases/halterCases.ts", line: 55, column: 19 } }),
-    refused: "Value outside The cheek has positive length between both loops.",
+    faults: "Value outside The cheek has positive length between both loops.",
   },
 };

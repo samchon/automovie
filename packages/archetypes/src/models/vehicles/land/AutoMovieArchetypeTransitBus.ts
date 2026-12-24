@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeTransitBus {
    *
    * @param params Source location, optional scene id and optional aisle width.
    * @param seed Draws the aisle width in the Xcelsior seat-model range.
-   *   Without it an omitted aisle width is refused.
+   *   Without it an omitted aisle width is reported.
    * @returns The transit bus model declaration.
    */
   export function create(
@@ -80,7 +80,7 @@ export namespace AutoMovieArchetypeTransitBus {
   export interface ICab {
     /**
      * How far the middle of the front axle steers to either side, degrees. A lock
-     * at which a tyre would meet its wheel housing is refused.
+     * at which a tyre would meet its wheel housing is reported.
      *
      * @exclusiveMinimum 0
      * @exclusiveMaximum 90

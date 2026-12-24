@@ -190,7 +190,7 @@ export function drawWindowCovering(
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
   // A dimension of another kind reaches the chosen kind's limits and is
-  // refused.
+  // reported.
   const { location: _location, id: _id, kind, ...sizes } = params;
   const {
     spacings: _spacings,

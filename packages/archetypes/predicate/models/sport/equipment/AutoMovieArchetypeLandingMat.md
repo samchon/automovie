@@ -14,6 +14,6 @@ Length, width and height are the least each event's rule allows until the author
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cases measure each event's least mat, a wider and higher one, and longer pads round a wider box, and find the pads before the bed with the box's place free. A mat below the rule and pads that take the bed's 6 m or meet in the middle are refused. No case presses the foam, and the new ones have not run. A body sinking into a stated foam and a passing run complete this.
+The cases measure each event's least mat, a wider and higher one, and longer pads round a wider box, and find the pads before the bed with the box's place free. A mat below the rule and pads that take the bed's 6 m or meet in the middle are reported. No case presses the foam, and the new ones have not run. A body sinking into a stated foam and a passing run complete this.
 
 - satisfied: false

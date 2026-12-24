@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeCurlBar } from "./AutoMovieArchetypeCurlBar";
@@ -50,9 +50,9 @@ describe("AutoMovieArchetypeCurlBar", (): void => {
     assert.deepEqual([...new Set(named)].sort(), ["discs-left", "sleeve-left"]);
   });
 
-  test("refuses grips wider than the bar and a stack longer than its sleeve", (): void => {
-    assertArchetypeRefused(AutoMovieArchetypeCurlBar.create({ location, ...bar, outer: 0.4 }), /between the collars/);
-    assertArchetypeRefused(AutoMovieArchetypeCurlBar.create({
+  test("reports grips wider than the bar and a stack longer than its sleeve", (): void => {
+    assertArchetypeFault(AutoMovieArchetypeCurlBar.create({ location, ...bar, outer: 0.4 }), /between the collars/);
+    assertArchetypeFault(AutoMovieArchetypeCurlBar.create({
       location, ...bar, discs: { ...discs, stack: 0.3 },
     }), /fits on its sleeve/);
   });

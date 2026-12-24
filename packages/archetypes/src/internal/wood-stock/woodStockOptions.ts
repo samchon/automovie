@@ -8,7 +8,7 @@ import { WOOD_STOCK_UNITS } from "./WOOD_STOCK_UNITS";
 type Dimension = AutoMovieArchetypeWoodStock.Dimension;
 
 /**
- * The limits of each kind's measurements. A kind refuses a measurement that
+ * The limits of each kind's measurements. A kind reports a measurement that
  * only the other kind has.
  *
  * @param fixed The sizes the author gave; a lesser one left out keeps its law.

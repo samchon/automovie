@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { inspectArchetypeKindRefusals } from "../../../executable/cases/internal/inspectArchetypeKindRefusals";
+import { inspectArchetypeKindFaults } from "../../../executable/cases/internal/inspectArchetypeKindFaults";
 import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
 import { MACHINE_INPUTS } from "../../../executable/cases/internal/MACHINE_INPUTS";
 import { AutoMovieArchetypeAtm } from "../structure/AutoMovieArchetypeAtm";
 import { AutoMovieArchetypePayStation } from "../structure/AutoMovieArchetypePayStation";
 import { AutoMovieArchetypeMachine } from "./AutoMovieArchetypeMachine";
 import { AutoMovieArchetypeVendingMachine } from "./AutoMovieArchetypeVendingMachine";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const location = {
   file: "src/models/architecture/interior/AutoMovieArchetypeMachine.test.ts",
@@ -63,9 +64,9 @@ test("names each kind's own family in the producer table", (): void => {
   assert.equal(PRODUCERS.atm, AutoMovieArchetypeAtm.create);
 });
 
-test("refuses every kind's banded dimension at twice its maximum and nonpositive mass", (): void => {
+test("reports every kind's banded dimension at twice its maximum and nonpositive mass", (): void => {
   assert.deepEqual(
-    inspectArchetypeKindRefusals(
+    inspectArchetypeKindFaults(
       AutoMovieArchetypeMachine.BANDS,
       (kind, dimensions) =>
         AutoMovieArchetypeMachine.create(
@@ -80,12 +81,12 @@ test("refuses every kind's banded dimension at twice its maximum and nonpositive
     [],
   );
   for (const kind of AutoMovieArchetypeMachine.KINDS) {
-    const refused = compiler.model.compile(
+    const faulty = compiler.model.compile(
       AutoMovieArchetypeMachine.create({ location, kind, mass: -1 }, 1),
     );
-    assert.ok(!refused.success, `${kind} negative mass admitted`);
+    const faults = requireDrawnFaults(faulty, `${kind}`);
     assert.ok(
-      refused.errors.some(({ segments }) => segments.includes("mass")),
+      faults.some(({ segments }) => segments.includes("mass")),
       `${kind} names mass`,
     );
   }

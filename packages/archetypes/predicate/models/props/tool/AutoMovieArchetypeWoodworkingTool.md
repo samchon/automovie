@@ -14,6 +14,6 @@ A real tape winds into a coil; here a stated number of straight leaves telescope
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Drawn out, the tape's hook advances by the draw while its leaves run on as one blade, and the pressed button sinks by its travel. The block's grit faces down under the hand, and the chisel's butt and edge lie on one axis. A blade drawn beyond its leaves is refused, and so is a chisel whose neck is thicker than its handle or thinner than its blade. The thumb's place sinks with the tape's button. The new refusals in `woodworkingToolCases.ts` were written and not run, and no case reads a mass. Repair: read each kind's mass there and run the suite.
+Drawn out, the tape's hook advances by the draw while its leaves run on as one blade, and the pressed button sinks by its travel. The block's grit faces down under the hand, and the chisel's butt and edge lie on one axis. A blade drawn beyond its leaves is reported, and so is a chisel whose neck is thicker than its handle or thinner than its blade. The thumb's place sinks with the tape's button. The new faults in `woodworkingToolCases.ts` were written and not run, and no case reads a mass. Repair: read each kind's mass there and run the suite.
 
 - satisfied: false

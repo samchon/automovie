@@ -14,6 +14,6 @@ The maker gives outer and cavity sizes; floor, side, door, gap and opening are i
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases open the door square and see it stand out by its width before a free cavity, hold it off the panel at the angle where its inner edge reaches farthest, and refuse it past its stop. A second microwave is built at an author's own sizes and opening, and one without its cavity is refused. These tests have not run since the source changed.
+Cases open the door square and see it stand out by its width before a free cavity, hold it off the panel at the angle where its inner edge reaches farthest, and report it past its stop. A second microwave is built at an author's own sizes and opening, and one without its cavity is reported. These tests have not run since the source changed.
 
 - satisfied: false

@@ -8,12 +8,12 @@ An oared galley, a square-rigged ship or a vessel with a wheelhouse floats at it
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The author gives length, beam, draft and freeboard. Every other size is the author's too, or an authored figure or share of the hull where none is stated. The mass follows from the hull's form under water, or a stated mass gives the bottom's width, and a mass that no such hull floats at this draft is refused.
+The author gives length, beam, draft and freeboard. Every other size is the author's too, or an authored figure or share of the hull where none is stated. The mass follows from the hull's form under water, or a stated mass gives the bottom's width, and a mass that no such hull floats at this draft is reported.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A box of a hull weighs the water it displaces, and a heavier one is refused. Cases lift an oar's blade out of the water, turn the rudder by the wheel, swing the tiller over the rail and read where the sails end. Four rowers a side appear only on the oared ship.
+A box of a hull weighs the water it displaces, and a heavier one is reported. Cases lift an oar's blade out of the water, turn the rudder by the wheel, swing the tiller over the rail and read where the sails end. Four rowers a side appear only on the oared ship.
 
 - satisfied: false

@@ -27,7 +27,7 @@ const CASES = Object.entries(listArchetypeFamilies()).flatMap(
       .map((dimension: string) => [name, dimension, family] as const),
 );
 
-describe("a model records a stated figure and refuses one outside its band", (): void => {
+describe("a model records a stated figure and reports one outside its band", (): void => {
   test.each(CASES)("%s %s", (_name, dimension, family): void => {
     const { minimum, maximum } = family.BANDS[dimension]!;
     const limit = declaredModelLimit(

@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A remote control is a case behind a front plate with round openings. A large button and a block of smaller keys stand in them, flush with the front, and each travels into the case with its cap. A power grip on the back and a lateral pinch near the bottom hold it. The compiler refuses keys whose openings touch.
+A remote control is a case behind a front plate with round openings. A large button and a block of smaller keys stand in them, flush with the front, and each travels into the case with its cap. A power grip on the back and a lateral pinch near the bottom hold it. The compiler reports keys whose openings touch.
 
 - satisfied: true
 
@@ -14,6 +14,6 @@ The case is the catalogued remote's with its mass, or the author's. The plate, t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeRemote.test.ts` draws two hundred seeds, reads the catalogued case without a seed and checks the button and both holds. A handheld case measures the button's height. The device cases place the keys of a remote with twelve of them, press one key beside a still one and refuse touching keys and a case without thickness. The device cases are written and not run.
+The test `AutoMovieArchetypeRemote.test.ts` draws two hundred seeds, reads the catalogued case without a seed and checks the button and both holds. A handheld case measures the button's height. The device cases place the keys of a remote with twelve of them, press one key beside a still one and report touching keys and a case without thickness. The device cases are written and not run.
 
 - satisfied: false

@@ -11,7 +11,7 @@ import { GOAL_BUILD_UNITS } from "./GOAL_BUILD_UNITS";
 
 /**
  * The dimensions of a goal, a hoop or a net. Every kind is offered, so a
- * dimension only another kind has is refused; a volleyball net also takes its
+ * dimension only another kind has is reported; a volleyball net also takes its
  * competition's figures. The sizes are the rules' or, for a specimen, the
  * author's own.
  *

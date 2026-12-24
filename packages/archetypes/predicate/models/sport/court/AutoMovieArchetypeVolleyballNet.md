@@ -14,6 +14,6 @@ Competition is a choice beside the dimensions, so men's and women's heights are 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases measure the men's top at 2.43 m, a net between 9.50 and 10 m long and post grips as long as the posts. A children's net is built at its author's sizes, and own sizes beside a class are refused. The goal test compares the direct build with the dispatcher's. These tests have not run since the source changed.
+Cases measure the men's top at 2.43 m, a net between 9.50 and 10 m long and post grips as long as the posts. A children's net is built at its author's sizes, and own sizes beside a class are reported. The goal test compares the direct build with the dispatcher's. These tests have not run since the source changed.
 
 - satisfied: false

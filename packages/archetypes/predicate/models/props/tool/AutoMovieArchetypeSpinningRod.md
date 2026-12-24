@@ -14,6 +14,6 @@ Length, weight, crank radius, grip diameter and retrieve are the author's, and a
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests top the blank at the given length, refuse a rod past its place's limit, swing the knob at the given radius about the hub, end the line in the guide at the tip and turn the rotor by the retrieve. Cases reel a surf rod of other sizes and refuse seven. The line, the rotor and the cases have not run.
+Tests top the blank at the given length, report a rod past its place's limit, swing the knob at the given radius about the hub, end the line in the guide at the tip and turn the rotor by the retrieve. Cases reel a surf rod of other sizes and report seven. The line, the rotor and the cases have not run.
 
 - satisfied: false

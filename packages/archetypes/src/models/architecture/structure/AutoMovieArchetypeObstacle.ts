@@ -178,7 +178,7 @@ export namespace AutoMovieArchetypeObstacle {
   /**
    * The parameters every obstacle shares: its id and an override for any of its
    * dimensions, in that dimension's unit. An override out of its band is
-   * refused, and each dimension left out is drawn from the seed.
+   * reported, and each dimension left out is drawn from the seed.
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     readonly location: IAutoMovieCompilerLocation;

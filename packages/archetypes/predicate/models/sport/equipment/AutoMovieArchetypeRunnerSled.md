@@ -18,7 +18,7 @@ Named relations on the finished shapes keep the runners and the knees apart, eve
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The 54 inch model's case measures that length from deck to bar, thirteen pounds of weight and a deck 6.5 inches over the snow. A child's sled of an author's sizes is measured from end to end and across, with its knees, its rails and both foot places. Turned to its stop, the bar carries one foot's place ahead of the other. Eleven sleds are refused, among them a listed one given another weight.
+The 54 inch model's case measures that length from deck to bar, thirteen pounds of weight and a deck 6.5 inches over the snow. A child's sled of an author's sizes is measured from end to end and across, with its knees, its rails and both foot places. Turned to its stop, the bar carries one foot's place ahead of the other. Eleven sleds are reported, among them a listed one given another weight.
 
 What is unproven: `glidingCases.ts` has not run since the relations came in; a run that passes repairs this section.
 

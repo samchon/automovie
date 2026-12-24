@@ -14,6 +14,6 @@ The rod's length, the stockpot bars' length and stand-off, the wall and the lid 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The tableware cases hold the saucepan 18 cm out, mirror the stockpot's two grips, and refuse a negative diameter. `vesselCases.ts` measures specimens of both, shuts and raises the lid and has a pot too shallow for its handles refused. Those cases have not run yet.
+The tableware cases hold the saucepan 18 cm out, mirror the stockpot's two grips, and report a negative diameter. `vesselCases.ts` measures specimens of both, shuts and raises the lid and has a pot too shallow for its handles reported. Those cases have not run yet.
 
 - satisfied: false

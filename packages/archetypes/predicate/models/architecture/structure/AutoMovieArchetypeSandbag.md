@@ -14,6 +14,6 @@ Length, height, width and edge are the author's. Where the author states none, t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `fixtureModels.test.ts` lays the bag on the ground and finds a carrying handle across each end's top. A bag of an author's own sizes has those sizes and is stepped on inside its cut edges, and edges that leave no flat face are refused. The new tests have not run in CI.
+The test `fixtureModels.test.ts` lays the bag on the ground and finds a carrying handle across each end's top. A bag of an author's own sizes has those sizes and is stepped on inside its cut edges, and edges that leave no flat face are reported. The new tests have not run in CI.
 
 - satisfied: false

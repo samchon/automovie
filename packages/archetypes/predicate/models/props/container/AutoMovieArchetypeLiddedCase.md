@@ -14,6 +14,6 @@ A stock case adds two boards to the clear size its maker states. The hinge stops
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit tests find each maker's clear room between the boards, swing the lid with what it bears and let the load out only while the lid is up. Two more take a case of an author's own size, refuse boards that leave no room and turn each latch down. These have not run yet.
+The unit tests find each maker's clear room between the boards, swing the lid with what it bears and let the load out only while the lid is up. Two more take a case of an author's own size, report boards that leave no room and turn each latch down. These have not run yet.
 
 - satisfied: false

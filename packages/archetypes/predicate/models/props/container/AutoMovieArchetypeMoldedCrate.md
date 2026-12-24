@@ -14,6 +14,6 @@ Without sizes it is the published crate, and a `specimen` states its own four fi
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`scenicContainerCases.ts` looks through the openings and at the sill below them in a crate of an author's own size, counts on another build, and has the crate refused where hands do not fit. `containerCases.ts` and `furnitureLiftCases.ts` keep the published crate. None of these has run yet.
+`scenicContainerCases.ts` looks through the openings and at the sill below them in a crate of an author's own size, counts on another build, and has the crate reported where hands do not fit. `containerCases.ts` and `furnitureLiftCases.ts` keep the published crate. None of these has run yet.
 
 - satisfied: false

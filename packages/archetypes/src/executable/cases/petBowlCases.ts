@@ -2,7 +2,7 @@ import { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovi
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { spanPromise } from "./internal/spanPromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 const BOWL = AutoMovieArchetypePetBowl.REFERENCE.bowl;
 const SCOOP = AutoMovieArchetypePetBowl.REFERENCE.foodScoop;
 const BAG = AutoMovieArchetypePetBowl.REFERENCE.foodBag;
@@ -176,7 +176,7 @@ export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pet-bowl-rim-wider-than-base": {
     create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 165, column: 19 }, kind: "bowl", ...BOWL, baseDiameter: 0.18 }, 1),
-    refused: "The base is wider than the outer rim of the bowl.",
+    faults: "The base is wider than the outer rim of the bowl.",
   },
   "pet-bowl-food-bag": {
     create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 169, column: 19 }, kind: "foodBag", ...BAG }, 1),
@@ -237,17 +237,17 @@ export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pet-bowl-food-bag-overfilled": {
     create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 208, column: 19 }, kind: "foodBag", ...BAG, fill: 0.3 }, 1),
-    refused: "The food lies below the open top.",
+    faults: "The food lies below the open top.",
   },
   "pet-bowl-scoop-shallower-than-wall": {
     create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 169, column: 19 }, kind: "foodScoop", ...SCOOP, cupDepth: 0.003 }, 1),
-    refused: "The wall rises above the cup's solid floor.",
+    faults: "The wall rises above the cup's solid floor.",
   },
   "pet-bowl-scoop-narrows-to-its-rim": {
     create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 173, column: 19 }, kind: "foodScoop", ...SCOOP, cupBaseDiameter: 0.105 }, 1),
-    refused: "The cup wall widens from its floor to its open rim.",
+    faults: "The cup wall widens from its floor to its open rim.",
   },
-  ...refusalCases((change: Partial<typeof BOWL>) =>
+  ...faultyCases((change: Partial<typeof BOWL>) =>
     AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 177, column: 5 }, kind: "bowl", ...BOWL, ...change }, 1), {
     "pet-bowl-foot-ring-without-a-middle": [
       { footHeight: 0.13, height: 0.2 },

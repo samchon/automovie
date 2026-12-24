@@ -12,6 +12,7 @@ import { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArch
 import { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { PRAM_INPUTS } from "./internal/PRAM_INPUTS";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const location = {
   file: "src/executable/cases/structureModels.test.ts",
@@ -62,15 +63,15 @@ describe("a deck", (): void => {
     assert.ok(opening > 0 && opening <= 0.38, `opening ${opening}`);
   });
 
-  test("refuses no length and a beam no wider than its two stanchions, each by its name", (): void => {
+  test("reports no length and a beam no wider than its two stanchions, each by its name", (): void => {
     for (const [params, name] of [
       [{ location, length: 0, beam: 1.4, plate: 0.02 }, "length"],
       [{ location, length: 4, beam: 0.12, plate: 0.02 }, "beam"],
     ] as const) {
       const result = compiler.model.compile(AutoMovieArchetypeDeck.create(params));
-      assert.ok(!result.success, `${name} admitted`);
+      const faults = requireDrawnFaults(result, `${name}`);
       assert.ok(
-        result.errors.some(({ segments }) => segments.includes(name)),
+        faults.some(({ segments }) => segments.includes(name)),
         `finding names ${name}`,
       );
     }
@@ -187,19 +188,19 @@ describe("a spacecraft", (): void => {
     }
   });
 
-  test("replays a seed, varies with another and refuses a hatch too narrow", (): void => {
+  test("replays a seed, varies with another and reports a hatch too narrow", (): void => {
     const compileSeed = (seed: number) =>
       requireArchetypeFixture(
         compiler.model.compile(AutoMovieArchetypeSpacecraft.create({ location }, seed)),
       ).model;
     assert.deepEqual(compileSeed(1010).dimensions, compileSeed(1010).dimensions);
     assert.notDeepEqual(compileSeed(1010).dimensions, compileSeed(1011).dimensions);
-    const refused = compiler.model.compile(
+    const faulty = compiler.model.compile(
       AutoMovieArchetypeSpacecraft.create({ location, hatchWidth: 0.4 }, 19),
     );
-    assert.ok(!refused.success, "admitted");
+    const faults = requireDrawnFaults(faulty);
     assert.ok(
-      refused.errors.some(({ segments }) => segments.includes("hatchWidth")),
+      faults.some(({ segments }) => segments.includes("hatchWidth")),
     );
   });
 });
@@ -307,16 +308,16 @@ describe("a relief family tent", (): void => {
     );
   });
 
-  test("refuses an inner tent wider than the outer one", (): void => {
-    const refused = compiler.model.compile(
+  test("reports an inner tent wider than the outer one", (): void => {
+    const faulty = compiler.model.compile(
       AutoMovieArchetypeTent.create(
         { location, kind: "reliefFamily", width: 0.97 * 4, cabinWidth: 1.03 * 3.8 },
         1,
       ),
     );
-    assert.ok(!refused.success, "admitted");
+    const faults = requireDrawnFaults(faulty);
     assert.ok(
-      refused.errors.some(({ reason }) => reason.includes("between the outer tent's side walls")),
+      faults.some(({ reason }) => reason.includes("between the outer tent's side walls")),
     );
   });
 });

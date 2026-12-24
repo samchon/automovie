@@ -14,7 +14,7 @@ Choosing a family is all it does. A size, a limit or a default that seems to bel
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Its unit test builds every kind both ways from one seed and compares them, then doubles each largest size and expects a refusal by name. A men's volleyball net made through it is measured at 2.43 m. These tests have not run since the source changed.
+Its unit test builds every kind both ways from one seed and compares them, then doubles each largest size and expects a fault by name. A men's volleyball net made through it is measured at 2.43 m. These tests have not run since the source changed.
 
 - satisfied: false
 
@@ -74,7 +74,7 @@ Setting the pipes outside the mouth is that function's statement. This entry has
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A case refuses this goal with pipes of no thickness. The goal test equates the direct build with the selected one.
+A case reports this goal with pipes of no thickness. The goal test equates the direct build with the selected one.
 
 - satisfied: false
 

@@ -6,7 +6,7 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { liesOn } from "./internal/liesOn";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 
 /** The palm rest strip of the laptop cases, authored in metres. */
@@ -80,7 +80,7 @@ export const laptopCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("altLeftCap", "y", "max", 0.011),
     ],
   },
-  ...refusalCases(ownLaptop, {
+  ...faultyCases(ownLaptop, {
     "laptop-trackpad-against-the-keys": [
       { ...OWN_PALM_REST, trackpadDepth: 0.081 },
       "trackpad stands",
@@ -202,10 +202,10 @@ export const laptopCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "laptop-palm-rest-too-deep": {
     create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/laptopCases.ts", line: 123, column: 19 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: { ...PALM_REST, depth: 0.12 } }),
-    refused: true,
+    faults: true,
   },
   "laptop-trackpad-deeper-than-its-strip": {
     create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/laptopCases.ts", line: 128, column: 19 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: { ...PALM_REST, trackpadDepth: 0.08 } }),
-    refused: true,
+    faults: true,
   },
 };

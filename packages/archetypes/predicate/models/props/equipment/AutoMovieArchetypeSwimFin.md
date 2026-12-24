@@ -14,8 +14,8 @@ The author gives blade and mass, and may give the pocket's inside, its wall, the
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The blade spans its length and width and begins where the pocket ends. Lines into the opening and up from the ankle meet nothing, and the ankle seats a foot's height over the sole. A child's fin with every size stated keeps heel, ankle, roof and root in their places, and four wrong fins are refused.
+The blade spans its length and width and begins where the pocket ends. Lines into the opening and up from the ankle meet nothing, and the ankle seats a foot's height over the sole. A child's fin with every size stated keeps heel, ankle, roof and root in their places, and four wrong fins are reported.
 
-What is unproven: the child's fin with its refusals in `divingCases.ts` and the bending blade in `limpProps.test.ts` are written and have not run. A passing run repairs this section.
+What is unproven: the child's fin with its faults in `divingCases.ts` and the bending blade in `limpProps.test.ts` are written and have not run. A passing run repairs this section.
 
 - satisfied: false

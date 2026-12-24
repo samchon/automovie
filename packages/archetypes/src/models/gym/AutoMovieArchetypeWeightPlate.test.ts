@@ -7,6 +7,7 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeBarbell } from "./AutoMovieArchetypeBarbell";
 import { AutoMovieArchetypeWeightPlate } from "./AutoMovieArchetypeWeightPlate";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const location = { file: "src/models/gym/AutoMovieArchetypeWeightPlate.test.ts", line: 11, column: 18 };
 
@@ -100,18 +101,18 @@ describe("AutoMovieArchetypeWeightPlate", (): void => {
     assert.ok(plain.every(({ id }) => !id.startsWith("opening")));
   });
 
-  test("refuses openings that leave no rim, no ring or no web", (): void => {
+  test("reports openings that leave no rim, no ring or no web", (): void => {
     const { openings, ...params } = GYM_INPUTS.gripPlate;
     for (const [change, reason] of [
       [{ outer: 0.23 }, /rim to hold/],
       [{ inner: 0.02 }, /ring round the bore/],
       [{ span: 140 }, /web is left above/],
     ] as const) {
-      const refused = compiler.model.compile(AutoMovieArchetypeWeightPlate.create({
+      const faulty = compiler.model.compile(AutoMovieArchetypeWeightPlate.create({
         location, ...params, openings: { ...openings, ...change },
       }));
-      assert.ok(!refused.success);
-      assert.ok(refused.errors.some((error) => reason.test(error.reason)));
+      const faults = requireDrawnFaults(faulty);
+      assert.ok(faults.some((error) => reason.test(error.reason)));
     }
   });
 });

@@ -14,6 +14,6 @@ Sums and halves of the author's thicknesses place the wall, rim and foot, and th
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The pet-bowl cases drop a line through either mouth to the floor without crossing the vessel, compare the hollow's depth with the author's figures and weigh both. They measure the bag, its fill and the open space above the food. They refuse a foot ring without a middle, a rim wider than the base, a cup shallower than its wall, one that narrows to its rim and a bag filled above its top. The case that weighs a bag of denser food is written and has not run. Repair: run it in CI.
+The pet-bowl cases drop a line through either mouth to the floor without crossing the vessel, compare the hollow's depth with the author's figures and weigh both. They measure the bag, its fill and the open space above the food. They report a foot ring without a middle, a rim wider than the base, a cup shallower than its wall, one that narrows to its rim and a bag filled above its top. The case that weighs a bag of denser food is written and has not run. Repair: run it in CI.
 
 - satisfied: false

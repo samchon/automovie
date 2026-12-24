@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypePlyoBox } from "./AutoMovieArchetypePlyoBox";
@@ -48,8 +48,8 @@ describe("AutoMovieArchetypePlyoBox", (): void => {
     assert.ok(turn(0.012) > turn(0.1));
   });
 
-  test("refuses boards that fill the box and a box without a height", (): void => {
-    assertArchetypeRefused(AutoMovieArchetypePlyoBox.create({ location, ...step, board: 0.12 }), /leave the box hollow/);
-    assertArchetypeRefused(AutoMovieArchetypePlyoBox.create({ location, ...step, height: 0 }), /height to jump to/);
+  test("reports boards that fill the box and a box without a height", (): void => {
+    assertArchetypeFault(AutoMovieArchetypePlyoBox.create({ location, ...step, board: 0.12 }), /leave the box hollow/);
+    assertArchetypeFault(AutoMovieArchetypePlyoBox.create({ location, ...step, height: 0 }), /height to jump to/);
   });
 });

@@ -112,7 +112,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
   "appliance-microwave-door-past-its-stop": {
     create: () => AutoMovieArchetypeMicrowave.create({ location }, 6),
     state: { door: 100 },
-    refused: "Coordinate outside travel on door",
+    faults: "Coordinate outside travel on door",
   },
   "appliance-microwave-specimen": {
     create: () => AutoMovieArchetypeMicrowave.create({
@@ -152,7 +152,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeMicrowave.create({
       location, sizes: "specimen", height: 0.3, width: 0.5, depth: 0.4, mass: 15,
     }),
-    refused: "The specimen has a cavityHeight.",
+    faults: "The specimen has a cavityHeight.",
   },
   "appliance-refrigerator-specimen": {
     create: () => AutoMovieArchetypeRefrigerator.create({
@@ -412,7 +412,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
   "appliance-pay-station-button-past-its-stop": {
     create: payStation,
     state: { keyOk: 0.01 },
-    refused: "Coordinate outside travel on keyOk",
+    faults: "Coordinate outside travel on keyOk",
   },
   "appliance-pay-station-specimen": {
     create: () => AutoMovieArchetypePayStation.create({
@@ -504,7 +504,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
   "appliance-vending-machine-flap-pulled-out": {
     create: vendingMachine,
     state: { flap: -5 },
-    refused: "Coordinate outside travel on flap",
+    faults: "Coordinate outside travel on flap",
   },
   "appliance-vending-machine-goods": {
     create: vendingMachine,
@@ -613,7 +613,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
   "appliance-atm-key-past-its-stop": {
     create: atm,
     state: { key5: 0.01 },
-    refused: "Coordinate outside travel on key5",
+    faults: "Coordinate outside travel on key5",
   },
   "appliance-range-cooktop": {
     create: () => AutoMovieArchetypeRange.create({ location }, 6),
@@ -731,7 +731,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
   "appliance-range-oven-past-its-stop": {
     create: () => AutoMovieArchetypeRange.create({ location }, 6),
     state: { ovenDoor: 95 },
-    refused: "Coordinate outside travel on ovenDoor",
+    faults: "Coordinate outside travel on ovenDoor",
   },
   "appliance-range-knob-turned": {
     create: () => AutoMovieArchetypeRange.create({ location }, 6),

@@ -18,7 +18,7 @@ The rows on cut corners, on a pot's walls and on its flare divide one part's own
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cases read that the trowel scoops beyond its neck, that the opened shears spread to a hand's reach without the blade touching the fixed grip, and that the soil ends at the foot of the pot's rim. Grips set as close as they may stand do not meet. Crossed handles, blades too thick for their grips, an over-thick pot wall and a measure from another kind are each refused.
+The cases read that the trowel scoops beyond its neck, that the opened shears spread to a hand's reach without the blade touching the fixed grip, and that the soil ends at the foot of the pot's rim. Grips set as close as they may stand do not meet. Crossed handles, blades too thick for their grips, an over-thick pot wall and a measure from another kind are each reported.
 
 The cases of a narrow scoop, slim grips, grips that lean into each other, three whorls of leaves, a bare stem and a low rim band have not run, nor have the tests of the leaves and the grips' own shapes.
 

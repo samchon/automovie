@@ -27,13 +27,13 @@ for (const seed of [0, 1, 2, 3, 4, 5, 7, 77])
   });
 
 test("builds a side-saddled horse at every seed from 0 to 99", () => {
-  const refused: string[] = [];
+  const faults: string[] = [];
   for (let seed = 0; seed < 100; ++seed) {
     const result = compiler.model.compile(
       AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, ...side }, seed),
     );
     if (!result.success)
-      refused.push(`${seed}: ${result.errors.map((e) => e.path).join(", ")}`);
+      faults.push(`${seed}: ${result.errors.map((e) => e.path).join(", ")}`);
   }
-  assert.deepEqual(refused, []);
+  assert.deepEqual(faults, []);
 });

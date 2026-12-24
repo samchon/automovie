@@ -12,6 +12,7 @@ import { requireArchetypeFixture } from "../../../internal/seeded-parameters/req
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { AutoMovieArchetypeTableKnife } from "./AutoMovieArchetypeTableKnife";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const LOCATION = {
   file: "src/models/props/tool/AutoMovieArchetypeTableKnife.test.ts",
@@ -87,7 +88,7 @@ describe("AutoMovieArchetypeTableKnife", (): void => {
       assert.equal(beside(0.9), 1, "a ray from inside the back leaves it once");
       assert.equal(beside(0.1), 0, "it starts beside the thin edge");
     }
-    const refused = compiler.model.compile(
+    const faulty = compiler.model.compile(
       AutoMovieArchetypeTableKnife.create({
         location: LOCATION,
         gripDiameter: TOOL_INPUTS.knife.gripDiameter,
@@ -96,8 +97,8 @@ describe("AutoMovieArchetypeTableKnife", (): void => {
       }),
     );
     assert.ok(
-      !refused.success &&
-        refused.errors.some(({ reason }) => reason.includes("straight edge")),
+      requireDrawnFaults(faulty).some(({ reason }) => reason.includes("straight edge")),
+
     );
   });
 

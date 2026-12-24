@@ -7,6 +7,7 @@ import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeCableMachine } from "./AutoMovieArchetypeCableMachine";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const location = { file: "src/models/gym/AutoMovieArchetypeCableMachine.test.ts", line: 12, column: 18 };
 const { column, crossover, pulldown, row } = GYM_INPUTS.cableMachine;
@@ -141,7 +142,7 @@ describe("AutoMovieArchetypeCableMachine", (): void => {
     near(size("x", "knee-post"), 0.045, "roller's post");
   });
 
-  test("lifts the whole stack, and refuses more than it, a stack that hits the top and a handle on the floor", (): void => {
+  test("lifts the whole stack, and reports more than it, a stack that hits the top and a handle on the floor", (): void => {
     const full = prepare({ ...column, selected: column.stackMass });
     assert.ok(full.model.parts.every(({ id }) => id !== "stack-resting"));
     for (const [change, reason] of [
@@ -151,11 +152,11 @@ describe("AutoMovieArchetypeCableMachine", (): void => {
       [{ reach: 0.05 }, /turns clear of its carriage/],
       [{ rodSpacing: column.stackWidth }, /rods run through the plates/],
     ] as const) {
-      const refused = compiler.model.compile(AutoMovieArchetypeCableMachine.create({ location, ...column, ...change }));
-      assert.ok(!refused.success);
+      const faulty = compiler.model.compile(AutoMovieArchetypeCableMachine.create({ location, ...column, ...change }));
+      const faults = requireDrawnFaults(faulty);
       if (reason === undefined)
-        assert.ok(refused.errors.some(({ segments }) => segments.at(-1) === "selected"));
-      else assert.ok(refused.errors.some((error) => reason.test(error.reason)));
+        assert.ok(faults.some(({ segments }) => segments.at(-1) === "selected"));
+      else assert.ok(faults.some((error) => reason.test(error.reason)));
     }
   });
 });

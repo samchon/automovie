@@ -210,19 +210,19 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "switch-rocker-into-the-wall": {
     create: () => rocker({ tilt: 10 }),
-    refused: "A pressed end stays off the wall.",
+    faults: "A pressed end stays off the wall.",
   },
   "switch-button-into-the-wall": {
     create: () => button({ travel: 0.02 }),
-    refused: "A pressed button stays off the wall.",
+    faults: "A pressed button stays off the wall.",
   },
   "switch-button-below-its-plate": {
     create: () => button({ travel: 0.0035, faceDepth: 0.003 }),
-    refused: "A pressed button stays proud of its plate.",
+    faults: "A pressed button stays proud of its plate.",
   },
   "switch-button-that-is-not-round": {
     create: () => button({ width: 0.03 }),
-    refused: "A round button is as wide as it is high.",
+    faults: "A round button is as wide as it is high.",
   },
   "switch-button-beyond-travel": {
     create: () =>
@@ -239,7 +239,7 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
         4,
       ),
     state: { press: 0.004 },
-    refused: "Coordinate outside travel on press",
+    faults: "Coordinate outside travel on press",
   },
   "switch-rocker-out-of-reach": {
     create: () =>
@@ -255,6 +255,6 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         4,
       ),
-    refused: "operable parts within a forward reach range",
+    faults: "operable parts within a forward reach range",
   },
 };

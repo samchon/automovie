@@ -14,6 +14,6 @@ Length, bowl and weight are one catalogued hook ladle's, of which a seed draws n
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeLadle.test.ts` puts the far side of the bowl at the overall length, faces the bowl's contact along +Z and holds the handle from behind. For the catalogued ladle and one of an author's sizes it meets the floor of the bowl from above and two walls across it, and measures the hook. A bowl no deeper than its wall and a hook that leaves no handle are refused. A tableware case compares the bowl's width with its diameter.
+The test `AutoMovieArchetypeLadle.test.ts` puts the far side of the bowl at the overall length, faces the bowl's contact along +Z and holds the handle from behind. For the catalogued ladle and one of an author's sizes it meets the floor of the bowl from above and two walls across it, and measures the hook. A bowl no deeper than its wall and a hook that leaves no handle are reported. A tableware case compares the bowl's width with its diameter. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

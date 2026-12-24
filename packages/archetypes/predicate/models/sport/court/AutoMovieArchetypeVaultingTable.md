@@ -14,6 +14,6 @@ Height, length and width are drawn from the men's or the women's bands. Plate, c
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cases require a base on the floor and a column that meets the top without a gap, and measure two men's tables of different build with the hands' place on the level part. A women's table of 1.35 m, a nose deeper than the top, a top that is all nose and one resting on its base are refused. The men's tables and the last three refusals are written and not run; a passing run completes this.
+The cases require a base on the floor and a column that meets the top without a gap, and measure two men's tables of different build with the hands' place on the level part. A women's table of 1.35 m, a nose deeper than the top, a top that is all nose and one resting on its base are reported. The men's tables and the last three faults are written and not run; a passing run completes this.
 
 - satisfied: false

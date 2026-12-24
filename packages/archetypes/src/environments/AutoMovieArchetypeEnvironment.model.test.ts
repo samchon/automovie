@@ -14,6 +14,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
+import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 
 const DECLARATION: IAutoMovieModelDeclaration = {
   id: "box",
@@ -85,7 +86,7 @@ describe("AutoMovieArchetypeEnvironment.model", (): void => {
     );
   });
 
-  test("stands a stated space with its entry, shifted and turned, and refuses one on a leaning frame", (): void => {
+  test("stands a stated space with its entry, shifted and turned, and reports one on a leaning frame", (): void => {
     const content = AutoMovieArchetypeEnvironment.model({
         model: declared("deck"),
         space: {
@@ -165,16 +166,16 @@ describe("AutoMovieArchetypeEnvironment.model", (): void => {
         { id: "deck", place: { turn: about({ x: 1, y: 0, z: 0 }, 10) }, type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.model.test.ts", line: 165, column: 73 }, content },
       ],
     });
-    assert.ok(!leaning.success);
+    const faults = requireDrawnFaults(leaning);
     assert.ok(
-      leaning.errors.some(
+      faults.some(
         ({ path, reason }) => path.startsWith("$.entries.deck") && /leans/.test(reason),
       ),
-      JSON.stringify(leaning.errors),
+      JSON.stringify(faults),
     );
   });
 
-  test("refuses a non-unit anchor rotation by its path", (): void => {
+  test("reports a non-unit anchor rotation by its path", (): void => {
     const content = AutoMovieArchetypeEnvironment.model({
       model: declared("scaled"),
       anchors: {
@@ -188,10 +189,10 @@ describe("AutoMovieArchetypeEnvironment.model", (): void => {
       id: "site",
       entries: [{ type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.model.test.ts", line: 189, column: 19 }, id: "block", content }],
     });
-    assert.ok(!result.success);
+    const faults = requireDrawnFaults(result);
     assert.ok(
-      result.errors.some(({ path }) => path.includes("anchors.top")),
-      JSON.stringify(result.errors),
+      faults.some(({ path }) => path.includes("anchors.top")),
+      JSON.stringify(faults),
     );
   });
 });

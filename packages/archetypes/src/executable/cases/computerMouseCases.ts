@@ -24,9 +24,9 @@ const device = (
     ...changes,
   });
 
-const refusal = (changes: Changes, reason: string): IArchetypeCase => ({
+const fault = (changes: Changes, reason: string): IArchetypeCase => ({
   create: () => device("mouse", changes),
-  refused: reason,
+  faults: reason,
 });
 
 /** Top of a button plate at rest. */
@@ -100,21 +100,21 @@ export const computerMouseCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "computerMouse-left-pressed": pressed("left"),
   "computerMouse-right-pressed": pressed("right"),
-  "computerMouse-pad-dimension-on-mouse": refusal(
+  "computerMouse-pad-dimension-on-mouse": fault(
     { padWidth: 0.2 },
     OTHER_KIND_REASON,
   ),
-  "computerMouse-click-through-plate": refusal(
+  "computerMouse-click-through-plate": fault(
     { clickTravel: 0.006 },
     "A click is shorter than the button plate is thick.",
   ),
-  "computerMouse-wheel-over-buttons": refusal(
+  "computerMouse-wheel-over-buttons": fault(
     { wheelWidth: 0.025 },
     "The wheel leaves a button on each side of it.",
   ),
   "computerMouse-wheel-on-desk": {
     create: () => device("mouse", { wheelRadius: 0.018 }),
-    refused: true,
+    faults: true,
   },
   "computerMouse-large": {
     create: () =>

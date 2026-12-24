@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 
-/** What each size of a car's body and cabin measures, as its refusal states it. */
+/** What each size of a car's body and cabin measures, as its fault states it. */
 export const CAR_BODY_REASONS: Readonly<
   Partial<Record<AutoMovieArchetypeCar.Dimension, string>>
 > = {

@@ -57,7 +57,7 @@ describe("AutoMovieArchetypeStageQuiver", (): void => {
     assert.deepEqual(inspectArchetypeModel(compiler, publication), []);
   });
 
-  test("refuses omitted dimensions and invalid or fractional slot counts", (): void => {
+  test("reports omitted dimensions and invalid or fractional slot counts", (): void => {
     assert.ok(
       !compiler.model.compile(
         AutoMovieArchetypeStageQuiver.create({ location }),

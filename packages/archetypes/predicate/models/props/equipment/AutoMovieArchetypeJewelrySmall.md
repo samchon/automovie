@@ -14,6 +14,6 @@ Parts hang under or lie beside one another by sums of their own sizes, all of th
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Hoop, drop and stone hang one under another to their summed length, the bangle spans its diameter, and a hairpin's prong comes down to the ground at its tip. The drop is swung to both sides, and each piece is measured once more at other sizes. A hoop or a bangle that is all wire, a drop that swings over, prongs that meet and prongs beside their ornament are refused. The swings, the further pieces and the refusals of swing and prongs are written and not run.
+Hoop, drop and stone hang one under another to their summed length, the bangle spans its diameter, and a hairpin's prong comes down to the ground at its tip. The drop is swung to both sides, and each piece is measured once more at other sizes. A hoop or a bangle that is all wire, a drop that swings over, prongs that meet and prongs beside their ornament are reported. The swings, the further pieces and the faults of swing and prongs are written and not run.
 
 - satisfied: false

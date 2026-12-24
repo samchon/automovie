@@ -7,7 +7,7 @@ import { createBrimHat } from "../hat-style/createBrimHat";
 
 /**
  * A hat standing on its round brim or rim, the crown toward `+Y`. A style that
- * no hat has is refused by the draw, which lists those there are.
+ * no hat has is reported by the draw, which lists those there are.
  */
 export function createHatArchetype(
   params: AutoMovieArchetypeHat.IParams,

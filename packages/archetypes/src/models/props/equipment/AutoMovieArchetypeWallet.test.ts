@@ -28,11 +28,11 @@ describe("AutoMovieArchetypeWallet", (): void => {
       assert.ok(compiles(wallet({ ...reference, openAngle })));
   });
 
-  test("refuses an opening past the fold's limit", (): void => {
+  test("reports an opening past the fold's limit", (): void => {
     assert.ok(!compiles(wallet({ ...reference, openAngle: 178 })));
   });
 
-  test("refuses a pocket too narrow for a bank card", (): void => {
+  test("reports a pocket too narrow for a bank card", (): void => {
     assert.ok(!compiles(wallet({ ...reference, width: 0.1 })));
   });
 

@@ -14,7 +14,7 @@ A single switch forwards the parameters and the seed. Every figure therefore com
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeDevice.test.ts` compares each kind with the producer the table names from the same seed and refuses each dimension at twice the largest catalogued value. The device cases read the phone's screen upright on its glass and a remote of an author's own sizes through this entry. The calls through the table and both cases are written and not run.
+The test `AutoMovieArchetypeDevice.test.ts` compares each kind with the producer the table names from the same seed and reports each dimension at twice the largest catalogued value. The device cases read the phone's screen upright on its glass and a remote of an author's own sizes through this entry. The calls through the table and both cases are written and not run.
 
 - satisfied: false
 
@@ -54,7 +54,7 @@ The camera's grip bar and barrel are worked into its size by its own family afte
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The device test compares the camera from here with the selector's and refuses a depth at twice the largest catalogued one. The comparison through the key is written and not run.
+The device test compares the camera from here with the selector's and reports a depth at twice the largest catalogued one. The comparison through the key is written and not run.
 
 - satisfied: false
 

@@ -14,6 +14,6 @@ A maker's sizes are the bands and an author's own take their place, the author m
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The shank rises from the handle's top and ends at the stated length, where the working face points straight out. A named maker's driver is built without a seed. For both points, at the maker's sizes and at an author's, lines through the tip meet a blade along X and, on the cross alone, one along Z. Three misfits are refused.
+The shank rises from the handle's top and ends at the stated length, where the working face points straight out. A named maker's driver is built without a seed. For both points, at the maker's sizes and at an author's, lines through the tip meet a blade along X and, on the cross alone, one along Z. Three misfits are reported. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

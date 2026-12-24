@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeDrawerUnit {
    * @param params Unit kind, optional scene ID, sizes, count of drawers and
    *   chest slide model. Defaults to ID `storage`.
    * @param seed Numeric seed for the chest's slide model. Without it a slide
-   *   left free is refused.
+   *   left free is reported.
    * @returns A model declaration for the compiler.
    */
   export function create(

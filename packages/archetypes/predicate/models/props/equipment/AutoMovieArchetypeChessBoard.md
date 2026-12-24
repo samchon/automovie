@@ -14,6 +14,6 @@ The side is a declared law of eight squares and two borders. Every socket and ev
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests centre all sockets one square apart from a1 at +X -Z, the left hand of a White who faces +Z, to h8 at -X +Z. A second board of 5 cm squares with a wider border keeps its own side and sockets, and each of its 32 dark squares lies under the socket of its name. Squares of 7 cm and a missing border are refused.
+Tests centre all sockets one square apart from a1 at +X -Z, the left hand of a White who faces +Z, to h8 at -X +Z. A second board of 5 cm squares with a wider border keeps its own side and sockets, and each of its 32 dark squares lies under the socket of its name. Squares of 7 cm and a missing border are reported. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

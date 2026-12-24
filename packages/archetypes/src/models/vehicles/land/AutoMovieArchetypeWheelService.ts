@@ -88,7 +88,7 @@ export namespace AutoMovieArchetypeWheelService {
    * Build a central hex fastener that turns on the hub's axle.
    *
    * Its clamping flange lies on the wheel's seat round the bore and holds the
-   * wheel on the pilot. A flange no wider than the bore is refused.
+   * wheel on the pilot. A flange no wider than the bore is reported.
    *
    * Align `mount` with the hub's `fastenerMount`. `turn` is signed degrees
    * about model +X. The `drive` frame keeps the hex's phase at its exterior

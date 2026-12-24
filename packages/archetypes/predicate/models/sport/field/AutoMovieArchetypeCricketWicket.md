@@ -14,6 +14,6 @@ The senior wicket has the Law's height, width and bail lengths, and its stumps m
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cases measure the Law's wicket, a junior one at its author's sizes with stumps in the ground, and one without bails, and find a bail touching both its stumps. Five refusals name a stump too thick, a changed height, a bail too high, a spigot wider than the groove and a barrel longer than the gap. They are written and not run, and none of them knocks a bail off. A case that breaks one bail and finds the other in place completes this.
+The cases measure the Law's wicket, a junior one at its author's sizes with stumps in the ground, and one without bails, and find a bail touching both its stumps. Five faults name a stump too thick, a changed height, a bail too high, a spigot wider than the groove and a barrel longer than the gap. They are written and not run, and none of them knocks a bail off. A case that breaks one bail and finds the other in place completes this.
 
 - satisfied: false

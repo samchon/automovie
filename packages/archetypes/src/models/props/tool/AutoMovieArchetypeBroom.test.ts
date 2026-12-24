@@ -13,8 +13,9 @@ import {
   prepareStationery,
   stationerySite,
 } from "../../../internal/test/archetypes/prepareStationery";
-import { refusedReason } from "../../../internal/test/archetypes/refusedReason";
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeBroom } from "./AutoMovieArchetypeBroom";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: string): void {
   assert.ok(
@@ -84,7 +85,7 @@ describe("AutoMovieArchetypeBroom", (): void => {
     }
   });
 
-  test("refuses hands that leave the clear shaft or change places", (): void => {
+  test("reports hands that leave the clear shaft or change places", (): void => {
     for (const [name, dimension, height] of [
       ["upper above the shaft", "upperGripHeight", 1.56],
       ["lower on the head", "lowerGripHeight", 0.08],
@@ -93,8 +94,8 @@ describe("AutoMovieArchetypeBroom", (): void => {
       const result = compiler.model.compile(
         AutoMovieArchetypeBroom.create({ ...LONG_TOOL_INPUTS.broom, [dimension]: height }, 1),
       );
-      assert.ok(!result.success, name);
-      assert.ok(result.errors.some(({ segments }) => segments.includes(dimension)), name);
+      const faults = requireDrawnFaults(result, name);
+      assert.ok(faults.some(({ segments }) => segments.includes(dimension)), name);
     }
   });
 
@@ -154,8 +155,8 @@ describe("AutoMovieArchetypeBroom", (): void => {
     }
   });
 
-  test("refuses bristles without a block over them", (): void => {
-    refusedReason(
+  test("reports bristles without a block over them", (): void => {
+    assertArchetypeFault(
       AutoMovieArchetypeBroom.create({ ...OWN_LONG_TOOL_INPUTS.broom, bristle: 0.11 }),
       "Value outside The bristles stand in a block.",
     );

@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-This records a range with its unit and its source for a family's draw. Drawing from the range and refusing a value outside it happen in the compiler.
+This records a range with its unit and its source for a family's draw. Drawing from the range and reporting a value outside it happen in the compiler.
 
 - satisfied: true
 
@@ -14,7 +14,7 @@ Both ends are returned as given. The provisional mark is added only when it is p
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-It declares no body, so it owes no mass or joint. `AutoMovieArchetypeBand.test.ts` checks that a reversed or provisional band is refused where a model draws from it, and that a unit other than the metre and its source survive in a drawn mass. The check of that unit has not run in CI.
+It declares no body, so it owes no mass or joint. `AutoMovieArchetypeBand.test.ts` checks that a reversed or provisional band is reported where a model draws from it, and that a unit other than the metre and its source survive in a drawn mass. The check of that unit has not run in CI.
 
 - satisfied: false
 
@@ -34,9 +34,9 @@ The unit is the one thing it decides. A source in inches has to be converted by 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-It yields a record and not a model. The core tests fix a length at half a metre with it and read back that length, the unit and the source. They see a reversed and a provisional range refused.
+It yields a record and not a model. The core tests fix a length at half a metre with it and read back that length, the unit and the source. They see a reversed and a provisional range reported. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/core/AutoMovieArchetypeBand.ts#AutoMovieArchetypeBand.across
 
@@ -54,6 +54,6 @@ It returns its arguments and the unit `m` in one object. An end that the source 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-It makes no shape of its own. The core tests span the observed lengths, skip a row without the figure and accept stated ends that enclose the rows. They see a stated end inside the rows and an empty set of rows refused.
+It makes no shape of its own. The core tests span the observed lengths, skip a row without the figure and accept stated ends that enclose the rows. They see a stated end inside the rows and an empty set of rows reported. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

@@ -14,6 +14,6 @@ One of two catalogued lighters supplies the outer size and weight whole, or the 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A test stands the catalogued lighter to its height with the wheel on top and the button under the thumb. Another grips the body over its height and thumbs the wheel through its travel. Cases press the button of an author's lighter and refuse a button that sinks into the case and a wheel wider than it.
+A test stands the catalogued lighter to its height with the wheel on top and the button under the thumb. Another grips the body over its height and thumbs the wheel through its travel. Cases press the button of an author's lighter and report a button that sinks into the case and a wheel wider than it. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

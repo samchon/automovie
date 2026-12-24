@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeWoodenDummy } from "./AutoMovieArchetypeWoodenDummy";
@@ -75,16 +75,16 @@ describe("AutoMovieArchetypeWoodenDummy", (): void => {
     }
   });
 
-  test("refuses parts that would meet, roots outside the trunk and slats that would miss it", (): void => {
-    const refuse = (params: Partial<AutoMovieArchetypeWoodenDummy.IParams>, reason: RegExp) =>
-      assertArchetypeRefused(AutoMovieArchetypeWoodenDummy.create({ location, ...gym, ...params }), reason);
-    refuse({ root: 0.03, upperDrop: 0.03, mount: undefined, play: undefined }, /armLeft enters .* into armMiddle/);
-    refuse({ root: 0.09 }, /end of arm(Left|Right) reaches .* out of trunk/);
-    refuse({ height: 0.6, mount: undefined }, /end of arm(Left|Right) reaches .* out of trunk/);
-    refuse({ below: 0.01 }, /end of legUpper reaches .* out of trunk/);
-    refuse({ mount: { ...gym.mount, lower: 1.72 } }, /slat-(upper|lower) enters .* into slat-/);
-    refuse({ mount: { ...gym.mount, span: 0.25 } }, /trunk enters .* into post-/);
-    refuse({ mount: { ...gym.mount, lower: 0.6 } }, /lower slat passes through the trunk/);
-    refuse({ mount: { ...gym.mount, upper: 2.3 } }, /upper slat passes through the trunk/);
+  test("reports parts that would meet, roots outside the trunk and slats that would miss it", (): void => {
+    const faulty = (params: Partial<AutoMovieArchetypeWoodenDummy.IParams>, reason: RegExp) =>
+      assertArchetypeFault(AutoMovieArchetypeWoodenDummy.create({ location, ...gym, ...params }), reason);
+    faulty({ root: 0.03, upperDrop: 0.03, mount: undefined, play: undefined }, /armLeft enters .* into armMiddle/);
+    faulty({ root: 0.09 }, /end of arm(Left|Right) reaches .* out of trunk/);
+    faulty({ height: 0.6, mount: undefined }, /end of arm(Left|Right) reaches .* out of trunk/);
+    faulty({ below: 0.01 }, /end of legUpper reaches .* out of trunk/);
+    faulty({ mount: { ...gym.mount, lower: 1.72 } }, /slat-(upper|lower) enters .* into slat-/);
+    faulty({ mount: { ...gym.mount, span: 0.25 } }, /trunk enters .* into post-/);
+    faulty({ mount: { ...gym.mount, lower: 0.6 } }, /lower slat passes through the trunk/);
+    faulty({ mount: { ...gym.mount, upper: 2.3 } }, /upper slat passes through the trunk/);
   });
 });

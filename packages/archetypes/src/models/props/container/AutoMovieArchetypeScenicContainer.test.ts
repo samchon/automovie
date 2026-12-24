@@ -9,6 +9,7 @@ import { AutoMovieArchetypeMoldedCrate } from "./AutoMovieArchetypeMoldedCrate";
 import { AutoMovieArchetypePlankCoffer } from "./AutoMovieArchetypePlankCoffer";
 import { AutoMovieArchetypeScenicBasket } from "./AutoMovieArchetypeScenicBasket";
 import { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -71,7 +72,7 @@ test("only the named cargo pod adds the lower mount", () => {
   }
 });
 
-test("refuses each unsupported measurement and each dimension outside its band", () => {
+test("reports each unsupported measurement and each dimension outside its band", () => {
   for (const kind of AutoMovieArchetypeScenicContainer.KINDS) {
     for (const dimension of ["height", "width", "depth", "mass"] as const) {
       const band = AutoMovieArchetypeScenicContainer.BANDS[kind][dimension];
@@ -81,12 +82,12 @@ test("refuses each unsupported measurement and each dimension outside its band",
         [dimension]: band === undefined ? 0 : 2 * band.maximum,
       }, 1);
       const result = compiler.model.compile(request);
-      assert.ok(!result.success);
-      assert.ok(result.errors.some(({ path }) => path.includes(dimension)));
+      const faults = requireDrawnFaults(result);
+      assert.ok(faults.some(({ path }) => path.includes(dimension)));
     }
     if (kind !== "moldedCrate") {
       const missing = compiler.model.compile(AutoMovieArchetypeScenicContainer.create({ kind, location }, 1));
-      assert.ok(!missing.success);
+      requireDrawnFaults(missing);
     }
   }
 });

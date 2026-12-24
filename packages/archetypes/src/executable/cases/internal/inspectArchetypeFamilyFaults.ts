@@ -1,20 +1,17 @@
-import { archetypeFamilyCompiler as compiler } from "./archetypeFamilyCompiler";
-import type {
-  IAutoMovieModelBand,
-} from "@automovie/interface";
+import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import type { IArchetypeFamily } from "./IArchetypeFamily";
+import { archetypeFamilyCompiler as compiler } from "./archetypeFamilyCompiler";
 import { declaredModelLimit } from "./declaredModelLimit";
-import { explainArchetypeRefusal } from "./explainArchetypeRefusal";
+import { inspectArchetypeFault } from "./inspectArchetypeFault";
 
 /**
- * A family refuses each dimension fixed outside its band (or its active
- * authored limit), or a count fixed to a fraction, and the refusal names that
- * dimension.
+ * A family draws each dimension fixed outside its band (or its active authored
+ * limit), or a count fixed to a fraction, and names that dimension as the fault.
  *
  * @returns One line per finding; empty when the family holds.
  */
-export function inspectArchetypeFamilyRefusals(
+export function inspectArchetypeFamilyFaults(
   family: IArchetypeFamily,
 ): string[] {
   return Object.entries(family.BANDS).flatMap(
@@ -47,17 +44,13 @@ export function inspectArchetypeFamilyRefusals(
               ? [band.minimum + 0.5]
               : []),
           ];
-      return outside.flatMap((value: number): string[] => {
-        const built = compiler.model.compile(family.create({ [dimension]: value }, 1));
-        if (built.success) return [`${dimension} at ${value} is accepted`];
-        return built.errors.some(
-          ({ segments }) => segments.includes(dimension),
-        )
-          ? []
-          : [
-              `${dimension} at ${value} is refused for another reason: ${explainArchetypeRefusal(built)}`,
-            ];
-      });
+      return outside.flatMap((value: number): string[] =>
+        inspectArchetypeFault(
+          compiler.model.compile(family.create({ [dimension]: value }, 1)),
+          dimension,
+          value,
+        ),
+      );
     },
   );
 }

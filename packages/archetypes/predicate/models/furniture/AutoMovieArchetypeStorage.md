@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Wardrobe, chest, filing cabinet, locker and bookcase are saved under one recipe and built by three producers. All of them share one family name, one set of units and one draw, which refuses a size that only another kind has.
+Wardrobe, chest, filing cabinet, locker and bookcase are saved under one recipe and built by three producers. All of them share one family name, one set of units and one draw, which reports a size that only another kind has.
 
 - satisfied: true
 
@@ -14,7 +14,7 @@ A switch forwards the recipe and the seed. No size is read on the way.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Its test matches each kind with the kind's own family from the same seed, and builds each kind with any one of its reference sizes a twentieth smaller and larger. The storage cases state a size of another kind and expect its refusal. These have not run since the source changed.
+Its test matches each kind with the kind's own family from the same seed, and builds each kind with any one of its reference sizes a twentieth smaller and larger. The storage cases state a size of another kind and expect its fault. These have not run since the source changed.
 
 - satisfied: false
 

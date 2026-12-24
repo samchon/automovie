@@ -14,6 +14,6 @@ One segment is the stated length over the stated number of segments, written as 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The myriapod cases stand it on the floor from its front at the origin to its tail a length behind, bend its last hinge and find the segments ahead unmoved, do the first of these again for a body of 22 segments, and refuse a hinge past its bend and one without mass. The cases of the 22 segments and of the bend are written and have not run. Repair: run them in CI.
+The myriapod cases stand it on the floor from its front at the origin to its tail a length behind, bend its last hinge and find the segments ahead unmoved, do the first of these again for a body of 22 segments, and report a hinge past its bend and one without mass. The cases of the 22 segments and of the bend are written and have not run. Repair: run them in CI.
 
 - satisfied: false

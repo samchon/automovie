@@ -14,6 +14,6 @@ Rails and pane are the sash less its rails, and two sashes share the opening and
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The opening cases break the pane alone at its calibrated energy, nothing below it, and never a pane without calibration. They raise a hung sash under its head before the fixed one, refuse one that would go through it, and build a sliding window of another make. `openingModels.test.ts` opens each kind its own way and frames both panes at both ends of every size. These tests have not run since the source changed.
+The opening cases break the pane alone at its calibrated energy, nothing below it, and never a pane without calibration. They raise a hung sash under its head before the fixed one, report one that would go through it, and build a sliding window of another make. `openingModels.test.ts` opens each kind its own way and frames both panes at both ends of every size. These tests have not run since the source changed.
 
 - satisfied: false

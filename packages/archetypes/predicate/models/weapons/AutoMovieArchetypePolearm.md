@@ -14,6 +14,6 @@ Two museum spearheads and the Pattern 1894 lance supply figures, each with its s
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Three head lengths bring a lance's tip to 2.76 m, its grip lies behind the centre of mass, and heads drawn from 200 seeds stay inside their cited lengths and masses. Named cases read a lance held behind its middle, a longer lance and a broad spear of an author's sizes, and refuse a head heavier than the whole, a blade widest in its socket, a spear with a grip, a second length for the pattern and a hand past the butt. The cases and the changed head test are written and have not run.
+Three head lengths bring a lance's tip to 2.76 m, its grip lies behind the centre of mass, and heads drawn from 200 seeds stay inside their cited lengths and masses. Named cases read a lance held behind its middle, a longer lance and a broad spear of an author's sizes, and report a head heavier than the whole, a blade widest in its socket, a spear with a grip, a second length for the pattern and a hand past the butt. The cases and the changed head test are written and have not run.
 
 - satisfied: false

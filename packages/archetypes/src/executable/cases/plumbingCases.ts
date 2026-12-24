@@ -9,7 +9,7 @@ import { AutoMovieArchetypeWashbasin } from "../../models/architecture/interior/
 import { AutoMovieArchetypeValve } from "../../models/architecture/structure/AutoMovieArchetypeValve";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { IArchetypeCase } from "./IArchetypeCase";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 const MM: number = AutoMovieArchetypeUnits.MILLIMETRE;
@@ -99,7 +99,7 @@ function valve(
 
 /** The facts that make each plumbing fixture right beyond what every model keeps. */
 export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
-  ...refusalCases(tap, {
+  ...faultyCases(tap, {
     "plumbing-tap-spout-over-its-lever": [
       { source: "specimen", height: 0.1, outlet: 0.09 },
       "spout enters",
@@ -113,7 +113,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       "The spout is no thicker than the body.",
     ],
   }),
-  ...refusalCases(beerTap, {
+  ...faultyCases(beerTap, {
     "plumbing-beer-tap-narrow-head": [
       { headWidth: 0.15 },
       "Both faucets leave the head's front.",
@@ -127,7 +127,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       "The spout leaves the faucet before its end.",
     ],
   }),
-  ...refusalCases(washbasin, {
+  ...faultyCases(washbasin, {
     "plumbing-washbasin-wide-mixer": [
       { tapDiameter: 0.11 },
       "The mixer stands on the deck behind the bowl.",
@@ -153,7 +153,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       "The water falls into the bowl, not before it.",
     ],
   }),
-  ...refusalCases(toilet, {
+  ...faultyCases(toilet, {
     "plumbing-toilet-opening-past-its-ring": [
       { openingWidth: 0.38 },
       "The opening lies inside the seat ring.",
@@ -171,7 +171,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       "lid enters",
     ],
   }),
-  ...refusalCases(shower, {
+  ...faultyCases(shower, {
     "plumbing-shower-threshold-over-the-rule": [
       { threshold: 0.02 },
       "608.7",
@@ -205,7 +205,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       "The stall has room between its seat and its valve.",
     ],
   }),
-  ...refusalCases(valve, {
+  ...faultyCases(valve, {
     "plumbing-valve-wheel-in-the-bonnet": [
       { bonnetHeight: 0.56 },
       "into bonnet",
@@ -365,7 +365,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
         length: 1.7, width: 0.75, rim: 0.56, wellLength: 1.8, wellWidth: 0.55,
         waterDepth: 0.35, wellDepth: 0.42, mass: 45,
       }),
-    refused: "The well lies inside the bath.",
+    faults: "The well lies inside the bath.",
   },
   "plumbing-toilet-specimen": {
     create: () =>
@@ -486,7 +486,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
         height: 0.5,
         wheel: 0.2,
       }),
-    refused: "Unknown option on model",
+    faults: "Unknown option on model",
   },
   "plumbing-tap-specimen": {
     create: () =>
@@ -668,7 +668,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "plumbing-tap-reach-past-grohe": {
     create: () => AutoMovieArchetypeTap.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 141, column: 19 },  ...PLUMBING_INPUTS.tap, reach: 0.2 }, 2),
-    refused: "a projection of 106 to 109 mm",
+    faults: "a projection of 106 to 109 mm",
   },
   "plumbing-bathtub-alcove": {
     create: () => AutoMovieArchetypeBathtub.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 137, column: 19 },  ...SANITARY_INPUTS.bathtub }, 3),
@@ -754,7 +754,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
   "plumbing-shower-valve-past-hot": {
     create: () => AutoMovieArchetypeShower.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 218, column: 19 },  ...SANITARY_INPUTS.shower }, 6),
     state: { control: 151 },
-    refused: "Coordinate outside travel on control",
+    faults: "Coordinate outside travel on control",
   },
   "plumbing-valve-4in": {
     create: () => AutoMovieArchetypeValve.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 231, column: 19 },  ...PLUMBING_INPUTS.valve, model: "4in" }, 2),

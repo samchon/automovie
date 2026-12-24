@@ -16,6 +16,6 @@ The diameter, the hanging length and the mass are the author's or drawn from the
 
 The ribbon hangs from the model's origin down to the disc. A small medal with every size stated spans them, and nothing crosses the opening between its two strands.
 
-What is unproven: the small medal and its two refusals in `personalCases.ts` and the limp ribbon in `limpProps.test.ts` are written and have not run. A passing run repairs this section.
+What is unproven: the small medal and its two faults in `personalCases.ts` and the limp ribbon in `limpProps.test.ts` are written and have not run. A passing run repairs this section.
 
 - satisfied: false

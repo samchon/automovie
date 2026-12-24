@@ -14,6 +14,6 @@ The slant is a distance law over riser and tread. The sloped rail is stated as a
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeStairs.test.ts` puts every nosing one riser up and one tread on and the rail's top the rail height above each. It refuses 1 or 21 risers, a fraction of one and a tread under 279 mm. An access case gives the landing and the rail's level run an author's own sizes. These tests have not run since the source changed.
+The test `AutoMovieArchetypeStairs.test.ts` puts every nosing one riser up and one tread on and the rail's top the rail height above each. It reports 1 or 21 risers, a fraction of one and a tread under 279 mm. An access case gives the landing and the rail's level run an author's own sizes. These tests have not run since the source changed.
 
 - satisfied: false

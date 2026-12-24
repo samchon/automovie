@@ -14,6 +14,6 @@ Every kind draws its published figures or takes the author's own for each of the
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests compare stones with that law, hold two recorded bolts and shafts of the author's sizes to their lengths and weights, measure heads and feathers, build every kind of the author's sizes and refuse missing measures and a fuze wider than its grenade. They were not run since heads, feathers and own sizes were added.
+Tests compare stones with that law, hold two recorded bolts and shafts of the author's sizes to their lengths and weights, measure heads and feathers, build every kind of the author's sizes and report missing measures and a fuze wider than its grenade. They were not run since heads, feathers and own sizes were added.
 
 - satisfied: false

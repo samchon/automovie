@@ -14,6 +14,6 @@ The author gives the anchor's height, the whole length, the thickness and the we
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit tests hang two ropes of different makes, swing both to and fro and sideways about their anchors, and lay a longer rope's tail on the floor without losing any of its length. A mechanism test lets a rope just touch the floor, lengthens it, and refuses one without a length. The gym case finds the top at the anchor and the end one length below. Until continuous integration runs them on this source, the section stays open.
+The unit tests hang two ropes of different makes, swing both to and fro and sideways about their anchors, and lay a longer rope's tail on the floor without losing any of its length. A mechanism test lets a rope just touch the floor, lengthens it, and reports one without a length. The gym case finds the top at the anchor and the end one length below. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

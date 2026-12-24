@@ -14,6 +14,6 @@ The author measures the frame. The published bike gives the floor base and the w
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A mechanism test turns the crank through its four quadrants and finds each pedal at the crank's height and level all the way. Unit tests build a full-size bike and a small one of an author's own, turn a flywheel before and beyond the stem, set saddle and handlebar as far as they go, slide them on pins of two thicknesses, and refuse eleven frames whose parts would meet, fall off or weigh too much. The gym case reads the heights of the saddle and both grips. Until continuous integration runs them on this source, the section stays open.
+A mechanism test turns the crank through its four quadrants and finds each pedal at the crank's height and level all the way. Unit tests build a full-size bike and a small one of an author's own, turn a flywheel before and beyond the stem, set saddle and handlebar as far as they go, slide them on pins of two thicknesses, and report eleven frames whose parts would meet, fall off or weigh too much. The gym case reads the heights of the saddle and both grips. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

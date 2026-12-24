@@ -11,7 +11,7 @@ import { STAIRS_STEPS } from "../building-access/STAIRS_STEPS";
  * compiler.
  *
  * An end named as `{ opening }` is fitted: it takes the opening's clear section
- * and is refused when the anchor has none. A path tuple or `{ anchor }` lands
+ * and is reported when the anchor has none. A path tuple or `{ anchor }` lands
  * on the anchor alone.
  *
  * @param props The two ends and the span's dimensions.

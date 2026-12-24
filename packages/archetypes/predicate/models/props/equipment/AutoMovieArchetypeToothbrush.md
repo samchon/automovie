@@ -14,6 +14,6 @@ Length, width, head length, head height and mass are all inputs. The handle keep
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test ends three brushes in a head shorter than the handle and as wide, with the tufts on it and the face on their tips. Cases measure the bristles and the gaps between tufts and rows, and refuse bristles without a head plate. None of this has run since the tufts exist.
+The test ends three brushes in a head shorter than the handle and as wide, with the tufts on it and the face on their tips. Cases measure the bristles and the gaps between tufts and rows, and report bristles without a head plate. None of this has run since the tufts exist.
 
 - satisfied: false

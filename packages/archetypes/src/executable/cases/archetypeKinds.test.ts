@@ -73,9 +73,9 @@ function visitChoices(
 
 /**
  * A dimension that only another kind of a family has is not one the chosen kind
- * can take, so fixing it is refused rather than ignored.
+ * can take, so fixing it is reported rather than ignored.
  */
-describe("a family refuses a dimension that only another of its kinds has", (): void => {
+describe("a family reports a dimension that only another of its kinds has", (): void => {
   test.each([...KINDS])("%s", (owner: string, kinds): void => {
     const findings: string[] = [];
     for (const [kind, family] of kinds) {

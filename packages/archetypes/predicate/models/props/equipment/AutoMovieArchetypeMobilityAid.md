@@ -14,9 +14,9 @@ Parameters and seed pass through unread apart from the kind.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Each kind equals its own family's model for the same seed, and a banded dimension at twice its largest value is refused through this entry too.
+Each kind equals its own family's model for the same seed, and a banded dimension at twice its largest value is reported through this entry too. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/props/equipment/AutoMovieArchetypeMobilityAid.ts#AutoMovieArchetypeMobilityAid.IProducers.cane
 

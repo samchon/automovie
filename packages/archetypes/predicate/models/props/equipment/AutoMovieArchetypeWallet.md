@@ -16,6 +16,6 @@ The declaration states sums and shares of its sizes as expressions for the compi
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cases place the upper leaf's edge closed, half open and fully open, lay an author's wallet flat with both hides and the spine in one plane, and measure the room for a card and a banknote in both leaves. They refuse a wallet narrower than a card, a pocket too tight for one or off its leaf, leather that leaves no room for a banknote, corners that meet, and an opening past the fold or past flat. They have not been run since the wallet was rebuilt.
+The cases place the upper leaf's edge closed, half open and fully open, lay an author's wallet flat with both hides and the spine in one plane, and measure the room for a card and a banknote in both leaves. They report a wallet narrower than a card, a pocket too tight for one or off its leaf, leather that leaves no room for a banknote, corners that meet, and an opening past the fold or past flat. They have not been run since the wallet was rebuilt.
 
 - satisfied: false

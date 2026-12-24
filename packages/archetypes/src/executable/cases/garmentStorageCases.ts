@@ -5,7 +5,7 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 
 type Changes = Partial<
@@ -55,9 +55,9 @@ const rack = (changes: Changes = {}) =>
     ...changes,
   });
 
-const refused = (create: IArchetypeCase["create"]): IArchetypeCase => ({
+const faulty = (create: IArchetypeCase["create"]): IArchetypeCase => ({
   create,
-  refused: true,
+  faults: true,
 });
 
 /** What a hanging garment and its storage rack need. */
@@ -235,25 +235,25 @@ export const garmentStorageCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     ],
   },
-  ...refusalCases(hanger, {
+  ...faultyCases(hanger, {
     "garment-storage-clothes-hanger-negative-width": [{ width: -0.1 }, "The span of the hanger's arms from tip to tip."],
     "garment-storage-clothes-hanger-short-hook": [{ hookHeight: 0.045 }, "The hook's neck and bend fit below its curl."],
     "garment-storage-clothes-hanger-thick-wire": [{ hookWire: 0.03 }, "The curl leaves room for a rail inside it."],
     "garment-storage-clothes-hanger-hook-past-height": [{ height: 0.11 }, "The arms fall from their joint to the trouser bar."],
     "garment-storage-clothes-hanger-stock-past-width": [{ width: 0.04 }, "The trouser bar has a free run between the arm tips."],
   }),
-  ...refusalCases(rack, {
+  ...faultyCases(rack, {
     "garment-storage-garment-rack-narrow": [{ width: 0.1 }, "The rail has a free run between both posts."],
     "garment-storage-garment-rack-short-feet": [{ depth: 0.05 }, "The feet reach in front of and behind the posts."],
     "garment-storage-garment-rack-thick-rail": [{ railDiameter: 0.04 }, "The rail ends inside the heads of the posts."],
     "garment-storage-garment-rack-low-lower-rail": [{ lowerRailHeight: 0.04 }, "lower-rail enters"],
     "garment-storage-garment-rack-high-lower-rail": [{ lowerRailHeight: 1.57 }, "lower-rail enters"],
   }),
-  "garment-storage-clothes-hanger-rack-dimension": refused(() =>
+  "garment-storage-clothes-hanger-rack-dimension": faulty(() =>
     hanger({ railDiameter: 0.02 }),
   ),
 
-  "garment-storage-garment-rack-hanger-dimension": refused(() =>
+  "garment-storage-garment-rack-hanger-dimension": faulty(() =>
     rack({ hookWire: 0.004 }),
   ),
 };

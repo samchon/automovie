@@ -14,6 +14,6 @@ Three makers' ring openings are data, a specimen states its own, and every other
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests set the strap against a read ring and one of an author's size, measure the clear opening between the walls of square loops, place the strap above a loop or along the middle of a sleeve, and refuse a sleeve narrower than its bat. The named case faces the socket upward and the belt hook to the wearer. These tests have not run since the source changed.
+Tests set the strap against a read ring and one of an author's size, measure the clear opening between the walls of square loops, place the strap above a loop or along the middle of a sleeve, and report a sleeve narrower than its bat. The named case faces the socket upward and the belt hook to the wearer. These tests have not run since the source changed.
 
 - satisfied: false

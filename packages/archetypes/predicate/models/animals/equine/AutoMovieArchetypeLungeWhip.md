@@ -14,6 +14,6 @@ Handle, shaft, lash and popper are dimensions, and every size is the author's, w
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `lungeWhip.test.ts` finds the grip at the middle of the handle's front with its line up the shaft, joins the stock to the handle without a gap, and compares two builds. It also opens the lash to its full reach, builds an author's own lengths and refuses a shaft no longer than its handle; these have not run in CI.
+The test `lungeWhip.test.ts` finds the grip at the middle of the handle's front with its line up the shaft, joins the stock to the handle without a gap, and compares two builds. It also opens the lash to its full reach, builds an author's own lengths and reports a shaft no longer than its handle; these have not run in CI.
 
 - satisfied: false

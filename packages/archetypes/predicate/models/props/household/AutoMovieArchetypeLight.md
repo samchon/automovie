@@ -14,7 +14,7 @@ The request is handed on with its seed. The rows each lamp then declares divide 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The lamps and the pendant come out at the sizes and weights IKEA prints and the lantern at its maker's, all built through this entry. Each missing or non-positive measure is refused independently, and so is each misfit of a specimen that the test lists. The light lies in a hollow in the product and in the specimen. These tests are written and not run.
+The lamps and the pendant come out at the sizes and weights IKEA prints and the lantern at its maker's, all built through this entry. Each missing or non-positive measure is reported independently, and so is each misfit of a specimen that the test lists. The light lies in a hollow in the product and in the specimen. These tests are written and not run.
 
 - satisfied: false
 
@@ -88,7 +88,7 @@ Table lamps are made by the standing lamp's function, which asks for the kind. T
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Nothing fills in the missing mass at this entry. The compiler refuses the lamp without it.
+Nothing fills in the missing mass at this entry. The compiler reports the lamp without it.
 
 - satisfied: true
 

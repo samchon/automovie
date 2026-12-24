@@ -14,6 +14,6 @@ The author gives body, sleeves, zip travel and weight. Panel thickness, collar, 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The panels hang from the sleeves' depth to the hem, each sleeve keeps its clear width down to its exit, the pull travels its stated way and no farther. Zipper stops that would pass the hem are refused. A named case reads a jacket with deep pockets of its author's sizes, and three refuse a pocket through the hem, one past its front and fronts that meet. The cases and the changed panel test are written and have not run.
+The panels hang from the sleeves' depth to the hem, each sleeve keeps its clear width down to its exit, the pull travels its stated way and no farther. Zipper stops that would pass the hem are reported. A named case reads a jacket with deep pockets of its author's sizes, and three report a pocket through the hem, one past its front and fronts that meet. The cases and the changed panel test are written and have not run.
 
 - satisfied: false

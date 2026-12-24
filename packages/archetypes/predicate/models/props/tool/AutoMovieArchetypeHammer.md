@@ -14,6 +14,6 @@ Length, grip and both weights belong to the author. The head is 30 mm high, 28 m
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The head sits across the handle's top and outweighs it, and the face looks forward from the head's front end. `AutoMovieArchetypeHammer.test.ts` builds the three heads at the reference sizes and at an author's, measures span and weight, drops a line between the arms of the claw and through each of them, and refuses four misfits. It is written and not run.
+The head sits across the handle's top and outweighs it, and the face looks forward from the head's front end. `AutoMovieArchetypeHammer.test.ts` builds the three heads at the reference sizes and at an author's, measures span and weight, drops a line between the arms of the claw and through each of them, and reports four misfits. It is written and not run.
 
 - satisfied: false

@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypePullUpBar } from "./AutoMovieArchetypePullUpBar";
@@ -81,9 +81,9 @@ describe("AutoMovieArchetypePullUpBar", (): void => {
     assertNear(byEdge.site("bar").y, 2.886, "edge");
   });
 
-  test("refuses a post thinner than its bar and guys without all their measures", (): void => {
-    assertArchetypeRefused(AutoMovieArchetypePullUpBar.create({ location, ...gym, upright: 0.012 }), /end of bar reaches .* out of upright-/);
+  test("reports a post thinner than its bar and guys without all their measures", (): void => {
+    assertArchetypeFault(AutoMovieArchetypePullUpBar.create({ location, ...gym, upright: 0.012 }), /end of bar reaches .* out of upright-/);
     const half = AutoMovieArchetypePullUpBar.create({ location, ...gym, guySpan: 2.5 });
-    assertArchetypeRefused(half, /./);
+    assertArchetypeFault(half, /./);
   });
 });

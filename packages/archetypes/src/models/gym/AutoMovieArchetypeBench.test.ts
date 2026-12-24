@@ -6,9 +6,10 @@ import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeBench } from "./AutoMovieArchetypeBench";
+import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const LEGS = ["leg-left-front", "leg-left-back", "leg-right-front", "leg-right-back"] as const;
 
@@ -67,9 +68,9 @@ describe("AutoMovieArchetypeBench", (): void => {
       const x = archetypeExtent(reader, "x", [id]);
       near(Math.abs(x.low + x.high) / 2, own.width / 2 - own.leg, `${id} under the pad's edge`);
     }
-    assertArchetypeRefused(AutoMovieArchetypeBench.create({ location, ...own, leg: 0.07 }), /leg-\S+ enters .* into leg-/);
-    assertArchetypeRefused(AutoMovieArchetypeBench.create({ location, ...own, inset: 0.44 }), /leg-\S+ enters .* into leg-/);
-    assertArchetypeRefused(AutoMovieArchetypeBench.create({ location, ...own, inset: 0.01 }), /leg-\S+ reaches .* over the edge of a face of pad/);
+    assertArchetypeFault(AutoMovieArchetypeBench.create({ location, ...own, leg: 0.07 }), /leg-\S+ enters .* into leg-/);
+    assertArchetypeFault(AutoMovieArchetypeBench.create({ location, ...own, inset: 0.44 }), /leg-\S+ enters .* into leg-/);
+    assertArchetypeFault(AutoMovieArchetypeBench.create({ location, ...own, inset: 0.01 }), /leg-\S+ reaches .* over the edge of a face of pad/);
   });
 
   test("gives only in its pads and only as it was measured", (): void => {
@@ -171,17 +172,17 @@ describe("AutoMovieArchetypeBench", (): void => {
     near(affordance.length!, rollers.rollerLength, "roller length");
   });
 
-  test("refuses pads that would turn into each other and a head end that would fall into the base", (): void => {
+  test("reports pads that would turn into each other and a head end that would fall into the base", (): void => {
     for (const [changes, reason] of [
       [{ gap: 0.01 }, /pass each other/],
       [{ decline: 25 }, /stays above the base/],
     ] as const) {
-      const refused = compiler.model.compile(AutoMovieArchetypeBench.create({
+      const faulty = compiler.model.compile(AutoMovieArchetypeBench.create({
         location: { file: "src/models/gym/AutoMovieArchetypeBench.test.ts", line: 151, column: 47 },
         ...GYM_INPUTS.adjustableBench, ...changes,
       }));
-      assert.ok(!refused.success);
-      assert.ok(refused.errors.some((error) => reason.test(error.reason)));
+      const faults = requireDrawnFaults(faulty);
+      assert.ok(faults.some((error) => reason.test(error.reason)));
     }
   });
 

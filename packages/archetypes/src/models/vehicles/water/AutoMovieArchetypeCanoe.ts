@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypeCanoe {
    * @param params The scene id, the hull and its layup, and any size that the hull
    *   does not publish.
    * @param seed Chooses omitted catalogue entries and draws omitted dimensions.
-   *   Without a seed, an entry or dimension left free is refused.
+   *   Without a seed, an entry or dimension left free is reported.
    * @returns The canoe and its authored contacts, or the independent findings.
    */
   export function create(
@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeCanoe {
 
   /**
    * The source location, scene id, sizes and catalogue choices. A size the chosen
-   * hull publishes is that hull's and refuses another.
+   * hull publishes is that hull's and reports another.
    */
   export interface IParams extends Pick<
     AutoMovieArchetypeBoat.IParams,

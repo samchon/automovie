@@ -14,6 +14,6 @@ The diameter, the weight, the surface, the dent and the bounce are the author's 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests rest an air-filled and a solid ball on the floor and read their diameters and weights. They read where one hand, two hands and a sitter meet the ball, and see the shell's inertia differ from the solid's. They read the dent and the rebound only where one was stated, and see a bounce above its drop refused.
+Tests rest an air-filled and a solid ball on the floor and read their diameters and weights. They read where one hand, two hands and a sitter meet the ball, and see the shell's inertia differ from the solid's. They read the dent and the rebound only where one was stated, and see a bounce above its drop reported. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

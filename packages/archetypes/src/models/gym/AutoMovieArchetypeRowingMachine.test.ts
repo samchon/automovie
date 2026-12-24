@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeRowingMachine } from "./AutoMovieArchetypeRowingMachine";
@@ -91,19 +91,19 @@ describe("AutoMovieArchetypeRowingMachine", (): void => {
     assert.ok(!closed.affordances.some(({ id }) => id === "fan"));
   });
 
-  test("takes a seat height or a mass over the legs, and refuses what cannot meet", (): void => {
+  test("takes a seat height or a mass over the legs, and reports what cannot meet", (): void => {
     const create = (params: Partial<AutoMovieArchetypeRowingMachine.IParams>) =>
       AutoMovieArchetypeRowingMachine.create({ location, ...gym, ...params });
     const raised = prepareArchetype(create({ seatHeight: 0.45 }));
     assertNear(raised.site("seat").y, 0.45, "stated seat");
     assertNear(raised.model.properties!.mass, STANDARD.mass, "the legs' mass");
-    assertArchetypeRefused(create({ length: 1.5 }), /full seat on the rail/);
-    assertArchetypeRefused(create({ width: 0.25 }), /stretchers fit within the machine width/);
+    assertArchetypeFault(create({ length: 1.5 }), /full seat on the rail/);
+    assertArchetypeFault(create({ width: 0.25 }), /stretchers fit within the machine width/);
     // A closed housing stops the handle; an open one lets it through as far as the fan.
-    assertArchetypeRefused(create({ handleInset: 0.4, fan: undefined }), /handle enters .* into flywheel/);
-    assertArchetypeRefused(create({ handleInset: 0.4 }), /handle enters .* into fan/);
-    assertArchetypeRefused(create({ plateInset: 0.95 }), /seat enters .* into \w+FootPlate/);
-    assertArchetypeRefused(create({ fan: { diameter: 0.48, thickness: 0.1 } }), /inside the length of its housing/);
-    assertArchetypeRefused(create({ fan: { diameter: 0.3, thickness: 0.4 } }), /inside the width of its housing/);
+    assertArchetypeFault(create({ handleInset: 0.4, fan: undefined }), /handle enters .* into flywheel/);
+    assertArchetypeFault(create({ handleInset: 0.4 }), /handle enters .* into fan/);
+    assertArchetypeFault(create({ plateInset: 0.95 }), /seat enters .* into \w+FootPlate/);
+    assertArchetypeFault(create({ fan: { diameter: 0.48, thickness: 0.1 } }), /inside the length of its housing/);
+    assertArchetypeFault(create({ fan: { diameter: 0.3, thickness: 0.4 } }), /inside the width of its housing/);
   });
 });

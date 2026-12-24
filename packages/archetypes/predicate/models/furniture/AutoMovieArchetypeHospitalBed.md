@@ -14,6 +14,6 @@ Where the casters, columns and panels stand is arithmetic on the bed's own dimen
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The hospital cases measure the rails over the patient surface, sit the backrest up to 60 degrees and refuse 61, lower the litter to 0.368 m with both rails dropped level with the mattress, and build a specimen of an author's own sizes. These cases are written and have not run.
+The hospital cases measure the rails over the patient surface, sit the backrest up to 60 degrees and report 61, lower the litter to 0.368 m with both rails dropped level with the mattress, and build a specimen of an author's own sizes. These cases are written and have not run.
 
 - satisfied: false

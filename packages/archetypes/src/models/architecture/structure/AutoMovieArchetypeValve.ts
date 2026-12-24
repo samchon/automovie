@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeValve {
    * @param params The model and any dimension the author fixes.
    * @param seed The seed that draws the model when it is not given and every
    *   dimension left free inside its band. Without a seed, a model or dimension
-   *   left free is refused.
+   *   left free is reported.
    * @returns The fixture declaration.
    */
   export function create(

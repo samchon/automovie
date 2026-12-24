@@ -130,10 +130,10 @@ export const spiderCases: Readonly<Record<string, IArchetypeCase>> = {
   "spider-knee-twisted": {
     create: () => spider(),
     state: { leftLeg1Joint2: [0, 0, 1] },
-    refused: true,
+    faults: true,
   },
   "spider-without-mass": {
     create: () => spider({ mass: 0 }),
-    refused: "The spider weighs something.",
+    faults: "The spider weighs something.",
   },
 };

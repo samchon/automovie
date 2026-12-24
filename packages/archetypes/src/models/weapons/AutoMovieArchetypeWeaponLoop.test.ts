@@ -165,7 +165,7 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
           passes: maxBatBarrel,
         }),
       ).success,
-      "a sleeve narrower than its bat is refused",
+      "a sleeve narrower than its bat is reported",
     );
     assert.ok(
       !compiler.model.compile(
@@ -176,13 +176,13 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
           strap: COSTUME_INPUTS.backLoop.length + 0.02,
         }),
       ).success,
-      "strap longer than back sleeve is refused",
+      "strap longer than back sleeve is reported",
     );
     assert.ok(
       !compiler.model.compile(
         AutoMovieArchetypeWeaponLoop.create({ location, kind: "belt" }, 1),
       ).success,
-      "omitted unmeasured belt loop dimensions are refused",
+      "omitted unmeasured belt loop dimensions are reported",
     );
   });
 });

@@ -14,6 +14,6 @@ Every kind's sizes are the author's. The clip's ring of teeth, the width and spr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Closed teeth of the two jaws pass beside each other under the middle, squeezed wings leave that middle free, and the jaw refuses to open past its stop. Wings that would turn through each other are refused for two clips of different proportions, and so are teeth that meet and a pin crimped shut. A second clip, pin and band stand at an author's own sizes. Those three and the refusals by relation are written and not run.
+Closed teeth of the two jaws pass beside each other under the middle, squeezed wings leave that middle free, and the jaw reports a turn past its stop. Wings that would turn through each other are reported for two clips of different proportions, and so are teeth that meet and a pin crimped shut. A second clip, pin and band stand at an author's own sizes. Those three and the faults by relation are written and not run.
 
 - satisfied: false

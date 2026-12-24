@@ -4,7 +4,7 @@ import { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeS
 import { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 /** The model's lowest point is the ground at `y = 0`. */
 const GROUND: IArchetypePromise = {
@@ -131,7 +131,7 @@ export const plantCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownFlower, {
+  ...faultyCases(ownFlower, {
     "flower-disc-wider-than-rays": [{ form: { disc: 1.2 } }, "disc reaches"],
     "flower-bloom-wider-than-height": [
       { bloom: 5 },
@@ -161,7 +161,7 @@ export const plantCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "grass-raceme-longer-than-culm": {
     create: () => ownGrass(1.2),
-    refused: true,
+    faults: true,
   },
   "shrub-of-own-sizes": {
     create: () => ownShrub({ crownBase: 0.3, stems: 5 }),
@@ -184,7 +184,7 @@ export const plantCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(ownShrub, {
+  ...faultyCases(ownShrub, {
     "shrub-crown-under-ground": [
       { crownBase: -0.1 },
       "The crown begins above the ground.",

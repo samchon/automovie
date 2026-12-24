@@ -15,7 +15,7 @@ export namespace AutoMovieArchetypeCookingPot {
    * @param params Required saucepan or stockpot kind, its mass, and optional
    *   scene ID, sizes, build and lid. The ID defaults to the kind.
    * @param seed Numeric seed for an omitted mass. Without it an omitted mass
-   *   is refused.
+   *   is reported.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

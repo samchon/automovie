@@ -14,6 +14,6 @@ A razor's record brings its length and mass together, or the author states both.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The family's test builds each recorded razor whole and finds its head wider than long. The care item's test compares the razor with its own family's from one seed. Cases tilt a five-bladed razor of an author's sizes and refuse two that do not fit; they have not run.
+The family's test builds each recorded razor whole and finds its head wider than long. The care item's test compares the razor with its own family's from one seed. Cases tilt a five-bladed razor of an author's sizes and report two that do not fit; they have not run.
 
 - satisfied: false

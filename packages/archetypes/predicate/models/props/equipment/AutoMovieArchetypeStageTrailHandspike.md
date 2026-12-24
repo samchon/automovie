@@ -14,6 +14,6 @@ Length, weight, three diameters, the foot's height and the stop's place and reac
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-It stands at 53 inches and weighs seven and a quarter pounds, shared as positive weights between its pieces. `AutoMovieArchetypeStageTrailHandspike.test.ts` measures foot, stop, strap and ring at two sets of sizes and refuses a stop above the foot and a foot as long as the lever.
+It stands at 53 inches and weighs seven and a quarter pounds, shared as positive weights between its pieces. `AutoMovieArchetypeStageTrailHandspike.test.ts` measures foot, stop, strap and ring at two sets of sizes and reports a stop above the foot and a foot as long as the lever. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

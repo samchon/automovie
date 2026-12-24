@@ -8,7 +8,7 @@ import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { standsOnFloor } from "./internal/standsOnFloor";
 
 /** Blackler et al. 2018's chair seat height band, 0.43 to 0.457 m. */
@@ -396,14 +396,14 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(single("dining"), {
+  ...faultyCases(single("dining"), {
     "seat-dining-thick-legs": [
       { leg: 0.3 },
       "The left and the right legs stand apart.",
     ],
     "seat-dining-footrest": [{ footrestDrop: 0.3 }, OTHER_KIND_REASON],
   }),
-  ...refusalCases(single("office"), {
+  ...faultyCases(single("office"), {
     "seat-office-back-past-level": [
       { recline: 120 },
       "The back leans until it lies level.",
@@ -413,25 +413,25 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
       "The column stands between the base and the seat.",
     ],
   }),
-  ...refusalCases(single("armchair"), {
+  ...faultyCases(single("armchair"), {
     "seat-armchair-arms-past-the-front": [
       { armLength: 0.6 },
       "The arms end before the seat's front edge.",
     ],
   }),
-  ...refusalCases(bench, {
+  ...faultyCases(bench, {
     "seat-bench-grips-past-each-other": [
       { gripOffset: 0.3 },
       "The front and the rear grips of a side lie apart.",
     ],
   }),
-  ...refusalCases(single("barStool"), {
+  ...faultyCases(single("barStool"), {
     "seat-bar-stool-footrest-in-the-seat": [
       { footrestDrop: 0.02 },
       "The footrest hangs under the seat.",
     ],
   }),
-  ...refusalCases(sofa, {
+  ...faultyCases(sofa, {
     "seat-sofa-without-a-plinth": [
       { footHeight: 0.3 },
       "The plinth is hollow between the feet and the seat.",
@@ -466,7 +466,7 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
-  ...refusalCases(highChair, {
+  ...faultyCases(highChair, {
     "high-chair-tray-size-without-a-tray": [
       { trayRoom: 0.1 },
       OTHER_KIND_REASON,

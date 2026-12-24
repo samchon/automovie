@@ -14,6 +14,6 @@ Every place is a share of the one stated width, and `build` lets the author chan
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The crab cases stand it on the floor with a front and a hind foot down on each side, hold the shell clear of the ground, raise a claw at its elbow, turn a hip to its end and refuse it one degree past, and refuse a knee sideways and a crab without mass. A lobster's build stands on legs of three bones and curls its tail. The claw, joint and lobster cases are written and have not run. Repair: run them in CI.
+The crab cases stand it on the floor with a front and a hind foot down on each side, hold the shell clear of the ground, raise a claw at its elbow, turn a hip to its end and report it one degree past, and report a knee sideways and a crab without mass. A lobster's build stands on legs of three bones and curls its tail. The claw, joint and lobster cases are written and have not run. Repair: run them in CI.
 
 - satisfied: false

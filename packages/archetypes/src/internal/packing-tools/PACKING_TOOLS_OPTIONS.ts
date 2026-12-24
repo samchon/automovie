@@ -5,7 +5,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { PACKING_TOOLS_UNITS } from "./PACKING_TOOLS_UNITS";
 
 /**
- * The limits of each kind's measurements. A kind refuses a measurement that
+ * The limits of each kind's measurements. A kind reports a measurement that
  * only the other kind has. Each builder adds the laws of its own open sizes.
  */
 export const PACKING_TOOLS_OPTIONS: Readonly<

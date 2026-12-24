@@ -14,8 +14,8 @@ Temple length, front height and bridge take the author's figures, or those Ray-B
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Each folded temple clears the other side's hinge, both folded lie one thickness apart, and a hinge refuses to turn past square. A child's pair with every size stated opens and folds to two thicknesses, and frames without room for lenses, hinge, bend or pads are refused.
+Each folded temple clears the other side's hinge, both folded lie one thickness apart, and a hinge reports a turn past square. A child's pair with every size stated opens and folds to two thicknesses, and frames without room for lenses, hinge, bend or pads are reported.
 
-What is unproven: the own-size cases and five of the refusals in `spectaclesHingeCases.ts` are written and have not run. A passing run repairs this section.
+What is unproven: the own-size cases and five of the faults in `spectaclesHingeCases.ts` are written and have not run. A passing run repairs this section.
 
 - satisfied: false

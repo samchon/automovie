@@ -8,7 +8,7 @@ import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 
 /** Key pitch, metres (0.750 in). */
@@ -164,9 +164,9 @@ export const keyboardCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "keyboard-desktop-without-room-for-its-stroke": {
     create: () => ownKeyboard({}, { floor: 0.8 }),
-    refused: true,
+    faults: true,
   },
-  ...refusalCases(ownKeyboard, {
+  ...faultyCases(ownKeyboard, {
     "keyboard-desktop-too-narrow": [
       { width: 0.3 },
       "The ANSI block spans fifteen key pitches.",

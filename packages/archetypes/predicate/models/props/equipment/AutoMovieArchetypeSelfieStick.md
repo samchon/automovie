@@ -8,12 +8,12 @@ As many nested tubes as the author asks for, a grip, a pitching clamp, a shutter
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Each tube is a stated wall and play thinner than the one round it, and each takes an equal share of the draw. The lesser sizes are named authored shares of the main ones, and the author can state each. A relation keeps the tipped clamp off the tubes, and constraints refuse a tube drawn out of the one before it, more tubes than fit and a button pressed into them.
+Each tube is a stated wall and play thinner than the one round it, and each takes an equal share of the draw. The lesser sizes are named authored shares of the main ones, and the author can state each. A relation keeps the tipped clamp off the tubes, and constraints report a tube drawn out of the one before it, more tubes than fit and a button pressed into them.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/executable/cases/selfieStickCases.ts` draws the stick, tips and opens its clamp and presses its shutter, and builds a stick of three tubes at an author's own sizes. Eight wrong sizes are refused, each by its reason. The changed cases are written and have not run.
+`src/executable/cases/selfieStickCases.ts` draws the stick, tips and opens its clamp and presses its shutter, and builds a stick of three tubes at an author's own sizes. Eight wrong sizes are reported, each by its reason. The changed cases are written and have not run.
 
 - satisfied: false

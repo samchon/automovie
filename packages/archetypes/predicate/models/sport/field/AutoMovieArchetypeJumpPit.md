@@ -14,6 +14,6 @@ Everything is measured from the take-off line, and the sand's length is what lie
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`jumpPitCases.ts` checks a long jump with both tops at zero, the board's edge on the line and the sand from two to ten metres, a triple jump whose sand begins at thirteen metres, and a school's pit with every size its own. A pit that ends too near for its event, a deep board and an own pit without a board are refused. `AutoMovieArchetypeJumpPit.test.ts` reads that the sand alone takes the measured press. All but the first case were written and not run. Repair: run the suite.
+`jumpPitCases.ts` checks a long jump with both tops at zero, the board's edge on the line and the sand from two to ten metres, a triple jump whose sand begins at thirteen metres, and a school's pit with every size its own. A pit that ends too near for its event, a deep board and an own pit without a board are reported. `AutoMovieArchetypeJumpPit.test.ts` reads that the sand alone takes the measured press. All but the first case were written and not run. Repair: run the suite.
 
 - satisfied: false

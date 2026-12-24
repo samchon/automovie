@@ -14,7 +14,7 @@ Parameters and seed pass through unchanged, and what comes back is the chosen pr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-One test builds both kinds beside their own families from the same seed and compares them. Another refuses a missing and an impossible measurement of either kind, which it asks of the families directly. Neither has run since the basket's bar folds; the repair is their next run in CI.
+One test builds both kinds beside their own families from the same seed and compares them. Another reports a missing and an impossible measurement of either kind, which it asks of the families directly. Neither has run since the basket's bar folds; the repair is their next run in CI.
 
 - satisfied: false
 

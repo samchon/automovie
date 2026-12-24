@@ -14,6 +14,6 @@ The pad supplies only upper limits: its length, and the half of its span that li
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `packLoad.test.ts` matches the compiled box with the compiled pad's site, refuses empty and oversized dimensions by name, and refuses the load sites on a riding saddle. `equineTack.test.ts` admits a flush pair and reports both overhangs of a larger one.
+The test `packLoad.test.ts` matches the compiled box with the compiled pad's site, reports empty and oversized dimensions by name, and reports the load sites on a riding saddle. `equineTack.test.ts` admits a flush pair and reports both overhangs of a larger one. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

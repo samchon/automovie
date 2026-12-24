@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeBar {
    *   fixes.
    * @param seed The seed that draws a grab bar's wall when it is not given and
    *   every dimension left free inside its band. Without a seed, a model or
-   *   dimension left free is refused.
+   *   dimension left free is reported.
    * @returns The admitted model or independent authored input findings.
 
    */

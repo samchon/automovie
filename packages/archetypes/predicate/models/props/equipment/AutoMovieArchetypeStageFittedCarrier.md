@@ -14,6 +14,6 @@ The channel's depth and both widths follow from the held sword's sizes by laws w
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The mouth stands at the top, the inner walls lie half an opening from the axis on both sides, and the hook faces the wearer. A sword at the opening place clears the mouth whole. Named cases read a carrier for a broad sword and refuse one deeper or narrower than its blade. The cases and the changed wall test are written and have not run.
+The mouth stands at the top, the inner walls lie half an opening from the axis on both sides, and the hook faces the wearer. A sword at the opening place clears the mouth whole. Named cases read a carrier for a broad sword and report one deeper or narrower than its blade. The cases and the changed wall test are written and have not run.
 
 - satisfied: false

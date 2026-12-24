@@ -14,6 +14,6 @@ Every length, angle and weight of an adjustable bench is the author's own measur
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit tests keep four legs of the flat bench under its pad and put the seat at the front end of its top. They build a short, low flat bench outside the powerlifting rule, and find a measured squeeze on the pads alone. For the adjustable bench they read both pads, the gap and the base at two sizes, follow the back's sites round its axle at five angles, and raise the seat without moving the back. They measure that the pads clear each other and the base at fifteen pairs of angles. They remove the seat's hinge and the roller, and see a gap too narrow and a decline too deep refused. Until continuous integration runs them on this source, the section stays open.
+The unit tests keep four legs of the flat bench under its pad and put the seat at the front end of its top. They build a short, low flat bench outside the powerlifting rule, and find a measured squeeze on the pads alone. For the adjustable bench they read both pads, the gap and the base at two sizes, follow the back's sites round its axle at five angles, and raise the seat without moving the back. They measure that the pads clear each other and the base at fifteen pairs of angles. They remove the seat's hinge and the roller, and see a gap too narrow and a decline too deep reported. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

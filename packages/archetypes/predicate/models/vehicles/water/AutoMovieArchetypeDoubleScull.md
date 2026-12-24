@@ -14,6 +14,6 @@ The read shell and scull fill four sizes and authored references the others, eac
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases measure the gap of the crossing sculls, the footplates' gap to the hull and the heels under the seat, turn a scull in its lock in a shell of stated sizes, and refuse handles that cross too close. Unit tests sample the waterline and read two rowers with two oars each from the running gear.
+Cases measure the gap of the crossing sculls, the footplates' gap to the hull and the heels under the seat, turn a scull in its lock in a shell of stated sizes, and report handles that cross too close. Unit tests sample the waterline and read two rowers with two oars each from the running gear. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

@@ -18,6 +18,6 @@ The level of a full charge is an authored share for each kind, which `level` rep
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`drinkwareCases` builds every kind at its reference and again at an author's own sizes, reads rim, grips, bowl, shoulder and the drink's surface, and refuses thirteen shapes no vessel has. The breakage cases hold a bottle at 39 J and break it at 40 when empty, at 29 and 30 when full. The drinkware cases are written and have not run; the repair is their first run in CI.
+`drinkwareCases` builds every kind at its reference and again at an author's own sizes, reads rim, grips, bowl, shoulder and the drink's surface, and reports thirteen shapes no vessel has. The breakage cases hold a bottle at 39 J and break it at 40 when empty, at 29 and 30 when full. The drinkware cases are written and have not run; the repair is their first run in CI.
 
 - satisfied: false

@@ -63,7 +63,7 @@ describe("AutoMovieArchetypeGardenTool", (): void => {
     assert.ok(compiles(pot()));
   });
 
-  test("refuses a dimension of another kind", (): void => {
+  test("reports a dimension of another kind", (): void => {
     assert.ok(!compiles(trowel({ opening: pruningShears.opening })));
     assert.ok(!compiles(shears({ potWall: nurseryPot.potWall })));
     assert.ok(!compiles(pot({ stemHeight: seedling.stemHeight })));
@@ -87,7 +87,7 @@ describe("AutoMovieArchetypeGardenTool", (): void => {
     assert.ok(!compiles(withGrip(0.4)));
   });
 
-  test("refuses blades too thick for the grips that carry them", (): void => {
+  test("reports blades too thick for the grips that carry them", (): void => {
     assert.ok(!compiles(shears({ bladeThickness: 0.005 })));
   });
 
@@ -115,7 +115,7 @@ describe("AutoMovieArchetypeGardenTool", (): void => {
     );
   });
 
-  test("refuses a short plant whose leaves hang into the soil", (): void => {
+  test("reports a short plant whose leaves hang into the soil", (): void => {
     const short = (leafRise: number): IAutoMovieModelDeclaration =>
       AutoMovieArchetypeGardenTool.create({
         location: { file: FILE, line: 122, column: 7 },
@@ -138,7 +138,7 @@ describe("AutoMovieArchetypeGardenTool", (): void => {
     assert.ok(declaration.parts.every(({ color }) => color === "#a5512f"));
   });
 
-  test("refuses thick grips inside the blades' sweep", (): void => {
+  test("reports thick grips inside the blades' sweep", (): void => {
     assert.ok(!compiles(shears({ gripLength: pruningShears.handleLength })));
   });
 });

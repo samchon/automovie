@@ -14,6 +14,6 @@ Length, head, cane, grip, loop, weight and the head's density are the author's. 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cases rest a level and a leaning mallet on the ground and find the grip where the author's length and lean put it. A third finds the hinges of a whipping cane at equal steps up from the head, and three mallets that cannot be made are refused. No case bends the cane, and none has been run. A pose at the end of one hinge that moves the head, and a passing run, complete this.
+The cases rest a level and a leaning mallet on the ground and find the grip where the author's length and lean put it. A third finds the hinges of a whipping cane at equal steps up from the head, and three mallets that cannot be made are reported. No case bends the cane, and none has been run. A pose at the end of one hinge that moves the head, and a passing run, complete this.
 
 - satisfied: false

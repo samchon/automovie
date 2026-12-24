@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
 import type { IArchetypeCase } from "./IArchetypeCase";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 
 const KAYAK: AutoMovieArchetypeKayak.IParams = {
   location: { file: "src/executable/cases/kayakCases.ts", line: 5, column: 48 },
@@ -113,7 +113,7 @@ export const kayakCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases((change) => AutoMovieArchetypeKayak.create({ ...KAYAK, ...change }), {
+  ...faultyCases((change) => AutoMovieArchetypeKayak.create({ ...KAYAK, ...change }), {
     "kayak-seat-wider-than-its-cockpit": [
       { cockpitWidth: 0.3 },
       "The paddler reaches the seat through the cockpit.",

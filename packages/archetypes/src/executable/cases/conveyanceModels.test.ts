@@ -6,6 +6,7 @@ import { AutoMovieArchetypeElevator } from "../../models/architecture/building/A
 import { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
 import { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const transport = new AutoMovieCompiler();
 afterAll((): void => transport.close());
@@ -110,10 +111,10 @@ describe("a moving walkway", (): void => {
     near(exit.z, 40 - entry.z, "exit mirrors entry");
     near(entry.y, 0, "entry height");
     near(exit.y, 0, "exit height");
-    const refused = transport.model.compile(AutoMovieArchetypeMovingWalkway.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 113, column: 45 },  ...frame, ...shared, handrail: 1, length: 5 }, 3));
-    assert.ok(!refused.success, "admitted");
+    const faulty = transport.model.compile(AutoMovieArchetypeMovingWalkway.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 113, column: 45 },  ...frame, ...shared, handrail: 1, length: 5 }, 3));
+    const faults = requireDrawnFaults(faulty);
     assert.deepEqual(
-      refused.errors.map(({ segments }) => segments.at(-1)),
+      faults.map(({ segments }) => segments.at(-1)),
       ["length"],
     );
   });
@@ -255,17 +256,17 @@ describe("an escalator", (): void => {
     assert.ok(upper.z > 0, `upper ${upper.z}`);
   });
 
-  test("refuses 35 degrees above a 6 m rise or 0.5 m/s", (): void => {
+  test("reports 35 degrees above a 6 m rise or 0.5 m/s", (): void => {
     for (const params of [
       { incline: 35, rise: 7, speed: 0.5 },
       { incline: 35, rise: 4, speed: 0.65 },
     ] as const) {
-      const refused = transport.model.compile(
+      const faulty = transport.model.compile(
         AutoMovieArchetypeEscalator.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 216, column: 9 },  ...frame, ...params }, 6),
       );
-      assert.ok(!refused.success, JSON.stringify(params));
+      const faults = requireDrawnFaults(faulty, JSON.stringify(params));
       assert.deepEqual(
-        refused.errors.map(({ segments }) => segments.at(-1) === "value" ? segments.at(-2) : segments.at(-1)),
+        faults.map(({ segments }) => segments.at(-1) === "value" ? segments.at(-2) : segments.at(-1)),
         [params.rise > 6 ? "rise" : "speed"],
       );
     }

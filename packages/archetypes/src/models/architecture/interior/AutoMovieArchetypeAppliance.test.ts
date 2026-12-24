@@ -10,6 +10,7 @@ import { AutoMovieArchetypeMicrowave } from "./AutoMovieArchetypeMicrowave";
 import { AutoMovieArchetypeRange } from "./AutoMovieArchetypeRange";
 import { AutoMovieArchetypeRefrigerator } from "./AutoMovieArchetypeRefrigerator";
 import { AutoMovieArchetypeWashingMachine } from "./AutoMovieArchetypeWashingMachine";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 /** The family that builds each kind on its own. */
 const OWN: Readonly<
@@ -38,9 +39,9 @@ test("names each kind's own family in the producer table", (): void => {
   assert.equal(PRODUCERS.washingMachine, AutoMovieArchetypeWashingMachine.create);
 });
 
-test("refuses a cooker taller than its band, naming the height", (): void => {
+test("reports a cooker taller than its band, naming the height", (): void => {
   const { maximum } = AutoMovieArchetypeAppliance.BANDS.cooker.height!;
   const built = compiler.model.compile(AutoMovieArchetypeAppliance.create({ location: { file: "src/models/architecture/interior/AutoMovieArchetypeAppliance.test.ts", line: 35, column: 40 },  kind: "cooker", height: maximum * 2 }, 1));
-  assert.ok(!built.success);
+  requireDrawnFaults(built);
   assert.match(JSON.stringify(built), /height/);
 });

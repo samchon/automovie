@@ -14,6 +14,6 @@ A named cable and handle give the lengths, or the author states them. The loop's
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A mechanism test turns the loop by 180 degrees while the handles stay, checks its length against the arch and refuses a loop longer than the cable. Unit tests lay every pair of a named cable and handle and an author's own rope straight on the floor, turn that rope's loop a quarter, and refuse a loop longer than its cable or narrower than its cord. The gym case lays the rope out straight. Until continuous integration runs them on this source, the section stays open.
+A mechanism test turns the loop by 180 degrees while the handles stay, checks its length against the arch and reports a loop longer than the cable. Unit tests lay every pair of a named cable and handle and an author's own rope straight on the floor, turn that rope's loop a quarter, and report a loop longer than its cable or narrower than its cord. The gym case lays the rope out straight. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

@@ -14,6 +14,6 @@ Length, diameter, filter and mass must be measured. The fingers hold the paper 1
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests face mouth and flame out along Z at their ends and pinch the paper across its diameter. The shared smoking test refuses a filter as long as the cigarette. Two cases hold another cigarette at the middle of its paper and refuse a hold beyond it.
+Tests face mouth and flame out along Z at their ends and pinch the paper across its diameter. The shared smoking test reports a filter as long as the cigarette. Two cases hold another cigarette at the middle of its paper and report a hold beyond it. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

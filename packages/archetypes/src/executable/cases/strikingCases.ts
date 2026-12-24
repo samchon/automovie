@@ -33,7 +33,7 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
@@ -373,7 +373,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("blade", "z", "min", 0.015 - 0.01 - 0.055),
     ],
   },
-  ...refusalCases(youthBat, {
+  ...faultyCases(youthBat, {
     "sport-cricket-bat-too-long": [
       { length: 0.97 },
       `Value outside ${STICK_MCC_SOURCE}`,
@@ -465,7 +465,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(wicket, {
+  ...faultyCases(wicket, {
     "sport-cricket-wicket-too-thick": [
       { diameter: 0.04 },
       `Value outside ${CRICKET_WICKET_SOURCE}`,
@@ -550,7 +550,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(shortCue, {
+  ...faultyCases(shortCue, {
     "sport-cue-shaft-all-taper": [
       { taper: 0.7 },
       "The shaft tapers between its collar and its tip.",
@@ -615,7 +615,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("blade", { x: 0.0225 - 0.06, y: 0.0225, z: 0 }),
     ],
   },
-  ...refusalCases(hookedStick, {
+  ...faultyCases(hookedStick, {
     "sport-field-hockey-stick-too-broad": [
       { width: 0.052 },
       `Value outside ${STICK_FIH_SOURCE}`,
@@ -697,7 +697,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(leftIron, {
+  ...faultyCases(leftIron, {
     "sport-golf-club-too-long": [
       { length: 1.3 },
       `Value outside ${GOLF_CLUB_RANDA_SOURCE}, 2.1c: at least 18 in and at most 48 in long`,
@@ -767,7 +767,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(tallTee, {
+  ...faultyCases(tallTee, {
     "sport-golf-tee-all-flare": [
       { height: 0.007 },
       "Value outside The tee neck must stand above the ground.",
@@ -869,7 +869,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("edge", "z", 0),
     ],
   },
-  ...refusalCases(paddedSabre, {
+  ...faultyCases(paddedSabre, {
     "stage-blade-bow-in-its-handle": [
       { bowReach: 0.015 },
       "The knuckle bow stands off the handle.",
@@ -931,7 +931,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("ornament", "z", "center", 0.25),
     ],
   },
-  ...refusalCases(padded, {
+  ...faultyCases(padded, {
     "stage-weapon-mace-with-an-axe": [
       { kind: "mace", axeReach: 0.2 },
       OTHER_KIND_REASON,
@@ -961,7 +961,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("belt", "x", 180),
     ],
   },
-  ...refusalCases(swordCarrier, {
+  ...faultyCases(swordCarrier, {
     "stage-carrier-deeper-than-its-blade": [
       { length: 1 },
       "The seated sword's guard stays above the mouth.",
@@ -1005,7 +1005,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("head", "x", "max", 0.006),
     ],
   },
-  ...refusalCases(boarSpear, {
+  ...faultyCases(boarSpear, {
     "weapon-polearm-head-heavier-than-the-whole": [
       { headMass: 2.2 },
       "Value outside The head is lighter than the whole.",
@@ -1019,7 +1019,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       OTHER_KIND_REASON,
     ],
   }),
-  ...refusalCases(lance, {
+  ...faultyCases(lance, {
     "weapon-polearm-lance-of-another-length": [
       { length: 3 },
       OTHER_KIND_REASON,
@@ -1125,7 +1125,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
-  ...refusalCases(pellOf, {
+  ...faultyCases(pellOf, {
     "weapon-pell-braced-over-its-top": [
       { braceHeight: 1.82 },
       "The braces meet the post below its top.",
@@ -1256,7 +1256,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("supportGrip", { x: 0, y: 0.068, z: 0 }),
     ],
   },
-  ...refusalCases(shortBaton, {
+  ...faultyCases(shortBaton, {
     "weapon-practice-baton-strikes-hand": [
       { sweet: 0.36 },
       "The baton strikes above the hand.",
@@ -1266,7 +1266,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       "The whole hand is on the baton.",
     ],
   }),
-  ...refusalCases(shortBat, {
+  ...faultyCases(shortBat, {
     "sport-baseball-bat-without-taper": [
       { handleLength: 0.56 },
       "The bat widens between its handle and its barrel.",
@@ -1476,7 +1476,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("throatFlap", "x", "max", 0.06),
     ],
   },
-  ...refusalCases((change) => kendo("men", change), {
+  ...faultyCases((change) => kendo("men", change), {
     "sport-kendo-armour-men-filled": [
       { padThickness: 0.121 },
       "The padding leaves room for the head's breadth.",
@@ -1570,7 +1570,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("migiDo", { y: -0.1 }),
     ],
   },
-  ...refusalCases((change) => kendo("do", change), {
+  ...faultyCases((change) => kendo("do", change), {
     "sport-kendo-armour-do-without-front": [
       { wrap: 0.019 },
       "The padding leaves room for the trunk's front.",
@@ -1647,7 +1647,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases((change) => kendo("kote", change), {
+  ...faultyCases((change) => kendo("kote", change), {
     "sport-kendo-armour-kote-narrow-cuff": [
       { cuffDiameter: 0.029 },
       "The padding leaves room for the forearm.",
@@ -1733,7 +1733,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases((change) => kendo("tare", change), {
+  ...faultyCases((change) => kendo("tare", change), {
     "sport-kendo-armour-tare-wide-flaps": [
       { flapWidth: 0.134 },
       "The three front flaps hang side by side along the belt.",
@@ -1761,7 +1761,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("blade", { x: -0.145, y: 0.03, z: 0.006 }),
     ],
   },
-  ...refusalCases(uprightStick, {
+  ...faultyCases(uprightStick, {
     "sport-ice-hockey-stick-too-long": [
       { length: 1.7 },
       `Value outside ${STICK_IIHF_SOURCE}`,

@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/Au
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
 
-/** The authored limits of each kind, which refuse the other's dimensions. */
+/** The authored limits of each kind, which report the other's dimensions. */
 export const HAIR_CLIP_LIMITS: IAutoMovieModelChoice<
   AutoMovieArchetypeHairClip.Dimension,
   AutoMovieArchetypeHairClip.Kind

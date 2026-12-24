@@ -127,7 +127,7 @@ describe("AutoMovieArchetypeWeaponRack", (): void => {
     }
   });
 
-  test("refuses omitted unmeasured dimensions and impossible post or base sizes", (): void => {
+  test("reports omitted unmeasured dimensions and impossible post or base sizes", (): void => {
     assert.ok(
       !compiler.model.compile(
         AutoMovieArchetypeWeaponRack.create({
@@ -157,7 +157,7 @@ describe("AutoMovieArchetypeWeaponRack", (): void => {
           mass: 14,
         }),
       ).success,
-      "base reaching rack height is refused",
+      "base reaching rack height is reported",
     );
   });
 });

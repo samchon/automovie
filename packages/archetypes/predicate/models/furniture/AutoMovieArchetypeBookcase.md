@@ -14,6 +14,6 @@ The levels are an even course between the plinth and the roof. Board widths are 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The furniture cases find the lowest shelf on the plinth, equal bays up to the roof, and every shelf between the two sides. The storage cases build a lower case of three shelves at an author's own sizes and refuse 120 shelves and a door's swing. These have not run since the source changed.
+The furniture cases find the lowest shelf on the plinth, equal bays up to the roof, and every shelf between the two sides. The storage cases build a lower case of three shelves at an author's own sizes and report 120 shelves and a door's swing. These have not run since the source changed.
 
 - satisfied: false

@@ -14,6 +14,6 @@ The author gives the turn from one key to the next and every other size. The bow
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Every key hangs on the wire clear of its neighbour, and the last one swings out alone. Two keys of other sizes swing together and stay apart. A wire thicker than a bow's hole, a hole as wide as its bow, a bow too short, more keys than one turn holds and keys too thick to hang side by side are refused, while one such key alone, or thick keys set further apart, are accepted. A swing too wide for its step is refused, and the same step with a small swing is accepted. The refusals by relation, the second bunch and the new steps are written and not run.
+Every key hangs on the wire clear of its neighbour, and the last one swings out alone. Two keys of other sizes swing together and stay apart. A wire thicker than a bow's hole, a hole as wide as its bow, a bow too short, more keys than one turn holds and keys too thick to hang side by side are reported, while one such key alone, or thick keys set further apart, are accepted. A swing too wide for its step is reported, and the same step with a small swing is accepted. The faults by relation, the second bunch and the new steps are written and not run.
 
 - satisfied: false

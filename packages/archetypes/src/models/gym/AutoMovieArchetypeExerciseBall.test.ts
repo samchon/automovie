@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeExerciseBall } from "./AutoMovieArchetypeExerciseBall";
@@ -55,10 +55,10 @@ describe("AutoMovieArchetypeExerciseBall", (): void => {
     assert.ok(Math.abs(prepareArchetype(measured).model.restitution! - 0.7) <= 1e-12);
   });
 
-  test("refuses a ball that comes back above its drop and one without a size", (): void => {
-    assertArchetypeRefused(AutoMovieArchetypeExerciseBall.create({
+  test("reports a ball that comes back above its drop and one without a size", (): void => {
+    assertArchetypeFault(AutoMovieArchetypeExerciseBall.create({
       location, ...stability, rebound: { drop: 1, rise: 1.2 },
     }), /./);
-    assertArchetypeRefused(AutoMovieArchetypeExerciseBall.create({ location, ...stability, diameter: 0 }), /./);
+    assertArchetypeFault(AutoMovieArchetypeExerciseBall.create({ location, ...stability, diameter: 0 }), /./);
   });
 });

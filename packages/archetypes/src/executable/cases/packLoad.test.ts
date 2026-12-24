@@ -6,6 +6,7 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
 import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 import { AutoMovieArchetypeEquinePackLoad } from "../../models/animals/equine/AutoMovieArchetypeEquinePackLoad";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -45,14 +46,14 @@ for (const [axis, value] of [
   ["length", 0], ["height", -1], ["thickness", 0], ["mass", 0],
   ["length", load.length + 0.001], ["height", load.height + 0.001],
 ] as const)
-  test(`refuses pack load ${axis} of ${value}`, () => {
+  test(`reports pack load ${axis} of ${value}`, () => {
     const { models } = AutoMovieArchetypeEquinePackLoad.prepare(pad, { ...load, [axis]: value });
     const result = compiler.model.compile(models.leftLoad);
-    assert.ok(!result.success);
-    assert.ok(result.errors.some(({ segments }) => segments.includes(axis)), axis);
+    const faults = requireDrawnFaults(result);
+    assert.ok(faults.some(({ segments }) => segments.includes(axis)), axis);
   });
 
-test("the compiler refuses to bind either load site to a riding saddle", () => {
+test("the compiler binds neither load site to a riding saddle", () => {
   const horse = requireArchetypeFixture(compiler.model.compile(
     AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment.saddle }, 77),
   ));

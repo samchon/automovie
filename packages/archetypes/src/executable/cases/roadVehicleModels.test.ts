@@ -10,6 +10,7 @@ import { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieA
 import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 import { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
+import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const near = (actual: number, expected: number, label: string): void =>
   assert.ok(
@@ -27,12 +28,12 @@ describe("a car", (): void => {
   ) => requireArchetypeFixture(compiler.model.compile(
     AutoMovieArchetypeCar.create({ location: { file: "src/executable/cases/roadVehicleModels.test.ts", line: 28, column: 5 },  ...CAR_INPUTS[params.kind], ...params }, seed),
   ));
-  test("refuses a length and a width that belong to its model", (): void => {
+  test("reports a length and a width that belong to its model", (): void => {
     const result = compiler.model.compile(AutoMovieArchetypeCar.create({ location: { file: "src/executable/cases/roadVehicleModels.test.ts", line: 31, column: 43 },
       ...CAR_INPUTS.hatchback, kind: "hatchback", model: "jazzElegance", length: 4.2, width: 2,
     }, 3));
-    assert.ok(!result.success, "admitted");
-    assert.deepEqual(result.errors.map(({ segments }) => segments.at(-1)).sort(), [
+    const faults = requireDrawnFaults(result);
+    assert.deepEqual(faults.map(({ segments }) => segments.at(-1)).sort(), [
       "length",
       "width",
     ]);
@@ -485,7 +486,7 @@ describe("a motorcycle's seating and models", (): void => {
 });
 
 describe("a car offered on one tyre", (): void => {
-  test("refuses a stated tyre at tyre", (): void => {
+  test("reports a stated tyre at tyre", (): void => {
     for (const kind of ["sedan", "hatchback"] as const) {
       const params = kind === "sedan"
         ? { ...CAR_INPUTS.sedan, kind, model: "corolla" as const }
@@ -493,8 +494,8 @@ describe("a car offered on one tyre", (): void => {
       // Simulate an untyped caller supplying a tyre on a single-tyre model.
       Reflect.set(params, "tyre", "r16c");
       const result = compiler.model.compile(AutoMovieArchetypeCar.create({ location: { file: "src/executable/cases/roadVehicleModels.test.ts", line: 421, column: 45 },  ...params }, 4));
-      assert.ok(!result.success, `${kind} admitted`);
-      assert.deepEqual(result.errors.map(({ segments }) => segments.at(-1)), ["tyre"], kind);
+      const faults = requireDrawnFaults(result, `${kind}`);
+      assert.deepEqual(faults.map(({ segments }) => segments.at(-1)), ["tyre"], kind);
     }
   });
 });
@@ -526,17 +527,17 @@ describe("a double scull", (): void => {
       beam: 0,
       oarLength: 0,
     }));
-    assert.ok(!result.success, "admitted");
-    const places = result.errors.map(({ segments }) => segments.slice(-2).join("."));
+    const faults = requireDrawnFaults(result);
+    const places = faults.map(({ segments }) => segments.slice(-2).join("."));
     assert.ok(places.includes("fixed.beam"));
     assert.ok(places.includes("fixed.oarLength"));
     // A scull of no length has no blade beyond its lock either.
     assert.deepEqual(
-      result.errors
+      faults
         .filter(({ segments }) => segments.at(-2) === "constraints")
         .map(({ reason }) => reason.includes("The blade stands outboard of the lock.")),
       [true],
     );
-    assert.equal(result.errors.length, 3);
+    assert.equal(faults.length, 3);
   });
 });

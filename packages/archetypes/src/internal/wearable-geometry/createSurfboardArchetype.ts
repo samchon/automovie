@@ -130,7 +130,7 @@ export function createSurfboardArchetype(
                     "6'2": { figures: SURFBOARD_MODELS["6'2"] },
                   },
           },
-          // A board without fins refuses the size of one.
+          // A board without fins reports the size of one.
           ...(fins === "none"
             ? {
                 fins: {

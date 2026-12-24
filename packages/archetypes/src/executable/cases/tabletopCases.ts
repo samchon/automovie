@@ -10,7 +10,7 @@ import { AutoMovieArchetypeTableware } from "../../models/props/household/AutoMo
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -222,27 +222,27 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     promises: [...DISH, MASS_PROMISE, measures("x", "diameter")],
   },
-  ...refusalCases(ownPlate, {
-    "tabletop-plate-foot-past-rim-refused": [
+  ...faultyCases(ownPlate, {
+    "tabletop-plate-foot-past-rim-faulty": [
       { foot: 0.3 },
       "The wall flares out from the foot.",
     ],
-    "tabletop-plate-all-floor-refused": [
+    "tabletop-plate-all-floor-faulty": [
       { thickness: 0.02 },
       "The wall rises above the floor.",
     ],
-    "tabletop-plate-with-a-length-refused": [{ length: 0.3 }, OTHER_KIND_REASON],
+    "tabletop-plate-with-a-length-faulty": [{ length: 0.3 }, OTHER_KIND_REASON],
   }),
-  ...refusalCases(ownPlatter, {
-    "tabletop-platter-all-corner-refused": [
+  ...faultyCases(ownPlatter, {
+    "tabletop-platter-all-corner-faulty": [
       { corner: 0.07 },
       "The cut corners leave a side between them.",
     ],
-    "tabletop-platter-foot-past-rim-refused": [
+    "tabletop-platter-foot-past-rim-faulty": [
       { footWidth: 0.21 },
       "The wall flares out from the foot across the width.",
     ],
-    "tabletop-platter-with-a-diameter-refused": [
+    "tabletop-platter-with-a-diameter-faulty": [
       { diameter: 0.3 },
       OTHER_KIND_REASON,
     ],
@@ -353,12 +353,12 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...refusalCases(gamingChip, {
-    "tabletop-gaming-chip-without-a-diameter-refused": [
+  ...faultyCases(gamingChip, {
+    "tabletop-gaming-chip-without-a-diameter-faulty": [
       { diameter: 0 },
       "Value outside Measured diameter of this specimen.",
     ],
-    "tabletop-gaming-chip-without-a-thickness-refused": [
+    "tabletop-gaming-chip-without-a-thickness-faulty": [
       { thickness: 0 },
       "Value outside Measured thickness of this specimen.",
     ],
@@ -390,13 +390,13 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "tabletop-banknote-without-width-refused": {
+  "tabletop-banknote-without-width-faulty": {
     create: () =>
       AutoMovieArchetypeBanknote.create({
         location: { file: "src/executable/cases/tabletopCases.ts", line: 248, column: 7 },
         fixed: { width: 0 },
       }),
-    refused: "Value outside The object has a width.",
+    faults: "Value outside The object has a width.",
   },
   "tabletop-chess-king": {
     create: () => AutoMovieArchetypeChessPiece.create({ location: { file: "src/executable/cases/tabletopCases.ts", line: 116, column: 19 }, mass: TABLETOP_INPUTS.pieces.king, kind: "king", side: "white" }),
@@ -469,26 +469,26 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
       above("merlon-5", "merlon"),
     ],
   },
-  ...refusalCases(
+  ...faultyCases(
     (fixed: AutoMovieArchetypeChessPiece.IParams["fixed"]) => piece("king", fixed),
     {
-      "tabletop-chess-king-without-a-stem-refused": [
+      "tabletop-chess-king-without-a-stem-faulty": [
         { headHeight: 0.06, finial: 0.03 },
         "The stem rises between the foot and the head.",
       ],
-      "tabletop-chess-king-with-a-wide-collar-refused": [
+      "tabletop-chess-king-with-a-wide-collar-faulty": [
         { collar: 0.05 },
         "The collar stays within the base.",
       ],
-      "tabletop-chess-king-with-a-wide-head-refused": [
+      "tabletop-chess-king-with-a-wide-head-faulty": [
         { head: 0.05 },
         "The head stays within the base.",
       ],
-      "tabletop-chess-king-with-a-sunk-collar-refused": [
+      "tabletop-chess-king-with-a-sunk-collar-faulty": [
         { collar: 0.01 },
         "The collar stands out from the stem.",
       ],
-      "tabletop-chess-king-with-merlons-refused": [
+      "tabletop-chess-king-with-merlons-faulty": [
         { merlon: 0.005 },
         OTHER_KIND_REASON,
       ],

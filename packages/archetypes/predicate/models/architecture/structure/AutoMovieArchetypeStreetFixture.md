@@ -14,6 +14,6 @@ It is a lookup by kind and returns the chosen declaration as it is. The shared d
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Its unit test compiles each kind and gets the same body as the kind's own family. The kind test refuses a dimension that only another fixture has. Neither has run since the five changed.
+Its unit test compiles each kind and gets the same body as the kind's own family. The kind test reports a dimension that only another fixture has. Neither has run since the five changed.
 
 - satisfied: false

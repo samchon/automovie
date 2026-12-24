@@ -14,6 +14,6 @@ Radius, height and mass are required, and the face's width is twice the radius. 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-One test covers the cut face with the top surface over a block that stands on the floor. Another refuses a radius that is not positive.
+One test covers the cut face with the top surface over a block that stands on the floor. Another reports a radius that is not positive. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false

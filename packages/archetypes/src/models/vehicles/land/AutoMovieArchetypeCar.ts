@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeCar {
    *   dimension the author fixes.
    * @param seed The seed that picks the model and its tyre and draws every
    *   dimension left free inside its band. Without a seed, a model, tyre or
-   *   dimension left free is refused.
+   *   dimension left free is reported.
    * @returns A declaration including the steering and wheel references.
    */
   export function create(
@@ -501,8 +501,8 @@ export namespace AutoMovieArchetypeCar {
    * and id, its installed equipment, and a figure for any other dimension, in
    * that dimension's unit.
    *
-   * A figure out of its band is refused. A dimension left out comes from the
-   * chosen model or is drawn from the seed, and is refused where neither has
+   * A figure out of its band is reported. A dimension left out comes from the
+   * chosen model or is drawn from the seed, and is reported where neither has
    * it, unless `measurements` gives it.
    */
   interface ISharedParams

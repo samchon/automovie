@@ -14,6 +14,6 @@ The ring's middle circle is the drawn inside radius plus half a rod, and its lev
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A named case requires the ring's opening to face straight up and passes the shared checks of mass, inertia and surface. The goal test holds the hoop equal to the goal dispatcher's build and expects a refusal of each banded dimension at twice its maximum. A yard hoop at its author's sizes stands on its pole over a narrowing net, a bare ring is built and a pole inside the board is refused. Two more cases read the side holds at other angles from the front. These tests have not run since the source changed.
+A named case requires the ring's opening to face straight up and passes the shared checks of mass, inertia and surface. The goal test holds the hoop equal to the goal dispatcher's build and expects a fault of each banded dimension at twice its maximum. A yard hoop at its author's sizes stands on its pole over a narrowing net, a bare ring is built and a pole inside the board is reported. Two more cases read the side holds at other angles from the front. These tests have not run since the source changed.
 
 - satisfied: false

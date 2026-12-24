@@ -17,7 +17,7 @@ import { facingPromise } from "./internal/facingPromise";
 import { liesOn } from "./internal/liesOn";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { refusalCases } from "./internal/refusalCases";
+import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 
@@ -25,6 +25,9 @@ import { travelEndState } from "./internal/travelEndState";
 const INCH: number = 0.0254;
 
 const DEGREE: number = Math.PI / 180;
+
+/** How far a football goal's rear net leans from upright, radians. */
+const LEAN: number = Math.atan2(2 - 0.9, 2.44);
 
 /** A low block of its author's own sizes, its rear plate steeper. */
 const ownBlock = (
@@ -105,7 +108,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       kind: "iceHockeyGoal",
       bar: 0,
     }, 1),
-    refused: "Value outside Measure the goal pipe diameter.",
+    faults: "Value outside Measure the goal pipe diameter.",
   },
   "field-basketball-hoop": {
     create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop, location: { file: "src/executable/cases/fieldCases.ts", line: 29, column: 93 } }, 1),
@@ -172,7 +175,9 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("net-rear", "z", "min", -2, 0.003),
       partReaches("net-rear", "z", "max", -0.9, 0.003),
       partReaches("net-rear", "y", "min", 0, 0.003),
-      partReaches("net-rear", "y", "max", 2.44, 0.003),
+      // Its upper edge ends at the crossbar's height, behind its front face: the
+      // square twine of 4 mm, leaning, lifts its rear corner over that.
+      partReaches("net-rear", "y", "max", 2.44 + 0.002 * (Math.cos(LEAN) + 2 * Math.sin(LEAN))),
       partReaches("net-top", "z", "min", -0.9, 0.003),
       partReaches("net-top", "y", "center", 2.44, 0.003),
       partReaches("net-left", "x", "center", 3.72, 0.003),
@@ -202,7 +207,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "field-goal-net-that-leans-forward": {
     create: () => AutoMovieArchetypeFieldGoal.create({ ...SPORT_INPUTS.footballGoal, location: { file: "src/executable/cases/fieldCases.ts", line: 203, column: 47 }, kind: "footballGoal", pocket: { base: 0.5, crest: 0.9 } }, 1),
-    refused: "Value outside The rear net comes no farther forward at the ground than at the crossbar.",
+    faults: "Value outside The rear net comes no farther forward at the ground than at the crossbar.",
   },
   "field-yard-hoop-on-its-pole": {
     create: () => AutoMovieArchetypeBasketballHoop.create({
@@ -230,7 +235,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "field-hoop-pole-in-the-board": {
     create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop, location: { file: "src/executable/cases/fieldCases.ts", line: 233, column: 52 }, pole: { radius: 0.06, behind: 0.05 } }, 1),
-    refused: true,
+    faults: true,
   },
   "field-pool-edge-deck": {
     create: () => AutoMovieArchetypePoolEdge.create({ ...SPORT_INPUTS.poolEdge, location: { file: "src/executable/cases/fieldCases.ts", line: 71, column: 81 }, kind: "deckEdge" }, 1),
@@ -353,7 +358,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       location: { file: "src/executable/cases/fieldCases.ts", line: 360, column: 51 },
       sizes: "specimen", net: "men", width: 6.4, height: 2, board: 0.8, offset: 0.4, post: 2.1,
     }),
-    refused: true,
+    faults: true,
   },
   "field-volleyball-net-men": {
     create: () => AutoMovieArchetypeGoal.create({ ...SPORT_INPUTS.volleyballNet, location: { file: "src/executable/cases/fieldCases.ts", line: 142, column: 82 }, kind: "volleyballNet", net: "men" }, 1),
@@ -514,7 +519,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("rearClamp", "z", "max", -0.325),
     ],
   },
-  ...refusalCases(ownBlock, {
+  ...faultyCases(ownBlock, {
     "field-starting-block-overturned-plate": [{ angle: 95 }, "Footplate tilt from upright"],
     "field-starting-block-without-a-rail": [{ rail: undefined }, "The specimen's rail has a width."],
     "field-starting-block-of-a-maker-resized": [
@@ -616,7 +621,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("rightSectorLine", "x", "max", -1.5 * Math.sin(20 * DEGREE)),
     ],
   },
-  ...refusalCases(shotCircle, {
+  ...faultyCases(shotCircle, {
     "field-throwing-circle-too-wide": [
       { diameter: 2.2 },
       `Value outside ${AutoMovieArchetypeThrowingCircle.BANDS.shot.diameter!.source}`,
@@ -659,7 +664,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       ),
     ],
   },
-  ...refusalCases(javelinRunway, {
+  ...faultyCases(javelinRunway, {
     "field-throwing-runway-sector-off-the-arc": [
       { sector: 40 },
       "The sector's lines pass from the arc's centre through its ends.",

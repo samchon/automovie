@@ -14,6 +14,6 @@ Spans and mass come from the author, and the parts' sections are dimensions with
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases measure the plough's hitch and handles, the log's hook, the sledge's bed and runners, and a harrow of three bars whose last tine reaches the ground. A harrow without width and a bed lower than its runners are refused for their own reasons.
+Cases measure the plough's hitch and handles, the log's hook, the sledge's bed and runners, and a harrow of three bars whose last tine reaches the ground. A harrow without width and a bed lower than its runners are reported for their own reasons. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
-- satisfied: true
+- satisfied: false
