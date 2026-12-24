@@ -235,6 +235,79 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "handhold-climbing-hold-long-rail": {
+    create: () =>
+      AutoMovieArchetypeClimbingHold.create({
+        location: {
+          file: "src/executable/cases/handholdCases.ts",
+          line: 240,
+          column: 7,
+        },
+        width: 0.6,
+        rise: 0.03,
+        depth: 0.02,
+        mass: 0.5,
+        color: "#d9a441",
+      }),
+    promises: [
+      {
+        name: "a rail is as long as its author says",
+        read: { type: "extent", along: "x" },
+        equals: 0.6,
+        within: 1e-9,
+      },
+      {
+        name: "a rail is as shallow as its author says",
+        read: { type: "extent", along: "z" },
+        equals: 0.02,
+        within: 1e-9,
+      },
+      {
+        name: "the toe patch covers the rail's top",
+        read: { type: "size", site: "toe", of: "depth" },
+        equals: 0.02,
+        within: 1e-9,
+      },
+    ],
+  },
+  "handhold-climbing-hold-volume": {
+    create: () =>
+      AutoMovieArchetypeClimbingHold.create({
+        location: {
+          file: "src/executable/cases/handholdCases.ts",
+          line: 274,
+          column: 7,
+        },
+        width: 0.4,
+        rise: 0.35,
+        depth: 0.25,
+        mass: 4,
+      }),
+    promises: [
+      {
+        name: "the fingers hook the lip as high as the volume rises",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "grip" },
+          along: "y",
+        },
+        equals: 0.35,
+        within: 1e-9,
+      },
+      {
+        name: "the lip stands out as far as the volume is deep",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "grip" },
+          along: "z",
+        },
+        equals: 0.25,
+        within: 1e-9,
+      },
+    ],
+  },
   "handhold-climbing-hold-too-deep": {
     create: () =>
       AutoMovieArchetypeClimbingHold.create(

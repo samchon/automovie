@@ -14,7 +14,8 @@ export function declareClimbingHold(
   location: IAutoMovieCompilerLocation,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
-): IAutoMovieModelDeclaration<
+  color: string,
+):IAutoMovieModelDeclaration<
   AutoMovieArchetypeClimbingHold.Affordance,
   Dimension
 > {
@@ -30,7 +31,7 @@ export function declareClimbingHold(
     parts: [
       {
         id: "ledge",
-        color: "#1a8a86",
+        color,
         shape: { type: "box", width, height: rise, depth },
       },
     ],
