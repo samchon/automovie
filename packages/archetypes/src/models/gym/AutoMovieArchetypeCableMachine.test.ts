@@ -121,6 +121,26 @@ describe("AutoMovieArchetypeCableMachine", (): void => {
     assert.ok(site("leftFoot").z > site("seat").z, "the legs reach forward from the seat");
   });
 
+  test("builds the guide, the carriage, the pulley and the roller's post at an author's own sizes", (): void => {
+    const own = {
+      rod: 0.025, rodSpacing: 0.2, carriageHeight: 0.16, carriageDepth: 0.05, pulleyWidth: 0.03, pulleyArm: 0.03,
+    } as const;
+    const { reader } = prepare({
+      ...pulldown, ...own, seat: { ...pulldown.seat, knees: { ...pulldown.seat.knees, post: 0.045 } },
+    });
+    const size = (axis: "x" | "y" | "z", part: string): number => archetypeExtent(reader, axis, [part]).size;
+    near(size("x", "rod-left"), own.rod, "rod");
+    near(
+      archetypeExtent(reader, "x", ["rod-left"]).low - archetypeExtent(reader, "x", ["rod-right"]).high,
+      own.rodSpacing - own.rod, "between the rods",
+    );
+    near(size("y", "carriage"), own.carriageHeight, "carriage height");
+    near(size("z", "carriage"), own.carriageDepth, "carriage depth");
+    near(size("x", "pulley"), own.pulleyWidth, "pulley's breadth");
+    near(size("x", "pulley-arm"), own.pulleyArm, "pulley's arm");
+    near(size("x", "knee-post"), 0.045, "roller's post");
+  });
+
   test("lifts the whole stack, and refuses more than it, a stack that hits the top and a handle on the floor", (): void => {
     const full = prepare({ ...column, selected: column.stackMass });
     assert.ok(full.model.parts.every(({ id }) => id !== "stack-resting"));
@@ -129,6 +149,7 @@ describe("AutoMovieArchetypeCableMachine", (): void => {
       [{ stackHeight: 1.6 }, /under the top beam at the full draw/],
       [{ hang: 0.4 }, /clear of the floor/],
       [{ reach: 0.05 }, /turns clear of its carriage/],
+      [{ rodSpacing: column.stackWidth }, /rods run through the plates/],
     ] as const) {
       const refused = compiler.model.compile(AutoMovieArchetypeCableMachine.create({ location, ...column, ...change }));
       assert.ok(!refused.success);

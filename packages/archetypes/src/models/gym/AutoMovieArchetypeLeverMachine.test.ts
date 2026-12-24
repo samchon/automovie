@@ -60,12 +60,28 @@ describe("AutoMovieArchetypeLeverMachine", (): void => {
     assert.equal(bench.affordance("seat").back, undefined);
   });
 
+  test("builds the axle, the guide rods and the thigh roller's posts at an author's own sizes", (): void => {
+    const { reader } = prepareArchetype(AutoMovieArchetypeLeverMachine.create({
+      location, ...seatedCurl,
+      pivot: { ...seatedCurl.pivot, axle: 0.02 },
+      lap: { ...seatedCurl.lap, post: 0.025 },
+      stack: { ...seatedCurl.stack, rod: 0.022, rodSpacing: 0.18, cable: 0.006 },
+    }));
+    assertNear(archetypeExtent(reader, "y", ["axle-left"]).size, 0.02, "axle");
+    assertNear(archetypeExtent(reader, "x", ["lap-post-left"]).size, 0.025, "roller's post");
+    assertNear(archetypeExtent(reader, "x", ["lap-post-left"]).low, seatedCurl.seat.width / 2, "beside the seat");
+    const rod = archetypeExtent(reader, "x", ["rod-left"]);
+    assertNear(rod.size, 0.022, "rod");
+    assertNear((rod.low + rod.high) / 2, 0.09, "half the rods' distance");
+  });
+
   test("refuses arms in the seat, a stack through its beam and more plates than it has", (): void => {
     for (const [change, reason] of [
       [{ lever: { ...extension.lever, spacing: 0.3 } }, /beside the seat/],
       [{ stack: { ...extension.stack, rise: 1.5 } }, /under its beam/],
       [{ stack: { ...extension.stack, selected: extension.stack.mass + 1 } }, /selected|pin stands/],
       [{ end: { type: "handles", length: 0.5, diameter: 0.03 } }, /between the arms/],
+      [{ stack: { ...extension.stack, rodSpacing: extension.stack.width } }, /rods run through the plates/],
     ] as const)
       assertArchetypeRefused(AutoMovieArchetypeLeverMachine.create({ location, ...extension, ...change }), reason);
   });

@@ -8,8 +8,10 @@ import type {
 
 import type { AutoMovieArchetypeResistanceBand } from "../../models/gym/AutoMovieArchetypeResistanceBand";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { RESISTANCE_BAND_UNITS } from "./RESISTANCE_BAND_UNITS";
 import { declareSwivel } from "./declareSwivel";
@@ -55,6 +57,7 @@ export function createTubeBand(
         length: params.length, stretch: params.stretch, mass: params.mass, pull: params.pull,
         diameter: params.diameter, strap: params.strap,
         handleLength: params.handleLength, handleDiameter: params.handleDiameter,
+        strapDiameter: params.strapDiameter,
       },
       limits: {
         ...authoredLimits<Dimension>(RESISTANCE_BAND_UNITS, {
@@ -66,11 +69,13 @@ export function createTubeBand(
           handleLength: "A hand closes on the handle.",
           handleDiameter: "A hand closes round the handle.",
         }),
+        ...statedLimits<Dimension>(params, RESISTANCE_BAND_UNITS, { strapDiameter: "The handle hangs on two straps." }),
         pull: {
           minimum: 0, maximum: null, unit: "N",
           source: "Measured force that draws the tube to twice its length.",
         },
       },
+      laws: openLaws<Dimension>(params, { strapDiameter: scaled(0.5, handleDiameter) }),
     },
     parts: halves.map(({ name, side }): Node<IAutoMovieModelElement> => ({
       id: `handle-${name}`,
@@ -115,7 +120,7 @@ export function createTubeBand(
       ...(["min", "max"] as const).map((end): Node<IAutoMovieModelLine> => ({
         id: `strap-${name}-${end}`,
         color: "#2c2f33",
-        radius: scaled(0.25, handleDiameter),
+        radius: scaled(0.5, quantity<Dimension>("strapDiameter")),
         from: { part: `handle-${name}`, axes: "model", offset: { x: scaled(-side, strap) } },
         to: { part: `handle-${name}`, align: { y: end } },
       })),

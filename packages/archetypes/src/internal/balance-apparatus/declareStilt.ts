@@ -12,8 +12,6 @@ import { sum } from "../authored-measures/sum";
 
 type Dimension = AutoMovieArchetypeStilt.Dimension;
 
-/** The part of the circle a cuff covers, open in front, degrees from `+X` toward `+Z`. */
-const CUFF = { from: 140, to: 400 } as const;
 
 /**
  * A foot platform on an upright pole that stands on its tip.
@@ -43,6 +41,8 @@ export function declareStilt(
   const cuff = scaled(0.5, quantity<Dimension>("cuff"));
   const wall = quantity<Dimension>("cuffWall");
   const cuffHeight = quantity<Dimension>("cuffHeight");
+  /** Half the cuff's gap, which lies in front, a quarter turn from `+X`. */
+  const gap = scaled(0.5, quantity<Dimension>("cuffOpening"));
   const calf = { part: null, offset: { y: sum(height, quantity<Dimension>("brace")) } } as const;
 
   return {
@@ -93,7 +93,7 @@ export function declareStilt(
         {
           id: "cuff", color: "#2b2b2e",
           shape: {
-            type: "tube", segments: 13, arc: CUFF,
+            type: "tube", segments: 13, arc: { from: sum(90, gap), to: difference(450, gap) },
             stations: [-0.5, 0.5].map((share) => ({ y: scaled(share, cuffHeight), outer: sum(cuff, wall), inner: cuff })),
           },
         } satisfies Part,

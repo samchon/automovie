@@ -30,6 +30,13 @@ describe("AutoMovieArchetypeWoodenDummy", (): void => {
       assertNear(site("armRight").x, -params.tip, "right arm");
       assertNear(site("armMiddle").y, params.shoulder - params.upperDrop + params.armRadius, "middle arm");
       assertNear(site("trunk").z, params.diameter / 2, "the trunk's face");
+      // The lower leg falls by the knee's height over the rest of the leg's reach.
+      const ahead = params.leg - params.kneeReach;
+      const lower = Math.hypot(ahead, root);
+      assertNear(site("leg").y, root + (params.legRadius * ahead) / lower, "over the knee on the leg's front");
+      assertNear(
+        site("leg").z, params.diameter / 2 + params.kneeReach + (params.legRadius * root) / lower, "the leg's front",
+      );
       assertNear(model.properties!.mass, params.mass, "mass");
     }
     const bare = prepareArchetype(AutoMovieArchetypeWoodenDummy.create({ location, ...slim })).model;

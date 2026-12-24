@@ -44,6 +44,12 @@ describe("AutoMovieArchetypeStilt", (): void => {
     const along = archetypeExtent(reader, "z", ["cuff"]);
     assert.ok(along.high < -along.low, "the cuff is open in front");
     assertNear(archetypeExtent(reader, "x", ["cuff"]).high, brace.cuff / 2 + brace.wall, "the outer side has a wall");
+    const closer = prepareArchetype(AutoMovieArchetypeStilt.create({ location, ...gym, brace: { ...brace, opening: 40 } }));
+    // The wall ends 20 degrees from the front, on its outer face.
+    assertNear(
+      archetypeExtent(closer.reader, "z", ["cuff"]).high,
+      (brace.cuff / 2 + brace.wall) * Math.cos(Math.PI / 9), "a narrower gap",
+    );
   });
 
   test("refuses a pole that shows beside its platform and a strap without room for a foot", (): void => {
@@ -52,5 +58,6 @@ describe("AutoMovieArchetypeStilt", (): void => {
     refuse({ length: 0.04 }, /pole reaches .* over the edge of a face of platform/);
     refuse({ strap: { ...gym.strap, thickness: 0.06 } }, /foot fits between/);
     refuse({ brace: { ...gym.brace, height: 0.02 } }, /cuff enters .* into platform/);
+    refuse({ brace: { ...gym.brace, opening: 200 } }, /holds it on both sides/);
   });
 });

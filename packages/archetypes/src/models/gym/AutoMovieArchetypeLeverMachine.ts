@@ -57,12 +57,13 @@ export namespace AutoMovieArchetypeLeverMachine {
    */
   export type Dimension =
     | MachineSeatDimension
-    | "mass" | "pivotHeight" | "pivotAhead" | "front"
+    | "mass" | "pivotHeight" | "pivotAhead" | "front" | "axle"
     | "arm" | "armSpacing" | "armStart" | "travel"
     | "roller" | "handleLength" | "handleDiameter"
-    | "lapRise" | "lapBehind" | "lap"
+    | "lapRise" | "lapBehind" | "lap" | "lapPost"
     | "stackMass" | "selected" | "stackWidth" | "stackDepth" | "stackHeight"
-    | "rise" | "behind" | "top" | "lifted" | "resting";
+    | "rise" | "behind" | "top" | "lifted" | "resting"
+    | "rod" | "rodSpacing" | "cable";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
@@ -159,6 +160,9 @@ export namespace AutoMovieArchetypeLeverMachine {
 
     /** From the seat's front edge forward to the axis; negative behind the edge. */
     ahead: number;
+
+    /** Diameter of the axle; 0.6 of the tube when absent. */
+    axle?: number;
   }
 
   /** The arms of the lever. */
@@ -211,6 +215,9 @@ export namespace AutoMovieArchetypeLeverMachine {
 
     /** Diameter of the roller. */
     diameter: number;
+
+    /** Diameter of the post on each side of the seat; half the tube when absent. */
+    post?: number;
   }
 
   /** The weight stack and its guide. */
@@ -238,5 +245,14 @@ export namespace AutoMovieArchetypeLeverMachine {
 
     /** From the floor to the top of the stack's frame. */
     top: number;
+
+    /** Diameter of the two guide rods; 3/4 inch when absent. */
+    rod?: number;
+
+    /** Between the axes of those rods; half the plates' width when absent. */
+    rodSpacing?: number;
+
+    /** Diameter of the cable; 3/16 inch when absent. */
+    cable?: number;
   }
 }

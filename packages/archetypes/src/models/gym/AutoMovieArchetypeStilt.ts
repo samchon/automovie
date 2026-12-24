@@ -46,14 +46,14 @@ export namespace AutoMovieArchetypeStilt {
    * - `length`, `width`, `platform`: the platform's, heel to toe, across and thick.
    * - `poleDiameter`: the pole's thickness.
    * - `strapWidth`, `strapRise`, `strapThickness`: the strap's, as `IStrap` names them.
-   * - `brace`, `braceDiameter`, `cuff`, `cuffHeight`, `cuffWall`: the brace's, as
-   *   `IBrace` names them.
+   * - `brace`, `braceDiameter`, `cuff`, `cuffHeight`, `cuffWall`, `cuffOpening`: the
+   *   brace's, as `IBrace` names them, the last in degrees.
    * - `mass`: kilograms.
    */
   export type Dimension =
     | "height" | "length" | "width" | "platform" | "poleDiameter" | "mass"
     | "strapWidth" | "strapRise" | "strapThickness"
-    | "brace" | "braceDiameter" | "cuff" | "cuffHeight" | "cuffWall";
+    | "brace" | "braceDiameter" | "cuff" | "cuffHeight" | "cuffWall" | "cuffOpening";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
@@ -103,6 +103,9 @@ export namespace AutoMovieArchetypeStilt {
 
     /** The cuff's wall. */
     wall: number;
+
+    /** The part of the circle left open in front, degrees under 180; 100 when absent. */
+    opening?: number;
   }
 
   /** This apparatus has no measured sampling bands. */

@@ -10,10 +10,14 @@ import type { AutoMovieArchetypeLeverMachine } from "../../models/gym/AutoMovieA
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { withReference } from "../authored-measures/withReference";
 import { LEVER_MACHINE_UNITS } from "./LEVER_MACHINE_UNITS";
+import { STACK_GUIDE } from "./STACK_GUIDE";
 import { declareMachineSeat } from "./declareMachineSeat";
 
 type Affordance = AutoMovieArchetypeLeverMachine.Affordance;
@@ -81,7 +85,9 @@ export function createLeverMachine(
   const held = difference(inner, scaled(0.5, q("handleLength")));
   const lapY = sum(q("seatHeight"), q("lapRise"));
   const lapZ = scaled(-1, q("lapBehind"));
-  const lapX = sum(scaled(0.5, q("seatWidth")), scaled(0.25, tube));
+  const lapX = sum(scaled(0.5, q("seatWidth")), scaled(0.5, q("lapPost")));
+  /** The lesser sizes, which follow the frame where the author states none. */
+  const lesser = { axle: pivot.axle, rodSpacing: stack.rodSpacing, lapPost: lap?.post };
 
   const moved: Node<IAutoMovieModelElement>[] = [
     ...sides.map(({ name, side }) => beam(
@@ -95,7 +101,12 @@ export function createLeverMachine(
         ))),
   ];
   const constraints: IAutoMovieModelConstraint<Dimension>[] = [
-    { terms: { seatWidth: 1, tube: lap ? 2 : 1, armSpacing: -1 }, maximum: 0, reason: "The arms swing beside the seat." },
+    {
+      terms: { seatWidth: 1, tube: 1, armSpacing: -1, ...(lap === undefined ? {} : { lapPost: 2 }) },
+      maximum: 0, reason: "The arms swing beside the seat.",
+    },
+    { terms: { rodSpacing: 1, rod: 1, stackWidth: -1 }, maximum: 0, reason: "The guide rods run through the plates." },
+    { terms: { rod: 1, rodSpacing: -1 }, maximum: 0, reason: "The two guide rods stand apart." },
     { terms: { stackHeight: 1, rise: 1, tube: 2, top: -1 }, maximum: 0, reason: "The stack stays under its beam at the full swing." },
     { terms: { stackMass: 1, mass: -1 }, maximum: 0, reason: "The machine weighs more than its stack." },
     ...(end.type === "handles"
@@ -108,7 +119,7 @@ export function createLeverMachine(
     location: params.location,
     id: params.id ?? "leverMachine",
     name: "lever machine",
-    draw: {
+    draw: withReference<Dimension>({
       family: "leverMachine",
       units: LEVER_MACHINE_UNITS,
       seed,
@@ -125,6 +136,7 @@ export function createLeverMachine(
         lapRise: lap?.rise, lapBehind: lap?.behind, lap: lap?.diameter,
         stackMass: stack.mass, selected: stack.selected, stackWidth: stack.width, stackDepth: stack.depth,
         stackHeight: stack.height, rise: stack.rise, behind: stack.behind, top: stack.top,
+        rod: stack.rod, cable: stack.cable, ...lesser,
       },
       limits: {
         ...authoredLimits<Dimension>(LEVER_MACHINE_UNITS, {
@@ -166,6 +178,11 @@ export function createLeverMachine(
                 lap: "The roller is round.",
               }),
         }),
+        ...statedLimits<Dimension>(lesser, LEVER_MACHINE_UNITS, {
+          axle: "The lever turns on a round axle.",
+          rodSpacing: "The two guide rods stand apart.",
+          lapPost: "The roller's post is a round bar.",
+        }),
         pivotAhead: {
           required: true, minimum: null, maximum: null, unit: "m",
           source: "From the seat's front edge forward to the axis; negative behind the edge.",
@@ -202,9 +219,14 @@ export function createLeverMachine(
           right: { operator: "/", left: q("selected"), right: q("stackMass") },
         },
         resting: difference(q("stackHeight"), q("lifted")),
+        ...openLaws<Dimension>(lesser, {
+          axle: scaled(0.6, tube),
+          rodSpacing: scaled(0.5, q("stackWidth")),
+          ...(lap === undefined ? {} : { lapPost: scaled(0.5, tube) }),
+        }),
       },
       constraints,
-    },
+    }, { rod: STACK_GUIDE.rod, cable: STACK_GUIDE.cable }),
     parts: [
       ...form.parts,
       ...sides.flatMap(({ name, side }) => [
@@ -214,15 +236,15 @@ export function createLeverMachine(
           at(scaled(side, outer), half, q("pivotAhead")), at(scaled(side, outer), q("pivotHeight"), q("pivotAhead")),
         ),
         round(
-          `axle-${name}`, BRIGHT, scaled(0.3, tube),
+          `axle-${name}`, BRIGHT, scaled(0.5, q("axle")),
           at(scaled(side, difference(inner, half)), q("pivotHeight"), q("pivotAhead")),
           at(scaled(side, sum(outer, half)), q("pivotHeight"), q("pivotAhead")),
         ),
         beam(`upright-${name}`, at(scaled(side, upright), half, rear), at(scaled(side, upright), beamed, rear)),
         round(
-          `rod-${name}`, BRIGHT, scaled(0.15, tube),
-          at(scaled(side * 0.25, q("stackWidth")), tube, rear),
-          at(scaled(side * 0.25, q("stackWidth")), difference(q("top"), tube), rear),
+          `rod-${name}`, BRIGHT, scaled(0.5, q("rod")),
+          at(scaled(side * 0.5, q("rodSpacing")), tube, rear),
+          at(scaled(side * 0.5, q("rodSpacing")), difference(q("top"), tube), rear),
         ),
       ]),
       beam("cross-seat", at(scaled(-1, outer), half, middle), at(outer, half, middle)),
@@ -235,7 +257,7 @@ export function createLeverMachine(
         : [
             round("lap-roller", PAD, scaled(0.5, q("lap")), at(scaled(-1, lapX), lapY, lapZ), at(lapX, lapY, lapZ)),
             ...sides.map(({ name, side }) => round(
-              `lap-post-${name}`, STEEL, scaled(0.25, tube),
+              `lap-post-${name}`, STEEL, scaled(0.5, q("lapPost")),
               at(scaled(side, lapX), 0, lapZ), at(scaled(side, lapX), lapY, lapZ),
             )),
           ]),
@@ -282,11 +304,11 @@ export function createLeverMachine(
     // along its way replaces both pieces and the coupling of `stack`.
     lines: [
       {
-        id: "cable-stack", color: BRIGHT, radius: scaled(0.05, tube),
+        id: "cable-stack", color: BRIGHT, radius: scaled(0.5, q("cable")),
         from: { part: "stack-lifted", align: { y: "max" } }, to: at(0, beamed, rear),
       },
       {
-        id: "cable-lever", color: BRIGHT, radius: scaled(0.05, tube),
+        id: "cable-lever", color: BRIGHT, radius: scaled(0.5, q("cable")),
         from: at(scaled(0.5, q("stackWidth")), beamed, rear), to: { part: "axle-left" },
       },
     ],

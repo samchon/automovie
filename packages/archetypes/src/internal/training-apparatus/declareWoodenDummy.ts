@@ -192,13 +192,12 @@ export function declareWoodenDummy(
       {
         id: "leg",
         kind: "surface",
+        // The front of the lower leg under the knee, square to the way it runs down.
         at: {
           part: null,
-          offset: {
-            y: knee,
-            z: { operator: "+", left: bend, right: legRadius },
-          },
-          facing: { out: { x: 0, y: 0.4, z: 1 }, along },
+          offset: { y: knee, z: bend },
+          facing: { out: { x: 0, y: { operator: "-", left: leg, right: kneeReach }, z: knee }, along },
+          reach: { y: legRadius },
         },
         width: { operator: "*", left: 2, right: legRadius },
         depth: { operator: "*", left: 2, right: legRadius },

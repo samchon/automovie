@@ -79,11 +79,11 @@ export function declareCableColumn(
     shape: { type: "box", width: stackWidth, height: tall, depth: quantity<Dimension>("stackDepth") },
   });
   const rod = (part: string, side: 1 | -1): ICableMachineForm.Node<IAutoMovieModelElement> => {
-    const at = sum(x, scaled(side * 0.25, stackWidth));
+    const at = sum(x, scaled(side * 0.5, quantity<Dimension>("rodSpacing")));
     return {
       id: id(part), color: BRIGHT,
       shape: {
-        type: "strut", radius: scaled(0.15, tube),
+        type: "strut", radius: scaled(0.5, quantity<Dimension>("rod")),
         from: { part: null, offset: { x: at, y: tube, z: between } },
         to: { part: null, offset: { x: at, y: difference(height, tube), z: between } },
       },
@@ -113,12 +113,15 @@ export function declareCableColumn(
       plates("stack-lifted", lifted),
       {
         id: id("carriage"), color: BRIGHT,
-        shape: { type: "box", width: tube, height: scaled(2, tube), depth: scaled(0.5, tube) },
+        shape: {
+          type: "box", width: tube,
+          height: quantity<Dimension>("carriageHeight"), depth: quantity<Dimension>("carriageDepth"),
+        },
       },
       {
         id: id("pulley-arm"), color: BRIGHT,
         shape: {
-          type: "strut", radius: scaled(0.15, tube),
+          type: "strut", radius: scaled(0.5, quantity<Dimension>("pulleyArm")),
           from: { part: id("carriage"), align: { z: "min" } },
           to: { part: null, offset: axle },
         },
@@ -127,8 +130,8 @@ export function declareCableColumn(
         id: id("pulley"), color: "#1d1f22",
         shape: {
           type: "strut", radius: scaled(0.5, pulley),
-          from: { part: null, offset: { ...axle, x: sum(x, scaled(-0.1, pulley)) } },
-          to: { part: null, offset: { ...axle, x: sum(x, scaled(0.1, pulley)) } },
+          from: { part: null, offset: { ...axle, x: sum(x, scaled(-0.5, quantity<Dimension>("pulleyWidth"))) } },
+          to: { part: null, offset: { ...axle, x: sum(x, scaled(0.5, quantity<Dimension>("pulleyWidth"))) } },
         },
       },
       {

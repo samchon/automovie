@@ -77,7 +77,7 @@ export namespace AutoMovieArchetypeResistanceBand {
   export type Dimension =
     | "length" | "stretch" | "mass" | "pull"
     | "width" | "thickness" | "opening"
-    | "diameter" | "handleLength" | "handleDiameter" | "strap";
+    | "diameter" | "handleLength" | "handleDiameter" | "strap" | "strapDiameter";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
@@ -153,5 +153,8 @@ export namespace AutoMovieArchetypeResistanceBand {
 
     /** From the end of the tube to the handle's axis. */
     strap: number;
+
+    /** Thickness of the two straps a handle hangs on; half the handle's when absent. */
+    strapDiameter?: number;
   }
 }

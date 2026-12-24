@@ -75,7 +75,7 @@ export function declareCableSeat(
             {
               id: "knee-post", color: STEEL,
               shape: {
-                type: "strut", radius: scaled(0.25, tube),
+                type: "strut", radius: scaled(0.5, quantity<Dimension>("padPost")),
                 from: { part: null, offset: { y: tube, z: padZ } },
                 to: { part: null, offset: { y: padY, z: padZ } },
               },
