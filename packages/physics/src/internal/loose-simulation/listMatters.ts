@@ -3,10 +3,12 @@ import type {
   IAutoMovieRigLooseCord,
   IAutoMovieRigLooseSheet,
   IAutoMovieRigLooseVolume,
+  IAutoMovieRigMaterial,
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { IFindingReport } from "../findings/IFindingReport";
+import type { ILooseMaterial } from "./ILooseMaterial";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMesh } from "./ILooseMesh";
 import type { IPartMesh } from "./IPartMesh";
@@ -82,7 +84,7 @@ export function listMatters(
         index,
         part: { body, link: null, loose: part },
         declared,
-        material: rig.materials?.find(({ id }) => id === declared.material) ?? null,
+        materials: listMaterials(rig.materials ?? [], declared),
         first: 0,
         count: mesh.count,
         mesh,
@@ -136,6 +138,24 @@ export function listMatters(
     },
   );
   return { matters, carried };
+}
+
+/** List the materials that a part names, each once. */
+function listMaterials(
+  known: readonly IAutoMovieRigMaterial[],
+  declared: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume,
+): readonly ILooseMaterial[] {
+  const runs: readonly IAutoMovieRigLooseSheet.IPanel[] = declared.type === "sheet"
+    ? (declared.panels ?? [])
+    : [];
+  const ids: ReadonlySet<string> = new Set([
+    declared.material,
+    ...runs.map(({ material }) => material ?? declared.material),
+  ]);
+  return Array.from(ids, (id) => ({
+    id,
+    material: known.find((one) => one.id === id) ?? null,
+  }));
 }
 
 /** The loose parts that are made of points. */

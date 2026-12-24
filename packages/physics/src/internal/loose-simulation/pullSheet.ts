@@ -20,7 +20,6 @@ import { strainFacet } from "./strainFacet";
  * @param wear Three numbers of each triangle that stay of its strain.
  * @param cells The triangles in the order in which they are solved.
  * @param threads The threads in theirs.
- * @param lag Share by which its stress runs ahead of its strain.
  */
 export function pullSheet(
   sweep: ILooseSweep,
@@ -29,7 +28,6 @@ export function pullSheet(
   wear: Float64Array,
   cells: readonly number[],
   threads: readonly number[],
-  lag: number,
 ): ILooseStrain {
   const { first, areas, slopes, mesh: { cells: corners } } = shape;
   const out: ILooseStrain = {
@@ -48,6 +46,8 @@ export function pullSheet(
       first + corners[3 * cell + 1],
       first + corners[3 * cell + 2],
     ];
+    /** Share by which its stress runs ahead of its strain. */
+    const lag: number = own.fabrics[cell].retardation / sweep.length;
     const { values, moves } = strainFacet(
       sweep.places,
       slopes,
@@ -101,9 +101,13 @@ export function pullSheet(
       ) => own.fabrics[cell].contraction !== null))
       )
         continue;
-      const { gives, wear: stays } = readThreadMatter(own, shape, thread, wear);
       out.threads[number].set(
-        pullThread(sweep, thread, first, stays, gives, lag),
+        pullThread(
+          sweep,
+          thread,
+          first,
+          readThreadMatter(own, shape, thread, wear),
+        ),
       );
     }
   }

@@ -1,9 +1,9 @@
 import type { ILooseSum } from "./ILooseSum";
 
 /** Add a push to what two parts do to each other, and return that sum. */
-export function gatherPush(
-  sums: Map<number, ILooseSum>,
-  key: number,
+export function gatherPush<Key>(
+  sums: Map<Key, ILooseSum>,
+  key: Key,
   { force, place, normal, approach, depth, strikes }: IPushed,
 ): ILooseSum {
   const sum: ILooseSum = sums.get(key) ??

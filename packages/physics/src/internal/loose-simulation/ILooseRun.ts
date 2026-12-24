@@ -1,10 +1,12 @@
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseCross } from "./ILooseCross";
 import type { ILooseGlue } from "./ILooseGlue";
 import type { ILooseLever } from "./ILooseLever";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSum } from "./ILooseSum";
 import type { ILooseSweep } from "./ILooseSweep";
+import type { ILooseWall } from "./ILooseWall";
 
 /** One small step over all sheets and volumes, with everything that its parts share. */
 export interface ILooseRun {
@@ -38,11 +40,11 @@ export interface ILooseRun {
   /** What sticks. It is written. */
   readonly glues: ILooseGlue[];
 
-  /** What matters and solids do to each other, by the number of the matter times the count of all solids plus that of the solid. */
-  readonly touches: Map<number, ILooseSum>;
+  /** What matters and solids do to each other, each material of a matter for itself. */
+  readonly touches: Map<ILooseWall, ILooseSum>;
 
-  /** What two matters do to each other, by their key in `ILooseMeshSpan.crosses` and `passes`. */
-  readonly laps: Map<number, ILooseSum>;
+  /** What two matters do to each other, each two of their materials for themselves. */
+  readonly laps: Map<ILooseCross, ILooseSum>;
 
   /** Touches that part again behind the step. */
   readonly bounces: ILooseRun.IBounce[];

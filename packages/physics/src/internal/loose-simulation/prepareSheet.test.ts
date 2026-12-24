@@ -39,7 +39,7 @@ describe("A sheet without strain", (): void => {
   }
   function matterOf(declared: IAutoMovieRigLooseSheet): ILooseMatter {
     const mesh = createMesh(declared);
-    return { index: 0, part: { body: 0, link: null, loose: 0 }, declared, material: null, first: 0, count: mesh.count, radius: declared.thickness / 2, mesh, rest: declared.rest };
+    return { index: 0, part: { body: 0, link: null, loose: 0 }, declared, materials: [{ id: declared.material, material: null }], first: 0, count: mesh.count, radius: declared.thickness / 2, mesh, rest: declared.rest };
   }
   function prepare(declared: IAutoMovieRigLooseSheet, told: readonly string[] = []): ILooseSheet {
     const report: IFindingReport = createFindingReport("test");

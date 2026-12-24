@@ -71,7 +71,7 @@ export function sweepMeshes(
   known: ILooseWatch | null,
   budget: { left: number },
 ): ISwept {
-  const { meshes, strung, masses, matters, solids, carriers, movers, rigids, holds, ties, distance } = one;
+  const { meshes, strung, masses, solids, carriers, movers, rigids, holds, ties, distance } = one;
   const own: ILooseMeshSpan = span.meshes!;
   const { second: end, length, state } = step;
   budget.left -=
@@ -148,9 +148,6 @@ export function sweepMeshes(
   }
 
   const back: boolean = Math.round(begin / length) % 2 !== 0;
-  const lags: readonly number[] = matters.map(
-    ({ declared: { retardation } }) => (retardation ?? 0) / length,
-  );
   function along(numbers: readonly number[]): readonly number[] {
     return back ? [...numbers].reverse() : numbers;
   }
@@ -162,7 +159,7 @@ export function sweepMeshes(
         along(own.orders[sheet.matter].cells),
         along(own.orders[sheet.matter].threads),
       ];
-      bendSheet(sweep, sheet, now, cells, lags[sheet.matter]);
+      bendSheet(sweep, sheet, now, cells);
       return pullSheet(
         sweep,
         sheet,
@@ -170,7 +167,6 @@ export function sweepMeshes(
         wear.subarray(sheet.wear, sheet.wear + 3 * now.areas.length),
         cells,
         threads,
-        lags[sheet.matter],
       );
     },
   );
@@ -182,7 +178,7 @@ export function sweepMeshes(
         now,
         wear.subarray(from, from + 9 * now.sizes.length),
         along(own.orders[matter].cells),
-        lags[matter],
+        (now.volume.retardation ?? 0) / length,
       );
     },
   );
@@ -294,7 +290,6 @@ export function sweepMeshes(
   const missing: number = missMeshes(meshes!, shape, own.orders, sweep, wear, {
     strains,
     sizes,
-    lags,
   });
   const depth: number = [...run.touches.values()].reduce(
     (most, sum) => Math.max(most, sum.depth),
@@ -356,17 +351,10 @@ export function sweepMeshes(
     };
   }
   const touches: readonly ILooseTouch[] = [...run.touches].map(
-    ([key, sum]): ILooseTouch => {
-      const [cord, solid]: [number, number] = [
-        Math.floor(key / solids.length),
-        key % solids.length,
-      ];
-      const { rule } = own.walls.has(key)
-        ? { rule: own.walls.get(key)! }
-        : own.pairs.find((pair) => pair.cord === cord && pair.solid === solid)!;
+    ([{ matter: cord, solid, kind, rule }, sum]): ILooseTouch => {
       const { place, moment, normal, approach } = meanOf(sum);
       return {
-        pair: { item: -1, points: [], solid, cord, slot: -1, rule },
+        pair: { item: -1, points: [], solid, cord, slot: -1, rule, kind },
         depth: sum.depth,
         anchor: [0, 0, 0],
         strikes: sum.strikes,
@@ -386,13 +374,13 @@ export function sweepMeshes(
     },
   );
   const laps: readonly ILooseLapTouch[] = [...run.laps].map(
-    ([key, sum]): ILooseLapTouch => {
+    ([cross, sum]): ILooseLapTouch => {
       const { place, normal, approach } = meanOf(sum);
       return {
         pair: {
           a: -1,
           b: -1,
-          cross: (own.crosses.get(key) ?? own.passes.get(key))!,
+          cross,
           last: null,
           gone: false,
         },

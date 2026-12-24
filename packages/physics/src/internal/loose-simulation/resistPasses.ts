@@ -18,7 +18,7 @@ export function resistPasses(
   { one, meshes: { passes }, sweep, from, laps }: ILooseRun,
 ): void {
   if (passes.size === 0) return;
-  const { matters, owners } = one;
+  const { owners } = one;
   const { places, before } = sweep;
   const all: readonly { readonly own: number; readonly place: ILoosePierced }[] = [
     ...listPierced(one, passes, before).map((place) => ({ own: 2, place })),
@@ -67,7 +67,7 @@ export function resistPasses(
     if (size === 0) continue;
     // The sum is that of the second matter.
     const sign: number = turned ? 1 : -1;
-    gatherPush(laps, first * matters.length + second, {
+    gatherPush(laps, cross, {
       force: force.map((value) => sign * value),
       place: read(places, own),
       normal: force.map((value) => (sign * value) / size),

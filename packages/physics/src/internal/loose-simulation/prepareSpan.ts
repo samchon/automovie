@@ -37,7 +37,7 @@ export function prepareSpan(
   const fixed: Set<number> = new Set(ties.map(({ point }) => point));
   const pairs: ILoosePair[] = [];
   for (
-    const [cord, { part, material, first, count, start: from, pieces: own }] of
+    const [cord, { part, materials: [{ material }], first, count, start: from, pieces: own }] of
     cords.entries()
   )
     for (

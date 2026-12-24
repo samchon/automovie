@@ -19,4 +19,7 @@ export interface ILoosePair {
 
   /** What both do. */
   readonly rule: ILooseRule;
+
+  /** Number of the material there among those of the matter. Without it the first one counts. */
+  readonly kind?: number;
 }

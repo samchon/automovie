@@ -7,6 +7,7 @@ import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILoosePair } from "./ILoosePair";
 import type { ILooseRule } from "./ILooseRule";
+import type { ILooseWall } from "./ILooseWall";
 import { liesOver } from "./liesOver";
 import { listHeld } from "./listHeld";
 import { orderMesh } from "./orderMesh";
@@ -59,25 +60,25 @@ export function prepareMeshSpan(
   }
 
   const pairs: ILoosePair[] = [];
-  const walls: Map<number, ILooseRule> = new Map();
+  const walls: Map<number, ILooseWall> = new Map();
   const led: ReadonlySet<number> = new Set([
     ...ties.map(({ point }) => point),
     ...pins.map(({ point }) => point),
   ]);
-  for (const [matter, { part, material, first, count }] of matters.entries()) {
+  for (const [matter, { part, materials, first, count }] of matters.entries()) {
     if (matter < cords.length) continue;
     for (
       const [solid, { part: side, solid: { id }, material: other, rigid }] of
       solids.entries()
     ) {
-      const rule: ILooseRule = readLooseRule(
-        contacts,
-        part,
-        { ...side, solids: [id] },
-        material,
-        other,
-        middle,
-      );
+      // A statement names whole parts, so of the materials only the numbers of the rule differ.
+      const runs: readonly ILooseWall[] = materials.map(({ material }, kind) => ({
+        matter,
+        solid,
+        kind,
+        rule: readLooseRule(contacts, part, { ...side, solids: [id] }, material, other, middle),
+      }));
+      const [{ rule }] = runs;
       if (
         (rule.kind === "passes" &&
         rule.resists === 0) ||
@@ -85,11 +86,13 @@ export function prepareMeshSpan(
         rigid < 0)
       )
         continue;
-      if (rule.kind !== "passes")
-        walls.set(matter * solids.length + solid, rule);
+      walls.set(
+        matter * solids.length + solid,
+        runs.length > 1 ? { ...runs[0], runs } : runs[0],
+      );
       for (let point: number = first; point < first + count; ++point)
         if (!led.has(point))
-          pairs.push({ item: point, points: [point], solid, cord: matter, rule, slot: point * solids.length + solid });
+          pairs.push({ item: point, points: [point], solid, cord: matter, rule: runs[meshes.kinds[point]].rule, kind: meshes.kinds[point], slot: point * solids.length + solid });
     }
   }
 
@@ -105,29 +108,42 @@ export function prepareMeshSpan(
       ++second
     ) {
       const b = matters[second];
-      const read: ILooseRule = readLooseRule(
-        contacts,
-        a.part,
-        b.part,
-        a.material,
-        b.material,
-        middle,
-      );
+      function ruleOf(own: number, other: number): ILooseRule {
+        const read: ILooseRule = readLooseRule(
+          contacts,
+          a.part,
+          b.part,
+          a.materials[own].material,
+          b.materials[other].material,
+          middle,
+        );
+        return read.statement >= 0
+          ? read
+          : layers.has(first * matters.length + second)
+            ? { ...read, still: 1 }
+            : layers.has(second * matters.length + first)
+              ? { ...read, still: 0 }
+              : read;
+      }
+      const rule: ILooseRule = ruleOf(0, 0);
       if (
-        (read.kind === "passes" && read.resists === 0) ||
-        (first === second && read.statement < 0)
+        (rule.kind === "passes" && rule.resists === 0) ||
+        (first === second && rule.statement < 0)
       )
         continue;
-      const rule: ILooseRule = read.statement >= 0
-        ? read
-        : layers.has(first * matters.length + second)
-          ? { ...read, still: 1 }
-          : layers.has(second * matters.length + first)
-            ? { ...read, still: 0 }
-            : read;
+      const near: number = widest(first) + widest(second);
+      const runs: readonly ILooseCross[] = a.materials.flatMap((_, own) =>
+        b.materials.map((__, other) => ({
+          first,
+          second,
+          near,
+          kinds: [own, other],
+          rule: ruleOf(own, other),
+        })),
+      );
       (rule.kind === "passes" ? passes : crosses).set(
         first * matters.length + second,
-        { first, second, rule, near: widest(first) + widest(second) },
+        runs.length > 1 ? { ...runs[0], runs } : runs[0],
       );
     }
   function widest(matter: number): number {

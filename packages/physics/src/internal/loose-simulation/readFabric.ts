@@ -32,6 +32,8 @@ export function readFabric(
     ? run.shear
     : sheet.shear;
   const own = {
+    material: run?.material ?? sheet.material,
+    retardation: run?.retardation ?? sheet.retardation ?? 0,
     thickness: run?.thickness ?? sheet.thickness,
     density: run?.density ?? sheet.density,
     bend: run?.bend ?? sheet.bend,

@@ -537,7 +537,7 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** Seconds of one step. */
     readonly step: number;
 
-    /** Pairs that met without a statement about them, with the numbers of their materials. */
+    /** Pairs that met without a statement about them, with the numbers of their materials, once for each two materials that differ in them. */
     readonly assumed: readonly IAssumed[];
 
     /**

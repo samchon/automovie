@@ -22,8 +22,8 @@ export function prepareWeave(
         contacts,
         a.part,
         b.part,
-        a.material,
-        b.material,
+        a.materials[0].material,
+        b.materials[0].material,
         second,
       );
       if (

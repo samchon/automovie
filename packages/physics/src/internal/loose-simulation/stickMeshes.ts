@@ -32,7 +32,7 @@ export function stickMeshes(
   pairs: readonly ILoosePair[],
   readings: readonly AutoMoviePhysicsClearanceReading.IReading[],
 ): void {
-  const { one, meshes: { crosses }, sweep, from, frames, radii, glues, touches, laps, loosened, unlapped } = run;
+  const { one, meshes: { crosses, walls }, sweep, from, frames, radii, glues, touches, laps, loosened, unlapped } = run;
   const { solids, matters, owners, meshes } = one;
   const { places } = sweep;
   const near: ReadonlyMap<number, number> = new Map(
@@ -84,9 +84,7 @@ export function stickMeshes(
   function ruleOf(glue: ILooseGlue): ILooseRule | undefined {
     if (glue.solid < 0)
       return crosses.get(keyOf(glue) - matters.length * solids.length)?.rule;
-    return pairs[near.get(glue.point * solids.length + glue.solid) ??
-      -1]?.rule ??
-      run.meshes.walls.get(keyOf(glue));
+    return walls.get(keyOf(glue))?.rule;
   }
   const areas: Map<number, number> = new Map();
   for (const glue of glues)
@@ -188,18 +186,18 @@ export function stickMeshes(
       { ...glue, bears: bears === Infinity ? Number.MAX_VALUE : bears };
     held.set(key, statement);
     const first: boolean = solid >= 0 || owners[point] <= owners[points[0]];
-    gatherPush(
-      solid >= 0 ? touches : laps,
-      solid >= 0 ? key : key - matters.length * solids.length,
-      {
-        force: first ? force.map((value) => -value) : force,
-        place: target,
-        normal: miss.map((value) => (size > 0 ? value / size : 0)),
-        approach: first ? approach : approach.map((value) => -value),
-        depth: 0,
-        strikes: false,
-      },
-    );
+    const push = {
+      force: first ? force.map((value) => -value) : force,
+      place: target,
+      normal: miss.map((value) => (size > 0 ? value / size : 0)),
+      approach: first ? approach : approach.map((value) => -value),
+      depth: 0,
+      strikes: false,
+    };
+    // What a statement lets stick does so alike for all materials.
+    if (solid >= 0) gatherPush(touches, walls.get(key)!, push);
+    else
+      gatherPush(laps, crosses.get(key - matters.length * solids.length)!, push);
   }
   // Both let go once nothing holds them any more.
   for (const [key, [{ point, solid, statement }, place]] of torn) {

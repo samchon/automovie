@@ -45,23 +45,27 @@ export function tellGuesses(
         report.tell("missing", [second, value], `the ${field} of both materials, or a stated one`, `${pair}, and their ${field} is not known. ${value} is assumed.`, `State the ${field} of both materials, or what the pair does.`);
     }
   }
-  function sideOfMatter(matter: number): ISide {
-    const { part, material, declared: { material: name } } = matters[matter];
-    return { part, material: material?.id ?? name };
+  function sideOfMatter(matter: number, kind: number): ISide {
+    const { part, materials } = matters[matter];
+    return { part, material: materials[kind].id };
   }
-  for (const { pair: { cord, solid, rule }, strikes: jumps } of touches) {
+  for (const { pair: { cord, solid, rule, kind = 0 }, strikes: jumps } of touches) {
     if (rule.kind !== "meets") continue;
-    tell(sideOfMatter(cord), sideOf(solid), rule, "friction");
-    if (jumps) tell(sideOfMatter(cord), sideOf(solid), rule, "restitution");
+    tell(sideOfMatter(cord, kind), sideOf(solid), rule, "friction");
+    if (jumps)
+      tell(sideOfMatter(cord, kind), sideOf(solid), rule, "restitution");
   }
   for (
-    const { pair: { cross: { first, second: other, rule } }, strikes: jumps } of
+    const { pair: { cross: { first, second: other, rule, kinds: [own, against] = [0, 0] } }, strikes: jumps } of
     laps
   ) {
     if (rule.kind !== "meets") continue;
-    tell(sideOfMatter(first), sideOfMatter(other), rule, "friction");
-    if (jumps)
-      tell(sideOfMatter(first), sideOfMatter(other), rule, "restitution");
+    const [a, b]: readonly [ISide, ISide] = [
+      sideOfMatter(first, own),
+      sideOfMatter(other, against),
+    ];
+    tell(a, b, rule, "friction");
+    if (jumps) tell(a, b, rule, "restitution");
   }
   for (const { meet: { a, b, rule }, first, sinks } of hits) {
     if (rule.kind !== "meets") continue;

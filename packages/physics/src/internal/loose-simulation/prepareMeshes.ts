@@ -1,6 +1,7 @@
 import type { IAutoMovieRigLooseSheet } from "@automovie/interface";
 
 import type { IFindingReport } from "../findings/IFindingReport";
+import type { ILooseFabric } from "./ILooseFabric";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMeshes } from "./ILooseMeshes";
 import type { ILooseSheet } from "./ILooseSheet";
@@ -29,6 +30,7 @@ export function prepareMeshes(
   const volumes: ILooseMeshes.IVolume[] = [];
   const facets: number[] = [];
   const areas: Float64Array = new Float64Array(count);
+  const kinds: Uint32Array = new Uint32Array(count);
   const groups: { readonly points: readonly number[]; readonly damping: number }[] = [];
   let wear: number = 0;
   for (const [number, matter] of matters.entries()) {
@@ -45,12 +47,11 @@ export function prepareMeshes(
       groups.push({ points, damping: declared.damping ?? 0 });
     if (isSheet(matter)) {
       checkFabrics(report, matter);
-      sheets.push({
-        matter: number,
-        sheet: matter,
-        fabrics: Array.from(parents, (cell) => readFabric(matter.sheet, cell)),
-        wear,
-      });
+      const fabrics: readonly ILooseFabric[] = Array.from(parents, (cell) =>
+        readFabric(matter.sheet, cell),
+      );
+      sheets.push({ matter: number, sheet: matter, fabrics, wear });
+      kinds.set(listKinds(matter, fabrics), first);
       wear += 3 * parents.length;
       for (let cell: number = 0; cell < parents.length; ++cell)
         if (matter.areas[cell] > 0)
@@ -92,6 +93,7 @@ export function prepareMeshes(
     sheets,
     volumes,
     areas,
+    kinds,
     groups,
     wear,
     facets: Uint32Array.from(facets),
@@ -106,6 +108,26 @@ function isSheet(matter: ILooseMatter): matter is ILooseSheet {
 
 function isVolume(matter: ILooseMatter): matter is ILooseVolume {
   return "volume" in matter;
+}
+
+/** Find for each point of a sheet the material that has the most of the area around it. */
+function listKinds(
+  { count, areas, materials, mesh: { cells } }: ILooseSheet,
+  fabrics: readonly ILooseFabric[],
+): readonly number[] {
+  const shares: Float64Array = new Float64Array(count * materials.length);
+  for (const [cell, fabric] of fabrics.entries()) {
+    const kind: number = materials.findIndex(({ id }) => id === fabric.material);
+    for (const point of cells.subarray(3 * cell, 3 * cell + 3))
+      shares[point * materials.length + kind] += areas[cell];
+  }
+  return Array.from({ length: count }, (_, point) => {
+    const own: Float64Array = shares.subarray(
+      point * materials.length,
+      (point + 1) * materials.length,
+    );
+    return own.indexOf(own.reduce((most, share) => Math.max(most, share), 0));
+  });
 }
 
 /** Tell where a sheet that is alike in all directions states a shear that no such matter has. */

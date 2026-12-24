@@ -1,5 +1,6 @@
 import type { ILooseSweep } from "./ILooseSweep";
 import type { ILooseThread } from "./ILooseThread";
+import type { ILooseThreadMatter } from "./ILooseThreadMatter";
 
 /** Share of its number on the diagonal below which what is left of an edge is rounding. */
 const LEAST: number = 1 / 1_073_741_824;
@@ -12,9 +13,7 @@ const LEAST: number = 1 / 1_073_741_824;
  * points that something leads, pulls nothing.
  *
  * @param first Number of the first point of the sheet among all points.
- * @param wear Strain of each edge that stays.
- * @param gives Strain of each edge for each newton metre, 0 for one that cannot be stretched.
- * @param lag Share by which its stress runs ahead of its strain.
+ * @param matter What each edge is made of. One that cannot be stretched gives nothing.
  * @returns Newton metres of each edge, positive for one that pulls.
  * @reference Baraff, Linear-time dynamics using Lagrange multipliers, SIGGRAPH 1996: the conditions of a chain in one pass.
  * @reference Macklin, Müller and Chentanez, XPBD, MIG 2016: a condition with a give and a damping in one step.
@@ -23,13 +22,15 @@ export function pullThread(
   sweep: ILooseSweep,
   { points, lengths, closed }: ILooseThread,
   first: number,
-  wear: ArrayLike<number>,
-  gives: ArrayLike<number>,
-  lag: number,
+  { gives: own, retardations, wear }: ILooseThreadMatter,
 ): Float64Array {
   const { length, places, before, lightness, forces } = sweep;
   const count: number = lengths.length;
-  const square: number = length * length * (1 + lag);
+  const square: number = length * length;
+  /** Share by which the stress of each edge runs ahead of its strain. */
+  const lags: Float64Array = retardations.map((seconds) => seconds / length);
+  // Each condition is divided by what its force counts for in it, so that the ones of two edges stay alike.
+  const gives: Float64Array = own.map((give, edge) => give / (1 + lags[edge]));
   const ways: Float64Array = new Float64Array(3 * count);
   const [whole, beside, right, rim, pivots]: readonly Float64Array[] = Array.from(
     { length: 5 },
@@ -60,7 +61,8 @@ export function pullThread(
       axis] +
       before[a +
       axis]);
-    right[edge] = size / lengths[edge] - 1 - wear[edge] + lag * drift;
+    right[edge] =
+      (size / lengths[edge] - 1 - wear[edge] + lags[edge] * drift) / (1 + lags[edge]);
     whole[edge] =
       gives[edge] + (size > 0 ? (square * (lightness[a / 3] + lightness[b / 3])) / (lengths[edge] * lengths[edge]) : 0);
   }
@@ -88,12 +90,12 @@ export function pullThread(
   const start: number = whole[last];
   for (let edge: number = 0; edge < main; ++edge) {
     const pivot: number = whole[edge];
-    const own: number = gives[edge] +
+    const alone: number = gives[edge] +
       (square *
       (lightness[pointOf(edge)] +
       lightness[pointOf(edge + 1)])) / (lengths[edge] *
       lengths[edge]);
-    if (!(pivot > LEAST * own)) continue;
+    if (!(pivot > LEAST * alone)) continue;
     pivots[edge] = pivot;
     if (edge + 1 < main) {
       const share: number = beside[edge] / pivot;

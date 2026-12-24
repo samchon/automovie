@@ -2,10 +2,10 @@ import type {
   IAutoMovieRigLooseCord,
   IAutoMovieRigLooseSheet,
   IAutoMovieRigLooseVolume,
-  IAutoMovieRigMaterial,
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import type { ILooseMaterial } from "./ILooseMaterial";
 import type { ILooseMesh } from "./ILooseMesh";
 
 /** One loose part that is made of points, and where it stands among all points of the request. */
@@ -19,8 +19,8 @@ export interface ILooseMatter {
   /** What the rig declares. */
   readonly declared: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume;
 
-  /** Its material, or `null` when the rig has none with that id. */
-  readonly material: IAutoMovieRigMaterial | null;
+  /** Its materials, that of the whole part first, then those that only runs of its triangles state. */
+  readonly materials: readonly ILooseMaterial[];
 
   /** Number of its first point among all points. */
   readonly first: number;

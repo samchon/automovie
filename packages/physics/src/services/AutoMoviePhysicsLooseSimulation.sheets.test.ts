@@ -96,6 +96,29 @@ describe("Sheets and volumes that are moved", (): void => {
     near(borne, -GRAVITY * 0.04, 0.02 * GRAVITY * 0.04, "push on the plate");
   });
 
+  test("a run of triangles slides and creeps by its own material", (): void => {
+    const [half, slope]: readonly [number, number] = [0.2, 0.5];
+    const [sine, cosine]: readonly [number, number] = [slope, Math.sqrt(1 - slope * slope)];
+    /** Two pieces of cloth side by side on a slope, of which only the second one is smooth. */
+    const [rough, smooth] = [0, 1].map((side) => grid(2, 2, (x, z) => [0.3 * side + half * x, 0.0021, -half * z]));
+    const cloth: IBody = body(0, {
+      type: "sheet", id: "cloth", rest: Float64Array.of(...rough.rest, ...smooth.rest), triangles: Uint32Array.from([...rough.triangles, ...Array.from(smooth.triangles, (point) => point + 9)]),
+      thickness: 0.004, density: 1, stretch: 5000, shear: 2500, bend: 1e-3, material: "linen", damping: 0, fixed: [], panels: [{ from: 8, count: 8, material: "silk" }],
+    });
+    const silk: IAutoMovieRigMaterial = { id: "silk", friction: 0, restitution: 0 };
+    const plate: IAutoMovieRigMaterial = { id: "plate", restitution: 0, pairs: [{ with: "linen", friction: 1 }, { with: "silk", friction: 0 }] };
+    const { end, assumed } = simulate({
+      bodies: [{ ...cloth, rig: { ...cloth.rig, rig: { ...cloth.rig.rig, materials: [linen, silk] } } }],
+      led: [{ body: 9, link: 0, material: plate, solid: { kind: "box", id: "plate", material: "plate", halfExtents: { x: 5, y: 0.1, z: 5 }, transform: { position: { x: 0, y: -0.1, z: 0 }, rotation: still } }, move: stands }],
+      gravity: { x: sine * GRAVITY, y: -cosine * GRAVITY, z: 0 },
+      start: [{ part: { body: 0, link: null, loose: 0 }, places: Float64Array.of(...rough.rest, ...smooth.rest), speeds: new Float64Array(54), rest: null, memory: new Float64Array(0) }],
+      interval: { start: 0, end: 0.2 },
+    });
+    near(end[0].places[3 * 4], half / 2, 0.001, "place of the rough piece");
+    near(end[0].places[3 * 13], 0.3 + half / 2 + (sine * GRAVITY * 0.2 ** 2) / 2, 0.005, "place of the smooth piece");
+    assert.deepEqual(assumed.map(({ friction }) => friction).sort((a, b) => a - b), [0, 1]);
+  });
+
   test("a sheet that sticks below a plate with less than its weight lets go, and tells where", (): void => {
     const hangs = grid(4, 4, (x, z) => [0.2 * x, -0.0019, -0.2 * z]);
     const { events } = simulate({

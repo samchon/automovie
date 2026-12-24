@@ -5,6 +5,7 @@ import type { ILooseLever } from "./ILooseLever";
 import type { ILoosePair } from "./ILoosePair";
 import type { ILooseRun } from "./ILooseRun";
 import type { ILooseSum } from "./ILooseSum";
+import type { ILooseWall } from "./ILooseWall";
 import { RISES } from "./RISES";
 import { armOf } from "./armOf";
 import { carryPlace } from "./carryPlace";
@@ -16,6 +17,7 @@ import { pressDepth } from "./pressDepth";
 import { pushLever } from "./pushLever";
 import { readSpeed } from "./readSpeed";
 import { staysSliding } from "./staysSliding";
+import { wallOf } from "./wallOf";
 import { weighLever } from "./weighLever";
 
 /**
@@ -33,7 +35,7 @@ export function pressSolids(
   pairs: readonly ILoosePair[],
   readings: readonly AutoMoviePhysicsClearanceReading.IReading[],
 ): void {
-  const { one, sweep, from, kept, frames, radii, left, glues, touches, bounces } = run;
+  const { one, meshes: { walls }, sweep, from, kept, frames, radii, left, glues, touches, bounces } = run;
   const { solids, masses, meshes, distance: tolerance, props: { gravity } } = one;
   const { length, places } = sweep;
   const weight: number = Math.sqrt(
@@ -56,6 +58,11 @@ export function pressSolids(
     const { distance, normal, pointB } = readings[index];
     if (stuck.has(slot)) continue;
     const { rigid } = solids[solid];
+    const wall: ILooseWall = wallOf(
+      one,
+      walls.get(cord * solids.length + solid)!,
+      item,
+    );
     const [before, after] = frames[solid];
     const up: readonly [number, number, number] = [
       normal.x,
@@ -128,7 +135,7 @@ export function pressSolids(
         (rule.resists * masses[item]) / inside.get(cord * solids.length + solid)!,
       );
       kept.marks[slot] = 1;
-      gatherPush(touches, cord * solids.length + solid, {
+      gatherPush(touches, wall, {
         force: force.map((value) => -value),
         place: at,
         normal: up.map((value) => -value),
@@ -202,7 +209,7 @@ export function pressSolids(
         3 * slot,
       );
     } else kept.anchors.set(anchor, 3 * slot);
-    const sum: ILooseSum = gatherPush(touches, cord * solids.length + solid, {
+    const sum: ILooseSum = gatherPush(touches, wall, {
       force: up.map((value, axis) => -push * value - drag[axis]),
       place: at,
       normal: up.map((value) => -value),

@@ -1,8 +1,10 @@
 import type { ILooseClose } from "./ILooseClose";
+import type { ILooseCross } from "./ILooseCross";
 import type { ILooseLever } from "./ILooseLever";
 import type { ILooseRun } from "./ILooseRun";
 import type { ILooseSum } from "./ILooseSum";
 import { RISES } from "./RISES";
+import { crossOf } from "./crossOf";
 import { gatherPush } from "./gatherPush";
 import { holdSlip } from "./holdSlip";
 import { isSoft } from "./isSoft";
@@ -21,14 +23,15 @@ export function meetMeshes(
   { one, sweep, from, glues, laps, bounces }: ILooseRun,
   close: readonly ILooseClose[],
 ): void {
-  const { matters, owners, meshes, distance, props: { gravity } } = one;
+  const { owners, meshes, distance, props: { gravity } } = one;
   const { places, before, length } = sweep;
   const weight: number = Math.sqrt(
     gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2,
   );
   const slow: number = 2 * weight * RISES * distance;
-  for (const { points, shares, own, up, gap, need, still, cross } of close) {
-    const { rule, first, second } = cross;
+  for (const { points, shares, own, up, gap, need, still, cross: whole } of close) {
+    const cross: ILooseCross = crossOf(one, whole, points, shares, own);
+    const { rule, first } = cross;
     function read(all: Float64Array): readonly number[] {
       return [0, 1, 2].map((axis) =>
         points.reduce(
@@ -124,7 +127,7 @@ export function meetMeshes(
         0,
       ),
     );
-    const sum: ILooseSum = gatherPush(laps, first * matters.length + second, {
+    const sum: ILooseSum = gatherPush(laps, cross, {
       force: up.map((value, axis) => sign * (push * value + drag[axis])),
       place,
       normal: up.map((value) => sign * value),

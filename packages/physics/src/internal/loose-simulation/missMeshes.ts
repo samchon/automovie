@@ -20,9 +20,9 @@ export function missMeshes(
   meshes: ILooseMeshes,
   shape: ILooseMeshShape,
   orders: readonly ILooseMeshOrder[],
-  { places, before }: ILooseSweep,
+  { places, before, length }: ILooseSweep,
   wear: Float64Array,
-  { strains, sizes: solved, lags }: ISolved,
+  { strains, sizes: solved }: ISolved,
 ): number {
   let most: number = 0;
   for (const [number, sheet] of meshes.sheets.entries()) {
@@ -32,7 +32,11 @@ export function missMeshes(
       sheet.wear,
       sheet.wear + 3 * areas.length,
     );
-    const lag: number = lags[sheet.matter];
+    /** Share by which each stress runs ahead of its strain. */
+    const lags: Float64Array = Float64Array.from(
+      { length: 3 * areas.length },
+      (_, k) => sheet.fabrics[Math.floor(k / 3)].retardation / length,
+    );
     const misses: Float64Array = new Float64Array(3 * areas.length);
     /** Strain for each force that was solved, or `null` for none. */
     const wanted: Float64Array = new Float64Array(3 * areas.length).fill(NaN);
@@ -65,18 +69,19 @@ export function missMeshes(
         k] = stiff === null ? 0 : [u, v][k] / (stiff * areas[cell]);
     }
     for (const [index, thread] of threads.entries()) {
-      const { gives } = readThreadMatter(sheet, own, thread, stays);
+      const { gives, retardations } = readThreadMatter(
+        sheet,
+        own,
+        thread,
+        stays,
+      );
       for (const [edge, beside] of thread.facets.entries())
-        for (
-        const cell of
-        beside
-      )
-        if (
-        sheet.fabrics[cell].contraction ===
-        null
-      )
-        wanted[3 * cell +
-        Number(thread.across)] = gives[edge] * strains[number].threads[index][edge];
+        for (const cell of beside) {
+          if (sheet.fabrics[cell].contraction !== null) continue;
+          const row: number = 3 * cell + Number(thread.across);
+          wanted[row] = gives[edge] * strains[number].threads[index][edge];
+          lags[row] = retardations[edge] / length;
+        }
     }
     for (let cell: number = 0; cell < areas.length; ++cell) {
       if (areas[cell] === 0) continue;
@@ -90,18 +95,16 @@ export function missMeshes(
         cell,
         corners,
       ).values;
-      const old: Float64Array = lag > 0
+      const own: Float64Array = lags.subarray(3 * cell, 3 * cell + 3);
+      const old: Float64Array = own.some((lag) => lag > 0)
         ? strainFacet(before, slopes, stays, cell, corners).values
         : now;
       for (let k: number = 0; k < 3; ++k)
         if (
         !Number.isNaN(wanted[3 * cell + k])
       )
-        misses[3 * cell +
-        k] = now[k] - (wanted[3 * cell +
-        k] +
-        lag * old[k]) / (1 +
-        lag);
+        misses[3 * cell + k] =
+          now[k] - (wanted[3 * cell + k] + own[k] * old[k]) / (1 + own[k]);
     }
     const far: Float64Array = new Float64Array(count);
     for (const { cell, point, parent } of orders[sheet.matter].branches) {
@@ -130,9 +133,9 @@ export function missMeshes(
     }
   }
   for (const [number, { matter, wear: from }] of meshes.volumes.entries()) {
-    const { first, count, sizes, slopes, volume: { stiffness, contraction }, mesh: { cells } } = shape.volumes[number];
+    const { first, count, sizes, slopes, volume: { stiffness, contraction, retardation }, mesh: { cells } } = shape.volumes[number];
     const stays: Float64Array = wear.subarray(from, from + 9 * sizes.length);
-    const lag: number = lags[matter];
+    const lag: number = (retardation ?? 0) / length;
     const [rigidity, open]: [number, number] = [
       stiffness / (2 * (1 + contraction)),
       1 - 2 * contraction,
@@ -173,9 +176,6 @@ interface ISolved {
 
   /** What each tetrahedron of each volume gave for its size. */
   readonly sizes: readonly Float64Array[];
-
-  /** Share by which the stress of each matter runs ahead of its strain. */
-  readonly lags: readonly number[];
 }
 
 function sizeOf(f: Float64Array): number {

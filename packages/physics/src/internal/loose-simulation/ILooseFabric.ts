@@ -1,5 +1,11 @@
 /** The matter of one triangle of a sheet. */
 export interface ILooseFabric {
+  /** Id of its material. */
+  readonly material: string;
+
+  /** Seconds by which its stress runs ahead of its strain. */
+  readonly retardation: number;
+
   /** Metres. */
   readonly thickness: number;
 

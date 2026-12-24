@@ -65,8 +65,10 @@ export function collectEvents(
     b: AutoMoviePhysicsLooseSimulation.IPart,
     { statement, friction, sliding, restitution }: ILooseRule,
   ): void {
-    if (statement >= 0 || taken.has(keyOf(a, b))) return;
-    taken.add(keyOf(a, b));
+    if (statement >= 0) return;
+    const numbers: string = `${keyOf(a, b)} ${friction}/${sliding}/${restitution}`;
+    if (taken.has(numbers)) return;
+    taken.add(numbers);
     assumed.push({ a, b, friction, sliding, restitution });
   }
   function add(
@@ -135,6 +137,7 @@ export function collectEvents(
           solids[solid].part,
         ];
         const key: string = keyOf(a, b);
+        assume(a, b, rule);
         if (met.has(key)) continue;
         met.add(key);
         const sum: IPush = createPush();
@@ -149,7 +152,6 @@ export function collectEvents(
           normal,
           approach,
         });
-        assume(a, b, rule);
       }
 
       const struck: Map<string, { readonly meet: ILooseMeet; readonly first: IPoint; readonly sum: IPush }> = new Map();
@@ -169,6 +171,7 @@ export function collectEvents(
       const hard: ReadonlySet<string> = new Set(struck.keys());
       for (const { meet, force, place, normal, approach } of hits) {
         const key: string = keyOf(solids[meet.a].part, solids[meet.b].part);
+        assume(solids[meet.a].part, solids[meet.b].part, meet.rule);
         // What two solids do in an impact is known. Else the first touch tells what it hands over.
         if (!hard.has(key) && !met.has(key))
           gather(meet, force.map((value) => -value), { place, normal, approach }, length);

@@ -13,7 +13,7 @@ function level(id: string, first: number, over: readonly string[]): ILooseMatter
   const declared: IAutoMovieRigLooseSheet = {
     type: "sheet", id, over, rest: new Float64Array(27), triangles: Uint32Array.from(triangles), thickness: 0.02, density: 1, stretch: 1, shear: 0.4, bend: 0, material: "linen", fixed: [],
   };
-  return { index: 0, part: { body: 0, link: null, loose: first / 9 }, declared, material: null, first, count: 9, radius: 0.01, mesh: createMesh(declared), rest: declared.rest };
+  return { index: 0, part: { body: 0, link: null, loose: first / 9 }, declared, materials: [{ id: declared.material, material: null }], first, count: 9, radius: 0.01, mesh: createMesh(declared), rest: declared.rest };
 }
 function lay(...heights: readonly (readonly number[])[]): Float64Array {
   return Float64Array.from(heights.flatMap((own) => own.flatMap((height, point) => [(point % 3) / 2, height, Math.floor(point / 3) / 2])));

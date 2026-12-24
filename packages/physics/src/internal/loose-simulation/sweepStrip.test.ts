@@ -49,7 +49,7 @@ describe("A volume that is divided", (): void => {
       type: "volume", id: "bread", material: "crumb", tetrahedra: Uint32Array.from(tetrahedra), rest: Float64Array.from(rest), fixed: [], density: 300, stiffness: 1000, contraction: 0.3, ...more,
     };
     const mesh: ILooseMesh = createMesh(declared);
-    return prepareVolume(createFindingReport("test"), { index: 0, part: { body: 0, link: null, loose: 0 }, declared, material: null, first: 0, count: mesh.count, radius: 0.0001, mesh, rest: declared.rest }, declared);
+    return prepareVolume(createFindingReport("test"), { index: 0, part: { body: 0, link: null, loose: 0 }, declared, materials: [{ id: declared.material, material: null }], first: 0, count: mesh.count, radius: 0.0001, mesh, rest: declared.rest }, declared);
   }
   /** The same volume with another mesh. */
   function go(volume: ILooseVolume, mesh: ILooseMesh): ILooseVolume {

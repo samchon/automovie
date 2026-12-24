@@ -7,8 +7,8 @@ import { readPoint } from "../influence/readPoint";
 import { turnInto } from "../influence/turnInto";
 import type { IBoxTree } from "./IBoxTree";
 import type { ILooseLever } from "./ILooseLever";
-import type { ILooseRule } from "./ILooseRule";
 import type { ILooseRun } from "./ILooseRun";
+import type { ILooseWall } from "./ILooseWall";
 import { armOf } from "./armOf";
 import { boundLooseLinks } from "./boundLooseLinks";
 import { boundPoints } from "./boundPoints";
@@ -20,6 +20,7 @@ import { holdSlip } from "./holdSlip";
 import { placeLooseLinks } from "./placeLooseLinks";
 import { pressDepth } from "./pressDepth";
 import { pushLever } from "./pushLever";
+import { wallOf } from "./wallOf";
 import { weighLever } from "./weighLever";
 
 const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
@@ -77,7 +78,7 @@ export function pressFacets(run: ILooseRun): void {
   const weights: Float64Array = new Float64Array(3);
   for (const [facet, points] of facets.entries())
     for (const solid of findBoxes(tree, around, wide, facet)) {
-      const rule: ILooseRule | undefined = walls.get(
+      const whole: ILooseWall | undefined = walls.get(
         owners[points[0]] * solids.length + solid,
       );
       const shape: IClearanceSolid | null = shapes[solid];
@@ -85,7 +86,8 @@ export function pressFacets(run: ILooseRun): void {
         (point) => point * solids.length + solid,
       );
       if (
-        !rule ||
+        !whole ||
+        whole.rule.kind === "passes" ||
         !shape ||
         slots.some((slot) => stuck.has(slot) || from.marks[slot] === 2)
       )
@@ -141,6 +143,12 @@ export function pressFacets(run: ILooseRun): void {
         corners[8],
         weights,
       );
+      const wall: ILooseWall = wallOf(
+        one,
+        whole,
+        points[weights.indexOf(Math.max(...weights))],
+      );
+      const { rule } = wall;
       const lever: ILooseLever = {
         points: [...points],
         shares: [...weights],
@@ -182,7 +190,7 @@ export function pressFacets(run: ILooseRun): void {
         way.map((value, axis) => value - rise * up[axis]),
         rule.friction * push,
       );
-      gatherPush(touches, owners[points[0]] * solids.length + solid, {
+      gatherPush(touches, wall, {
         force: up.map((value, axis) => -push * value - drag[axis]),
         place: at,
         normal: up.map((value) => -value),

@@ -13,17 +13,17 @@ import { readDrift } from "./readDrift";
  *
  * @param shape The sheet at its present rest shape.
  * @param cells The triangles in the order in which they are solved.
- * @param lag Share by which its stress runs ahead of its strain.
  */
 export function bendSheet(
   sweep: ILooseSweep,
   { fabrics }: Pick<ILooseMeshes.ISheet, "fabrics">,
   { first, areas, folds, curvatures }: ILooseSheet,
   cells: readonly number[],
-  lag: number,
 ): void {
   for (const cell of cells) {
-    const { bend } = fabrics[cell];
+    const { bend, retardation } = fabrics[cell];
+    /** Share by which its stress runs ahead of its strain. */
+    const lag: number = retardation / sweep.length;
     const shares = curvatures[cell];
     if (shares.length === 0 || !(bend > 0) || areas[cell] === 0) continue;
     const points: number[] = [];
