@@ -39,5 +39,6 @@ export function stagedKeypoints(
     link,
     i,
   ): IAutoMoviePoseKeypoint =>
-    ({ joint: link.id, ...project(linkFrame(state, i).position) })) };
+    ({ joint: link.id, ...project(linkFrame(state, i).position) })),
+  ...(checked.warnings ? { warnings: checked.warnings } : {}) };
 }

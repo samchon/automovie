@@ -27,6 +27,13 @@ test("keeps the principal point of the applied shifted perspective", (): void =>
 test("grades the blocked fraction inclusively and rejects invalid evidence", (): void => {
   assert.equal(crop().value?.whole, true);
   assert.equal(crop({ left: 0.5, right: 0.5, top: 0, bottom: 1 }).success, false);
+  // What reaches past the picture is cut to it, and nothing is left of what lies outside or has no number.
+  const cut: ReturnType<typeof crop> = crop({ left: -0.5, right: 0.5, top: 0.25, bottom: 3 });
+  assert.deepEqual(cut.value, { crop: { left: 0, right: 0.5, top: 0.25, bottom: 1 }, whole: false });
+  assert.equal(cut.warnings?.length, 1);
+  assert.equal(crop({ left: 0, right: 1, top: 0, bottom: 1 }).warnings, undefined);
+  assert.equal(crop({ left: 1.5, right: 2, top: 0, bottom: 1 }).success, false);
+  assert.equal(crop({ left: Number.NaN, right: 1, top: 0, bottom: 1 }).success, false);
   assert.equal(occlusion({ framing: "possible", pixels: { isolated: 100, visible: 20 },
     maxOcclusionRatio: 0.8 }).value?.status, "within-limit");
   assert.equal(occlusion({ framing: "possible", pixels: { isolated: 0, visible: 0 } }).value?.status, "no-target-pixels");

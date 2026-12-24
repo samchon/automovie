@@ -57,7 +57,11 @@ export function prepareGltfScene(
       for (const finding of result.errors)
         errors.push(exportError("binding", "crop", scene.id, finding.expected,
           `${finding.reason} The full picture is written.`, finding.fix));
-    } else if (!result.value.whole) asset.crop = { ...result.value.crop };
+    } else {
+      for (const finding of result.warnings ?? [])
+        errors.push(exportError("binding", "crop", scene.id, finding.expected, finding.reason, finding.fix));
+      if (!result.value.whole) asset.crop = { ...result.value.crop };
+    }
     if (asset.crop) omit("crop", ["scene", scene.id, "crop"],
       "Standard glTF displays the full projection. Apply the display crop separately.");
   }

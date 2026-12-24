@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionTakeAnchor,
 } from "@automovie/interface";
 
+import { filmFinding } from "../diagnostics/filmFinding";
 import { refuse } from "../diagnostics/refuse";
 import type { IEdit } from "../edit-clock/IEdit";
 import type { IRatio } from "../edit-clock/IRatio";
@@ -44,8 +45,6 @@ export function resolveAnchor(
   if (candidates.size !== 1 || !span?.entry.play)
     return fail("take-anchor: ambiguous or absent play");
   const closing: boolean = span.entry.activeEnd === second;
-  if (side === "before" && !closing)
-    return fail("take-anchor: interior samples use after");
   const local: IRatio = localTime(span, time);
   const shotSecond: number = displayTime(local);
   const shotId: string = span.entry.play.shotId;
@@ -65,5 +64,8 @@ export function resolveAnchor(
         side: closing ? "before" : "after",
       },
     },
+    ...(side === "before" && !closing ? { warnings: [filmFinding("film.anchor", "take", ["side"], side,
+      "The side before only at the end of a play", "take-anchor: the play goes on at this second, so both sides are one. It is read as after.",
+      "Ask for after, or leave the side out.")] } : {}),
   };
 }

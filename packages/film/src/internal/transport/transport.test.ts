@@ -38,4 +38,12 @@ test("uses source seconds and wall delay independently for every cue", (): void 
   assert.equal(starts.value[1]?.success, false);
   assert.equal(starts.value[2]?.value?.delay, 1.5);
   assert.equal(starts.value[2]?.value?.duration, 5);
+  // A mix past its range is played at the end of the range, and each field is told.
+  const mixed: ReturnType<typeof audioStarts> = audioStarts(clock, [
+    { ...cue, gain: -1, pan: 3 }, { ...cue, pan: -2 }, cue,
+  ], [{ asset: "a", digest: "d", duration: 6 }]);
+  assert.ok(mixed.success);
+  assert.deepEqual(mixed.value.map(({ value, warnings }) =>
+    [value?.gain, value?.pan, warnings?.map(({ segments }) => segments.at(-1))]),
+  [[0, 1, ["gain", "pan"]], [1, -1, ["pan"]], [1, 0, undefined]]);
 });

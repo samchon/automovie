@@ -94,7 +94,10 @@ export interface IAutoMovieCompilerFilm {
     request: IAutoMovieClassifyPlaybackBoundary.IProps,
   ): IAutoMovieClassifyPlaybackBoundary.IResult;
 
-  /** Resolve the complete gate when omitted. Refuse reversed or out-of-gate edges. */
+  /**
+   * Resolve the complete gate when omitted. A window that reaches past the gate is cut
+   * to it and told in the warnings. Refuse one that leaves nothing of the gate.
+   */
   crop(
     crop?: IAutoMovieDeliveryCrop,
   ): IAutoMovieResult<IAutoMovieCompilerFilm.ICrop, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
@@ -182,7 +185,12 @@ export interface IAutoMovieCompilerFilm {
     elapsedWallSeconds: number,
   ): IAutoMovieResult<IAutoMovieCompilerFilm.IPlayback, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** Refuse an invalid clock before reading cues. Preserve individual failures in order. */
+  /**
+   * Refuse an invalid clock before reading cues. Preserve individual failures in order.
+   *
+   * A gain or a pan past its range is taken at the end of the range, and the warnings of
+   * the cue tell it.
+   */
   audioStarts(
     clock: IAutoMovieCompilerFilm.ITransport,
     cues: readonly IAutoMovieCompilerFilm.ICue[],
@@ -201,8 +209,9 @@ export interface IAutoMovieCompilerFilm {
   /**
    * Resolve a unique active play and side.
    *
-   * Use after for an interior instant. Refuse gaps, missing sides, inactive
-   * entries and ambiguous cuts or blends without an explicit selection.
+   * An interior instant has one sample, so before is read there as after and told in
+   * the warnings. Refuse gaps, inactive entries and ambiguous cuts or blends without
+   * an explicit selection.
    */
   anchor(
     occurrence: IAutoMovieCompilerFilm.IPlay | IAutoMovieFilmEntrySelection,
@@ -385,7 +394,7 @@ export declare namespace IAutoMovieCompilerFilm {
      * @exclusiveMinimum 0
      */
     readonly rate: number;
-    /** Linear gain. */
+    /** Linear gain, zero or more. */
     readonly gain: number;
     /**
      * Equal-power pan.

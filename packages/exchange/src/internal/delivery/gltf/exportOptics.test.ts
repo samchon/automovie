@@ -273,6 +273,16 @@ describe("glTF camera and photometric channels", (): void => {
     assert.ok(crop.success, JSON.stringify(crop));
     crop.value.dispose();
     assert.ok(crop.warnings?.some((error: IAutoMovieExportError): boolean => error.path === "crop"));
+    // One that reaches past the picture is cut to it, told, and still a crop.
+    const past: Awaited<ReturnType<typeof prepare>> = await prepare({
+      crop: { left: 0.25, right: 1.5, top: 0, bottom: 1 },
+    }, read);
+    assert.ok(past.success, JSON.stringify(past));
+    past.value.dispose();
+    assert.ok(past.warnings?.some((error: IAutoMovieExportError): boolean =>
+      error.path === "crop" && /cut to the picture/u.test(error.reason)));
+    assert.ok(past.warnings?.some((error: IAutoMovieExportError): boolean =>
+      error.kind === "loss" && error.value === "crop"));
   });
 
   test("reports an ungranted display crop and a strict optical error budget", async (): Promise<void> => {

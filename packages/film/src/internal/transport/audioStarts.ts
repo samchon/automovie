@@ -34,24 +34,36 @@ export function audioStarts(
       cue.offset < 0 ||
       cue.offset > source.duration ||
       (cue.duration !== null && cue.duration < 0) ||
-      playbackRate <= 0 ||
-      cue.gain < 0 ||
-      cue.pan < -1 ||
-      cue.pan > 1
+      playbackRate <= 0
     )
       return refuse("film.audio", "audio", ["cues", index], cue.id, "A playable cue on this transport",
-        "The cue has invalid timing or mix parameters.", "Check clock, offset, duration, gain, pan and rate.");
+        "The cue has invalid timing.", "Check clock, offset, duration and rate.");
+    const gain: number = Math.max(0, cue.gain);
+    const pan: number = Math.min(1, Math.max(-1, cue.pan));
+    const warnings: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = [];
+    if (cue.gain < 0) warnings.push(tell("gain", "A gain of zero or more", "The gain is below zero. The cue is silent.",
+      "Use a linear gain of zero or more."));
+    if (cue.pan < -1 || cue.pan > 1) warnings.push(tell("pan", "A pan from -1 to 1",
+      `The pan lies past its range. It is taken at ${pan}.`, "Keep the pan from -1 to 1."));
+    const advice: { readonly warnings?: typeof warnings } = warnings.length ? { warnings } : {};
     const at: number = Math.max(clock.second, cue.start);
     const offset: number = cue.offset + (at - cue.start) * cue.rate;
     const end: number = Math.min(clock.interval[1], cue.duration === null ? Infinity : cue.start + cue.duration);
     const duration: number = Math.min(source.duration - offset, (end - at) * cue.rate);
-    if (!clock.playing || duration <= 0) return { success: true, value: null };
+    if (!clock.playing || duration <= 0) return { success: true, value: null, ...advice };
     const delay: number = (at - clock.second) / clock.rate;
     // Detect overflow of the wall-clock delay division.
     if (Math.abs(delay) === Infinity)
       return refuse("film.audio", "audio", ["cues", index], cue.id, "Finite wall delay",
         "The cue cannot be scheduled at this rate.", "Use a shorter transport interval.");
-    const { id, asset, digest, gain, pan } = cue;
-    return { success: true, value: { id, asset, digest, gain, pan, offset, duration, delay, playbackRate } };
+    const { id, asset, digest } = cue;
+    return { success: true, value: { id, asset, digest, gain, pan, offset, duration, delay, playbackRate }, ...advice };
+
+    function tell(field: "gain" | "pan", expected: string, reason: string, fix: string): (typeof warnings)[number] {
+      return {
+        ...filmFinding("film.audio", "audio", ["cues", index, field], cue[field], expected, reason, fix),
+        location: { subject: cue.id, ...(cue.clock === "film" ? { filmTime: cue.start } : {}) },
+      };
+    }
   }) };
 }

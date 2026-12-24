@@ -13,7 +13,7 @@ export function readSceneDeliveryCrop(
 ): IAutoMovieDeliveryCrop | undefined {
   const { view }: typeof camera = camera;
   if (view === undefined || view === null || view.enabled === false) return undefined;
-  const { crop, whole }: ReturnType<typeof resolveSceneCrop> = resolveSceneCrop(
+  const { crop, whole, past }: ReturnType<typeof resolveSceneCrop> = resolveSceneCrop(
     {
       left: view.offsetX / view.fullWidth,
       top: view.offsetY / view.fullHeight,
@@ -21,5 +21,7 @@ export function readSceneDeliveryCrop(
       bottom: (view.offsetY + view.height) / view.fullHeight,
     },
   );
+  // The camera draws what lies outside, so a cut window would tell another picture.
+  if (past !== null) throw new RangeError("The view offset of the camera reaches past its gate.");
   return whole ? undefined : crop;
 }
