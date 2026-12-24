@@ -37,6 +37,21 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
       actingShows("cheekSquintLeft", "peak", 0.2),
       actingSpares("jawOpen", "peak"),
     ]),
+    // Faces of the author's own: one alike on both sides, one led by the right side.
+    actingCase("facial-show", Facial.show({
+      name: "smugDoubt", channels: { browOuterUpLeft: 0.5, browOuterUpRight: 0.5, mouthPressLeft: 0.4, mouthPressRight: 0.4 },
+      intensity: 1, rise: 0.3, hold: 0.8, leave: 0.4, head: { pitch: -6 },
+    }), [
+      actingShows("browOuterUpLeft", "peak", 0.45), actingShows("mouthPressRight", "peak", 0.35),
+      actingSpares("jawOpen", "peak"), actingBends("head", "flexion", "peak", -6),
+      actingRests("browOuterUpLeft", "end"),
+    ]),
+    actingCase("facial-show-sided", Facial.show({
+      ...Facial.SMIRK.wry, name: "halfWryness", side: "right", intensity: 0.5,
+    }), [
+      actingShows("mouthDimpleRight", "peak", 0.15),
+      actingSpares("mouthDimpleLeft", "peak"),
+    ]),
     actingCase("facial-smirk-playful", Facial.smirk({ ...Facial.SMIRK.playful, side: "left" }), [
       actingShows("mouthSmileLeft", "peak", 0.4),
       actingSpares("mouthSmileRight", "peak"),

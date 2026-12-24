@@ -1,34 +1,22 @@
-import type { IAutoMovieExpressionRecipe } from "@automovie/interface";
+import type { AutoMovieFacialControlChannel, IAutoMovieExpressionRecipe } from "@automovie/interface";
 
-/** Whole faces that go with a gesture, at the gesture's fullest. The weights are authored choices. */
+import { EMOTION_FACES } from "../facial-expression/EMOTION_FACES";
+import { facialRecipe } from "../facial-expression/facialRecipe";
+
+/**
+ * Whole faces that go with a gesture, at the gesture's fullest. A face of an emotion is a
+ * share of its record in {@link EMOTION_FACES}; the others belong to a gesture alone. The
+ * shares and the weights are authored choices.
+ */
 export const GESTURE_FACES = {
   /** Warm, the eyes in it. */
-  smile: {
-    name: "gestureSmile", bases: [],
-    channels: {
-      mouthSmileLeft: 0.55, mouthSmileRight: 0.55, cheekSquintLeft: 0.35, cheekSquintRight: 0.35,
-      eyeSquintLeft: 0.2, eyeSquintRight: 0.2,
-    },
-  },
+  smile: shareOf("gestureSmile", { ...EMOTION_FACES.smile.lead, ...EMOTION_FACES.smile.follow }, 0.75),
 
   /** Beaming, the mouth open. */
-  grin: {
-    name: "gestureGrin", bases: [],
-    channels: {
-      mouthSmileLeft: 0.85, mouthSmileRight: 0.85, jawOpen: 0.25, mouthUpperUpLeft: 0.2,
-      mouthUpperUpRight: 0.2, cheekSquintLeft: 0.7, cheekSquintRight: 0.7,
-      eyeSquintLeft: 0.45, eyeSquintRight: 0.45,
-    },
-  },
+  grin: shareOf("gestureGrin", { ...EMOTION_FACES.grin.lead, ...EMOTION_FACES.grin.follow }, 0.95),
 
   /** The brows lowered and the eyes fixed. */
-  stern: {
-    name: "gestureStern", bases: [],
-    channels: {
-      browDownLeft: 0.55, browDownRight: 0.55, eyeSquintLeft: 0.25, eyeSquintRight: 0.25,
-      mouthPressLeft: 0.35, mouthPressRight: 0.35,
-    },
-  },
+  stern: shareOf("gestureStern", EMOTION_FACES.stern.lead, 0.85),
 
   /** Disapproving. */
   frown: {
@@ -72,15 +60,8 @@ export const GESTURE_FACES = {
     },
   },
 
-  /** Beaten: the lids heavy, the eyes down, the mouth slack. */
-  defeated: {
-    name: "gestureDefeated", bases: [],
-    channels: {
-      browInnerUpLeft: 0.45, browInnerUpRight: 0.45, eyeDroopLeft: 0.45, eyeDroopRight: 0.45,
-      eyeLookDownLeft: 0.5, eyeLookDownRight: 0.5, mouthFrownLeft: 0.35, mouthFrownRight: 0.35,
-      jawOpen: 0.12,
-    },
-  },
+  /** Beaten: the lids heavy, the eyes down, the mouth drawn down. */
+  defeated: shareOf("gestureDefeated", EMOTION_FACES.dejected.lead, 0.85),
 
   /** Set on it. */
   determined: {
@@ -194,23 +175,10 @@ export const GESTURE_FACES = {
   },
 
   /** Taken aback: the brows up, the eyes wide, the jaw fallen. */
-  shocked: {
-    name: "gestureShocked", bases: [],
-    channels: {
-      browInnerUp: 0.7, browOuterUpLeft: 0.7, browOuterUpRight: 0.7, eyeWideLeft: 0.7,
-      eyeWideRight: 0.7, jawOpen: 0.4,
-    },
-  },
+  shocked: shareOf("gestureShocked", EMOTION_FACES.startled.lead, 0.8),
 
   /** Revolted: the nose wrinkled, the upper lip raised. */
-  disgusted: {
-    name: "gestureDisgusted", bases: [],
-    channels: {
-      noseSneerLeft: 0.7, noseSneerRight: 0.7, mouthUpperUpLeft: 0.45, mouthUpperUpRight: 0.45,
-      browDownLeft: 0.5, browDownRight: 0.5, eyeSquintLeft: 0.5, eyeSquintRight: 0.5,
-      mouthFrownLeft: 0.4, mouthFrownRight: 0.4,
-    },
-  },
+  disgusted: shareOf("gestureDisgusted", EMOTION_FACES.disgusted.lead, 0.8),
 
   /** Against a loud noise or a hard glare: the lids squeezed, the mouth stretched. */
   wincing: {
@@ -222,13 +190,7 @@ export const GESTURE_FACES = {
   },
 
   /** Peering into the distance. */
-  squinting: {
-    name: "gestureSquinting", bases: [],
-    channels: {
-      eyeSquintLeft: 0.6, eyeSquintRight: 0.6, browDownLeft: 0.35, browDownRight: 0.35,
-      cheekSquintLeft: 0.3, cheekSquintRight: 0.3,
-    },
-  },
+  squinting: shareOf("gestureSquinting", EMOTION_FACES.squinting.lead, 0.85),
 
   /** Nothing to do: the lids heavy, the mouth flat. */
   bored: {
@@ -260,3 +222,10 @@ export const GESTURE_FACES = {
     },
   },
 } as const satisfies Record<string, IAutoMovieExpressionRecipe>;
+
+/** Show a share of a whole face. */
+function shareOf(
+  name: string, face: Readonly<Partial<Record<AutoMovieFacialControlChannel, number>>>, weight: number,
+): IAutoMovieExpressionRecipe {
+  return { name, bases: [{ type: "recipe", recipe: facialRecipe(name, face), weight }], channels: {} };
+}

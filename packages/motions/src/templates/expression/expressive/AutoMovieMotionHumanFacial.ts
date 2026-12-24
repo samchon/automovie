@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanTemplateParams,
 } from "@automovie/interface";
 
+import { EMOTION_FACES } from "../../../internal/facial-expression/EMOTION_FACES";
 import { faceEnvelope } from "../../../internal/facial-expression/faceEnvelope";
 import { facialRecipe } from "../../../internal/facial-expression/facialRecipe";
 import type { IFacialSided } from "../../../internal/facial-expression/IFacialSided";
@@ -243,6 +244,17 @@ export namespace AutoMovieMotionHumanFacial {
 
   /** A beat that states its target. */
   export type IAimed = IShaped & { readonly gaze: IAutoMovieMotionFrameTarget };
+
+  /**
+   * Show a face this library has no name for, on the same envelope and with the same
+   * accompaniment as the named ones.
+   *
+   * @param props The name of the play, the weights of the face, alike on both sides or led by
+   *   one, and the times.
+   */
+  export function show(props: (IShaped | ISided) & { readonly name: string }): IAutoMovieMotionHumanPlay {
+    return "shape" in props ? sidedBeat(props.name, props) : beat(props.name, props);
+  }
 
   /** A smile that reaches the eyes, a polite one, an open grin or a faint one. */
   export function joy(props: IShaped): IAutoMovieMotionHumanPlay {
@@ -754,16 +766,8 @@ export namespace AutoMovieMotionHumanFacial {
     /** Eyes crinkle with the mouth. */
     genuine: {
       intensity: 0.75, rise: 0.3, hold: 1.5, leave: 0.65,
-      channels: {
-        mouthSmileLeft: 0.75, mouthSmileRight: 0.75, mouthDimpleLeft: 0.2, mouthDimpleRight: 0.2,
-        jawOpen: 0.12,
-      },
-      follow: {
-        lag: 0.04, linger: 0.1,
-        channels: {
-          cheekSquintLeft: 0.65, cheekSquintRight: 0.65, eyeSquintLeft: 0.45, eyeSquintRight: 0.45,
-        },
-      },
+      channels: EMOTION_FACES.smile.lead,
+      follow: { lag: 0.04, linger: 0.1, channels: EMOTION_FACES.smile.follow },
     },
     /** The mouth alone, for form's sake. */
     polite: {
@@ -776,16 +780,8 @@ export namespace AutoMovieMotionHumanFacial {
     /** Open and radiant, with the chin lifted. */
     grin: {
       intensity: 0.75, rise: 0.3, hold: 1.5, leave: 0.7,
-      channels: {
-        mouthSmileLeft: 0.9, mouthSmileRight: 0.9,
-        jawOpen: 0.28, mouthUpperUpLeft: 0.25, mouthUpperUpRight: 0.25,
-      },
-      follow: {
-        lag: 0.04, linger: 0.12,
-        channels: {
-          cheekSquintLeft: 0.8, cheekSquintRight: 0.8, eyeSquintLeft: 0.55, eyeSquintRight: 0.55,
-        },
-      },
+      channels: EMOTION_FACES.grin.lead,
+      follow: { lag: 0.04, linger: 0.12, channels: EMOTION_FACES.grin.follow },
       head: { pitch: -4 },
       chest: -2,
     },
@@ -849,11 +845,7 @@ export namespace AutoMovieMotionHumanFacial {
     /** Defeated, the head hanging. */
     dejected: {
       intensity: 0.7, rise: 0.65, hold: 2, leave: 1,
-      channels: {
-        browInnerUpLeft: 0.6, browInnerUpRight: 0.6, mouthFrownLeft: 0.65, mouthFrownRight: 0.65,
-        mouthShrugLower: 0.45, eyeDroopLeft: 0.4, eyeDroopRight: 0.4,
-        eyeLookDownLeft: 0.6, eyeLookDownRight: 0.6,
-      },
+      channels: EMOTION_FACES.dejected.lead,
       head: { pitch: 10 },
       chest: 3,
       blink: { count: 1, gap: 0, close: 0.18, dwell: 0.3, open: 0.26 },
@@ -911,10 +903,7 @@ export namespace AutoMovieMotionHumanFacial {
   /** A locked stare; the target is the scene's. Authored choices. */
   export const GLARE = {
     intensity: 0.75, rise: 0.25, hold: 2.5, leave: 0.4,
-    channels: {
-      browDownLeft: 0.65, browDownRight: 0.65, eyeSquintLeft: 0.5, eyeSquintRight: 0.5,
-      mouthPressLeft: 0.35, mouthPressRight: 0.35,
-    },
+    channels: EMOTION_FACES.stern.lead,
     head: { pitch: 10 },
   } as const satisfies Omit<IShaped, "gaze">;
 
@@ -968,10 +957,7 @@ export namespace AutoMovieMotionHumanFacial {
     /** A start. */
     startled: {
       intensity: 0.8, rise: 0.12, hold: 0.45, leave: 0.35,
-      channels: {
-        browInnerUp: 0.85, browOuterUpLeft: 0.85, browOuterUpRight: 0.85, eyeWideLeft: 0.85,
-        eyeWideRight: 0.85, jawOpen: 0.5,
-      },
+      channels: EMOTION_FACES.startled.lead,
       head: { pitch: -4 },
       chest: -3,
       shoulders: 3,
@@ -1000,11 +986,7 @@ export namespace AutoMovieMotionHumanFacial {
     /** Put off. */
     disgust: {
       intensity: 0.75, rise: 0.2, hold: 1.2, leave: 0.4,
-      channels: {
-        noseSneerLeft: 0.85, noseSneerRight: 0.85, mouthUpperUpLeft: 0.65, mouthUpperUpRight: 0.65,
-        nasolabialDeepenLeft: 0.6, nasolabialDeepenRight: 0.6, eyeSquintLeft: 0.5, eyeSquintRight: 0.5,
-        browDownLeft: 0.4, browDownRight: 0.4, mouthFrownLeft: 0.35, mouthFrownRight: 0.35,
-      },
+      channels: EMOTION_FACES.disgusted.lead,
       head: { pitch: -3 },
     },
     /** Sickened. */
@@ -1284,10 +1266,7 @@ export namespace AutoMovieMotionHumanFacial {
     /** Suspicious. */
     squint: {
       intensity: 1, rise: 0.25, hold: 1, leave: 0.3,
-      channels: {
-        eyeSquintLeft: 0.75, eyeSquintRight: 0.75, cheekSquintLeft: 0.35, cheekSquintRight: 0.35,
-        browDownLeft: 0.3, browDownRight: 0.3,
-      },
+      channels: EMOTION_FACES.squinting.lead,
       head: { pitch: 2, crane: 3 },
     },
     /** Shocked. */

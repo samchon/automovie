@@ -1,3 +1,23 @@
+# src/templates/expression/expressive/AutoMovieMotionHumanFacial.ts#AutoMovieMotionHumanFacial.show
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+The parts of `joy` for a face of any name, alike on both sides or led by one.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The name, the weights, the intensity, the lengths and every accompaniment are parameters. It adds nothing to them.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The case `facial-show` asks for both stated channels at `peak`, for a mouth that stays shut, for the stated pitch of the head and for a face at rest at the end. `facial-show-sided` asks for half of a one-sided face on the leading side and for the other side left alone. Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
+
 # src/templates/expression/expressive/AutoMovieMotionHumanFacial.ts#AutoMovieMotionHumanFacial.joy
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
