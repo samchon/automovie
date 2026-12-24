@@ -7,10 +7,8 @@ description: Decides what a fitted or reconstructed result may claim, from held-
 
 A converged fit proves only that the solver stopped. Check every claim apart from the cost that produced it.
 
-- Work on the observations that can be used, and name each one left out with its place.
-- When no result meets the tolerance, return the closest with its residual. Give no value only when nothing usable is left.
 - Return `complete` coverage, or `partial` with the established part, the undecided domains and their residual or bound. Report an exhausted budget or a failed start that established nothing as `failed`, never as `refused`.
-- Never fill a missing domain with a default or a neighbour's value.
+- Never fill a missing domain with a default or a neighbor's value.
 - Separate validation views or corners before the first fit, and score the result on them without refitting the lens. Never discard a held-out error, and report one beyond the tolerance beside the result. Without held-out evidence the error is `null`, never zero. A passing validation covers only the region and capture mode it measured.
 
 ## Learned corrections
