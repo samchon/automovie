@@ -10,12 +10,11 @@ Never add a value or branch to the rig for one motion. When a motion needs somet
 
 - Weights belong to a row's original station and phase through joins and trims, also when only its copy survives.
 - Drive corrections from the joint angles or relative surface displacement that cause the deformation.
-- Check folds, stretch, collapsed faces, self-intersection and local volume across bends. A pose within the joint range can still compress tissue beyond the available space.
+- Check folds, collapsed faces, self-intersection and local volume across bends. A pose within the joint range can still compress tissue beyond the available space.
 - Measure gap, slip and penetration on the final posed skin, after the last solver step.
 
 ## Garment wearer
 
 - A trial during the solve may come closer to the skin than the required clearance, but it must never cross the skin.
-- Find the contacts again at the delivered pose and solve for their forces from the current normals. The solver's frozen contact planes prove no support at new contacts.
+- Find the contacts again at the delivered pose and solve for their forces there. The solver's frozen contact planes prove no support at new contacts.
 - Without calibrated material response and contact forces, leave pressure unverified.
-- Clip a partially required skin face at the material boundary, and take interior witnesses from the clipped part.
