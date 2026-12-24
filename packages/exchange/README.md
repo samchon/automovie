@@ -106,6 +106,8 @@ These changes ask for an edit in code that was written against an earlier versio
 - The source format of a WAVE file may be of any encoding, channel count and speaker layout. Code that took it for 16-bit PCM in one or two channels must test its fields.
 - `AutoMovieIngestMusicXml.read` returns the notes of grace notes and ornaments, which it used to leave out, and `division` is then at least 960. Use `decode` for the notes as written.
 - A timeline has a video track for each layer of the sequence, between the entries and the sound. Find the sound by the `kind` of a track and not by its position.
+- `AutoMovieExport.captureShape` takes the edited rig whole, as `frame.rig`, in place of `restTransforms`. The captured shape has no `restFrames`. Read the joints of an export from `rig` of its model, whose links and joints carry ids of your own choice, and find a link or a joint in a report by that id.
+- A joint of an exported model takes no scale. State a change of size in the mesh, or as a shape of it.
 - A surface whose mesh changes its triangles in time is written as several meshes that switch. The first keeps the id of the surface, and the next ones are named `<id>#2`, `<id>#3` and so on.
 
 These changes need no edit:
