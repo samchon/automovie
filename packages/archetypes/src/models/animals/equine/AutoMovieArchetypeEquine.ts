@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { EQUINE_AIMS } from "../../../internal/equine-equipment/EQUINE_AIMS";
 import { EQUINE_FITTINGS } from "../../../internal/equine-equipment/EQUINE_FITTINGS";
 import { createEquidArchetype } from "../../../internal/equine-equipment/createEquidArchetype";
 import { HORSE_JENSEN_MEANS } from "../../../internal/quadruped-anatomy/HORSE_JENSEN_MEANS";
@@ -30,7 +31,26 @@ export namespace AutoMovieArchetypeEquine {
     ranges?: AutoMovieArchetypeQuadrupedBody.IRanges;
     /** The tack's own sizes, each the one of `FITTINGS` where it is absent. */
     fittings?: { readonly [K in keyof IFittings]?: Partial<IFittings[K]> };
+    /** Where another equid aims at the body, each the one of `AIMS` where it is absent. */
+    aims?: Partial<IAims>;
   }
+
+  /**
+   * The places of the aimed sites along their own bones, shares from the end by which
+   * the bone hangs on the one before it.
+   */
+  export interface IAims {
+    aimNeck: number;
+    aimHead: number;
+    /** Along the trunk, whose far end lies at the shoulders. */
+    aimShoulder: number;
+    /** Along the trunk too. */
+    aimBarrel: number;
+    aimHindquarters: number;
+  }
+
+  /** The middles of the bones, the cheek and the point of the shoulder. */
+  export const AIMS: Readonly<IAims> = EQUINE_AIMS;
 
   /**
    * The sizes of tack that no measurement of the horse or rider gives, metres

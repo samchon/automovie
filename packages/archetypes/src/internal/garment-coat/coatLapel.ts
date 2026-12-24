@@ -27,6 +27,7 @@ export function coatLapel(
 ): IAutoMovieGarmentDeclaration.IPiece {
   const { collar } = params;
   const { width } = collar;
+  const { along, out } = ("bulge" in collar ? collar.bulge : undefined) ?? BULGE;
   const allowance: number = params.allowance.neck;
   const edge: IAutoMovieGarmentDeclaration.IPoint = { x: 0, y: 0 };
   const end: IAutoMovieGarmentDeclaration.Coordinate = {
@@ -37,14 +38,13 @@ export function coatLapel(
   const shawl: Outline = {
     points: [
       { type: "point", id: "point", x: end, y: width },
-      // The edge bulges by a fifth of its chord, three tenths down from the point.
-      { type: "toward", id: "third", from: "point", to: edge, fraction: 0.3 },
+      { type: "toward", id: "third", from: "point", to: edge, fraction: along },
       {
         type: "shift",
         id: "bulge",
         from: "third",
         degrees: { at: -90, of: [{ measure: "angle", from: "point", to: edge, times: 1 }] },
-        length: { at: 0, of: [{ measure: "distance", from: "point", to: edge, times: 0.2 }] },
+        length: { at: 0, of: [{ measure: "distance", from: "point", to: edge, times: out }] },
       },
     ],
     runs: [
@@ -85,5 +85,8 @@ export function coatLapel(
         }),
   };
 }
+
+/** The bulge of the source's shawl. */
+const BULGE: NonNullable<Coat.IShawl["bulge"]> = { along: 0.3, out: 0.2 };
 
 type Outline = Pick<IAutoMovieGarmentDeclaration.IPiece, "points" | "runs">;

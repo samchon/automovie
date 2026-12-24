@@ -30,10 +30,18 @@ export namespace AutoMovieArchetypeCoat {
      * before it turns down. Each lapel turns over from there to the centre front.
      */
     readonly standHeight: number;
+    /**
+     * How the free edge of each lapel bulges, on a collar without a notch: `out` from
+     * the straight line down to the centre front, at `along` of the way from its point,
+     * both shares of that line.
+     *
+     * @default { along: 0.3, out: 0.2 }
+     */
+    readonly bulge?: { readonly along: number; readonly out: number };
   }
 
   /** A collar that comes down the fronts and is sewn to the lapels up to the notch between them. */
-  export interface ILapel extends IShawl {
+  export interface ILapel extends Omit<IShawl, "bulge"> {
     /**
      * How far below the sides of the neck the collar meets the lapels, such as the depth
      * of a neckline without lapels.

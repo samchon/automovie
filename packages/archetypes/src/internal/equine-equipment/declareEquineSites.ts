@@ -3,6 +3,7 @@ import { scaled } from "../authored-measures/scaled";
 import { QUADRUPED_LIMB_PLACES } from "../quadruped-anatomy/QUADRUPED_LIMB_PLACES";
 import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
+import { EQUINE_AIMS } from "./EQUINE_AIMS";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
@@ -14,14 +15,14 @@ import { placeEquineBack } from "./placeEquineBack";
  */
 export function declareEquineSites(d: IEquineTackProps): IEquineTackForm {
   const poll = { part: "head", align: { y: "min" } } as const;
+  const aims = { ...EQUINE_AIMS, ...d.aims };
   const aim = (
-    id: "aimNeck" | "aimHead" | "aimShoulder" | "aimBarrel" | "aimHindquarters",
+    id: keyof typeof EQUINE_AIMS,
     part: AutoMovieArchetypeQuadrupedBody.Bone,
-    at: number,
   ) =>
     ({
       id,
-      at: { part, station: { at } },
+      at: { part, station: { at: aims[id] } },
     }) as const;
   return {
     sites: [
@@ -84,11 +85,11 @@ export function declareEquineSites(d: IEquineTackProps): IEquineTackForm {
           offset: { y: -d.udder.drop },
         },
       } as const] : []),
-      aim("aimNeck", "neck", 0.5),
-      aim("aimHead", "head", 0.4),
-      aim("aimShoulder", "trunk", 0.85),
-      aim("aimBarrel", "trunk", 0.5),
-      aim("aimHindquarters", "hindquarters", 0.5),
+      aim("aimNeck", "neck"),
+      aim("aimHead", "head"),
+      aim("aimShoulder", "trunk"),
+      aim("aimBarrel", "trunk"),
+      aim("aimHindquarters", "hindquarters"),
     ],
   };
 }
