@@ -1,7 +1,6 @@
 import type { IAutoMovieResolvedRig, IAutoMovieRigidTransform, IAutoMovieStagingResult } from "@automovie/interface";
 
-import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
-import { sweepTree } from "../tree-sweep/sweepTree";
+import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { IDENTITY } from "./IDENTITY";
 import type { IReading } from "./IReading";
 
@@ -14,7 +13,7 @@ export function restFrame({ rigs, rests }: Pick<IReading, "rigs" | "rests">, bod
 
   function sweep(rig: IAutoMovieResolvedRig): Float64Array {
     const values: Float64Array = Float64Array.from(rig.coordinates, ({ rest }): number => rest);
-    const answer: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = sweepTree({
+    const answer: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = AutoMovieKinematicsTreeSweep.sweep({
       rig, pose: { body, root: IDENTITY, values, velocity: null, rates: null }, want: {},
     });
     if (answer.success) return answer.value.frames;
