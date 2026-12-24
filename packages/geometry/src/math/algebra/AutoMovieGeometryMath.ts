@@ -65,6 +65,7 @@ import {
   reduceQrDesign as reduceQrDesignImplementation,
 } from "../../internal/dense-linear-algebra/matrixReduction";
 import { prepareDenseSolver } from "../../internal/dense-linear-algebra/prepareDenseSolver";
+import { prepareDenseSolverPair } from "../../internal/dense-linear-algebra/prepareDenseSolverPair";
 import { solveDenseSystem } from "../../internal/dense-linear-algebra/solveDenseSystem";
 import * as AutoMovieCoreMathPinnedElastica from "../../internal/elastic-curves/pinnedElastica";
 import { polynomialUnitRoots as polynomialUnitRootsImplementation } from "../../internal/exact-polynomials/polynomialUnitRoots";
@@ -1948,6 +1949,19 @@ export namespace AutoMovieGeometryMath {
     rows: readonly (readonly number[])[],
   ): ((right: readonly number[]) => number[]) | null {
     return prepareDenseSolver(rows);
+  }
+
+  /**
+   * Factor an unchanged square matrix once for repeated right-hand sides of it and of
+   * its transpose. The premises, the pivot rule and the arithmetic of `solve` are those
+   * of {@link prepareLinearSystem}, and null means the same. `solveTransposed` solves
+   * with the same factors, so it costs no second elimination.
+   */
+  export function prepareLinearSystemPair(rows: readonly (readonly number[])[]): {
+    solve: (right: readonly number[]) => number[];
+    solveTransposed: (right: readonly number[]) => number[];
+  } | null {
+    return prepareDenseSolverPair(rows);
   }
 
   /**

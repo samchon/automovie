@@ -1,5 +1,5 @@
-import { eliminateDenseRows } from "./eliminateDenseRows";
-import { prepareBackSubstituteDense } from "./prepareBackSubstituteDense";
+import { prepareDenseSolverPair } from "./prepareDenseSolverPair";
+
 /**
  * Factor a square matrix once for repeated right sides by partial-pivot
  * Gaussian elimination.
@@ -13,19 +13,5 @@ import { prepareBackSubstituteDense } from "./prepareBackSubstituteDense";
 export function prepareDenseSolver(
   rows: readonly (readonly number[])[],
 ): ((right: readonly number[]) => number[]) | null {
-  const size: number = rows.length;
-  const matrix: number[][] = rows.map((row: readonly number[]): number[] => [
-    ...row,
-  ]);
-  const order: number[] = rows.map((_, index: number): number => index);
-  if (!eliminateDenseRows(matrix, size, order)) return null;
-  const substitute: (right?: readonly number[]) => number[] =
-    prepareBackSubstituteDense(matrix);
-  return (right: readonly number[]): number[] => {
-    const column: number[] = order.map((from: number): number => right[from]!);
-    for (let index: number = 0; index < size; ++index)
-      for (let row: number = index + 1; row < size; ++row)
-        column[row]! -= matrix[row]![index]! * column[index]!;
-    return substitute(column);
-  };
+  return prepareDenseSolverPair(rows)?.solve ?? null;
 }
