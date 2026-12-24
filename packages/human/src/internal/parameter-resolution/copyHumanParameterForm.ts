@@ -44,6 +44,9 @@ export function copyHumanParameterForm(
   if (typeof value !== "object" || value === null || Array.isArray(value))
     return refuse("an object");
   const source: Readonly<Record<string, unknown>> = value as Readonly<Record<string, unknown>>;
+  if ("named" in form)
+    return Object.freeze(Object.fromEntries(Object.entries(source).map(([key, item]): [string, unknown] =>
+      [key, copyHumanParameterForm(item, form.named, `${path}.${key}`, errors)])));
   for (const key of Object.keys(source))
     if (!Object.hasOwn(form.fields, key))
       errors.push(humanParameterError("syntax", `${path}.${key}`, "no such field", "Unknown field."));

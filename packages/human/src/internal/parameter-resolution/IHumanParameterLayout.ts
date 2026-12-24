@@ -23,6 +23,8 @@ export type IHumanParameterLayout<T> = {
           ? IHumanParameterChoice<NonNullable<T[K]>>
           : NonNullable<T[K]> extends readonly unknown[]
             ? IHumanParameterRecord
+            : string extends keyof NonNullable<T[K]>
+            ? IHumanParameterRecord
             : [Extract<T[K], string>] extends [never]
               ? IHumanParameterGroup & {
                   readonly fields: IHumanParameterLayout<NonNullable<T[K]>>;

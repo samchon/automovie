@@ -57,6 +57,6 @@ export function bindHumanLashes(
         draw.write(set.sample(positions));
       },
     },
-    skin === undefined ? undefined : { skin, poses: listHumanLidKeys(set.side) },
+    skin === undefined ? undefined : { skin, poses: listHumanLidKeys(set.side, skin) },
   );
 }

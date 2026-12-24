@@ -37,7 +37,7 @@ export function registerHumanSurface(input: {
   readonly eyeGlobe?: IHumanEyeGlobe.IDimensions;
   /** Measured feet. Without them the survey's proportions for the sex hold. */
   readonly feet?: IAutoMovieHumanExtremityDimensions["feet"];
-  readonly options: Pick<IPrepareHumanSkinOptions, "revision" | "contact" | "jaw">;
+  readonly options: Pick<IPrepareHumanSkinOptions, "revision" | "contact" | "jaw" | "eyeTurn" | "gains">;
 }): IRegisteredHumanConstruction.IPacked {
   const { surface, face, skeleton, bind, sex, eyeGlobe, feet, options } = input;
   const { positions, indices, charts } = surface;

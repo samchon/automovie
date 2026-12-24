@@ -6,6 +6,7 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBone,
+  IAutoMovieHumanEyeTurn,
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
   IAutoMovieRestFrame,
@@ -16,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
-import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
+import { HUMAN_EYE_LIMIT } from "../eye-rig/HUMAN_EYE_LIMIT";
 import { humanSegmentFrameMirror } from "../kinematics/segment-frame/humanSegmentFrameMirror";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanJawRig } from "./IHumanJawRig";
@@ -50,7 +51,7 @@ const UNIT_SCALE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
  * it is registered on the measured joints (`placeHumanTemplateJoints`).
  *
  * A bone moves within the humanoid's shared limits, which motion reads too. The
- * jaw and the eyes keep the ranges measured on the face, and the root is free.
+ * jaw and the eyes keep the ranges of this person, and the root is free.
  *
  * @param frames The segment frames, millimetres.
  * @param jaw The jaw's joint and channels.
@@ -58,6 +59,7 @@ const UNIT_SCALE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
  * @param leftFrames Independent anatomical left frames in the same world basis.
  *   When absent, the right-side measurements also define the mirrored left.
  * @param registered Keep the shared rig's native pivots and retained hierarchy.
+ * @param eyeTurn How far this person's eyes turn, degrees.
  */
 export function deriveHumanSkinSkeleton(
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
@@ -65,7 +67,9 @@ export function deriveHumanSkinSkeleton(
   skeletonId: string = "human-realistic",
   leftFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   registered?: Pick<IHumanDerivedSkinRig, "skeleton" | "jointPositions">,
+  eyeTurn?: IAutoMovieHumanEyeTurn,
 ): IHumanDerivedSkinRig {
+  const { down, up, outer, inner }: Required<IAutoMovieHumanEyeTurn> = { ...HUMAN_EYE_LIMIT, ...eyeTurn };
   const { pelvis, left, right, headFrame, spineFrame, chestFrame, upperChestFrame, neckFrame, place } =
     deriveHumanSkinSkeleton.landmarks(frames, leftFrames);
   // Rest remains in the figure frame. Joint axes carry the recipient tilt.
@@ -243,9 +247,9 @@ export function deriveHumanSkinSkeleton(
       axes: eyeAxes,
       // Positive twist turns the left eye out.
       constraint: {
-        flexion: range(-HUMAN_EYE_TURN.up, HUMAN_EYE_TURN.down),
+        flexion: range(-up, down),
         abduction: null,
-        twist: range(-HUMAN_EYE_TURN.inner, HUMAN_EYE_TURN.outer),
+        twist: range(-inner, outer),
       },
     },
     {
@@ -255,9 +259,9 @@ export function deriveHumanSkinSkeleton(
       axes: eyeAxes,
       // Positive twist turns the right eye in.
       constraint: {
-        flexion: range(-HUMAN_EYE_TURN.up, HUMAN_EYE_TURN.down),
+        flexion: range(-up, down),
         abduction: null,
-        twist: range(-HUMAN_EYE_TURN.outer, HUMAN_EYE_TURN.inner),
+        twist: range(-outer, inner),
       },
     },
   ];

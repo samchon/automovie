@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
-import { HUMAN_GAZE_JOINTS } from "../eye-rig/HUMAN_GAZE_JOINTS";
+import { humanGazeJoints } from "../eye-rig/humanGazeJoints";
 import { prepareHumanExpression } from "./prepareHumanExpression";
 
 function weigh(expression: IAutoMovieExpression, channel: string): ReadonlyMap<string, number> {
@@ -62,7 +62,7 @@ test("a channel yields the same share to skin and pose, a face shows the tongue 
     expressionJoints: [
       { channel: "jawOpen", joint: "jaw", flexion: 16, abduction: 0, twist: 0 },
       { channel: "tongueTipUp", joint: "jaw", flexion: 2, abduction: 0, twist: 0 },
-      ...HUMAN_GAZE_JOINTS,
+      ...humanGazeJoints(),
     ],
   });
   const input: IAutoMovieMotionSample = {

@@ -99,6 +99,8 @@ export function prepareHumanSkinSurface(
           revision: identity,
           contact: construction.detail === "contact",
           jaw: head,
+          ...(head.face.eyeTurn && { eyeTurn: head.face.eyeTurn }),
+          ...(head.face.gains && { gains: head.face.gains }),
         },
       }),
     };

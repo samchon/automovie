@@ -5,9 +5,9 @@ import type { IHumanLidLaw } from "./IHumanLidLaw";
  *
  * The upper lid closes the eye alone, as it nearly does in life.
  *
- * Derived: the other channels divide the turns that HM08's margins make about
- * the centre of the globe by the opening of that head, rounded to a hundredth.
- * `convertHumanFaceLaws` reads the turns.
+ * Derived: the other channels are the turns that the margins of a sculpted face make
+ * about the centre of its globe, over the opening of that face, rounded to a
+ * hundredth.
  *
  * Over 40 degrees of vertical gaze the upper margin moves 9.1 mm and the lower
  * one 2.2 mm, alike in both directions.

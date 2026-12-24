@@ -1,6 +1,6 @@
 import type { IAutoMovieJointConstraint } from "@automovie/interface";
 
-import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
+import { HUMAN_EYE_LIMIT } from "../eye-rig/HUMAN_EYE_LIMIT";
 import { HUMANOID_JOINT_AXES } from "./HUMANOID_JOINT_AXES";
 import { ANKLE_DORSIFLEXION } from "./ANKLE_DORSIFLEXION";
 import { END_JOINT } from "./END_JOINT";
@@ -88,14 +88,14 @@ export const DEFAULT_HUMANOID_ROM: Partial<
     range(-10, 10),
   ),
   leftEye: constraint(
-    range(-HUMAN_EYE_TURN.up, HUMAN_EYE_TURN.down),
+    range(-HUMAN_EYE_LIMIT.up, HUMAN_EYE_LIMIT.down),
     null,
-    range(-HUMAN_EYE_TURN.inner, HUMAN_EYE_TURN.outer),
+    range(-HUMAN_EYE_LIMIT.inner, HUMAN_EYE_LIMIT.outer),
   ),
   rightEye: constraint(
-    range(-HUMAN_EYE_TURN.up, HUMAN_EYE_TURN.down),
+    range(-HUMAN_EYE_LIMIT.up, HUMAN_EYE_LIMIT.down),
     null,
-    range(-HUMAN_EYE_TURN.outer, HUMAN_EYE_TURN.inner),
+    range(-HUMAN_EYE_LIMIT.outer, HUMAN_EYE_LIMIT.inner),
   ),
 
   // ── arms ──

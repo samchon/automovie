@@ -68,7 +68,7 @@ export interface IAutoMovieHumanDentition {
    * `upper.left.canine`. The gum closes over the ridge at such a place, and its neighbours
    * keep theirs. Absent: none is missing.
    */
-  missing?: string[];
+  missing?: readonly string[];
 
   /** The gums. Absent: the means of adults. */
   gum?: IAutoMovieHumanDentition.IGum;

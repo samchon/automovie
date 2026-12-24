@@ -43,5 +43,5 @@ export function bindHumanBrows(
     write(positions: ArrayLike<number>): void {
       cards.sample(positions, draw);
     },
-  }, { skin, poses: listHumanLidKeys(side) });
+  }, { skin, poses: listHumanLidKeys(side, skin) });
 }

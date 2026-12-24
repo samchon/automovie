@@ -1,5 +1,6 @@
 import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieExpressionJoint,
   IAutoMovieMeshMorphTarget,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
@@ -22,6 +23,8 @@ export interface IHumanLidTargetInput {
   follow: (pose: IAutoMoviePose) => IAutoMoviePose;
   skeleton: IAutoMovieSkeleton;
   carried: readonly IAutoMovieMeshMorphTarget[];
+  /** How the channels of the gaze turn the eyes. */
+  gaze: readonly IAutoMovieExpressionJoint[];
   shape: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape>;
   onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
 }

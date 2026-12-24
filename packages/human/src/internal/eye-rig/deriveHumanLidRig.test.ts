@@ -39,6 +39,7 @@ import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFac
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { HUMAN_EYE_TURN } from "./HUMAN_EYE_TURN";
 import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
+import { humanGazeJoints } from "./humanGazeJoints";
 import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
 import type { IHumanLidRig } from "./IHumanLidRig";
@@ -786,9 +787,7 @@ describe("deriveHumanLidRig", (): void => {
     for (let v: number = 0; v < points.length; ++v) weights[4 * v] = 1;
     const suffix: string = side.eye === "leftEye" ? "Left" : "Right";
     const blinkName: string = `eyeBlink${suffix}`;
-    const downName: string = `eyeLookDown${suffix}`;
     const blinkShift: AutoMovieVector3Tuple = [-0.0011, 0.0007, 0.0009];
-    const downShift: AutoMovieVector3Tuple = [-0.0001, -0.00012, 0.0001];
     const targets: IAutoMovieMeshMorphTarget[] = prepareHumanLidTargets({
       rig: { ...lids, sides: [side] },
       positions,
@@ -802,12 +801,12 @@ describe("deriveHumanLidRig", (): void => {
       skeleton,
       carried: [
         { name: blinkName, indices: [6, 7], positions: [...blinkShift, ...blinkShift], normals: null },
-        { name: downName, indices: [6, 7], positions: [...downShift, ...downShift], normals: null },
       ],
+      gaze: humanGazeJoints(),
       shape: AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({ positions, normals, indices }),
     });
     const downBlinkTarget: IAutoMovieMeshMorphTarget | undefined = targets.find(
-      (t: IAutoMovieMeshMorphTarget): boolean => t.name === `${side.eye}_downBlink`,
+      (t: IAutoMovieMeshMorphTarget): boolean => t.name === `${blinkName}_eyeLookDown${suffix}`,
     );
     assert.ok(downBlinkTarget !== undefined, "expected downBlink product corrective");
     // Exterior vertices 6 and 7 (outside `surface.vertices`) must never receive
@@ -827,7 +826,7 @@ describe("deriveHumanLidRig", (): void => {
       }
     }
     // Evaluate full downward blink (eye flexed down + eyeBlink=1) and confirm
-    // exterior vertices 6 and 7 keep the exact sum `blinkShift + downShift`.
+    // exterior vertices 6 and 7 keep the exact sum `blinkShift`.
     const add: ReturnType<typeof Rig.prepareAddJointMotions> =
       Rig.prepareAddJointMotions(skeleton, lids.expressionJoints);
     const pose: IAutoMoviePose = follow(
@@ -863,7 +862,7 @@ describe("deriveHumanLidRig", (): void => {
     )(resolve(pose), new Float64Array(positions.length), active, pose.helpers);
     for (const v of [6, 7]) {
       for (let a: number = 0; a < 3; ++a) {
-        const expected: number = positions[3 * v + a]! + blinkShift[a]! + downShift[a]!;
+        const expected: number = positions[3 * v + a]! + blinkShift[a]!;
         assert.ok(
           nclose(posed[3 * v + a]!, expected, 1e-12),
           `exterior vertex ${v} axis ${a}: got ${posed[3 * v + a]}, expected ${expected}`,
@@ -901,6 +900,7 @@ describe("deriveHumanLidRig", (): void => {
       head: restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "head")!,
       eyes: restBones, resolve, follow, skeleton,
       carried: [{ name, indices: [1], positions: [0.002, 0, 0], normals: null }],
+      gaze: humanGazeJoints(),
       shape: AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({ positions, normals, indices }),
     });
     const pose: IAutoMoviePose = follow(
@@ -1296,6 +1296,7 @@ describe("deriveHumanLidRig", (): void => {
       follow,
       skeleton,
       carried: [],
+      gaze: humanGazeJoints(),
       // Store sparse shifts directly. These checks read positions only.
       shape: (
         shift: Float64Array,
@@ -1399,7 +1400,7 @@ describe("deriveHumanLidRig", (): void => {
     const targets: IAutoMovieMeshMorphTarget[] = prepareHumanLidTargets({
       rig: lids, positions, palette, boneIndices, weights,
       head: restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "head")!,
-      eyes: restBones, resolve, follow, skeleton, carried,
+      eyes: restBones, resolve, follow, skeleton, carried, gaze: humanGazeJoints(),
       // Store sparse shifts directly. These checks read positions only.
       shape: (
         shift: Float64Array,
@@ -1480,7 +1481,7 @@ describe("deriveHumanLidRig", (): void => {
     assert.ok(keys.length > 0);
     assert.deepEqual(keys.filter(([, weight]): boolean => weight !== 0), []);
     const lower: [string, number][] = read({}, ["eyeBlink"]).keys
-      .filter(([name]): boolean => /LowerLid_|_squintBlink$/.test(name));
+      .filter(([name]): boolean => /LowerLid_|eyeSquint/.test(name));
     assert.ok(lower.length > 0);
     assert.deepEqual(lower.filter(([, weight]): boolean => weight !== 0), []);
   });
@@ -1496,7 +1497,7 @@ describe("deriveHumanLidRig", (): void => {
     const read: ReturnType<typeof bindLids> = bindLids(syntheticLids(), ["eyeBlink"]);
     for (const share of [0.25, 0.5, 0.75, 1]) {
       const blinks: [string, number][] = read({ flexion: share * flexion, twist: share * twist }, []).keys
-        .filter(([name]): boolean => name.endsWith("Blink"));
+        .filter(([name]): boolean => name.includes("eyeBlink"));
       assert.ok(blinks.length > 0);
       // At the whole gaze the lid stands where the key starts, but for rounding.
       assert.deepEqual(blinks.filter(([, weight]): boolean => weight > 1e-12), [], `at ${share} of the gaze`);

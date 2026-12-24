@@ -1,0 +1,30 @@
+import type { IAutoMovieExpressionJoint } from "@automovie/interface";
+
+import type { HumanLidMotion } from "./HumanLidMotion";
+import { listHumanLidKeyRows } from "./listHumanLidKeyRows";
+
+/**
+ * Every motion that carries one eye's lids: the channels of the law that this person
+ * moves, then the ways of the gaze.
+ *
+ * @param eye The eye.
+ * @param joints How the channels turn the lids and the eyes of this person.
+ */
+export function listHumanLidMotions(
+  eye: "leftEye" | "rightEye",
+  joints: readonly IAutoMovieExpressionJoint[],
+): readonly HumanLidMotion[] {
+  const suffix: string = eye === "leftEye" ? "Left" : "Right";
+  const motions: Map<string, HumanLidMotion> = new Map();
+  for (const { channel, lid } of listHumanLidKeyRows()) {
+    const name: string = `${channel}${suffix}`;
+    if (!motions.has(name) && joints.some((row): boolean => row.channel === name))
+      motions.set(name, { name, lid });
+  }
+  for (const { channel, joint, flexion, twist } of joints)
+    if (joint === eye && (flexion !== 0 || twist !== 0))
+      motions.set(channel, flexion !== 0
+        ? { name: channel, axis: "flexion", angle: flexion }
+        : { name: channel, axis: "twist", angle: twist });
+  return [...motions.values()];
+}

@@ -4,6 +4,7 @@ export type * from "./IAutoMovieHumanDentition";
 export type * from "./IAutoMovieHumanEye";
 export type * from "./IAutoMovieHumanEyeAppearance";
 export type * from "./IAutoMovieHumanEyeGlobeMeasures";
+export type * from "./IAutoMovieHumanEyeTurn";
 export type * from "./IAutoMovieHumanEyelash";
 export type * from "./IAutoMovieHumanFace";
 export type * from "./IAutoMovieHumanIris";

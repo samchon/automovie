@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieHumanEyeTurn,
   IAutoMovieJointAxes,
   IAutoMovieJointFollow,
   IAutoMovieModelProducts,
@@ -28,6 +29,9 @@ export interface IHumanFigure {
 
   /** The hinge of the jaw as the skin has it, or `null` where it cannot be placed. */
   readonly jaw: IHumanJawJoint | null;
+
+  /** How far the eyes turn, or `undefined` where nothing is known of the person's own. */
+  readonly eyeTurn: IAutoMovieHumanEyeTurn | undefined;
 
   /** The same parts with their masses, or `null` where nobody weighed the person. */
   readonly segments: IAutoMovieModelProducts.IHumanSegments["segments"] | null;

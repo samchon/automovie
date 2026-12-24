@@ -7,6 +7,7 @@ import type {
   IAutoMovieColor,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieConstructionRealization,
+  IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinEye,
@@ -24,7 +25,7 @@ import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
 import type { IHumanBodySkin } from "../body-weights/IHumanBodySkin";
 import type { IHumanBodySkinInput } from "../body-weights/IHumanBodySkinInput";
 import { bindHumanBodySkin } from "../body-weights/bindHumanBodySkin";
-import { HUMAN_GAZE_JOINTS } from "../eye-rig/HUMAN_GAZE_JOINTS";
+import { humanGazeJoints } from "../eye-rig/humanGazeJoints";
 import { prepareHumanCalfTargets } from "../muscle-bellies/prepareHumanCalfTargets";
 import type { IHumanImplicitContact } from "../self-contact/IHumanImplicitContact";
 import { prepareHumanImplicitContact } from "../self-contact/prepareHumanImplicitContact";
@@ -124,7 +125,7 @@ export function prepareHumanSkin(
   const mouth: IPrepareHumanSkinOptions["mouth"] = options.mouth;
   const jaw: IHumanJawRig = deriveHumanJawRig(mouth, options.jaw, pivot, jawNotes);
   const native: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
-    frames, jaw, skeletonId, options.leftFrames, registered,
+    frames, jaw, skeletonId, options.leftFrames, registered, options.eyeTurn,
   );
   const rig: IHumanDerivedSkinRig = registered === undefined
     ? native : alignHumanSkinJoints(native, registered);
@@ -160,7 +161,9 @@ export function prepareHumanSkin(
     jawFrame,
     undefined,
     mouth,
+    options.gains,
   );
+  const gaze: readonly IAutoMovieExpressionJoint[] = humanGazeJoints(options.eyeTurn);
   const body: IAutoMovieHelperBone[] = deriveHumanBodyRig(restBones);
   // The lids' helpers join once the skin shows where the lids meet.
   const helpers: IAutoMovieHelperBone[] = [
@@ -298,6 +301,8 @@ export function prepareHumanSkin(
       jawFrame,
       mouth,
       faceLandmarks: options.faceLandmarks,
+      gains: options.gains,
+      gaze,
     },
   );
   const boundMesh: IAutoMovieMesh = {
@@ -524,7 +529,7 @@ export function prepareHumanSkin(
     asset: null,
     parts,
     skeleton,
-    expressionJoints: [...expressionJoints, ...HUMAN_GAZE_JOINTS],
+    expressionJoints: [...expressionJoints, ...gaze],
     body: null,
     materials: [
       {

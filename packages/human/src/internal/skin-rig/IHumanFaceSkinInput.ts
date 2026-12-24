@@ -1,6 +1,7 @@
 import type {
   AutoMovieQuaternionTuple,
   IAutoMovieConstructionRealization,
+  IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
   IAutoMovieHumanPreparedSkinEye,
   IAutoMovieMeshSkinCorrectives,
@@ -14,7 +15,7 @@ import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 /** Everything that decides the binding of the face. */
 export interface IHumanFaceSkinInput extends Pick<
   IPrepareHumanSkinOptions,
-  "mouth" | "faceLandmarks"
+  "mouth" | "faceLandmarks" | "gains"
 > {
   /** The skin at rest, metres, with its owner charts. */
   readonly mesh: Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices" | "coordinates" | "owners">;
@@ -48,6 +49,9 @@ export interface IHumanFaceSkinInput extends Pick<
 
   /** The globes in the rest frames of their bones. */
   readonly eyeMeshes: readonly IAutoMovieHumanPreparedSkinEye[];
+
+  /** How the channels of the gaze turn the eyes. */
+  readonly gaze: readonly IAutoMovieExpressionJoint[];
 
   /** The jaw's joint and channels. */
   readonly jaw: IHumanJawRig;

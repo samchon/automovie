@@ -2,10 +2,12 @@ import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
+  IAutoMovieHumanFace,
   IAutoMovieJointAxes,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { readHumanGain } from "../skin-rig/readHumanGain";
 import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
 import type { IHumanLidRig } from "./IHumanLidRig";
 import { prepareHumanGlobeRadius } from "./prepareHumanGlobeRadius";
@@ -25,13 +27,12 @@ import { prepareHumanGlobeRadius } from "./prepareHumanGlobeRadius";
  * the pupil. The carried columns supply that angle on a point cloud and for
  * edges that do not cross the pupil.
  *
- * MPFB2's `orbicularis03` and `orbicularis04` weights, carried onto the skin
- * through HM08's binding, give each vertex its lid's share of the head
- * weight. A column's margin takes the column's fissure over the contact, so
+ * The given shares say how much of each lid a vertex is. A column's margin takes the column's fissure over the contact, so
  * every column's margins meet as the lids' closing turns reach the contact,
  * and the band behind it its carried share over the margin's. The shares of
  * `HUMAN_LID_LAW` count from this eye's own contact, so the blink closes the
- * margins exactly at one on every head.
+ * margins exactly at one on every head. A person's own strength of a channel
+ * scales its way.
  *
  * @param input The rest skin, the carried lid shares and each eye's bone, rest,
  *   centre and globe.
@@ -44,6 +45,7 @@ export function deriveHumanLidRig(input: {
   positions: ArrayLike<number>;
   margins?: ReadonlyMap<number, [number[], number[]]>;
   influence?: Map<number, number>;
+  gains?: IAutoMovieHumanFace["gains"];
   upper: Float64Array;
   lower: Float64Array;
   eyes: readonly {
@@ -268,16 +270,13 @@ export function deriveHumanLidRig(input: {
         max: contact,
       }),
     );
-    for (const [name, shares] of Object.entries(HUMAN_LID_LAW.channels))
+    for (const [name, shares] of Object.entries(HUMAN_LID_LAW.channels)) {
+      const channel: string = `${name}${left ? "Left" : "Right"}`;
+      const way: number = readHumanGain(input.gains, channel) * contact;
       for (const [joint, share] of [[upper, shares.upper], [lower, -shares.lower]] as const)
-        if (share !== 0)
-          expressionJoints.push({
-            channel: `${name}${left ? "Left" : "Right"}` as IAutoMovieExpressionJoint["channel"],
-            joint,
-            flexion: share * contact,
-            abduction: 0,
-            twist: 0,
-          });
+        if (share * way !== 0)
+          expressionJoints.push({ channel, joint, flexion: share * way, abduction: 0, twist: 0 });
+    }
     sides.push({
       eye: eye.bone,
       upper,

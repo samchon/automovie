@@ -6,6 +6,7 @@ import type {
   IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
   IAutoMovieHelperFloor,
+  IAutoMovieHumanFace,
   IAutoMovieHumanTongueMotion,
   IAutoMovieHumanTonguePose,
   IAutoMovieHumanTongueRest,
@@ -19,6 +20,7 @@ import type { IHumanTongueLaw } from "./IHumanTongueLaw";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import { deriveHumanTongueFloor } from "./deriveHumanTongueFloor";
 import { prepareHumanTongueWeights } from "./prepareHumanTongueWeights";
+import { readHumanGain } from "./readHumanGain";
 
 /**
  * Derive a Human's tongue helpers from a tongue law: where they sit, how each
@@ -50,6 +52,7 @@ import { prepareHumanTongueWeights } from "./prepareHumanTongueWeights";
  * @param law The tongue's joints and motions.
  * @param mouth The mouth round the tongue. Omitted, the floor is flat and no
  *   palate stops the tongue.
+ * @param gains This person's own strength of each control of the tongue.
  * @returns The helpers under `jaw`, the base first and without a slide range, their
  *   motions and the tongue's weights.
  */
@@ -61,6 +64,7 @@ export function deriveHumanTongueRig(
   },
   law: IHumanTongueLaw = HUMAN_TONGUE_LAW,
   mouth?: Parameters<typeof deriveHumanTongueFloor>[0]["mouth"],
+  gains?: IAutoMovieHumanFace["gains"],
 ): IHumanTongueRig {
   const sections: IHumanTongueSection[] = humanTongueSections(tongue);
   const length: number = tongue.tip - tongue.back;
@@ -138,12 +142,14 @@ export function deriveHumanTongueRig(
   const motions: IAutoMovieHumanTongueMotion[] = [];
   for (const row of law.motions) {
     const p: IPlaced = byHelper.get(row.helper)!;
+    const gain: number = readHumanGain(gains, row.field);
     const emit = (
       helper: string,
       direction: 1 | -1,
       side: 1 | -1,
     ): void => {
-      const [flexion, abduction, twist, x, y, sz] = row.values;
+      const [flexion, abduction, twist, x, y, sz] = row.values.map((value: number): number => gain * value) as
+        [number, number, number, number, number, number];
       const slide: AutoMovieVector3Tuple = Q.rotate(
         slideFrame(p),
         [(x * scale) / 1000, (y * scale) / 1000, (side * sz * scale) / 1000],

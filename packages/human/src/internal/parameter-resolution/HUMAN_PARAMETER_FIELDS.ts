@@ -158,6 +158,14 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
               pupilDiameter: { type: "measure", sign: "positive", optional: true },
             },
           },
+          eyeTurn: {
+            type: "group", optional: true, fields: {
+              down: { type: "range", min: 0, max: 180, unit: "degree", optional: true },
+              up: { type: "range", min: 0, max: 180, unit: "degree", optional: true },
+              outer: { type: "range", min: 0, max: 180, unit: "degree", optional: true },
+              inner: { type: "range", min: 0, max: 180, unit: "degree", optional: true },
+            },
+          },
           intercanthalWidth: { type: "measure", sign: "positive" },
           nose: {
             type: "group", fields: {
@@ -179,6 +187,11 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
               tubercleHeight: { type: "measure", sign: "unsigned", optional: true },
               dentition: { type: "group", optional: true, fields: HUMAN_PARAMETER_DENTITION },
             },
+          },
+          gains: {
+            type: "record", optional: true,
+            read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+              copyHumanParameterForm(input, { named: "number" }, path, errors),
           },
         },
       },

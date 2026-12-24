@@ -208,6 +208,16 @@ describe("deriveHumanTongueRig", (): void => {
     assert.deepEqual([...rig.weigh([rest().tip / 1000, 0.008, 0])], [["tongueTip", 1]]);
   });
 
+  test("a person's own strength of a control scales it alone, and 0 keeps the tongue flat", (): void => {
+    const weak: IHumanTongueRig = deriveHumanTongueRig(rest(), JAW, undefined, undefined, { roll: 0, curl: 0.5 });
+    weak.motions.forEach(({ field, flexion, twist }, n: number): void => {
+      const usual = rig.motions[n]!;
+      const share: number = field === "roll" ? 0 : field === "curl" ? 0.5 : 1;
+      assert.ok(nclose(flexion, share * usual.flexion, 1e-12));
+      assert.ok(nclose(twist, share * usual.twist, 1e-12));
+    });
+  });
+
   test("turning aside lifts neither side of the chain", (): void => {
     for (const { field, helper, values } of HUMAN_TONGUE_LAW.motions)
       if (field === "lateral" && !helper.startsWith("left")) assert.equal(Math.abs(values[0]), 0);

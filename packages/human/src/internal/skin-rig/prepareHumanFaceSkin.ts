@@ -53,6 +53,7 @@ import { prepareHumanLipSeal } from "./prepareHumanLipSeal";
 import { prepareHumanMixTargets } from "./prepareHumanMixTargets";
 import { prepareHumanMouthTargets } from "./prepareHumanMouthTargets";
 import { prepareHumanPhysicalVertices } from "./prepareHumanPhysicalVertices";
+import { readHumanGain } from "./readHumanGain";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
 
 /**
@@ -68,7 +69,7 @@ export function prepareHumanFaceSkin(
 ): IHumanFaceSkin {
   const {
     mesh, normals, coincident, rig, helpers, restBones, correctives, eyeMeshes,
-    jaw, jawFrame, mouth, faceLandmarks,
+    jaw, jawFrame, mouth, faceLandmarks, gains, gaze,
   } = input;
   const { positions, indices } = mesh;
   const vertexCount: number = positions.length / 3;
@@ -89,6 +90,7 @@ export function prepareHumanFaceSkin(
     jawFrame,
     undefined,
     mouth,
+    gains,
   );
   const resolveRest: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
     AutoMovieGeometryKinematicsOperations.prepareResolvePose(
@@ -156,6 +158,7 @@ export function prepareHumanFaceSkin(
       ? null
       : deriveHumanLidRig({
           positions: mesh.positions,
+          gains,
           ...deriveHumanLidMargins(mesh, notes),
           ...carryHumanFaceUnitLids(region, vertexCount, coincident),
           eyes: (["leftEye", "rightEye"] as const).flatMap(
@@ -314,6 +317,23 @@ export function prepareHumanFaceSkin(
       },
     });
   }
+  // Each motion goes as far as this person's own strength of it.
+  carried.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
+    const gain: number = readHumanGain(gains, target.name);
+    if (gain !== 1)
+      carried[i] = { ...target, positions: Array.from(target.positions, (shift: number): number => gain * shift) };
+  });
+  const moving: ReadonlySet<string> = new Set([
+    ...carried.map(({ name }): string => name),
+    ...Object.keys(HUMAN_LID_LAW.channels).flatMap((name: string): string[] => [`${name}Left`, `${name}Right`]),
+    ...tongue.motions.map(({ field }): string => field),
+  ]);
+  for (const name of Object.keys(gains ?? {}))
+    if (!moving.has(name)) notes.push({
+      node: "face",
+      contract: "a strength belongs to a motion of the skin, the lids or the tongue",
+      detail: `The face has no motion ${name} whose strength could change. The jaw and the eyeballs move by their own measures.`,
+    });
   const tShapeFan: number = emitSubStage === undefined ? 0 : performance.now();
   const jawPalette: number = paletteIndex.get("jaw")!;
   const jawWeights: Float64Array = new Float64Array(vertexCount);
@@ -352,6 +372,7 @@ export function prepareHumanFaceSkin(
           follow,
           skeleton,
           carried,
+          gaze,
           shape,
           onSubStage: emitSubStage,
         });

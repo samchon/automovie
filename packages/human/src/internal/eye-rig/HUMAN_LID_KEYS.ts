@@ -8,4 +8,7 @@ export const HUMAN_LID_KEYS = {
 
   /** Own: fractions of a full gaze turn. */
   gaze: [0.5, 1],
+
+  /** Own: the greatest miss of two motions together that needs no shape of its own, metres. */
+  tolerance: 0.0001,
 } as const;

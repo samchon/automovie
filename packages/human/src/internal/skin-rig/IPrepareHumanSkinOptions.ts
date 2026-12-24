@@ -1,5 +1,6 @@
 import type {
   IAutoMovieConstructionDiagnostic,
+  IAutoMovieHumanFace,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanSkinPreparationStage,
 } from "@automovie/interface";
@@ -94,6 +95,12 @@ export interface IPrepareHumanSkinOptions {
 
   /** How far this person's jaw goes. Without it the means of adults hold. */
   jaw?: IHumanJawLimits;
+
+  /** How far this person's eyes turn. Without it the measured adults hold. */
+  eyeTurn?: IAutoMovieHumanFace["eyeTurn"];
+
+  /** This person's own strength of the motions of the face. Without it each is the usual one. */
+  gains?: IAutoMovieHumanFace["gains"];
 
   /**
    * The face's landmarks (millimetres), which register the measured face units

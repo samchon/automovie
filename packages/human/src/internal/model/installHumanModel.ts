@@ -15,6 +15,7 @@ import type {
   IAutoMovieDressingSurface,
   IAutoMovieGarmentSolver,
   IAutoMovieGarmentStretchFit,
+  IAutoMovieHumanEyeTurn,
   IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanExtremityDimensions,
@@ -249,7 +250,7 @@ export function installHumanModel(
   >({
     name: "human.rig",
     execute: (context, key) => {
-      const { rig, bones, weights, sex, stature, jaw: hinge } = key.input;
+      const { rig, bones, weights, sex, stature, jaw: hinge, eyeTurn } = key.input;
       const person = humanoid(context, { input: rig });
       if (!person.success) return person;
       const { joints } = person.value;
@@ -264,7 +265,7 @@ export function installHumanModel(
       const palms = figurePalms(person.value.skeleton, geometry.value);
       try {
         const made = figureRig("human", {
-          joints, solids: geometry.value, palms: palms.regions, jaw: hinge, segments: masses.value?.segments ?? null,
+          joints, solids: geometry.value, palms: palms.regions, jaw: hinge, eyeTurn, segments: masses.value?.segments ?? null,
           axes: new Map(person.value.skeleton.bones.flatMap((
             { bone, axes },
           ): [string, IAutoMovieJointAxes][] =>
@@ -948,6 +949,7 @@ export function installHumanModel(
                   .map((error) => ({ ...error, severity: "warning" as const })))];
               const made = figure(context, { input: {
                 jaw: hinge?.success ? hinge.value : null,
+                eyeTurn: face?.success ? face.value.parameters.head?.face?.eyeTurn : undefined,
                 rig: rig.value, bones: bones.value,
                 weights: {
                   observations: observations?.length ? observations : undefined,
@@ -1052,6 +1054,8 @@ interface IFigure extends Pick<ISegments, "rig" | "bones"> {
   readonly stature: number | undefined;
   /** The hinge of the jaw, or `null` where it cannot be placed. */
   readonly jaw: IHumanJawJoint | null;
+  /** How far the eyes turn, where the person's own is known. */
+  readonly eyeTurn: IAutoMovieHumanEyeTurn | undefined;
 }
 
 interface ISection {
