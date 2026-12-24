@@ -190,6 +190,59 @@ export function aerialFeatures(): readonly IMotionFeatureCase[] {
       }),
     ),
     {
+      // A turn to the left about the axis from front to back.
+      name: "aerial-salto-side",
+      location: here(),
+      performers: [PERFORMER],
+      composition: land(
+        AutoMovieMotionHumanChain.subject("a").play({
+          id: "side",
+          location: here(),
+          ...AutoMovieMotionHumanAerial.salto({
+            apex: 0.6, push: 0.5, shape: { both: { hip: 100, knee: 110 } }, somersaults: 1, axis: "sagittal",
+          }),
+        }),
+      ),
+      promises: [
+        { type: "order", instants: ["takeoff", "closed", "opened", "touchdown"] },
+        ...rises(0.6),
+        {
+          type: "circles", point: { type: "region", region: "crown" }, about: See.joint("a", "hips"), along: { x: 0, y: 0, z: 1 }, count: 1,
+          during: { type: "between", from: "takeoff", to: "touchdown" },
+        },
+        // The head sets off to the left, and both knees are folded while the body is closed.
+        See.past(["a", "crown"], See.joint("a", "hips"), { x: 1, y: 0, z: 0 }, {
+          type: "at", instants: [{ type: "share", from: "takeoff", to: "touchdown", share: 0.25 }],
+        }),
+        ...See.crouches("a", 110, { type: "at", instants: ["closed"] }),
+        { type: "end", base: "standing" },
+      ],
+    },
+    {
+      // A deep landing: the hips go down and come up again by most of what two knees bent by
+      // 100 degrees take off a leg, which is 36 hundredths of it, and never bend further.
+      name: "aerial-land-deep",
+      location: here(),
+      performers: [PERFORMER],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        id: "jump", location: here(), ...AutoMovieMotionHumanAerial.jump({ apex: APEX, push: 0.5 }),
+      }).play({
+        id: "land", location: here(), ...AutoMovieMotionHumanAerial.land({ recover: 1.2, depth: 100 }),
+      }),
+      promises: [
+        { type: "order", instants: ["takeoff", "touchdown", "settled"] },
+        {
+          type: "swings", point: See.joint("a", "hips"), along: { x: 0, y: -1, z: 0 }, count: 1, least: 0.25,
+          during: { type: "between", from: "touchdown", to: "settled" },
+        },
+        ...(["leftLowerLeg", "rightLowerLeg"] as const).map((bone): IMotionFeaturePromise => ({
+          type: "bend", bone, axis: "flexion", maximum: 100 + Tolerance.FILM_REFINEMENT_ANGLE,
+          during: { type: "between", from: "touchdown", to: "settled" },
+        })),
+        { type: "end", base: "standing" },
+      ],
+    },
+    {
       name: "aerial-land-on-box",
       location: here(),
       performers: [PERFORMER],

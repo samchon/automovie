@@ -365,7 +365,13 @@ export namespace AutoMovieMotionHumanLocomotion {
     hold?: number;
   }
 
-  /** Level travel from the standing entry to the last supplied ground point. */
+  /**
+   * Level travel from the standing entry to the last supplied ground point.
+   *
+   * @todo The compiler refuses a stated `speed` beside a window and every `profile`. Until
+   *   it plays them, the seconds of the window set the speed, and a walk of age, of
+   *   pregnancy or on a prosthesis is a style of `AutoMovieMotionHumanGait`.
+   */
   export interface ITravel
     extends IWindow,
       Pick<

@@ -26,10 +26,13 @@ export function pointedPlace(
     axes: "heading",
     facing: { z: { x: 0, y: -1, z: 0 }, y: { x: 0, y: 0, z: 1 } },
   };
+  /**
+   * @todo Waits for an aimed frame that takes the axis which points at the target. It
+   *   replaces the quarter turn about +X here, which brings +Z onto the aimed +Y.
+   */
   const line: IAutoMovieMotionFrameTarget = {
     type: "offset",
     of: { type: "aimed", at: shoulder, toward: target, roll: down },
-    // A quarter turn about +X brings +Z onto the aimed +Y.
     transform: {
       position: { x: 0, y: 0, z: 0 },
       rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },

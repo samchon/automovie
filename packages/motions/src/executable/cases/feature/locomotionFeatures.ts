@@ -93,6 +93,29 @@ export function locomotionFeatures(cane?: {
       // It goes sideways, to its own right.
       [gaitPromises.keepsFloor(), faces(X, [0.4, 0.5, "arrive"])],
     ),
+    // The same eight metres in the same eight seconds. An adult's own steps go about
+    // 0.66 metres at that speed, so two of them lie between both of these.
+    stands("travel-short-steps", travelled({ mode: "walk", path: [FAR], stride: 0.7, seconds: 8 }), FAR, ["move", "arrive"],
+      [gaitPromises.keepsFloor(), twoSteps({ minimum: 0.7, maximum: 1.1 })]),
+    stands("travel-long-steps", travelled({ mode: "walk", path: [FAR], stride: 1.3, seconds: 8 }), FAR, ["move", "arrive"],
+      [gaitPromises.keepsFloor(), twoSteps({ minimum: 1.5 })]),
+    // Without a swing the hands go along with the chest. With twice the common one they are
+    // far apart, one ahead and one behind, as the feet land.
+    stands("travel-still-arms", travelled({ mode: "walk", path: [AHEAD], armSwing: 0, seconds: 6 }), AHEAD, ["move", "arrive"],
+      PALMS.map((palm) => ({
+        type: "stays", point: region(palm), on: { type: "joint", bone: "chest" }, within: 0.05, during: { type: "between", from: "footfall2", to: "footfall4" },
+      }))),
+    stands("travel-wide-arms", travelled({ mode: "walk", path: [AHEAD], armSwing: 2, seconds: 6 }), AHEAD, ["move", "arrive"], [{
+      type: "apart", a: region("palmLeft"), b: region("palmRight"), minimum: 0.7, during: { type: "at", instants: ["footfall3", "footfall4"] },
+    }]),
+    stands("travel-elbows-out", travelled({ mode: "walk", path: [AHEAD], elbows: 25, seconds: 6 }), AHEAD, ["move", "arrive"],
+      (["leftUpperArm", "rightUpperArm"] as const).map((bone) => ({
+        type: "bend", bone, axis: "abduction", minimum: 20, maximum: 30, during: { type: "between", from: "footfall2", to: "footfall4" },
+      }))),
+    // It walks at its speed and then stands until its time is over.
+    stands("travel-speed", travelled({ mode: "walk", path: [AHEAD], speed: 0.8, seconds: 8 }), AHEAD, ["move", "arrive"],
+      [gaitPromises.keepsFloor(), gaitPromises.cruises({ along: FORWARD }, 0.8, 1)]),
+    aged(),
     stands(
       "navigate",
       AutoMovieMotionHumanChain.subject("a").play({
@@ -103,6 +126,21 @@ export function locomotionFeatures(cane?: {
       ACROSS,
       ["move", "arrive"],
       // The hips and both soles stay off the solid on the straight line.
+      [{ type: "joint", bone: "hips" } as const, region("soleLeft"), region("soleRight")].flatMap((point) =>
+        gaitPromises.goesRound(point, SOLID.middle, SOLID.half, 0.2, {
+          type: "between", from: { type: "film", bound: "start" }, to: { type: "film", bound: "end" },
+        })),
+    ),
+    // The same place left open in the floor: nobody steps over it either.
+    stands(
+      "navigate-hole",
+      AutoMovieMotionHumanChain.subject("a").play({
+        id: "navigate",
+        location: here(),
+        ...AutoMovieMotionHumanLocomotion.navigate({ floor: floor("hole"), to: ACROSS, seconds: 8 }),
+      }),
+      ACROSS,
+      ["move", "arrive"],
       [{ type: "joint", bone: "hips" } as const, region("soleLeft"), region("soleRight")].flatMap((point) =>
         gaitPromises.goesRound(point, SOLID.middle, SOLID.half, 0.2, {
           type: "between", from: { type: "film", bound: "start" }, to: { type: "film", bound: "end" },
@@ -249,6 +287,7 @@ export function locomotionFeatures(cane?: {
         { type: "end", base: "standing" },
       ],
     },
+    framed(),
     crutches("swingTo"),
     crutches("swingThrough"),
     crutches("fourPoint"),
@@ -259,11 +298,85 @@ export function locomotionFeatures(cane?: {
 
 const LOCATION = here();
 
+/** A walk from where the first performer, or another one, stands. */
+function travelled(props: AutoMovieMotionHumanLocomotion.ITravel, subject: string = "a"): AutoMovieMotionHumanChainCore {
+  return AutoMovieMotionHumanChain.subject(subject).play({
+    id: "act", location: LOCATION, ...AutoMovieMotionHumanLocomotion.travel(props),
+  });
+}
+
+/** Two steps in the middle of the way carry the hips this far. */
+function twoSteps(range: IMotionFeaturePromise.IRange): IMotionFeaturePromise {
+  return { type: "travel", point: { type: "joint", bone: "hips" }, along: FORWARD, from: "footfall4", to: "footfall6", ...range };
+}
+
+/**
+ * Two people of one build go the same way in the same time. The older one takes shorter
+ * and so more steps, and the sixth of them comes down before the sixth of the other.
+ */
+function aged(): IMotionFeatureCase {
+  const beside: number = 1.2;
+  const arrives = See.at(See.event("arrive")), arrivesToo = See.at(See.event("arrive", "b"));
+  return {
+    name: "locomotion-travel-elderly",
+    location: LOCATION,
+    performers: socialActCase.withPartner(beside, 0, 0),
+    composition: [
+      travelled({ mode: "walk", path: [FAR], seconds: 9 }),
+      travelled({ mode: "walk", path: [{ ...FAR, x: beside }], profile: { kind: "elderly", age: 80 }, seconds: 9 }, "b"),
+    ],
+    promises: [
+      { type: "order", instants: [See.event("footfall6", "b"), See.event("footfall6")] },
+      See.arrives("a", FAR.x, FAR.z, arrives), See.arrives("b", beside, FAR.z, arrivesToo),
+      gaitPromises.keepsFloor({ at: (event) => See.event(event, "b"), subject: "b" }),
+      { type: "end", base: "standing" }, { type: "end", subject: "b", base: "standing" },
+    ],
+  };
+}
+
+/** Three stations behind a walking frame, which goes ahead before either foot does. */
+function framed(): IMotionFeatureCase {
+  const stationed = (n: number) => ({ x: 0, z: n * AIDED_STEP, duration: 3, brace: { advance: 0.8, settle: 0.4, lead: 0.8, load: 0.25 } });
+  const stands: IMotionFeatureCase.Instant[] = [1, 2, 3].map((n) => actingAt(`aidPlant${n}`).instants[0]!);
+  return workCase({
+    name: "locomotion-aid-walk-frame",
+    props: [socialActCase.loose("frame", AutoMovieArchetypeWalker.create({
+      location: LOCATION, id: "frame", variant: "standard", diameter: 0.027, depth: 0.4572, wheelWidth: 0.024,
+    }, 1), socialActCase.at(0, 0, FRAME))],
+    play: AutoMovieMotionHumanLocomotion.aidWalk({
+      kind: "walker", prop: "frame", trail: "left", reach: 0.8, clearance: 0.04, footLift: 0.06,
+      stations: [stationed(1), stationed(2), stationed(3)],
+    }),
+    promises: [
+      actingOrder("aidReady", "aidPlant1", "aidUnload1", "aidPlant2", "aidUnload2", "aidPlant3"),
+      gripsOn("left", "frame", "leftGrip", "aidReady", "end"), gripsOn("right", "frame", "rightGrip", "aidReady", "end"),
+      ...stands.map((instant, i): IMotionFeaturePromise => ({
+        type: "meet", a: siteAt("frame", "tip"), b: { type: "world", point: { x: 0, y: 0, z: FRAME + (i + 1) * AIDED_STEP } },
+        during: { type: "at", instants: [instant] },
+      })),
+      // It is off the floor on its way and stands still under both steps.
+      ...[1, 2].map((n) => See.lifts(
+        See.siteOf("frame", "tip"), See.event(`aidUnload${n}`), See.between(`aidUnload${n}`, `aidPlant${n + 1}`, 0.5), 0.03,
+      )),
+      still("frame", "tip", "aidPlant1", "aidUnload1"), still("frame", "tip", "aidPlant2", "aidUnload2"),
+      // Neither foot moves before the frame stands.
+      ...(["soleLeft", "soleRight"] as const).map((sole): IMotionFeaturePromise => ({
+        type: "travel", point: region(sole), from: See.event("aidUnload1"), to: See.event("aidPlant2"), maximum: Tolerance.FILM_SITE,
+      })),
+      {
+        type: "travel", point: { type: "joint", bone: "hips" }, along: FORWARD, from: See.event("start"), to: See.event("end"),
+        minimum: 3 * AIDED_STEP - 0.05, maximum: 3 * AIDED_STEP + 0.05,
+      },
+      { type: "end", base: "standing" },
+    ],
+  });
+}
+
 /** Two rounds between forearm crutches, with the left leg spared. */
 function crutches(mode: AutoMovieMotionHumanLocomotion.ICrutchWalk["mode"]): IMotionFeatureCase {
   const swings: boolean = mode !== "fourPoint";
   const step: number = { swingTo: 0.35, swingThrough: 0.75, fourPoint: 0.3 }[mode];
-  const crutch = (side: AutoMovieHumanSide) => socialActCase.fixture(`${side}Crutch`, AutoMovieArchetypeCrutch.create({
+  const crutch = (side: AutoMovieHumanSide) => socialActCase.loose(`${side}Crutch`, AutoMovieArchetypeCrutch.create({
     location: LOCATION, id: `${side}Crutch`, height: 0.8, shaft: 0.011, baseRadius: 0.023, baseHeight: 0.037, cuffSection: 0.007, topSetback: 0.06,
   }, 1), socialActCase.at(side === "left" ? 0.28 : -0.28, 0, 0.12));
   return workCase({
@@ -291,7 +404,7 @@ function crutches(mode: AutoMovieMotionHumanLocomotion.ICrutchWalk["mode"]): IMo
   });
 }
 
-const ROLLATOR = () => socialActCase.fixture("rollator", AutoMovieArchetypeWalker.create({
+const ROLLATOR = () => socialActCase.loose("rollator", AutoMovieArchetypeWalker.create({
   location: LOCATION, id: "rollator", variant: "rollator", ...AutoMovieArchetypeWalker.ROLLATOR_REFERENCE,
 }, 1), socialActCase.at(0, 0, 0.5));
 
@@ -391,8 +504,8 @@ function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTargetWorld {
   };
 }
 
-/** A floor 4 m by 6 m with a solid across the straight line to `ACROSS`. */
-function floor(): IAutoMovieMotionHumanWalkableFloor {
+/** A floor 4 m by 6 m with a solid or a hole across the straight line to `ACROSS`. */
+function floor(barrier: "solid" | "hole" = "solid"): IAutoMovieMotionHumanWalkableFloor {
   const corners = (
     x: readonly [number, number],
     z: readonly [number, number],
@@ -402,21 +515,19 @@ function floor(): IAutoMovieMotionHumanWalkableFloor {
     { x: x[1], y: 0, z: z[1] },
     { x: x[0], y: 0, z: z[1] },
   ];
+  const across = corners(
+    [SOLID.middle.x - SOLID.half.x, SOLID.middle.x + SOLID.half.x], [SOLID.middle.z - SOLID.half.z, SOLID.middle.z + SOLID.half.z],
+  );
   return {
     area: {
       outer: AutoMovieGeometrySpace.footprintRing(corners([-2, 2], [-1, 5])),
-      holes: [],
+      holes: barrier === "hole" ? [AutoMovieGeometrySpace.footprintRing(across)] : [],
     },
-    obstacles: [{
-      footprint: corners(
-        [SOLID.middle.x - SOLID.half.x, SOLID.middle.x + SOLID.half.x], [SOLID.middle.z - SOLID.half.z, SOLID.middle.z + SOLID.half.z],
-      ),
-      top: 1,
-    }],
+    ...(barrier === "solid" ? { obstacles: [{ footprint: across, top: 1 }] } : {}),
   };
 }
 
-/** The solid on the straight line of `navigate`, and half its sides, metres. */
+/** The solid or the hole on the straight line of `navigate`, and half its sides, metres. */
 const SOLID = { middle: { x: 0, z: 2 }, half: { x: 0.5, z: 0.5 } } as const;
 
 /** How far the crouched walk lowers the pelvis, hip heights. */
@@ -436,6 +547,11 @@ const SIDE: IAutoMovieVector3 = { x: 0.6, y: 0, z: 0 };
  * is a step and not the length of the walk.
  */
 const AIDED_STEP: number = 0.3;
+
+/** Metres ahead of the walker where the middle of the walking frame stands. */
+const FRAME: number = 0.3;
+
+const PALMS = ["palmLeft", "palmRight"] as const;
 
 /** The cane stands on its tip within the right hand's reach. */
 const CANE: IAutoMovieVector3 = { x: -0.25, y: 0, z: 0.2 };

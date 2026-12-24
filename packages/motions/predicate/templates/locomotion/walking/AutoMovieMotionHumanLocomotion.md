@@ -14,9 +14,9 @@ The aid, its hand, each station with its place, turn, seconds, pause and load, t
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `locomotion-aid-walk` asks for `aidReady` before the first plant, for the right hand on the cane's grip from then to the end, for the tip of the cane on its place at each of five plants, for hips that go on by five stations and for a standing end. The tests beside the file ask for the order of tip and feet with a walker and with a cane, and for the stated load of a braced station.
+The case `locomotion-aid-walk` asks for `aidReady` before the first plant, for the right hand on the cane's grip from then to the end, for the tip of the cane on its place at each of five plants, for hips that go on by five stations and for a standing end. `locomotion-aid-walk-frame` asks the same of a walking frame in both hands: at each of three stations it is lifted, stands on its place before either foot moves and stays there under both steps. The tests beside the file ask for the order of tip and feet with a walker and with a cane, and for the stated load of a braced station.
 
-Unproven: they are written, not run. A walker has no case, and no promise reads how much weight an aid bears in the film. Repair: write a case with a walker, let a promise read the load of a contact, and run them when the engine is finished.
+Unproven: they are written, not run, and no promise reads how much weight an aid bears in the film. Repair: let a promise read the load of a contact, and run them when the engine is finished.
 
 - satisfied: false
 
@@ -58,7 +58,9 @@ The mode, the path, the facing, the gait and the seconds are parameters. An abse
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The four `locomotion-travel-*` cases ask for `move` before `arrive`, for the root over the last point at `arrive` and for a standing end. In a walk a foot is always on the floor; in the run both leave it between landings and the hips go faster than any walk. The walk also asks for its wait and its hold, `-backpedal` for a body that goes back and faces ahead, and `-facing` for one that goes sideways. Unproven: they are written, not run, and the stride, the arm swing, the elbows and the profile have no case. Repair: write a case for each of these, then run them when the engine is finished.
+The `locomotion-travel-*` cases ask for `move` before `arrive`, for the root over the last point at `arrive` and for a standing end. In a walk a foot is always on the floor; in the run both leave it between landings and the hips go faster than any walk. The walk also asks for its wait and its hold, `-backpedal` for a body that goes back and faces ahead, and `-facing` for one that goes sideways. `-short-steps` and `-long-steps` ask for steps on both sides of an adult's own over the same way in the same time, `-still-arms` and `-wide-arms` for hands that stay with the chest and hands that swing far apart, `-elbows-out` for the stated angle of both arms from the body. `-speed` asks for the stated speed inside a longer window, and `-elderly` for an older walker whose sixth step lands before the sixth of a younger one of the same build.
+
+Broken: the compiler refuses a stated speed and every profile, so the last two do not play, and the other cases are written, not run. Repair: play a speed within a window and a profile, as the `@todo` at `ITravel` says, then run them all when the engine is finished.
 
 - satisfied: false
 
@@ -78,7 +80,7 @@ The floor, the place, the gait and the seconds are parameters. The compiler find
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `locomotion-navigate` puts a solid across the straight line and asks for hips and soles that stay off its whole footprint, for the root over the place at `arrive` and for a standing end. Unproven: it is written, not run, and a floor with a hole has no case. Repair: write a case with a hole, then run both when the engine is finished.
+The case `locomotion-navigate` puts a solid across the straight line and `locomotion-navigate-hole` a hole of the same size. Both ask for hips and soles that stay off its whole outline, for the root over the place at `arrive` and for a standing end. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 

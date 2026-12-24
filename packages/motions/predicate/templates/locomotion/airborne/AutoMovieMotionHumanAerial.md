@@ -54,7 +54,7 @@ The somersaults, twists, axis, body shape, apex, spot and push are parameters. T
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `gymnastics-salto-front` and `gymnastics-salto-back` ask for one turn head over heels, for the head that sets off forward or back, for the tucked knees at `closed`, for the hips over the spot at `touchdown` and for a standing end. `aerial-salto-twist` asks for one turn to the left about the long axis with the head over the hips. The test beside the file asks that the salto shares its launch course and leaves absorption to `land`. Unproven: they are written, not run, and a somersault about the sagittal axis is asked only of `Jumping.jump`. Repair: run them when the engine is finished.
+The cases `gymnastics-salto-front` and `gymnastics-salto-back` ask for one turn head over heels, for the head that sets off forward or back, for the tucked knees at `closed`, for the hips over the spot at `touchdown` and for a standing end. `aerial-salto-twist` asks for one turn to the left about the long axis with the head over the hips, and `aerial-salto-side` for one about the axis from front to back whose head sets off to the left. The test beside the file asks that the salto shares its launch course and leaves absorption to `land`. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -94,6 +94,6 @@ The surface, the feet, the recovery time and the knee bend are parameters.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `aerial-land-left-foot` and `aerial-land-right-foot` ask for the bearing foot on its ball at `touchdown`, flat at the end of the film, and a standing end. `aerial-land-on-box` asks for both feet on the box from `touchdown` on and for a root that ends as much higher. Unproven: they are written, not run, and no case asks for the stated bend of the knees, because the landing publishes no instant at its lowest. Repair: publish that instant and ask for the bend there, then run them all when the engine is finished.
+The cases `aerial-land-left-foot` and `aerial-land-right-foot` ask for the bearing foot on its ball at `touchdown`, flat at the end of the film, and a standing end. `aerial-land-on-box` asks for both feet on the box from `touchdown` on and for a root that ends as much higher. `aerial-land-deep` asks for hips that go down and come up again by most of what the stated bend of the knees takes off a leg, and for knees that never bend further. Unproven: they are written, not run. The landing publishes no instant at its lowest, so the bend itself is bounded from above only. Repair: publish that instant and ask for the bend there, then run them all when the engine is finished.
 
 - satisfied: false
