@@ -13,7 +13,9 @@ describe("AutoMovieArchetypePhone", (): void => {
     const seen = new Set<number>();
     for (let seed = 0; seed < 200; ++seed) {
       const { reader, model } = prepareStationery(AutoMovieArchetypePhone.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypePhone.test.ts", line: 15, column: 51 }, }, seed));
-      const mass = model.properties!.mass;
+      const mass = model.dimensions.mass!;
+      // The parts' shares of the whole are added up again.
+      assert.ok(Math.abs(model.properties!.mass - mass) <= 1e-12);
       seen.add(mass);
       const [width, height] = mass === 0.17 ? [0.0716, 0.1476] : [0.0778, 0.1609];
       assert.ok(Math.abs(archetypeExtent(reader, "x").size - width) <= 1e-12);
@@ -22,7 +24,7 @@ describe("AutoMovieArchetypePhone", (): void => {
     }
     assert.deepEqual(seen, new Set([0.17, 0.199]));
     const fixed = prepareStationery(AutoMovieArchetypePhone.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypePhone.test.ts", line: 24, column: 37 },  model: "iphone16Plus" }));
-    assert.equal(fixed.model.properties?.mass, 0.199);
+    assert.equal(fixed.model.dimensions.mass, 0.199);
   });
   test("centres the glass on the front inside its edges and the lens high on the back, looking out", (): void => {
     for (const seed of [1, 2, 3]) {

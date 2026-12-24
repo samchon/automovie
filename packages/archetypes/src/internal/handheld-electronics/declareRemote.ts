@@ -39,15 +39,18 @@ export function declareRemote(
   // Room for the stroke is left between a cap and the case behind it.
   const cap = difference(plate, scaled(1.5, travel));
   const round = [
-    { id: "button" as const, x: 0, y: button.y, diameter: button.diameter, color: "#8d9299" },
+    { id: "button" as const, x: 0, y: button.y, row: 0, diameter: button.diameter, color: "#8d9299" },
     ...Array.from({ length: keys.columns * keys.rows }, (_, index) => ({
       id: `key${index}` as const,
       x: ((index % keys.columns) - (keys.columns - 1) / 2) * keys.across,
-      y: keys.y - Math.floor(index / keys.columns) * keys.down,
+      y: keys.y,
+      row: Math.floor(index / keys.columns),
       diameter: keys.diameter,
       color: "#5d6269",
     })),
   ];
+  const rise = ({ y, row }: { y: number; row: number }) =>
+    difference(scaled(y, height), scaled(row * keys.down, width));
   return {
     ...header,
     name: "remote control",
@@ -63,10 +66,10 @@ export function declareRemote(
         deviceOutline(build.corner),
         plate,
         "#24262a",
-        round.map(({ x, y, diameter }) =>
-          circleOutline(scaled(diameter / 2, width), {
-            x: scaled(x, width),
-            y: scaled(y - 0.5, height),
+        round.map((key) =>
+          circleOutline(scaled(key.diameter / 2, width), {
+            x: scaled(key.x, width),
+            y: difference(rise(key), middle),
           }),
         ),
       ),
@@ -82,10 +85,10 @@ export function declareRemote(
     connections: [
       placeAt("body", { y: middle, z: scaled(-0.5, plate) }),
       placeAt("facePlate", { y: middle, z: difference(face, scaled(0.5, plate)) }),
-      ...round.map(({ id, x, y }) =>
+      ...round.map((key) =>
         placeAt<Dimension>(
-          `${id}Cap`,
-          { x: scaled(x, width), y: scaled(y, height), z: face },
+          `${key.id}Cap`,
+          { x: scaled(key.x, width), y: rise(key), z: face },
           { y: "max" },
           { x: 90 },
         ),

@@ -120,7 +120,7 @@ const remote = (
       travel: 0.05,
       button: { y: 0.8, diameter: 0.5 },
       keys: {
-        columns: 3, rows: 4, y: 0.6, across: 0.3, down: 0.08, diameter: 0.24, ...keys,
+        columns: 3, rows: 4, y: 0.6, across: 0.3, down: 0.3, diameter: 0.24, ...keys,
       },
     },
   });
@@ -249,7 +249,7 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("facePlate", "z", "max", 0.009),
       ...placedAt("button", { x: 0, y: 0.136, z: 0.009 }),
       ...placedAt("key0", { x: -0.0135, y: 0.102, z: 0.009 }),
-      ...placedAt("key11", { x: 0.0135, y: 0.0612, z: 0.009 }),
+      ...placedAt("key11", { x: 0.0135, y: 0.0615, z: 0.009 }),
       facingPromise("key11", "z", 0),
     ],
   },

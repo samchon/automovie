@@ -16,7 +16,8 @@ describe("AutoMovieArchetypeRemote", (): void => {
       assert.ok(Math.abs(archetypeExtent(reader, "x").size - 0.035) <= 1e-12);
       assert.ok(Math.abs(archetypeExtent(reader, "y").size - 0.136) <= 1e-12);
       assert.ok(Math.abs(archetypeExtent(reader, "z").size - 0.00925) <= 1e-12);
-      assert.equal(model.properties?.mass, 0.0696);
+      // The parts' shares of the whole are added up again.
+      assert.ok(Math.abs(model.properties!.mass - 0.0696) <= 1e-12);
     }
   });
 
