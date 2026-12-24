@@ -132,7 +132,7 @@ function readColour(
 function countChannels(layout: string): number | undefined {
   const counted: string | undefined = /^(\d+) channels/u.exec(layout)?.[1];
   if (counted !== undefined) return Number(counted);
-  const groups: string | undefined = /^\d+(?:\.\d+)+/u.exec(layout)?.[0];
+  const groups: string | undefined = /^\d+\.\d+(?:\.\d+)*/u.exec(layout)?.[0];
   return groups === undefined
     ? NAMED_LAYOUTS[layout]
     : groups
