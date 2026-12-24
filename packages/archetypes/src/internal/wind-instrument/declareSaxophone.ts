@@ -20,12 +20,50 @@ type Dimension = AutoMovieArchetypeWindInstrument.Dimension;
 /** Lays a bent tube in the upright plane: its `+X` up, its `+Z` forward. */
 const UPRIGHT = { z: 90 } as const;
 
+const FRONT = { x: 0, z: 1 } as const;
+const BACK = { x: 0, z: -1 } as const;
+const LEFT = { x: 1, z: 0 } as const;
+const RIGHT = { x: -1, z: 0 } as const;
+
+/**
+ * The keys round the body's sides and back, each row on a rod of its own. The
+ * pads lie beside the rod: to the left of one who looks at it from outside with
+ * `up`, else to the right.
+ */
+const SIDE_ROWS = [
+  { id: "leftThumb", out: BACK, up: false, keys: ["leftThumbKey"] },
+  {
+    id: "leftPalm",
+    out: LEFT,
+    up: false,
+    keys: ["leftPalmKey1", "leftPalmKey2", "leftPalmKey3"],
+  },
+  {
+    id: "rightSide",
+    out: RIGHT,
+    up: true,
+    keys: ["rightSideKey1", "rightSideKey2", "rightSideKey3"],
+  },
+  {
+    id: "leftLittle",
+    out: LEFT,
+    up: true,
+    keys: ["leftLittleKey1", "leftLittleKey2", "leftLittleKey3", "leftLittleKey4"],
+  },
+  {
+    id: "rightLittle",
+    out: RIGHT,
+    up: false,
+    keys: ["rightLittleKey1", "rightLittleKey2"],
+  },
+] as const;
+
 /**
  * A saxophone standing upright facing `+Z`: the body widens downward, the bow
  * turns it back up into the bell at `+Z`, and the neck bends back to the player
  * at `-Z`. The keys stand open on the body's front above the bell, and each
- * turns down on the rod beside them onto its tone hole. The keys under the
- * palms and the little fingers are not here.
+ * turns down on the rod beside them onto its tone hole. The keys of the left
+ * thumb, the hands' sides and the little fingers are touches without their pads.
  */
 export function declareSaxophone(
   params: AutoMovieArchetypeWindInstrument.IParams,
@@ -57,19 +95,25 @@ export function declareSaxophone(
   const bellZ = scaled(2, bowRadius);
   const bodyY = sum(bowRadius, scaled(0.5, bodyDiameter));
   const up = (share: number) => sum(bodyY, scaled(share, bodyLength));
-  /** The body's front (1) or rear (-1) wall at a height. */
-  const wall = (y: ReturnType<typeof up>, side: 1 | -1) =>
+  /** The body's wall on one of its sides at a height. */
+  const wall = (y: ReturnType<typeof up>, out: Side) =>
     ({
       part: "body",
       cast: {
-        from: { part: null, offset: { y, z: scaled(side, bodyDiameter) } },
-        toward: { x: 0, y: 0, z: -side },
+        from: {
+          part: null,
+          offset: { x: scaled(out.x, bodyDiameter), y, z: scaled(out.z, bodyDiameter) },
+        },
+        toward: { x: -out.x, y: 0, z: -out.z },
       },
       axes: "model",
     }) as const;
-  const wallAt = (share: number, side: 1 | -1) => wall(up(share), side);
+  const wallAt = (share: number, out: Side) => wall(up(share), out);
   /** What is rooted in the wall ends half as deep as it is thick at its thinnest. */
-  const rooted = { z: scaled<Dimension>(-0.25 * (1 - bore), neckDiameter) };
+  const rooted = (out: Side) => ({
+    x: scaled<Dimension>(-0.25 * (1 - bore) * out.x, neckDiameter),
+    z: scaled<Dimension>(-0.25 * (1 - bore) * out.z, neckDiameter),
+  });
   const braceY = sum<Dimension>(bodyY, scaled(brace.at, bellLength));
   const bend = scaled(build.neck.bend, neckLength);
   const neckTop = sum(up(1), bend);
@@ -99,13 +143,13 @@ export function declareSaxophone(
     color: build.bodyColor,
   });
   const rodAt = (share: number) => ({
-    ...wallAt(share, 1),
+    ...wallAt(share, FRONT),
     offset: {
       x: scaled(key.reach, keyDiameter),
       z: scaled(pad.out, keyDiameter),
     },
   });
-  const keys = rows.map(({ id, share }) =>
+  const frontKeys = rows.map(({ id, share }) =>
     hangKey({
       id,
       build: key,
@@ -123,6 +167,36 @@ export function declareSaxophone(
       across: { x: -1, y: 0, z: 0 },
     }),
   );
+  /** The axis of a side row's rod, straight out of the wall. */
+  const sideRodAt = (share: number, out: Side) => ({
+    ...wallAt(share, out),
+    offset: {
+      x: scaled(pad.out * out.x, keyDiameter),
+      z: scaled(pad.out * out.z, keyDiameter),
+    },
+  });
+  const sideKeys = SIDE_ROWS.flatMap((row) =>
+    row.keys.map((id) =>
+      hangKey({
+        id,
+        build: key,
+        rod: {
+          ...sideRodAt(build.sideKeys[id], row.out),
+          facing: {
+            out: { x: row.out.x, y: 0, z: row.out.z },
+            along: { to: sideRodAt(build.sidePosts[row.id][row.up ? 1 : 0], row.out) },
+          },
+        },
+        diameter: keyDiameter,
+        thickness: scaled(pad.thickness, keyDiameter),
+        travel: quantity<Dimension>("keyTravel"),
+        drop: scaled(pad.drop, keyDiameter),
+        color: build.keyColor,
+        across: { x: -1, y: 0, z: 0 },
+      }),
+    ),
+  );
+  const keys = [...frontKeys, ...sideKeys];
   const front = {
     out: { x: 0, y: 0, z: 1 },
     along: { x: 1, y: 0, z: 0 },
@@ -173,7 +247,7 @@ export function declareSaxophone(
         shape: {
           type: "strut",
           radius: scaled(0.5 * brace.width, neckDiameter),
-          from: { ...wall(braceY, 1), offset: rooted },
+          from: { ...wall(braceY, FRONT), offset: rooted(FRONT) },
           to: {
             part: null,
             offset: {
@@ -243,11 +317,37 @@ export function declareSaxophone(
         shape: {
           type: "strut" as const,
           radius: scaled(0.5 * posts.width, keyDiameter),
-          from: { ...wallAt(share, 1), offset: rooted },
+          from: { ...wallAt(share, FRONT), offset: rooted(FRONT) },
           to: rodAt(share),
         },
         color: build.bodyColor,
       })),
+      ...SIDE_ROWS.flatMap(({ id, out }) => {
+        const [low, high] = build.sidePosts[id];
+        return [
+          {
+            id: `${id}Rod`,
+            shape: {
+              type: "strut" as const,
+              radius: scaled<Dimension>(0.5 * key.rod, keyDiameter),
+              from: sideRodAt(low, out),
+              to: sideRodAt(high, out),
+              round: true,
+            },
+            color: build.bodyColor,
+          },
+          ...[low, high].map((share, index) => ({
+            id: `${id}Post${index}`,
+            shape: {
+              type: "strut" as const,
+              radius: scaled<Dimension>(0.5 * posts.width, keyDiameter),
+              from: { ...wallAt(share, out), offset: rooted(out) },
+              to: sideRodAt(share, out),
+            },
+            color: build.bodyColor,
+          })),
+        ];
+      }),
     ],
     connections: [
       placeAt("body", { y: bodyY }),
@@ -269,7 +369,7 @@ export function declareSaxophone(
       ),
       {
         parent: {
-          ...wallAt(strap.at, -1),
+          ...wallAt(strap.at, BACK),
           offset: { z: scaled(-1, strapRadius) },
           turn: UPRIGHT,
         },
@@ -287,6 +387,11 @@ export function declareSaxophone(
           "bell",
         ],
       },
+      ...SIDE_ROWS.map(({ id, keys: things }) => ({
+        type: "apart" as const,
+        things,
+        from: [...things, `${id}Post0`, `${id}Post1`, "bell"],
+      })),
     ],
     joints: keys.map(({ joint }) => joint),
     sites: touching([
@@ -335,4 +440,10 @@ export function declareSaxophone(
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
+}
+
+/** A way out of the body, one long. */
+interface Side {
+  readonly x: number;
+  readonly z: number;
 }

@@ -59,7 +59,24 @@ export namespace IWindBuild {
     lip: { at: number; width: number; height: number; hole: number; depth: number };
 
     /** Each key's middle, as a share of the length from the flute's middle. */
-    keys: Hands & { readonly rightLittleKey: number };
+    keys: Hands &
+      Readonly<
+        Record<
+          | "leftLittleKey1"
+          | "rightTrillKey1"
+          | "rightTrillKey2"
+          | "rightLittleKey1"
+          | "rightLittleKey2"
+          | "rightLittleKey3",
+          number
+        >
+      >;
+
+    /**
+     * The left thumb's key on the player's side: its middle and both ends of its
+     * rod as shares of the length, and its width as a share of the other keys'.
+     */
+    thumb: { at: number; width: number; rod: readonly [number, number] };
 
     /** How a key hangs. */
     key: IKey;
@@ -120,6 +137,34 @@ export namespace IWindBuild {
 
     /** Each key's middle, as a share of the body's length from below. */
     keys: Hands;
+
+    /** The middles of the keys round the body's sides and back, likewise. */
+    sideKeys: Readonly<
+      Record<
+        | "leftThumbKey"
+        | "leftPalmKey1"
+        | "leftPalmKey2"
+        | "leftPalmKey3"
+        | "rightSideKey1"
+        | "rightSideKey2"
+        | "rightSideKey3"
+        | "leftLittleKey1"
+        | "leftLittleKey2"
+        | "leftLittleKey3"
+        | "leftLittleKey4"
+        | "rightLittleKey1"
+        | "rightLittleKey2",
+        number
+      >
+    >;
+
+    /** The lower and the upper post of each such row's rod, likewise. */
+    sidePosts: Readonly<
+      Record<
+        "leftThumb" | "leftPalm" | "rightSide" | "leftLittle" | "rightLittle",
+        readonly [number, number]
+      >
+    >;
 
     /** How a key hangs. */
     key: IKey;

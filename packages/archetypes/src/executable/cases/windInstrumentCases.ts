@@ -62,6 +62,23 @@ const open = (key: AutoMovieArchetypeWindInstrument.Key): IArchetypePromise => (
   least: 0.0001,
 });
 
+/** A saxophone's touch goes down and stays off the body. */
+const touched = (
+  key: AutoMovieArchetypeWindInstrument.Key,
+  next: AutoMovieArchetypeWindInstrument.Key,
+): IArchetypeCase => ({
+  create: () => instrument("saxophone"),
+  state: travelEndState(`${key}Hinge`),
+  promises: [
+    {
+      name: `the ${key} goes down over the body`,
+      read: { type: "gap", from: [key], to: ["body"] },
+      least: 0.001,
+    },
+    keysApart(key, next),
+  ],
+});
+
 /** Neighbouring keys keep clear of each other. */
 const keysApart = (left: string, right: string): IArchetypePromise => ({
   name: `${left} and ${right} are pressed one by one`,
@@ -130,9 +147,24 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   ]),
   "windInstrument-flute-little-finger": {
     create: () => instrument("flute"),
-    state: travelEndState("rightLittleKeyHinge"),
-    promises: [facingPromise("rightLittleKey", "y", 0), open("rightKey3")],
+    state: travelEndState("rightLittleKey1Hinge"),
+    promises: [
+      facingPromise("rightLittleKey1", "y", 0),
+      open("rightKey3"),
+      keysApart("rightLittleKey1", "rightLittleKey2"),
+      keysApart("rightKey1", "rightTrillKey1"),
+      keysApart("leftKey3", "leftLittleKey1"),
+    ],
   },
+  "windInstrument-flute-left-thumb": closed("flute", "leftThumbKey", [
+    facingPromise("leftThumbKey", "z", 180),
+    open("leftKey1"),
+  ]),
+  "windInstrument-saxophone-left-thumb": touched("leftThumbKey", "leftPalmKey1"),
+  "windInstrument-saxophone-left-palm": touched("leftPalmKey1", "leftPalmKey2"),
+  "windInstrument-saxophone-right-side": touched("rightSideKey1", "rightSideKey2"),
+  "windInstrument-saxophone-left-little": touched("leftLittleKey1", "leftLittleKey2"),
+  "windInstrument-saxophone-right-little": touched("rightLittleKey1", "rightLittleKey2"),
   "windInstrument-saxophone-left-index": closed("saxophone", "leftKey1", [open("leftKey2")]),
   "windInstrument-saxophone-right-ring": closed("saxophone", "rightKey3", [open("rightKey2")]),
   "windInstrument-flute-keys-gape": fault(

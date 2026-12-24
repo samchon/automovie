@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeWindInstrument {
 
   /**
    * - Flute: `embouchure`, `leftKeyRow` and `rightKeyRow` over the three keys of
-   *   each hand as they stand open, the keys and `rightLittleKey`.
+   *   each hand as they stand open, the keys.
    * - Saxophone: `mouthpiece`, `neckStrapRing`, `leftKeys` and `rightKeys` over
    *   the three open keys of each hand, the keys, `bell`.
    * - Trumpet: `mouthpiece`, `leftGrip` round the valves, `rightGrip` over their
@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeWindInstrument {
    *
    * A key such as `leftKey1`, the index finger's, is the top of its pad, which
    * goes with it, and `leftKey1Hinge` is the hinge that lets it down from open to
-   * closed.
+   * closed. Each key of {@link Key} has both.
    */
   export type Affordance =
     | "embouchure"
@@ -61,7 +61,17 @@ export namespace AutoMovieArchetypeWindInstrument {
     | Key
     | `${Key}Hinge`;
 
-  /** The keys of a flute and a saxophone, 1 for the index finger's. */
+  /**
+   * The keys of a flute and a saxophone, 1 for the index finger's.
+   *
+   * - Both: the six under the fingers, `leftThumbKey` (a flute's B, a saxophone's
+   *   octave key), `leftLittleKey1` (G♯), and `rightLittleKey1` (E♭).
+   * - Flute: `rightLittleKey2` (C♯), `rightLittleKey3` (C) and the two trill keys
+   *   between the right hand's.
+   * - Saxophone: `leftLittleKey2` to `leftLittleKey4` (low C♯, B, B♭),
+   *   `rightLittleKey2` (low C), `leftPalmKey1` to `leftPalmKey3` (D, E♭, F) and
+   *   `rightSideKey1` to `rightSideKey3` (E, C, B♭), which the hands' sides press.
+   */
   export type Key =
     | "leftKey1"
     | "leftKey2"
@@ -69,7 +79,22 @@ export namespace AutoMovieArchetypeWindInstrument {
     | "rightKey1"
     | "rightKey2"
     | "rightKey3"
-    | "rightLittleKey";
+    | "rightTrillKey1"
+    | "rightTrillKey2"
+    | "leftThumbKey"
+    | "leftPalmKey1"
+    | "leftPalmKey2"
+    | "leftPalmKey3"
+    | "rightSideKey1"
+    | "rightSideKey2"
+    | "rightSideKey3"
+    | "leftLittleKey1"
+    | "leftLittleKey2"
+    | "leftLittleKey3"
+    | "leftLittleKey4"
+    | "rightLittleKey1"
+    | "rightLittleKey2"
+    | "rightLittleKey3";
 
   /**
    * Sizes and travels in metres and the mass in kilograms. `keyTravel` is how
