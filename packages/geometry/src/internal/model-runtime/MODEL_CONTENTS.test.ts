@@ -68,5 +68,6 @@ test("the products of a content are those of its model", () => {
     assert.ok(Math.abs(value - expected) <= 1e-12, `${value} against ${expected}`);
   const links = modelProduct(own, { type: "restLinks" }) as NonNullable<IAutoMovieModelProducts["restLinks"]>;
   assert.deepEqual(links["swing"]!.position, { x: 0, y: 2, z: 0 });
-  assert.throws(() => modelProduct(own, { type: "runningGear" }), /No measured running gear/);
+  // A crane declares no running gear, which is an answer and no fault.
+  assert.equal(modelProduct(own, { type: "runningGear" }), null);
 });

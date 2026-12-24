@@ -149,8 +149,8 @@ export interface IAutoMovieModelProducts {
   /** Wind-loaded elastic beams by part. */
   readonly beams: IAutoMovieCompiledModel["stems"];
 
-  /** Driven and towed mechanisms share a rest measurement request. */
-  readonly runningGear: IAutoMovieVehicle | IAutoMovieVehicle.ITowed;
+  /** The driven or towed mechanism, measured at rest. Null where the model declares none. */
+  readonly runningGear: IAutoMovieVehicle | IAutoMovieVehicle.ITowed | null;
 
   /** Neutral observations and rig products. A skeleton needs no skin. */
   readonly anthropometry: IAutoMovieModelProducts.IAnthropometry;

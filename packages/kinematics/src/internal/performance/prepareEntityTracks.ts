@@ -49,6 +49,8 @@ export function prepareEntityTracks(
       if (clock.source.type === "vehicle") {
         const gear = request.model.product(ref, { type: "runningGear" });
         if (!gear.success) return withoutValue(gear);
+        if (!gear.value) return motionFailure("motion.movement", "parameter", action,
+          "a model with running gear", "The model declares no running gear.");
         inputs = { gear: gear.value };
       } else if (clock.source.type === "legged" || clock.posture?.keys.some((key) => key.heading)) {
         const dimensions = request.model.product(ref, { type: "dimensions" });

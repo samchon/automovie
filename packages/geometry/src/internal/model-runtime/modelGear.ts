@@ -9,11 +9,14 @@ import { add, scale } from "../vectors/vector3";
 import type { IModelContents } from "./IModelContents";
 import { ModelIssues } from "./ModelIssues";
 
-/** Measure only a requested vehicle sheet, in the same rest coordinates as its contact frames. */
+/**
+ * Measure only a requested vehicle sheet, in the same rest coordinates as its contact
+ * frames. A model that declares no running gear has none, which is no fault.
+ */
 export function modelGear(record: IModelContents["runningGear"]): IAutoMovieModelProducts["runningGear"] {
   if (record.runningGear) return record.runningGear;
   const spec = record.vehicle;
-  if (!spec) throw new RangeError("No measured running gear");
+  if (!spec) return null;
   const sites = new Map(record.affordances.map((site) => [site.id, site]));
   const issues: ModelIssues = new ModelIssues();
   if (spec.type !== "towed" && spec.type !== "hull") {
