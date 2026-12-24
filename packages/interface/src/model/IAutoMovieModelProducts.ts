@@ -172,7 +172,10 @@ export interface IAutoMovieModelProducts {
   readonly kinematics: IAutoMovieHumanPoseProjection;
   /** Complete neutral mass and collision geometry for motion audits without joint efforts. */
   readonly humanSegments: IAutoMovieModelProducts.IHumanSegments;
-  /** Require complete drive evidence, including both efforts. Never infer a missing reverse effort. */
+  /**
+   * What was not measured, such as a turn, a drive or an effort, stays absent and is named
+   * in a warning. A missing reverse effort is never inferred.
+   */
   readonly profile: IAutoMoviePhysicalProfile;
   readonly polygon: IAutoMovieModel;
   /** Measured bind geometry in Human coordinates, independent of clinical ranges. */
