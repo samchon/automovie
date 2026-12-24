@@ -60,7 +60,7 @@ function hat(): IStagedCase {
   const [x, z, rise] = [-0.2, 0.42, 0.12];
   return companyCase("dress-hat", {
     seconds: 4.4, things: () => [inHand.lying(felt(), { at: workBench.place(x, z, rise) })],
-    boxes: [workBench(), placeBox({ id: "block", half: { x: 0.06, y: rise / 2, z: 0.06 }, mass: null, at: workBench.place(x, z, rise / 2) })],
+    tables: [workBench()], boxes: [placeBox({ id: "block", half: { x: 0.06, y: rise / 2, z: 0.06 }, mass: null, at: workBench.place(x, z, rise / 2) })],
     does: () => [
       propAct.takes({
         id: "takes", from: BEGIN, thing: "hat", grip: brimmed(), lies: shifted(onPart("block", "top")), arrives: 0.7, holds: at("puts/leaves"),
@@ -93,7 +93,7 @@ function tipsHat(): IStagedCase {
 function glasses(): IStagedCase {
   const thing = () => inHand.lying(AutoMovieArchetypeSpectacles.create({ location: here(), id: "glasses", ...AutoMovieArchetypeSpectacles.REFERENCE }, 1), { at: workBench.place(-0.2, 0.42) });
   return companyCase("dress-glasses", {
-    seconds: 4.2, things: () => [thing()], boxes: [workBench()],
+    seconds: 4.2, things: () => [thing()], tables: [workBench()],
     does: () => [
       propAct.takes({
         id: "takes", from: BEGIN, thing: "glasses", grip: gripOf({ on: onPart("glasses", "rightTempleGrip"), fingers: AXES.ahead }), lies: workBench.spot(-0.2, 0.42), arrives: 0.7, holds: at("puts/leaves"),
@@ -123,7 +123,7 @@ function helmet(): IStagedCase {
   // The length of both places runs up the wall to the dome.
   const palmed = (side: AutoMovieBodySide): IAutoMovieMotionJoin => gripOf({ side, on: onPart("helmet", side === "right" ? "grip" : "supportGrip"), fingers: AXES.left, before: { y: 0 }, hold: propAct.within(15) });
   return companyCase("helmet-put-on", {
-    seconds: 4.6, things: () => [thing()], boxes: [workBench()],
+    seconds: 4.6, things: () => [thing()], tables: [workBench()],
     does: () => [
       propAct.takes({
         id: "takes", from: BEGIN, thing: "helmet", grip: palmed("right"), lies: workBench.spot(0, 0.42), arrives: 0.7, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves"),

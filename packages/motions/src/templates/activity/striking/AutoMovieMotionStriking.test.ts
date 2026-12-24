@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { shifted } from "../../../internal/statement/shifted";
 import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
@@ -15,7 +16,6 @@ import { reacherTip } from "../../../internal/test/staging/reacherTip";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionStriking } from "./AutoMovieMotionStriking";
 
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const ASIDE: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const SMALL: IAutoMovieVector3 = { x: 0.03, y: 0.03, z: 0.03 };
 const TARGET: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.7 };

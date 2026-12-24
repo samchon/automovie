@@ -25,6 +25,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
 import type { fingerBends } from "./fingerBends";
+import { goesOn } from "./goesOn";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
@@ -134,7 +135,7 @@ function types(way: "standing" | "seated" | "pause"): IStagedCase {
   const place = way === "seated" ? { x: 0, y: 0.68, z: 0.36 } : { x: 0, y: 1.08, z: 0.36 };
   const when = (index: number): number => first + index * each + (index >= 5 ? pause : 0);
   const shown = companyCase(`everyday-type-${way}`, {
-    seconds: when(LINE.length - 1) + 1, boxes: [tableAt(place)],
+    seconds: when(LINE.length - 1) + 1, tables: [tableAt(place)],
     // Its near edge looks at the person.
     things: () => [placeModel({ declaration: AutoMovieArchetypeDesktopKeyboard.create({ location: here(), id: "keyboard", model: "touchId", margin: 0.008 }), at: place, facing: 180, fixed: true })],
     does: () => [
@@ -169,12 +170,11 @@ function leansBack(): IStagedCase {
 /** One forearm bears on a counter over straight legs. */
 function leansForearm(): IStagedCase {
   const leans = { hips: limbs.legs({ x: 0.02, z: 0.03 }), chest: limbs.legs({ x: 0.03, z: 0.13 }), arms: LOOSE, hands: { left: { fingers: FINGERS.eased } } } as const;
-  const shown = setCase("everyday-lean-forearm", {
+  return goesOn("everyday-lean-forearm", setCase("everyday-lean-forearm", {
     positions: [{ ...leans, name: "contact", arrives: 0.8 }, { ...leans, name: "release", arrives: 1.2 }, { hips: {}, arms: LOOSE, name: "stood", arrives: 0.8 }],
     contacts: [...seatWay.feet(), { a: tableAt.spot({ x: 0.2 }), b: onPart("a", "leftForearm"), hold: { ...tilted(70), x: SOME, y: ZERO, z: SOME }, from: "contact", to: "release", sets: "still" }],
     balanced: [{ bodies: ["a"], from: "stood", to: null }], also: [seen.past("yoke", onPart("a"), seen.AHEAD, ["set/contact", "set/release"], { least: limbs.leg(0.033) })],
-  });
-  return { name: shown.name, stage: (person) => { const { bodies, ...stage } = shown.stage(person); return { ...stage, bodies: [...bodies, tableAt({ x: 0, y: 1.05, z: 0.36 })] }; } };
+  }), { seconds: 0, tables: [tableAt({ x: 0, y: 1.05, z: 0.36 }, { kind: "counter" })], does: () => [] });
 }
 
 /** The flat palm comes down on its place three times. */
@@ -182,7 +182,7 @@ function pats(side: AutoMovieBodySide): IStagedCase {
   const palm = onPart("a", `${side}Palm`);
   const spot = tableAt.spot({ x: side === "right" ? -0.2 : 0.2 });
   return companyCase(`everyday-pat-${side}`, {
-    seconds: 2.7, boxes: [tableAt({ x: 0, y: 0.9, z: 0.35 })],
+    seconds: 2.7, tables: [tableAt({ x: 0, y: 0.9, z: 0.35 })],
     does: () => [
       propAct.shapes("lies flat", BEGIN, side, FINGERS.flat, 0.4, at("pats/end")), propAct.presses("pats", BEGIN, palm, [[spot, 0.6, 0.1], [spot, 0.4, 0.1], [spot, 0.4, 0.1]], { clear: 0.08, hold: tilted(15) }),
       propAct.home(at("pats/end"), side, 0.5), seen.past(palm, spot, seen.UP, ["pats/contact0", "pats/leave2"], { least: -0.003 }),
@@ -229,7 +229,7 @@ function laughs(): IStagedCase {
   const place = { x: 0, y: 0.8, z: 0.45 } as const;
   const load = onPart("load");
   return companyCase("layer-laugh-holding", {
-    seconds: 3, boxes: [tableAt(place)], things: () => [placeModel({ declaration: AutoMovieArchetypeBox.create({ location: here(), id: "load", width: 0.3, depth: 0.28, height: 0.2, mass: 0.6, sideHandles: true }, 1), at: place })],
+    seconds: 3, tables: [tableAt(place)], things: () => [placeModel({ declaration: AutoMovieArchetypeBox.create({ location: here(), id: "load", width: 0.3, depth: 0.28, height: 0.2, mass: 0.6, sideHandles: true }, 1), at: place })],
     does: () => [
       propAct.takes({
         id: "picks", from: BEGIN, thing: "load", grip: barGrip.join("right", { on: onPart("load", "rightGrip"), radius: 0.018 }), lies: tableAt.spot(), clear: 0.08, arrives: 0.4, loads: 0.2,

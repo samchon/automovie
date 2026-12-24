@@ -103,7 +103,7 @@ function handed(name: string, { one, other, answer = "takes", bows = false }: {
     }
   };
   return companyCase(`exchange-handover-${name}`, {
-    seconds: 3.4, persons: facingEachOther(one, other), boxes: [tableAt(place, { x: 0.12, z: 0.08 })],
+    seconds: 3.4, persons: facingEachOther(one, other), tables: [tableAt(place, { x: 0.12, z: 0.08, kind: "counter" })],
     things: () => [placeModel({ declaration: AutoMovieArchetypeDrinkware.create({ location: here(), id: "bottle", kind: "waterBottle", height: 0.19, diameter: 0.07, mass: 0.42 }, 1), at: place })],
     does: () => [
       takes(),

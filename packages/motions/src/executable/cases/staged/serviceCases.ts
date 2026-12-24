@@ -100,7 +100,7 @@ function scansWithGun(): IStagedCase {
   const gun = AutoMovieArchetypeRetailCheckout.REFERENCE.barcodeScanner;
   const [glass, trigger] = [onPart("scanner", "scanWindow"), onPart("scanner", "triggerPush")];
   return companyCase("service-handheld-scan", {
-    seconds: 4.6, boxes: [workBench()], things: () => [bottle("water", workBench.place(0.1, 0.6)), lying(AutoMovieArchetypeRetailCheckout.create({ location: here(), id: "scanner", kind: "barcodeScanner", ...gun }), { at: workBench.place(rest.x, rest.z) })],
+    seconds: 4.6, tables: [workBench()], things: () => [bottle("water", workBench.place(0.1, 0.6)), lying(AutoMovieArchetypeRetailCheckout.create({ location: here(), id: "scanner", kind: "barcodeScanner", ...gun }), { at: workBench.place(rest.x, rest.z) })],
     does: () => [
       propAct.takes({ id: "takes", from: BEGIN, thing: "scanner", grip: roundBody("scanner", "right", 0.06, 0.015), lies: workBench.spot(rest.x, rest.z), arrives: 0.7, closes: { digits: ["Thumb", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves") }),
       // The window looks at the bottle from its right.
@@ -122,7 +122,7 @@ function terminal(): IPlacedModel {
 /** A card in the right hand does something at the terminal and goes home with the hand. */
 function pays(name: string, seconds: number, last: string, does: () => readonly IAutoMovieStagingStatement[]): IStagedCase {
   return companyCase(`service-card-${name}`, {
-    seconds, boxes: [workBench()], things: () => [terminal(), loose(AutoMovieArchetypePaymentHardware.create({ location: here(), id: "card", kind: "paymentCard", ...paymentCard }))],
+    seconds, tables: [workBench()], things: () => [terminal(), loose(AutoMovieArchetypePaymentHardware.create({ location: here(), id: "card", kind: "paymentCard", ...paymentCard }))],
     does: () => [inHand.pinched("card", { site: "grip" }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, null), ...does(), propAct.home(at(last), "right", 0.6)],
   });
 }
@@ -155,7 +155,7 @@ function enters(): IStagedCase {
   const [first, ...others] = keys.map((key, index): propAct.IPressed => [onPart("terminal", key), index === 0 ? 0.7 : 0.14, 0.08]);
   const shield = onPart("a", "leftPalm");
   return companyCase("service-pin-entry", {
-    seconds: 3.2, boxes: [workBench()], things: () => [terminal()],
+    seconds: 3.2, tables: [workBench()], things: () => [terminal()],
     does: () => [
       propAct.shapes("points", BEGIN, "right", FINGERS.one, 0.4, at("types/end")), propAct.presses("types", BEGIN, "rightIndexTip", [first!, ...others], { clear: 0.012, hold: nearly(50) }), propAct.home(at("types/end")),
       propAct.shapes("flat", BEGIN, "left", FINGERS.flat, 0.4, at("shields/end")), propAct.brings("shields", BEGIN, [propAct.comes(shield, outAt({ x: -0.06, y: TOP + 0.16, z: 0.48 }, AXES.down, AXES.right), 0.6, nearly(25))], at("types/end")), propAct.home(at("shields/end"), "left"),
@@ -169,7 +169,7 @@ function tears(): IStagedCase {
   const [strip, grip] = [onPart("receipt"), onPart("receipt", "grip")];
   const stands = (up: number): IAutoMovieFrameReference => shifted(onPart("terminal", "receiptMouth"), { y: 0.06 + up }, turnedBy("x", 90));
   return companyCase("service-tear-receipt", {
-    seconds: 3, boxes: [workBench()], things: () => [terminal(), loose(AutoMovieArchetypePaper.create({ location: here(), id: "receipt", format: "sheet", width: 0.057, length: 0.12, thickness: 0.0001, mass: 0.0005 }))],
+    seconds: 3, tables: [workBench()], things: () => [terminal(), loose(AutoMovieArchetypePaper.create({ location: here(), id: "receipt", format: "sheet", width: 0.057, length: 0.12, thickness: 0.0001, mass: 0.0005 }))],
     does: () => [
       inHand.holds("receipt", { a: strip, b: stands(0) }, at("takes/lifts")), propAct.takes({ id: "takes", from: BEGIN, thing: "receipt", grip: gripOf({ on: grip }), lies: null, arrives: 0.7, loads: 0.1 }),
       propAct.leads("tears", at("takes/end"), strip, [[stands(0.08), 0.15]], within(20)), propAct.keeps("offers", at("tears/arrival0"), propAct.comes(grip, outAt({ x: -0.05, y: 1.15, z: 0.5 }, { x: 0, y: 0.707, z: -0.707 }, { x: 0, y: -0.707, z: -0.707 }), 0.6, within(30))),
@@ -193,7 +193,7 @@ function serves(name: string, side: AutoMovieBodySide, height: keyof typeof CARR
   const level: IAutoMovieFrameReference = outAt({ x: -out * x, y, z }, AXES.ahead, { x: -out, y: 0, z: 0 }, onPart("a", "sternum"));
   const glass = AutoMovieArchetypeDrinkware.create({ location: here(), id: "glass", kind: "glass", wall: 0.003, height: 0.12, diameter: 0.075, mass: 0.23 }, 1);
   return companyCase(name, {
-    seconds: 0.3 + 0.8 + goesAlong.lasts(gait) + 3.2, persons: [{ id: "a", moves: true }], boxes: [tableAt({ x: 0, y: high, z: 2.75 }, { x: 0.6, z: 0.3175 })],
+    seconds: 0.3 + 0.8 + goesAlong.lasts(gait) + 3.2, persons: [{ id: "a", moves: true }], tables: [tableAt({ x: 0, y: high, z: 2.75 }, { x: 0.6, z: 0.3175 })],
     things: () => [loose(AutoMovieArchetypeServingTray.create({ location: here(), id: "tray", model: "grilltider", mass: 0.6, wall: 0.004 })), stands ? loose(glass) : lying(glass, { at: spot })],
     does: () => [
       inHand.holds("tray", { a: onPart("tray", "push"), b: facing(palm) }), propAct.shapes("bears", STAGE_START, side, FINGERS.eased, 0.2, null), propAct.keeps("carries", BEGIN, propAct.comes(palm, level, 0.8, within(5))),
@@ -237,7 +237,7 @@ function shakes(): IStagedCase {
   // The tin leans to the left and goes away from the shoulder and back.
   const held = (y: number, z: number): IAutoMovieFrameReference => outAt({ x: -0.12, y: 1.32 + y, z: 0.3 + z }, { x: 0.6, y: 0.8, z: 0 }, AXES.ahead);
   return companyCase("service-cocktail-shake", {
-    seconds: 10.4, boxes: [workBench()],
+    seconds: 10.4, tables: [workBench()],
     things: () => [cup(), lying(create({ location: here(), id: "shaker", kind: "cocktailShaker", ...REFERENCE.cocktailShaker, stream: { ...cupFilling.stream(FLOW, 0.08), color: DRINK } }), { at: workBench.place(STAND.x, STAND.z) }), loose(create({ location: here(), id: "cap", kind: "shakerCap", ...REFERENCE.shakerCap }))],
     does: () => [
       inHand.holds("cap", { a: onPart("cap", "seat"), b: onPart("shaker", "capSeat") }, at("uncaps/begin")),
@@ -257,7 +257,7 @@ function tamps(): IStagedCase {
   const { espressoMachine } = AutoMovieArchetypeBarHospitality.REFERENCE;
   const [tamper, handle] = [onPart("machine", "tamper"), onPart("machine", "portafilterGrip")];
   return companyCase("service-tamp-and-lock", {
-    seconds: 4.8, boxes: [workBench()], things: () => [lying(AutoMovieArchetypeBarHospitality.create({ location: here(), id: "machine", kind: "espressoMachine", ...espressoMachine }), { at: workBench.place(0, 0.62), facing: 180, fixed: true, values: [{ of: "portafilter", value: 45 }] })],
+    seconds: 4.8, tables: [workBench()], things: () => [lying(AutoMovieArchetypeBarHospitality.create({ location: here(), id: "machine", kind: "espressoMachine", ...espressoMachine }), { at: workBench.place(0, 0.62), facing: 180, fixed: true, values: [{ of: "portafilter", value: 45 }] })],
     does: () => [
       propAct.shapes("holds tamper", BEGIN, "right", FINGERS.rounded, 0.6, at("tamps/end")), propAct.drives({ id: "tamps", from: BEGIN, join: propAct.worked(gripOf({ on: tamper, fingers: AXES.back, before: { y: 0.03, z: 0.05 }, hold: nearly(20) })), joint: ["machine", "tamperLift"], arrives: 0.7, values: [[0.05, 0.4], [0, 0.6]], lasts: 0.05 }),
       propAct.shapes("holds handle", at("tamps/end"), "right", FINGERS.gripped, 0.6, at("locks/end")), propAct.drives({ id: "locks", from: at("tamps/end"), join: barGrip.join("right", { on: handle, radius: espressoMachine.handleDiameter / 2 }), joint: ["machine", "portafilter"], arrives: 0.7, values: [[0, 0.5]], lasts: 0.1 }),
@@ -274,7 +274,7 @@ function steams(): IStagedCase {
   const place = (x: number, y: number, z: number): IAutoMovieFrameReference => outAt({ x, y, z }, AXES.up, AXES.left);
   const swirl = (x: number, z: number): IAutoMovieFrameReference => place(-0.16 + x, TOP + 0.16, 0.36 + z);
   return companyCase("service-steam-and-pour", {
-    seconds: 8.6, boxes: [workBench()],
+    seconds: 8.6, tables: [workBench()],
     things: () => [cup(0.15), lying(cupFilling.pitcher({ color: "#f3ead8", seconds: FLOW, falls: 0.08 }), { at: workBench.place(STAND.x, STAND.z), facing: 90 })],
     does: () => [
       propAct.takes({ id: "takes", from: BEGIN, thing: "pitcher", grip: barGrip.join("right", { on: onPart("pitcher", "grip"), radius: 0.006, turn: 180, hold: "firm" }), lies: stands, arrives: 0.7, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves") }),

@@ -6,13 +6,14 @@ import { placePerson } from "../../../internal/test/staging/placePerson";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { standsStill } from "./standsStill";
+import { tableAt } from "./tableAt";
 
 /**
  * One or more persons do something with each other and with things.
  *
  * Whoever does not move stands on the places that both feet have at the begin.
  */
-export function companyCase(name: string, { seconds, persons = [{ id: "a" }], things = () => [], boxes = [], misses, does }: companyCase.ICompany): IStagedCase {
+export function companyCase(name: string, { seconds, persons = [{ id: "a" }], things = () => [], tables = [], boxes = [], misses, does }: companyCase.ICompany): IStagedCase {
   return {
     name,
     stage: (unnamed) => {
@@ -21,7 +22,7 @@ export function companyCase(name: string, { seconds, persons = [{ id: "a" }], th
           const { body, ...model } = placePerson({ id, person, at, facing, values });
           return { ...model, body: { ...body, layers } };
         }),
-        ...things(unnamed),
+        ...tables.map(tableAt.placed), ...things(unnamed),
       ];
       return {
         seconds, bodies: [GROUND, ...boxes, ...placed.map(({ body }) => body)], declarations: placed.map(({ declaration }) => declaration),
@@ -40,7 +41,10 @@ export namespace companyCase {
     /** Declared models. The argument is whoever the case does not name. */
     readonly things?: (person: IStagedCase.PersonName) => readonly IPlacedModel[];
 
-    /** Tables, blocks and other even boxes. */
+    /** Tables, counters and benches to work at. */
+    readonly tables?: readonly tableAt.ITable[];
+
+    /** Blocks and other even boxes. */
     readonly boxes?: readonly IAutoMovieStagingBody[];
 
     /** The acts and the promises. */

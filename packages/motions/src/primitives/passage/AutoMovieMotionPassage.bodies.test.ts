@@ -1,6 +1,7 @@
 import type { IAutoMovieDirections, IAutoMovieQuaternion, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { SIDES } from "../../internal/whole-body/SIDES";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import type { IPlacedModel } from "../../internal/test/staging/IPlacedModel";
 import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
@@ -17,7 +18,6 @@ import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "./AutoMovieMotionPassage";
 
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
-const SIDES = ["left", "right"] as const;
 
 /** Metres within which a hold is kept. */
 const MET: number = 0.005;

@@ -2,6 +2,7 @@ import type { IAutoMovieInstantReference, IAutoMovieVector3 } from "@automovie/i
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
@@ -19,7 +20,6 @@ import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
 import { AutoMovieMotionReach } from "./AutoMovieMotionReach";
 
 const LENGTHS: readonly number[] = [0.4, 0.55];
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const tip = onPart("arm", "tip");
 
 describe("An end that comes to targets", (): void => {

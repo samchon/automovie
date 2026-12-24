@@ -133,7 +133,7 @@ function threaded(): IStagedCase {
   const tip = onPart("rod", "bottom");
   const past = (x: number, y: number, arrives: number) => ({ end: tip, target: facing(worldAt({ ...base, x: base.x + x, y: base.y + y })), hold: propAct.nearly(2), arrives, stance: UNSTATED });
   return companyCase("handling-put-down-aperture-by-way", {
-    seconds: 3, boxes: [tableAt(base, { x: 0.3, z: 0.2 }), side("left wall", off, 0), side("right wall", -off, 0), side("front wall", 0, off), side("back wall", 0, -off), stick.loose(stick({ id: "rod", radius: 0.01, length: 0.3, mass: 0.06 }))],
+    seconds: 3, tables: [tableAt(base, { x: 0.3, z: 0.2 })], boxes: [side("left wall", off, 0), side("right wall", -off, 0), side("front wall", 0, off), side("back wall", 0, -off), stick.loose(stick({ id: "rod", radius: 0.01, length: 0.3, mass: 0.06 }))],
     does: () => [
       inHand.holds("rod", barGrip.join("right", { on: upright(shifted(onPart("rod", "middle"), { y: 0.09 })), radius: 0.01, hold: "firm" }), at("goes in/leaves")),
       AutoMovieMotionHandling.putDownAperture({
@@ -155,7 +155,7 @@ function selected(side: AutoMovieBodySide, digits: NonNullable<graspOf.IHand["di
   });
   const selectedBlock = onPart("selected", "middle");
   return companyCase(side === "right" ? "handling-selective-set-down" : "handling-selective-set-down-left-two-digits", {
-    seconds: 4.4, boxes: [tableAt({ x: 0.4 * out, y: top, z: 0.7 }, { x: 0.8, z: 0.45 }), ...([["selected", 0.2], ["retained", 0.3]] as const).map(([id, x]) => placeBox({ id, half, mass: 0.05, at: { ...lies(x), y: top + half.y } }))],
+    seconds: 4.4, tables: [tableAt({ x: 0.4 * out, y: top, z: 0.7 }, { x: 0.8, z: 0.45 })], boxes: [...([["selected", 0.2], ["retained", 0.3]] as const).map(([id, x]) => placeBox({ id, half, mass: 0.05, at: { ...lies(x), y: top + half.y } }))],
     does: () => [
       AutoMovieMotionSelectiveSetDown.stage({
         id: "sorts", location: here(), from: BEGIN, stowed: 0.35, takes: takesOff("retained", lies(0.3), 0.08), selects: takesOff("selected", lies(0.2), 0.06),

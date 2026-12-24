@@ -157,7 +157,7 @@ function gloveOn(): IStagedCase {
 /** Drawn off by the tip of its middle finger and laid on the bench. */
 function gloveOff(): IStagedCase {
   return companyCase("wardrobe-glove-off", {
-    seconds: 4.4, things: () => [inHand.loose(glove())], boxes: [workBench()],
+    seconds: 4.4, things: () => [inHand.loose(glove())], tables: [workBench()],
     does: () => [
       propAct.joins("glove worn", STAGE_START, { a: onPart("glove"), b: CUFF }, at("takes/lifts")), ...shows("takes/end"),
       propAct.takes({
@@ -261,7 +261,7 @@ function packOn(): IStagedCase {
 /** The left arm leaves its strap and takes the handle, then the right one leaves, and the pack comes round to the bench. */
 function packOff(): IStagedCase {
   return companyCase("wardrobe-backpack-off", {
-    seconds: 6.6, things: () => [inHand.loose(pack())], boxes: [workBench()],
+    seconds: 6.6, things: () => [inHand.loose(pack())], tables: [workBench()],
     does: () => [
       propAct.joins("pack worn", STAGE_START, { a: onPart("pack", "wear"), b: facing(ON_BACK) }, at("takes/lifts")), ...arm("left arm", BEGIN, "left", "out"),
       propAct.takes({
@@ -304,7 +304,7 @@ function lifts(style: Slung, lies: IAutoMovieFrameOffset | null): IAutoMovieStag
 
 function bagOn(style: Slung): IStagedCase {
   return companyCase(`wardrobe-bag-${style}-on`, {
-    seconds: 4, things: () => [inHand.lying(tote(), { at: workBench.place(-0.05, 0.5) })], boxes: [workBench()],
+    seconds: 4, things: () => [inHand.lying(tote(), { at: workBench.place(-0.05, 0.5) })], tables: [workBench()],
     does: () => [
       lifts(style, workBench.spot(-0.05, 0.5)),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "bag", on: onShoulder(style), base: "strapGrip", arrives: 0.2, clear: 0, returns: { arrives: 0.6 }, through: [propAct.comes(onPart("bag", "strapGrip"), facing(onShoulder(style, 0.06)), 0.5, propAct.within(20))] }),
@@ -315,7 +315,7 @@ function bagOn(style: Slung): IStagedCase {
 
 function bagOff(style: Slung): IStagedCase {
   return companyCase(`wardrobe-bag-${style}-off`, {
-    seconds: 4, things: () => [inHand.loose(tote())], boxes: [workBench()],
+    seconds: 4, things: () => [inHand.loose(tote())], tables: [workBench()],
     does: () => [
       propAct.joins("bag worn", STAGE_START, { a: onPart("bag", "strapGrip"), b: facing(onShoulder(style)) }, at("takes/lifts")), lifts(style, null),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "bag", on: workBench.spot(-0.05, 0.5), hold: propAct.nearly(3), arrives: 1, clear: 0.06, returns: { arrives: 0.6 } }),

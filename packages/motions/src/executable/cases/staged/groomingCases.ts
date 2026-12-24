@@ -216,7 +216,7 @@ function towels(): IStagedCase {
     return outAt({ x: outOf(side) * (far ? 0.22 : 0.14), y: far ? 1.82 : 1.76, z: 0.04 }, { x: outOf(side), y: 0.4, z: 0 }, AXES.up);
   };
   return companyCase("grooming-towel-hair", {
-    seconds: 6.8, boxes: [tableAt({ x: 0, y: 0.75, z: 0.66 }, { x: 0.6, z: 0.4 }), softThing.cloth({ id: "towel", width, length, matter: "terry", at: { x: 0, y: height, z: near + length / 2 } })],
+    seconds: 6.8, tables: [tableAt({ x: 0, y: 0.75, z: 0.66 }, { x: 0.6, z: 0.4 })], boxes: [softThing.cloth({ id: "towel", width, length, matter: "terry", at: { x: 0, y: height, z: near + length / 2 } })],
     does: () => SIDES.flatMap((side) => {
       const [id, corner] = [`${side} dries`, onPart("towel", side === "left" ? "nearLeft" : "nearRight")];
       return [
@@ -468,7 +468,7 @@ function rinses(): IStagedCase {
 function washesHood(): IStagedCase {
   const patch = worldAt({ x: -0.15, y: workBench.TOP, z: 0.45 });
   return companyCase("grooming-wash-hood", {
-    seconds: 0.3 + COMES + 2.4 + BACK + 0.4, things: () => [sponge()], boxes: [workBench()],
+    seconds: 0.3 + COMES + 2.4 + BACK + 0.4, things: () => [sponge()], tables: [workBench()],
     does: () => [...holdsSponge(), ...rubs({ id: "washes", from: BEGIN, end: onPart("sponge", "face"), on: patch, way: { z: 0.12 }, count: 3, seconds: 2.4 }), propAct.home(at("washes/end"), "right", BACK), seen.apart(onPart("sponge", "face"), patch, "washes/begin", { most: 0.01 })],
   });
 }

@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBox, AutoMovieArchetypeDrinkware, AutoMovieArchetypePackingTools } from "@automovie/archetypes";
-import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -49,7 +49,7 @@ const Z: number = 0.52;
 /** Half the width of the carton. */
 const HALF: number = 0.18;
 
-const table = (): IAutoMovieStagingBody => tableAt({ x: 0, y: TABLE, z: 0.6 }, { x: 0.6, z: 0.3175 });
+const table = (): tableAt.ITable => tableAt({ x: 0, y: TABLE, z: 0.6 }, { x: 0.6, z: 0.3175 });
 const onTable = ({ x, z }: Pick<IAutoMovieVector3, "x" | "z">): IAutoMovieFrameReference => tableAt.spot({ x, z: z - 0.6 });
 
 /** A carton whose flaps are shut or turned open by some degrees. */
@@ -92,7 +92,7 @@ function unpacks(): IStagedCase {
   // The blade leans back from the way that it goes.
   const blade = (x: number, up: number): IAutoMovieFrameReference => outAt({ x, y: LID + up, z: Z }, { x: 0.6, y: -0.8, z: 0 }, { x: -0.8, y: -0.6, z: 0 });
   return companyCase("logistics-unbox", {
-    seconds: 13.2, boxes: [table()],
+    seconds: 13.2, tables: [table()],
     things: () => [
       carton(0), lying(create({ location: here(), id: "cutter", kind: "boxCutter", ...REFERENCE.boxCutter }), { at: { ...rest, y: TABLE } }),
       lying(AutoMovieArchetypeDrinkware.create({ location: here(), id: "mug", kind: "mug", wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31 }, 1), { at: { ...inside, y: TABLE + 0.004 } }),
@@ -131,7 +131,7 @@ function packs(): IStagedCase {
   const [first, ...others] = laid.map(([target, seconds]): propAct.IStop => [target, seconds]);
   const [turn, ...turns] = laid.map(([, when, value]) => ({ when, values: [{ of: "roller", value }] as const }));
   return companyCase("logistics-pack-and-tape", {
-    seconds: 12, boxes: [table()], things: () => [carton(160), lying(create({ location: here(), id: "dispenser", kind: "packingTapeDispenser", ...REFERENCE.packingTapeDispenser }), { at: { ...rest, y: TABLE } })],
+    seconds: 12, tables: [table()], things: () => [carton(160), lying(create({ location: here(), id: "dispenser", kind: "packingTapeDispenser", ...REFERENCE.packingTapeDispenser }), { at: { ...rest, y: TABLE } })],
     does: () => [
       ...folds("minors", BEGIN, 0), ...folds("majors", at("right minors/end"), 0),
       propAct.takes({ id: "takes", from: at("right majors/end"), thing: "dispenser", grip: barGrip.join("right", { on: onPart("dispenser", "grip"), radius: 0.017, hold: "firm" }), lies: onTable(rest), arrives: 0.7, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves") }),

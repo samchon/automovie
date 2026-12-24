@@ -77,7 +77,7 @@ function serves(x: number, from: number): readonly IAutoMovieStagingStatement[] 
 /** The body goes down as the bowl does, and stands again. */
 function serving(name: string, seconds: number, more: Omit<goesOn.IMore, "seconds">): IStagedCase {
   // Reach, load, lift and the way aside come before the way down.
-  return bendCase(name, { stands: seconds + 0.6 + 0.15 + 0.6 + 0.5, lowers: 1.3, stays: 0.2, rises: 1, low: { ...bendCase.CROUCH, chest: limbs.legs({ x: -0.07, z: 0.22 }) }, flat: false }, { boxes: [BENCH], ...more });
+  return bendCase(name, { stands: seconds + 0.6 + 0.15 + 0.6 + 0.5, lowers: 1.3, stays: 0.2, rises: 1, low: { ...bendCase.CROUCH, chest: limbs.legs({ x: -0.07, z: 0.22 }) }, flat: false }, { tables: [BENCH], ...more });
 }
 
 /** The left hand tips the bag over the bowl. */
@@ -212,5 +212,5 @@ function dog(x: number, z: number): IPlacedModel {
 
 /** Metres from the ground to the back of that dog between the withers and the loin. */
 const BACK: number = 0.562;
-const BENCH = tableAt({ x: 0, y: TOP, z: 0.55 }, { x: 0.6, z: 0.2 });
+const BENCH = tableAt({ x: 0, y: TOP, z: 0.55 }, { x: 0.6, z: 0.2, kind: "workbench" });
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);

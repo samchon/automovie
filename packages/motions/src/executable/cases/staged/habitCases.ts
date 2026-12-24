@@ -110,7 +110,7 @@ function ties(): readonly IStagedCase[] {
   const palm = (side: AutoMovieBodySide, place: handAt.IPlace, arrives: number) => comesTo(onPart("a", `${side}Palm`), handAt(side, place), arrives);
   const [first, ...others] = wound("mid", 3).map(([place, arrives], index) => palm("right", place, index === 0 ? 0.5 : arrives));
   return [mimed("low"), mimed("high"), companyCase("habit-tie-hair", {
-    seconds: 6.3, boxes: [tableAt({ x: -0.2, y: lies.y, z: 0.5 })], things: () => [placeModel({ declaration: create({ location: here(), id: "tie", kind: "scrunchie", ...REFERENCE.scrunchie }), at: lies })],
+    seconds: 6.3, tables: [tableAt({ x: -0.2, y: lies.y, z: 0.5 })], things: () => [placeModel({ declaration: create({ location: here(), id: "tie", kind: "scrunchie", ...REFERENCE.scrunchie }), at: lies })],
     does: () => [
       propAct.shapes("gathers", STAGE_START, "left", GATHERING, 0.8, at("draws/end")),
       propAct.brings("holds the tail", at(STAGE_START.id, 0.3), [palm("left", placed("mid", 0.09), 0.8)], at("draws/begin")),

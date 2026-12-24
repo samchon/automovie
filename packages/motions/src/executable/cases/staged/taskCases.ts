@@ -34,7 +34,6 @@ import { propAct } from "./propAct";
 import { softThing } from "./softThing";
 import { standsUntil } from "./standsUntil";
 import { stick } from "./stick";
-import { tableAt } from "./tableAt";
 
 /**
  * Work with a tool whose end follows a line, a vacuumed floor, a laid brick, a plank between two
@@ -212,10 +211,11 @@ function laysBrick(): IStagedCase {
   const half = { x: 0.05125, y: 0.0325, z: 0.1075 } as const;
   const course = { x: 0, y: 0.93, z: 0.45 } as const;
   return companyCase("task-set-brick", {
-    seconds: 2.6, boxes: [tableAt(course, { id: "wall", z: half.x }), { ...stick.loose(placeBox({ id: "brick", half, mass: 2.2, at: course })) }],
+    seconds: 2.6, boxes: [{ ...stick.loose(placeBox({ id: "brick", half, mass: 2.2, at: course })) }],
+    things: () => [placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "wall", kind: "low", height: course.y, length: 1, thickness: 2 * half.x, mass: 180 }), at: { ...course, y: 0 }, fixed: true })],
     does: () => [
       inHand.pinched("brick", { at: { x: 0, y: half.y, z: 0 }, before: { y: 0.005, z: 0.03 } }, at("lays/leaves")), propAct.shapes("grips", STAGE_START, "right", FINGERS.cupped, 0.2, at("lays/leaves")),
-      propAct.puts({ id: "lays", from: BEGIN, thing: "brick", base: "bottom", on: tableAt.spot({ x: -0.2 }, 0, "wall"), arrives: 1.1, releases: 0.3, clear: 0.05 }),
+      propAct.puts({ id: "lays", from: BEGIN, thing: "brick", base: "bottom", on: shifted(onPart("wall", "top"), { x: -0.2, z: -half.x }), arrives: 1.1, releases: 0.3, clear: 0.05 }),
       seen.moved(onPart("brick"), "lays/leaves", "lays/end", { most: 0.002 }),
     ],
   });

@@ -48,7 +48,7 @@ export function fingerCases(): readonly IStagedCase[] {
 function turnsPage(side: AutoMovieBodySide): IStagedCase {
   const place: IAutoMovieVector3 = { x: 0, y: 0.95, z: 0.38 };
   return companyCase(`finger-turn-page-${side}`, {
-    seconds: 3, boxes: [tableAt(place)],
+    seconds: 3, tables: [tableAt(place)],
     things: () => [placeModel({ declaration: AutoMovieArchetypeBook.create({ location: here(), id: "book", ...AutoMovieArchetypeBook.REFERENCE }), at: place, fixed: true })],
     does: () => [AutoMovieMotionFingerActs.turnPage({
       id: "turns", location: here(), from: at(STAGE_START.id, BEGIN), arrives: 0.6, turns: 0.8, pace: { type: "eased" }, stance: UNSTATED,
@@ -77,7 +77,7 @@ function lays(name: string, count: 1 | 2, card: boolean): IStagedCase {
     arrives: 0.6, releases: 0.12, opens: null, returns: goesHome({ arrives: 0.4 }), stays: null, stance: UNSTATED,
   });
   return companyCase(name, {
-    seconds: 0.6 + 1.8 * count, boxes: [tableAt({ x: -0.05, y: 0.95, z: 0.4 })], things: () => pieces.map(model),
+    seconds: 0.6 + 1.8 * count, tables: [tableAt({ x: -0.05, y: 0.95, z: 0.4 })], things: () => pieces.map(model),
     does: () => pieces.flatMap((id, index) => [
       takes(id, index),
       card ? AutoMovieMotionHandling.putDown({ id: `deals ${id}`, location: here(), from: at(`takes ${id}/lifts`), ...puts(id, index) })

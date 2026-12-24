@@ -246,7 +246,7 @@ function sanded(): IStagedCase {
   const surface = worldAt({ x: 0, y: workBench.TOP + PLANK.thickness, z: 0.5 });
   const done: number = 1.1 + count * cycle;
   return companyCase("craft-sand-plank", {
-    seconds: done + 2.4, boxes: [workBench()],
+    seconds: done + 2.4, tables: [workBench()],
     things: () => [plank({ x: 0, y: workBench.TOP }, 0), inHand.loose(AutoMovieArchetypeWoodworkingTool.create({ location: here(), id: "block", kind: "sandingBlock", ...AutoMovieArchetypeWoodworkingTool.REFERENCE.sandingBlock }))],
     does: () => [
       inHand.holds("block", { a: onPart("block", "grip"), b: facing(onPart("a", "rightPalm")) }), propAct.leads("comes", BEGIN, grit, [[on(-0.02), 0.8]]),
@@ -264,7 +264,7 @@ function measured(): IStagedCase {
   const [hook, held] = [onPart("tape", "hookTip"), onPart("tape", "caseGrip")] as const;
   const drawn = (when: number, value: number) => ({ when, values: [{ of: "bladeExtension", value }] as const });
   return companyCase("craft-measure-plank", {
-    seconds: 6.2, boxes: [workBench()],
+    seconds: 6.2, tables: [workBench()],
     things: () => [plank({ x: ends - PLANK.length / 2, y: workBench.TOP }, 0), inHand.loose(AutoMovieArchetypeWoodworkingTool.create({ location: here(), id: "tape", kind: "measuringTape", ...AutoMovieArchetypeWoodworkingTool.REFERENCE.measuringTape }))],
     does: () => [
       inHand.holds("tape", { a: held, b: facing(onPart("a", "rightPalm")) }, null),

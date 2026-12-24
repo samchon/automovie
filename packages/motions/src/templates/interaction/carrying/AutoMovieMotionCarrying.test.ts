@@ -1,6 +1,7 @@
 import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantNamed, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -19,7 +20,6 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionCarrying } from "./AutoMovieMotionCarrying";
 
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
 const LEVEL: IAutoMovieDirections = { turnX: { type: "held", value: 0 }, turnY: { type: "held", value: 0 }, turnZ: { type: "held", value: 0 } };
 const HEIGHT: number = 0.52;

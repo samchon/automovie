@@ -2,6 +2,7 @@ import type { IAutoMovieFrameOffset, IAutoMovieQuaternion, IAutoMovieStagingBody
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { during } from "../../internal/statement/during";
 import type { IPlacedModel } from "../../internal/test/staging/IPlacedModel";
@@ -26,7 +27,6 @@ import type { IAutoMovieMotionBase } from "../act/IAutoMovieMotionBase";
 import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
 import { AutoMovieMotionReach } from "./AutoMovieMotionReach";
 
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const ground: IAutoMovieStagingBody = placeBox({ id: "ground", half: { x: 5, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
 
 /** Metres within which an end meets its target and a foothold stays. */

@@ -80,7 +80,7 @@ function shopped(): IStagedCase {
   const gait = { step: 0.5, seconds: 0.55, steps: 6 } as const;
   const { a, b, ...join } = handle("right");
   return companyCase("pushed-trolley-shelf", {
-    seconds: 4 + gaitOf.lasts(gait) + 0.5, persons: [{ id: "a", moves: true }], boxes: [tableAt({ x: 0.75, y: 0.9, z: 0.35 }, { id: "shelf", x: 0.2, z: 0.4 })],
+    seconds: 4 + gaitOf.lasts(gait) + 0.5, persons: [{ id: "a", moves: true }], tables: [tableAt({ x: 0.75, y: 0.9, z: 0.35 }, { id: "shelf", x: 0.2, z: 0.4 })],
     things: () => [
       trolley(),
       placeModel({

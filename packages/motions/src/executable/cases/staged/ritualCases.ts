@@ -277,7 +277,7 @@ function carried(declaration: IAutoMovieModelDeclaration) {
 function kindles(name: string, thing: "match" | "lighter", site: string, declaration: () => IAutoMovieModelDeclaration, hold: Parameters<typeof inHand.pinched>[1], shake: number): IStagedCase {
   const [fire, wick] = [onPart(thing, site), onPart("candle", "light")];
   return companyCase(name, {
-    seconds: 2.7 + (shake === 0 ? 0 : shake + 0.4), boxes: [tableAt(STAND)],
+    seconds: 2.7 + (shake === 0 ? 0 : shake + 0.4), tables: [tableAt(STAND)],
     things: () => [carried(declaration()), placeModel({ declaration: AutoMovieArchetypeCandle.create({ location: here(), id: "candle", length: 0.15, diameter: 0.022, mass: 0.05 }), at: STAND, fixed: true })],
     does: () => [
       inHand.pinched(thing, hold), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, null),
@@ -308,7 +308,7 @@ function incense(): IStagedCase {
   const { create, REFERENCE } = AutoMovieArchetypeRitualProps;
   const [ash, tip] = [onPart("burner", "ashSocket"), onPart("incense", "tip")];
   return companyCase("ritual-plant-incense", {
-    seconds: 3.1, boxes: [tableAt(STAND)],
+    seconds: 3.1, tables: [tableAt(STAND)],
     things: () => [carried(create({ location: here(), id: "incense", kind: "incenseStick", ...REFERENCE.incenseStick })), placeModel({ declaration: create({ location: here(), id: "burner", kind: "incenseBurner", ...REFERENCE.incenseBurner }), at: STAND, fixed: true })],
     does: () => [
       inHand.pinched("incense", { site: "grip", at: { x: 0.04, y: 0, z: 0 }, fingers: AXES.ahead }, at("plants/leaves")), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, at("plants/leaves")),

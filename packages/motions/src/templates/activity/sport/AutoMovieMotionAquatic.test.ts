@@ -2,6 +2,7 @@ import type { IAutoMovieRigJoint, IAutoMovieRigLink, IAutoMovieStagingBody } fro
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
@@ -14,7 +15,6 @@ import { AutoMovieMotionAquatic } from "./AutoMovieMotionAquatic";
 const { KICK, SCULL } = AutoMovieMotionAquatic;
 const LIMBS = [["left", KICK], ["right", KICK], ["leftArm", SCULL], ["rightArm", SCULL]] as const;
 const LEVEL = { x: 0, y: 0, z: 0, w: 1 };
-const ORIGIN = { x: 0, y: 0, z: 0 };
 
 /** A held trunk of a stature on which every coordinate of the limbs is a hinge of its own. */
 function placeSwimmer(stature: number): IAutoMovieStagingBody {

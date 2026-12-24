@@ -2,6 +2,7 @@ import type { IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVecto
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
@@ -18,7 +19,6 @@ import { AutoMovieMotionPosture } from "../pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "./AutoMovieMotionReach";
 import { AutoMovieMotionStrike } from "./AutoMovieMotionStrike";
 
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const tip = onPart("arm", "tip");
 const ARM = { bodies: ["arm"], only: [{ body: "arm", part: "far" }] };
 const AT = { turn: 0, lift: 10, bend: -70 } as const;

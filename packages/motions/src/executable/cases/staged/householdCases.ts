@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeCleaning, AutoMovieArchetypeDrinkware, AutoMovieArchetypeFood, AutoMovieArchetypeInhaler, AutoMovieArchetypePourVessel, AutoMovieArchetypeTableKnife } from "@automovie/archetypes";
-import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieArchetypeCleaning, AutoMovieArchetypeDrinkware, AutoMovieArchetypeFood, AutoMovieArchetypeInhaler, AutoMovieArchetypePourVessel, AutoMovieArchetypeTableKnife, AutoMovieArchetypeTableware } from "@automovie/archetypes";
+import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { turnedBy } from "../../../internal/statement/turnedBy";
@@ -47,7 +47,7 @@ const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
 /** A small shelf beside the right hand, on which the thing lies. */
 const SHELF: IAutoMovieVector3 = { x: -0.34, y: 0.95, z: 0.3 };
-const shelf = (): IAutoMovieStagingBody => tableAt(SHELF, { id: "shelf", x: 0.1, z: 0.12 });
+const shelf = (): tableAt.ITable => tableAt(SHELF, { id: "shelf", x: 0.1, z: 0.12, kind: "counter" });
 const onShelf: IAutoMovieFrameReference = tableAt.spot({}, 0, "shelf");
 
 /** The right hand takes the thing from the shelf. */
@@ -66,7 +66,7 @@ function loadsLaundry(opened: boolean): IStagedCase {
   const [seat, gate, half] = [{ x: 0, y: 0.9, z: 0.42 }, { x: -0.1, y: 1.1, z: 0.28 }, 0.05];
   const face = onPart("bundle", "face");
   return companyCase(`household-load-laundry${opened ? "-opening" : ""}`, {
-    seconds: opened ? 4.2 : 3.7, boxes: [shelf(), tableAt({ ...seat, x: 0.1 }, { x: 0.25, z: 0.15 })],
+    seconds: opened ? 4.2 : 3.7, tables: [shelf(), tableAt({ ...seat, x: 0.1 }, { x: 0.25, z: 0.15, kind: "counter" })],
     things: () => [lying(AutoMovieArchetypeCleaning.create({ location: here(), id: "bundle", kind: "cloth", width: 0.16, length: 0.16 }, 1), { at: SHELF })],
     does: () => [
       taken("bundle", gripOf({ on: onPart("bundle", "grip") }), "loads/leaves"),
@@ -79,13 +79,15 @@ function loadsLaundry(opened: boolean): IStagedCase {
   });
 }
 
-/** A sponge goes over a dish and back, twice, and comes off it. */
+/** A sponge goes over the floor of a platter and back, twice, and comes off it. */
 function washesDish(): IStagedCase {
   const [height, near, far, stroke] = [0.87, 0.31, 0.39, 0.4];
+  const thickness = 0.004;
+  const stands = { x: 0, y: height - thickness, z: 0.35 } as const;
   const face = onPart("sponge", "face");
   return companyCase("household-wash-dish", {
-    seconds: 4.8, boxes: [shelf(), tableAt({ x: 0, y: height, z: 0.35 }, { id: "dish", x: 0.22, z: 0.12 })],
-    things: () => [lying(AutoMovieArchetypeCleaning.create({ location: here(), id: "sponge", kind: "sponge", width: 0.07, length: 0.11, thickness: 0.03, mass: 0.02 }, 1), { at: SHELF })],
+    seconds: 4.8, tables: [shelf(), tableAt(stands, { x: 0.25, z: 0.13, kind: "counter" })],
+    things: () => [lying(AutoMovieArchetypeTableware.create({ location: here(), id: "dish", kind: "platter", model: "specimen", length: 0.48, width: 0.3, height: 0.03, mass: 1.6, ...AutoMovieArchetypeTableware.REFERENCE.platter, thickness }), { at: stands, fixed: true }), lying(AutoMovieArchetypeCleaning.create({ location: here(), id: "sponge", kind: "sponge", width: 0.07, length: 0.11, thickness: 0.03, mass: 0.02 }, 1), { at: SHELF })],
     does: () => [
       taken("sponge", gripOf({ on: onPart("sponge", "grip") })),
       propAct.slides({ id: "scrubs", from: at("takes/end"), on: tableAt.spot({ x: -0.12 }, 0, "dish"), end: face, arrives: 0.7, tilt: 3, points: [[0, near - 0.35], [0, far - 0.35, stroke], [0, near - 0.35, stroke], [0, far - 0.35, stroke], [0, near - 0.35, stroke]] }),
@@ -101,7 +103,7 @@ function chops(): IStagedCase {
   const place = (cut: number, up: number): IAutoMovieFrameReference => outAt({ x: -0.12 + cut * slice, y: TOP + up, z: 0.5 }, AXES.down, AXES.ahead);
   const [raised, down] = [(cut: number): propAct.IStop => [place(cut, height), 0.3], (cut: number): propAct.IStop => [place(cut, 0.001), 0.2]];
   return companyCase("household-chop-on-board", {
-    seconds: 3.2, boxes: [workBench()], things: () => [loose(AutoMovieArchetypeTableKnife.create({ location: here(), id: "knife", model: "eichenlaub", gripDiameter: 0.0095 }, 1))],
+    seconds: 3.2, tables: [workBench()], things: () => [loose(AutoMovieArchetypeTableKnife.create({ location: here(), id: "knife", model: "eichenlaub", gripDiameter: 0.0095 }, 1))],
     does: () => [
       inHand.round("right", "knife", "grip", 0.00475), propAct.shapes("grips", STAGE_START, "right", FINGERS.gripped, 0.2, null),
       propAct.leads("chops", BEGIN, edge, [[place(0, height), 0.6], down(0), raised(1), down(1), raised(2), down(2), raised(2)], nearly(4)),
@@ -117,7 +119,7 @@ function inhales(): IStagedCase {
   const pushed = (when: number, value: number) => ({ when, values: [{ of: "canister", value }] as const });
   const [presses, breathes] = [{ "rightIndexProximal.flexion": 40 }, { "chest.flexion": -4, mouthPucker: 0.3 }];
   return companyCase("household-use-inhaler", {
-    seconds: 5, boxes: [shelf()], things: () => [lying(AutoMovieArchetypeInhaler.create({ location: here(), id: "inhaler", width, travel, mass: 0.03 }), { at: SHELF, facing: 180 })],
+    seconds: 5, tables: [shelf()], things: () => [lying(AutoMovieArchetypeInhaler.create({ location: here(), id: "inhaler", width, travel, mass: 0.03 }), { at: SHELF, facing: 180 })],
     does: () => [
       propAct.takes({
         id: "takes", from: BEGIN, thing: "inhaler", grip: gripOf({ on: onPart("inhaler", "grip"), out: { x: 0, y: 0, z: -1 }, fingers: AXES.up, at: { x: 0, y: 0, z: -width / 2 }, before: { y: 0.01, z: 0.05 } }), lies: onShelf, base: "foot", arrives: 0.7, clear: 0.06,
@@ -136,7 +138,7 @@ function takesMedicine(): IStagedCase {
   const lip = onPart("cup", "lip");
   return companyCase("household-take-medicine", {
     // Its lip is toward the person and its handle away from them.
-    seconds: 5.2, boxes: [shelf()], things: () => [lying(AutoMovieArchetypePourVessel.create({ location: here(), id: "cup", kind: "cup" }, 1), { at: SHELF, facing: 180 })],
+    seconds: 5.2, tables: [shelf()], things: () => [lying(AutoMovieArchetypePourVessel.create({ location: here(), id: "cup", kind: "cup" }, 1), { at: SHELF, facing: 180 })],
     does: () => [
       propAct.takes({ id: "takes", from: BEGIN, thing: "cup", grip: barGrip.join("right", { on: onPart("cup", "grip"), radius: 0.005 }), lies: tableAt.spot({}, 180, "shelf"), arrives: 0.7, clear: 0.06 }),
       propAct.leads("drinks", at("takes/end"), lip, [[atLips(0.004, 0), 0.8], [atLips(0.004, 0, 30), 0.4], [atLips(0.004, 0, 30), 0.8], [worldAt({ x: -0.12, y: 1.15, z: 0.32 }), 0.7]], nearly(6)),
@@ -150,7 +152,7 @@ function sips(cradled: boolean): IStagedCase {
   const [lip, stands] = [onPart("mug", "lip"), workBench.spot(-0.14, 0.44, 180)];
   const { blowing } = FACES;
   return companyCase(cradled ? "dining-sip-cradled" : "dining-sip-hot-drink", {
-    seconds: 8.4, boxes: [workBench()],
+    seconds: 8.4, tables: [workBench()],
     things: () => [lying(AutoMovieArchetypeDrinkware.create({ location: here(), id: "mug", kind: "mug", wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31 }, 1), { at: workBench.place(-0.14, 0.44), facing: 180 })],
     does: () => [
       propAct.takes({
@@ -175,7 +177,7 @@ function eats(): IStagedCase {
   const before = (metres: number, below: number, x: number = 0): IAutoMovieFrameReference => outAt({ x, y: metres, z: -below }, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: -1 }, mouth);
   const [open, shut, chewed] = [{ jawOpen: 0.45, "neck.flexion": 8, "head.flexion": 6 }, { jawOpen: 0, "neck.flexion": 0, "head.flexion": 0 }, { jawOpen: 0, cheekPuff: 0.1, mouthPressLeft: 0.25, mouthPressRight: 0.25 }];
   return companyCase("dining-eat-and-chew", {
-    seconds: 9.4, boxes: [workBench()],
+    seconds: 9.4, tables: [workBench()],
     things: () => [
       loose(AutoMovieArchetypeFood.create({ location: here(), id: "drumstick", kind: "drumstick", length: 0.12, diameter: 0.045 }, 1)), lying(AutoMovieArchetypeCleaning.create({ location: here(), id: "napkin", kind: "cloth", width: 0.16, length: 0.16 }, 1), { at: workBench.place(0.24, 0.46) }),
     ],

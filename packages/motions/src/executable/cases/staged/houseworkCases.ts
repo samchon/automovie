@@ -107,7 +107,7 @@ function washesAndDries(): IStagedCase {
   const wiped = (x: number): IAutoMovieFrameReference => shifted(PLATE_TOP, { x, y: 0.008 });
   const [dried, leaves] = [`dries it/arrival${wiping + 2}`, at(`dries it/arrival${wiping + 3}`)];
   return companyCase("housework-dishes", {
-    seconds: 12.4, boxes: [workBench(), softThing.cloth({ id: "towel", width: 0.3, length: 0.26, matter: "terry", at: workBench.place(-0.25, 0.66, 0.002), sites: { middle: [4, 4] } })], things: dish,
+    seconds: 12.4, tables: [workBench()], boxes: [softThing.cloth({ id: "towel", width: 0.3, length: 0.26, matter: "terry", at: workBench.place(-0.25, 0.66, 0.002), sites: { middle: [4, 4] } })], things: dish,
     does: () => [
       ...dishInHands({ plate: "plate lies/leaves", sponge: "sponge lies/leaves" }),
       propAct.leads("shows", BEGIN, PLATE_TOP, [[SHOWN, 0.7], [SHOWN, 2], [turned, 0.7], [turned, 1.4], [rinse, 0.7]], within(8)), propAct.brings("dries", at("shows/arrival4", 0.8), [propAct.comes(PLATE_TOP, SHOWN, 0.7, within(8))], at(dried)),
@@ -310,7 +310,7 @@ function watersPlants(): IStagedCase {
   const [spot, tilt, sweep, place] = [workBench.spot(-0.32, 0.55), 30, 0.04, [-0.12, 0.18] as const];
   const plant = (x: number): readonly [IPoured, ...IPoured[]] => [[x + sweep, 0, 1], [x + sweep, tilt, 0.6], [x - sweep, tilt, 0.5], [x + sweep, tilt, 0.5], [x - sweep, tilt, 0.5], [x + sweep, tilt, 0.5], [x + sweep, 0, 0.6]];
   return companyCase("housework-water-plants", {
-    seconds: 0.3 + 0.8 + 0.3 + 2 * 4.2 + 0.9 + 0.2 + 0.7, boxes: [workBench(), planter()], things: () => [lying(can(), { at: workBench.place(-0.32, 0.55) })],
+    seconds: 0.3 + 0.8 + 0.3 + 2 * 4.2 + 0.9 + 0.2 + 0.7, tables: [workBench()], boxes: [planter()], things: () => [lying(can(), { at: workBench.place(-0.32, 0.55) })],
     does: () => [
       propAct.takes({ id: "takes", from: BEGIN, thing: "can", grip: worked(barGrip.join("right", { on: onPart("can", "topGrip"), radius: 0.011, hold: "firm" })), lies: spot, arrives: 0.8, clear: 0.1, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves") }),
       ...poured("pours", at("takes/end"), [...plant(place[0]), ...plant(place[1])]), propAct.puts({ id: "puts", from: at("pours/arrival13"), thing: "can", on: spot, arrives: 0.9, clear: 0.1, returns: { arrives: 0.6 } }),
@@ -323,7 +323,7 @@ function watersPlants(): IStagedCase {
 function watersWithBoth(): IStagedCase {
   const [x, tilt, sweep, rear] = [-0.05, 25, 0.03, onPart("can", "rearGrip")];
   return companyCase("housework-water-both-hands", {
-    seconds: 0.3 + 1.2 + 0.6 + 1.4 + 0.6 + 0.9, boxes: [workBench(), planter()], things: () => [loose(can())],
+    seconds: 0.3 + 1.2 + 0.6 + 1.4 + 0.6 + 0.9, tables: [workBench()], boxes: [planter()], things: () => [loose(can())],
     does: () => [
       inHand.round("right", "can", "topGrip", 0.011), grips("right"), ...steadies("bears", "left", BEGIN, { a: rear, b: facing(onPart("a", "leftPalm")), hold: nearly(35) }, 0.9, "pours/arrival4"),
       ...poured("pours", BEGIN, [[x + sweep, 0, 1.2], [x + sweep, tilt, 0.6], [x - sweep, tilt, 0.7], [x + sweep, tilt, 0.7], [x + sweep, 0, 0.6]]),

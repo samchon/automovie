@@ -65,7 +65,7 @@ function foldsTowel(): IStagedCase {
   const [top, gap] = [onPart("table", "top"), 0.012];
   const laid: IAutoMovieInstantReference = at("left folds/arrival3", 0.2);
   return companyCase("textile-fold-towel", {
-    seconds: 0.3 + REACHES + CLOSES + 1.4 + 0.2 + 0.7 + 0.3, boxes: [workBench(), clothOn("towel", "terry")],
+    seconds: 0.3 + REACHES + CLOSES + 1.4 + 0.2 + 0.7 + 0.3, tables: [workBench()], boxes: [clothOn("towel", "terry")],
     does: () => SIDES.flatMap((side) => [
       ...takesAlong(`${side} folds`, side, cornerOf("towel", "near", side), BEGIN, [[own(side) * 0.2, 0.2, CLOTH.middle, 0.7], [own(side) * 0.2, gap, FAR - 0.01, 0.7]], laid), propAct.home(laid, side, 0.7),
       seen.past(cornerOf("towel", "near", side), top, seen.UP, `${side} folds/arrival2`, { least: 0.18 }),
@@ -79,7 +79,7 @@ function snapsSheet(): IStagedCase {
   const [high, low] = [0.52, 0.4];
   const ways = [[high, 0.8], [low, 0.15], [low, 0.25], [high, 0.4], [low, 0.15], [low, 0.4]] as const;
   return companyCase("textile-shake-sheet", {
-    seconds: 0.3 + REACHES + CLOSES + ways.reduce((sum, [, when]) => sum + when, 0), boxes: [workBench(), clothOn("sheet", "linen")],
+    seconds: 0.3 + REACHES + CLOSES + ways.reduce((sum, [, when]) => sum + when, 0), tables: [workBench()], boxes: [clothOn("sheet", "linen")],
     does: () => SIDES.flatMap((side) => {
       const [taken, hangs, id] = [cornerOf("sheet", "near", side), cornerOf("sheet", "far", side), `${side} snaps`] as const;
       return [
@@ -120,8 +120,8 @@ function drawsRope(): IStagedCase {
   const until: IAutoMovieInstantReference = at("right draws/arrival4", 0.1);
   return companyCase("textile-pull-rope", {
     seconds: 0.3 + REACHES + CLOSES + 1.5 + 0.5,
-    boxes: [
-      workBench(), placeBox({ id: "box", half: { x: half, y: 0.03, z: half }, mass: 1.5, at: { x: 0, y: TOP + 0.03, z: 0.7 + half } }),
+    tables: [workBench()], boxes: [
+      placeBox({ id: "box", half: { x: half, y: 0.03, z: half }, mass: 1.5, at: { x: 0, y: TOP + 0.03, z: 0.7 + half } }),
       softThing.cord({ id: "rope", matter: "rope", from: { x: 0, y: TOP + up, z: 0.3 }, to: { x: 0, y: TOP + up, z: 0.7 }, sites: { near: 0.2, far: 0.65, end: 1 } }),
     ],
     does: () => [
@@ -143,7 +143,7 @@ function crossesLace(): IStagedCase {
   const [laid, done] = [at("left crosses/arrival3", 0.1), at("left threads/arrival4")];
   return companyCase("textile-tie-lace", {
     seconds: 0.3 + 2 * (REACHES + CLOSES) + 1 + 0.1 + 1.2 + 0.9 + 0.7 + 0.2,
-    boxes: [workBench(), softThing.tied(
+    tables: [workBench()], boxes: [softThing.tied(
       placeBox({ id: "shoe", half: { x: 0.01, y: half, z: 0.03 }, mass: null, at: { x: 0, y: TOP + half, z: middle } }),
       { id: "lace", matter: "lace", from: { x: -reach, y: half + 0.002, z: 0 }, to: { x: reach, y: half + 0.002, z: 0 }, sites: { rightEnd: 0, rightNear: 0.4, leftNear: 0.6, leftEnd: 1 } }, 0.5,
     )],

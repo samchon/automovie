@@ -48,7 +48,7 @@ function wrestled(winner: "one" | "other", side: AutoMovieBodySide): IStagedCase
   return companyCase(`social-arm-wrestle-${winner}-wins${side === "left" ? "-left-handed" : ""}`, {
     seconds: 0.3 + arrives + loads + 3 + pins + stays + back + 0.3, persons: [],
     things: (person) => people.flatMap(({ id, z, facing: turned }) => [placeSitter({ id, person, on: { x: 0, y: seatOf.HEIGHT, z }, facing: turned }), seatOf({ id: `stool-${id}`, z })]),
-    boxes: [tableAt({ x: 0, y: TOP, z: 0 }, { x: 0.5, z: 0.27 })],
+    tables: [tableAt({ x: 0, y: TOP, z: 0 }, { x: 0.5, z: 0.27 })],
     does: () => [
       ...people.map(({ id }) => sitsStill(id, here(), onPart(`stool-${id}`, "seat"))),
       AutoMovieMotionSocial.armWrestle({

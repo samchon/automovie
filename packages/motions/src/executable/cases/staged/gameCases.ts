@@ -69,7 +69,7 @@ function captured(): IStagedCase {
   const waits = (id: string, on: IAutoMovieFrameReference, lasts: IAutoMovieInstantReference | null): IAutoMovieStagingGroup => AutoMovieMotionContact.rest({ id: `${id} waits`, location: here(), from: STAGE_START, lasts, a: on, b: facing(onPart(id)), stance: UNSTATED });
   const aside = worldAt({ x: -0.3, y: TOP, z: 0.46 });
   return companyCase("game-chess-capture", {
-    seconds: 6, boxes: [workBench()],
+    seconds: 6, tables: [workBench()],
     things: () => [
       placeModel({ declaration: AutoMovieArchetypeChessBoard.create({ location: here(), id: "board", square: 0.055, border: 0.02, thickness: 0.015, mass: 1.2 }), at: { x: 0, y: TOP, z: 0.645 }, fixed: true }),
       // Its left button is next to the player.
@@ -98,7 +98,7 @@ function rolled(): IStagedCase {
   /** One die beside the other between the palm and the fingers. */
   const lies = (id: string, along: number) => inHand.holds(id, { a: onPart(id), b: shifted(palm, { y: 0.002, z: along }) }, at("rolls/release"));
   return companyCase("game-roll-dice", {
-    seconds: 4, boxes: [workBench()], things: () => ["die", "other"].map((id) => inHand.loose(AutoMovieArchetypeDie.create({ location: here(), id, mass: 0.005 }))),
+    seconds: 4, tables: [workBench()], things: () => ["die", "other"].map((id) => inHand.loose(AutoMovieArchetypeDie.create({ location: here(), id, mass: 0.005 }))),
     does: () => [
       lies("die", 0.015), lies("other", 0.035), propAct.shapes("closes", STAGE_START, "right", FINGERS.gripped, 0.2, at("rolls/release")),
       propAct.leads("raises", BEGIN, palm, [[high, 0.6]], STEADY), propAct.rounds({ id: "shakes", from: at("raises/end"), end: palm, places: [[low, 0.5], [high, 1]], count, seconds: cycle, hold: STEADY }),
@@ -129,7 +129,7 @@ function riffled(): IStagedCase {
   const [riffles, opens, closes] = [0.7, 0.5, 0.5] as const;
   const seconds: number = 2 * (opens + riffles + closes);
   return companyCase("game-riffle-shuffle", {
-    seconds: 0.3 + 0.8 + seconds + 0.7 + 0.3, boxes: [workBench()], things: () => [deck()],
+    seconds: 0.3 + 0.8 + seconds + 0.7 + 0.3, tables: [workBench()], things: () => [deck()],
     does: () => [
       AutoMovieMotionContact.rest({ id: "lies", location: here(), from: STAGE_START, lasts: null, a: workBench.spot(0, 0.45), b: facing(onPart("deck")), stance: UNSTATED }), jointKept("deck", "fanPivot", 0),
       jointKept("deck", "cut", 0, { until: at("cuts/contact") }), jointKept("deck", "cut", 0, { from: at("cuts/end") }),
@@ -171,7 +171,7 @@ function squared(): IStagedCase {
   };
   const [above, edge] = [upright(0.04), upright(0)];
   return companyCase("game-square-deck", {
-    seconds: 5, boxes: [workBench()], things: () => [deck()],
+    seconds: 5, tables: [workBench()], things: () => [deck()],
     does: () => [
       jointKept("deck", "fanPivot", 0), jointKept("deck", "cut", 0),
       propAct.takes({ id: "takes", from: BEGIN, thing: "deck", grip: beside("right"), lies: workBench.spot(0, 0.45), arrives: 0.7, clear: 0.02, holds: at("puts/leaves") }), ...propAct.steadies("steadies", "left", BEGIN, beside("left"), 0.7, "puts/leaves"),
@@ -188,7 +188,7 @@ function played(): IStagedCase {
   // The backs look ahead and the far edge is up. The +Z of the slot comes back to the player then.
   const fan = gripOf({ on: slot, out: AXES.back, fingers: AXES.right, hold: propAct.within(20) });
   return companyCase("game-play-from-fan", {
-    seconds: 7.6, boxes: [workBench()],
+    seconds: 7.6, tables: [workBench()],
     things: () => [
       inHand.loose(Tabletop.create({ location: here(), id: "cards", kind: "cardHand", ...Tabletop.REFERENCE.cardHand })), inHand.loose(AutoMovieArchetypePlayingCard.create({ location: here(), id: "card", thickness: 0.0003, mass: 0.0018 })),
     ],

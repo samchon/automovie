@@ -2,6 +2,7 @@ import type { IAutoMovieRigLink, IAutoMovieStagingBody, IAutoMovieStagingMeeting
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { during } from "../../internal/statement/during";
 import type { IPlacedModel } from "../../internal/test/staging/IPlacedModel";
@@ -28,7 +29,6 @@ import type { IAutoMovieMotionWindupJoints } from "../act/IAutoMovieMotionWindup
 import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionStrike } from "./AutoMovieMotionStrike";
 
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const ground: IAutoMovieStagingBody = placeBox({ id: "ground", half: { x: 5, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
 const pad: IAutoMovieStagingBody = placeBox({ id: "pad", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: null, at: { x: 20, y: 1, z: 20 } });
 const alone = { bearings: [], balanced: [], root: null, named: [], free: [] } as const;

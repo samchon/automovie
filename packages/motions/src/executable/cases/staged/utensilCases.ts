@@ -93,7 +93,7 @@ function cuts(): IStagedCase {
   const [blade, tines] = [onPart("knife", "face"), onPart("fork", "face")];
   const drawn = (y: number, z: number): IAutoMovieFrameReference => outAt({ x: -0.01, y: workBench.TOP + y, z: 0.42 + z }, AXES.down, AXES.left);
   return companyCase("utensil-cutlery", {
-    seconds: 2.4, boxes: [workBench()],
+    seconds: 2.4, tables: [workBench()],
     things: () => [
       inHand.loose(AutoMovieArchetypeTableKnife.create({ location: here(), id: "knife", model: "eichenlaub", gripDiameter: 0.0095 }, 1)),
       inHand.loose(AutoMovieArchetypeFork.create({ location: here(), id: "fork", blade: 0.045, bladeWidth: 0.025, gripDiameter: 0.0095 }, 1)),
@@ -115,7 +115,7 @@ function scoops(): IStagedCase {
     return outAt({ x: crumb.x, y: workBench.TOP + y, z: crumb.z + z }, { x: 0, y: -Math.sin(angle), z: Math.cos(angle) }, { x: 0, y: Math.cos(angle), z: Math.sin(angle) });
   };
   return companyCase("utensil-scoop", {
-    seconds: 2.7, boxes: [workBench(), placeBox({ id: "crumb", half: { x: half, y: half, z: half }, mass: 0.005, at: workBench.place(crumb.x, crumb.z, half) })],
+    seconds: 2.7, tables: [workBench()], boxes: [placeBox({ id: "crumb", half: { x: half, y: half, z: half }, mass: 0.005, at: workBench.place(crumb.x, crumb.z, half) })],
     things: () => [inHand.loose(AutoMovieArchetypeSpoon.create({ location: here(), id: "spoon", length: 0.15, bowl: 0.04, gripDiameter: 0.0095, mass: 0.04 }))],
     does: () => [
       inHand.round("right", "spoon", "grip", 0.00475), propAct.shapes("grips", STAGE_START, "right", FINGERS.gripped, 0.2, null), thingStays("crumb", at("scoops/arrival1")),
@@ -202,7 +202,7 @@ function cranksJack(): IStagedCase {
   const [turned, place] = [150, { x: -0.2, y: 0.85, z: 0.45 }];
   const rises: number = (REFERENCE.jackRise * turned) / 360;
   return companyCase("utensil-crank-jack", {
-    seconds: 2.9, boxes: [tableAt(place)], things: () => [inHand.lying(AutoMovieArchetypeWheelService.createJack({ location: here(), id: "jack", mass: 4.8 }), { at: place, facing: 180, fixed: true, values: [{ of: "turn", value: 0 }] })],
+    seconds: 2.9, tables: [tableAt(place)], things: () => [inHand.lying(AutoMovieArchetypeWheelService.createJack({ location: here(), id: "jack", mass: 4.8 }), { at: place, facing: 180, fixed: true, values: [{ of: "turn", value: 0 }] })],
     does: () => [
       jointKept("jack", "turn", 0, { until: at("cranks/contact") }), propAct.shapes("grips", BEGIN, "right", FINGERS.gripped, 0.7, at("cranks/end")),
       propAct.drives({ id: "cranks", from: BEGIN, join: barGrip.join("right", { on: onPart("jack", "grip"), radius: REFERENCE.crankGripRadius, turn: 180 }), joint: ["jack", "turn"], arrives: 0.7, values: [[turned, 0.9]], lasts: 0.1 }),

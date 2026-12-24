@@ -2,6 +2,7 @@ import type { IAutoMovieRig, IAutoMovieRigJoint, IAutoMovieRigLink } from "@auto
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
@@ -12,7 +13,6 @@ import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
 import { AutoMovieMotionClosing } from "./AutoMovieMotionClosing";
 
-const ORIGIN = { x: 0, y: 0, z: 0 };
 const STILL = { x: 0, y: 0, z: 0, w: 1 };
 const SIDES = [{ id: "left", sign: 1 }, { id: "right", sign: -1 }] as const;
 

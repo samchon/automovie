@@ -200,7 +200,7 @@ function leaning(): readonly IStagedCase[] {
       ...span, balanced: upright, pose: { hips: limbs.legs({ y: -0.02, z: -0.18 }), chest: limbs.legs({ z: 0.09 }), hands: onSides({ fingers: FINGERS.eased }) }, plays: [{ id: "bows", rest: { "spine.flexion": 12, "chest.flexion": 12, "head.flexion": -14 } }],
       bears: SIDES.map((side) => ({ a: tableAt.spot({ x: side === "left" ? 0.18 : -0.18, z: -0.1 }, 0, "counter"), b: onPart("a", `${side}Forearm`), hold: tilted(70), ...KEPT })),
       also: [seen.moved("sternum", "set/begin", "set/settled", { least: limbs.leg(0.11) }, seen.AHEAD)],
-    }), { seconds: 0, boxes: [tableAt({ x: 0, y: 1.02, z: 0.5 }, { id: "counter", x: 0.6, z: 0.15 })], does: () => [] }),
+    }), { seconds: 0, tables: [tableAt({ x: 0, y: 1.02, z: 0.5 }, { id: "counter", x: 0.6, z: 0.15, kind: "counter" })], does: () => [] }),
   ];
 }
 

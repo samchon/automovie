@@ -35,7 +35,7 @@ function wipes(name: string, ahead: number, upright: boolean = false): IStagedCa
   });
   const [patch, chest] = [shifted(worldAt({ x: 0, y: COUNTER, z: 0 }), limbs.arms({ x: -0.26, z: ahead })), onPart("a", "chest")];
   return companyCase(name, {
-    seconds: 0.3 + 0.5 + count * eighths * each + 0.8, boxes: [tableAt({ x: 0, y: COUNTER, z: 0.55 }, { x: 0.6, z: 0.3 })],
+    seconds: 0.3 + 0.5 + count * eighths * each + 0.8, tables: [tableAt({ x: 0, y: COUNTER, z: 0.55 }, { x: 0.6, z: 0.3, kind: "counter" })],
     // The palm neither touches the patch nor follows the circles.
     ...(upright ? { misses: ["wipes/way/touches", "wipes/way/way"] } : {}),
     does: () => [

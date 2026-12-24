@@ -124,7 +124,7 @@ function boomed(): IStagedCase {
   const boom = onPart("boom");
   const grip = (side: AutoMovieBodySide) => ({ grip: has(side), closes: graspOf({ side, on: "boom" }) });
   return companyCase("film-crew-boom-stand", {
-    seconds: 7.6, boxes: [tableAt(lies, { x: 0.6, z: 0.12 })], things: () => [pole(lies)],
+    seconds: 7.6, tables: [tableAt(lies, { x: 0.6, z: 0.12, kind: "counter" })], things: () => [pole(lies)],
     does: () => [
       AutoMovieMotionCarrying.lift({
         id: "takes", location: here(), from: BEGIN, support: { a: tableAt.spot(), b: facing(boom), clear: 0.05 }, ...grip("right"), others: [grip("left")], arrives: 0.8, loads: 0.2, holds: null,

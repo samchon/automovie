@@ -1,6 +1,7 @@
 import type { IAutoMovieDirections, IAutoMovieRig, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
@@ -18,7 +19,6 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { AutoMovieMotionFingerActs } from "./AutoMovieMotionFingerActs";
 import { AutoMovieMotionHandling } from "./AutoMovieMotionHandling";
 
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const STILL = turnedBy("y", 0);
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
 const tip = onPart("arm", "tip");

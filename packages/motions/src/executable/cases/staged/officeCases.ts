@@ -64,7 +64,7 @@ const OPENING = 110;
 /** One hand turns the lid by its edge and the other palm lies on the deck. */
 function lids(): readonly IStagedCase[] {
   return ([["open", 0, OPENING, 1.2], ["close", OPENING, 0, 1]] as const).map(([way, from, to, turns]) => companyCase(`office-laptop-${way}`, {
-    seconds: 0.3 + 0.7 + turns + 0.9, boxes: [workBench()], things: () => [laptop(from)],
+    seconds: 0.3 + 0.7 + turns + 0.9, tables: [workBench()], things: () => [laptop(from)],
     does: () => [
       propAct.shapes("pinches", BEGIN, "right", FINGERS.pinched, 0.5, at("turns/end")),
       propAct.drives({
@@ -92,7 +92,7 @@ function computer(): IStagedCase {
     });
   };
   return companyCase("office-computer-work", {
-    seconds: 8, boxes: [workBench()],
+    seconds: 8, tables: [workBench()],
     things: () => [laptop(OPENING), lying(AutoMovieArchetypeComputerMouse.create({ location: here(), id: "mouse", kind: "mouse", ...AutoMovieArchetypeComputerMouse.REFERENCE.mouse }), { at: workBench.place(-0.28, 0.55) })],
     does: () => [
       ...SIDES.map((side) => propAct.shapes(`${side} curves`, BEGIN, side, FINGERS.rounded, 0.4, at(side === "left" ? "press4/end" : "takes mouse/end"))),
@@ -122,7 +122,7 @@ function computer(): IStagedCase {
 function scrolls(): IStagedCase {
   const pads = [["Index", -0.01], ["Middle", 0.01]] as const;
   return companyCase("office-trackpad-scroll", {
-    seconds: 2.7, boxes: [workBench()], things: () => [laptop(OPENING)],
+    seconds: 2.7, tables: [workBench()], things: () => [laptop(OPENING)],
     does: () => [
       propAct.shapes("points", BEGIN, "right", FINGERS.paired, 0.4, at("slides1 Index/end")),
       ...[0, 1].flatMap((count) => pads.map(([digit, x]) => propAct.slides({
@@ -159,7 +159,7 @@ function notebook(): readonly IStagedCase[] {
   const writes = (name: string, marks: readonly IMark[], before: number = 0, after: number = 0, also: () => readonly IAutoMovieStagingStatement[] = () => []): IStagedCase => {
     const last: string = `mark${marks.length - 1}/end`;
     return companyCase(`office-notebook-${name}`, {
-      seconds: 1.4 + before + marks.reduce((sum, mark) => sum + lasts(mark) + 0.4, 0) + after + 0.6, boxes: [workBench()],
+      seconds: 1.4 + before + marks.reduce((sum, mark) => sum + lasts(mark) + 0.4, 0) + after + 0.6, tables: [workBench()],
       things: () => [
         lying(AutoMovieArchetypeBook.create({ location: here(), id: "notebook", ...AutoMovieArchetypeBook.REFERENCE }), { at: workBench.place(page.x, page.z), fixed: true, values: [{ of: "hinge", value: 180 }] }),
         loose(AutoMovieArchetypePen.create({ location: here(), id: "pen", length: 0.135, thickness: 0.011, mass: 0.0105, clickButton: { length: 0.008, diameter: 0.006, travel: 0.005 } })),
@@ -307,7 +307,7 @@ function bag(): readonly IStagedCase[] {
   const [shut, wide] = [0, 0.23];
   return [
     ...([["open", shut, wide], ["close", wide, shut]] as const).map(([way, from, to]) => companyCase(`office-bag-${way}`, {
-      seconds: 2.6, boxes: [workBench()], things: () => [stands([{ of: "zipSlide", value: from }])],
+      seconds: 2.6, tables: [workBench()], things: () => [stands([{ of: "zipSlide", value: from }])],
       does: () => [
         propAct.shapes("pinches", BEGIN, "right", FINGERS.pinched, 0.5, at("draws/end")),
         propAct.drives({ id: "draws", from: BEGIN, join: worked(gripOf({ on: onPart("tote", "zipPull"), hold: propAct.nearly(40) })), joint: ["tote", "zipSlide"], arrives: 0.7, values: [[to, 0.7]], lasts: 0.05 }),
@@ -316,7 +316,7 @@ function bag(): readonly IStagedCase[] {
       ],
     })),
     companyCase("office-bag-retrieve", {
-      seconds: 3.2, boxes: [workBench()], things: () => [stands(), lying(stamp(), { at: workBench.place(0, 0.55, 0.01) })],
+      seconds: 3.2, tables: [workBench()], things: () => [stands(), lying(stamp(), { at: workBench.place(0, 0.55, 0.01) })],
       does: () => [
         // The hand goes in and comes out over the rim.
         propAct.leads("dips", BEGIN, onPart("a", "rightPalm"), [[outAt({ x: -0.05, y: TOP + 0.42, z: 0.5 }, { x: 0.8, y: 0, z: 0.6 }, AXES.down), 0.6]], propAct.nearly(50)),
@@ -348,7 +348,7 @@ function paperwork(): readonly IStagedCase[] {
   return [
     /** A folder is tapped even on its near edge and laid down again. */
     companyCase("office-jog-stack", {
-      seconds: 4.8, boxes: [workBench()], things: () => [lying(folder(), { at: workBench.place(0, 0.5) })],
+      seconds: 4.8, tables: [workBench()], things: () => [lying(folder(), { at: workBench.place(0, 0.5) })],
       does: () => {
         const down: number = TOP + tools.fileFolder.depth / 2;
         const stands = (up: number): IAutoMovieFrameReference => outAt({ x: 0, y: down + up, z: 0.5 }, AXES.back, AXES.down);
@@ -363,7 +363,7 @@ function paperwork(): readonly IStagedCase[] {
     }),
     /** The corner of a sheet lies in the mouth, and the palm presses the arm down. */
     companyCase("office-staple", {
-      seconds: 3, boxes: [workBench()],
+      seconds: 3, tables: [workBench()],
       things: () => [
         lying(AutoMovieArchetypeDeskTools.create({ location: here(), id: "stapler", kind: "stapler", ...tools.stapler }), { at: workBench.place(-0.2, 0.5), facing: 90, fixed: true }),
         loose(AutoMovieArchetypePaper.create({ location: here(), id: "sheet", format: "sheet", width: 0.21, length: 0.297, thickness: 0.0001, mass: 0.00499 })),
@@ -378,7 +378,7 @@ function paperwork(): readonly IStagedCase[] {
     }),
     /** The stamp is inked, pressed on its mark and put back. */
     companyCase("office-stamp", {
-      seconds: 5, boxes: [workBench()],
+      seconds: 5, tables: [workBench()],
       things: () => [
         lying(AutoMovieArchetypeDeskTools.create({ location: here(), id: "inkPad", kind: "inkPad", ...tools.inkPad }), { at: workBench.place(-0.05, 0.55), fixed: true, values: [{ of: "lid", value: 100 }] }), lying(stamp(), { at: workBench.place(-0.25, 0.5) }),
       ],

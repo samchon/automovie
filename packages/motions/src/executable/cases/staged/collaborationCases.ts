@@ -11,7 +11,6 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { turnedBy } from "../../../internal/statement/turnedBy";
@@ -60,8 +59,8 @@ export function collaborationCases(): readonly IStagedCase[] {
   return [passedAlong(), throughDoor(), drawnBack(), hauledUp(), shielded(35), shielded(0), tugged()];
 }
 
-/** Metres of the top of both piles and of the radius of a pail's handle. */
-const PILE: number = 0.75;
+/** Metres of the top of both stands and of the radius of a pail's handle. */
+const STAND: number = 0.75;
 const HANDLE: number = 0.008;
 
 /** Each takes the pail by its free handle from one neighbour and gives it to the other one, half a turn later. */
@@ -73,24 +72,23 @@ function passedAlong(): IStagedCase {
     return { grip: { a: b, b: a, hold }, closes: graspOf({ person, side, on: "pail" }) };
   };
   const offered = (x: number, degrees: number) => comesTo(onPart("pail"), shifted(worldAt({ x, y: 1, z: 0.42 }), undefined, turnedBy("y", degrees)), 0.9);
-  const lies = (x: number, degrees: number): IAutoMovieFrameOffset => shifted(worldAt({ x, y: PILE, z: near }), undefined, turnedBy("y", degrees));
-  const pile = (id: string, x: number) => placeBox({ id, half: { x: 0.2, y: PILE / 2, z: 0.2 }, mass: null, at: { x, y: PILE / 2, z: near } });
+  const stand = (id: string, x: number) => tableAt({ x, y: STAND, z: near }, { id, x: 0.2, z: 0.2, kind: "counter" });
   return companyCase("collaboration-bucket-brigade", {
-    seconds: 7, persons: [{ id: "a" }, { id: "b", at: { x: -0.7, y: 0, z: 0 } }, { id: "c", at: { x: -1.4, y: 0, z: 0 } }], boxes: [pile("source", first), pile("stack", last)],
-    things: () => [placeModel({ declaration: AutoMovieArchetypeCookingPot.create({ location: here(), id: "pail", kind: "stockpot", mass: 2.4 }, 1), at: { x: first, y: PILE, z: near } })],
+    seconds: 7, persons: [{ id: "a" }, { id: "b", at: { x: -0.7, y: 0, z: 0 } }, { id: "c", at: { x: -1.4, y: 0, z: 0 } }], tables: [stand("source", first), stand("stack", last)],
+    things: () => [placeModel({ declaration: AutoMovieArchetypeCookingPot.create({ location: here(), id: "pail", kind: "stockpot", mass: 2.4 }, 1), at: { x: first, y: STAND, z: near } })],
     does: () => [
       AutoMovieMotionCollaboration.bucketBrigadePass({
         id: "goes", location: here(), from: at(STAGE_START.id, 0.3), bearings: [], balanced: [],
         items: [{
           lifts: {
-            ...takes("a", "right", "leftGrip"), support: { a: lies(first, 0), b: facing(onPart("pail")), clear: 0.05 }, arrives: 0.8, loads: 0.15,
+            ...takes("a", "right", "leftGrip"), support: { a: tableAt.spot({}, 0, "source"), b: facing(onPart("pail")), clear: 0.05 }, arrives: 0.8, loads: 0.15,
             carry: comesTo(onPart("pail"), worldAt({ x: first, y: 1, z: near }), 0.5), stays: 0, pose: UNSTATED,
           },
           passes: [
             { offers: offered(-0.35, 0), receives: UNSTATED, dwell: 0.3, takes: { ...takes("b", "left", "rightGrip"), opens: null }, returns: [goesHome({ side: "right" })] },
             { offers: offered(-1.05, 180), receives: UNSTATED, dwell: 0.3, takes: { ...takes("c", "left", "leftGrip"), opens: null }, returns: [goesHome({ person: "b", side: "left" })] },
           ],
-          stacks: { place: { a: lies(last, 180), b: facing(onPart("pail")), clear: 0.05 }, arrives: 0.9, releases: 0.2, opens: null, returns: goesHome({ person: "c", side: "left" }), stays: null, pose: UNSTATED },
+          stacks: { place: { a: tableAt.spot({}, 180, "stack"), b: facing(onPart("pail")), clear: 0.05 }, arrives: 0.9, releases: 0.2, opens: null, returns: goesHome({ person: "c", side: "left" }), stays: null, pose: UNSTATED },
         }],
       }),
       promised("it has gone down the line", here(), at("goes/end"), { type: "distance", from: held(onPart("pail"), STAGE_START), to: onPart("pail"), along: AXES.right }, { least: 1 }),
@@ -243,7 +241,7 @@ function bears(part: string): { readonly a: IAutoMovieFrameOffset; readonly b: R
 }
 
 /**
- * Two take a rope from a board between them. `b` gains a little and then loses two steps, and both let go.
+ * Two take a rope from a narrow counter between them. `b` gains a little and then loses two steps, and both let go.
  *
  * The rope draws `b` along, since it keeps its length.
  */
@@ -262,13 +260,10 @@ function tugged(): IStagedCase {
   const drawn = (toward: number, arrives: number): AutoMovieMotionReach.IThrough.IPlace => comesTo(hips, shifted(held(hips, STAGE_START), { y: -0.03, z: toward }), arrives);
   return companyCase("collaboration-tug-of-war", {
     seconds: 4.4, persons: [{ id: "a", at: { x: 0, y: 0, z: -apart }, moves: true }, { id: "b", at: { x: 0, y: 0, z: apart }, facing: 180, moves: true }],
-    boxes: [
-      tableAt({ x: 0, y: high, z: 0 }, { x: 0.3, z: 0.1 }),
-      softThing.cord({
+    tables: [tableAt({ x: 0, y: high, z: 0 }, { x: 0.3, z: 0.1, kind: "counter" })], boxes: [softThing.cord({
         id: "rope", matter: "hawser", from: { x: 0, y: high + radius, z: -reach }, to: { x: 0, y: high + radius, z: reach },
         sites: { "a left": 0.05, "a right": 0.2, middle: 0.5, "b right": 0.8, "b left": 0.95 },
-      }),
-    ],
+      })],
     does: () => [
       ...["a", "b"].map((person) => standsUntil(person, at("pulls/closed"))),
       AutoMovieMotionCollaboration.tugOfWar({

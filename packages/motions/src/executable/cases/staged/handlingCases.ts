@@ -60,7 +60,7 @@ export function handlingCases(): readonly IStagedCase[] {
 /** A carton that is lifted by its handle and set down beside its place. */
 function putDown(side: AutoMovieBodySide, turned: number = 0): IStagedCase {
   return companyCase(`handling-put-down-${turned === 0 ? side : "turned"}`, {
-    seconds: 3.2, boxes: [TABLE], things: () => [carton()],
+    seconds: 3.2, tables: [TABLE], things: () => [carton()],
     does: () => [
       picks({ side, holds: at("puts/leaves"), carried: { x: 0.1, y: 0.92, z: 0.42 } }),
       puts(side, turned),
@@ -73,9 +73,9 @@ function putDown(side: AutoMovieBodySide, turned: number = 0): IStagedCase {
 function takes(): readonly IStagedCase[] {
   const stays = promised("the carton stays", here(), at("way", 0.6), { type: "distance", from: held(onPart("load"), STAGE_START), to: onPart("load") }, { most: 0.001 });
   return [
-    companyCase("handling-pick-up-carried", { seconds: 2.4, boxes: [TABLE], things: () => [carton()], does: () => [picks({ side: "right", holds: null, carried: { x: 0, y: 1, z: 0.4 } })] }),
+    companyCase("handling-pick-up-carried", { seconds: 2.4, tables: [TABLE], things: () => [carton()], does: () => [picks({ side: "right", holds: null, carried: { x: 0, y: 1, z: 0.4 } })] }),
     companyCase("handling-pick-up-cut-before-grip", {
-      seconds: 1.8, boxes: [TABLE], things: () => [carton()],
+      seconds: 1.8, tables: [TABLE], things: () => [carton()],
       does: () => [
         AutoMovieMotionContact.rest({ id: "lies", location: here(), from: STAGE_START, lasts: null, a: tableAt.spot(), b: facing(onPart("load")), stance: UNSTATED }),
         { type: "instant", id: "way", location: here(), at: { type: "second", second: BEGIN + 0.2 } },
@@ -87,7 +87,7 @@ function takes(): readonly IStagedCase[] {
       ],
     }),
     companyCase("handling-pick-up-cut-lifted", {
-      seconds: 2.2, boxes: [TABLE], things: () => [carton()],
+      seconds: 2.2, tables: [TABLE], things: () => [carton()],
       does: () => [
         picks({ side: "right", holds: null, carried: null }),
         // Nobody says more than that the hand keeps the carton off the table.
@@ -95,7 +95,7 @@ function takes(): readonly IStagedCase[] {
       ],
     }),
     companyCase("handling-put-down-cut-released", {
-      seconds: 3.2, boxes: [TABLE], things: () => [carton()],
+      seconds: 3.2, tables: [TABLE], things: () => [carton()],
       does: () => [
         picks({ side: "right", holds: at("puts/leaves"), carried: { x: 0.1, y: 0.92, z: 0.42 } }),
         AutoMovieMotionHandling.putDown({
@@ -114,7 +114,7 @@ function bottle(): IStagedCase {
   return companyCase("handling-grasp", {
     seconds: 5.6, persons: [{ id: "a", moves: true }],
     // The first table stands beside the way.
-    boxes: [tableAt({ x: -0.42, y: 0.9, z: 0.4 }, { x: 0.12, z: 0.08 }), tableAt({ x: -0.18, y: 0.95, z: far + 0.7 }, { id: "shelf", x: 0.3, z: 0.1 })],
+    tables: [tableAt({ x: -0.42, y: 0.9, z: 0.4 }, { x: 0.12, z: 0.08, kind: "counter" }), tableAt({ x: -0.18, y: 0.95, z: far + 0.7 }, { id: "shelf", x: 0.3, z: 0.1, kind: "counter" })],
     things: () => [placeModel({ declaration: AutoMovieArchetypeDrinkware.create({ location: here(), id: "bottle", kind: "waterBottle", height: 0.19, diameter: 0.07, mass: 0.5 }, 1), at: { x: -0.42, y: 0.9, z: 0.4 } })],
     does: () => [
       standsUntil("a", at("walks/begin")),
@@ -165,7 +165,7 @@ function needles(): IStagedCase {
 function pours(): IStagedCase {
   const [tea, flow] = ["#8a4b1f", 0.8];
   return companyCase("handling-pour-into-cup", {
-    seconds: 5, boxes: [tableAt({ x: -0.15, y: 0.85, z: 0.45 })],
+    seconds: 5, tables: [tableAt({ x: -0.15, y: 0.85, z: 0.45 })],
     things: () => [
       placeModel({ declaration: cupFilling.pitcher({ color: tea, seconds: flow, falls: 0.1 }), at: { x: -0.3, y: 0.85, z: 0.38 } }), placeModel({ declaration: cupFilling.cup(tea), at: { x: -0.1, y: 0.85, z: 0.45 } }),
     ],
@@ -191,7 +191,7 @@ function lever(): IStagedCase {
   /** Metres by which the pin is drawn. */
   const drawn = 0.04;
   return companyCase("handling-work-held-lever", {
-    seconds: 4.6, boxes: [tableAt(place, { x: 0.12, z: 0.12 })],
+    seconds: 4.6, tables: [tableAt(place, { x: 0.12, z: 0.12, kind: "counter" })],
     things: () => [placeModel({ declaration: AutoMovieArchetypeFireExtinguisher.create({ location: here(), id: "extinguisher" }), at: place })],
     does: () => [
       AutoMovieMotionHandling.pickUp({
@@ -221,7 +221,7 @@ function writes(): IStagedCase {
   const point = facing(onPart("pen", "face"));
   const over = (x: number, y: number, z: number) => shifted(face, { x, y, z });
   return companyCase("handling-write-stroke", {
-    seconds: 3.4, boxes: [tableAt({ x: 0, y: 0.95, z: 0.45 })],
+    seconds: 3.4, tables: [tableAt({ x: 0, y: 0.95, z: 0.45 })],
     things: () => [
       placeModel({ declaration: AutoMovieArchetypePaper.create({ location: here(), id: "paper", format: "sheet", width: 0.21, length: 0.297, thickness: 0.0001, mass: 0.005 }), at: sheet!, fixed: true }),
       placeModel({ declaration: AutoMovieArchetypePen.create({ location: here(), id: "pen", length: 0.147, thickness: 0.009, mass: 0.007 }, 1), at: pen! }),

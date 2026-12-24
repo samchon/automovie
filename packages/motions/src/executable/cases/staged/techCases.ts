@@ -186,7 +186,7 @@ function onCups(lies: IAutoMovieFrameReference | null, until: IAutoMovieInstantR
 /** Headphones on a bench, or on the head until the hands have them. */
 function headphones(name: string, worn: boolean, seconds: number, does: () => readonly IAutoMovieStagingStatement[]): IStagedCase {
   return companyCase(`tech-headphones-${name}`, {
-    seconds, boxes: [workBench()],
+    seconds, tables: [workBench()],
     things: () => {
       const model = AutoMovieArchetypeHeadphones.create({ location: here(), id: "headphones", kind: "overEar", ...overEar });
       return [worn ? loose(model) : lying(model, { at: PLACE })];

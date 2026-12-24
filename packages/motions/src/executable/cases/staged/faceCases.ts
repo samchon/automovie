@@ -398,7 +398,7 @@ function smokes(): readonly IStagedCase[] {
       ],
     }),
     companyCase("face-tap-ash", {
-      seconds: 2.9, boxes: [table], things: () => [cigarette(), placeModel({ declaration: AutoMovieArchetypeAshtray.create({ location: here(), id: "tray", model: "harris" }), at: tray })],
+      seconds: 2.9, tables: [table], things: () => [cigarette(), placeModel({ declaration: AutoMovieArchetypeAshtray.create({ location: here(), id: "tray", model: "harris" }), at: tray })],
       does: () => [
         ...holds(),
         propAct.brings("comes over", BEGIN, [propAct.comes(onPart("cigarette", "flame"), shifted(onPart("tray", "inside"), { y: 0.04 }, turnedBy("x", 135)), 0.6, tilted(25))], 0.75), propAct.home(at("comes over/end"), "right", 0.6),

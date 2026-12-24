@@ -84,7 +84,7 @@ const handle = () => barGrip.join("right", { on: onPart("cup", "grip"), radius: 
 function cleared(): IStagedCase {
   const [x, y, z] = [-0.1, 0.9, 0.4] as const;
   return companyCase("scene-clear-away", {
-    seconds: 3.2, boxes: [tableAt({ x: -0.1, y, z: 0.45 })], things: () => [cup({ x, y, z })],
+    seconds: 3.2, tables: [tableAt({ x: -0.1, y, z: 0.45 })], things: () => [cup({ x, y, z })],
     does: () => [
       propAct.takes({ id: "takes", from: BEGIN, thing: "cup", grip: handle(), lies: worldAt({ x, y, z }), arrives: 0.45, clear: 0.08, holds: at("puts/leaves"), carry: propAct.comes(onPart("cup"), worldAt({ x, y: y + 0.08, z }), 0.35, propAct.nearly(5)) }),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "cup", on: worldAt({ x: x - 0.2, y, z }), arrives: 0.45, releases: 0.12 }),
@@ -100,7 +100,7 @@ function clearedOnto(): IStagedCase {
   const far: number = walk.step * (walk.steps - 1);
   const surface = onPart("plinth", "top");
   return companyCase("scene-clear-away-receptacle", {
-    seconds: 0.3 + 0.6 + 0.15 + 0.5 + goesAlong.lasts(walk) + 1.6, persons: [{ id: "a", moves: true }], boxes: [tableAt(place, { x: 0.12, z: 0.12 })],
+    seconds: 0.3 + 0.6 + 0.15 + 0.5 + goesAlong.lasts(walk) + 1.6, persons: [{ id: "a", moves: true }], tables: [tableAt(place, { x: 0.12, z: 0.12, kind: "counter" })],
     things: () => [
       cup(place), placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "plinth", height, width: 0.3, depth: 0.3, mass: 15 }), at: { x: -0.15, y: 0, z: far + 0.45 }, fixed: true }),
     ],
