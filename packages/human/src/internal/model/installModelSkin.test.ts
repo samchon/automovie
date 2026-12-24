@@ -98,10 +98,7 @@ test("detached edits refuse before construction, while missing registration repo
     assert.deepEqual(stale.errors.map((error) => error.segments), [["identity"]]);
   }
   assert.equal(queries.executions(), 0);
-  const invalid = queries.appearance(context, input, {}, 0);
-  assert.ok(!invalid.success);
-  assert.deepEqual(invalid.errors.map((error) => error.segments), [["size"]]);
-  assert.equal(queries.executions(), 0);
+
   const missing: ReturnType<typeof queries.skin> = queries.skin(context, input);
   assert.ok(!missing.success);
   assert.ok(missing.errors.some((error) => error.reason.includes("native bind")));
@@ -285,15 +282,18 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   assert.equal(neutral.value.model.id, model.id);
   assert.deepEqual(neutral.value.losses, []);
   const draw = identify({ ...input, construction: { ...input.construction, detail: "draw" } });
-  function portrait(melanin: number): IAutoMovieModelProducts.IAppearance {
+  function portrait(melanin: number, size?: number, told: readonly string[] = []): IAutoMovieModelProducts.IAppearance {
     const result = queries.appearance(context, draw, {
       pigmentation: { melanin, eumelaninShare: 0.7, haemoglobin: 0.02, iris: "green" },
-    });
+    }, size);
     assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+    assert.deepEqual((result.warnings ?? []).map(({ segments, value }) => [...segments, value].join(".")), told);
+    assert.ok((result.warnings ?? []).every(({ severity }) => severity === "warning"));
     return result.value;
   }
   const first = portrait(0.1);
-  const second = portrait(0.4);
+  // A pigment beyond its range is drawn at the end of the range and named.
+  const second = portrait(5, undefined, ["human.parameters.pigmentation.melanin"]);
   assert.notEqual(first.model.id, second.model.id);
   const a = first.model.parts.find((part) => part.id === "body")!.geometry;
   const b = second.model.parts.find((part) => part.id === "body")!.geometry;
@@ -305,7 +305,8 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   const colour = a.mesh.colors![0]!;
   positions[0] = initial + 1;
   a.mesh.colors![0] = colour + 1;
-  const repeated = portrait(0.1);
+  // An edge that no image has falls back to the one drawn before.
+  const repeated = portrait(0.1, 0, ["size.0"]);
   const c = repeated.model.parts.find((part) => part.id === "body")!.geometry;
   assert.ok(c.type === "mesh");
   assert.equal(readPreparedMeshBuffers(c.mesh)!.positions![0], initial);

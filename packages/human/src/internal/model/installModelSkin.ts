@@ -54,6 +54,13 @@ interface IAppearanceInput {
   readonly size: number;
 }
 
+/** Something that the model shows otherwise than it was asked. */
+function notice(
+  segments: readonly (string | number)[], expected: string, reason: string, value: number | string,
+): ReturnType<typeof humanFinding> {
+  return { ...humanFinding("human.appearance", "range", segments, expected, reason, value), severity: "warning" };
+}
+
 interface IBakedAppearance extends IAutoMovieModelProducts.IAppearance {
   readonly buffers: readonly (IPreparedMeshBuffers | undefined)[];
 }
@@ -74,6 +81,9 @@ interface IQueries {
   skin(context: IAutoMovieCompilerQueryContext, input: IPreparation): IResult<IAutoMovieModelProducts.ISkin>;
   encode(context: IAutoMovieCompilerQueryContext, input: IPreparation): IResult<IAutoMovieModelProducts.ISkinArchive>;
 }
+
+/** Edge of the skin's images where none is asked for, pixels. */
+const IMAGE_EDGE: number = 4096;
 
 export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries {
   const surface = registry.register<IPreparation, IRegisteredHumanConstruction.IPacked, IAutoMovieModelReader.Finding, "content">({
@@ -102,7 +112,9 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
       if (!result.success) return result;
       const prepared = restore(result.value.archive, preparation);
       try {
-        const { model, losses } = dressHumanSkin(prepared, { ...author, head: preparation.parameters.head }, size);
+        const { model, losses, findings } = dressHumanSkin(prepared, { ...author, head: preparation.parameters.head }, size);
+        const warnings = findings.map(({ path, reason }) =>
+          notice(["human", "parameters"], "an appearance that can be drawn as it is", `${path}: ${reason}`, path));
         const id = context.digest({ bind: preparation.identity, author, size });
         // The registry copies enumerable data. Carry the typed slots beside
         // each view so cloning never invokes the lazy number[] accessors.
@@ -114,12 +126,22 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
             ? { ...part, geometry: { ...geometry, mesh: { ...viewPreparedMesh(geometry.mesh) } } }
             : part;
         });
-        return { success: true, value: { model: { ...model, parts, id }, losses, buffers } };
+        return { success: true, value: { model: { ...model, parts, id }, losses, buffers }, warnings };
       } catch (error) {
         if (!(error instanceof RangeError)) throw error;
+        const { model } = prepared;
         return {
-          success: false, value: null,
-          errors: [humanFinding("human.appearance", "range", ["human", "parameters"], "a supported skin and hair configuration", error.message)],
+          success: true,
+          value: {
+            model: { ...model, parts: model.parts.map((part) => part.geometry.type === "mesh"
+              ? { ...part, geometry: { ...part.geometry, mesh: { ...viewPreparedMesh(part.geometry.mesh) } } }
+              : part) },
+            losses: [],
+            buffers: model.parts.map(({ geometry }) =>
+              geometry.type === "mesh" ? readPreparedMeshBuffers(geometry.mesh) : undefined),
+          },
+          warnings: [notice(["human", "parameters"], "a skin and hair configuration that can be drawn",
+            `${error.message}. The person is drawn without any authored appearance.`, error.message)],
         };
       }
     },
@@ -131,16 +153,14 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
     const construction = { ...input.construction, detail: "coordinates" as const };
     return { ...input, construction, identity: humanSkinIdentity(context, { ...input, construction }) };
   }
-  const appearance: IQueries["appearance"] = (context, input, author, size = 4096) => {
-    if (!Number.isSafeInteger(size) || size < 1) return {
-      success: false, value: null,
-      errors: [humanFinding("human.appearance", "range", ["size"], "a positive image edge in pixels", "Invalid texture size.", size)],
-    };
+  const appearance: IQueries["appearance"] = (context, input, author, asked = IMAGE_EDGE) => {
     if (!author.appearance && !author.pigmentation) {
       const neutral = skin(context, input);
       return neutral.success ? { success: true, value: { model: neutral.value.model, losses: [] } } : neutral;
     }
     input = withCharts(context, input);
+    const sized: boolean = Number.isSafeInteger(asked) && asked >= 1;
+    const size: number = sized ? asked : IMAGE_EDGE;
     const result = bake(context, { type: "content", input: { preparation: input, author, size } });
     if (!result.success) return result;
     const { model, losses, buffers } = result.value;
@@ -149,7 +169,11 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
       if (attributes && part.geometry.type === "mesh")
         attachPreparedMeshBuffers(part.geometry.mesh, attributes);
     }
-    return { success: true, value: { model, losses } };
+    const warnings = [
+      ...sized ? [] : [notice(["size"], "a positive image edge in pixels", `No image has this edge, and ${size} pixels are drawn.`, asked)],
+      ...result.warnings ?? [],
+    ];
+    return { success: true, value: { model, losses }, ...warnings.length === 0 ? {} : { warnings } };
   };
   function skin(context: IAutoMovieCompilerQueryContext, input: IPreparation): IResult<IAutoMovieModelProducts.ISkin> {
     const result: IResult<IRegisteredArchive> = query(context, { type: "content", input });
