@@ -16,17 +16,14 @@ import type { IMotionArchive } from "./IMotionArchive";
 import { asksPreparation } from "./asksPreparation";
 import { loadMotionArchive } from "./loadMotionArchive";
 import { publishMotionArchive } from "./publishMotionArchive";
+import { writeMotionPageModule } from "./writeMotionPageModule";
 
 /**
- * Prepare the motion modules of a production that ask for it, so that the page
- * downloads their recorded motion and never computes it. A module asks with the
- * directive `"use prepared"` at its top, wherever it lies, or by lying in a
+ * Prepare the modules of a production that ask for it, so that the page downloads
+ * their motion or any other plain value and never computes it. A module asks with
+ * the directive `"use prepared"` at its top, wherever it lies, or by lying in a
  * folder named `motion-tracks`. Keep one current result per imported entry
  * until the Vite server closes.
- *
- * @todo Waits for `AutoMovieCompiler` to archive any value a module computes,
- *   such as a cloth or a table; it archives compiled motion only. Then the same directive prepares those, and a module need
- *   not export declarations, a performance and rates.
  */
 export function createMotionTrackPlugin(root: string, port: number): Plugin {
   const folder: string = path.resolve(root);
@@ -103,7 +100,7 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
       try {
         if (closed) throw new Error("The motion server has closed");
         const newer: readonly [number, string] | undefined = addresses.get(entry);
-        if (newer !== undefined && newer[0] > requested) return moduleSource(newer[1]);
+        if (newer !== undefined && newer[0] > requested) return writeMotionPageModule(archives.get(newer[1])!);
         const esbuild: typeof Esbuild = loadProductionDependency(
           root,
           "esbuild",
@@ -163,7 +160,13 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
           this.addWatchFile(path.resolve(root, input));
         const bundle: string = built.outputFiles[0]!.text;
         sources.set(entry, hashText(JSON.stringify([entry, bundle])));
-        const archive: IMotionArchive = await loadMotionArchive(compiler, storage, entry, bundle);
+        const archive: IMotionArchive = await loadMotionArchive({
+          compiler,
+          program: JSON.stringify([active.compilerDigest, process.version, process.platform, process.arch]),
+          storage,
+          entry,
+          bundle,
+        });
         const key: string = publishMotionArchive(
           archives,
           addresses,
@@ -171,17 +174,10 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
           requested,
           archive,
         );
-        return moduleSource(key);
+        return writeMotionPageModule(archives.get(key)!);
       } finally {
         release(undefined);
       }
     },
   };
-
-  function moduleSource(key: string): string {
-    return `import { AutoMovieCompiler } from "@automovie/compiler";
-const response = await fetch("/__automovie/motion/${key}");
-if (!response.ok) throw new Error("Motion archive failed: " + response.status);
-export default AutoMovieCompiler.decode(new Uint8Array(await response.arrayBuffer()));`;
-  }
 }

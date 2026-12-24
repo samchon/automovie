@@ -32,7 +32,11 @@ export function createCompilerStorage(root: string): IAutoMovieCompilerStorage {
     try {
       const bytes: Buffer = await readFile(file(address));
       await touchFile(file(address));
-      return { generation: hashBytes(bytes), size: bytes.length, bytes };
+      // A slice of a Buffer shares its memory, and the reader of these bytes needs a copy.
+      return {
+        generation: hashBytes(bytes), size: bytes.length,
+        bytes: new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.length),
+      };
     } catch (error) {
       if (readErrorCode(error) === "ENOENT") return null;
       throw error;

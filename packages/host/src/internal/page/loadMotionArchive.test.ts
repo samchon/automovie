@@ -1,7 +1,7 @@
-import { AutoMovieCompiler, type IAutoMovieCompilerStorage } from "@automovie/compiler";
-import type { IAutoMovieCompilerFinding } from "@automovie/interface";
+import { AutoMovieCompiler, AutoMovieCompilerMotionLoading, type IAutoMovieCompilerStorage } from "@automovie/compiler";
+import type { IAutoMovieCompilerFinding, IAutoMovieStaging } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { test } from "vitest";
@@ -50,6 +50,7 @@ test("a fresh compiler restores private bytes and publishes only the matching sc
       return true;
     },
   };
+  const lines: string[] = [];
   async function load(seconds: number, sdk: string = "one"): Promise<IMotionArchive> {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler({
       identity: () => ({
@@ -58,11 +59,13 @@ test("a fresh compiler restores private bytes and publishes only the matching sc
       }),
     });
     try {
-      return await loadMotionArchive(compiler, storage, path.resolve("input.ts"),
-        "exports.default = " + JSON.stringify({
+      return await loadMotionArchive({
+        compiler, program: sdk, storage, entry: path.resolve("input.ts"), write: (line) => { lines.push(line); },
+        bundle: "exports.default = " + JSON.stringify({
           declarations: [takePerformance(seconds)], performance: "trial",
           rates: [{ numerator: 24, denominator: 1 }],
-        }));
+        }),
+      });
     } finally {
       compiler.close();
     }
@@ -74,7 +77,8 @@ test("a fresh compiler restores private bytes and publishes only the matching sc
   assert.notDeepEqual(initial.bytes, saved.bytes);
   assert.ok(Array.isArray(AutoMovieCompiler.decode(initial.bytes)));
   assert.notEqual((await load(2)).key, initial.key);
-  const foreign: IAutoMovieCompilerStorage.IStored = files.get(address)!;
+  const foreign: IAutoMovieCompilerStorage.IStored = [...files][1]![1];
+  assert.deepEqual(lines, []);
   assert.notDeepEqual(foreign.bytes, saved.bytes);
   for (const bytes of [
     foreign.bytes, saved.bytes.subarray(0, 0), saved.bytes.subarray(0, -1),
@@ -88,11 +92,13 @@ test("a fresh compiler restores private bytes and publishes only the matching sc
     const rebuilt: IMotionArchive = await load(1);
     assert.equal(rebuilt.cache, "miss");
     assert.deepEqual(rebuilt.bytes, initial.bytes);
+    assert.match(lines.pop()!, /is damaged and is computed again/u);
+    assert.deepEqual(lines, []);
   }
   assert.equal((await load(1, "two")).cache, "miss");
 });
 
-test("misses and hits emit each ordered stage warning once and keep silent stages silent", async (): Promise<void> => {
+test("a hit prints the warnings of the first preparation again and compiles nothing", async (): Promise<void> => {
   const root: string = await mkdtemp(path.join(tmpdir(), "motion-warnings-"));
   const entry: string = path.join(root, "source.ts");
   const storage: IAutoMovieCompilerStorage = createCompilerStorage(root);
@@ -105,7 +111,8 @@ test("misses and hits emit each ordered stage warning once and keep silent stage
     };
   }
   try {
-    for (const stages of [[], ["record"], ["submit", "adopt", "record"]]) {
+    for (const stages of [[], ["record"], ["submit", "record"]]) {
+      let payload: Buffer | undefined;
       for (const cache of ["miss", "hit"]) {
         const compiler: AutoMovieCompiler = new AutoMovieCompiler({
           identity: () => ({
@@ -114,8 +121,9 @@ test("misses and hits emit each ordered stage warning once and keep silent stage
           }),
         });
         try {
-          const source: Parameters<typeof loadMotionArchive>[0] = {
+          const source: Parameters<typeof loadMotionArchive>[0]["compiler"] = {
             open(id: string) {
+              assert.equal(cache, "miss");
               const session: AutoMovieCompiler = compiler.open(id);
               return {
                 replace(nodes) {
@@ -124,12 +132,7 @@ test("misses and hits emit each ordered stage warning once and keep silent stage
                     ? { ...result, warnings: [...(result.warnings ?? []), warning("submit")] }
                     : result;
                 },
-                async archive(target, store) {
-                  const result: Awaited<ReturnType<typeof session.archive>> = await session.archive(target, store);
-                  return stages.includes("adopt")
-                    ? { ...result, warnings: [...(result.warnings ?? []), warning("adopt")] }
-                    : result;
-                },
+                staging: session.staging,
                 motion: { query: {
                   record(...args) {
                     const result: ReturnType<typeof session.motion.query.record> = session.motion.query.record(...args);
@@ -142,20 +145,137 @@ test("misses and hits emit each ordered stage warning once and keep silent stage
             },
           };
           const lines: string[] = [];
-          const result: IMotionArchive = await loadMotionArchive(
-            source, storage, entry, "exports.default = " + JSON.stringify({
+          const result: IMotionArchive = await loadMotionArchive({
+            compiler: source, program: JSON.stringify(stages), storage, entry,
+            bundle: "exports.default = " + JSON.stringify({
               declarations: [takePerformance(1)], performance: "trial",
               rates: [{ numerator: 24, denominator: 1 }],
             }),
-            (line: string): void => { lines.push(line); },
-          );
+            write: (line: string): void => { lines.push(line); },
+          });
           assert.equal(result.cache, cache);
+          payload ??= result.bytes;
+          assert.deepEqual(result.bytes, payload);
           assert.deepEqual(lines, stages.map((stage: string): string => JSON.stringify(warning(stage))));
         } finally {
           compiler.close();
         }
       }
     }
+  } finally {
+    await rm(root, { recursive: true });
+  }
+});
+
+/** No module here may ask for a compile. */
+const NO_COMPILER: Parameters<typeof loadMotionArchive>[0]["compiler"] = {
+  open: (): never => assert.fail("A plain value needs no compiler."),
+};
+
+test("any plain value is prepared once and comes back equal, and a value that is not plain is refused", async (): Promise<void> => {
+  const root: string = await mkdtemp(path.join(tmpdir(), "motion-value-"));
+  const runs: string = path.join(root, "runs.txt");
+  const storage: IAutoMovieCompilerStorage = createCompilerStorage(root);
+  function load(value: string): Promise<IMotionArchive> {
+    return loadMotionArchive({
+      compiler: NO_COMPILER, program: "one", storage, entry: path.join(root, "table.ts"),
+      bundle: `require("node:fs").appendFileSync(${JSON.stringify(runs)}, "x"); exports.default = ${value};`,
+      write: (line: string): never => assert.fail(line),
+    });
+  }
+  try {
+    const table: string = "{ heights: Float64Array.of(0.1, -0, 1e300), names: new Map([['a', null]]) }";
+    for (const cache of ["miss", "hit"]) {
+      const result: IMotionArchive = await load(table);
+      assert.equal(result.cache, cache);
+      assert.equal(result.identity, null);
+      assert.deepEqual(AutoMovieCompiler.decode(new Uint8Array(result.bytes)), {
+        heights: Float64Array.of(0.1, -0, 1e300), names: new Map([["a", null]]),
+      });
+    }
+    assert.equal(await readFile(runs, "utf8"), "x");
+    for (const value of ["new Set()", "Symbol()", "() => 0", "new Date()"])
+      await assert.rejects(load(`{ samples: [${value}] }`), TypeError);
+  } finally {
+    await rm(root, { recursive: true });
+  }
+});
+
+test("a storage that fails costs a line and never the result", async (): Promise<void> => {
+  async function load(storage: IAutoMovieCompilerStorage): Promise<readonly [IMotionArchive, string[]]> {
+    const lines: string[] = [];
+    return [await loadMotionArchive({
+      compiler: NO_COMPILER, program: "one", storage, entry: "table.ts", bundle: "exports.default = [1, 2]",
+      write: (line: string): void => { lines.push(line); },
+    }), lines];
+  }
+  const failed: () => Promise<never> = () => Promise.reject(new Error("disk full"));
+  const [unread, first] = await load({ read: failed, store: () => assert.fail("Nobody knows what it would replace.") });
+  const [unstored, second] = await load({ read: () => Promise.resolve(null), store: failed });
+  for (const [archive, lines] of [[unread, first], [unstored, second]] as const) {
+    assert.equal(archive.cache, "miss");
+    assert.deepEqual(AutoMovieCompiler.decode(new Uint8Array(archive.bytes)), [1, 2]);
+    assert.equal(lines.length, 1);
+    assert.match(lines[0]!, /disk full/u);
+  }
+});
+
+test("a staging is stored by its inputs, and the page loads its motion with the identity of the program", async (): Promise<void> => {
+  const root: string = await mkdtemp(path.join(tmpdir(), "motion-staging-"));
+  const storage: IAutoMovieCompilerStorage = createCompilerStorage(root);
+  const location = { file: "ball.ts", line: 1, column: 1 };
+  /** A ball that leaves a height of 1 m and flies freely until `end`. */
+  function fly(end: number): IAutoMovieStaging {
+    return {
+      type: "staging", id: "flight", location, tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: { type: "instant", id: "end" },
+      bodies: [{
+        id: "ball", location,
+        rig: {
+          type: "rig", id: "ball", location,
+          links: [{
+            id: "ball", solids: [],
+            mass: { mass: 0.4, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0.002, y: 0.002, z: 0.002 }, products: { x: 0, y: 0, z: 0 } },
+          }],
+        },
+        start: {
+          in: { type: "world" }, place: { position: { x: 3, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          velocity: { linear: { x: 0, y: 6, z: 0 }, angular: { x: 0, y: 0, z: 0 } },
+        },
+      }],
+      statements: [{ type: "instant", id: "end", location, at: { type: "second", second: end } }],
+    };
+  }
+  async function load(end: number, comment: string = ""): Promise<IMotionArchive> {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler({
+      identity: () => ({
+        compilerDigest: "one", productionDigest: comment, runtime: "runtime", platform: "platform", architecture: "architecture",
+      }),
+    });
+    try {
+      return await loadMotionArchive({
+        compiler, program: "one", storage, entry: path.join(root, "ball.ts"), write: () => undefined,
+        bundle: `${comment}exports.default = ${JSON.stringify({ declarations: [fly(end)], staging: "flight" })}`,
+      });
+    } finally {
+      compiler.close();
+    }
+  }
+  try {
+    const first: IMotionArchive = await load(2);
+    assert.equal(first.cache, "miss");
+    assert.equal(first.identity, "one");
+    const loaded = AutoMovieCompilerMotionLoading.load({ bytes: new Uint8Array(first.bytes), identity: "one" });
+    assert.ok(loaded.success);
+    assert.deepEqual(loaded.value.motion.interval, { start: 0, end: 2 });
+    assert.equal(AutoMovieCompilerMotionLoading.load({ bytes: new Uint8Array(first.bytes), identity: "two" }).success, false);
+    // Another text of the module with the same declarations asks for nothing new.
+    const second: IMotionArchive = await load(2, "/* edited */ ");
+    assert.equal(second.cache, "hit");
+    assert.deepEqual(second.bytes, first.bytes);
+    const third: IMotionArchive = await load(3);
+    assert.equal(third.cache, "miss");
+    assert.notEqual(third.key, first.key);
   } finally {
     await rm(root, { recursive: true });
   }

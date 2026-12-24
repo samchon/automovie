@@ -9,7 +9,7 @@ test("late requests cannot evict newer inspector edits or another entry's shared
   const addresses: Map<string, readonly [number, string]> = new Map();
   function publish(entry: string, revision: number, key: string): string {
     return publishMotionArchive(archives, addresses, entry, revision, {
-      key, cache: "miss", bytes: Buffer.from(key),
+      key, cache: "miss", bytes: Buffer.from(key), identity: null,
     });
   }
   publish("first", 1, "common");

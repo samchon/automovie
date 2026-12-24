@@ -5,14 +5,12 @@ import { compileFunction } from "node:vm";
 
 import { reportMotionFindings } from "../doctor/reportMotionFindings";
 
-import type { IMotionModule } from "./IMotionModule";
-
-/** Run a trusted CommonJS motion bundle with its own progress callback. */
+/** Run a trusted CommonJS bundle with its own progress callback and give its default export. */
 export async function runMotionBundle(
   filename: string,
   bundle: string,
   write: (line: string) => void,
-): Promise<IMotionModule> {
+): Promise<unknown> {
   // Bind both names locally so even an asynchronous export cannot replace
   // the process-wide progress callback or report to another preparation.
   const host: IAutoMoviePreparationHost = Object.create(globalThis);
@@ -33,13 +31,5 @@ export async function runMotionBundle(
     ["exports", "require", "module", "__filename", "__dirname", "globalThis", "global"],
     { filename },
   ).call(entry.exports, entry.exports, load, entry, filename, path.dirname(filename), host, host);
-  const source: IMotionModule = await entry.exports.default;
-  if (
-    !source ||
-    !Array.isArray(source.declarations) ||
-    typeof source.performance !== "string" ||
-    !Array.isArray(source.rates)
-  )
-    throw new Error("A motion module must default-export declarations, performance and rates");
-  return source;
+  return await entry.exports.default;
 }
