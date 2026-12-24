@@ -24,11 +24,7 @@ export function readHumanLegStrength(
   const law: IHumanLegStrength.ILaw = HUMAN_LEG_STRENGTH[motion][male
     ? "male"
     : "female"][humanLegAges(age).group];
-  const { from, to, count, speed } = MEASURED[motion.startsWith("hip")
-    ? "hip"
-    : motion.startsWith("knee")
-      ? "knee"
-      : "ankle"];
+  const { from, to, count, speed } = MEASURED[motion];
   return {
     most: height * mass * GRAVITY * law.share,
     byValue: Array.from({ length: count }, (_, index): IAutoMovieRigFactor => {
@@ -67,8 +63,16 @@ const GRAVITY: number = 9.81;
 const DEGREES: number = 180 / Math.PI;
 
 /** Range in radians, number of angles, and the lower of both set speeds in degrees per second. */
-const MEASURED = {
-  hip: { from: -0.5, to: 1.3, count: 10, speed: 60 },
-  knee: { from: 0, to: 1.8, count: 10, speed: 75 },
-  ankle: { from: -0.6, to: 0.5, count: 8, speed: 60 },
-} as const;
+const HIP = { from: -0.5, to: 1.3, count: 10, speed: 60 };
+const KNEE = { from: 0, to: 1.8, count: 10, speed: 75 };
+const ANKLE = { from: -0.6, to: 0.5, count: 8, speed: 60 };
+
+/** What the study measured each motion over. */
+const MEASURED: Readonly<Record<keyof typeof HUMAN_LEG_STRENGTH, typeof HIP>> = {
+  hipFlexion: HIP,
+  hipExtension: HIP,
+  kneeFlexion: KNEE,
+  kneeExtension: KNEE,
+  ankleDorsiflexion: ANKLE,
+  anklePlantarflexion: ANKLE,
+};

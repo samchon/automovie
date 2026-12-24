@@ -1,13 +1,14 @@
-import { humanBranches } from "./humanBranches";
+import { HUMAN_FINGERS } from "./HUMAN_FINGERS";
+import type { IHumanPhalanx } from "./IHumanPhalanx";
 
-/** The bones of the fingers, each with its side. The table of the branches names them. */
-export const HUMAN_PHALANGES: ReadonlyMap<string, "left" | "right"> = phalanges();
-
-function phalanges(): Map<string, "left" | "right"> {
-  const bones: Map<string, "left" | "right"> = new Map();
-  humanBranches((region, side, _parent, stations): void => {
-    if (region !== "finger" || side === null) return;
-    for (const bone of stations.flat()) bones.set(bone, side);
-  });
-  return bones;
-}
+/** The bones of the fingers of both hands by their names. */
+export const HUMAN_PHALANGES: ReadonlyMap<string, IHumanPhalanx> = new Map(
+  (["left", "right"] as const).flatMap((side) =>
+    HUMAN_FINGERS.flatMap(({ name, phalanges, rolled, spread }) =>
+      phalanges.map((phalanx, index): [string, IHumanPhalanx] => {
+        const bone = `${side}${name}${phalanx}` as IHumanPhalanx["bone"];
+        return [bone, {
+          bone, side, spread, rolled: rolled.includes(phalanx), last: index === phalanges.length - 1,
+        }];
+      }))),
+);

@@ -3,7 +3,7 @@ import type {
   IAutoMovieJointAxes,
 } from "@automovie/interface";
 
-import { HUMANOID_HAND_AXIS_BONES } from "./HUMANOID_HAND_AXIS_BONES";
+import { HUMAN_PHALANGES } from "../model/HUMAN_PHALANGES";
 
 export const HUMANOID_JOINT_AXES: Partial<
   Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>
@@ -36,10 +36,10 @@ export const HUMANOID_JOINT_AXES: Partial<
     ...hand,
     abduction: { x: 0, y: -1, z: 0 },
   };
-  for (const side of ["left", "right"])
-    for (const s of HUMANOID_HAND_AXIS_BONES)
-      table[`${side}${s}` as AutoMovieHumanoidBone] =
-        s.startsWith("Ring") || s.startsWith("Little") ? ulnar : hand;
+  table.leftHand = hand;
+  table.rightHand = hand;
+  for (const { bone, spread } of HUMAN_PHALANGES.values())
+    table[bone] = spread < 0 ? ulnar : hand;
   const forwardFlexing: AutoMovieHumanoidBone[] = [
     "leftUpperLeg",
     "rightUpperLeg",

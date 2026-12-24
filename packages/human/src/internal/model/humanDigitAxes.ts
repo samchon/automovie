@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_FINGER_FORMS } from "../profile-loft/limb/HUMAN_FINGER_FORMS";
+import { HUMAN_PHALANGES } from "./HUMAN_PHALANGES";
 import type { IHumanDigitBone } from "./IHumanDigitBone";
 
 /**
@@ -34,26 +35,27 @@ export function humanDigitAxes(
   bones: readonly IHumanDigitBone[],
 ): ReadonlyMap<string, IAutoMovieJointAxes> {
   const digits: readonly IHumanDigitBone[] = bones.filter(({ bone }) =>
-    DIGIT.test(bone),
+    HUMAN_PHALANGES.has(bone),
   );
   const next: ReadonlyMap<string | null, IAutoMovieVector3> = new Map(
     digits.map(({ parent, rest }) => [parent, rest.translation]),
   );
   const result: Map<string, IAutoMovieJointAxes> = new Map();
   for (const { bone, rest, anatomicalToRest } of digits) {
+    const { side, spread, rolled, last } = HUMAN_PHALANGES.get(bone)!;
     // The last bone continues the one before it.
     const along: IAutoMovieVector3 | undefined = next.get(bone) ??
-      (bone.endsWith("Distal") ? rest.translation
+      (last ? rest.translation
         : anatomicalToRest && Q.rotateVector(anatomicalToRest.rotation, UP));
     if (along === undefined || V.length(along) === 0) continue;
     const out: IAutoMovieVector3 = V.scale(
       V.normalize(along),
-      bone.startsWith("left") ? 1 : -1,
+      side === "left" ? 1 : -1,
     );
     const upright: IAutoMovieVector3 = V.subtract(UP, V.scale(out, out.y));
     if (V.length(upright) === 0) continue;
     const level: IAutoMovieVector3 = V.normalize(upright);
-    const roll: number = /Thumb(Proximal|Distal)$/u.test(bone) ? THUMB_ROLL : 0;
+    const roll: number = rolled ? THUMB_ROLL : 0;
     const back: IAutoMovieVector3 = V.add(
       V.scale(level, Math.cos(roll)),
       V.scale(V.cross(out, level), Math.sin(roll)),
@@ -61,14 +63,12 @@ export function humanDigitAxes(
     result.set(bone, {
       flexion: plain(V.cross(out, back)),
       // The ring and little fingers spread away from the middle one, the others toward the thumb.
-      abduction: plain(V.scale(back, /Ring|Little/u.test(bone) ? -1 : 1)),
+      abduction: plain(V.scale(back, spread)),
       twist: plain(out),
     });
   }
   return result;
 }
-
-const DIGIT: RegExp = /^(left|right)(Thumb|Index|Middle|Ring|Little)(Metacarpal|Proximal|Intermediate|Distal)$/u;
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 

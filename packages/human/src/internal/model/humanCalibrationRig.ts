@@ -14,7 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import { humanCanonicalBodyStations } from "../canonical-body/canonical-body/humanCanonicalBodyStations";
+import { HUMAN_BOUND_MEASURES } from "./HUMAN_BOUND_MEASURES";
 import { humanBindPaths } from "./humanBindPaths";
+import { humanBranches } from "./humanBranches";
 import { humanFinding } from "./humanFinding";
 import { humanObservedSkeleton } from "./humanObservedSkeleton";
 import { humanResult } from "./humanResult";
@@ -37,8 +39,12 @@ export function humanCalibrationRig(
   ) => ({
     bone, parent, position: metres(position), tip: metres(toward),
     // The calibration foot frame places both heel planes at native Y = 0.
-    ...(bone.endsWith("Foot") ? { heel: { y: 0 } } : {}),
+    ...(HUMAN_BOUND_MEASURES[bone as AutoMovieHumanJointName] === "foot" ? { heel: { y: 0 } } : {}),
   })));
+  const outstretched: Set<AutoMovieHumanJointName> = new Set();
+  humanBranches((region, _side, _parent, stations): void => {
+    if (region === "arm" || region === "finger") outstretched.add(stations[0]![0]!);
+  });
   const native: IObservation[] = [];
   const canonical: IObservation[] = [];
   for (const { bone, position, toward } of bones) {
@@ -46,9 +52,7 @@ export function humanCalibrationRig(
     // The sagittal plane defines lateral for trunk and leg paths. In the
     // outstretched hands use the dorsal direction, pulled back to native
     // through the same rotation that pronates and extends each finger.
-    const transverse: IPoint = /Shoulder|ThumbMetacarpal|(Index|Middle|Ring|Little)Proximal/.test(
-      bone,
-    )
+    const transverse: IPoint = outstretched.has(joint)
       ? { x: 0, y: 1, z: 0 }
       : { x: 1, y: 0, z: 0 };
     const phase = Q.rotateVector(Q.inverse(rest.turnOf.get(bone)!), transverse);

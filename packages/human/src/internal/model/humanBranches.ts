@@ -3,6 +3,8 @@ import type {
   IAutoMovieHumanSharedSkeleton,
 } from "@automovie/interface";
 
+import { HUMAN_FINGERS } from "./HUMAN_FINGERS";
+
 /**
  * Parent-first paths of the anatomical rig. A shared station keeps distinct
  * controls without a coincident tangent segment. The last control of a path
@@ -35,15 +37,10 @@ export function humanBranches(
       ],
       `${side}MiddleProximal`,
     );
-    visit("finger", side, `${side}Hand`, [
-      [`${side}ThumbMetacarpal`],
-      [`${side}ThumbProximal`],
-      [`${side}ThumbDistal`],
-    ]);
-    for (const digit of ["Index", "Middle", "Ring", "Little"] as const)
-      visit("finger", side, `${side}Hand`, [
-        [`${side}${digit}Proximal`], [`${side}${digit}Intermediate`], [`${side}${digit}Distal`],
-      ]);
+    for (const { name, phalanges } of HUMAN_FINGERS)
+      visit("finger", side, `${side}Hand`, phalanges.map(
+        (phalanx) => [`${side}${name}${phalanx}` as AutoMovieHumanJointName],
+      ));
     visit(
       "leg",
       side,

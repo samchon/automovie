@@ -8,13 +8,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_RIDING_JOINTS } from "./HUMAN_RIDING_JOINTS";
 import { humanDigitAxes } from "./humanDigitAxes";
 import { stateHumanoid } from "../humanoid-rom/stateHumanoid";
 
 /**
  * Project a registered T onto the VRM hierarchy. Extra centres retain their
  * anatomical parents and offsets even when they have no independent channel.
- * The hallux root defines the common toes pivot on each side. Fingers and thumbs
+ * The first toe of the path, the root of the hallux, defines the common toes pivot on each side. Fingers and thumbs
  * carry the axes of their own bones. Every joint states its range and axes.
  */
 export function humanHumanoid(
@@ -23,12 +24,14 @@ export function humanHumanoid(
 ): IAutoMovieModelProducts.IHumanoid {
   const centres = new Map<AutoMovieHumanJointName, IAutoMovieVector3>();
   const tips = new Map<AutoMovieHumanJointName, IAutoMovieVector3>();
+  const named: ReadonlySet<string> = new Set(rig.bones.map(({ bone }) => bone));
   for (const line of rig.centerlines)
     for (const [index, station] of line.stations.entries())
       for (const name of station.joints) {
         centres.set(name, station.position);
         const next = line.stations[index + 1];
-        if (next?.id.endsWith("End")) tips.set(name, next.position);
+        // A path ends at the next joint or at a measured tip, which no joint names.
+        if (next?.joints.length === 0 && !named.has(next.id)) tips.set(name, next.position);
       }
   const carriers = new Map<AutoMovieHumanJointName, AutoMovieHumanoidBone>();
   const pivots = new Map<AutoMovieHumanoidBone, IAutoMovieVector3>();
@@ -41,11 +44,7 @@ export function humanHumanoid(
     const tip = tips.get(bone);
     const carrier = slot(bone, ancestor);
     carriers.set(bone, carrier);
-    if (
-      carrier === bone ||
-      bone === "leftHalluxProximal" ||
-      bone === "rightHalluxProximal"
-    ) {
+    if (!pivots.has(carrier)) {
       pivots.set(carrier, centre);
       const axes = digits.get(bone);
       bones.push({
@@ -80,14 +79,7 @@ function slot(
   bone: AutoMovieHumanJointName,
   ancestor: AutoMovieHumanoidBone | null,
 ): AutoMovieHumanoidBone {
-  if (
-    bone === "atlas" ||
-    bone.endsWith("Scapula") ||
-    bone.endsWith("Midfoot") ||
-    bone.endsWith("Subtalar")
-  )
-    return ancestor!;
-  if (bone.includes("Hallux") || bone.includes("Toe"))
-    return bone.startsWith("left") ? "leftToes" : "rightToes";
+  if (bone in HUMAN_RIDING_JOINTS)
+    return HUMAN_RIDING_JOINTS[bone as keyof typeof HUMAN_RIDING_JOINTS] ?? ancestor!;
   return bone as AutoMovieHumanJointName & AutoMovieHumanoidBone;
 }

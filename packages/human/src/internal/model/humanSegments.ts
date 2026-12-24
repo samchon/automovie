@@ -145,7 +145,7 @@ function distribute(geometry: Geometry): Map<AutoMovieHumanoidBone, number> {
   );
   const hands = (["left", "right"] as const).map((side) =>
     [...volume.keys()].filter((bone) =>
-      bone === `${side}Hand` || HUMAN_PHALANGES.get(bone) === side));
+      bone === `${side}Hand` || HUMAN_PHALANGES.get(bone)?.side === side));
   const masses = new Map<AutoMovieHumanoidBone, number>();
   for (const { share, bones } of humanMassGroups(hands)) {
     const own = bones.filter((bone) => volume.has(bone));

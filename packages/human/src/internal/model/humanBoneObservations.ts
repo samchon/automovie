@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_RIDING_JOINTS } from "./HUMAN_RIDING_JOINTS";
 import { humanBranches } from "./humanBranches";
 import { humanFinding } from "./humanFinding";
 
@@ -58,7 +59,8 @@ export function humanBoneObservations(
   humanBranches((_region, _side, parent, groups, end) => {
     let center: Point | undefined;
     for (const [slot, group] of groups.entries()) {
-      const joint = group.find((name) => !name.endsWith("Scapula") && !name.endsWith("Subtalar"))!;
+      // Of coincident controls the one with a channel names the station.
+      const joint = group.find((name) => !(name in HUMAN_RIDING_JOINTS)) ?? group[0]!;
       const index = indices.get(joint);
       if (index === undefined) {
         refuse([], `a directed station for ${joint}`, "Incomplete anatomical path.");

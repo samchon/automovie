@@ -20,6 +20,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanDefaultHumanoidRom } from "../../rom/AutoMovieHumanDefaultHumanoidRom";
+import { HUMAN_JOINT_MOTIONS } from "../joint/read-human-joint-strength/HUMAN_JOINT_MOTIONS";
+import { isHumanLegMotion } from "../joint/read-human-joint-strength/isHumanLegMotion";
 import { readHumanJointStrength } from "../joint/read-human-joint-strength/readHumanJointStrength";
 import { readHumanLegStrength } from "../joint/read-human-joint-strength/readHumanLegStrength";
 import type { IFigureGirdle } from "./IFigureGirdle";
@@ -189,14 +191,14 @@ export function figureJoints(
     way: number,
   ): Pick<IAutoMovieRigFreedom, "strength"> {
     if (person === null) return {};
-    const motions = name === "flexion"
-      ? LEG_MOTIONS[bone.replace(/^(left|right)/u, "")]
-      : undefined;
     const single = readHumanJointStrength(person, bone, name);
-    if (motions === undefined && single === undefined) return {};
-    const [toMaximum, toMinimum]: readonly IAutoMovieRigStrength.IDirection[] = motions
-      ? motions.map((motion) => readHumanLegStrength(person, motion))
-      : [{ most: single!.toMaximum }, { most: single!.toMinimum }];
+    if (single === undefined) return {};
+    const [toMaximum, toMinimum]: readonly IAutoMovieRigStrength.IDirection[] = (
+      [single.toMaximum, single.toMinimum] as const
+    ).map((most, index): IAutoMovieRigStrength.IDirection => {
+      const motion: string = HUMAN_JOINT_MOTIONS[bone]![name]![index]!;
+      return isHumanLegMotion(motion) ? readHumanLegStrength(person, motion) : { most };
+    });
     return {
       strength: way > 0
         ? { raising: toMaximum!, lowering: toMinimum! }
@@ -204,13 +206,6 @@ export function figureJoints(
     };
   }
 }
-
-/** The motions toward the clinical maximum and minimum of a bone's flexion. */
-const LEG_MOTIONS: Readonly<Record<string, readonly [Parameters<typeof readHumanLegStrength>[1], Parameters<typeof readHumanLegStrength>[1]]>> = {
-  UpperLeg: ["hipFlexion", "hipExtension"],
-  LowerLeg: ["kneeFlexion", "kneeExtension"],
-  Foot: ["ankleDorsiflexion", "anklePlantarflexion"],
-};
 
 /** The axes of the shared skeleton from the parent to the child. */
 function orderOf(

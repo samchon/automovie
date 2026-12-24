@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_BOUND_MEASURES } from "./HUMAN_BOUND_MEASURES";
 import { humanFinding } from "./humanFinding";
 import { humanObservationFrame } from "./humanObservationFrame";
 
@@ -32,15 +33,15 @@ export function humanPolygonBind(
         );
         const next: IAutoMovieHumanSharedSkeleton.IStation | undefined = line.stations[i +
           1];
+        const needs = HUMAN_BOUND_MEASURES[joint];
         if (!item || !next || !positive(item.radius) ||
-            (["hips", "spine", "chest"].includes(joint) && !item.section) ||
+            (needs !== undefined && !item[needs]) ||
             (item.section && (!positive(item.section.depth) || !positive(item.section.breadth) ||
               (item.section.height !== undefined &&
                 !Number.isFinite(item.section.height)))) ||
             (item.foot && [item.foot.heel, item.foot.heelMiddle, item.foot.ballMiddle].some(
               (p) => !Number.isFinite(Math.hypot(p.x, p.y, p.z)))) ||
-            (joint.endsWith("Hand") && !positive(item.wristRadius)) ||
-            (joint.endsWith("Foot") && !item.foot) ||
+            (needs === "wristRadius" && !positive(item.wristRadius)) ||
             (item.foot &&
               (!positive(item.foot.heelBreadth) ||
               !positive(item.foot.ballBreadth)))) {
@@ -74,7 +75,7 @@ export function humanPolygonBind(
         const point = frame.ring;
         bones.push({
           bone: joint, parent: parents.get(joint)!, position: tuple(station.position),
-          tip: next.joints.length === 0 && next.id.endsWith("End") ? tuple(next.position) : null,
+          tip: next.joints.length === 0 && !parents.has(next.id as AutoMovieHumanJointName) ? tuple(next.position) : null,
           radius: item.radius / unit,
           ...(section ? { section: {
             depth: section.depth / unit, breadth: section.breadth / unit,
