@@ -13,7 +13,7 @@ A finding tells an author what to change. Give it the input path the author can 
 
 When the producer can compute what would work, give it in the author's terms: a numeric range with its unit and open ends, or the alternatives the author can enter. An empty list of alternatives states that none exists.
 
-Tell each finding once, by the operation that found it. Mark it as a warning only when the result keeps the request, and as an error when the value beside it departs from the request or is missing.
+Tell each finding once, by the operation that found it. Mark it as a warning only when the requested result is still usable.
 
 Return all independent findings in the [static error order](../../../../../.agents/skills/development/convention.md#static-errors), and leave out only the part that a finding makes unreadable. Preserve their occurrence and current source location on repeated reads. Keep execution counters and store diagnostics separate from authored events and findings.
 
