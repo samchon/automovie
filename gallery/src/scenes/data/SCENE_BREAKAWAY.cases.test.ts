@@ -23,7 +23,7 @@ test("the intact carton lands, separates and rests on the padded surface", (): v
   const surface = mat.affordance("surface").frame.translation.y;
   const width = mat.dimensions.width!;
   const length = mat.dimensions.length!;
-  assert.deepEqual(PlaygroundAddress.decode(PlaygroundAddress.encode(composition)), composition);
+  assert.deepEqual(PlaygroundAddress.decode(PlaygroundAddress.encode(composition)), { success: true, value: composition });
   const take = TakeCompute.take(composition, 24);
   assert("track" in take);
   const bytes = BakedTake.encode(take);

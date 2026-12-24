@@ -1,6 +1,8 @@
 import { AutoMovieHumanoidSurfaceRegions } from "@automovie/human";
+import type { IAutoMovieConstraintError, IAutoMovieResult } from "@automovie/interface";
 import { AutoMovieKinematicsScheduleCut } from "@automovie/kinematics";
 import LZString from "lz-string";
+import { PlaygroundConstraintRefusal } from "./package/PlaygroundConstraintRefusal";
 import { SavedMotionNames } from "./package/SavedMotionNames";
 import type { IPlaygroundComposition } from "./structures/IPlaygroundComposition";
 
@@ -18,148 +20,201 @@ export namespace PlaygroundAddress {
   /** The fragment key the composition is kept under. */
   const KEY: string = "c";
 
+  /** An object of the saved JSON. */
+  type Fields = Record<string, unknown>;
+
+  /** Report a saved value that cannot be read and what becomes of it. */
+  type Lose = (path: string, value: unknown, outcome: string) => void;
+
+  /** Whether a member can be read beside the members kept before it. */
+  type Test = (value: unknown, kept: Readonly<Fields>) => boolean;
+
   /**
    * Write a composition as a fragment.
    *
    * @param composition The composition.
    * @returns The fragment, with its leading `#`.
-   * @throws {Error} When the version, a cut or an authored impulse is invalid.
    */
   export function encode(composition: IPlaygroundComposition): string {
-    if (composition.version !== VERSION)
-      throw new Error(
-        `The address carries a composition of version ${String(composition.version)}; this page reads version ${VERSION}`,
-      );
-    admitForces(composition);
-    validateCuts(composition);
     return `#${KEY}=${LZString.compressToEncodedURIComponent(JSON.stringify(composition))}`;
   }
 
   /**
    * Read the composition of a fragment.
    *
+   * A part that cannot be read is left out with a finding, and the rest is the
+   * composition: one malformed impulse or object does not lose the film.
+   *
    * @param hash The address's fragment, with or without its leading `#`.
    * @returns The composition, with every motion saved under an earlier name
-   *   under its present one, or null when the fragment carries none.
-   * @throws {Error} When the fragment's composition or a cut cannot be read, or
-   *   is of another version, naming the version it needs.
+   *   under its present one, and a finding for each part left out. The value is
+   *   null when the fragment carries no composition, and a failure when what it
+   *   carries is none or is of another version, which the finding names.
    */
-  export function decode(hash: string): IPlaygroundComposition | null {
+  export function decode(
+    hash: string,
+  ): IAutoMovieResult<IPlaygroundComposition | null, IAutoMovieConstraintError> {
     const text: string | null = new URLSearchParams(
       hash.startsWith("#") ? hash.slice(1) : hash,
     ).get(KEY);
-    if (text === null || text === "") return null;
+    if (text === null || text === "") return { success: true, value: null };
 
-    let value: unknown;
+    let saved: unknown;
     try {
-      value = JSON.parse(
-        LZString.decompressFromEncodedURIComponent(text) ?? "",
-      );
-    } catch (cause) {
-      throw new Error("The address carries a composition that cannot be read", { cause });
+      saved = JSON.parse(LZString.decompressFromEncodedURIComponent(text) ?? "");
+    } catch {
+      saved = null;
     }
-    if (typeof value !== "object" || value === null)
-      throw new Error("The address carries a composition that cannot be read");
-
-    const version: unknown = (value as IVersionedAddress).version;
-    if (version !== VERSION)
-      throw new Error(
-        `The address carries a composition of version ${String(version)}; this page reads version ${VERSION}`,
+    if (!record(saved))
+      return PlaygroundConstraintRefusal.unavailable(
+        "composition", KEY, saved,
+        "The address carries a composition that cannot be read.",
+        "Open an address that this gallery wrote.",
       );
-    const composition: IPlaygroundComposition = value as IPlaygroundComposition;
-    if (
-      typeof composition.seed !== "string" ||
-      !Array.isArray(composition.performers) ||
-      !composition.performers.every(performer) ||
-      !Array.isArray(composition.mutuals) ||
-      !composition.mutuals.every(
-        (mutual: unknown): boolean =>
-          record(mutual) &&
-          typeof mutual.name === "string" &&
-          record(mutual.cast) &&
-          record(mutual.params),
-      ) ||
-      (composition.objects !== undefined &&
-        !(Array.isArray(composition.objects) && composition.objects.every(object))) ||
-      (composition.garments !== undefined &&
-        !(Array.isArray(composition.garments) && composition.garments.every(garment))) ||
-      (composition.entityMotion !== undefined &&
-        !entityMotion(composition.entityMotion)) ||
-      (composition.water !== undefined &&
-        (composition.entityMotion !== undefined ||
-          !Array.isArray(composition.water) ||
-          !composition.water.every((law: unknown): boolean =>
-            record(law) && law.name === "AutoMovieMotionWave.ocean" &&
-            token(law.subject) && record(law.params),
-          )))
-    )
-      throw new Error("The address carries a composition that cannot be read");
-    admitForces(composition);
-    validateCuts(composition);
-    return SavedMotionNames.composition(composition);
+    if (saved.version !== VERSION)
+      return PlaygroundConstraintRefusal.unavailable(
+        "composition", "version", saved.version,
+        `The address carries a composition of version ${String(saved.version)}; this page reads version ${VERSION}.`,
+        "Save the composition again and open its new address.",
+      );
+    const errors: IAutoMovieConstraintError[] = [];
+    const value: IPlaygroundComposition = SavedMotionNames.composition(
+      compose(saved, (path, lost, outcome): void => {
+        errors.push(PlaygroundConstraintRefusal.finding(
+          record(lost) && token(lost.subject) ? lost.subject : "composition", path, lost,
+          `The saved ${path} cannot be read, so ${outcome}.`,
+          "Save this part again in the form of the composition.",
+        ));
+      }),
+    );
+    return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
   }
 
-  /** Check the stored entity-motion envelope before preparing any law. */
-  function entityMotion(value: unknown): boolean {
-    return record(value) && numeric(value.end) && Array.isArray(value.laws) &&
-      value.laws.every((law: unknown): boolean =>
-        record(law) && token(law.name) && token(law.subject) && record(law.params),
-      ) && (value.groups === undefined || (Array.isArray(value.groups) &&
-        value.groups.every((law: unknown): boolean => record(law) && token(law.name) &&
-          Array.isArray(law.subjects) && law.subjects.every(token) && record(law.params),
-        )
-      )) && (value.water === undefined || (Array.isArray(value.water) &&
-        value.water.every((law: unknown): boolean =>
-          record(law) && token(law.name) && token(law.subject) && record(law.params),
-        ))) && (value.cloth === undefined || (record(value.cloth) &&
-          token(value.cloth.subject) &&
-          value.cloth.name === "AutoMovieMotionCloth.capsuleExchange" &&
-          token(value.cloth.capsule) && vector(value.cloth.velocity)));
+  /** Keep every part of a saved composition that can be read. */
+  function compose(saved: Fields, lose: Lose): IPlaygroundComposition {
+    const { seed, performers, mutuals, objects, garments, forces, entityMotion, water, ...rest } = saved;
+    if (typeof seed !== "string") lose("seed", seed, "the empty text is the seed");
+    const people: Fields[] = each(performers, "performers", lose, (value, path) => performer(value, path, lose));
+    const value: Fields = {
+      ...rest,
+      seed: typeof seed === "string" ? seed : "",
+      performers: people,
+      mutuals: each(mutuals, "mutuals", lose, (one) => admit(one, mutual)),
+    };
+    if (objects !== undefined)
+      value.objects = each(objects, "objects", lose, (one, path) => object(one, path, lose));
+    if (garments !== undefined)
+      value.garments = each(garments, "garments", lose, (one) => admit(one, garment));
+    if (forces !== undefined)
+      value.forces = each(forces, "forces", lose, (one) => admit(one, (force) =>
+        impulse(force) && people.some(({ subject }): boolean => subject === force.subject)));
+    if (entityMotion !== undefined) {
+      const moved: Fields | null = motion(entityMotion, lose);
+      if (moved === null) lose("entityMotion", entityMotion, "its things stay where they are placed");
+      else value.entityMotion = moved;
+    }
+    if (water !== undefined) {
+      // Water moves either by itself or beside other entity motion.
+      if (value.entityMotion !== undefined) lose("water", water, "only the water of entityMotion moves");
+      else value.water = each(water, "water", lose, (one) => admit(one, (law) =>
+        law.name === "AutoMovieMotionWave.ocean" && token(law.subject) && record(law.params)));
+    }
+    return value as unknown as IPlaygroundComposition;
   }
 
-  /** Whether a value names a garment the page cuts and the performer it is cut for. */
-  function garment(value: unknown): boolean {
-    return record(value) && token(value.subject) && value.kind === "trousers" && token(value.wearer);
+  /** Read each entry of a saved list and leave out those that cannot be read. */
+  function each(
+    saved: unknown,
+    path: string,
+    lose: Lose,
+    read: (value: unknown, path: string) => Fields | null,
+  ): Fields[] {
+    if (!Array.isArray(saved)) {
+      lose(path, saved, "the list is empty");
+      return [];
+    }
+    return saved.flatMap((value: unknown, index: number): Fields[] => {
+      const at: string = `${path}[${index}]`;
+      const kept: Fields | null = read(value, at);
+      if (kept !== null) return [kept];
+      lose(at, value, "it is left out");
+      return [];
+    });
   }
 
-  /** Validate every tagged cut in a composition and its nested overlays. */
-  function validateCuts(composition: IPlaygroundComposition): void {
-    for (const person of composition.performers)
-      for (const act of person.actions) validateActionCut(act);
-  }
-
-  /** Validate one action's cut and every action nested in its overlays. */
-  function validateActionCut(action: IPlaygroundComposition.IAction): void {
-    if (action.until !== undefined)
-      AutoMovieKinematicsScheduleCut.normalize(action.until);
-    if (action.over !== undefined)
-      for (const nested of action.over) validateActionCut(nested);
+  /** A record that passes its test. */
+  function admit(value: unknown, test: (fields: Fields) => boolean): Fields | null {
+    return record(value) && test(value) ? value : null;
   }
 
   /**
-   * Refuse malformed impulses before JSON or playback can discard them.
+   * Keep a record and those of its optional members that can be read. Of two
+   * members that exclude each other, the one tested first stays.
    */
-  function admitForces(composition: IPlaygroundComposition): void {
-    if (composition.forces === undefined) return;
-    if (
-      !Array.isArray(composition.forces) ||
-      !composition.forces.every(
-        (value: unknown): boolean =>
-          impulse(value) &&
-          record(value) &&
-          composition.performers.some(
-            (person: IPlaygroundComposition.IPerformer): boolean =>
-              person.subject === value.subject,
-          ),
-      )
-    )
-      throw new Error(
-        "The address carries an authored impulse that cannot be read",
-      );
+  function members(
+    saved: Fields,
+    path: string,
+    lose: Lose,
+    tests: readonly (readonly [name: string, test: Test])[],
+  ): Fields {
+    const names: ReadonlySet<string> = new Set(tests.map(([name]) => name));
+    const kept: Fields = Object.fromEntries(Object.entries(saved).filter(([name]) => !names.has(name)));
+    for (const [name, test] of tests) {
+      const value: unknown = saved[name];
+      if (value === undefined) continue;
+      if (test(value, kept)) kept[name] = value;
+      else lose(`${path}.${name}`, value, "the rest stands without it");
+    }
+    return kept;
+  }
+
+  /** Read the entity motion, law by law. */
+  function motion(value: unknown, lose: Lose): Fields | null {
+    if (!record(value) || !numeric(value.end)) return null;
+    const { laws, groups, water, ...rest } = value;
+    const law = (one: Fields): boolean => token(one.name) && token(one.subject) && record(one.params);
+    return {
+      ...members(rest, "entityMotion", lose, [["cloth", cloth]]),
+      laws: each(laws, "entityMotion.laws", lose, (one) => admit(one, law)),
+      ...(groups === undefined ? {} : {
+        groups: each(groups, "entityMotion.groups", lose, (one) => admit(one, ({ name, subjects, params }) =>
+          token(name) && Array.isArray(subjects) && subjects.every(token) && record(params))),
+      }),
+      ...(water === undefined ? {} : {
+        water: each(water, "entityMotion.water", lose, (one) => admit(one, law)),
+      }),
+    };
+  }
+
+  /** Whether a value is the exchange of a cloth with a capsule. */
+  function cloth(value: unknown): boolean {
+    return record(value) && token(value.subject) &&
+      value.name === "AutoMovieMotionCloth.capsuleExchange" &&
+      token(value.capsule) && vector(value.velocity);
+  }
+
+  /** Whether a record casts a mutual action. */
+  function mutual({ name, cast, params }: Fields): boolean {
+    return typeof name === "string" && record(cast) && record(params);
+  }
+
+  /** Whether a record names a garment the page cuts and the performer it is cut for. */
+  function garment({ subject, kind, wearer }: Fields): boolean {
+    return token(subject) && kind === "trousers" && token(wearer);
+  }
+
+  /** Whether a value is a tagged cut. */
+  function cut(value: unknown): boolean {
+    try {
+      AutoMovieKinematicsScheduleCut.normalize(value);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** Whether a value is a plain object, which every record of a composition is. */
-  function record(value: unknown): value is Record<string, unknown> {
+  function record(value: unknown): value is Fields {
     return typeof value === "object" && value !== null && !Array.isArray(value);
   }
 
@@ -179,10 +234,7 @@ export namespace PlaygroundAddress {
     return typeof value === "number";
   }
 
-  /**
-   * Whether a value is a finite world vector, so damaged impulse data cannot
-   * turn into an unforced stance.
-   */
+  /** Whether a value is a world vector. */
   function vector(value: unknown): boolean {
     return (
       record(value) &&
@@ -212,23 +264,22 @@ export namespace PlaygroundAddress {
     return value.type === "bone" && token(value.bone) && vector(value.point);
   }
 
-  /**
-   * Whether a value has the members the editor reads of an action, through the
-   * actions performed over it.
-   */
-  function action(value: unknown): boolean {
-    return (
-      record(value) &&
-      typeof value.name === "string" &&
-      record(value.params) &&
-      (value.catching === undefined ||
-        (record(value.catching) &&
-          typeof value.catching.prop === "string" &&
-          Array.isArray(value.catching.hands) &&
-          value.catching.hands.every((hand) => hand === "left" || hand === "right"))) &&
-      (value.over === undefined ||
-        (Array.isArray(value.over) && value.over.every(action)))
-    );
+  /** Read an action and the actions performed over it. */
+  function action(value: unknown, path: string, lose: Lose): Fields | null {
+    if (!record(value) || typeof value.name !== "string" || !record(value.params)) return null;
+    const { over, ...rest } = value;
+    return {
+      ...members(rest, path, lose, [["catching", catching], ["until", cut]]),
+      ...(over === undefined ? {} : {
+        over: each(over, `${path}.over`, lose, (one, at) => action(one, at, lose)),
+      }),
+    };
+  }
+
+  /** Whether a value names a caught prop and the hands that catch it. */
+  function catching(value: unknown): boolean {
+    return record(value) && typeof value.prop === "string" && Array.isArray(value.hands) &&
+      value.hands.every((hand: unknown): boolean => hand === "left" || hand === "right");
   }
 
   /** Whether a value is a quaternion's four numbers. */
@@ -295,10 +346,11 @@ export namespace PlaygroundAddress {
     );
   }
 
-  function objectParameter(value: unknown): boolean {
-    return typeof value === "number" || typeof value === "string" ||
+  /** Whether a value can be a parameter of a producer, which judges it itself. */
+  function parameter(value: unknown): boolean {
+    return typeof value === "number" || typeof value === "string" || typeof value === "boolean" ||
       (Array.isArray(value) && value.every(numeric)) ||
-      (record(value) && Object.values(value).every(objectParameter));
+      (record(value) && Object.values(value).every(parameter));
   }
 
   /** Whether a value has the shape of a gait table. The compiler judges what the table says. */
@@ -333,103 +385,72 @@ export namespace PlaygroundAddress {
     );
   }
 
-  function object(value: unknown): value is IPlaygroundComposition.IObject {
-    return (
-      record(value) &&
-      typeof value.subject === "string" &&
-      typeof value.producer === "string" &&
-      (value.kind === undefined || typeof value.kind === "string") &&
-      (value.seed === undefined || typeof value.seed === "number") &&
-      (value.params === undefined ||
-        (record(value.params) && Object.values(value.params).every(objectParameter))) &&
-      typeof value.x === "number" &&
-      typeof value.z === "number" &&
-      (value.y === undefined || typeof value.y === "number") &&
-      (value.rotation === undefined || quaternion(value.rotation)) &&
-      (value.gait === undefined || gaits(value.gait)) &&
-      (value.trajectory === undefined || trajectory(value.trajectory)) &&
-      (value.tow === undefined || (record(value.tow) && value.trajectory === undefined &&
-        token(value.tow.leader) && token(value.tow.site))) &&
-      (value.joints === undefined ||
-        (value.trajectory !== undefined &&
-          record(value.joints) &&
-          Object.values(value.joints).every(
-            (keys: unknown) =>
-              Array.isArray(keys) &&
-              keys.every(
-                (key: unknown) =>
-                  record(key) && seconds(key.seconds) && numeric(key.value),
-              ),
-          ))) &&
-      (value.worn === undefined ||
-        // A piece fitted to its wearer names at most the side it covers; its
-        // kind names the bone.
-        (record(value.worn) &&
-          typeof value.worn.subject === "string" &&
-          value.worn.slot === undefined &&
-          (value.worn.side === undefined ||
-            value.worn.side === "left" ||
-            value.worn.side === "right") &&
-          value.worn.bone === undefined &&
-          value.worn.offset === undefined &&
-          value.worn.contact === undefined &&
-          value.worn.hip === undefined) ||
-        (record(value.worn) &&
-          typeof value.worn.subject === "string" &&
-          value.worn.slot === undefined &&
-          typeof value.worn.bone === "string" &&
-          record(value.worn.offset) &&
-          record(value.worn.offset.position) &&
-          ["x", "y", "z"].every(
-            (k: string): boolean =>
-              typeof (value.worn as IWornPosition).offset.position[k] === "number",
-          ) &&
-          quaternion(value.worn.offset.rotation) &&
-          (value.worn.contact === undefined ||
-            (value.worn.hip === undefined && record(value.worn.contact) &&
-              typeof value.worn.contact.site === "string" &&
-              typeof value.worn.contact.region === "string" &&
-              Object.hasOwn(AutoMovieHumanoidSurfaceRegions.TABLE, value.worn.contact.region))) &&
-          (value.worn.hip === undefined ||
-            (record(value.worn.hip) &&
-              (value.worn.hip.side === "left" ||
-                value.worn.hip.side === "right") &&
-              numeric(value.worn.hip.height) &&
-              numeric(value.worn.hip.ahead) &&
-              numeric(value.worn.hip.room) &&
-              record(value.worn.hip.mouth) &&
-              ["x", "y", "z"].every((k: string): boolean =>
-                numeric(
-                  (value.worn as IWornMouth)
-                    .hip.mouth[k],
-                ),
-              ))))) &&
-      (value.fixed === undefined || typeof value.fixed === "boolean") &&
-      (value.sheath === undefined ||
-        (record(value.sheath) &&
-          value.worn === undefined &&
-          ["carrier", "mouth", "tip", "handle"].every(
-            (k: string): boolean =>
-              typeof (value.sheath as Record<string, unknown>)[k] === "string",
-          ) &&
-          typeof value.sheath.clearance === "number")) &&
-      (value.mounted === undefined ||
-        (record(value.mounted) &&
-          value.sheath === undefined &&
-          value.worn === undefined &&
-          typeof value.mounted.prop === "string" &&
-          typeof value.mounted.point === "string" &&
-          record(value.mounted.offset) &&
-          vector(value.mounted.offset.position) &&
-          quaternion(value.mounted.offset.rotation))) &&
-      (value.soft === undefined ||
-        (value.worn === undefined && value.fixed !== true &&
-          value.mounted === undefined && value.sheath === undefined &&
-          value.trajectory === undefined && value.tow === undefined &&
-          value.joints === undefined &&
-          textile(value.soft))) &&
-      typeof value.yaw === "number"
-    );
+  /** Read a placed object with those of its members that can be read. */
+  function object(value: unknown, path: string, lose: Lose): Fields | null {
+    if (!record(value) || typeof value.subject !== "string" || typeof value.producer !== "string" ||
+      !numeric(value.x) || !numeric(value.z) || !numeric(value.yaw)) return null;
+    const { params, ...rest } = value;
+    const kept: Fields = members(rest, path, lose, [
+      ["kind", (kind) => typeof kind === "string"],
+      ["seed", numeric],
+      ["y", numeric],
+      ["rotation", quaternion],
+      ["gait", gaits],
+      ["trajectory", trajectory],
+      ["tow", (tow, { trajectory: driven }) =>
+        record(tow) && driven === undefined && token(tow.leader) && token(tow.site)],
+      ["joints", (joints, { trajectory: driven }) => driven !== undefined && jointKeys(joints)],
+      ["worn", worn],
+      ["fixed", (fixed) => typeof fixed === "boolean"],
+      ["sheath", (sheath, { worn: rides }) =>
+        record(sheath) && rides === undefined && numeric(sheath.clearance) &&
+        ["carrier", "mouth", "tip", "handle"].every((name) => typeof sheath[name] === "string")],
+      ["mounted", (mounted, { worn: rides, sheath }) =>
+        record(mounted) && rides === undefined && sheath === undefined &&
+        typeof mounted.prop === "string" && typeof mounted.point === "string" && offset(mounted.offset)],
+      ["soft", (soft, { fixed, ...others }) =>
+        fixed !== true && textile(soft) &&
+        ["worn", "mounted", "sheath", "trajectory", "tow", "joints"].every((name) => others[name] === undefined)],
+    ]);
+    if (params === undefined) return kept;
+    if (record(params))
+      return {
+        ...kept,
+        params: members(params, `${path}.params`, lose, Object.keys(params).map((name) => [name, parameter] as const)),
+      };
+    lose(`${path}.params`, params, "the thing has the sizes of its family");
+    return kept;
+  }
+
+  /** Whether a value holds the timed keys of driven joints. */
+  function jointKeys(value: unknown): boolean {
+    return record(value) && Object.values(value).every((keys: unknown): boolean =>
+      Array.isArray(keys) && keys.every((key: unknown): boolean =>
+        record(key) && seconds(key.seconds) && numeric(key.value)));
+  }
+
+  /** Whether a value is a placement beside another. */
+  function offset(value: unknown): boolean {
+    return record(value) && vector(value.position) && quaternion(value.rotation);
+  }
+
+  /** Whether a value says how a performer wears a thing. */
+  function worn(value: unknown): boolean {
+    if (!record(value) || typeof value.subject !== "string" || value.slot !== undefined) return false;
+    const { side, bone, contact, hip } = value;
+    // A piece fitted to its wearer names at most the side it covers; its kind
+    // names the bone.
+    if (bone === undefined)
+      return (side === undefined || side === "left" || side === "right") &&
+        value.offset === undefined && contact === undefined && hip === undefined;
+    return typeof bone === "string" && offset(value.offset) &&
+      (contact === undefined ||
+        (hip === undefined && record(contact) &&
+          typeof contact.site === "string" && typeof contact.region === "string" &&
+          Object.hasOwn(AutoMovieHumanoidSurfaceRegions.TABLE, contact.region))) &&
+      (hip === undefined ||
+        (record(hip) && (hip.side === "left" || hip.side === "right") &&
+          numeric(hip.height) && numeric(hip.ahead) && numeric(hip.room) && vector(hip.mouth)));
   }
 
   /** Check the saved shape and let the native solver admit the numbers. */
@@ -478,39 +499,15 @@ export namespace PlaygroundAddress {
     }
   }
 
-  /** Whether a value has the members the editor reads of a performer. */
-  function performer(value: unknown): boolean {
-    return (
-      record(value) &&
-      typeof value.subject === "string" &&
-      typeof value.body === "string" &&
-      typeof value.x === "number" &&
-      typeof value.z === "number" &&
-      (value.y === undefined || typeof value.y === "number") &&
-      typeof value.yaw === "number" &&
-      typeof value.proficiency === "string" &&
-      Array.isArray(value.actions) &&
-      value.actions.every(action)
-    );
-  }
-
-  interface IVersionedAddress {
-    version?: unknown;
-  }
-
-  interface IPositionRecord {
-    position: Record<string, unknown>;
-  }
-
-  interface IWornPosition {
-    offset: IPositionRecord;
-  }
-
-  interface IMouthRecord {
-    mouth: Record<string, unknown>;
-  }
-
-  interface IWornMouth {
-    hip: IMouthRecord;
+  /** Read a performer and those of their actions that can be read. */
+  function performer(value: unknown, path: string, lose: Lose): Fields | null {
+    if (!record(value) || typeof value.subject !== "string" || typeof value.body !== "string" ||
+      !numeric(value.x) || !numeric(value.z) || !numeric(value.yaw) || typeof value.proficiency !== "string")
+      return null;
+    const { actions, ...rest } = value;
+    return {
+      ...members(rest, path, lose, [["y", numeric]]),
+      actions: each(actions, `${path}.actions`, lose, (one, at) => action(one, at, lose)),
+    };
   }
 }

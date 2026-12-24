@@ -78,7 +78,7 @@ interface ICase {
 /** The action the refused composition names, which the vocabulary lacks. */
 const UNKNOWN: string = "levitate";
 
-/** A composition whose second action the vocabulary lacks. */
+/** A composition whose second action the vocabulary lacks; the first one plays. */
 const REFUSED: string = compressToEncodedURIComponent(
   JSON.stringify({
     version: 3,
@@ -445,7 +445,7 @@ const CASES: readonly ICase[] = [
     },
   },
   {
-    name: "an invalid legacy shared performance explains its missing action",
+    name: "a legacy shared performance plays without its missing action and names it",
     path: `playground/#c=${REFUSED}`,
     arrives: `gallery/#c=${REFUSED}`,
     shows: [".am-gallery-saved button"],
@@ -453,8 +453,10 @@ const CASES: readonly ICase[] = [
     check: async (page: Page): Promise<void> => {
       await page.getByRole("button", { name: "Load saved take" }).click();
       await page
-        .locator(".am-gallery-saved")
-        .getByRole("alert")
+        .locator(`.am-gallery-saved ${DRAWN}`)
+        .waitFor({ state: "attached", timeout: COMPUTE_LIMIT });
+      await page
+        .locator(".am-gallery-saved .am-scene-findings")
         .filter({ hasText: MotionInventory.missingAction(UNKNOWN) })
         .waitFor({ state: "visible", timeout: COMPUTE_LIMIT });
     },

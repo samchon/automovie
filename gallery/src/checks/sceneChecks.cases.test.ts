@@ -46,8 +46,9 @@ test("a saved route draws a moving prefix with its blocking witness", (): void =
     ])],
     mutuals: [],
   };
-  const composition = PlaygroundAddress.decode(PlaygroundAddress.encode(input));
-  assert(composition);
+  const read = PlaygroundAddress.decode(PlaygroundAddress.encode(input));
+  assert(read.success && read.value !== null);
+  const composition = read.value;
   const response = TakeCompute.answer({ kind: "take", composition, fps: 12 });
   assert(response.kind === "refusal" && response.value !== null);
   assert.deepEqual(response.value.errors, response.refusal.errors);

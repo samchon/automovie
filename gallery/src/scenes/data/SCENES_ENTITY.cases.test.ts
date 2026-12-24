@@ -70,7 +70,7 @@ test("entity studies stay intact across the playground address", (): void => {
   assert.ok(SCENES_ENTITY.length > 0);
   for (const scene of SCENES_ENTITY) {
     const composition = scene.composition!;
-    assert.deepEqual(PlaygroundAddress.decode(PlaygroundAddress.encode(composition)), composition, scene.id);
+    assert.deepEqual(PlaygroundAddress.decode(PlaygroundAddress.encode(composition)), { success: true, value: composition }, scene.id);
   }
 });
 
