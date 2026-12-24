@@ -25,7 +25,7 @@ Pair each source module by path with the document it realizes.
 
 `<kind>` is `cast`, `crowds`, `props`, `sets`, `cameras` or `lights`. `cast` holds every subject that acts, whatever its body.
 
-Build cast, crowds, props and sets from the records of the same domain, and cameras, lights and the film's look from cinematography. Hold weather and atmosphere as a set's state by story day.
+Build cameras, lights and the film's look from the cinematography records. Hold weather and atmosphere as a set's state by story day.
 
 ### Scenes and films
 
@@ -33,7 +33,7 @@ A film owns scene order, transitions, titles and subtitles. A direct 3D film als
 
 Register every film in `src/composition/films/index.ts`. Derive `<film>` from its path under `docs/body/screenplay/` by replacing `/` with `--`, and `<scene>` from its file name without `.md`.
 
-A catalog case is a function or public method its implementation module exports. It takes the parameters of the behavior or entity state it exhibits.
+A catalog case is a function its implementation module exports, with the parameters of the behavior or state it shows.
 
 ### Laws, interactions and consequences
 
@@ -43,7 +43,7 @@ Keep a custom action in its scene, a custom model family in its entity and a rel
 
 `src/integrations/<provider>/` realizes the `docs/prompts/` generation requests for an adopted provider. No film or scene calls it, because generation stays outside deterministic playback.
 
-Record each integration and its authority in [project context](../production/project-context.md). Keep public setup in the runtime `README.md`, sample environment variables in `.env.example` and secrets in the ignored `.env`.
+Record each integration and its authority in [project context](../production/project-context.md). Keep setup in the runtime `README.md`, sample variables in `.env.example` and secrets in the ignored `.env`.
 
 ## Imports
 

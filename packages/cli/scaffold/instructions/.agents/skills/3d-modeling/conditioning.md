@@ -39,7 +39,7 @@ The ingest profiles cover static models and human rigs. Before you adopt another
 ## Reduction
 
 - Reduce triangles for the closest view, keeping the seams and the [detail](parts.md#level-of-detail) that view shows. Reduce before you bind a skin.
-- Reduce any other cost only when a [measurement](../visual-debugging/rendering-cost.md) shows that it limits the render. Reduce joints and influences under [rigging](rigging.md#binding).
+- Reduce any other cost only when a [measurement](../visual-debugging/passes.md#drawing-cost) shows that it limits the render. Reduce joints and influences under [rigging](rigging.md#binding).
 - Use a flat card only in distant views without depth or contact.
 
 ## Variation
