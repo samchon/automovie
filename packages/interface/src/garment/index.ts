@@ -25,6 +25,7 @@ export type * from "./IAutoMovieGarmentPanel";
 export type * from "./IAutoMovieGarmentPattern";
 export type * from "./IAutoMovieGarmentProduct";
 export type * from "./IAutoMovieGarmentRim";
+export type * from "./IAutoMovieGarmentRing";
 export type * from "./IAutoMovieGarmentSeam";
 export type * from "./IAutoMovieGarmentSection";
 export type * from "./IAutoMovieGarmentSectionHeight";

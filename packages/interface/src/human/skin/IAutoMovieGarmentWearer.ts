@@ -1,3 +1,4 @@
+import type { IAutoMovieGarmentRing } from "../../garment/IAutoMovieGarmentRing";
 import type { IAutoMovieQuaternion } from "../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
@@ -31,6 +32,12 @@ export interface IAutoMovieGarmentWearer {
    * right hip to the left. A jointless support declares +X left and +Z front.
    */
   readonly joints: Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieVector3>>>;
+
+  /**
+   * The parts that cloth can go round, by the name that the placement of a piece gives in
+   * `around`. Absent: the parts of a person, found from `joints`.
+   */
+  readonly rings?: Readonly<Record<string, IAutoMovieGarmentRing>>;
 
   /**
    * Frame of each bone in this surface, in the surface frame. A solid part of
