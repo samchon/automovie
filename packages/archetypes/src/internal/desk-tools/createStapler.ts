@@ -149,8 +149,7 @@ export function createStapler(
         surface: "steel",
       },
       {
-        // @todo No engine function takes a part of a strip away. Once one can, each
-        // press drives the foremost staple out through the paper.
+        // The strip stays whole. A staple that is driven is a thing of its own.
         id: "staples",
         shape: {
           type: "box",

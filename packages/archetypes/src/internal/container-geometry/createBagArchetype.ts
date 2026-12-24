@@ -650,8 +650,7 @@ function join(...fittings: readonly IBagFittings[]): IBagFittings {
 /**
  * A bar across the top, `rise` above it, on a riser at each end.
  *
- * @todo No engine function lets a strap bend and fall slack. A webbing strap is
- *   this stiff bar until one does, and hangs from its two feet then.
+ * The strap is this stiff bar.
  */
 function declareCarry(
   id: "handle" | "strap",
@@ -796,8 +795,7 @@ function declareToteWalls(
  * left is `-X`. Straps given a clearance stand that far off the back panel on a
  * join at each end; straps without one lie flat on it.
  *
- * @todo No engine function lets a strap bend round a shoulder. Each is this
- *   stiff bar until one does.
+ * Each strap is this stiff bar, which does not bend round the shoulder.
  */
 function declareShoulderStraps(
   { straps: shares, webbingColor: webbing }: AutoMovieArchetypeBag.IBuild,

@@ -23,9 +23,10 @@ const BENDS: readonly number[] = [0, 0.2, 0.4, 0.6, 0.8, 1];
  * line from shoulder to point, as a parabola that leaves the shoulder at the
  * slope of the turn that lays the point back.
  *
+ * The sections are convex, so a fuller is not drawn.
+ *
  * @param shape The kind's shape with the author's changes.
  * @returns The sections of a solid `loft`.
- * @todo A fuller waits for a solid `loft` of sections that are not convex.
  */
 export function swordBladeSections(
   shape: AutoMovieArchetypeSword.IShape,

@@ -133,9 +133,8 @@ export function declareSaxophone(
         },
         color: build.bodyColor,
       },
-      // @todo No engine function sweeps a hollow section along a curve. Once one
-      // can, the bow and the neck's bend are as hollow as what they join; a torus
-      // is a solid bar.
+      // The bow and the neck's bend are solid bars drawn as tori, while what
+      // they join is hollow.
       {
         id: "bow",
         shape: {

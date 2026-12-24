@@ -277,9 +277,8 @@ export function createBeverageCan(
           offset: { y: body, z: mouthEdge },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        // @todo The nose pushes the real flap. The compiler has no follower that
-        // the contact of another part turns; that coupling replaces this stroke,
-        // which meets the nose only at the end of the tab's lift.
+        // The flap follows a stroke of its own, which meets the nose at the end
+        // of the tab's lift.
         travel: fold,
         follows: { type: "stroke", id: "pullTab" },
         carries: ["mouthFlap"],

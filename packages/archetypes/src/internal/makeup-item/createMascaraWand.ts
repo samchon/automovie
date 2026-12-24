@@ -15,9 +15,7 @@ import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
  * A mascara wand out of its tube, lying toward `+Z` on the rim of its cap and on
  * its brush: a cap with a hollow skirt, a rod and a brush.
  *
- * @todo Waits for a brush of the engine whose bristles bend sideways under a
- *   load, and for a stuff that passes from one thing to another. Then `brush`
- *   gives way to the lashes and leaves the tube's mascara on them.
+ * The brush is stiff and does not give way to the lashes.
  */
 export function createMascaraWand(
   params: AutoMovieArchetypeMakeupItem.IMascaraWandParams,

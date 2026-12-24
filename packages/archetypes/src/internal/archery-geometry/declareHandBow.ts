@@ -19,11 +19,11 @@ import { touching } from "../contact-surfaces/touching";
  * straight bar from its hinge to its nock, and turns with the drawn string so
  * that its half of the string keeps its length.
  *
+ * A limb does not bend: it is a straight bar that turns on its hinge.
+ *
  * @param build Its measures beside the drawn ones.
  * @param braced Whether its brace height is measured. A longbow's otherwise
  *   follows from its length.
- * @todo A limb is a straight bar on a hinge. The compiler has no rod that bends
- *   under a drawn string; one replaces the bar and its hinge.
  */
 export function declareHandBow(
   kind: AutoMovieArchetypeStageHandBowProp.Kind,

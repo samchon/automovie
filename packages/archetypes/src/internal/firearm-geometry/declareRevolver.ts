@@ -220,9 +220,8 @@ export function declareRevolver(
     joints: [
       ...hold.joints,
       {
-        // @todo The trigger moves nothing. The compiler has no joint that holds
-        // another; one then keeps the drawn hammer until the trigger moves, and
-        // the cylinder where the hammer turned it.
+        // The trigger moves alone. A staging lets the hammer fall at the same
+        // instant and keeps the cylinder where the hammer turned it.
         id: "hammer",
         kind: "hinge",
         at: {

@@ -48,9 +48,8 @@ const SIDES = [
  * a seat that lies on the side rails and folds up about its rear edge. The front
  * wheels trail in forks that swivel under the front legs.
  *
- * @todo The engine has no friction that a joint's travel lays on a wheel. A
- *   squeezed lever then holds the rear wheels; until then the motion that
- *   squeezes it stops them.
+ * A squeezed lever holds no wheel by itself. The staging that squeezes it stops
+ * them.
  */
 export function createRollatorArchetype(
   params: AutoMovieArchetypeWalker.IRollatorParams,

@@ -112,8 +112,7 @@ export function createProjectileArchetype(
             reason: "The grenade's length holds its body and the fuze on it.",
           }]
         : []),
-      // @todo The relation of a grip or a part that lies wholly on a round shaft
-      // replaces the rows below.
+      // The rows below keep the grip and the parts on the round shaft.
       {
         terms: { pinch: 1.5, length: -1 },
         maximum: 0,

@@ -34,9 +34,8 @@ const SIDES = [
  * Headphones standing on their cups. An arch slides up out of two arms that
  * stand on the cups, and each cup turns about its own arm.
  *
- * @todo Waits for a bar of the engine that bends along a curve (`bends` takes
- *   one straight, untapered strut). Then the arch widens over a head and its
- *   pads press on it.
+ * The arch is stiff and does not widen over a head. The author sets it to the
+ * wearer.
  */
 export function createHeadphonesArchetype(
   params: AutoMovieArchetypeHeadphones.IParams,

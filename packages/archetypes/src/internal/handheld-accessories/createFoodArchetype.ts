@@ -166,8 +166,7 @@ function drawFood(
 /**
  * Two halves meeting at the middle: one held, the other drawn away along X.
  *
- * @todo Waits for the engine to tear a body open by a pull. Then the loaf is one
- *   part whose crumb gives way at the hands, in place of two halves and a slider.
+ * The loaf is two halves from the start, and a slider parts them.
  */
 function declareBread(): Form {
   const from = {

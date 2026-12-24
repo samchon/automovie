@@ -9,9 +9,7 @@ import { declareLoad } from "./declareLoad";
 /**
  * A filled sack, held at half its thickness across either end.
  *
- * @todo A sack takes its shape from its filling. The compiler has no cloth shell
- *   that settles round a loose filling and sags between two hands; one replaces
- *   the rounded block.
+ * The sack keeps this form and does not sag between two hands.
  */
 export function createSackLoad(
   params: AutoMovieArchetypeLoad.ISackParams,

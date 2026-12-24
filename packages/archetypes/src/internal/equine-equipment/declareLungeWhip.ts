@@ -13,8 +13,8 @@ import { EQUINE_LUNGE_WHIP_BUILD } from "./EQUINE_LUNGE_WHIP_BUILD";
  * A handle up from the butt, the long stock that carries on from it, and the lash
  * with its popper, folded back beside the stock's end as a handler gathers it.
  *
- * @todo The lash is two stiff halves and a stiff popper on hinges. The compiler
- *   has no cord with a loose end; such a cord replaces the three and their hinges.
+ * The lash is two stiff halves and a stiff popper on hinges, which a staging
+ * swings one after the other.
  */
 export function declareLungeWhip(
   params: AutoMovieArchetypeLungeWhip.IParams,

@@ -108,8 +108,7 @@ function declareFrontOpening(
     ],
     joints: [
       {
-        // @todo No joint can hold another. Once one can, a shut zip or latch
-        // keeps the lid at rest; until then an author draws it first.
+        // A staging opens the zip or the latch before it lifts the lid.
         id: "lid",
         kind: "hinge",
         at: {

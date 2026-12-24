@@ -23,9 +23,9 @@ import { BOW_STRING } from "../stage-prop-geometry/BOW_STRING";
  * The cranequin lies on the stock with its axle upright, so its arm and grip
  * turn above the string and the bolt.
  *
+ * The bow does not bend: each half is a straight bar that turns on its hinge.
+ *
  * @param build The places along the stock and the spanning gear.
- * @todo Each half of the bow is a straight bar on a hinge. The compiler has no
- *   rod that bends under a drawn string; one replaces the bar and its hinge.
  */
 export function declareCrossbow(
   recipe: IAutoMovieModelDraw<AutoMovieArchetypeBow.Dimension>,
@@ -287,8 +287,8 @@ export function declareCrossbow(
         }),
       ),
       {
-        // @todo Pulling it frees nothing. The compiler has no joint that holds
-        // another; one then keeps the drawn string until the trigger moves.
+        // The trigger moves alone. A staging lets the string go at the same
+        // instant.
         id: "trigger",
         kind: "trigger",
         at: {

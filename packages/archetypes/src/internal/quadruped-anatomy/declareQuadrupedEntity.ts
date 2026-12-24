@@ -17,11 +17,6 @@ import { soleQuadrupedLimb } from "./soleQuadrupedLimb";
  *   animal turns back about its planted forelegs' roots. Packard and Alvarez's
  *   Canid Ethogram defines a sit by that contact.
  * - `muzzle`: the end of the nose.
- *
- * @todo Waits for a contact surface without a kind, and for a gait that folds a
- *   swinging leg by its joints' limits. The first replaces `profile`, `kind` and
- *   the touch of `haunches`, the second `swingFold`. Until then the engine's
- *   stride and stance read all of them here.
  */
 export function declareQuadrupedEntity(
   body: Readonly<AutoMovieArchetypeQuadrupedBody.IBody>,

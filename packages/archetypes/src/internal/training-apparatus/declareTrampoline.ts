@@ -87,9 +87,8 @@ export function declareTrampoline(
     draw,
     parts: [
       {
-        // @todo Waits for the engine's sheet held by springs: a stretched cloth
-        // that gives way between elastic holders. Then the bed yields by its
-        // cloth and its springs in place of this stiff plate.
+        // The bed is a stiff plate on this slide, which a staging presses down
+        // and lets come up.
         id: "bed",
         color: "#1d1d1f",
         shape: { type: "box", width, height: bedThickness, depth: length },

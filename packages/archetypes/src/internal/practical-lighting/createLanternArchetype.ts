@@ -220,9 +220,8 @@ export function createLanternArchetype(
       placeAt<Dimension>("collar", { y: ring }, { y: "center" }),
     ],
     relations: [
-      // @todo A relation is read at a joint's ends and not between them. When
-      // the engine reads one through a joint's whole travel, this one also
-      // proves that the turning bail clears the cap's rim.
+      // The bail is read at rest and at the ends of its turn. The rows of the
+      // draw hold it clear of the cap's rim between them.
       {
         type: "apart",
         things: ["bail", "bailLeft", "bailRight"],

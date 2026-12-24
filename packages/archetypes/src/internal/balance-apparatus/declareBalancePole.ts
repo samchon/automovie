@@ -16,8 +16,7 @@ import { touching } from "../contact-surfaces/touching";
  * With a measured `drop` it runs level between the hands and falls away from each
  * by the square of the distance to its end.
  *
- * @todo The pole keeps this shape however it is moved. The engine's elastic rod,
- *   which bends by its own weight and springs back, replaces the stiff rod.
+ * The pole keeps this shape however it is moved.
  */
 export function declareBalancePole(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeBalancePole.Dimension>,

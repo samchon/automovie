@@ -162,8 +162,7 @@ export function briefsPoints(
       y: gussetward("backLegHandle"),
     },
     // 275-290.
-    // @todo Waits for the engine to give the direction of a curve at a place. Then `plain`
-    //   alone is found, and the two probes beside it go.
+    // The direction of the curve is read from two probes beside `plain`.
     ...[-back.probe.reach, 0, back.probe.reach].map(
       (reach, i): Construction => ({
         type: "along",

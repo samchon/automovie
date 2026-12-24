@@ -17,8 +17,7 @@ import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
  * A backboard facing +Z with a bracket that holds a level ring before it, the
  * net under the ring and, when asked for, the pole behind the board.
  *
- * @todo The net is drawn and gives way to nothing. The compiler's cloth cannot yet
- *   hang from a ring and give under a ball; such a cloth replaces its panels.
+ * The net is drawn and gives way to nothing: a ball falls through it.
  */
 export function declareBasketballHoop(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,

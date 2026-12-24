@@ -24,9 +24,8 @@ const TIPS = [
 /**
  * A springy arch standing on its two tips, open between them.
  *
- * @todo Waits for a bar of the engine that bends along a curve (`bends` takes
- *   one straight, untapered strut). Then the arch widens over a head and holds
- *   it.
+ * The arch is stiff and does not widen. The author sets it to the head that
+ * wears it.
  */
 export function createHeadband(
   params: AutoMovieArchetypeHairClip.IHeadbandParams,

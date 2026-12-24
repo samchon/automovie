@@ -35,8 +35,6 @@ const dim = quantity<Dimension>;
  *   https://linnamuuseum.ee/JaanMarss/juhendid/Mehaanilised_kaugrelvad_keskajal/andmebaas/Middelaldercentret/Peter%20Vemming%20Hansen/acta.html:
  *   the axles in bearings, the separate firing catch and the loading tackle. Its
  *   net pouch is an open cradle here.
- * @todo Waits for a joint that swings freely under what carries it. Then every
- *   engine hangs its sling, as long as its arm, and none folds it onto the tip.
  */
 export function declareSiegeEngine(
   props: ISiegeEngineProps,

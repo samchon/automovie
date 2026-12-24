@@ -16,9 +16,8 @@ import { touching } from "../contact-surfaces/touching";
  * four long edges are cut back, so that it lies and is stepped on by flat faces
  * narrower than itself.
  *
- * @todo A filled bag takes its shape from its filling. The compiler has no cloth
- *   shell that settles round a loose filling, gives under a foot and sags between
- *   two hands; one replaces the stiff block.
+ * The bag is a stiff block, which neither gives under a foot nor sags between
+ * two hands.
  */
 export function declareSandbag(
   params: AutoMovieArchetypeSandbag.IParams,

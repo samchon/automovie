@@ -13,8 +13,7 @@ import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 /**
  * An open mascara tube standing on its foot, its hollow neck without the wand.
  *
- * @todo Waits for a stuff of the engine that passes from one thing to another.
- *   Then the tube holds mascara that the wand's brush takes up.
+ * The mascara in the tube is not drawn.
  */
 export function createMascaraTube(
   params: AutoMovieArchetypeMakeupItem.IMascaraTubeParams,

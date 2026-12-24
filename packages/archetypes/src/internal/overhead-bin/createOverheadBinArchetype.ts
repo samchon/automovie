@@ -34,9 +34,8 @@ const ENDS = [
  * Every outline is a side view: local X runs forward, local Y up and the
  * thickness across the bin, so left (`+X` of the model) is local `-Z`.
  *
- * @todo The compiler has no interlock between two joints and no joint that a
- *   spring or a catch holds at one end: the latch does not free the door, and
- *   the open door stays up only while a performance holds it.
+ * The latch frees the door by the staging that presses it, and the open door
+ * stays where the staging leaves it.
  */
 export function createOverheadBinArchetype(
   params: AutoMovieArchetypeOverheadBin.IParams,

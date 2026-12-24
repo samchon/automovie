@@ -19,9 +19,7 @@ import { touching } from "../contact-surfaces/touching";
  * their tops. The rope is straight unless its author states how far it hangs
  * down.
  *
- * @todo The rope keeps this shape when a hand lifts it and has no hook to be
- *   taken off by. The compiler has no hanging line that settles between its two
- *   ends and a hand; one replaces the stiff bars.
+ * The rope keeps this shape and stays on its posts.
  */
 export function declareRopeStanchions(
   params: AutoMovieArchetypeRopeStanchions.IParams,

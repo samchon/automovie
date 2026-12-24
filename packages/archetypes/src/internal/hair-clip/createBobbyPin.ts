@@ -27,9 +27,8 @@ const CRIMPS = [
 /**
  * A bent wire lying flat, its bend at Z zero and its two prongs along `+Z`.
  *
- * @todo Waits for a bar of the engine that bends along a curve (`bends` takes
- *   one straight, untapered strut). Then the crimped prong gives way to the hair
- *   it holds and presses back.
+ * The wire is stiff, so the prongs do not part. Hair lies between them as they
+ * stand.
  */
 export function createBobbyPin(
   params: AutoMovieArchetypeHairClip.IBobbyParams,

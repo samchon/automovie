@@ -41,9 +41,8 @@ const FOLDS = [
 /**
  * A square handkerchief, folded in eighths or opened flat.
  *
- * @todo Waits for a cloth of the engine that keeps its folds and opens out of
- *   them. Then both states are one cloth and `folded` states its creases in
- *   place of eight stacked layers.
+ * The two states are two forms: eight stacked layers, or one flat sheet. A
+ * staging that opens the handkerchief changes one for the other.
  */
 export function createHandkerchiefArchetype(
   params: AutoMovieArchetypeHandkerchief.IParams,

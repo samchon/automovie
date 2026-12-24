@@ -32,9 +32,7 @@ const WIRE_PLACES = [1, 0.5, 0, -0.5, -1] as const;
 /**
  * A mask whose inner face is the plane Z zero and whose chin edge is at Y zero.
  *
- * @todo Each ear loop is three stiff bars. The compiler has no elastic cord that
- *   stretches round an ear and pulls; one replaces them with its measured
- *   stiffness and slack length.
+ * Each ear loop is three stiff bars, which do not stretch.
  */
 export function createFaceMaskArchetype(
   params: AutoMovieArchetypeFaceMask.IParams,

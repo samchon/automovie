@@ -29,10 +29,6 @@ const HOLES = [-0.6, -0.2, 0.2, 0.6] as const;
 
 /**
  * Half the arc the body's wall leaves open behind the spout, degrees.
- *
- * @todo Waits for a hole through a round wall in the engine. Then the wall is one
- * ring whose hole is as wide as the spout's bore, and this arc, the height below
- * and the three rings of wall go.
  */
 const OUTLET: number = 8;
 

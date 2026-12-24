@@ -22,8 +22,7 @@ import { touching } from "../contact-surfaces/touching";
  * A mount carries the trunk on two slats through it, from post to post. Arms
  * with play turn a little about their roots.
  *
- * @todo The slats do not give when the trunk is struck. The engine's elastic
- *   rod, which bends by its load and springs back, replaces the stiff slats.
+ * The slats do not give when the trunk is struck.
  */
 export function declareWoodenDummy(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeWoodenDummy.Dimension>,

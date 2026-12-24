@@ -39,9 +39,7 @@ export function declareTightrope(
     draw,
     parts: [
       {
-        // @todo A real wire sags and sways under its walker. The compiler has no
-        // cable that yields to a load by its tension and stiffness; one replaces
-        // this straight, stiff bar.
+        // The wire is straight and does not give under its walker.
         id: "wire",
         color: "#c8c3b8",
         shape: {

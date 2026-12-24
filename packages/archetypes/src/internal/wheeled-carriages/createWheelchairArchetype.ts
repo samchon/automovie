@@ -36,9 +36,8 @@ const CLOTH = {
  * A chair on two spoked rear wheels and two casters that turn to follow it, with
  * handrims when self-propelled.
  *
- * @todo The running gear rolls the two rear wheels. The compiler has none whose
- *   casters turn and roll to follow the way it goes, nor a lock that holds a wheel:
- *   the casters' four joints and the locked wheels are left to a performance.
+ * The running gear rolls the two rear wheels. The casters' four joints and a
+ * locked wheel follow the staging that pushes the chair.
  */
 export function createWheelchairArchetype(
   params: AutoMovieArchetypeWheelchair.IParams,

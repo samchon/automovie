@@ -17,8 +17,7 @@ import { PACKING_TOOLS_UNITS } from "./PACKING_TOOLS_UNITS";
  * The blade lies in a channel through the body, and a stem in the slit above it
  * joins it to the slider, which moves it along `+Z` by `sliderTravel`.
  *
- * @todo Waits for a part of the engine that breaks off along a score. Then
- *   `blade` loses its worn tip at the next score.
+ * `blade` is one stiff strip. A tip that is snapped off is a thing of its own.
  */
 export function createBoxCutter(
   params: AutoMovieArchetypePackingTools.IBoxCutterParams,

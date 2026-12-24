@@ -105,8 +105,8 @@ export function declareCelloBody(
     joints: [
       ...body.joints,
       {
-        // @todo No joint can hold another or itself. Once one can, a screw in the
-        // button holds the drawn pin.
+        // A staging draws the pin. It stays where it is drawn, as its screw
+        // holds it.
         id: "endpinDraw",
         kind: "slider",
         at: {

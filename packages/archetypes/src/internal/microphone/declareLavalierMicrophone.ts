@@ -180,10 +180,8 @@ export function declareLavalierMicrophone(
         color: "#b9bcc2",
       },
       {
-        // @todo A declaration has no cord that hangs from one end: a `line` is
-        // taut between two anchors, and a `sheet` yield is a strip of cloth.
-        // Once a hanging cord is declared, this bar becomes one of
-        // `cableLength`, made fast at the capsule's lower end.
+        // The cable is a stiff bar of `cableLength`, made fast at the capsule's
+        // lower end, and hangs straight down.
         id: "cable",
         shape: {
           type: "strut",

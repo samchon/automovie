@@ -113,8 +113,7 @@ export function createSpinningRodArchetype(
     },
     parts: [
       {
-        // @todo Waits for the engine to bend a slender part under a load. Then
-        //   the blank bends as the line pulls at its tip.
+        // The blank is stiff and does not bend as the line pulls at its tip.
         id: "rod",
         shape: {
           type: "tube",

@@ -20,9 +20,7 @@ import { craftToolEnds } from "./craftToolEnds";
  * paintbrush, a conductor's baton, a sewing needle, a knitting needle or a
  * sculptor's loop tool.
  *
- * @todo A brush's hairs bend and splay where they are pressed on the canvas.
- *   The compiler has no part that bends sideways under a contact's load; one
- *   replaces the stiff tuft.
+ * A brush's tuft is stiff and does not splay on the canvas.
  */
 export function createCraftTool(
   params: AutoMovieArchetypeCraftTool.IParams,

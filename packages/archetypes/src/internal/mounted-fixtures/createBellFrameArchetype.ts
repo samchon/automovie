@@ -24,11 +24,8 @@ export function createBellFrameArchetype(
     location,
     id,
     form,
-    // @todo Waits for the engine's relation to hold in every position between
-    // the ends of a joint. Today it reads a joint at rest and at either end,
-    // and a swinging bell comes nearest the plinth in between. Then `apart`
-    // replaces the rows on the swinging bell and its clapper, and the laws they
-    // read.
+    // A swinging bell comes nearest the plinth between the ends of its swing,
+    // so rows on its reach hold the room and not a relation.
     authoredDraw<Dimension>(
       "bell frame",
       BELL_FRAME_UNITS,

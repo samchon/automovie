@@ -158,8 +158,8 @@ export function declarePercussionLock(
     ],
     joints: [
       {
-        // @todo The trigger moves nothing. The compiler has no joint that holds
-        // another; one then keeps the drawn hammer until the trigger moves.
+        // The trigger moves alone. A staging lets the hammer fall at the same
+        // instant.
         id: "cock",
         kind: "hinge",
         at: {

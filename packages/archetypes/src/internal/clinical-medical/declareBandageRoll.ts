@@ -44,8 +44,8 @@ export function declareBandageRoll(
         build.color,
         scaled(0.5, quantity<Dimension>("coreDiameter")),
       ),
-      // @todo No cloth winds off a roll. Once one can, one strip of cloth replaces
-      // the solid roll and this stiff end.
+      // The roll is solid and its free end stiff. Cloth that is wound off is a
+      // sheet of its own.
       boxPart(
         "tail",
         width,

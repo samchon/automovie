@@ -71,9 +71,7 @@ export function declareStretcher(
     draw,
     stands: true,
     parts: [
-      // @todo A sheet hangs from its sites and carries nothing. Once a cloth bears
-      // a load and folds, one replaces this board, and hinges in the two bars let
-      // the poles together.
+      // The canvas is a stiff board and the poles do not fold.
       boxPart("canvas", width, thickness, length, build.canvasColor),
       ...POLES.flatMap(({ side, sign }) => {
         const x = scaled(0.5 * sign, width);

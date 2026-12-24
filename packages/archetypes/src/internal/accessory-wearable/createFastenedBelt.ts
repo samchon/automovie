@@ -18,8 +18,8 @@ import { beltBuckle } from "./beltBuckle";
  * The belt closed round an oval waist whose axis is vertical, its buckle at the
  * front and its tongue passed through the buckle toward `+X`.
  *
- * @todo Fastening is a state of the open belt. The compiler has no strap that
- * bends round a waist and closes in its buckle; one replaces this second model.
+ * A worn belt is a model of its own beside the open one. A staging that fastens
+ * a belt changes one for the other.
  */
 export function createFastenedBelt(
   params: AutoMovieArchetypeAccessoryWearable.IFastenedBeltParams,

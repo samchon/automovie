@@ -19,8 +19,7 @@ import type { IParallelBarsForm } from "./IParallelBarsForm";
  * The two girders are joined at both ends to one frame, or have a foot outward
  * under each upright, which leaves the way in open.
  *
- * @todo The rails stay straight under a swing. The engine's elastic rod, which
- *   bends by its load and springs back, replaces the stiff rails.
+ * The rails stay straight under a swing.
  */
 export function declareParallelBars(
   draw: IAutoMovieModelDraw<Dimension>,

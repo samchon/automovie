@@ -40,9 +40,8 @@ export function declareJumpPit(
         },
       },
       {
-        // @todo Waits for the engine to keep the hollow a body leaves in loose
-        // filling: `yields` gives way under a load and comes back after it, so
-        // no mark of the landing stays in the sand.
+        // The sand gives way under a landing and comes back after it, so no
+        // hollow stays.
         id: "sand",
         color: "#d8c08a",
         shape: { type: "box", width, height: quantity<Dimension>("sandDepth"), depth: length },

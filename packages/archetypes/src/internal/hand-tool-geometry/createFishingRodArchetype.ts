@@ -13,9 +13,8 @@ import { drawLongImplement } from "./drawLongImplement";
  * A fishing rod standing on its butt, gripped round its handle and casting from
  * its tip. The blank bends between the tip and the handle.
  *
- * @todo A blank thins from its handle to its tip and bends most near the tip.
- *   The compiler bends only a bar of one thickness; a bend over a tapering bar
- *   replaces the even blank.
+ * The blank has one thickness and one stiffness from its handle to its tip, so
+ * it bends alike along its length.
  */
 export function createFishingRodArchetype(
   params: AutoMovieArchetypeFishingRod.IParams,

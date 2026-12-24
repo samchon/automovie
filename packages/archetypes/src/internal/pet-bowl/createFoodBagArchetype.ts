@@ -18,9 +18,7 @@ const COLORS = { bag: "#c9583a", food: "#7a5230" };
 /**
  * A stiff open bag of four walls on a floor, filled with food to a level.
  *
- * @todo The compiler has no thin film that gives under a hand and no loose
- *   filling that pours. A bag of such film replaces the four walls, and such a
- *   filling the block of food.
+ * The food is a still block, and the walls do not give under a hand.
  */
 export function createFoodBagArchetype(
   params: AutoMovieArchetypePetBowl.IFoodBagParams,

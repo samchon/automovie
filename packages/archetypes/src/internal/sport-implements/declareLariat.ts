@@ -19,8 +19,7 @@ import { LARIAT_SEGMENTS } from "./LARIAT_SEGMENTS";
  * lies in it: on the floor at its far side, and one rope's thickness higher where
  * it passes over the eye's lower strand.
  *
- * @todo Waits for a rope that hangs limp and runs through an eye. Then the loop
- *   opens and closes through the hondo, and the spoke and coils follow the hands.
+ * The loop, the spoke and the coils are stiff. The loop keeps its size.
  */
 export function declareLariat(
   draw: IAutoMovieModelDraw<Dimension>,

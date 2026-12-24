@@ -62,8 +62,7 @@ export function createParallelBarsArchetype(
       ...(form.feet && stated.foot === undefined ? { foot: scaled(FOOT_RADII, upright) } : {}),
       ...(edged ? { height: difference(quantity<Dimension>("top"), scaled(0.5, quantity<Dimension>("rise"))) } : {}),
     },
-    // @todo A post's flat head must meet its round rail from below. It waits for geometry
-    // to rest an end on a round part: its relation reads flat faces only.
+    // These rows let a post's flat head meet its round rail from below.
     constraints: [
       { terms: { posts: 1, upright: 2, length: -1 }, maximum: 0, reason: "Columns must fit under the rail." },
     ],

@@ -15,8 +15,8 @@ import { VOLLEYBALL_NET_BUILD } from "./VOLLEYBALL_NET_BUILD";
  * A net hung by its top at its class's height under its top band, an antenna over
  * each side line and round posts outside them.
  *
- * @todo The compiler's `net` has no collider and no mass. One that has both
- *   replaces the undrawn panel behind the meshes.
+ * The undrawn panel behind the meshes is what a ball meets and what has the
+ * net's mass. It does not give.
  */
 export function declareVolleyballNet(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,

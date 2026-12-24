@@ -13,8 +13,7 @@ import type { ScenicParadeBannerDimension } from "./ScenicParadeBannerDimension"
  * A panel between two upright poles, one centred on each of its sides. A
  * measured cloth hangs limp between its two seams.
  *
- * @todo Waits for the engine to let two rigid rests of one model move apart,
- *   joined by a limp part. Then each carrier moves one pole by itself.
+ * The two poles are one thing, so two carriers walk a stated length apart.
  */
 export function declareScenicParadeBanner(
   draw: IAutoMovieModelDraw<ScenicParadeBannerDimension>,

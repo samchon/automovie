@@ -135,8 +135,7 @@ export function declareCaseFittings(
         ),
       ]),
     ],
-    // @todo No joint can hold another. Once one can, a shut latch keeps `hinge`
-    // at rest; until then an author turns both latches down before the lid.
+    // A staging turns both latches down before it lifts the lid.
     joints: LATCHES.map(({ id, side }) => ({
       id,
       kind: "hinge",

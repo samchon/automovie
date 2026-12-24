@@ -22,9 +22,8 @@ import { PACKING_TOOLS_UNITS } from "./PACKING_TOOLS_UNITS";
  * from the front of its roll, under the roller and up to the teeth, where its
  * free end shows its adhesive to `+Z`.
  *
- * @todo Waits for a strip of the engine that lengthens off a roll and thins it.
- *   Then `tape` runs out as the roller turns, `roll` grows thinner and the
- *   cutter parts the strip.
+ * The strip and the roll keep their size. Tape that is drawn off is a thing of
+ * its own.
  */
 export function createPackingTapeDispenser(
   params: AutoMovieArchetypePackingTools.IPackingTapeDispenserParams,

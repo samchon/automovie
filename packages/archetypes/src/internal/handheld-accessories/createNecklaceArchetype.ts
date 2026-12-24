@@ -45,9 +45,7 @@ const LOOKS = {
  * The drawn length is the ellipse's perimeter and the drawn breadth its width
  * across the neck.
  *
- * @todo Waits for the engine to hang a limp line of given length between and
- *   over bodies. Then the loop falls over the neck and the chest, opens at its
- *   clasp, and this ellipse is only how it lies on a table.
+ * The loop is stiff. The author states it as it lies on the neck.
  */
 export function createNecklaceArchetype(
   params: AutoMovieArchetypeNecklace.IParams,

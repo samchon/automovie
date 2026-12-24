@@ -17,8 +17,7 @@ import { touching } from "../contact-surfaces/touching";
  * Two feet each carry a post of either bar. A cable holds the head of every post
  * to an anchor in the floor, outward from the apparatus.
  *
- * @todo The rails stay straight under a swing. The engine's elastic rod, which
- *   bends by its load and springs back, replaces the stiff rails.
+ * The rails stay straight under a swing.
  */
 export function declareUnevenBars(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeUnevenBars.Dimension>,

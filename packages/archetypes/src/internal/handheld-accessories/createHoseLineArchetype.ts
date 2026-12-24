@@ -30,8 +30,7 @@ const LENGTHWISE = { x: 90 } as const;
  * the backup's grip, keeps its place. Shut, the bail leans forward by half its
  * swing, and it opens over the top toward the operator.
  *
- * @todo Waits for the engine to bend a slender part. Then the hose curves along
- *   its whole run in place of turning at one point.
+ * The run is straight and turns at one point behind the nozzle.
  */
 export function createHoseLineArchetype(
   params: AutoMovieArchetypeHoseLine.IParams,

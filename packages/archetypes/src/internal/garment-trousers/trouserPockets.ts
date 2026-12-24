@@ -14,9 +14,7 @@ import { CHARLIE_POCKETS } from "../garment-pattern/CHARLIE_POCKETS";
  *
  * They read the points of `trouserPoints`.
  *
- * @todo The quarter stays whole at each mouth, and no bag hangs behind it. The compiler
- *   cuts no slit inside a piece; one opens between these ends, with a bag sewn to
- *   both of its lips.
+ * The quarter stays whole at each mouth, and no bag hangs behind it.
  */
 export function trouserPockets(
   params: Trousers.IParams,

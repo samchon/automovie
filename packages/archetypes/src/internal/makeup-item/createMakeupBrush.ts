@@ -14,9 +14,8 @@ import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
  * A makeup brush lying along `+Z` on its butt and its bristles: handle, ferrule
  * and a dome of bristles, its axis rising toward the wider end.
  *
- * @todo Waits for a brush of the engine whose bristles bend sideways under a
- *   load, and for a stuff that passes from one thing to another. Then
- *   `bristles` bends on a cheek and carries the compact's powder there.
+ * The bristles are stiff. Powder on them, in the pan or on a cheek is a colour
+ * that a staging changes.
  */
 export function createMakeupBrush(
   params: AutoMovieArchetypeMakeupItem.IBrushParams,

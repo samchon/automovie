@@ -8,9 +8,8 @@ import type { DoorDrawDimension } from "./DoorDrawDimension";
  * The room a deadbolt's thumbturn sweeps: clear of the hardware below it, under
  * the top edge and inside the latch edge, beyond which the jamb stands.
  *
- * @todo A relation is read at a joint's ends, and a thumbturn that turns past
- *   upright reaches farthest between them. Once the engine proves a clearance
- *   over a joint's whole travel, that proof replaces these sums and this file.
+ * A thumbturn reaches farthest between the ends of its turn, so the room is a
+ * sum of sizes and not a relation read at the ends.
  */
 export function constrainDoorDeadbolt(
   hardware: CreateDoorMeasuresHardware,

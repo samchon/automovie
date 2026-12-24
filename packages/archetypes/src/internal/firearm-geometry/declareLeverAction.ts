@@ -72,8 +72,8 @@ export function declareLeverAction(
         rides: null,
       },
       {
-        // @todo The hammer falls again with the closing lever. The compiler has
-        // no joint that holds another; one then keeps it until the trigger moves.
+        // The hammer falls again with the closing lever. A staging that fires
+        // holds it back until then.
         id: "hammer",
         kind: "hinge",
         at: {

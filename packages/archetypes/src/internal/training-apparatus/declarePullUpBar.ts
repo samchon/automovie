@@ -54,8 +54,7 @@ export function declarePullUpBar(
     draw,
     parts: [
       {
-        // @todo The bar stays straight under a swing. The engine's elastic rod,
-        // which bends by its load and springs back, replaces this stiff one.
+        // The bar stays straight under a swing.
         id: "bar",
         color: "#b8bcc2",
         shape: {

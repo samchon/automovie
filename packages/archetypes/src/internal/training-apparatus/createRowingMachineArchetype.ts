@@ -68,10 +68,9 @@ export function createRowingMachineArchetype(
       seatTravel: measured,
       handleTravel: measured,
     },
-    // @todo The seat must stay on a rail narrower than itself. Geometry's relation
-    // of a part to a face reads every corner of the seat, so the rows for it stay.
-    // The rows about width and handle hold the machine's own footprint, and those
-    // about the fan leave the wall that its opening is cut in.
+    // The seat is wider than its rail, so these rows keep it there. The rows
+    // about width and handle hold the machine's own footprint, and those about
+    // the fan leave the wall that its opening is cut in.
     constraints: [
       { terms: { seatThickness: 1, rail: 1, seatHeight: -1 }, maximum: 0, reason: "Support the seat above the rail." },
       { terms: { reach: 1, seatDepth: 1, seatTravel: 1, length: -1 }, maximum: 0, reason: "Keep the full seat on the rail at the finish." },

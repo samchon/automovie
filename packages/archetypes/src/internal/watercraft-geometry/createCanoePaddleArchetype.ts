@@ -36,9 +36,7 @@ export function createCanoePaddleArchetype(
       fixed: params,
       bands,
       limits,
-      // @todo The compiler has no check that a grip's extent lies wholly on its
-      // carrier. Once it has, the lower grip is declared on the shaft and the
-      // first two sums go.
+      // The first two sums keep the lower grip on the shaft.
       constraints: [
         {
           terms: { length: 1, bladeLength: -1, gripSetback: -1, gripLength: -0.5, topGripDiameter: -1 },

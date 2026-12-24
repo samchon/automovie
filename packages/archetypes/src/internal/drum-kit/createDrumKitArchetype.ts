@@ -596,8 +596,7 @@ export function createDrumKitArchetype(
         rides: null,
       },
       ...hung.map(({ id, at, y, tilt }) => ({
-        // @todo No joint returns to rest by itself. Once one can, gravity levels a
-        // struck cymbal again.
+        // A staging tilts a struck cymbal and lets it settle.
         id: tilt,
         kind: "hinge" as const,
         at: { part: null, offset: { ...at, y }, facing: EDGE_DOWN },

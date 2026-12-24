@@ -16,9 +16,7 @@ import { VIOLIN_BOW_COLORS } from "./VIOLIN_BOW_COLORS";
  * contacts mark the underside of the ribbon at the frog and tip, with outward
  * normals facing the string.
  *
- * @todo No engine function bends a rod under the pull of a cord. Once one can,
- *   the stick and the hair give where the bow presses a string; both are rigid
- *   until then.
+ * The stick and the hair do not give where the bow presses a string.
  *
  * @reference Birmingham City University, James Tubbs bow, catalogue 10.31,
  *   https://www.bcu.ac.uk/conservatoire/research/hic/the-collection/string-bow/10-31:

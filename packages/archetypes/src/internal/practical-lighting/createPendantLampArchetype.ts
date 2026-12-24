@@ -74,8 +74,8 @@ export function createPendantLampArchetype(
       placeAt("lid", { y: drop }, { y: "max" }),
     ],
     joints: [
-      // @todo Waits for a joint whose range depends on another's. Then a lamp
-      // swung about both axes at once ends at the ceiling too.
+      // A lamp that swings about both axes at once can reach higher than each
+      // range alone lets it, and may meet the ceiling there.
       {
         id: "swayX",
         kind: "hinge",

@@ -121,10 +121,8 @@ export function declareTripodBarrier(): ITurnstileAssembly {
         minimum: 0,
         reason: "The level arm stops short of the passage's far side.",
       },
-      // @todo A relation is read at a joint's ends and not between them, and a
-      // full turn ends where it starts. When the engine reads one through a
-      // joint's whole travel, the relations below keep the turning arms off the
-      // floor and the cabinet, and these two constraints go.
+      // A full turn ends where it starts, so these two rows keep the turning
+      // arms off the floor and the cabinet.
       {
         terms: { armHeight: 1, armLength: -1, armDiameter: -0.5 },
         minimum: 0,

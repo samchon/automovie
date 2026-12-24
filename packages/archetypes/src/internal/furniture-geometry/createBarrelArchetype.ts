@@ -18,8 +18,7 @@ import { BARREL_WALLS } from "./BARREL_WALLS";
  * An upright closed barrel with its axis along model `+Y`: a thin wall with two
  * heads, and what it holds, which is weighed and not drawn.
  *
- * @todo The contents are one block. The compiler has no liquid that moves in a
- *   tilted vessel; one replaces it.
+ * The contents are one still block, which does not move when the barrel tilts.
  */
 export function createBarrelArchetype(
   params: AutoMovieArchetypeBarrel.IParams,

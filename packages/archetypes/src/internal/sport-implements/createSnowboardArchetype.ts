@@ -34,9 +34,8 @@ export function createSnowboardArchetype(
           opening: angleLimit(1, 180, "A strap swings open about its hinge."),
         },
         constraints: [
-          // @todo A relation of a part resting on one flat stretch of a bent
-          // body. The deck counts as its convex hull, whose top bridges both
-          // turned-up ends.
+          // These rows keep the binding on the flat middle, since the deck's
+          // hull bridges both turned-up ends.
           {
             terms: { length: 1, endLength: -2, stance: -1, padDepth: -1 },
             minimum: 0,

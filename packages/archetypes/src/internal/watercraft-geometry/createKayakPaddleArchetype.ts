@@ -38,9 +38,7 @@ export function createKayakPaddleArchetype(
       fixed: params,
       bands,
       limits,
-      // @todo The compiler has no check that a grip's extent lies wholly on its
-      // carrier. Once it has, each grip is declared on the shaft and these two
-      // sums go.
+      // These two sums keep the grips on the shaft.
       constraints: [
         {
           terms: { length: 1, bladeLength: -2, gripSpacing: -1, gripLength: -1 },

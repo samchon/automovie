@@ -91,9 +91,7 @@ export function declareStethoscope(
         build.metalColor,
         false,
       ),
-      // @todo A rubber tube bends round the nape and hangs. The compiler has no
-      // rod that bends under its weight and its supports; one replaces this
-      // straight, stiff rod.
+      // The tube is a straight, stiff rod.
       rodPart("stem", radius, { y: radius }, stemEnd, build.tubeColor, true),
       bevelledBlock(
         "yoke",

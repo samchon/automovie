@@ -140,8 +140,7 @@ export function declareRunnerSled(
       },
     ],
     joints: [
-      // @todo The bar bends both runners, and their curve steers the sled. The
-      // engine has no beam that yields, so the bar turns on curls that stay.
+      // The runners do not bend. The bar turns and the staging steers the sled.
       {
         id: "steering",
         kind: "knob",

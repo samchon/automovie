@@ -16,8 +16,7 @@ import { NECKTIE_UNITS } from "./NECKTIE_UNITS";
 /**
  * Two wings about a centre knot with the band behind, front toward `+Z`.
  *
- * @todo Waits for a cloth of the engine that runs in a closed loop and opens.
- *   Then `band` parts at its hook and closes round a neck.
+ * `band` is closed and stiff. The author sets it to the neck.
  */
 export function createBowtie(
   params: AutoMovieArchetypeNecktie.IBowtieParams,

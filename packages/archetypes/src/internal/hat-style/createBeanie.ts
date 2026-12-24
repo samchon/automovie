@@ -91,9 +91,8 @@ export function createBeanie(
         ...look,
       },
       /**
-       * @todo Waits for the engine to stretch a closed knitted tube over the body
-       *   that wears it. Then cuff and crown are that knit, with its measured
-       *   stretch, in place of two stiff shells of one size.
+       * Cuff and crown are two stiff shells of one size, which the author sets
+       * to the head.
        */
       {
         id: "crown",

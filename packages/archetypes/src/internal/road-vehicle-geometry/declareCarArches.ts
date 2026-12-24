@@ -17,10 +17,8 @@ import { thickenCarFlank } from "./thickenCarFlank";
  * The four wheelhouses: a lining bent over each wheel, from the side panel in to
  * its inner wall. A load bed and a cargo bay have theirs boxed on the outside.
  *
- * @todo A wheel that steers and bounces must keep off its wheelhouse at every
- * pair of travels. The compiler reads a clearance at one state and has no
- * admission over the ranges of several joints; that admission takes the place
- * of the ends of travel the cases read.
+ * The clearance of a wheel is read at the ends of its travels, not at each pair
+ * of them.
  */
 export function declareCarArches(l: ICarLayout): ICarGroup {
   const { liner } = l.build.sheet;

@@ -62,9 +62,8 @@ export function createIceSkateArchetype(
             minimum: 0,
             reason: "The ankle shell is longer than it is wide.",
           },
-          // @todo A relation of a part that straddles a narrower one along its
-          // length. A holder is wider than the steel, so it lies on no face of
-          // the runner.
+          // A holder is wider than the steel and straddles it, so these rows
+          // keep it on the runner's length.
           {
             terms: { blade: 1, holderSpacing: -1, holderLength: -1 },
             minimum: 0,

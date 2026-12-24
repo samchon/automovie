@@ -71,9 +71,8 @@ export function createBlanketArchetype(
       {
         // One solid, since the law that drapes a textile reads the frame of the
         // single part called panel.
-        // @todo That law of the engine reads no measured cloth. Once it does, a
-        // sheet with the kind's own fabric replaces the solid, and with it what
-        // sets a throw, a duvet and a quilt apart.
+        // One solid of the stated size and weight, which every kind shares. The
+        // law that drapes a textile reads the frame of this part.
         id: "panel",
         shape: {
           type: "convex",

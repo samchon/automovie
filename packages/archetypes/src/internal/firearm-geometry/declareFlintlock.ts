@@ -102,8 +102,8 @@ export function declareFlintlock<Dimension extends string = string>(
         rides: null,
       },
       {
-        // @todo The trigger moves nothing. The compiler has no joint that holds
-        // another; one then keeps the drawn cock until the trigger moves.
+        // The trigger moves alone. A staging lets the cock fall at the same
+        // instant.
         id: "cock",
         kind: "hinge",
         at: {

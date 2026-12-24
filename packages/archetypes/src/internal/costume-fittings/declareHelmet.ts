@@ -157,8 +157,8 @@ export function declareHelmet(
       carries: moving,
       when,
     })),
-    // @todo The relation reads the visor down and raised. Once the engine proves a
-    // clearance over a joint's whole travel, it reads the way between as well.
+    // The clearance is read with the visor down and raised, not on the way
+    // between.
     relations: visored.map(({ when }): IArmourShell.Relation => ({
       type: "apart",
       things: ["visor", ...temples.map(({ id }) => id)],

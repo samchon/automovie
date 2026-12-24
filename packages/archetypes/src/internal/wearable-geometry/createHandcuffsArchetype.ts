@@ -72,9 +72,8 @@ const CUFFS = [
  * half and a single strand round its `+Z` half that swings on a pin opposite the
  * box, through the slot of the box and between the fixed two.
  *
- * @todo The single strand turns freely both ways. When the engine has a joint
- *   that moves one way until it is released, the strand's teeth pass the lock's
- *   pawl only inward, and a key turned in the keyhole lets it out.
+ * The single strand turns freely both ways. A staging that locks the cuff turns
+ * it inward alone.
  */
 export function createHandcuffsArchetype(
   { location, id, model, ...stated }: AutoMovieArchetypeHandcuffs.IParams,

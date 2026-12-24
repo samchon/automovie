@@ -17,9 +17,9 @@ import { AXLE } from "./AXLE";
  * The chainring on the crank, the sprocket on the rear wheel and the chain over
  * both, on the bicycle's right.
  *
+ * The chain is drawn where it lies and does not travel along itself.
+ *
  * @param gear The gear the chain lies on; none leaves the drive out.
- * @todo The compiler has no chain that runs round two wheels as they turn. The
- *   chain is drawn where it lies and does not travel along itself.
  */
 export function declareBicycleChain(gear: IAutoMovieVehicle.IGear | undefined): {
   parts: Node<IAutoMovieModelElement>[];

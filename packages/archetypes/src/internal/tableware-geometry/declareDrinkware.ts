@@ -87,11 +87,11 @@ const OPACITIES: Readonly<Record<Kind, number>> = {
  * A hollow wall on a separate floor, open at its top, with the loop, the stem or
  * the neck of its kind and what stands in it.
  *
+ * The drink is a still body whose level the author states. It tilts with its
+ * vessel and is not poured.
+ *
  * @param level Where the drink's surface stands as a share of the height inside
  *   the body, or `null` in an empty vessel.
- * @todo No engine function lets a liquid flow: find its level from its volume,
- *   keep it level in a tilted vessel and pour it out of the rim. Until then the
- *   drink is a still body whose level the author states.
  */
 export function declareDrinkware(
   params: AutoMovieArchetypeDrinkware.IParams,

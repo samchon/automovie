@@ -24,8 +24,7 @@ import { BARBELL_NAMES } from "./BARBELL_NAMES";
  * the whole weighs their sum, which the compiler reports as the `mass`
  * dimension.
  *
- * @todo The shaft stays straight under its load. The engine's elastic rod, which
- *   bends by its load and springs back, replaces the stiff pieces of the shaft.
+ * The shaft stays straight under its load.
  */
 export function declareBarbell(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeBarbell.Dimension>,

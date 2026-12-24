@@ -66,8 +66,7 @@ export function declareTrumpet(
     { id: "valve2", z: 0 },
     { id: "valve3", z: valveSpacing },
   ] as const;
-  // @todo No engine function sweeps a hollow section along a curve. Once one can,
-  // the bends are as hollow as the pipes; a torus is a solid bar.
+  // The bends are solid bars drawn as tori, while the pipes are hollow.
   const halfTurn = (id: string, from: number) => ({
     id,
     shape: {

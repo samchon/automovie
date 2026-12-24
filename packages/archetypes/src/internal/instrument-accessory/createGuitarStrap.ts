@@ -10,9 +10,7 @@ import { INSTRUMENT_ACCESSORY_UNITS } from "./INSTRUMENT_ACCESSORY_UNITS";
 /**
  * A flat band arched over the shoulder, its two ends hanging level.
  *
- * @todo The band is stiff. The engine has no strap that bends round a shoulder
- *   and hangs from it by a guitar's two buttons; one replaces the arch, and with
- *   it `span` and `drop`, by its length.
+ * The band is stiff. `span` and `drop` set its arch to the shoulder.
  */
 export function createGuitarStrap(
   params: AutoMovieArchetypeInstrumentAccessory.IGuitarStrapParams,

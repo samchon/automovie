@@ -144,9 +144,7 @@ export function createBattleRope(
         rides: turns.twist,
       },
     ]),
-    // @todo A half is one straight cord that is only shown as slack. The engine's
-    // loose cord, which yields to its own weight, to the floor and to a hand,
-    // replaces `rope-left` and `rope-right`.
+    // A half is one straight cord, which is only shown as slack.
     lines: sides.map(({ name, side }): Node<IAutoMovieModelLine> => ({
       id: `rope-${name}`, color: ROPE, radius,
       length: difference(quantity<Dimension>("half"), hand),

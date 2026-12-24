@@ -51,9 +51,7 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
           id: `hem${word}`,
           at: { type: "run", piece: `${side}.front`, run: "hem" },
         },
-        // @todo The front stays whole at the mouth, and no bag hangs behind it. The
-        // compiler cuts no slit inside a piece; one opens here, with a bag sewn to
-        // both of its lips.
+        // The front stays whole at the mouth, and no bag hangs behind it.
         {
           type: "socket",
           id: `pocket${word}`,

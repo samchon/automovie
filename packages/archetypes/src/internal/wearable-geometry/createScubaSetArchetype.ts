@@ -18,9 +18,8 @@ import { SCUBA_SET_UNITS } from "./SCUBA_SET_UNITS";
  * A scuba cylinder strapped to a buoyancy jacket, with a valve and a first stage
  * on it and a hose over the diver's right shoulder to the second stage.
  *
- * @todo The hose is three stiff bars. The compiler has no hose that bends between
- *   two parts that move apart; one replaces them with its length and its measured
- *   bending, so that the diver can take the second stage in hand.
+ * The hose is three stiff bars, which keep their places when the diver takes
+ * the second stage in hand.
  */
 export function createScubaSetArchetype(
   params: AutoMovieArchetypeScubaSet.IParams,

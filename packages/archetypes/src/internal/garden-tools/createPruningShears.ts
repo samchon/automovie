@@ -176,9 +176,8 @@ export function createPruningShears(
         kind: { value: "pruningShears", options: GARDEN_TOOLS_OPTIONS },
       },
       constraints: [
-        // @todo Waits for a relation the engine reads through a joint's whole
-        // travel. Then the grips stay `apart` from the other half's blade in
-        // every position of the pivot, and this row leaves.
+        // A grip comes nearest the other half's blade on its way, so this row
+        // holds the sizes in place of a relation read at the ends.
         {
           terms: { handleLength: 1, gripLength: -1, bladeWidth: -1 },
           minimum: 0,

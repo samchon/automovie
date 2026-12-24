@@ -126,10 +126,8 @@ export function createMatchbox(
       choices: {
         kind: { value: "matchbox", options: TABLETOP_SOCIAL_PROPS_OPTIONS },
       },
-      // @todo The compiler has no check that a part stays inside another over
-      // a joint's travel. Once it has, the matches are declared inside the
-      // tray and the tray inside the sleeve, and the sums over the box's
-      // length, height, width and travel go.
+      // The matches stay in the tray and the tray in the sleeve over the whole
+      // draw by these sums of sizes.
       constraints: [
         {
           terms: { length: 1, wall: -2, stickLength: -1 },

@@ -18,10 +18,8 @@ import { HAND_FAN_UNITS } from "./HAND_FAN_UNITS";
  * Rigid blades stacked on a rivet, each turning about its foot and wide enough
  * at its tip to cover part of its neighbour when the fan is open.
  *
- * @todo Waits for a drawn surface of the engine that folds between turning
- *   parts: its crease lies halfway between two blades and moves out as they
- *   close, while a `skin` holds each point at fixed weights. Then a leaf of
- *   paper or cloth joins the blades for the author who asks for one.
+ * The blades are the whole fan. No leaf of paper or cloth is drawn between
+ * them.
  */
 export function createFoldingFan(
   params: AutoMovieArchetypeHandFan.IFoldingParams,

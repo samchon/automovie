@@ -64,8 +64,7 @@ export function shirtWidths(
     arcs,
     ease,
   }));
-  // @todo Waits for the engine to cut a side that is at least as wide as every level asks.
-  //   Then each level states its width alone, and no level is chosen here.
+  // A side is as wide as its widest level asks, which these terms choose.
   const narrowest = (value: "out" | "height"): Formula => ({
     type: "leastBy",
     values: levels.map(({ id }) => ({

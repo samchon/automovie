@@ -10,8 +10,8 @@ import { INSTRUMENT_ACCESSORY_UNITS } from "./INSTRUMENT_ACCESSORY_UNITS";
 /**
  * A neck loop with a cord down to an open hook, hanging in the XY plane.
  *
- * @todo The cord is stiff. The engine has no closed cord that lies round a neck
- *   and draws straight under a load; one replaces the loop and the lead.
+ * The loop and its lead are stiff, drawn straight as a saxophone's weight holds
+ * them.
  */
 export function createSaxophoneStrap(
   params: AutoMovieArchetypeInstrumentAccessory.ISaxophoneStrapParams,

@@ -12,10 +12,8 @@ import { touching } from "../contact-surfaces/touching";
  * Two leaves that meet mid-opening, each on its own double-acting hinge in the
  * middle of its thickness, half that thickness in from its edge.
  *
- * @todo A gravity hinge lifts its leaf as it turns, so that the leaf falls shut
- *   from either side. The engine cannot turn a joint back by a spring or a
- *   weight; a rest angle and its torque on these two joints replace the motion
- *   that closes them now.
+ * A staging swings the leaves and lets them fall shut. The hinges state no
+ * weight that closes them.
  */
 export function declareSaloonDoor(
   params: AutoMovieArchetypeSaloonDoor.IParams,

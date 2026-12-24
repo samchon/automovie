@@ -165,8 +165,8 @@ export function createDjDeckArchetype(
         minimum: -170,
         reason: "A knob stops before it meets its other end.",
       },
-      // @todo The relations move one joint at a time. A relation over several
-      // joints at once replaces this row.
+      // The relations move one joint at a time, so this row holds for the
+      // joints together.
       {
         terms: {
           depth: Math.abs(layout.crossfader - layout.channel),

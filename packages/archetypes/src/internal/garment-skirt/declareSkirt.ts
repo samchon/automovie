@@ -24,8 +24,6 @@ const FACES: readonly Face[] = ["front", "back"];
 
 /**
  * Straight pieces each curve is drawn with.
- *
- * @todo Waits for the engine to divide a curve by the gap it may leave.
  */
 const SEGMENTS: number = 8;
 

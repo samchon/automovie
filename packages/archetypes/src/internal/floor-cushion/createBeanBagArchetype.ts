@@ -13,10 +13,7 @@ import { drawFloorCushion } from "./drawFloorCushion";
 /**
  * A bean bag: a slumped round bag with a raised back bolster.
  *
- * @todo A filled bag takes its shape by its own weight. The compiler has no
- *   cloth shell that settles round a loose filling of a stated volume and density;
- *   one replaces the stated profile, so that a half-empty bag sags further than a
- *   full one.
+ * The bag keeps the stated profile, however full it is.
  */
 export function createBeanBagArchetype(
   params: AutoMovieArchetypeFloorCushion.IBeanBagParams,

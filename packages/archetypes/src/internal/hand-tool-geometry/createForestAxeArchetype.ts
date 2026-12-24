@@ -22,9 +22,7 @@ import { drawLongImplement } from "./drawLongImplement";
  * The head has its read mass. The handle weighs the rest of the axe as a round
  * bar of its wood, which gives its diameter.
  *
- * @todo The handle of a forest axe is gently curved. The compiler sizes only a
- *   straight bar by its weight; a bar along a curve that takes its thickness
- *   from its weight replaces the straight handle.
+ * The handle is straight. A real one is gently curved.
  */
 export function createForestAxeArchetype(
   params: AutoMovieArchetypeForestAxe.IParams,

@@ -16,9 +16,7 @@ import { NECKTIE_UNITS } from "./NECKTIE_UNITS";
 /**
  * A four-in-hand hanging from its knot, its front toward `+Z`.
  *
- * @todo Waits for a cloth of the engine that runs in a closed loop and slides
- *   through a knot. Then `loop` opens as the knot goes down and passes over a
- *   head.
+ * `loop` is closed and stiff. The author sets it to the neck.
  */
 export function createNecktie(
   params: AutoMovieArchetypeNecktie.INecktieParams,

@@ -51,9 +51,8 @@ const FORWARD = { x: 0, y: 0, z: 1 } as const;
  * The compiler measures how much of the cloth goes round the neck along the
  * middle of the roll, and what is left hangs as the right end.
  *
- * @todo The roll is stiff and drawn in its place. When the engine lays a limp
- *   strip round a body and ties it, the flat scarf alone serves: it is put on,
- *   tied and taken off, and this layout goes.
+ * The roll is stiff and drawn in its place. A staging that puts the scarf on
+ * changes the flat one for it.
  */
 export function createWornScarf(
   params: AutoMovieArchetypeScarf.IWornParams,

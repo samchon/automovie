@@ -41,7 +41,7 @@ export function fitCollar(
   ];
   return {
     // No neckline is longer than the way down the torso and out to the shoulder.
-    // @todo Waits for the engine to find a run's length without a start and a bound.
+    // A run's length is found from a stated start and within a stated bound.
     figures: SIDES.map((side) => ({
       id: `${side}.neckReach`,
       value: {

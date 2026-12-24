@@ -17,9 +17,7 @@ import { sheetOf } from "../yielding-parts/sheetOf";
  * The strap with the case seated on it: a straight band along Z, or a ring
  * round an oval wrist whose axis runs along X.
  *
- * @todo A flat strap cannot be closed, and a closed one is stiff and fits the
- * stated wrist alone. When the engine lays a limp band round a body and fastens
- * its ends, one flat strap with its buckle serves both forms.
+ * A flat strap stays open, and a closed one is stiff and fits the stated wrist.
  *
  * @param worn Whether the strap is closed round a wrist.
  * @param sheet What was measured of a flat strap; absent, it is stiff.

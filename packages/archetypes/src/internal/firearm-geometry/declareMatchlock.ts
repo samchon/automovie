@@ -75,8 +75,8 @@ export function declareMatchlock(
     ],
     joints: [
       {
-        // @todo The trigger moves nothing. The compiler has no joint that holds
-        // another; one then keeps the drawn serpentine until the trigger moves.
+        // The trigger moves alone. A staging lets the serpentine down at the
+        // same instant.
         id: "cock",
         kind: "hinge",
         at: {

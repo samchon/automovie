@@ -10,8 +10,7 @@ import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 /**
  * A shut powder compact with a mirrored lid and a pan.
  *
- * @todo Waits for a stuff of the engine that passes from one thing to another.
- *   Then the pan holds powder that a brush takes up.
+ * The powder keeps its form as a brush takes from it.
  */
 export function createMakeupCompact(
   params: AutoMovieArchetypeMakeupItem.ICompactParams,

@@ -76,10 +76,9 @@ export function createAdjustableBench(
       ...(rollers
         ? [{ terms: { rollerDiameter: 0.5, rollerHeight: -1 }, maximum: 0, reason: "The leg roller clears the floor." }]
         : []),
-      // @todo The rows below are clearances of this one model. They take the
-      // farthest place of a corner on its whole circle, so a back that rises only
-      // a little is held to a slightly wider gap than it needs. They go when the
-      // compiler can hold parts clear of one another through a joint's travel.
+      // The rows below take the farthest place of a corner on its whole circle,
+      // so a back that rises only a little is held to a slightly wider gap than
+      // it needs.
       {
         terms: {
           backNose: 1, backInset: -1, gap: -1,

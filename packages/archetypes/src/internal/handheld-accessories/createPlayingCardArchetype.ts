@@ -32,8 +32,8 @@ export function createPlayingCardArchetype(
   const margin = scaled<Dimension>(2, quantity("border"));
   const pip = quantity<Dimension>("pip");
   const sign = PLAYING_CARD_SUITS[suit];
-  // @todo Waits for the engine to bend a marking with the limp part it is painted
-  //   on. Then back and suit follow the card's sheet; until then they stay flat.
+  // Back and suit are flat marks on the card. A card that is bent as a sheet
+  // leaves them flat.
   const marks = [
     paintedMark<Dimension>(
       "back",

@@ -106,9 +106,8 @@ export function createPotteryWheelArchetype(
         at: { ...stand, offset: { y: headThickness } },
         carries: ["head"],
       },
-      // @todo Waits for the engine's clay that yields under the hands. Then the
-      //   wall grows taller and thinner out of its floor, and this slide, which
-      //   lifts it off that floor whole, goes.
+      // The wall is drawn at its full height and rises whole out of the floor
+      // on this slide.
       {
         id: "raise",
         kind: "slider",

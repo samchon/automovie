@@ -408,9 +408,8 @@ export function createAircraft(
       ...cabin.connections,
       ...surfaces.connections,
     ],
-    // @todo A relation is read at a joint's ends and not between them. Once the
-    // engine proves a clearance over a joint's whole travel, that proof keeps the
-    // doors clear of the struts on their way too.
+    // A clearance is read at rest and at the ends of each joint, not on the way
+    // between them.
     relations: [
       ...SIDES.map(([side]) => ({
         type: "apart" as const,

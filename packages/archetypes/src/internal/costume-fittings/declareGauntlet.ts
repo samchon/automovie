@@ -6,8 +6,8 @@ import { armourSleeve } from "./armourSleeve";
  * The cuff, back, mitten and thumb share a single wall gauge. The mitten and the
  * thumb bend toward the palm, `-X` on a left hand and `+X` on a right one.
  *
- * @todo No joint of a worn model follows its wearer's bone. Once one does,
- *   `fingers` and `thumb` follow the bones of `GAUNTLET_FINGER_BONES`.
+ * A staging bends `fingers` and `thumb` with the bones of
+ * `GAUNTLET_FINGER_BONES` of the hand that wears it.
  */
 export function declareGauntlet(
   fitted: boolean,

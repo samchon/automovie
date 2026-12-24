@@ -108,8 +108,7 @@ export function createFeedingBottleArchetype(
       ...(milk === undefined
         ? []
         : [
-            // @todo No engine function lets a liquid flow in a tilted vessel or
-            // leave through the teat. The solid charge stands still until then.
+            // What the bottle holds is a still body at the author's level.
             {
               id: "milk",
               shape: {

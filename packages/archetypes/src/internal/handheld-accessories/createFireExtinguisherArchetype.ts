@@ -264,9 +264,8 @@ export function createFireExtinguisherArchetype(
     ],
     joints: [
       {
-        // @todo The joint that locks another is missing: when a joint can name
-        // the slider that must have reached its end first, `lever` names `pin`.
-        // Until then only the web's contact with the pin keeps it shut.
+        // The pin holds the lever by its place in the web. A staging draws the
+        // pin before it presses the lever.
         id: "lever",
         kind: "hinge",
         rides: null,

@@ -67,8 +67,7 @@ export function createBugleArchetype(
     },
     color: BUGLE_MARCHING_BRASS,
   });
-  // @todo No engine function sweeps a hollow section along a curve. Once one can,
-  // the bends are as hollow as the runs; a torus is a solid bar.
+  // The bends are solid bars drawn as tori, while the runs are hollow.
   const bend = (id: string, radius: Size, from: number): Part => ({
     id,
     shape: {

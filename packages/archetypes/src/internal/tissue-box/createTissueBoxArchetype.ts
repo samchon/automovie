@@ -44,9 +44,7 @@ const LAWS = {
  * A dispenser carton with an oval slot, a stack of tissues inside and the top
  * one standing gathered in the slot.
  *
- * @todo The drawn tissue is one stiff sheet, and the next does not follow it.
- * When the engine draws a limp sheet through an opening, `tissueTip` becomes that
- * sheet, folded into the one below it.
+ * The drawn tissue is one stiff sheet. The next one does not follow it.
  */
 export function createTissueBoxArchetype(
   params: AutoMovieArchetypeTissueBox.IParams,

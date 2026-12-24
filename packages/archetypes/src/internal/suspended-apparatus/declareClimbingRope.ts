@@ -16,9 +16,7 @@ import { touching } from "../contact-surfaces/touching";
  * One that ends above the floor swings about its anchor. The rest of a longer
  * one lies on the floor toward `+Z`.
  *
- * @todo The rope stays straight under a climber. The engine's loose cord, which
- *   bends under its load and lays its tail on the floor, replaces the stiff
- *   pieces and their two hinges.
+ * The rope is straight under a climber, and its tail lies stiff on the floor.
  */
 export function declareClimbingRope(
   draw: IAutoMovieModelDraw<Dimension>,

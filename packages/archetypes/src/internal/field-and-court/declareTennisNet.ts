@@ -16,8 +16,8 @@ import { TENNIS_NET_BUILD } from "./TENNIS_NET_BUILD";
  * Square posts outside the court with a cord that falls from them to the centre
  * strap, and the taped net under it.
  *
- * @todo The compiler's `net` has no collider and no mass. One that has both
- *   replaces the undrawn panel behind each half.
+ * The undrawn panel behind each half is what a ball meets and what has the
+ * net's mass. It does not give.
  */
 export function declareTennisNet(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,

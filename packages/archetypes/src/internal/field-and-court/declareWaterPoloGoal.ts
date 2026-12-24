@@ -16,8 +16,7 @@ import { WATER_POLO_GOAL_NET } from "./WATER_POLO_GOAL_NET";
  * A square frame standing at the water's surface between two floats, with stays
  * and a cord net that closes the pocket behind it.
  *
- * @todo The net's cords are stiff struts. The compiler's cloth cannot yet hang from
- *   a frame and give under a ball; such a cloth replaces them.
+ * The net's cords are stiff struts, which stop a ball and do not give.
  */
 export function declareWaterPoloGoal(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeWaterPoloGoal.Dimension>,

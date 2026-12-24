@@ -58,11 +58,8 @@ export function createWallArchetype(
                 type: "masonry",
                 ...size,
                 block: { width: block.length, height: block.height },
-                // @todo Waits for joints between a part's repeated copies that
-                // break at a stated strength. Then the wall declares its blocks,
-                // its bond and its mortar, a blow decides which blocks fall, and
-                // those joints replace `breach`, `fractureEnergy` and this
-                // rectangle.
+                // The wall is one part that states where it may break and into
+                // which blocks. `breach` and `fractureEnergy` decide when.
                 loose: {
                   x: breach.centre,
                   bottom: breach.bottom,

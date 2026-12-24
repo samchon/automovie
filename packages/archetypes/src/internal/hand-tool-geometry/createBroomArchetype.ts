@@ -26,9 +26,8 @@ const ROWS = [
 /**
  * A broom standing on its bristles, with a place on its shaft for each hand.
  *
- * @todo Bristles that are dragged lean back and splay. The compiler has no part
- *   that bends sideways under the floor's friction; one replaces the upright
- *   body the tufts are drawn in.
+ * The bristles are one stiff body with tufts drawn in it, which does not lean
+ * when it is dragged.
  */
 export function createBroomArchetype(
   params: AutoMovieArchetypeBroom.IParams,

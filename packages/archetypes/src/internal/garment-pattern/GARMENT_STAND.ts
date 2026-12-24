@@ -3,8 +3,6 @@
  *
  * @reference maria-korosteleva/GarmentCode `d449629979` (MIT),
  *   `assets/garment_programs`: the places of its panels.
- * @todo Waits for the engine to lay the pieces about the wearer it dresses. Then a piece
- *   states only the part of the body it goes round.
  */
 export const GARMENT_STAND = {
   /** Torso pieces before and behind the chest (`bodice.py`, `BodiceHalf`). */
