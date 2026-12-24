@@ -1,3 +1,4 @@
+import { BAYER_GLSL } from "../raster-processing/BAYER_GLSL";
 import type { IMediumLight } from "./IMediumLight";
 import { MEDIUM_SHADOWS } from "./MEDIUM_SHADOWS";
 
@@ -61,7 +62,6 @@ import { MEDIUM_SHADOWS } from "./MEDIUM_SHADOWS";
  * equals the beauty pass's pixel.
  *
  * @reference C. Kulla, M. Fajardo, "Importance Sampling Techniques for Path Tracing in Participating Media", Computer Graphics Forum 31(4), 2012
- * @reference B. E. Bayer, "An optimum method for two-level rendition of continuous-tone pictures", IEEE International Conference on Communications, 1973
  */
 export function buildMediumShader(
   lights: readonly Pick<
@@ -153,7 +153,7 @@ out vec4 outColor;
 
 const float PI = 3.141592653589793;
 const int MEDIA = ${media};
-const float BAYER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+${BAYER_GLSL}
 
 // Of the pixel's ray through each placed medium: the metres to the closest place
 // to its centre, half the metres inside, the density there and its fall per
@@ -215,8 +215,7 @@ void main() {
   vec3 path = end - origin;
   float dist = length(path);
   vec3 ray = path / max(dist, 1e-12);
-  ivec2 cell = ivec2(gl_FragCoord.xy) % 4;
-  float jitter = fract((BAYER[cell.y * 4 + cell.x] + 0.5) / 16.0 + uShift);
+  float jitter = fract(bayer(ivec2(gl_FragCoord.xy)) + 0.5 / 16.0 + uShift);
   vec4 texel = texture(tColor, vUv);
   meet(origin, ray);
   float transmittance = arriving(dist);

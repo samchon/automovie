@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderFilmResponseShaders } from "../../scene/lighting/AutoMovieRenderFilmResponseShaders";
 import { TONE_CURVES } from "../environment-lighting/TONE_CURVES";
+import { SRGB_GLSL } from "../raster-processing/SRGB_GLSL";
 import { FILM_LOOK_GLSL } from "./FILM_LOOK_GLSL";
 
 /**
@@ -83,11 +84,7 @@ uniform int uDither;
 in vec2 vUv;
 out vec4 outColor;
 ${THREE.ShaderChunk.tonemapping_pars_fragment}${FILM_LOOK_GLSL}
-vec3 encodeSrgb(vec3 c) {
-  vec3 low = 12.92 * c;
-  vec3 high = 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055;
-  return mix(high, low, vec3(lessThanEqual(c, vec3(0.0031308))));
-}
+${SRGB_GLSL}
 
 void main() {
   // The mean light of the samples of one output pixel.
@@ -117,7 +114,7 @@ void main() {
   if (uLook != 2) {
 ${Object.values(TONE_CURVES)
   .map(({ shader }, index: number): string => shader === null ? "" : `    if (uCurve == ${index}) c = ${shader}(c);\n`)
-  .join("")}    c = encodeSrgb(clamp(c, 0.0, 1.0));
+  .join("")}    c = encodeDisplay(clamp(c, 0.0, 1.0));
   }
   if (uLook != 0) c = applyLook(c);
   if (uGrade == 1) {

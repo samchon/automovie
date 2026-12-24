@@ -1,4 +1,5 @@
 import type { AutoMovieRenderFilmOcclusionShaders } from "../../scene/lighting/AutoMovieRenderFilmOcclusionShaders";
+import { BAYER_GLSL } from "../raster-processing/BAYER_GLSL";
 
 /**
  * The GLSL ES 3.00 sources of the film's ambient occlusion, documented on
@@ -30,12 +31,7 @@ vec3 viewAt( vec2 uv ) {
 	vec4 p = uInverseProjection * vec4( uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0 );
 	return p.xyz / p.w;
 }
-float bayer( ivec2 pixel ) {
-	int x = pixel.x & 3;
-	int y = pixel.y & 3;
-	int m[16] = int[16]( 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 );
-	return float( m[ x + 4 * y ] ) / 16.0;
-}
+${BAYER_GLSL}
 // Cosine-weighted visibility of a slice from the view direction to the horizon
 // h, for a normal n away from the view (Jimenez and others 2016, equation 7).
 float arc( float h, float n ) {

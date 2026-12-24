@@ -1,3 +1,5 @@
+import { BAYER_GLSL } from "../raster-processing/BAYER_GLSL";
+
 /**
  * The GLSL ES 3.00 program that spreads diffuse light under a surface.
  *
@@ -39,10 +41,7 @@ float viewDepth( ivec2 at ) {
 bool scatters( ivec2 at ) {
 	return all( greaterThanEqual( at, ivec2( 0 ) ) ) && all( lessThan( at, textureSize( tSpread, 0 ) ) ) && texelFetch( tSpread, at, 0 ).a > 0.5;
 }
-float bayer( ivec2 pixel ) {
-	int m[16] = int[16]( 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 );
-	return float( m[ ( pixel.x & 3 ) + 4 * ( pixel.y & 3 ) ] ) / 16.0;
-}
+${BAYER_GLSL}
 void main() {
 	ivec2 centre = ivec2( gl_FragCoord.xy );
 	if ( ! scatters( centre ) ) {
