@@ -46,7 +46,10 @@ export interface IAutoMovieModelJointTravel<
    */
   reverse?: number | IAutoMovieModelJointTravel.IEnd | IAutoMovieModelJointTravel.IArc;
 
-  /** How its travel is set from another joint's. */
+  /**
+   * How its travel is set from another joint's: a tie between any two joints
+   * that names no thing and no motion.
+   */
   follows?: IAutoMovieModelCoupling;
 
   /**
