@@ -29,7 +29,7 @@ export function handSites({ solids, joints, palms }: Pick<IHumanFigure, "solids"
   const { SITES, SKIN } = AutoMovieHumanRigIds;
   const hand: IHumanFigure["solids"][number] = figurePart(solids, `${side}Hand`);
   const fingers: IAutoMovieVector3 = V.subtract(figurePart(solids, `${side}MiddleProximal`).carrier.origin, hand.carrier.origin);
-  const palm = palms === null ? resting() : region(palms[side]);
+  const palm = palms === null ? resting() : region(palms[side === "left" ? "palmLeft" : "palmRight"]);
   return [
     {
       id: SITES[`${side}Palm`], material: SKIN,

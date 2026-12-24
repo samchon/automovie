@@ -18,6 +18,8 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { M_AVERAGE } from "../test/people/M_AVERAGE";
+import { FIGURE_REGIONS } from "./FIGURE_REGIONS";
+import { figurePalms } from "./figurePalms";
 import { figureWarnings } from "./figureWarnings";
 
 type Rig = IAutoMovieModelProducts["rig"];
@@ -144,6 +146,43 @@ describe("The rig of a person", (): void => {
       const reach: readonly number[] = site.surface.outline.map(({ x, z }) => Math.hypot(x, z));
       assert.ok(reach[0]! > 0 && reach.every((radius) => nclose(radius, reach[0]!, 0.001)));
     }
+  });
+
+  test("every shared region of the body is one site that looks outward, the left as the image of the right", (): void => {
+    const known: readonly string[] = [...rig.links.map(({ id }) => id), ...rig.sites!.map(({ id }) => id)];
+    assert.equal(new Set(known).size, known.length);
+    // The regions are laid on the T-pose. The spleen lies where the liver has its image.
+    const frames = framesOf(rig, { leftUpperArm: { y: -90 }, rightUpperArm: { y: 90 } });
+    const placed = (name: string): { readonly at: IAutoMovieVector3; readonly out: IAutoMovieVector3 } => {
+      const site = rig.sites!.find(({ id }) => id === name);
+      assert.ok(site?.on.type === "link", name);
+      const { position, rotation } = AutoMovieGeometryRigidTransform.prepareCompose(frames.get(site.on.id)!)(site.on.frame);
+      return { at: position, out: Q.rotateVector(rotation, { x: 0, y: 1, z: 0 }) };
+    };
+    const images: ReadonlyMap<string, string> = new Map(rig.symmetries![0]!.parts.map(({ from, to }) => [from, to]));
+    for (const id of Object.values(FIGURE_REGIONS)) {
+      const mine = placed(id);
+      const image = placed(images.get(id) ?? id);
+      for (const [here, there] of [[mine.at, image.at], [mine.out, image.out]] as const)
+        assert.ok(V.distance(here, { ...there, x: -there.x }) < 0.001, id);
+    }
+    const looks: readonly (readonly [string, IAutoMovieVector3])[] = [
+      ["nose", { x: 0, y: 0, z: 1 }], ["sternum", { x: 0, y: 0, z: 1 }], ["lowerBack", { x: 0, y: 0, z: -1 }],
+      ["crown", { x: 0, y: 1, z: 0 }], ["seat", { x: 0, y: -1, z: 0 }], ["leftEar", { x: 1, y: 0, z: 0 }],
+      ["rightHip", { x: -1, y: 0, z: 0 }], ["leftKnee", { x: 0, y: 0, z: 1 }], ["leftIndexPad", { x: 0, y: -1, z: 0 }],
+    ];
+    for (const [id, way] of looks) assert.ok(V.dot(placed(id).out, way) > 0.5, id);
+    assert.ok(placed("crown").at.y > placed("nose").at.y && placed("nose").at.y > placed("chin").at.y);
+    assert.deepEqual(["leftCheek", "rightKnee", "liver", "seat"].map((id) => images.get(id)), ["rightCheek", "leftKnee", "spleen", undefined]);
+  });
+
+  test("a body whose shared surfaces fail names each place that it lacks", (): void => {
+    const humanoid = compiler.model.product(person, { type: "humanoid" });
+    assert.ok(humanoid.success);
+    const { regions, warnings } = figurePalms(humanoid.value.skeleton, []);
+    assert.equal(regions, null);
+    const named: readonly string[] = warnings.flatMap(({ value }) => String(value).split(", "));
+    assert.deepEqual([...named].sort(), Object.values(FIGURE_REGIONS).filter((id) => !/(Sole|Heel|Tip)$/u.test(id)).sort());
   });
 
   test("every end on the left rests as the image of the one on the right", (): void => {
@@ -292,11 +331,13 @@ describe("The rig of a person", (): void => {
       assert.ok((result.warnings ?? []).every(({ severity }) => severity === "warning"));
       return (result.warnings ?? []).map(({ value }) => String(value)).sort();
     };
+    const rounded: string | undefined = figureWarnings(rig).map(({ value }) => String(value)).find((value) => value.startsWith("crown, "));
+    assert.match(rounded!, /nose.*leftElbow.*rightKnee/u);
     const assumed: readonly string[] = [
       "coco18", "coco-wholebody", "skin",
       "leftUpperArm, rightUpperArm", "leftShoulder, rightShoulder", "leftLowerArm, rightLowerArm",
       "leftUpperLeg, rightUpperLeg", "leftUpperLeg.flexion, rightUpperLeg.flexion", "leftLowerLeg, rightLowerLeg",
-      "jawLeft, jawRight, jawForward", rig.shares!.map(({ id }) => id).join(", "),
+      "jawLeft, jawRight, jawForward", "mouth, chin, leftJaw, rightJaw", rounded!, rig.shares!.map(({ id }) => id).join(", "),
     ];
     const legs: string = ["left", "right"].flatMap((side) =>
       ["UpperLeg", "LowerLeg", "Foot"].map((bone) => `${side}${bone}.flexion`)).join(", ");

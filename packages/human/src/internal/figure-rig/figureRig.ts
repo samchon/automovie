@@ -16,6 +16,7 @@ import { figureMirror } from "./figureMirror";
 import { figureShares } from "./figureShares";
 import { footSites } from "./footSites";
 import { handSites } from "./handSites";
+import { regionSites } from "./regionSites";
 
 /**
  * Write the rig of a person: the rigid parts of the polygon figure, the clinical ranges
@@ -30,10 +31,11 @@ export function figureRig(id: string, figure: IHumanFigure): IAutoMovieModelProd
   const jaw = figureJaw(figure);
   const links: readonly IAutoMovieRigLink[] = [...figureLinks(figure), ...eyes.links, ...jaw.links];
   const joints: readonly IAutoMovieRigJoint[] = [...figureJoints(figure), ...eyes.joints, ...jaw.joints];
-  const sites: readonly IAutoMovieRigSite[] = [
+  const own: readonly IAutoMovieRigSite[] = [
     ...FIGURE_SIDES.flatMap((side) => [...handSites(figure, side), ...footSites(figure.solids, side)]),
     ...eyeSite(figure),
   ];
+  const sites: readonly IAutoMovieRigSite[] = [...own, ...regionSites(figure, new Set(own.map((site) => site.id)))];
   const ends = figureEnds(joints, sites);
   const channels: readonly IAutoMovieRigChannel[] = figureChannels(eyes.joints.length > 0);
   return {

@@ -16,7 +16,7 @@ export interface IHumanFigure {
   /** Each rigid part with its place in the tree and its solids, parents first. */
   readonly solids: Extract<ReturnType<typeof humanSegmentGeometry>, { success: true }>["value"];
 
-  /** The palms as every reader of the body has them, or `null` to find them on the solids. */
+  /** The palms and the other shared regions of the body, or `null` to find the palms on the solids and have no other. */
   readonly palms: IFigurePalms["regions"];
 
   /** The hinge of the jaw as the skin has it, or `null` where it cannot be placed. */

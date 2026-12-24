@@ -64,6 +64,17 @@ export function figureWarnings({ joints, shares, sites }: IAutoMovieModelProduct
       "jawOpen, jawLeft, jawRight, jawForward", "the hinge of the jaw and its range on this person",
       "The jaw moves as weights of the drawn face alone. The rig has no part for it, so nothing that touches the mouth or the chin knows that they have moved.",
     ),
+    ...(sites?.some(({ id }) => id === SITES.chin) ? [
+      warning(
+        [SITES.mouth, SITES.chin, SITES.leftJaw, SITES.rightJaw].join(", "), "places on the lower face that go with the jaw",
+        "These places are fast to the head. They stay where the closed mouth has them when the jaw opens.",
+      ),
+      warning(
+        ROUNDED.join(", "), "the area in which each rounded part presses",
+        "The disc of each place is as wide as its region and flat, while the body is round there. " +
+        "A contact that presses on the whole disc bears on more skin than it would, and resists a tilt that the round part would follow.",
+      ),
+    ] : []),
     ...(shares?.length ? [warning(
       shares.map(({ id }) => id).join(", "), "a measured division of the turns of trunk and head",
       "Each of two joints takes the part that its range has in the sum of both. Nobody measured that division.",
@@ -80,6 +91,15 @@ export function figureWarnings({ joints, shares, sites }: IAutoMovieModelProduct
     )]),
   ];
 }
+
+/** Regions whose part curves away inside of their own disc. */
+const ROUNDED: readonly (keyof typeof AutoMovieHumanRigIds.SITES)[] = [
+  "crown", "forehead", "face", "noseBridge", "nose", "chin", "headBack", "throat", "nape",
+  ...(["left", "right"] as const).flatMap((side) => ([
+    "Jaw", "Cheek", "Temple", "Ear", "Neck", "Ribs", "Hip", "ShoulderTop", "UpperArmOuter", "Elbow", "Forearm", "Wrist",
+    "ThumbPad", "IndexPad", "MiddlePad", "RingPad", "LittlePad", "ThighFront", "ThighOuter", "ThighInner", "Knee", "Shin", "Calf",
+  ] as const).map((part) => `${side}${part}` as const)),
+];
 
 /** The turns of a joint whose strength is known, and whether it depends on the speed. */
 function strengths({ id, motion }: IAutoMovieRigJoint): readonly { readonly name: string; readonly bySpeed: boolean }[] {
