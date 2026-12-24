@@ -43,7 +43,7 @@ After changing the runner, run:
 
 ## Comparison helpers
 
-Add a helper here only when it is pure, used by several packages and independent of any package's code. Write each comparison under the [acceptance](../../../../.agents/skills/development/implementation.md#inputs) and [tolerance](../../../../.agents/skills/development/testing/unit.md#expectations) rules.
+Add a helper here only when it is pure, used by several packages and independent of any package's code. Compare exactly only the inputs of a reuse, two runs of one calculation, whole numbers, certified signs and the floor of rounding inside a proof. Compare every other value within the tolerance of its consumer. Write each comparison under the [acceptance](../../../../.agents/skills/development/implementation.md#inputs) and [tolerance](../../../../.agents/skills/development/testing/unit.md#expectations) rules.
 
 ## SDK boundary
 
