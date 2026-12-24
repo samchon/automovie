@@ -19,6 +19,7 @@ import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
 import { humanSegmentFrameMirror } from "../kinematics/segment-frame/humanSegmentFrameMirror";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanJawRig } from "./IHumanJawRig";
+import { humanJawConstraint } from "./humanJawConstraint";
 import { humanSkinFaceAxes } from "./humanSkinFaceAxes";
 import { placeHumanTemplateJoints } from "./placeHumanTemplateJoints";
 import { segmentFrameToQuaternion } from "./segmentFrameToQuaternion";
@@ -70,12 +71,6 @@ export function deriveHumanSkinSkeleton(
     origin: [...jaw.pivot],
     axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
-  let abduction: number = 0;
-  let twist: number = 0;
-  for (const channel of jaw.channels) {
-    abduction = Math.max(abduction, Math.abs(channel.abduction));
-    twist = Math.max(twist, Math.abs(channel.twist));
-  }
   const axialAxes: IAutoMovieJointAxes = {
     flexion: { x: 0, y: 0, z: -1 },
     abduction: { x: 1, y: 0, z: 0 },
@@ -232,15 +227,7 @@ export function deriveHumanSkinSkeleton(
       parent: "head",
       frame: jawFrame,
       axes: jawAxes,
-      // The jaw closes no further than rest, where the lips touch and the
-      // teeth stand in occlusion: past it the lower crowns and lip would pass
-      // through the upper ones. It opens to the maximal opening and turns
-      // aside as far as its channels turn it.
-      constraint: {
-        flexion: range(0, jaw.flexionLimit),
-        abduction: range(-abduction, abduction),
-        twist: range(-twist, twist),
-      },
+      constraint: humanJawConstraint(jaw),
     },
     {
       bone: "leftEye",

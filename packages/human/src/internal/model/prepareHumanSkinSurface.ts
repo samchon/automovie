@@ -17,13 +17,13 @@ import { buildHumanSurface } from "../profile-loft/buildHumanSurface";
 import type { IHumanSurface } from "../profile-loft/IHumanSurface";
 import { noteHumanSides } from "../profile-loft/noteHumanSides";
 import { sealHumanLips } from "../profile-loft/face/sealHumanLips";
-import { HUMAN_SKIN_JOINTS } from "../profile-loft/limb/HUMAN_SKIN_JOINTS";
 import { sketchHumanSkin } from "../profile-loft/sketchHumanSkin";
 import type { IRegisteredHumanConstruction } from "../skin-rig/IRegisteredHumanConstruction";
 import { registerHumanSkinFace } from "../skin-rig/registerHumanSkinFace";
 import { registerHumanSurface } from "../skin-rig/registerHumanSurface";
 import { humanBindFindings } from "./humanBindFindings";
 import { humanFinding } from "./humanFinding";
+import { readHumanSkinJoints } from "./readHumanSkinJoints";
 
 /**
  * Build the neutral body surface that one skin preparation binds and draws.
@@ -43,17 +43,9 @@ export function prepareHumanSkinSurface(
   const unpaired: ReturnType<typeof humanFinding>[] = humanBindFindings(input);
   if (unpaired.length) return { success: false, value: null, errors: unpaired };
 
-  // Metres become millimetres: left, up and forward.
-  const joints: Record<string, AutoMovieVector3Tuple> = {};
-  for (const { stations } of bind)
-    for (const { position: { x, y, z }, joints: names } of stations)
-      for (const name of names) joints[name] = [1000 * x, 1000 * y, 1000 * z];
-  const missing: string[] = HUMAN_SKIN_JOINTS.filter((name) => !joints[name]);
-  if (missing.length) return {
-    success: false, value: null,
-    errors: missing.map((name) => humanFinding("human.skin", "reference", ["bind"],
-      "a bind station for every joint of the skin", "Missing bind station.", name)),
-  };
+  const read: ReturnType<typeof readHumanSkinJoints> = readHumanSkinJoints(bind, "human.skin");
+  if (!read.success) return read;
+  const joints: Readonly<Record<string, AutoMovieVector3Tuple>> = read.value;
 
   try {
     const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(input.parameters);

@@ -57,10 +57,9 @@ import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 import { compactHumanSkin } from "./compactHumanSkin";
 import { compactHumanSkinTargets } from "./compactHumanSkinTargets";
 import { copyHumanSkinSurface } from "./copyHumanSkinSurface";
-import { deriveHumanJawRig } from "./deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
-import { deriveRegisteredHumanJaw } from "./deriveRegisteredHumanJaw";
+import { placeHumanJaw } from "./placeHumanJaw";
 import { prepareHumanFaceSkin } from "./prepareHumanFaceSkin";
 import { prepareHumanNasalVisibility } from "./prepareHumanNasalVisibility";
 import { prepareHumanSkinWelds } from "./prepareHumanSkinWelds";
@@ -129,20 +128,7 @@ export function prepareHumanSkin(
     throw new Error('prepareHumanSkin: missing left segment frame "eye".');
   const pivot: AutoMovieVector3Tuple | undefined = registered?.jointPositions.get("jaw");
   if (registered && !pivot) throw new Error("Missing native jaw pivot.");
-  const jaw: IHumanJawRig = options.jaw === undefined
-    ? deriveHumanJawRig(
-        leftEye === undefined
-          ? eye.origin
-          : [
-              (eye.origin[0] + leftEye.origin[0]) / 2,
-              (eye.origin[1] + leftEye.origin[1]) / 2,
-              0,
-            ],
-        options.mouth,
-        undefined,
-        pivot,
-      )
-    : deriveRegisteredHumanJaw(options.mouth, options.jaw, pivot);
+  const jaw: IHumanJawRig = placeHumanJaw(options.mouth, eye.origin, leftEye?.origin, options.jaw, pivot);
   let mouth: IPrepareHumanSkinOptions["mouth"] = options.mouth;
   if (jaw.registration) {
     // Only the sagittal anatomy carries a 2D pivot. Intersect the
