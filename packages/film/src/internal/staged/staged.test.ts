@@ -1,6 +1,6 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieStagedBody, IAutoMovieStagedEvent, IAutoMovieStagedMotion,
+  IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieStagedBody, IAutoMovieStagedMotion,
   IAutoMovieStagedPlacement, IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieKinematicsMotionNaming, AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
@@ -10,7 +10,6 @@ import { test } from "vitest";
 import { pointVelocity } from "./pointVelocity";
 import { resolveFeature } from "./resolveFeature";
 import { stagedFeature } from "./stagedFeature";
-import { stagedPieces } from "./stagedPieces";
 
 const UNTURNED: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
@@ -38,17 +37,6 @@ function body(id: string, exists: IAutoMovieStagedBody["exists"], placements: re
 
 function free(start: number, end: number): IAutoMovieStagedPlacement {
   return { type: "free", interval: { start, end }, place: 0, attitude: 1 };
-}
-
-function held(start: number, end: number, by: number): IAutoMovieStagedPlacement {
-  return { type: "held", interval: { start, end }, relation: 0, body: by, link: 0, place: 0, attitude: 1 };
-}
-
-function event(kind: IAutoMovieStagedEvent["kind"], second: number, path: readonly string[], passes: readonly number[] = [], bodies: readonly number[] = []): IAutoMovieStagedEvent {
-  return {
-    kind, second, statement: { path, passes }, bodies: Int32Array.from(bodies), relation: -1,
-    normal: null, point: null, impulse: null, speed: null,
-  };
 }
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
@@ -88,23 +76,4 @@ test("a point of a turning link has the velocity of its circle", (): void => {
   // The axis itself moves with the origin alone.
   near(pointVelocity(sample, 0, { x: 0, y: 7, z: 0 })!, { x: 1, y: 0, z: 0 });
   assert.equal(pointVelocity({ ...sample, velocities: null }, 0, { x: 0, y: 0, z: 0 }), null);
-});
-
-test("an interval is cut where the body or its holder can jump, and only while it is held", (): void => {
-  const motion: Pick<IAutoMovieStagedMotion, "bodies" | "events"> = {
-    bodies: [
-      body("crane", [{ start: 0, end: 10 }], [free(0, 3), free(3, 6), free(6, 10)]),
-      body("crate", [{ start: 1, end: 8 }], [held(1, 5, 0), free(5, 8)]),
-      body("post", [{ start: 0, end: 10 }], [free(0, 10)]),
-    ],
-    events: [
-      event("impact", 4, ["knock"], [], [0, 2]), event("begin", 4.5, ["touch"], [], [1]),
-      event("impact", 7, ["land"], [], [1, 2]), event("impact", 9, ["knock"], [], [0, 2]),
-    ],
-  };
-  assert.deepEqual(stagedPieces(motion, 1, { start: 0, end: 10 }), [
-    { start: 1, end: 3 }, { start: 3, end: 4 }, { start: 4, end: 5 }, { start: 5, end: 7 }, { start: 7, end: 8 },
-  ]);
-  assert.deepEqual(stagedPieces(motion, 2, { start: 5, end: 6.5 }), [{ start: 5, end: 6.5 }]);
-  assert.deepEqual(stagedPieces(motion, 1, { start: 8, end: 9 }), []);
 });

@@ -4,7 +4,6 @@ import { exposure } from "../camera/exposure";
 import { placeCamera } from "../camera/placeCamera";
 import { projection } from "../camera/projection";
 import { sweepCamera } from "../camera/sweepCamera";
-import { certifyFixedCamera } from "../inspection/certifyFixedCamera";
 import { registerFilm } from "./registerFilm";
 
 export function filmQueries(registry: IAutoMovieCompilerRegistry): {
@@ -13,7 +12,6 @@ export function filmQueries(registry: IAutoMovieCompilerRegistry): {
   placement: ReturnType<typeof registerFilm<Parameters<typeof placeCamera>[0], ReturnType<typeof placeCamera>>>;
   push: ReturnType<typeof registerFilm<Parameters<typeof sweepCamera>[0], ReturnType<typeof sweepCamera>>>;
   check: ReturnType<typeof registerFilm<Parameters<typeof sweepCamera>[0], ReturnType<typeof sweepCamera>>>;
-  continuous: ReturnType<typeof registerFilm<Parameters<typeof certifyFixedCamera>[0], ReturnType<typeof certifyFixedCamera>>>;
 } {
   return {
     projection: registerFilm(registry, "film.projection", projection),
@@ -21,6 +19,5 @@ export function filmQueries(registry: IAutoMovieCompilerRegistry): {
     placement: registerFilm(registry, "film.frame", placeCamera),
     push: registerFilm(registry, "film.push", sweepCamera),
     check: registerFilm(registry, "film.check", sweepCamera),
-    continuous: registerFilm(registry, "film.continuous", certifyFixedCamera),
   };
 }

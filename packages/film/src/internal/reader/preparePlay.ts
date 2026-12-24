@@ -47,7 +47,7 @@ export function preparePlay(
         binding,
         samples,
         filmInterval(span),
-        !check || check.representation === "display",
+        !check,
         !check,
         !check || check.check === "clearance" || check.check === "visibility",
       ),

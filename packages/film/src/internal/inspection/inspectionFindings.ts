@@ -7,11 +7,10 @@ import type {
 
 import { filmFinding } from "../diagnostics/filmFinding";
 
+/** Tell each sample that did not pass, with its subject and its second. */
 export function inspectionFindings(
   request: IAutoMovieCompilerFilm.ICheck,
-  verdict: IAutoMovieCompilerFilm.IReport["verdict"],
   samples: IAutoMovieCompilerFilm.IReport["samples"],
-  evidence: IAutoMovieCompilerFilm.IReport["evidence"],
 ): IAutoMovieCompilerFinding[] {
   const findings: IAutoMovieCompilerFinding[] = [];
   const kind: AutoMovieFilmFindingKind = request.check === "clearance"
@@ -37,7 +36,7 @@ export function inspectionFindings(
         ? result.reason
         : `The requested ${request.check} condition failed.`,
       uncertain
-        ? "Inspect the available representation or request an explicit sample grid."
+        ? "Correct what the sample reads, such as a target without a place."
         : "Review the reported pose, camera settings and subject geometry.",
     );
     findings.push({
@@ -52,17 +51,15 @@ export function inspectionFindings(
     const result: IAutoMovieCompilerVerdict = sample.result === "violated"
       ? {
           type: "violation",
-          representation: request.representation,
+          representation: "proxy",
           witness: location,
         }
       : {
           type: "undecided",
-          representation: request.representation,
+          representation: "proxy",
           reason: sample.sweep?.type === "uncertain"
             ? sample.sweep.reason
-            : request.representation !== "proxy" && (request.check === "clearance" || request.check === "visibility")
-              ? "Distances are measured to the proxy shapes only."
-              : "The requested sample lacks sufficient evidence.",
+            : "The requested sample lacks sufficient evidence.",
         };
     add(result, ["samples", i], {
       filmSecond: sample.filmSecond,
@@ -73,13 +70,5 @@ export function inspectionFindings(
       findings[findings.length -
       1] = { ...findings[findings.length - 1]!, location };
   }
-  for (const [i, row] of evidence.entries())
-    add(row.verdict, ["evidence", i], { shapes: row.shapes, domain: row.domain });
-  if (
-    !evidence.length &&
-    (verdict.type === "violation" ||
-    verdict.type === "undecided")
-  )
-    add(verdict, ["interval"], request.interval);
   return findings;
 }

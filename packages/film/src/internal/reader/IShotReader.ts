@@ -10,9 +10,7 @@ import type {
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
-import type { ICameraSample } from "../camera/ICameraSample";
 import type { frameInputs } from "../camera/frameInputs";
-import type { preparePlacementWay } from "../camera/preparePlacementWay";
 import type { IStagedScene } from "../staged/IStagedScene";
 
 /** A prepared shot, with what moves in its scene. */
@@ -59,11 +57,5 @@ export namespace IShotReader {
   /** The staging of its scene. */
   export interface IStaged {
     readonly staged: IStagedScene;
-    /** Where the camera stands in a state of the staging, before a push. Null where it has no place. */
-    pose(sample: ICameraSample): IAutoMovieVector3 | null;
-    /** Whether the camera keeps one pose over the whole shot. */
-    readonly rests: boolean;
-    /** The bound of its way. Null for a camera that rests and for one without a bound. */
-    readonly course: ReturnType<typeof preparePlacementWay>;
   }
 }

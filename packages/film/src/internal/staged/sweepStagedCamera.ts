@@ -2,20 +2,24 @@ import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFilm,
   IAutoMovieStagedSample,
+  IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMoviePhysicsClearanceProof } from "@automovie/physics";
+import {
+  type AutoMoviePhysicsClearanceProof,
+  AutoMoviePhysicsClearanceReading,
+} from "@automovie/physics";
 
 import type { ICameraLinks } from "./ICameraLinks";
-import { earliestSweep } from "./earliestSweep";
 import { placeCameraLinks } from "./placeCameraLinks";
 
 /**
  * Move a ball of the camera along a straight line past the bodies of one
  * instant.
  *
- * The parameter of the proof is the way along the line, and the bodies rest. A
- * thing that is thinner than any step is therefore not passed through.
+ * The ball goes on by its distance to the nearest solid, since nothing can be met
+ * sooner. It goes at least the slack, by which it is too large, so a thin thing is
+ * not passed through.
  *
  * @param ball Which ball of the links moves: the camera's own or a line of sight.
  * @param excluded Number of a body that does not count, or -1.
@@ -33,63 +37,39 @@ export function sweepStagedCamera(
     readonly allowed?: ReadonlySet<string>;
   },
 ): IAutoMovieCompilerFilm.ISweep {
-  const asked: ICameraLinks["solids"] = links.solids.filter((
-    { body, id },
-  ): boolean =>
+  const asked: ICameraLinks["solids"] = links.solids.filter(({ body, id }): boolean =>
     body !== excluded && bodies[body]!.type === "present" && !allowed?.has(id));
   if (!asked.length) return { type: "clear" };
+  const pairs: readonly AutoMoviePhysicsClearanceProof.IPair[] = asked.map(({ link }) =>
+    ({ type: "apart", a: links[ball], b: link, gap: 0 }));
+  const places: Float64Array = new Float64Array(7 * links.bodies.links.length);
+  placeCameraLinks(links, from, bodies, places);
   const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(to, from);
   const length: number = AutoMovieGeometryVector3.length(way);
-  const moving: number = links[ball];
-  const answers: ReturnType<typeof AutoMoviePhysicsClearanceProof.prove> = AutoMoviePhysicsClearanceProof.prove(
-    {
-      bodies: links.bodies,
-      domain: [{ from: 0, to: length }],
-      pairs: asked.map(
-        ({ link }): AutoMoviePhysicsClearanceProof.IPair => ({
-          type: "apart",
-          a: moving,
-          b: link,
-          gap: 0,
-        }),
-      ),
-      slack: links.slack,
-      resolution: Float64Array.of(links.slack),
-      until: "first",
-      most: MOST_PLACES,
-      place: ([metres], out): void =>
-        placeCameraLinks(
-          links,
-          metres === 0
-            ? from
-            : AutoMovieGeometryVector3.addScaled(from, way, metres! / length),
-          bodies,
-          out,
-        ),
-      vary: ([begin], [finish], out): void => {
-        out.fill(0);
-        out[3 * moving] = finish! - begin!;
-      },
-    },
-  );
-  if (!answers.success)
-    return { type: "uncertain", interval: [0, 1], reason: answers.errors[0]!.reason };
   function share(metres: number): number {
-    return length === 0 ? 0 : Math.min(1, metres / length);
+    return length === 0 ? 0 : metres / length;
   }
-  return earliestSweep(answers.value.map((
-    { type, spans, reason },
-    i,
-  ): IAutoMovieCompilerFilm.ISweep => {
-    if (type === "clear") return { type };
-    const obstacle: string = asked[i]!.id;
-    const [span] = spans;
-    if (!span?.worst) return { type: "uncertain", interval: span ? [share(span.from[0]!), share(span.to[0]!)] : [0, 1],
-      reason: `${obstacle}: ${reason ?? "The distance is not decided within the tolerance."}` };
-    return span.from[0] === 0 ? { type: "initial-overlap", obstacle } :
-      { type: "hit", obstacle, safeFraction: share(span.from[0]!), unsafeFraction: share(span.worst.at[0]!) };
-  }));
+  let free: number = 0;
+  for (let metres: number = 0;;) {
+    const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(from, way, share(metres));
+    places.set([x, y, z], 7 * links[ball]);
+    const read: IAutoMovieStagingResult<
+      readonly AutoMoviePhysicsClearanceReading.IReading[],
+      readonly (AutoMoviePhysicsClearanceReading.IReading | null)[]
+    > = AutoMoviePhysicsClearanceReading.read({ bodies: links.bodies, pairs, places });
+    if (!read.success)
+      return { type: "uncertain", interval: [share(free), 1], reason: read.errors[0]!.reason };
+    let nearest: number = 0;
+    for (const [i, { distance }] of read.value.entries())
+      if (distance < read.value[nearest]!.distance) nearest = i;
+    const { distance } = read.value[nearest]!;
+    const obstacle: string = asked[nearest]!.id;
+    if (distance < 0)
+      return metres === 0
+        ? { type: "initial-overlap", obstacle }
+        : { type: "hit", obstacle, safeFraction: share(free), unsafeFraction: share(metres) };
+    if (metres >= length) return { type: "clear" };
+    free = metres;
+    metres = Math.min(length, metres + Math.max(distance, links.slack));
+  }
 }
-
-/** Places of the ball that a proof may try before it gives up. */
-const MOST_PLACES: number = 100_000;

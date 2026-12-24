@@ -21,6 +21,9 @@ import { sweepStagedCamera } from "../staged/sweepStagedCamera";
 /**
  * Decide one check at one instant.
  *
+ * Distances are measured to the solids that stand for the bodies in contact, since
+ * these follow the drawn surface as closely as a camera has to keep off it.
+ *
  * A body of a staging that stands in the way is named by its link, `body/link`.
  */
 export function inspectSample(
@@ -90,11 +93,7 @@ export function inspectSample(
     }
     return { ...sample, result: "passed" };
   }
-  // Distances are measured to the simplified shapes only, so a check of what is
-  // displayed stays undecided and its finding names the proxy as the way out.
-  if (check.representation !== "proxy" || (staged &&
-    !staged.links))
-    return sample;
+  if (staged && !staged.links) return sample;
   const time: number = productionSecond ?? filmSecond;
   function excepts(blocker: string): boolean {
     return check.check === "visibility" && !!check.occlusions?.some((

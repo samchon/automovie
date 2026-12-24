@@ -23,7 +23,6 @@ import { placeCamera } from "../camera/placeCamera";
 import { placementStations } from "../camera/placementStations";
 import { prepareFocus } from "../camera/prepareFocus";
 import { preparePlacement } from "../camera/preparePlacement";
-import { preparePlacementWay } from "../camera/preparePlacementWay";
 import { pushPosition } from "../camera/pushPosition";
 import { targetPoint } from "../camera/targetPoint";
 import type { IFilmFinding } from "../diagnostics/IFilmFinding";
@@ -442,9 +441,7 @@ export function prepareShot(
     camera,
   };
   if (played) return conclude<IShotReader | null>({
-    ...common, staged: played, rests: fixed !== null,
-    pose: (sample): IAutoMovieVector3 | null => (fixed ?? evaluate(sample, parents, placeCamera))?.position ?? null,
-    course: fixed ? null : preparePlacementWay(placement, inputs, gate, start, parents),
+    ...common, staged: played,
   }, found);
   const { original, reader } = performed!;
   const footfalls: IShotReader.IPerformed["footfalls"] = retainSource && reader.footfalls.length

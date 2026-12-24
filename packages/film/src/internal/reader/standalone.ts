@@ -47,7 +47,7 @@ export function standalone(
         bound,
         samples,
         interval,
-        !check || check.representation === "display",
+        !check,
         false,
         !check || check.check === "visibility" || check.check === "clearance",
       ),

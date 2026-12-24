@@ -20,7 +20,6 @@ export function prepareCameraLinks(
   tolerance: IAutoMovieTolerance,
 ): IFilmResult<ICameraLinks> {
   const slack: number = tolerance.distance / 2;
-  const reach: number = radius + slack;
   function ball(
     id: string,
     size: number,
@@ -44,9 +43,8 @@ export function prepareCameraLinks(
   }
   const links: AutoMoviePhysicsClearancePreparing.ILink[] =
     [
-      ball("camera", reach),
+      ball("camera", radius + slack),
       ball("sight", slack),
-      { parent: -1, line: null, solids: [] },
     ];
   const first: number[] = [];
   const solids: ICameraLinks["solids"][number][] = [];
@@ -80,8 +78,6 @@ export function prepareCameraLinks(
     value: {
       camera: 0,
       sight: 1,
-      world: 2,
-      reach,
       slack,
       first,
       solids,

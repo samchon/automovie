@@ -1,7 +1,6 @@
 import type {
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerRequest,
-  IAutoMoviePerformanceReader,
   IAutoMovieProductionReader,
 } from "@automovie/interface";
 
@@ -26,10 +25,16 @@ import { editInstant } from "../reader/editInstant";
 import { gridSamples } from "../reader/gridSamples";
 import { preparePlay } from "../reader/preparePlay";
 import { standalone } from "../reader/standalone";
-import { certifyCamera } from "./certifyCamera";
 import { inspectSample } from "./inspectSample";
 import { inspectionFindings } from "./inspectionFindings";
 
+/**
+ * Judge a check at the frames that are seen: those of the grid, else those of the
+ * edit, or 24 a second for a shot alone.
+ *
+ * What happens between two frames is in no picture, so the report says that it was
+ * sampled and proves nothing about the time between.
+ */
 export function inspectFilm(
   request: IAutoMovieCompilerRequest,
   queries: ReturnType<typeof filmQueries>,
@@ -116,7 +121,7 @@ export function inspectFilm(
   } else {
     const shot: IShotReader | null = gather(
       found,
-      standalone(request, queries, subject, grid ?? undefined, check),
+      standalone(request, queries, subject, grid ?? FRAMES, check),
     );
     if (!shot) return nothing();
     reader = shot;
@@ -136,44 +141,29 @@ export function inspectFilm(
         )
       : t;
   }
-  const evidence: IAutoMoviePerformanceReader.IEvidence[] = [];
   const samples: IAutoMovieCompilerFilm.ISample[] = [];
-  let verdict: IAutoMovieCompilerFilm.IReport["verdict"] = {
-    type: "undecided",
-    representation: check.representation,
-    reason: "No continuous law is available for this check and representation.",
-  };
-  if (grid) {
-    const times: ReturnType<typeof gridSamples>["value"] = gather(
-      found,
-      gridSamples(grid, interval, occurrence),
-    );
-    if (!times) return nothing();
-    for (const instant of times)
-      samples.push(inspectSample(request, queries, check, reader, instant));
-    if (check.terminal) samples.push(inspectSample(request, queries, check, reader,
-      { filmSecond: film(end), productionSecond: occurrence ? end : null, origin: { type: "terminal" } }));
-    verdict = samples.length ? { type: "sampled" } : { type: "empty" };
-  } else if (check.check === "clearance" && check.representation === "proxy") {
-    verdict =
-      certifyCamera(request, queries, reader, film(start), film(end), check.terminal === true, evidence);
-  } else if (check.check === "exposure") {
-    verdict = {
-      type: "undecided",
-      representation: check.representation,
-      reason: "Exposure is measured in drawn frames, so it is decided on a sample grid only.",
-    };
-  }
+  const times: ReturnType<typeof gridSamples>["value"] = gather(
+    found,
+    gridSamples(grid ?? (occurrence ? { origin: 0, rate: occurrence.edit.display.rate } : FRAMES), interval, occurrence),
+  );
+  if (!times) return nothing();
+  for (const instant of times)
+    samples.push(inspectSample(request, queries, check, reader, instant));
+  if (check.terminal) samples.push(inspectSample(request, queries, check, reader,
+    { filmSecond: film(end), productionSecond: occurrence ? end : null, origin: { type: "terminal" } }));
   return publish<IAutoMovieCompilerFilm.IReport>(
     conclude<IAutoMovieCompilerFilm.IReport | null>(
       {
         request: check,
-        verdict,
+        verdict: samples.length ? { type: "sampled" } : { type: "empty" },
         samples,
-        evidence,
-        findings: inspectionFindings(check, verdict, samples, evidence),
+        evidence: [],
+        findings: inspectionFindings(check, samples),
       },
       found,
     ),
   );
 }
+
+/** The frames of a shot that stands in no edit. */
+const FRAMES: IAutoMovieCompilerFilm.IGrid = { origin: 0, rate: { numerator: 24, denominator: 1 } };
