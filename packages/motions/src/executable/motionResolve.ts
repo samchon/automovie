@@ -12,6 +12,7 @@ import { AutoMovieMotionHumanEveryday } from "../templates/everyday/tasks/AutoMo
 import { captureBody } from "./cases/captureBody";
 import { capturePerformance } from "./cases/capturePerformance";
 import { requireValue } from "./cases/requireValue";
+import { takeValue } from "./cases/takeValue";
 import { CAPTURE_BODIES } from "./internal/CAPTURE_BODIES";
 
 /**
@@ -43,7 +44,7 @@ export function motionResolve(argv: readonly string[]): void {
 /** The lengths of one body, and its places while it stands. */
 function resolve(compiler: AutoMovieCompiler, body: string, places: readonly string[]) {
   const location = here();
-  const measures = requireValue(
+  const measures = takeValue(
     compiler.model.product(captureBody(body, location), { type: "measure" }),
   );
   if (places.length === 0) return { measures };

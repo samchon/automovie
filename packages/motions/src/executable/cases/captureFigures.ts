@@ -19,12 +19,12 @@ export function captureFigures(
   const missing: string[] = [];
   for (const [id, body] of bodies) {
     const bones = compiler.model.product(body, { type: "polygonBind" });
-    if (!bones.success) {
-      diagnostics.push(...bones.errors);
-      missing.push(`${id}.polygonBind`);
-    }
+    if (!bones.success) diagnostics.push(...bones.errors);
     diagnostics.push(...(bones.warnings ?? []));
-    if (!bones.success) continue;
+    if (bones.value === null) {
+      missing.push(`${id}.polygonBind`);
+      continue;
+    }
     performers.push({
       id, body: { id: body.id, bones: bones.value },
       pose(filmSecond) {

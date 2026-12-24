@@ -5,14 +5,15 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { captureBody } from "../captureBody";
 import { requireValue } from "../requireValue";
+import { takeValue } from "../takeValue";
 
 /** The knitting bench is 15 cm below the performer's hanging elbow. */
 export function needleBench(model: IAutoMovieModelDeclaration) {
   const compiler = new AutoMovieCompiler();
   try {
     const actor = captureBody("m-average", model.location);
-    const height = requireValue(compiler.model.product(actor, { type: "bodyMeasure", name: "shoulderHeight" }));
-    const arm = requireValue(compiler.model.product(actor, { type: "bodyMeasure", name: "upperArm" }));
+    const height = takeValue(compiler.model.product(actor, { type: "bodyMeasure", name: "shoulderHeight" }));
+    const arm = takeValue(compiler.model.product(actor, { type: "bodyMeasure", name: "upperArm" }));
     const elbow = height - arm;
     const needle = (id: string, x: number) => AutoMovieMotionHumanObject.prop({
       id, location: model.location, subject: model,
@@ -29,7 +30,7 @@ export namespace needleBench {
   export function tip(model: IAutoMovieModelDeclaration) {
     const compiler = new AutoMovieCompiler();
     try {
-      const reader = requireValue(compiler.model.prepare(model, { tables: ["site"], sites: ["tip"] }));
+      const reader = takeValue(compiler.model.prepare(model, { tables: ["site"], sites: ["tip"] }));
       return requireValue(reader.read({
         type: "site", id: "tip", state: {}, placement: AutoMovieGeometryTransform.identity(),
       })).frame.rotation;

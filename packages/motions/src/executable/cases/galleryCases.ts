@@ -2,6 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieError,
   IAutoMovieHumanBonePlacement,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
@@ -14,6 +15,7 @@ import { captureBody } from "./captureBody";
 import { galleryCaseFist } from "./internal/galleryCaseFist";
 import { galleryCaseZero } from "./internal/galleryCaseZero";
 import { requireValue } from "./requireValue";
+import { takeValue } from "./takeValue";
 
 /*
  * Inspection cases of the polygon man itself: `gallery` shows one body in
@@ -25,8 +27,9 @@ export function galleryCases(): IMotionCaptureCase[] {
   const compiler = new AutoMovieCompiler();
   try {
     const subject = captureBody("m-average", location);
-    const bones = requireValue(compiler.model.product(subject, { type: "polygonBind" }));
-    const humanoid = requireValue(compiler.model.product(subject, { type: "humanoid" }));
+    const found: IAutoMovieError[] = [];
+    const bones = takeValue(compiler.model.product(subject, { type: "polygonBind" }), found);
+    const humanoid = takeValue(compiler.model.product(subject, { type: "humanoid" }), found);
     const rig = requireValue(compiler.motion.query.prepareRig({ skeleton: humanoid.skeleton }));
     const poses: IGalleryCasesPosesItem[] = [
       { label: "neutral", joints: {} },
@@ -68,6 +71,7 @@ export function galleryCases(): IMotionCaptureCase[] {
     const thigh = limb(resolved[5]!.sample.bones, "rightUpperLeg", "rightLowerLeg");
     const gallery: IMotionCaptureCase = {
       name: "gallery",
+      diagnostics: found,
       times: poses.map(
         (p, i): IMotionCaptureCase.ITime => ({
           time: i,
@@ -94,14 +98,16 @@ export function galleryCases(): IMotionCaptureCase[] {
         },
       ],
     };
+    const others: IAutoMovieError[] = [];
     const bodies: IMotionCaptureCase = {
       name: "bodies",
+      diagnostics: others,
       times: [{ time: 0, label: "neutral" }],
       performers: (["f-small", "m-average", "m-tall"] as const).map(
         (id: string, i: number): IMotionCaptureCase.IPerformer => {
           const item = captureBody(id, location);
-          const itemBones = requireValue(compiler.model.product(item, { type: "polygonBind" }));
-          const itemHumanoid = requireValue(compiler.model.product(item, { type: "humanoid" }));
+          const itemBones = takeValue(compiler.model.product(item, { type: "polygonBind" }), others);
+          const itemHumanoid = takeValue(compiler.model.product(item, { type: "humanoid" }), others);
           const itemRig = requireValue(compiler.motion.query.prepareRig({ skeleton: itemHumanoid.skeleton }));
           const neutral = requireValue(itemRig.read({
             pose: {

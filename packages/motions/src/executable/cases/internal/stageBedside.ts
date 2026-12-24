@@ -11,6 +11,7 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { captureBody } from "../captureBody";
 import type { IMotionFeatureCase } from "../feature/IMotionFeatureCase";
 import { requireValue } from "../requireValue";
+import { takeValue } from "../takeValue";
 
 /**
  * A single bed, its head toward -Z and its middle 0.8 m along +X, and a person
@@ -32,13 +33,13 @@ export function stageBedside(props: {
   });
   const compiler = new AutoMovieCompiler();
   try {
-    const reader = requireValue(compiler.model.prepare(subject, { tables: ["site"], sites: [side] }));
+    const reader = takeValue(compiler.model.prepare(subject, { tables: ["site"], sites: [side] }));
     const edge = requireValue(reader.read({
       type: "site", id: side, state: {},
       placement: AutoMovieGeometryTransform.of(bed.frame.position, bed.frame.rotation),
     })).frame;
     const body = captureBody(performer.body, model.location);
-    const ankle = requireValue(compiler.model.product(body, { type: "bodyMeasure", name: "ankleHeight" }));
+    const ankle = takeValue(compiler.model.product(body, { type: "bodyMeasure", name: "ankleHeight" }));
     const outward = AutoMovieGeometryQuaternion.rotateVector(edge.rotation, { x: 0, y: 0, z: 1 });
     const entry = AutoMovieGeometryTransform.compose(edge, AutoMovieGeometryTransform.of(
       { x: 0, y: 0, z: ankle }, AutoMovieGeometryQuaternion.identity(),
