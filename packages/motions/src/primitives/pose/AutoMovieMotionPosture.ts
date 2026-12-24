@@ -6,7 +6,7 @@ import type {
   IAutoMovieStagingKeys,
   IAutoMovieStagingPace,
   IAutoMovieStagingValue,
-  IAutoMovieTolerance,
+  IAutoMovieStagingTolerance,
 } from "@automovie/interface";
 
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
@@ -86,7 +86,7 @@ export namespace AutoMovieMotionPosture {
     readonly keys: readonly [IPlay.IKey, ...IPlay.IKey[]];
 
     /** Greatest error of a joint. Absent, that of the staging. */
-    readonly tolerance?: Partial<IAutoMovieTolerance>;
+    readonly tolerance?: IAutoMovieStagingTolerance;
   }
   export namespace IPlay {
     /** One posture. */

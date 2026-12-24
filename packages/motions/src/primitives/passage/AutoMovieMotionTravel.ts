@@ -4,7 +4,7 @@ import type {
   IAutoMovieFrameReference,
   IAutoMovieStagingGroup,
   IAutoMovieStagingValue,
-  IAutoMovieTolerance,
+  IAutoMovieStagingTolerance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -72,7 +72,7 @@ export namespace AutoMovieMotionTravel {
     readonly lasts: number | null;
 
     /** Greatest error of the way. Absent, that of the staging. */
-    readonly tolerance?: Partial<IAutoMovieTolerance>;
+    readonly tolerance?: IAutoMovieStagingTolerance;
   }
 
   /** A place on the way, and degrees: nose up, to the left, and over to the right side. */
