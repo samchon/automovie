@@ -8,7 +8,7 @@ import type { IHumanFootToeLines } from "../IHumanFootToeLines";
 /**
  * The lines of a foot's five toes, each from its metatarsal head's centre to
  * its apex. A toe runs through the middle of its distal pad as MakeHuman's
- * average young woman's and man's toes do (`convertHumanBodyShape`).
+ * average young woman's and man's toes do.
  *
  * @param frame The foot's frame.
  * @param heads The metatarsal heads' centres, hallux first.

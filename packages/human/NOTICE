@@ -7,6 +7,11 @@
   Changes: only the rest places of the joints are taken, in metres, this
   package's axes and its joint names.
 
+  Files: internal/hand/hand-posture/HUMAN_HAND_POSTURE_FINGERS and
+  HUMAN_HAND_POSTURE_THUMB, and internal/leg/leg-bones/HUMAN_LEG_BONES_ABDUCTION
+  From: assets/SOMA_template_rig.usda
+  Changes: only angles and ratios between the rest places of its joints are kept.
+
   File: internal/body-rig/HUMAN_TWIST_SEGMENTS
   From: assets/SOMA_procedural_transforms.json
   Changes: the segments are restated once for both sides in this package's

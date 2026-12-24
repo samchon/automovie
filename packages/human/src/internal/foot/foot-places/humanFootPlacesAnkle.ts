@@ -1,4 +1,4 @@
-import { HUMAN_FOOT_PLACES_ANKLE } from "./HUMAN_FOOT_PLACES_ANKLE";
+import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 
 /**
  * The ankle joint's offset from the heel along the foot.
@@ -7,5 +7,5 @@ import { HUMAN_FOOT_PLACES_ANKLE } from "./HUMAN_FOOT_PLACES_ANKLE";
  * @returns The offset from the heel, mm.
  */
 export function humanFootPlacesAnkle(footLength: number): number {
-  return HUMAN_FOOT_PLACES_ANKLE * footLength;
+  return HUMAN_FOOT_PRIOR_PRIOR.ankle[0] * footLength;
 }
