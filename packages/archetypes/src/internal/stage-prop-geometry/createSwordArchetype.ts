@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { SWORD_MODELS } from "../blade-geometry/SWORD_MODELS";
 import { CREATE_SWORD_SHAPES_SHAPES } from "./CREATE_SWORD_SHAPES_SHAPES";
 import { SWORD_UNITS } from "./SWORD_UNITS";
@@ -74,43 +75,30 @@ export function createSwordArchetype(
         options: {
           longsword: {
             choices: {
-              model: {
-                value: params.model,
-                options: {
-                  crecy: { figures: longsword!.crecy },
-                  regent: { figures: longsword!.regent },
-                  specimen: { limits: unmodeledLimits("longsword") },
-                },
-              },
+              model: modelChoice<Dimension>(
+                params.model,
+                longsword!,
+                SWORD_UNITS,
+                unmodeledLimits("longsword"),
+              ),
             },
           },
           armingSword: {
             choices: {
-              model: {
-                value: params.model,
-                options: {
-                  knight: { figures: armingSword!.knight },
-                  poitiers: { figures: armingSword!.poitiers },
-                  specimen: { limits: unmodeledLimits("arming sword") },
-                },
-              },
+              model: modelChoice<Dimension>(
+                params.model,
+                armingSword!,
+                SWORD_UNITS,
+                unmodeledLimits("arming sword"),
+              ),
             },
           },
           sabre: {
             limits: geometryLimits("sabre"),
             choices: {
-              model: {
-                value: params.model,
-                options: {
-                  officer: { figures: sabre!.officer },
-                  trooper: { figures: sabre!.trooper },
-                  specimen: {
-                    limits: {
-                      mass: authoredLimit("kg", "Author-supplied sabre mass"),
-                    },
-                  },
-                },
-              },
+              model: modelChoice<Dimension>(params.model, sabre!, SWORD_UNITS, {
+                mass: "Author-supplied sabre mass",
+              }),
             },
           },
           katana: { limits: unmodeledLimits("katana") },

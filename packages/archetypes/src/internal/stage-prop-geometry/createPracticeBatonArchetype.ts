@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import type { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoMovieArchetypePracticeBaton";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { withReference } from "../authored-measures/withReference";
 import { CLUB_BUILD_MODELS } from "./CLUB_BUILD_MODELS";
 import { CLUB_BUILD_UNITS } from "./CLUB_BUILD_UNITS";
@@ -42,18 +43,12 @@ export function createPracticeBatonArchetype(
         ],
         choices: {
           kind: { value: "baton", options: { baton: {} } },
-          model: {
-            value: params.model,
-            options: {
-              mp24: { figures: CLUB_BUILD_MODELS.baton.mp24 },
-              mp26: { figures: CLUB_BUILD_MODELS.baton.mp26 },
-              specimen: {
-                limits: authoredLimits<Dimension>(CLUB_BUILD_UNITS, {
-                  length: "The author's baton has a length.",
-                }),
-              },
-            },
-          },
+          model: modelChoice<Dimension>(
+            params.model,
+            CLUB_BUILD_MODELS.baton,
+            CLUB_BUILD_UNITS,
+            { length: "The author's baton has a length." },
+          ),
         },
       },
       CLUB_REFERENCE.baton,

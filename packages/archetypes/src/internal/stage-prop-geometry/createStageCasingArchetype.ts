@@ -1,12 +1,18 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageCasing } from "../../models/weapons/AutoMovieArchetypeStageCasing";
-import { authoredLimits } from "../authored-measures/authoredLimits";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { withReference } from "../authored-measures/withReference";
 import { STAGE_CASING } from "./STAGE_CASING";
 import { STAGE_CASING_REFERENCE } from "./STAGE_CASING_REFERENCE";
 import { STAGE_CASING_UNITS } from "./STAGE_CASING_UNITS";
 import { declareStageCasing } from "./declareStageCasing";
+
+/** What each model is called. */
+const NAMES = {
+  springfield: "spent .30-06 casing",
+  specimen: "spent casing",
+} as const;
 
 /** Declare the catalogued rifle casing or one of its author's own sizes. */
 export function createStageCasingArchetype(
@@ -15,6 +21,7 @@ export function createStageCasingArchetype(
   AutoMovieArchetypeStageCasing.Affordance,
   Dimension
 > {
+  const { model = "springfield" } = params;
   return declareStageCasing(
     withReference<Dimension>(
       {
@@ -59,25 +66,23 @@ export function createStageCasingArchetype(
           },
         ],
         choices: {
-          model: {
-            value: params.model ?? "springfield",
-            options: {
-              springfield: { figures: STAGE_CASING },
-              specimen: {
-                limits: authoredLimits<Dimension>(STAGE_CASING_UNITS, {
-                  length: "The author's casing has a length.",
-                  base: "The author's casing has a base.",
-                  diameter: "The author's casing has a rim.",
-                  neck: "The author's casing has a neck.",
-                }),
-              },
+          model: modelChoice<Dimension>(
+            model,
+            { springfield: STAGE_CASING },
+            STAGE_CASING_UNITS,
+            {
+              length: "The author's casing has a length.",
+              base: "The author's casing has a base.",
+              diameter: "The author's casing has a rim.",
+              neck: "The author's casing has a neck.",
             },
-          },
+          ),
         },
       },
       STAGE_CASING_REFERENCE,
     ),
     params,
+    NAMES[model],
   );
 }
 

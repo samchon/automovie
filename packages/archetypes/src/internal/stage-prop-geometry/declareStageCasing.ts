@@ -17,6 +17,7 @@ import { touching } from "../contact-surfaces/touching";
 export function declareStageCasing(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeStageCasing.IParams,
+  name: string,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageCasing.Affordance,
   Dimension
@@ -46,8 +47,7 @@ export function declareStageCasing(
     type: "model",
     location: params.location,
     id: params.id ?? "stageCasing",
-    name:
-      params.model === "specimen" ? "spent casing" : "spent .30-06 casing",
+    name,
     draw,
     parts: [
       {

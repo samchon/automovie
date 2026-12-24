@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment
 import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
@@ -120,21 +121,15 @@ export function createBaseballBatArchetype(
         ],
         choices: {
           kind: { value: "bat", options: { bat: {} } },
-          model: {
-            value: params.model,
-            options: {
-              s154: { figures: CLUB_BUILD_MODELS.bat.s154 },
-              s155: { figures: CLUB_BUILD_MODELS.bat.s155 },
-              t153: { figures: CLUB_BUILD_MODELS.bat.t153 },
-              t156: { figures: CLUB_BUILD_MODELS.bat.t156 },
-              specimen: {
-                limits: authoredLimits<Dimension>(CLUB_BUILD_UNITS, {
-                  length: "The author's bat has a length.",
-                  mass: "Weigh the author's bat.",
-                }),
-              },
+          model: modelChoice<Dimension>(
+            params.model,
+            CLUB_BUILD_MODELS.bat,
+            CLUB_BUILD_UNITS,
+            {
+              length: "The author's bat has a length.",
+              mass: "Weigh the author's bat.",
             },
-          },
+          ),
         },
       },
       CLUB_REFERENCE.bat,
