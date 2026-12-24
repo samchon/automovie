@@ -8,6 +8,9 @@ import type { IPoseProblem } from "./IPoseProblem";
  *
  * One that is known itself is listed too, because its leaders then have no value but those that
  * give it. A sum has no follower of its own and is a row by itself.
+ *
+ * @todo Take followers out of the unknowns and write them from their leaders. The answer is the
+ *   same, and the system that is solved is smaller.
  */
 export function coupledFollowers({ rig, columns }: Pick<IPoseProblem.IBody, "rig" | "columns">, values: Float64Array): readonly IFollower[] {
   return rig.couplings.flatMap((coupling, index: number): readonly IFollower[] =>
