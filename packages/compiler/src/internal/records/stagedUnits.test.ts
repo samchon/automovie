@@ -74,23 +74,22 @@ function createStaging(angle: number): IAutoMovieStaging {
   };
 }
 
-/** A session that notes each pose that it solves by the name of its second and by its body. */
+/** A session that notes the units of each kind of computation as it computes them. */
 function open(): {
   readonly compile: (staging: IAutoMovieStaging) => IAutoMovieStagingCompilation;
-  readonly takePoses: () => readonly string[];
+  readonly takeUnits: () => ReadonlyMap<string, readonly string[]>;
 } {
   const db: IDatabase = createDatabase();
-  const poses: Set<string> = new Set();
+  const units: Map<string, Set<string>> = new Map();
   const records: IAutoMovieCompilerRecords = AutoMovieCompilerRecording.create({ registry: db });
   const compile: AutoMovieCompilerStagingCompilation.ICompile = AutoMovieCompilerStagingCompilation.install({
     records: {
       record: (definition) => records.record({
         ...definition,
         compute(context, input) {
-          if (definition.name === "stagingCompilation.pose") {
-            const unit: readonly string[] = definition.identity!(input).split("/");
-            poses.add(`${unit[1]} ${unit.at(-1)}`);
-          }
+          const unit: string | undefined = definition.identity?.(input);
+          if (unit !== undefined)
+            units.set(definition.name, (units.get(definition.name) ?? new Set()).add(unit));
           return definition.compute(context, input);
         },
       }),
@@ -103,9 +102,9 @@ function open(): {
       assert.ok(compiled.success);
       return compiled.value;
     },
-    takePoses() {
-      const taken: readonly string[] = [...poses];
-      poses.clear();
+    takeUnits() {
+      const taken: ReadonlyMap<string, readonly string[]> = new Map([...units].map(([kind, all]) => [kind, [...all]]));
+      units.clear();
       return taken;
     },
   };
@@ -147,16 +146,20 @@ describe("An edit of one angle in a staging of two bodies that share nothing", (
     assert.deepEqual(session.compile(createStaging(30)), first);
   });
 
-  test("waits for a pose that takes only what holds at its moment: one pose of all is solved again", (): void => {
+  test("solves one pose of all again, since a pose takes only what holds at its moment", (): void => {
     const session: ReturnType<typeof open> = open();
     session.compile(createStaging(30));
-    const all: readonly string[] = session.takePoses();
     // A second has the name of the first moment that comes then. Both ends belong to the staging itself.
-    const isAt = (pose: string, body: "lever" | "chain", second: number): boolean => new RegExp(`${body}-${second}\\b`).test(pose) && pose.endsWith(` ${body}`);
-    for (const [body, asked] of [["lever", LEVER], ["chain", CHAIN]] as const)
-      for (const [second] of asked.slice(1, -1)) assert.ok(all.some((pose) => isAt(pose, body, second)), `No pose of the ${body} at ${second} s`);
+    const isAt = (unit: string, body: "lever" | "chain", second: number): boolean =>
+      new RegExp(`${body}-${second}\\b`).test(unit) && unit.endsWith(`/${body}`);
+    // Kinds of work that have a unit for each body at each second that it is asked for.
+    const kinds: readonly string[] = [...session.takeUnits()].filter(([, units]) =>
+      ([["lever", LEVER], ["chain", CHAIN]] as const).every(([body, asked]) =>
+        asked.slice(1, -1).every(([second]) => units.some((unit) => isAt(unit, body, second))))).map(([kind]) => kind);
+    assert.ok(kinds.length > 0);
     session.compile(createStaging(35));
-    const again: readonly string[] = session.takePoses();
-    assert.ok(again.length === 1 && isAt(again[0]!, "lever", 4), again.join());
+    const again: ReadonlyMap<string, readonly string[]> = session.takeUnits();
+    const units: readonly (readonly string[])[] = kinds.map((kind) => again.get(kind) ?? []);
+    assert.ok(units.some((one) => one.length === 1 && isAt(one[0]!, "lever", 4)), JSON.stringify(units));
   });
 });

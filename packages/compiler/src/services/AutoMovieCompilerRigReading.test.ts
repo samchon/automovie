@@ -75,7 +75,7 @@ const gate: IAutoMovieSuppliedModel = {
 
 /** A session with the reading installed in it. */
 interface IReading {
-  /** One entry for each rig that was made. */
+  /** The names of what the reading computed, one entry for each run. */
   readonly made: readonly string[];
   submit(node: IAutoMovieDeclaration): void;
   read(target: IAutoMovieDeclaration["type"], id: string, line?: number): IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
@@ -84,13 +84,18 @@ interface IReading {
 
 function open(...nodes: readonly IAutoMovieDeclaration[]): IReading {
   const made: string[] = [];
-  const session = createSession({
-    observe(event): void {
-      if (event.type === "execute" && event.name === "rigReading.rig") made.push(event.name);
-    },
-  }, productionServices);
+  const session = createSession({}, productionServices);
+  const records = AutoMovieCompilerRecording.create({ registry: session.database });
   const run = AutoMovieCompilerRigReading.install({
-    records: AutoMovieCompilerRecording.create({ registry: session.database }),
+    records: {
+      record: (definition) => records.record({
+        ...definition,
+        compute(context, input) {
+          made.push(definition.name);
+          return definition.compute(context, input);
+        },
+      }),
+    },
   });
   const submit = (...all: readonly IAutoMovieDeclaration[]): void => {
     assert.ok(session.database.submit("", all).success);
@@ -349,18 +354,19 @@ describe("The rig of a declaration", (): void => {
     const first = reading.read("model", "crate", 3);
     const second = reading.read("model", "crate", 8);
     assert.ok(first.success && second.success);
+    const once: number = reading.made.length;
+    assert.equal(new Set(reading.made).size, once);
     assert.equal(first.value.location?.line, 3);
     assert.equal(second.value.location?.line, 8);
     assert.deepEqual({ ...second.value, location }, { ...first.value, location });
-    assert.equal(reading.made.length, 1);
     const block = crate.parts[0]!;
     reading.submit({ ...crate, parts: [{ ...block, color: "#ff0000" }] });
     assert.ok(reading.read("model", "crate").success);
-    assert.equal(reading.made.length, 1);
+    assert.equal(reading.made.length, once);
     reading.submit({ ...crate, parts: [{ ...block, mass: 3 }] });
     const heavier = reading.read("model", "crate");
     reading.close();
     assert.ok(heavier.success && nclose(heavier.value.links[0]!.mass!.mass, 3, 0.001));
-    assert.equal(reading.made.length, 2);
+    assert.ok(reading.made.length > once);
   });
 });

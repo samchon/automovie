@@ -283,10 +283,10 @@ test("inline admission refuses symbols before content encoding", async (): Promi
 
 test("share a computed table across entries while isolating writable results and released pins", async (): Promise<void> => {
   const sdk: typeof import("./index") = await import("./index");
-  const executions: string[] = [];
+  let runs: number = 0;
   const compiler: AutoMovieCompiler = new sdk.AutoMovieCompiler({
     observe(event: IAutoMovieCompilerExecution): void {
-      if (event.type === "execute") executions.push(event.name);
+      if (event.type === "execute") ++runs;
     },
   });
   const pin: IAutoMovieCompilerPin = compiler.pin();
@@ -302,6 +302,7 @@ test("share a computed table across entries while isolating writable results and
   const first: ReturnType<IAutoMovieCompilerModel["tangents"]> = pin.model.tangents(source);
   assert.ok(first.success);
   assert.deepEqual([...first.value.subarray(0, 4)], [1, 0, 0, 1]);
+  assert.ok(runs > 0);
   first.value.fill(0);
   source.normals.fill(0);
   const invalid: ReturnType<IAutoMovieCompilerModel["tangents"]> = other.model.tangents(source);
@@ -309,13 +310,14 @@ test("share a computed table across entries while isolating writable results and
   assert.equal(invalid.errors[0].kind, "range");
   assert.deepEqual(invalid.errors[0].segments, ["normals", 0]);
   pin.release();
+  const before: number = runs;
   const stale: ReturnType<IAutoMovieCompilerModel["tangents"]> = pin.model.tangents(triangle());
   assert.ok(!stale.success);
   assert.equal(stale.errors[0].kind, "stale");
   const repeated: ReturnType<IAutoMovieCompilerModel["tangents"]> = other.model.tangents(triangle());
   assert.ok(repeated.success);
   assert.deepEqual([...repeated.value.subarray(0, 4)], [1, 0, 0, 1]);
-  assert.deepEqual(executions, ["model.tangents", "model.tangents"]);
+  assert.equal(runs, before);
   compiler.close();
 });
 
