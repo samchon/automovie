@@ -421,6 +421,22 @@ describe("The rig of a person", (): void => {
     assert.deepEqual(tie.rows, [{ leader: 0, follower: 0 }, { leader: 1, follower: range.most }]);
   });
 
+  test("the breastbone gives way by the measured share of a chest's own depth", (): void => {
+    const pressed = (of: Rig) => of.channels!.find(({ id }) => id === "compression")!;
+    const { unit, rest: still, range } = pressed(rig);
+    assert.deepEqual([unit, still, range!.least], ["m", 0, 0]);
+    // The average man's chest is as deep as those that were pressed in by 40 to 50 mm.
+    assert.ok(range!.most! > 0.04 && range!.most! < 0.065, String(range!.most));
+    const deeper: Rig = rigOf({
+      ...person,
+      parameters: {
+        ...M_AVERAGE.params,
+        body: { ...M_AVERAGE.params.body, anatomy: { ...M_AVERAGE.params.body!.anatomy!, chestDepth: 270 } },
+      },
+    });
+    assert.ok(pressed(deeper).range!.most! > range!.most!);
+  });
+
   test("each sound of speech moves channels of the face within their ranges", (): void => {
     const known: ReadonlySet<string> = new Set(rig.channels!.map(({ id }) => id));
     for (const { id, values } of rig.sounds!)

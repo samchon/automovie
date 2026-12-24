@@ -12,6 +12,7 @@ import { FIGURE_SIDES } from "./FIGURE_SIDES";
 import type { IFigureGirdle } from "./IFigureGirdle";
 import type { IHumanFigure } from "./IHumanFigure";
 import { SKIN_PRESSED } from "./SKIN_PRESSED";
+import { chestChannel } from "./chestChannel";
 import { eyeSite } from "./eyeSite";
 import { figureChannels } from "./figureChannels";
 import { figureCouplings } from "./figureCouplings";
@@ -31,7 +32,7 @@ import { regionSites } from "./regionSites";
 /**
  * Write the rig of a person: the rigid parts of the polygon figure, the clinical ranges
  * of their joints, the shoulder girdles, the eyes, the jaw, the weights of the drawn face,
- * the mouths of speech and the surfaces that touch.
+ * the give of the breastbone, the mouths of speech and the surfaces that touch.
  *
  * Nobody measured a comfort, a speed or a stiffness of these joints, so none is stated.
  */
@@ -65,9 +66,10 @@ export function figureRig(
     ...regionSites(figure, new Set(own.map((site) => site.id))),
   ];
   const ends = figureEnds(joints, sites);
-  const channels: readonly IAutoMovieRigChannel[] = figureChannels(
-    eyes.joints.length > 0,
-  );
+  const channels: readonly IAutoMovieRigChannel[] = [
+    ...figureChannels(eyes.joints.length > 0),
+    chestChannel(figure.solids),
+  ];
   return {
     type: "rig",
     id,
