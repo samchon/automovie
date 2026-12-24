@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -88,7 +89,7 @@ export function createEscalatorArchetype(
     location: params.location,
     id: params.id ?? "escalator",
     name: "escalator",
-    draw: {
+    draw: takeStatedSizes<Dimension>({
       family: "escalator",
       units: ESCALATOR_UNITS,
       seed,
@@ -96,7 +97,7 @@ export function createEscalatorArchetype(
       bands: { width: ESCALATOR_BANDS.width, handrail: ESCALATOR_BANDS.handrail },
       limits: { mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Installed mass" } },
       choices: { incline: { value: String(incline), options: inclinesEscalator(speed) } },
-    },
+    }),
     parts: [
       ...landings.parts,
       ...runs.map(

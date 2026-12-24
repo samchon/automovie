@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareStandingRail } from "../vehicle-structures/declareStandingRail";
@@ -126,13 +127,13 @@ export function createTransitBusArchetype(
     id: params.id ?? "transitBus",
     name: "low-floor transit bus",
     runningGear: wheels.runningGear,
-    draw: {
+    draw: takeStatedSizes<BusDimension>({
       family: "transitBus",
       units: { aisleWidth: "m" },
       seed,
       fixed: { aisleWidth: params.aisleWidth },
       bands: { aisleWidth: TRANSIT_BUS_AISLE_BAND },
-    },
+    }),
     parts: [
       ...parts,
       ...runs.flatMap((run) => run.parts),

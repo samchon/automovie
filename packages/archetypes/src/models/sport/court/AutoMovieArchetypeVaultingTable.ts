@@ -49,8 +49,8 @@ export namespace AutoMovieArchetypeVaultingTable {
     | "mass";
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the kind, and any free dimension stated in place of a drawn
+   * one, inside the norm's range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;

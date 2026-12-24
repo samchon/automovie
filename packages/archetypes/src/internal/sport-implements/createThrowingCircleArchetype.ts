@@ -9,6 +9,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { THROWING_CIRCLE_BANDS } from "./THROWING_CIRCLE_BANDS";
 import { THROWING_CIRCLE_REFERENCE } from "./THROWING_CIRCLE_REFERENCE";
 import { THROWING_CIRCLE_UNITS } from "./THROWING_CIRCLE_UNITS";
@@ -66,7 +67,7 @@ export function createThrowingCircleArchetype(
     laws: LAWS[name],
   });
   return declareThrowingCircle(
-    {
+    takeStatedSizes<Dimension>({
       family: "throwingCircle",
       units: THROWING_CIRCLE_UNITS,
       seed,
@@ -87,7 +88,7 @@ export function createThrowingCircleArchetype(
           },
         },
       },
-    },
+    }),
     { event, id, location },
   );
 }

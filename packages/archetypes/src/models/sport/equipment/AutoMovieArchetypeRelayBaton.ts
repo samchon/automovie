@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeRelayBaton {
    * `+Y` out of the tube: the incoming runner pushes one end into the outgoing
    * runner's palm (`relayPass`'s `end`).
    *
-   * @param params The mass, and any size the author states within the rule.
+   * @param params The mass, and any size the author states.
    * @param seed No dimension is drawn; kept for a caller that seeds every model.
    * @returns The model declaration.
    */
@@ -57,7 +57,10 @@ export namespace AutoMovieArchetypeRelayBaton {
     Record<Dimension, AutoMovieModelUnit>
   > = RELAY_BATON_UNITS;
 
-  /** The parameters: the mass, and any size within the rule's limits. */
+  /**
+   * The parameters: the mass, and any size stated in place of its reference. The
+   * rule asks for 0.28 to 0.30 m of length, 38 to 42 mm across and at least 50 g.
+   */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
     mass: number;

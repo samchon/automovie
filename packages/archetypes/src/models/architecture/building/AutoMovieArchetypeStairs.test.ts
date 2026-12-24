@@ -106,14 +106,9 @@ test("reports a flight of fewer than 2, more than 20 or a fractional number of r
   }
 });
 
-test("reports a tread below IBC 1011.5.2's 279 mm minimum or nonpositive riser mass", (): void => {
-  const narrowTread = compiler.model.compile(
-    AutoMovieArchetypeStairs.create({ ...FLIGHT, tread: 0.278 }),
-  );
-  const narrowTreadFaults = requireDrawnFaults(narrowTread);
-  const treadFinding = narrowTreadFaults.find((error) => error.segments.at(-1) === "tread");
-  assert.ok(treadFinding);
-  assert.deepEqual(treadFinding.feasible, { kind: "range", minimum: 0.279, maximum: null, unit: "m" });
+test("builds a stated tread and riser outside IBC 1011.5.2's and reports a nonpositive riser mass", (): void => {
+  const steep = build({ ...FLIGHT, tread: 0.22, riser: 0.21 });
+  near(site(steep, "step4").frame.translation, { x: 0, y: 0.84, z: 0.66 });
 
   const zeroMass = compiler.model.compile(
     AutoMovieArchetypeStairs.create({ ...FLIGHT, mass: 0 }),

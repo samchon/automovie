@@ -102,14 +102,9 @@ test("holds each rail's gripping top the rail height above the face, the whole w
   assert.deepEqual(bare.parts.map(({ id }) => id).sort(), ["incline", "landing"]);
 });
 
-test("reports a clear width below ADA 405.5's 915 mm minimum or nonpositive mass", (): void => {
-  const narrow = compiler.model.compile(
-    AutoMovieArchetypeRamp.create({ ...RAMP, width: 0.9 }),
-  );
-  const narrowFaults = requireDrawnFaults(narrow);
-  const widthFinding = narrowFaults.find((error) => error.segments.at(-1) === "width");
-  assert.ok(widthFinding);
-  assert.deepEqual(widthFinding.feasible, { kind: "range", minimum: 0.915, maximum: null, unit: "m" });
+test("builds a stated width under ADA 405.5's 915 mm and reports a nonpositive mass", (): void => {
+  const narrow = build({ ...RAMP, width: 0.6 });
+  assert.ok(Math.abs(site(narrow, "leftRail").frame.translation.x - 0.02 - 0.3) <= 1e-12);
 
   const zeroMass = compiler.model.compile(
     AutoMovieArchetypeRamp.create({ ...RAMP, mass: 0 }),

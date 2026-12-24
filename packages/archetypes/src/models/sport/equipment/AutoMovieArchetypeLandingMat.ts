@@ -92,7 +92,7 @@ export namespace AutoMovieArchetypeLandingMat {
 
   /**
    * What a dimension is where the author states none, by kind: the least the
-   * rules allow, and never less may be stated.
+   * rules allow in a competition. A practice mat may state less.
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>

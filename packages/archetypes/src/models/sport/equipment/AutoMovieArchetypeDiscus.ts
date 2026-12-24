@@ -43,7 +43,7 @@ export namespace AutoMovieArchetypeDiscus {
   /**
    * The figures that are the reference's unless the author states them:
    *
-   * - `mass`: kilograms, no less than the rule admits.
+   * - `mass`: kilograms; the reference is the least that the rule admits.
    * - `hook`: how much of the rim the fingertips take, metres.
    * - `rimDensity`: how much denser the rim is than the body, a ratio.
    */
@@ -55,8 +55,8 @@ export namespace AutoMovieArchetypeDiscus {
   > = DISCUS_REFERENCE;
 
   /**
-   * The parameters: the category, and any free dimension fixed to a value
-   * inside its band.
+   * The parameters: the category, and any free dimension the author states, inside
+   * the rule's range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;

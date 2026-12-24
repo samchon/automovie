@@ -1,11 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDiscus } from "../../models/sport/equipment/AutoMovieArchetypeDiscus";
-import { ruleLimit } from "../authored-measures/ruleLimit";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { DISCUS_BANDS } from "./DISCUS_BANDS";
 import { DISCUS_REFERENCE } from "./DISCUS_REFERENCE";
-import { DISCUS_RULE_SOURCE } from "./DISCUS_RULE_SOURCE";
 import { DISCUS_UNITS } from "./DISCUS_UNITS";
 import { declareDiscus } from "./declareDiscus";
 
@@ -21,7 +20,7 @@ export function createDiscusArchetype(
 > {
   return declareDiscus(
     withReference<Dimension>(
-      {
+      takeStatedSizes<Dimension>({
         family: "discus",
         units: DISCUS_UNITS,
         seed,
@@ -30,32 +29,12 @@ export function createDiscusArchetype(
           kind: {
             value: params.kind,
             options: {
-              men: {
-                bands: DISCUS_BANDS.men,
-                limits: {
-                  mass: ruleLimit(
-                    "kg",
-                    2,
-                    null,
-                    `${DISCUS_RULE_SOURCE}: the men's at least 2 kg for admission`,
-                  ),
-                },
-              },
-              women: {
-                bands: DISCUS_BANDS.women,
-                limits: {
-                  mass: ruleLimit(
-                    "kg",
-                    1,
-                    null,
-                    `${DISCUS_RULE_SOURCE}: the women's at least 1 kg for admission`,
-                  ),
-                },
-              },
+              men: { bands: DISCUS_BANDS.men },
+              women: { bands: DISCUS_BANDS.women },
             },
           },
         },
-      },
+      }),
       DISCUS_REFERENCE[params.kind],
     ),
     params,

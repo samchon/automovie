@@ -135,8 +135,8 @@ export namespace AutoMovieArchetypeVaultingPole {
   > = VAULTING_POLE_SERIES;
 
   /**
-   * The parameters: the series, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the series, and any free dimension the author states, inside
+   * the maker's range or not.
    */
   export interface IParams extends Partial<
     Record<Exclude<Dimension, "length">, number>

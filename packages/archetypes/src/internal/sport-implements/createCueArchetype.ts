@@ -1,9 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCue } from "../../models/sport/equipment/AutoMovieArchetypeCue";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { ruleLimit } from "../authored-measures/ruleLimit";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { CUE_BANDS } from "./CUE_BANDS";
 import { CUE_BUTTS } from "./CUE_BUTTS";
@@ -28,19 +27,11 @@ export function createCueArchetype(
   Dimension
 > {
   const { piece = "whole", ...stated } = params;
-  return declareCue(withReference<Dimension>({
+  return declareCue(withReference<Dimension>(takeStatedSizes<Dimension>({
     family: "cue",
     units: CUE_UNITS,
     seed,
     fixed: stated,
-    limits: {
-      length: ruleLimit(
-        "m",
-        40 * AutoMovieArchetypeUnits.INCH,
-        null,
-        "WPA Recommended Equipment Specifications 17: a cue at least 40 in long (https://wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf)",
-      ),
-    },
     constraints: [
       {
         terms: {
@@ -98,5 +89,5 @@ export function createCueArchetype(
         },
       },
     },
-  }, CUE_REFERENCE), { ...params, piece });
+  }), CUE_REFERENCE), { ...params, piece });
 }

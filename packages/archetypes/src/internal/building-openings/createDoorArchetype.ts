@@ -31,10 +31,18 @@ export function createDoorArchetype(
       mass: stockMass,
       force: stockForce,
       swing: stockSwing,
+      hardwareHeight: stockHeight,
+      latchTurn: stockTurn,
       ...rest
     } = DOOR_BANDS[kit];
     return {
       ...rest,
+      ...(hardwareHeight === undefined && stockHeight !== undefined
+        ? { hardwareHeight: stockHeight }
+        : {}),
+      ...(latchTurn === undefined && stockTurn !== undefined
+        ? { latchTurn: stockTurn }
+        : {}),
       ...(swing === undefined && stockSwing !== undefined
         ? { swing: stockSwing }
         : {}),
@@ -143,7 +151,14 @@ export function createDoorArchetype(
         mass: { minimum: 0, open: "minimum", maximum: null, unit: "kg", source: "Positive authored mass of the framed assembly" },
       }),
       ...(force === undefined ? {} : {
-        force: { minimum: 0, maximum: 22.2, unit: "N", source: "2010 ADA Standards 404.2.9, interior door opening force" },
+        force: { minimum: 0, maximum: null, unit: "N", source: "A door opens freely or under a force." },
+      }),
+      // A plate has a height of its own and no latch, so either is reported there.
+      ...(hardwareHeight === undefined || params.hardware === "plate" ? {} : {
+        hardwareHeight: { minimum: 0, maximum: "height", open: "both", unit: "m", source: "The hardware stands on the leaf." },
+      }),
+      ...(latchTurn === undefined || params.hardware !== "lever" ? {} : {
+        latchTurn: authoredLimit<DoorDrawDimension>("degrees", "The lever turns to draw the latch."),
       }),
     },
     choices: {

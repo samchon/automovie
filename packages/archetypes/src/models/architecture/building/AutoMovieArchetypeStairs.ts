@@ -143,8 +143,10 @@ export namespace AutoMovieArchetypeStairs {
   /**
    * Sets the flight's count, rail sides, occupancy, ID and fixed dimensions.
    *
-   * Select `occupancy` to set the width. Give a fixed value from its band for
-   * any of the other dimensions you need to control.
+   * Select `occupancy` to set the width, and state any other dimension you need
+   * to control. The building code asks for treads of 11 in, 0.279 m (IBC
+   * 1011.5.2), and gives the ranges a seed draws from. An author may state sizes
+   * outside them.
    */
   export interface IParams extends Partial<
     Record<Exclude<Dimension, "width" | "slant">, number>

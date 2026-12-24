@@ -135,8 +135,9 @@ export namespace AutoMovieArchetypeStick {
 
   /**
    * What follows: how far an ice hockey stick's shaft leans, degrees; the widest
-   * way across a field hockey stick, which passes the Rules' ring; and how a
-   * crosse's strings run to its pocket and hold a ball over their meeting point.
+   * way across a field hockey stick, which the Rules pass through a ring of 51 mm;
+   * and how a crosse's strings run to its pocket and hold a ball over their meeting
+   * point.
    */
   export type Derived =
     | "lean"

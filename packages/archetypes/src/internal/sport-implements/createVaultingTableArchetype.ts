@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMovieArchetypeVaultingTable";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { VAULTING_TABLE_BANDS } from "./VAULTING_TABLE_BANDS";
 import { VAULTING_TABLE_REFERENCE } from "./VAULTING_TABLE_REFERENCE";
@@ -20,7 +21,7 @@ export function createVaultingTableArchetype(
 > {
   return declareVaultingTable(
     withReference<Dimension>(
-      {
+      takeStatedSizes<Dimension>({
         family: "vaultingTable",
         units: VAULTING_TABLE_UNITS,
         seed,
@@ -52,7 +53,7 @@ export function createVaultingTableArchetype(
             },
           },
         },
-      },
+      }),
       VAULTING_TABLE_REFERENCE,
     ),
     params,

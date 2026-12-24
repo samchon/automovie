@@ -188,8 +188,7 @@ export namespace AutoMovieArchetypeDoor {
 
   /**
    * The parameters: the kind, the hinge side, the hardware, the picked sizes
-   * and style, and any remaining free dimension fixed to a value inside its
-   * band.
+   * and style, and any remaining free dimension the author states.
    */
   export type IParams = (IHingedParams | ISlidingParams) & { readonly location: IAutoMovieCompilerLocation };
 
@@ -395,9 +394,9 @@ export namespace AutoMovieArchetypeDoor {
 
   /**
    * The parameters every leaf shares: its nominal sizes or its own, and an
-   * override for any other dimension in that dimension's unit. An override out
-   * of its band
-   * is reported, and each dimension left out is drawn from the seed.
+   * override for any other dimension in that dimension's unit. Each dimension left
+   * out is drawn from its published range, which binds no override: the ADA
+   * Standards' 22.2 N for an interior door (404.2.9) is one such figure.
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     /** What the door is made to, over {@link BUILD}. */

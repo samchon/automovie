@@ -106,8 +106,7 @@ export namespace AutoMovieArchetypeStartingGate {
   export const MOST_STALLS: number = STARTING_GATE_MOST_STALLS;
 
   /**
-   * The parameters: the stalls, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the stalls, and any free dimension the author states.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;

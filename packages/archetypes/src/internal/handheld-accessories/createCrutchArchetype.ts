@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCrutch } from "../../models/props/equipment/AutoMovieArchetypeCrutch";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { touching } from "../contact-surfaces/touching";
 import { CRUTCH_BANDS } from "./CRUTCH_BANDS";
 
@@ -51,7 +52,7 @@ export function createCrutchArchetype(
   return {
     type: "model", id: params.id ?? "crutch", location: params.location,
     name: "forearm crutch",
-    draw: {
+    draw: takeStatedSizes<AutoMovieArchetypeCrutch.Dimension>({
       family: "crutch", seed, fixed: { ...PUBLISHED, ...params }, bands: CRUTCH_BANDS,
       units: {
         height: "m", shaft: "m", baseHeight: "m", baseRadius: "m", cuffSection: "m", topSetback: "m",
@@ -64,7 +65,7 @@ export function createCrutchArchetype(
         baseHeight: { ...span, maximum: "height", open: "both" },
         baseRadius: { ...span, minimum: "shaft", open: undefined },
       },
-    },
+    }),
     parts: [
       {
         id: "tip",

@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { MOVING_WALKWAY_BANDS } from "./MOVING_WALKWAY_BANDS";
@@ -15,13 +16,13 @@ export function beltMovingWalkwayArchetype(
     location: params.location,
     id: params.id ?? "walkwayBelt",
     name: "walkway belt",
-    draw: {
+    draw: takeStatedSizes<AutoMovieArchetypeMovingWalkway.BeltDimension>({
       family: "walkwayBelt",
       units: { width: "m", length: "m", mass: "kg" },
       fixed: { width, length, mass },
       bands: { width: MOVING_WALKWAY_BANDS.width, length: MOVING_WALKWAY_BANDS.length },
       limits: { mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Moving pallet assembly mass" } },
-    },
+    }),
     ...declareBoxes([{
       id: "band",
       size: [width, plate, length],

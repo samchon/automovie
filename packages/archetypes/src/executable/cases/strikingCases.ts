@@ -21,10 +21,6 @@ import { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/
 import { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
 import { CRICKET_WICKET_SOURCE } from "../../internal/sport-implements/CRICKET_WICKET_SOURCE";
-import { GOLF_CLUB_RANDA_SOURCE } from "../../internal/sport-implements/GOLF_CLUB_RANDA_SOURCE";
-import { STICK_FIH_SOURCE } from "../../internal/sport-implements/STICK_FIH_SOURCE";
-import { STICK_IIHF_SOURCE } from "../../internal/sport-implements/STICK_IIHF_SOURCE";
-import { STICK_MCC_SOURCE } from "../../internal/sport-implements/STICK_MCC_SOURCE";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -218,7 +214,7 @@ const wicket = (changes: Partial<AutoMovieArchetypeCricketWicket.IParams>) =>
     4,
   );
 
-/** A youth's bat, narrower than the Laws allow. */
+/** A youth's bat, smaller than the Laws' largest. */
 const youthBat = (changes: Partial<AutoMovieArchetypeCricketBat.IParams> = {}) =>
   AutoMovieArchetypeCricketBat.create({
     location: { file: FILE, line: 34, column: 3 },
@@ -405,15 +401,19 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("blade", "z", "min", 0.015 - 0.01 - 0.055),
     ],
   },
+  "sport-cricket-bat-longer-than-the-laws": {
+    create: () => youthBat({ length: 0.97 }),
+    promises: [RESTING_PROMISE, partReaches("handle", "y", "max", 0.97)],
+  },
+  "sport-cricket-bat-long-handle": {
+    create: () => youthBat({ head: 0.35 }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("handle", "y", "min", 0.35),
+      partReaches("handle", "y", "max", 0.8),
+    ],
+  },
   ...faultyCases(youthBat, {
-    "sport-cricket-bat-too-long": [
-      { length: 0.97 },
-      `Value outside ${STICK_MCC_SOURCE}`,
-    ],
-    "sport-cricket-bat-handle-too-long": [
-      { head: 0.35 },
-      "MCC Law 5, a handle at most 52% of the bat's length",
-    ],
     "sport-cricket-bat-without-spine": [
       { edge: 0.04, depth: 0.035 },
       "The spine stands behind the edges.",
@@ -651,15 +651,24 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("blade", { x: 0.0225 - 0.06, y: 0.0225, z: 0 }),
     ],
   },
+  "sport-field-hockey-stick-broader-than-the-ring": {
+    create: () => hookedStick({ width: 0.052 }),
+    promises: [RESTING_PROMISE, partReaches("head", "x", "max", 0.026)],
+  },
+  "sport-field-hockey-stick-square-back": {
+    create: () => hookedStick({ width: 0.05, ridge: 0.05, depth: 0.02 }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("head", "x", "max", 0.025),
+      {
+        name: "the way across is the diagonal of the breadth and the depth",
+        read: { type: "dimension", id: "gauge" },
+        equals: Math.hypot(0.05, 0.02),
+        within: 1e-9,
+      },
+    ],
+  },
   ...faultyCases(hookedStick, {
-    "sport-field-hockey-stick-too-broad": [
-      { width: 0.052 },
-      `Value outside ${STICK_FIH_SOURCE}`,
-    ],
-    "sport-field-hockey-stick-misses-ring": [
-      { width: 0.05, ridge: 0.05, depth: 0.02 },
-      `The head passes through the ring of ${STICK_FIH_SOURCE}`,
-    ],
     "sport-field-hockey-stick-without-hook": [
       { toeLength: 0.08 },
       "The head turns up round an opening.",
@@ -733,11 +742,11 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "sport-golf-club-longer-than-the-rules": {
+    create: () => leftIron({ length: 1.3 }),
+    promises: [RESTING_PROMISE, partReaches("grip", "y", "max", 1.3)],
+  },
   ...faultyCases(leftIron, {
-    "sport-golf-club-too-long": [
-      { length: 1.3 },
-      `Value outside ${GOLF_CLUB_RANDA_SOURCE}, 2.1c: at least 18 in and at most 48 in long`,
-    ],
     "sport-golf-club-face-flat": [
       { loft: 90 },
       "Value outside A face stands upright or leans back.",
@@ -1846,11 +1855,11 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("blade", { x: -0.145, y: 0.03, z: 0.006 }),
     ],
   },
+  "sport-ice-hockey-stick-longer-than-the-rules": {
+    create: () => uprightStick({ length: 1.7 }),
+    promises: [RESTING_PROMISE, partReaches("shaft", "y", "max", 1.7)],
+  },
   ...faultyCases(uprightStick, {
-    "sport-ice-hockey-stick-too-long": [
-      { length: 1.7 },
-      `Value outside ${STICK_IIHF_SOURCE}`,
-    ],
     "sport-ice-hockey-stick-leans-over-its-blade": [
       { lie: 80 },
       "Value outside A shaft stands on the blade's heel or leans away from the toe.",

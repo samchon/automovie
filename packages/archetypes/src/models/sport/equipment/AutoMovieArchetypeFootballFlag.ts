@@ -54,7 +54,7 @@ export namespace AutoMovieArchetypeFootballFlag {
    */
   export type Dimension = Size | "fold" | "mass";
 
-  /** What the rules allow of each size. */
+  /** What the rules allow of each size, which binds no stated one. */
   export const BANDS: Readonly<Record<Size, IAutoMovieModelBand>> =
     FOOTBALL_FLAG_BANDS;
 

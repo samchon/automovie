@@ -111,12 +111,11 @@ describe("a moving walkway", (): void => {
     near(exit.z, 40 - entry.z, "exit mirrors entry");
     near(entry.y, 0, "entry height");
     near(exit.y, 0, "exit height");
-    const faulty = transport.model.compile(AutoMovieArchetypeMovingWalkway.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 113, column: 45 },  ...frame, ...shared, handrail: 1, length: 5 }, 3));
-    const faults = requireDrawnFaults(faulty);
-    assert.deepEqual(
-      faults.map(({ segments }) => segments.at(-1)),
-      ["length"],
-    );
+    // A stated length may be shorter than any the maker offers.
+    const short = requireArchetypeFixture(transport.model.compile(
+      AutoMovieArchetypeMovingWalkway.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 115, column: 7 },  ...frame, ...shared, handrail: 1, length: 5 }, 3),
+    )).model;
+    near(short.affordances.find(({ id }) => id === "exitLanding")!.frame.translation.z, 5 - entry.z, "exit of a short walkway");
   });
 });
 

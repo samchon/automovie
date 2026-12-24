@@ -12,8 +12,7 @@ export namespace AutoMovieArchetypeIceHockeyStick {
    * which it curves to the toe. The shaft leans away from the toe by the stick's
    * lie, so that the player stands on the heel's side.
    *
-   * @param params The optional identifier and dimensions fixed within their
-   *   recorded bands.
+   * @param params The measured weight and blade, and any size the author states.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */

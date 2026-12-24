@@ -85,17 +85,15 @@ test("reports fewer than 2, more than 30 or a fractional number of rungs", (): v
   }
 });
 
-test("reports clear widths below OSHA 1910.23(b)(4) minimums", (): void => {
-  for (const [kind, width, minimum] of [
-    ["leaning", 0.28, 0.29],
-    ["fixed", 0.4, 0.41],
-  ] as const) {
-    const faulty = compiler.model.compile(
-      AutoMovieArchetypeLadder.create({ ...LEANING, kind, width }),
+test("builds a stated width and spacing outside OSHA 1910.23(b)'s and reports a width of zero", (): void => {
+  for (const kind of ["leaning", "fixed"] as const) {
+    const ladder = build({ ...LEANING, kind, width: 0.2, spacing: 0.4 });
+    assert.ok(Math.abs(site(ladder, "leftRail").frame.translation.x - (0.2 / 2 + 0.015)) <= 1e-12, kind);
+    assert.ok(Math.abs((site(ladder, "leftRail").length ?? NaN) - 9 * 0.4) <= 1e-12, kind);
+    const faults = requireDrawnFaults(
+      compiler.model.compile(AutoMovieArchetypeLadder.create({ ...LEANING, kind, width: 0 })),
+      kind,
     );
-    const faults = requireDrawnFaults(faulty, `${kind} ${width}`);
-    const finding = faults.find((error) => error.segments.at(-1) === "width");
-    assert.ok(finding, `${kind} ${width}`);
-    assert.deepEqual(finding.feasible, { kind: "range", minimum, maximum: null, unit: "m" });
+    assert.ok(faults.some((error) => error.segments.at(-1) === "width"), kind);
   }
 });

@@ -3,6 +3,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -63,14 +64,14 @@ export function createMovingWalkwayArchetype(
     location: params.location,
     id: params.id ?? "movingWalkway",
     name: "moving walkway",
-    draw: {
+    draw: takeStatedSizes<Dimension>({
       family: "movingWalkway",
       units: MOVING_WALKWAY_UNITS,
       seed,
       fixed: params,
       bands: MOVING_WALKWAY_BANDS,
       limits: { mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Installed mass" } },
-    },
+    }),
     parts: [
       ...plates.parts,
       ...declareBars<Dimension>(

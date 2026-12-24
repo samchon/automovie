@@ -4,8 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { LADDER_BANDS } from "./LADDER_BANDS";
-import { LADDER_OSHA } from "./LADDER_OSHA";
 import { LADDER_UNITS } from "./LADDER_UNITS";
 import { declareLadder } from "./declareLadder";
 
@@ -18,6 +19,12 @@ export function createLadderArchetype(
   AutoMovieArchetypeLadder.Dimension
 > {
   const { rungs, spacing, width, rungDiameter, mass } = params;
+  const across = {
+    width: authoredLimit<AutoMovieArchetypeLadder.Dimension>(
+      "m",
+      "The rungs are clear between the rails.",
+    ),
+  };
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeLadder.Dimension> = {
     family: "ladder",
     units: LADDER_UNITS,
@@ -51,33 +58,11 @@ export function createLadderArchetype(
       kind: {
         value: params.kind,
         options: {
-          fixed: {
-            bands: LADDER_BANDS.fixed,
-            limits: {
-              width: {
-                required: true,
-                minimum: 0.41,
-                maximum: null,
-                unit: "m",
-                source: `${LADDER_OSHA}(b)(4), fixed ladder rungs at least 16 in (41 cm) clear`,
-              },
-            },
-          },
-          leaning: {
-            bands: LADDER_BANDS.leaning,
-            limits: {
-              width: {
-                required: true,
-                minimum: 0.29,
-                maximum: null,
-                unit: "m",
-                source: `${LADDER_OSHA}(b)(4), portable ladder rungs at least 11.5 in (29 cm) clear`,
-              },
-            },
-          },
+          fixed: { bands: LADDER_BANDS.fixed, limits: across },
+          leaning: { bands: LADDER_BANDS.leaning, limits: across },
         },
       },
     },
   };
-  return declareLadder(params, draw);
+  return declareLadder(params, takeStatedSizes(draw));
 }

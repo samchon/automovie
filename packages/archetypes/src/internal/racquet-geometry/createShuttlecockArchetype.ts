@@ -4,6 +4,7 @@ import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { SHUTTLECOCK_BANDS } from "./SHUTTLECOCK_BANDS";
 import { SHUTTLECOCK_UNITS } from "./SHUTTLECOCK_UNITS";
@@ -32,7 +33,7 @@ export function createShuttlecockArchetype(
   AutoMovieArchetypeShuttlecock.Affordance,
   AutoMovieArchetypeShuttlecock.Dimension
 > {
-  return declareShuttlecock(params, withReference<Dimension>({
+  return declareShuttlecock(params, withReference<Dimension>(takeStatedSizes<Dimension>({
     family: "shuttlecock",
     units: SHUTTLECOCK_UNITS,
     seed,
@@ -66,5 +67,5 @@ export function createShuttlecockArchetype(
       { terms: { vaneLength: 1, featherLength: -1 }, maximum: 0, reason: "The barbs begin above the cork." },
       { terms: { skirtMass: 1, mass: -1 }, maximum: 0, reason: "The skirt weighs no more than the whole shuttlecock." },
     ],
-  }, { vaneLength: 0.038 }));
+  }), { vaneLength: 0.038 }));
 }

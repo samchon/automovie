@@ -1,5 +1,3 @@
-import { LANDING_MAT_HIGH_SOURCE } from "../../internal/track-apparatus/LANDING_MAT_HIGH_SOURCE";
-import { LANDING_MAT_POLE_SOURCE } from "../../internal/track-apparatus/LANDING_MAT_POLE_SOURCE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { partReaches } from "./internal/partReaches";
@@ -129,20 +127,18 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("surface", { x: 0, y: 0.85, z: 1.25 }),
     ],
   },
-  ...faultyCases(highJumpMat, {
-    "vaulting-landing-mat-too-short": [
-      { length: 3 },
-      `Value outside ${LANDING_MAT_HIGH_SOURCE}`,
+  "vaulting-landing-mat-smaller-than-the-rule": {
+    create: () => highJumpMat({ length: 3, height: 0.6 }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("bed", "z", "max", 1.5),
+      ...placedAt("surface", { x: 0, y: 0.6, z: 0 }),
     ],
-    "vaulting-landing-mat-too-low": [
-      { height: 0.6 },
-      `Value outside ${LANDING_MAT_HIGH_SOURCE}`,
-    ],
-  }),
+  },
   ...faultyCases(paddedMat, {
     "vaulting-landing-mat-pads-eat-bed": [
-      { padLength: 3 },
-      `${LANDING_MAT_POLE_SOURCE}: 6 m of it behind the box`,
+      { padLength: 8 },
+      "The bed lies behind its pads.",
     ],
     "vaulting-landing-mat-gap-too-wide": [
       { boxGap: 6.5 },
@@ -239,7 +235,7 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
   "vaulting-table-women-at-men-height": {
     create: () =>
       AutoMovieArchetypeVaultingTable.create({ location: { file: "src/executable/cases/vaultingCases.ts", line: 84, column: 7 },  ...SPORT_INPUTS.vaultingTable, kind: "women", height: 1.35 }, 1),
-    faults: "Value outside the vaulting table of the FIG apparatus norms",
+    promises: [RESTING_PROMISE, partReaches("top", "y", "max", 1.35)],
   },
   "vaulting-table-women": {
     create: () => AutoMovieArchetypeVaultingTable.create({ location: { file: "src/executable/cases/vaultingCases.ts", line: 88, column: 19 },  ...SPORT_INPUTS.vaultingTable, kind: "women" }, 2),

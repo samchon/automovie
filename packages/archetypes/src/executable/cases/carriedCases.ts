@@ -25,8 +25,6 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
-import { RELAY_BATON_RULE_SOURCE } from "../../internal/sport-implements/RELAY_BATON_RULE_SOURCE";
-import { STICK_SIXES_SOURCE } from "../../internal/sport-implements/STICK_SIXES_SOURCE";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
 import { faultyCases } from "./internal/faultyCases";
@@ -213,11 +211,15 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     ],
   },
-  ...faultyCases(thinFlag, {
-    "carried-football-flag-too-long": [
-      { length: 0.42 },
-      "Value outside IFAF Flag Football Rules, a flag 15 to 16 in long",
+  "carried-football-flag-longer-than-the-rules": {
+    create: () => thinFlag({ length: 0.42 }),
+    promises: [
+      MASS_PROMISE,
+      partReaches("strip4", "y", "max", -0.315),
+      ...placedAt("tip", { x: 0, y: -0.42, z: 0 }),
     ],
+  },
+  ...faultyCases(thinFlag, {
     "carried-football-flag-folds-through-itself": [
       { fold: 200 },
       "Value outside A strip folds back on itself at most.",
@@ -273,16 +275,27 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("lace3", { x: 0.087, y: 0.1335, z: 0 }),
     ],
   },
-  ...faultyCases(deepCrosse, {
-    "carried-lacrosse-crosse-too-narrow": [
-      { width: 0.14 },
-      `Value outside ${STICK_SIXES_SOURCE}`,
+  "carried-lacrosse-crosse-narrower-than-the-rules": {
+    create: () => deepCrosse({ width: 0.14 }),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      {
+        name: "the head is as wide inside as stated",
+        read: { type: "size", site: "blade", of: "width" },
+        equals: 0.14,
+        within: 1e-9,
+      },
     ],
-    "carried-lacrosse-crosse-swallows-ball": [
-      { pocketDepth: 0.12 },
-      "World Lacrosse Sixes Rule 2.2.1M, the top of a ball in the pocket not below the sidewall",
+  },
+  "carried-lacrosse-crosse-deeper-than-the-rules": {
+    create: () => deepCrosse({ pocketDepth: 0.12 }),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      partReaches("mesh-3", "z", "min", -0.12, 2e-3),
     ],
-  }),
+  },
   "carried-lariat": {
     create: () => AutoMovieArchetypeLariat.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 71, column: 19 },  ...SPORT_INPUTS.lariat, loop: 1.6, spoke: 1.2, turns: 3 }, 2),
     promises: [
@@ -1471,14 +1484,14 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("grip", { x: 0, y: 0.14, z: 0 }),
     ],
   },
+  "carried-relay-baton-outside-the-rules": {
+    create: () => relayBaton({ mass: 0.04, length: 0.31 }),
+    promises: [MASS_PROMISE, partReaches("tube", "y", "max", 0.31)],
+  },
   ...faultyCases(relayBaton, {
-    "carried-relay-baton-too-light": [
-      { mass: 0.04 },
-      `Value outside ${RELAY_BATON_RULE_SOURCE}`,
-    ],
-    "carried-relay-baton-too-long": [
-      { length: 0.31 },
-      `Value outside ${RELAY_BATON_RULE_SOURCE}`,
+    "carried-relay-baton-without-mass": [
+      { mass: 0 },
+      "Value outside Weigh the baton.",
     ],
     "carried-relay-baton-wall-past-middle": [
       { wall: 0.021 },

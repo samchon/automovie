@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFootballFlag } from "../../models/sport/equipment/AutoMovieArchetypeFootballFlag";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { FOOTBALL_FLAG_BANDS } from "./FOOTBALL_FLAG_BANDS";
 import { FOOTBALL_FLAG_LENGTH } from "./FOOTBALL_FLAG_LENGTH";
 import { FOOTBALL_FLAG_THICKNESS } from "./FOOTBALL_FLAG_THICKNESS";
@@ -26,7 +27,7 @@ export function createFootballFlagArchetype(
     mass: "kg",
   } as const;
   return declareFootballFlag(
-    {
+    takeStatedSizes<Dimension>({
       family: "footballFlag",
       units,
       seed,
@@ -48,7 +49,7 @@ export function createFootballFlagArchetype(
           source: "A strip folds back on itself at most.",
         },
       },
-    },
+    }),
     params,
   );
 }

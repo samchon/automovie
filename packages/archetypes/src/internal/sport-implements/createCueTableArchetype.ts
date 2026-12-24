@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCueTable } from "../../models/sport/court/AutoMovieArchetypeCueTable";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { CUE_TABLE_BANDS } from "./CUE_TABLE_BANDS";
 import { CUE_TABLE_REFERENCE } from "./CUE_TABLE_REFERENCE";
@@ -20,7 +21,7 @@ export function createCueTableArchetype(
 > {
   return declareCueTable(
     withReference<Dimension>(
-      {
+      takeStatedSizes<Dimension>({
         family: "cueTable",
         units: CUE_TABLE_UNITS,
         seed,
@@ -43,7 +44,7 @@ export function createCueTableArchetype(
             reason: "A bag is deeper than its floor is thick.",
           },
         ],
-      },
+      }),
       CUE_TABLE_REFERENCE,
     ),
     params,

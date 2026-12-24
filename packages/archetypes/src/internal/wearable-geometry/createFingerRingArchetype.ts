@@ -9,6 +9,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { touching } from "../contact-surfaces/touching";
 import { FINGER_RING_BANDS } from "./FINGER_RING_BANDS";
 import { FINGER_RING_PIECES } from "./FINGER_RING_PIECES";
@@ -45,7 +46,7 @@ export function createFingerRingArchetype(
     location: params.location,
     id: params.id ?? "fingerRing",
     name: "finger ring",
-    draw: {
+    draw: takeStatedSizes<Dimension>({
       family: "fingerRing",
       units: FINGER_RING_UNITS,
       seed,
@@ -55,7 +56,7 @@ export function createFingerRingArchetype(
         wire: "A wire has a diameter.",
         mass: "A ring has a weight.",
       }),
-    },
+    }),
     parts: [
       {
         id: "band",

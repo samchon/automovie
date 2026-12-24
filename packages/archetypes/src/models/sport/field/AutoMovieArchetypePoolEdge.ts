@@ -77,9 +77,10 @@ export namespace AutoMovieArchetypePoolEdge {
     | "mass";
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band. A `startingPlatform` needs its `gripHeight`, `grip` and `handRoom`,
-   * which a `deckEdge` does not take.
+   * The parameters: the kind, and any free dimension the author states, inside the
+   * rule's range or not. A `startingPlatform` needs its `gripHeight`, `grip` and
+   * `handRoom`, which a `deckEdge` does not take. World Aquatics asks for
+   * backstroke grips 0.3 to 0.6 m above the water (FR 2.7).
    */
   export interface IParams
     extends Partial<Record<Exclude<Dimension, "steepness" | "fall">, number>> {

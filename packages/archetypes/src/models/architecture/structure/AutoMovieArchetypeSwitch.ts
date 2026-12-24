@@ -98,8 +98,9 @@ export namespace AutoMovieArchetypeSwitch {
   > = SWITCH_UNITS;
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the kind, and any free dimension the author states. The
+   * published range is only what a seed draws from. The ADA Standards ask for a
+   * call button 3/4 in (19 mm) across (407.2.1.2), and an author may state another.
    */
   export interface IParams extends Partial<Record<AuthoredDimension, number>> {
     /** Source position of the authored model declaration. */

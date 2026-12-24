@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { TRAMPOLINE_BANDS } from "./TRAMPOLINE_BANDS";
 import { TRAMPOLINE_MARGIN } from "./TRAMPOLINE_MARGIN";
 import { TRAMPOLINE_UNITS } from "./TRAMPOLINE_UNITS";
@@ -17,7 +18,7 @@ export function createTrampolineArchetype(
   AutoMovieArchetypeTrampoline.Dimension
 > {
   const { location, id, springs = AUTHORED_SPRINGS, ...fixed } = params;
-  return declareTrampoline({
+  return declareTrampoline(takeStatedSizes<AutoMovieArchetypeTrampoline.Dimension>({
     family: "trampoline",
     units: TRAMPOLINE_UNITS,
     seed,
@@ -28,5 +29,5 @@ export function createTrampolineArchetype(
       mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Weighed installed apparatus." },
     },
     bands: TRAMPOLINE_BANDS,
-  }, { location, id, springs });
+  }), { location, id, springs });
 }

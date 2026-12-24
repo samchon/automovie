@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStylus } from "../../models/props/instrument/AutoMovieArchetypeStylus";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { touching } from "../contact-surfaces/touching";
 import { STYLUS_BANDS } from "./STYLUS_BANDS";
 import { STYLUS_COLORS } from "./STYLUS_COLORS";
@@ -29,7 +30,7 @@ export function createStylusArchetype(
     location,
     id: id ?? "stylus",
     name: "stylus",
-    draw: {
+    draw: takeStatedSizes<AutoMovieArchetypeStylus.Dimension>({
       family: "stylus",
       units: STYLUS_UNITS,
       seed,
@@ -106,7 +107,7 @@ export function createStylusArchetype(
           reason: "A pressed side button does not sink below the barrel.",
         },
       ],
-    },
+    }),
     // The side button lies on the barrel, between the nose and the eraser.
     relations: [
       { type: "apart", things: ["button"], from: ["nose", "eraser"] },

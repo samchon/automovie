@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeArrow {
   /**
    * The arrow's dimensions, metres unless stated:
    *
-   * - `length`: butt to point, 715 to 854 mm.
+   * - `length`: butt to point, drawn from 715 to 854 mm unless stated.
    * - `diameter`: shaft diameter at the shoulder, fixed on `westminster` and
    *   required on `az472`.
    * - `mass`: kilograms, fixed by the chosen specimen.

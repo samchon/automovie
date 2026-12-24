@@ -3,10 +3,6 @@ import { AutoMovieArchetypeDiscus } from "../../models/sport/equipment/AutoMovie
 import { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
 import { AutoMovieArchetypeJavelin } from "../../models/sport/equipment/AutoMovieArchetypeJavelin";
 import { AutoMovieArchetypeShot } from "../../models/sport/equipment/AutoMovieArchetypeShot";
-import { DISCUS_RULE_SOURCE } from "../../internal/sport-implements/DISCUS_RULE_SOURCE";
-import { HAMMER_THROW_RULE_SOURCE } from "../../internal/sport-implements/HAMMER_THROW_RULE_SOURCE";
-import { JAVELIN_RULE_SOURCE } from "../../internal/sport-implements/JAVELIN_RULE_SOURCE";
-import { SHOT_RULE_SOURCE } from "../../internal/sport-implements/SHOT_RULE_SOURCE";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -112,12 +108,10 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...faultyCases(discus, {
-    "throwing-discus-too-light": [
-      { mass: 0.9 },
-      `Value outside ${DISCUS_RULE_SOURCE}: the women's at least 1 kg for admission`,
-    ],
-  }),
+  "throwing-discus-lighter-than-the-rule": {
+    create: () => discus({ mass: 0.9 }),
+    promises: [RESTING_PROMISE, MASS_PROMISE],
+  },
   "throwing-hammer-men": {
     create: () => AutoMovieArchetypeHammerThrow.create({ location: { file: "src/executable/cases/throwingCases.ts", line: 44, column: 19 },  ...SPORT_INPUTS.hammerThrow, kind: "men" }, 3),
     promises: [
@@ -166,19 +160,16 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("handle", { x: 0, y: 1.207, z: 0 }),
     ],
   },
+  "throwing-hammer-outside-the-rule": {
+    create: () => hammer({ length: 1.22, mass: 7.25, wireDiameter: 0.0025 }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      partReaches("handle", "y", "min", 1.22),
+      partReaches("wire", "x", "max", 0.00125, 1e-4),
+    ],
+  },
   ...faultyCases(hammer, {
-    "throwing-hammer-too-long": [
-      { length: 1.22 },
-      `Value outside ${HAMMER_THROW_RULE_SOURCE}: at most 1.215 m from the inside of the handle`,
-    ],
-    "throwing-hammer-too-light": [
-      { mass: 7.25 },
-      `Value outside ${HAMMER_THROW_RULE_SOURCE}: at least 7.26 kg for admission`,
-    ],
-    "throwing-hammer-thin-wire": [
-      { wireDiameter: 0.0025 },
-      `Value outside ${HAMMER_THROW_RULE_SOURCE}: the wire not less than 3 mm across`,
-    ],
     "throwing-hammer-handle-on-the-head": [
       { handleDepth: 1.1 },
       "into head",
@@ -259,14 +250,14 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("grip", { x: 0, y: 0.85, z: 0 }),
     ],
   },
+  "throwing-javelin-outside-the-rule": {
+    create: () => javelin({ mass: 0.59, rear: 0.85 }),
+    promises: [RESTING_PROMISE, MASS_PROMISE],
+  },
   ...faultyCases(javelin, {
-    "throwing-javelin-too-light": [
-      { mass: 0.59 },
-      `Value outside ${JAVELIN_RULE_SOURCE}: at least 0.6 kg for admission`,
-    ],
-    "throwing-javelin-thin-rear": [
-      { rear: 0.85 },
-      `Value outside ${JAVELIN_RULE_SOURCE}: at least 90% of it midway from the centre of gravity to the tail`,
+    "throwing-javelin-thicker-behind-its-grip": [
+      { rear: 1.05 },
+      "Value outside The shaft is thickest at its grip.",
     ],
     "throwing-javelin-head-thicker-at-its-nose": [
       { headEnd: 0.55 },
@@ -295,14 +286,14 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("grip", { x: 0, y: 0.05, z: 0 }),
     ],
   },
-  "throwing-shot-too-light": {
+  "throwing-shot-lighter-than-the-rule": {
     create: () =>
       AutoMovieArchetypeShot.create({
         location: { file: FILE, line: 304, column: 7 },
         kind: "men",
         mass: 7,
       }, 5),
-    faults: `Value outside ${SHOT_RULE_SOURCE}: the men's at least 7.26 kg for admission`,
+    promises: [RESTING_PROMISE, MASS_PROMISE],
   },
   "throwing-shot-men": {
     create: () => AutoMovieArchetypeShot.create({ location: { file: "src/executable/cases/throwingCases.ts", line: 115, column: 19 },  kind: "men" }, 5),

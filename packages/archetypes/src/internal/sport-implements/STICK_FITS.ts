@@ -1,7 +1,6 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
-import { STICK_FIH_SOURCE } from "./STICK_FIH_SOURCE";
 
 /** The least length a part of a stick may keep, metres. */
 const LEAST: number = 0.001;
@@ -51,12 +50,6 @@ export const STICK_FITS: Readonly<
       minimum: 0,
       reason: "The edges are no thicker than the stick.",
     },
-    {
-      // The gauge follows from the head's sizes, so the ring bounds it here.
-      terms: { gauge: 1 },
-      maximum: 0.051,
-      reason: `The head passes through the ring of ${STICK_FIH_SOURCE}`,
-    },
   ],
   lacrosse: [
     {
@@ -64,19 +57,8 @@ export const STICK_FITS: Readonly<
       minimum: LEAST,
       reason: "The shaft rises out of the head.",
     },
-    {
-      terms: { pocketDepth: -1, ballSeat: 1, ballDiameter: 0.5, rim: 1 },
-      minimum: 0,
-      reason:
-        "World Lacrosse Sixes Rule 2.2.1M, the top of a ball in the pocket not below the sidewall",
-    },
   ],
   cricketBat: [
-    {
-      terms: { head: 1, length: -0.48 },
-      minimum: 0,
-      reason: "MCC Law 5, a handle at most 52% of the bat's length",
-    },
     {
       terms: { length: 1, head: -1 },
       minimum: LEAST,

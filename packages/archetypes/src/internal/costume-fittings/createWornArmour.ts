@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { touching } from "../contact-surfaces/touching";
 import { ARMOUR_BANDS } from "./ARMOUR_BANDS";
 import { ARMOUR_BUILD } from "./ARMOUR_BUILD";
@@ -74,7 +75,7 @@ export function createWornArmour(
     location,
     id: id ?? "armour",
     name: kind,
-    draw: {
+    draw: takeStatedSizes<Dimension>({
       family: "armour",
       units: ARMOUR_UNITS,
       seed,
@@ -95,7 +96,7 @@ export function createWornArmour(
         ...(measure === undefined ? {} : Object.fromEntries(names.map((key) => [key, LENGTH]))),
       },
       laws: dimensions(kind, fitted, build),
-    },
+    }),
     ...(wearer === undefined ? {} : {
       attachment: {
         wearer,

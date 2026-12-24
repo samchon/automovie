@@ -128,8 +128,8 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  // A flight has 2 to 20 risers, a ladder 2 to 30 rungs, and ADA 405.2 lets a
-  // ramp rise no steeper than 1 in 12.
+  // A flight has 2 to 20 risers and a ladder 2 to 30 rungs. ADA 405.2's slope of
+  // 1 in 12 binds no ramp whose author states another.
   "stairs-of-one-riser": {
     create: () =>
       AutoMovieArchetypeStairs.create(
@@ -176,7 +176,18 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    faults: "a ramp run no steeper than 1:12",
+    promises: [
+      {
+        name: "the incline's face is square to the slope of 1 in 10",
+        read: {
+          type: "angle",
+          from: { site: "slope", axis: "y" },
+          to: "y",
+        },
+        equals: (Math.atan(1 / 10) * 180) / Math.PI,
+        within: 1e-9,
+      },
+    ],
   },
   "ramp-slope": {
     create: () =>

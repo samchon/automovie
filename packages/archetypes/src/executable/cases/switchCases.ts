@@ -255,6 +255,13 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         4,
       ),
-    faults: "operable parts within a forward reach range",
+    promises: [
+      {
+        name: "the control stands at the stated height, over any reach range",
+        read: { type: "dimension", id: "height" },
+        equals: 2,
+        within: 1e-12,
+      },
+    ],
   },
 };

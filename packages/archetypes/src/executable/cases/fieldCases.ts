@@ -621,11 +621,11 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("rightSectorLine", "x", "max", -1.5 * Math.sin(20 * DEGREE)),
     ],
   },
+  "field-throwing-circle-wider-than-the-rule": {
+    create: () => shotCircle({ diameter: 2.2 }),
+    promises: [RESTING_PROMISE, partReaches("rim", "x", "max", 1.11)],
+  },
   ...faultyCases(shotCircle, {
-    "field-throwing-circle-too-wide": [
-      { diameter: 2.2 },
-      `Value outside ${AutoMovieArchetypeThrowingCircle.BANDS.shot.diameter!.source}`,
-    ],
     "field-throwing-circle-board-in-the-rim": [
       { stopHeight: 0.014 },
       "The stop board stands on the rim.",
@@ -664,14 +664,14 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       ),
     ],
   },
+  "field-throwing-runway-shorter-than-the-rule": {
+    create: () => javelinRunway({ length: 20 }),
+    promises: [RESTING_PROMISE, partReaches("runway", "z", "min", -20)],
+  },
   ...faultyCases(javelinRunway, {
     "field-throwing-runway-sector-off-the-arc": [
       { sector: 40 },
       "The sector's lines pass from the arc's centre through its ends.",
-    ],
-    "field-throwing-runway-too-short": [
-      { length: 20 },
-      `Value outside ${AutoMovieArchetypeThrowingCircle.BANDS.javelin.length!.source}`,
     ],
   }),
   "field-throwing-circle-javelin": {

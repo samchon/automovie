@@ -62,6 +62,9 @@ export namespace AutoMovieArchetypeLadder {
    * `spacing` is rung separation along the ladder, `width` the clear distance
    * between the rails, and `rungDiameter` the diameter shared by rungs and
    * rails, all in metres. `mass` is kilograms per rung and `rungs` counts them.
+   *
+   * OSHA 1910.23(b)(4) asks for a clear width of 16 in (0.41 m) on a fixed ladder
+   * and 11.5 in (0.29 m) on a portable one. An author may state another.
    */
   export type Dimension =
     | "rungs"
