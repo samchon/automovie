@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPart,
+  IAutoMovieResolvedSchedule,
   IAutoMovieStagingOpponent,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -57,12 +58,22 @@ export function readSupports(
   props: AutoMovieKinematicsBaseChecking.IProps,
   keep: ReturnType<typeof keepAnswers>,
 ): IAutoMovieStagingResult<readonly IFindings[]> {
-  const { staging, schedule, reads, interval, last } = props;
-  const held = AutoMovieKinematicsHolderReading.read({ staging, schedule });
+  const { staging, reads, interval, last } = props;
+  const held = AutoMovieKinematicsHolderReading.read({ staging, schedule: props.schedule });
   if (!held.success) return held;
+  // What a simulation holds is no contact. Its force is given like that of an influence.
+  const schedule: IAutoMovieResolvedSchedule = {
+    ...props.schedule,
+    phases: props.schedule.phases.map((one, phase: number) => {
+      const loose: Int32Array = Int32Array.from((props.loose ?? []).flatMap((other): number[] => (other.phase === phase ? [...other.relations] : [])));
+      return loose.length === 0 ? one : { ...one, relations: one.relations.filter((relation: number): boolean => !loose.includes(relation)) };
+    }),
+  };
+  const isLoose = (phase: number, body: number): boolean => (props.loose ?? []).some((one): boolean => one.phase === phase && one.bodies.includes(body));
   const answers: IFindings[] = [];
   for (const [phase, { interval: time, relations }] of schedule.phases.entries())
-    for (const group of bearingGroups(staging, held.value.filter((one): boolean => one.phase === phase))) {
+    for (const group of bearingGroups(staging, held.value.flatMap((one): AutoMovieKinematicsHolderReading.IHeld[] =>
+      one.phase !== phase || isLoose(phase, one.body) ? [] : [{ ...one, relations: one.relations.filter((relation: number): boolean => relations.includes(relation)) }]))) {
       const { bodies }: IBearingGroup = group;
       const own: readonly IUnknown[] = Array.from(bodies, (body: number): IUnknown => wholeBody(staging, body));
       const met: readonly number[] = Array.from(relations)
@@ -75,7 +86,7 @@ export function readSupports(
         answers.push({ violations: [], holds: [], untested: [] });
         continue;
       }
-      const applied: readonly IApplied[] | null = appliedOn(props.forces, phase, bodies);
+      const applied: readonly IApplied[] = appliedOn(props.forces, phase, bodies);
       // The curves of a force are inputs like those of the bodies, so another force is another question.
       const pushed: boolean = last !== null && !sameContent(applied, appliedOn(last.forces, phase, bodies));
       const kept: IFindings | null = pushed ? null : keep("supports", answers.length, {
@@ -86,21 +97,25 @@ export function readSupports(
           statementMoments(staging.statements[relation]!, reads.statements[relation]!).map((moment: number): IAutoMovieMotionInterval =>
             ({ start: schedule.seconds[moment]!, end: schedule.seconds[moment]! }))),
       });
-      answers.push(kept ?? proveGroup(props, group, phase, own, window, applied));
+      answers.push(kept ?? proveGroup({ ...props, schedule }, group, phase, own, window, applied));
     }
   return { success: true, value: answers };
 }
 
-/** The forces on bodies that are borne together, or `null` when nobody has given them. */
-function appliedOn(forces: AutoMovieKinematicsBaseChecking.IProps["forces"], phase: number, bodies: Int32Array): readonly IApplied[] | null {
-  const own = forces?.find((one): boolean => one.phase === phase && sameContent([...one.bodies].sort((a, b) => a - b), [...bodies]));
-  return own?.applied ?? null;
+/** The entries of the forces on some bodies in a phase. */
+function forcesOn(forces: AutoMovieKinematicsBaseChecking.IProps["forces"], phase: number, bodies: Int32Array): readonly AutoMovieKinematicsBaseChecking.IForces[] {
+  return (forces ?? []).filter((one): boolean => one.phase === phase && one.bodies.some((body: number): boolean => bodies.includes(body)));
+}
+
+/** The forces on bodies that are borne together, as far as they are given. */
+function appliedOn(forces: AutoMovieKinematicsBaseChecking.IProps["forces"], phase: number, bodies: Int32Array): readonly IApplied[] {
+  return forcesOn(forces, phase, bodies).flatMap(({ applied }): readonly IApplied[] => applied);
 }
 
 /**
  * Test the balance of bodies that are borne together, over a part of one phase.
  *
- * @param given The forces from outside, or `null` when nobody has given them.
+ * @param applied The forces from outside, as far as they are given.
  */
 function proveGroup(
   props: AutoMovieKinematicsBaseChecking.IProps,
@@ -108,9 +123,8 @@ function proveGroup(
   phase: number,
   own: readonly IUnknown[],
   window: IAutoMovieMotionInterval,
-  given: readonly IApplied[] | null,
+  applied: readonly IApplied[],
 ): IFindings {
-  const applied: readonly IApplied[] = given ?? [];
   const { staging, schedule, pieces } = props;
   const near: number = staging.staging.tolerance.distance;
   const violations: IFinding[] = [];
@@ -132,7 +146,8 @@ function proveGroup(
     });
     return again.success ? again.value : [one];
   });
-  for (const { interval: asked, pushed } of divide(window, given === null ? pushedIntervals(props, bodies) : [])) {
+  const known: readonly number[] = forcesOn(props.forces, phase, bodies).flatMap((one): number[] => [...one.bodies]);
+  for (const { interval: asked, pushed } of divide(window, pushedIntervals(props, bodies.filter((body: number): boolean => !known.includes(body))))) {
     if (pushed) {
       untested.push({ of, interval: asked, missing: "The force from outside that acts on the bodies is not given over time." });
       continue;

@@ -390,6 +390,9 @@ interface IStood {
 
   /** The arm rests up to a second and then goes at one speed, metres per second, instead of there and back. */
   readonly kink?: { readonly second: number; readonly speed: number };
+
+  /** The bodies whose root a simulation moves, and the ids of the relations whose force it finds, in every phase. */
+  readonly loose?: { readonly bodies: readonly number[]; readonly relations: readonly string[] };
 }
 
 function curve(kind: IAutoMovieStagedCurve["kind"], rows: readonly (readonly number[])[]): IAutoMovieStagedCurve {
@@ -429,7 +432,7 @@ interface IStand extends IChecked, Pick<IProps, "staging"> {
 }
 
 /** Stand a rack on the ground for 60 seconds and check it. */
-function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], last = null, wanted = [], turns = 0, push, kink }: Omit<IStood, "last"> & Partial<Pick<IProps, "last">>): IStand {
+function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], last = null, wanted = [], turns = 0, push, kink, loose }: Omit<IStood, "last"> & Partial<Pick<IProps, "last">>): IStand {
   const start = { in: { type: "world" as const }, place: HERE };
   const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
     type: "staging", id: "stands", location, tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: instant("s60"),
@@ -473,8 +476,11 @@ function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], l
       force: { kind: "place", width: 3, times: Float64Array.of(0, 40, 50, 60), coefficients: Float64Array.from([0, push, 0].flatMap((x) => [x, ...new Array<number>(11).fill(0)])) },
     }],
   }));
-  const asked: Pick<IProps, "pieces" | "masses" | "wanted" | "forces"> = {
+  const asked: Pick<IProps, "pieces" | "masses" | "wanted" | "forces" | "loose"> = {
     pieces, masses, wanted: wanted.map(({ id, place }) => ({ statement: numberOf(id), target: 0, place, attitude: null })), ...(forces === undefined ? {} : { forces }),
+    ...(loose === undefined ? {} : {
+      loose: schedule.phases.map((_, phase) => ({ phase, bodies: Int32Array.from(loose.bodies), relations: Int32Array.from(loose.relations, numberOf) })),
+    }),
   };
   const checked: IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check({ staging, schedule, reads, clearances: [], interval, last, ...asked }));
   return { ...checked, staging, look: { ...asked, checked } };
@@ -576,6 +582,25 @@ describe("Whether bodies stay on what bears them", (): void => {
     assert.equal(look(10, { ...weak.look, checked: strong.look.checked }).violations.filter(balance).length, 1);
   });
 
+  test("a force on one body leaves the other ones that are borne with it untested where they are pushed", (): void => {
+    const pushes: IAutoMovieStagingStatement = {
+      type: "influence", id: "pushes", location, when: { type: "interval", from: instant("s40"), to: instant("s50") },
+      law: { type: "force", at: frameOf("load", "side"), in: { type: "world" }, force: { x: 5, y: 0, z: 0 } },
+    };
+    // The entry is that of the rack. The influence is on what it carries.
+    const other = stand({ out: 0, load: 1, statements: [pushes], push: 10 });
+    assert.deepEqual(other.untested.filter(balance).map(({ interval }) => interval), [{ start: 40, end: 50 }]);
+  });
+
+  test("what a simulation holds adds no weight of its own and is not asked for its balance", (): void => {
+    // The box would turn the rack over. A simulation holds it, and its pull comes as a force or not at all.
+    assert.notEqual(fault({ out: 0.15, load: 20 }), undefined);
+    assert.equal(fault({ out: 0.15, load: 20, loose: { bodies: [2], relations: ["carries"] } }), undefined);
+    // The mass of a rack that moves by itself lies beyond its edge, and that is the business of the simulation.
+    const { violations, holds, untested } = stand({ out: 0.4, loose: { bodies: [1], relations: ["stands"] } });
+    assert.deepEqual([violations, holds, untested].map((ones) => ones.filter(balance).length), [0, 0, 0]);
+  });
+
   test("a mass that moves otherwise is looked at again, and one that does not keeps its answer", (): void => {
     const [still, falls] = [stand({ out: 0.15, load: 1 }), stand({ out: 0.4, load: 1 })];
     assert.deepEqual([still.violations.filter(balance).length, falls.violations.filter(balance).length], [0, 1]);
@@ -601,6 +626,12 @@ describe("Where a speed changes at once", (): void => {
   test("a rate that differs by less than the tolerance for each second does not jump", (): void => {
     assert.equal(jumps({ kink: { second: 25, speed: 0.0049 } }).length, 0);
     assert.equal(jumps({ kink: { second: 25, speed: 0.0051 } }).length, 1);
+  });
+
+  test("a joint that moves by its own law may change its speed at once", (): void => {
+    const rig: IAutoMovieRig = { ...rack(2), loose: [{ type: "joints", id: "hangs", joints: ["slide-0"] }] };
+    assert.equal(jumps({ rig: rack(2), kink: { second: 25, speed: 0.02 } }).length, 1);
+    assert.equal(jumps({ rig, kink: { second: 25, speed: 0.02 } }).length, 0);
   });
 
   test("what meets or parts at that second explains it, also through what a body carries", (): void => {

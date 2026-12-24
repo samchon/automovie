@@ -60,11 +60,18 @@ export namespace AutoMovieKinematicsBaseChecking {
     readonly tracks?: readonly AutoMovieKinematicsFrameReading.ITrack[];
 
     /**
-     * What pushes the bodies that are borne together from outside, for each such group and
-     * phase that something pushes: influences and what a carried thing gives. The balance
-     * of a pushed group without an entry stays untested. Absent, no force is known.
+     * What pushes bodies from outside, for each phase in which something does: influences and what
+     * loose things give that hang on them or touch them. Bodies that are borne together take the
+     * entries of all of them. The balance stays untested in the seconds in which an influence
+     * pushes one that has no entry. Absent, no force is known.
      */
     readonly forces?: readonly IForces[];
+
+    /**
+     * What a simulation moves, for each phase in which it does. Its forces on everything else stand
+     * in `forces`. Absent, nothing.
+     */
+    readonly loose?: readonly ILoose[];
 
     /** Seconds that are looked at. What does not touch them is left out. */
     readonly interval: IAutoMovieMotionInterval;
@@ -72,7 +79,7 @@ export namespace AutoMovieKinematicsBaseChecking {
     /**
      * The last look, or `null` for the first one. What reads nothing that moved since
      * then keeps its answer, so the result is the same as with `null`. The staging, the
-     * schedule, the reads and the seconds that are looked at have to be those of that look.
+     * schedule, the reads, what is loose and the seconds that are looked at have to be those of that look.
      */
     readonly last: ILast | null;
   }
@@ -83,16 +90,28 @@ export namespace AutoMovieKinematicsBaseChecking {
     readonly checked: IChecked;
   }
 
-  /** What pushes bodies that are borne together over one phase. */
+  /** What pushes some bodies over one phase. */
   export interface IForces {
     /** Number of the phase. */
     readonly phase: number;
 
-    /** Numbers of all bodies that are borne together. */
+    /** Numbers of the bodies that it pushes. No body has two entries in one phase. */
     readonly bodies: Int32Array;
 
     /** The forces and moments other than weight. An empty list says that nothing pushes. */
     readonly applied: readonly AutoMovieKinematicsMassMovement.IApplied[];
+  }
+
+  /** What moves by itself over one phase. */
+  export interface ILoose {
+    /** Number of the phase. */
+    readonly phase: number;
+
+    /** Numbers of the bodies whose root does. Nobody asks for their balance. */
+    readonly bodies: Int32Array;
+
+    /** Numbers of the relations whose force the simulation finds. They bear nothing here. */
+    readonly relations: Int32Array;
   }
 
   /** Where one frame has to be. */
