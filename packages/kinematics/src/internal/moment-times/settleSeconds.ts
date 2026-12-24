@@ -2,8 +2,11 @@ import type { ISecondsTry } from "./ISecondsTry";
 import type { SettledSeconds } from "./SettledSeconds";
 import { secantStep } from "./secantStep";
 
-/** Failures in a row after which the search ends. The last step is then 1/64 of a whole one. */
-const FAILURES = 8;
+/**
+ * Tries without a gain by a whole step after which the search ends. When all of them fail, the
+ * last step is 1/64 of a whole one.
+ */
+const TRIES = 8;
 
 /** Part of its step by which the miss has to shrink for a try to count as better. */
 const GAIN = 1 / 4;
@@ -22,7 +25,12 @@ const UNTAUGHT = 1 / 32;
  * Here each try shows how the misses change, and the next one stands where they would vanish.
  * A step that does not lower the miss is taken back, and it still teaches. From the second
  * failure on the step is halved. So the search also finds seconds from which an error would
- * grow, and it ends.
+ * grow.
+ *
+ * A gain by a part of a step lets the next one be whole again, but does not make the search
+ * longer. Where the seconds that follow jump over the answer, such gains go on without end while
+ * the miss never vanishes. A gain by a whole step takes at least a quarter
+ * off the miss, so there are only so many of them, and the search ends.
  *
  * It ends by what is left and not by how far the last step went: the seconds that follow are
  * accepted when the slope puts the answer within the rest of them.
@@ -42,6 +50,7 @@ export function settleSeconds<T>(
   let base: ISecondsTry<T> | null = null;
   let seconds: Float64Array = start;
   let failures: number = 0;
+  let tries: number = 0;
   let share: number = 1;
   for (;;) {
     const at: Float64Array = seconds;
@@ -50,7 +59,9 @@ export function settleSeconds<T>(
     const miss: Float64Array = after.map((second: number, moment: number): number => second - at[moment]);
     const size: number = Math.sqrt(read.reduce((sum: number, moment: number): number => sum + miss[moment] * miss[moment], 0));
     const tried: ISecondsTry<T> = { seconds: at, miss, size, answer };
+    ++tries;
     if (base === null || size < base.size * (1 - GAIN * share)) {
+      if (share === 1) tries = 0;
       if (base !== null) taught.unshift(base);
       base = tried;
       failures = 0;
@@ -66,7 +77,7 @@ export function settleSeconds<T>(
       : read.every((moment: number): boolean =>
         Math.abs(step[moment]) <= rest && Math.abs(step[moment] - best.miss[moment]) <= rest);
     if (isSettled) return { type: "settled", answer: best.answer };
-    if (failures === FAILURES) {
+    if (tries === TRIES) {
       const moment: number = read.reduce((worst: number, one: number): number =>
         Math.abs(best.miss[one]) > Math.abs(best.miss[worst]) ? one : worst);
       return { type: "open", answer: best.answer, moment, second: best.seconds[moment], miss: best.miss[moment] };
