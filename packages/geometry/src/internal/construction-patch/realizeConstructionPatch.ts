@@ -82,7 +82,10 @@ export function realizeConstructionPatch(
     deviation: node.deviation * SCALE,
     vertices: node.vertices,
   });
-  if (!laid.success) return fail(laid.errors);
+  if (laid.value === null) return fail(laid.success ? [] : laid.errors);
+  if (!laid.success)
+    for (const error of laid.errors)
+      report(node.name, "patch", error.reason, [error]);
   const { positions, indices, errors } = laid.value;
 
   // A ring that is cut away leaves its vertices to the patch.
@@ -169,6 +172,7 @@ export function realizeConstructionPatch(
   for (let v: number = vertices.length; 3 * v < positions.length; ++v)
     vertices.push(vertex(at(v), owner, v, 0));
   for (const v of indices) body.mesh.indices.push(vertices[v]!);
+  if (!laid.success) return;
   if (errors.deviation === null)
     report(
       node.name,

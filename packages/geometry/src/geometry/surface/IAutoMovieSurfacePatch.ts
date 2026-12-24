@@ -87,7 +87,7 @@ export namespace IAutoMovieSurfacePatch {
      * Distance the surface still moved when it was last refined, in the unit of
      * the points: the measured estimate of the deviation. The boundary points
      * themselves are exact. It is null when the vertices ran out before one
-     * refinement could be compared.
+     * refinement could be compared, and where the surface did not settle.
      */
     deviation: number | null;
 

@@ -234,6 +234,24 @@ describe("layPatch", () => {
     assert.ok(errors.deviation === null || errors.deviation > 1e-5);
   });
 
+  test("gives the last mesh where no surface stands between the boundaries", () => {
+    // No film stands between two rings whose distance is over 1.33 radii.
+    const near: Point[] = round(24, (t) => [Math.cos(t), Math.sin(t), 0]);
+    const far: Point[] = round(24, (t) => [Math.cos(t), -Math.sin(t), 4]);
+    const laid = layPatch({
+      boundaries: [bound(near), bound(far)],
+      deviation: 1e-2,
+      vertices: 1000,
+    });
+    assert.ok(!laid.success);
+    assert.match(laid.errors[0]!.reason, /does not settle/);
+    assert.ok(laid.value !== null);
+    assert.equal(laid.value.errors.deviation, null);
+    assert.deepEqual(vertices(laid.value).slice(0, 48), [...near, ...far]);
+    assert.equal(characteristic(laid.value, 48), 0);
+    assert.ok(laid.value.positions.every((x) => Math.abs(x) < Infinity));
+  });
+
   test("refuses what bounds no patch", () => {
     const ring: Point[] = round(12, (t) => [Math.cos(t), Math.sin(t), 0]);
     const lay = (boundaries: Boundary[], deviation: number): string =>
