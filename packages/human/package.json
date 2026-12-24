@@ -51,6 +51,7 @@
   "devDependencies": {
     "@automovie/compiler": "workspace:^",
     "@automovie/film": "workspace:^",
+    "@automovie/kinematics": "workspace:^",
     "@automovie/physics": "workspace:^",
     "@automovie/archetypes": "workspace:^",
     "@automovie/host": "workspace:^",

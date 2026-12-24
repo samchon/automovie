@@ -17,6 +17,7 @@ import type { IHumanLashDiagnostic } from "../../../internal/eyelashes/IHumanLas
 import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOutcome";
 import type { IHumanIrisPaint } from "../../../internal/skin-appearance/IHumanIrisPaint";
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
+import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
 import { prepareHumanGarmentTube } from "../../../internal/test/skin-rig/prepareHumanGarmentTube";
 import { prepareHumanSkinTube } from "../../../internal/test/skin-rig/prepareHumanSkinTube";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
@@ -27,6 +28,7 @@ import type { IHumanAppearanceMount } from "../hair/IHumanAppearanceMount";
 import type { IHumanAppearanceProfile } from "../hair/IHumanAppearanceProfile";
 import type { IHumanSkinPainter } from "../skin-appearance/IHumanSkinPainter";
 import { prepareHumanSkinPaint } from "../skin-appearance/prepareHumanSkinPaint";
+import { prepareHumanCaptureTouch } from "../prepareHumanCaptureTouch";
 import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
 import type { IHumanDressedMounts } from "./IHumanDressedMounts";
 import { buildHumanDressedMatrix } from "./buildHumanDressedMatrix";
@@ -128,6 +130,7 @@ function scene(subject: IFigure, release: () => void): Omit<IHumanVisemeScene, "
     scene: new THREE.Scene().add(subject.root),
     camera: new THREE.PerspectiveCamera(35, 1, 0.05, 20),
     raster: 128,
+    touch: prepareHumanCaptureTouch(M_AVERAGE.params),
     dispose: release,
   };
 }

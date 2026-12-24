@@ -26,7 +26,7 @@ import { simplifyHumanCartoonSkin } from "./capture/simplifyHumanCartoonSkin";
  * @param pose Pose matrix to draw.
  * @param prepared Immutable prepared skin.
  * @param phase Receives the name of each stage as it starts, and how much of it is done.
- * @param author Authored appearance and pigmentation, and the body that `outfit` is cut to.
+ * @param author The person: appearance, pigmentation, and the body that `outfit` is cut to and that touches itself.
  * @param construction Bitragion origin the action views aim at.
  */
 export async function buildAuthoredPoseMatrix(
@@ -34,11 +34,11 @@ export async function buildAuthoredPoseMatrix(
   pose: string,
   prepared: IAutoMovieHumanPreparedSkin,
   phase: (name: string, count?: IAutoMoviePreparationHost.IStageCount) => void,
-  author: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation"> & Partial<Pick<IAutoMovieHumanParameters, "body">>,
+  author: IAutoMovieHumanParameters,
   construction?: { readonly bitragionMm?: AutoMovieVector3Tuple },
 ): Promise<IAutoMovieRenderDrawScene> {
   if (author.pigmentation === undefined && author.appearance?.skin === undefined)
-    return buildPreparedPoseMatrix(person, pose, prepared, phase, construction, author);
+    return buildPreparedPoseMatrix(person, pose, prepared, phase, author, construction);
 
   phase("texture");
   const textured: IHumanTexturedSkin = prepareHumanTexturedSkin(
@@ -57,7 +57,7 @@ export async function buildAuthoredPoseMatrix(
       images,
     );
     const scene: IAutoMovieRenderDrawScene = buildPreparedPoseMatrix(
-      person, pose, prepared, phase, construction, author,
+      person, pose, prepared, phase, author, construction,
       { textured, resolve: textures.resolveShared },
     );
     return {

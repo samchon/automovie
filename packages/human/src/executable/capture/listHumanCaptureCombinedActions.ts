@@ -9,7 +9,6 @@ import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
 import { humanCaptureChinToChest } from "./humanCaptureChinToChest";
 import { humanCaptureDialoguePoses } from "./humanCaptureDialoguePoses";
 import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
-import { prepareHumanCapturePalmReach } from "./prepareHumanCapturePalmReach";
 import { prepareHumanCapturePose } from "./prepareHumanCapturePose";
 import type { IHumanCapturePhrase } from "./viseme/IHumanCapturePhrase";
 
@@ -18,13 +17,13 @@ import type { IHumanCapturePhrase } from "./viseme/IHumanCapturePhrase";
  *
  * The first three actions are stills. Each of the two reaches then plays
  * every sample of the same phrase, including its silent transitions.
+ *
+ * @param chest The pose with the arm across the chest.
  */
 export function listHumanCaptureCombinedActions(
   prepared: IAutoMovieHumanPreparedSkin,
   phrase: IHumanCapturePhrase,
-  chest: readonly IAutoMovieJointPose[] = prepareHumanCapturePalmReach(prepared)(
-    "chest",
-  ),
+  chest: readonly IAutoMovieJointPose[],
 ): IHumanCaptureAction[] {
   const { skeleton }: IAutoMovieHumanPreparedSkin = prepared;
   const limit: ReturnType<typeof prepareHumanCaptureLimit> =

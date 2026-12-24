@@ -13,6 +13,7 @@ import type {
   IAutoMovieHumanSkinPreparationStage,
   IAutoMovieHumanVisemeWeights,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieJointPose,
   IAutoMovieMark,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMotionSample,
@@ -43,6 +44,7 @@ import type { IHumanCaptureBodyView } from "./IHumanCaptureBodyView";
 import type { IHumanCaptureContactPose } from "./IHumanCaptureContactPose";
 import type { IHumanCaptureFraming } from "./IHumanCaptureFraming";
 import type { IHumanCaptureSamples } from "./IHumanCaptureSamples";
+import type { IHumanCaptureTouch } from "./IHumanCaptureTouch";
 import { listHumanCaptureContactPoses } from "./listHumanCaptureContactPoses";
 import { prepareHumanCaptureCamera } from "./prepareHumanCaptureCamera";
 import { prepareHumanCaptureRegion } from "./prepareHumanCaptureRegion";
@@ -80,6 +82,8 @@ export function buildHumanCaptureContactMatrix(input: {
   centre: THREE.Vector3;
   neutralDistance: number;
   raster: number;
+  /** Gives the pose in which one place of this person lies on another. */
+  touch: (touch: IHumanCaptureTouch) => IAutoMovieJointPose[];
   /**
    * Run GPU-vs-CPU skin parity readback when `inspectPlaced` receives an
    * `auditRaster`. Defaults to `true` so capture parity gates stay active;
@@ -104,6 +108,7 @@ export function buildHumanCaptureContactMatrix(input: {
   const poses: IHumanCaptureContactPose[] = listHumanCaptureContactPoses(
     prepared,
     visemes,
+    input.touch,
   );
   const actions: IHumanCaptureAction[] = poses.map(
     (pose: IHumanCaptureContactPose): IHumanCaptureAction => {

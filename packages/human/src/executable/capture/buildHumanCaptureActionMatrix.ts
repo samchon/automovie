@@ -10,6 +10,7 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
+import { HUMAN_CAPTURE_TOUCHES } from "./HUMAN_CAPTURE_TOUCHES";
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 import type { IHumanCaptureActionFrame } from "./IHumanCaptureActionFrame";
 import type { IHumanCaptureActionPlan } from "./IHumanCaptureActionPlan";
@@ -59,7 +60,9 @@ export function buildHumanCaptureActionMatrix(
   } else if (kind === "combined-matrix") {
     const phrase: IHumanCapturePhrase = prepareHumanCapturePhrase(input.person);
     fps = phrase.fps;
-    actions = listHumanCaptureCombinedActions(prepared, phrase);
+    actions = listHumanCaptureCombinedActions(
+      prepared, phrase, input.touch(HUMAN_CAPTURE_TOUCHES.armAcrossChest),
+    );
   } else if (kind === "tongue-matrix") {
     actions = listHumanCaptureTongueActions(prepared);
   } else if (kind === "blink-matrix") {

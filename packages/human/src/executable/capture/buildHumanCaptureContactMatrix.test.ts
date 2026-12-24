@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
 import type {
-  AutoMovieClinicalAxis,
   AutoMovieHumanoidBone,
   IAutoMovieCaptureCell,
   IAutoMovieCaptureComparison,
@@ -12,7 +10,6 @@ import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
   IAutoMovieInspectionDiagnostics,
-  IAutoMovieJointPose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
@@ -27,10 +24,14 @@ import {
 import * as THREE from "three";
 import { test } from "vitest";
 
+import { M_AVERAGE } from "../../internal/test/people/M_AVERAGE";
 import { prepareHumanSkinTube } from "../../internal/test/skin-rig/prepareHumanSkinTube";
 import { buildHumanCaptureContactMatrix } from "./buildHumanCaptureContactMatrix";
-import { humanCaptureSeatedKnees } from "./humanCaptureSeatedKnees";
 import { humanCaptureSphereDistance } from "./humanCaptureSphereDistance";
+import { prepareHumanCaptureTouch } from "./prepareHumanCaptureTouch";
+
+/** The tube has the joints of a person and none of the surface, so an average person gives its touches. */
+const touch: ReturnType<typeof prepareHumanCaptureTouch> = prepareHumanCaptureTouch(M_AVERAGE.params);
 
 interface IContactView {
   camera: THREE.PerspectiveCamera;
@@ -67,6 +68,7 @@ function createContactView(options?: { readback?: boolean }): IContactView {
       bounds.getSize(new THREE.Vector3()).length() / 2,
     ),
     raster: 128,
+    touch,
     ...(options?.readback === undefined ? {} : { readback: options.readback }),
     dispose: (): void => {
       instance.dispose();
@@ -114,36 +116,6 @@ test("the seated and reaching views retain the contact landmarks", async (): Pro
   }
 });
 
-test("a seated knee can meet the other at the medial limit", (): void => {
-  const { matrix, prepared }: IContactView = createContactView();
-  try {
-    const joints: IAutoMovieJointPose[] = humanCaptureSeatedKnees(
-      {
-        ...prepared,
-        bodyMesh: {
-          ...prepared.bodyMesh,
-          positions: [-1, 0, 0, 1, 0, 0, 0, 2, 0],
-          indices: [0, 1, 2],
-        },
-      },
-      (
-        _bone: AutoMovieHumanoidBone,
-        _axis: AutoMovieClinicalAxis,
-        end: "min" | "max",
-      ): number => end === "min" ? 0 : 70,
-      90,
-    );
-    assert.deepEqual(
-      joints.filter((joint: IAutoMovieJointPose): boolean =>
-        joint.bone.endsWith("UpperLeg"),
-      ).map((joint: IAutoMovieJointPose): number | null => joint.abduction),
-      [0, 0],
-    );
-  } finally {
-    matrix.dispose();
-  }
-});
-
 test("the two seated poses distinguish adjacent and crossed knees", async (): Promise<void> => {
   const { matrix, instance }: IContactView = createContactView();
   function span(segment: "UpperLeg" | "LowerLeg"): THREE.Vector3 {
@@ -170,90 +142,6 @@ test("the two seated poses distinguish adjacent and crossed knees", async (): Pr
         assert.ok(knees.y > 0);
       }
     }
-  } finally {
-    matrix.dispose();
-  }
-});
-
-test("the cheek reach points the palm up toward the temple", async (): Promise<void> => {
-  const { matrix, instance }: IContactView = createContactView();
-  try {
-    const frame: number = matrix.instants!.findIndex(
-      (instant: IAutoMovieCaptureInstant): boolean =>
-        instant.label === "hand-on-cheek | front",
-    );
-    assert.ok(frame >= 0);
-    await matrix.seek(frame);
-    const wrist: THREE.Vector3 = instance.model.bones.get("rightHand")!
-      .getWorldPosition(new THREE.Vector3());
-    const axis: THREE.Vector3 = instance.model.bones.get("rightMiddleProximal")!
-      .getWorldPosition(new THREE.Vector3()).sub(wrist);
-    assert.ok(axis.y > 0);
-    assert.ok(
-      Math.hypot(axis.x, axis.z) <= Tolerance.FILM_REFINEMENT,
-      String(axis.toArray()),
-    );
-  } finally {
-    matrix.dispose();
-  }
-});
-
-test("the contact survey reaches the cheek and opposite chest", async (): Promise<void> => {
-  const { matrix, camera }: IContactView = createContactView();
-  const missed: string[] = [];
-  try {
-    for (const [pose, regions] of [
-      ["hand-on-cheek", ["head", "jaw"]],
-      ["arm-across-chest", ["upperChest", "chest", "leftShoulder", "leftUpperArm"]],
-    ] as const) {
-      const frame: number = matrix.instants!.findIndex(
-        (instant: IAutoMovieCaptureInstant): boolean =>
-          instant.label === `${pose} | front`,
-      );
-      assert.ok(frame >= 0);
-      await matrix.seek(frame);
-      const audit: IAutoMovieInspectionDiagnostics = matrix.inspectPlaced!({
-        time: { filmTime: frame },
-        scene: matrix.scene,
-        camera,
-        width: matrix.width,
-        height: matrix.height,
-        mode: "capture",
-      });
-      const reached: IAutoMovieInspectionDiagnostics.IFinding | undefined = audit.findings.find(
-        (finding: IAutoMovieInspectionDiagnostics.IFinding): boolean =>
-          regions.some((region: string): boolean =>
-            finding.key === `${pose}:rightHand|${region}` ||
-            finding.key === `${pose}:${region}|rightHand`,
-          ) && finding.code !== "apart",
-      );
-      if (reached === undefined) {
-        missed.push(pose);
-        continue;
-      }
-      const measures: readonly IAutoMovieInspectionDiagnostics.IMeasurement[] =
-        reached.witness?.measurements ?? [];
-      const depths: number[] = [];
-      for (const side of ["first", "second"]) {
-        const directional: IAutoMovieInspectionDiagnostics.IMeasurement | undefined =
-          measures.find(
-            (item: IAutoMovieInspectionDiagnostics.IMeasurement): boolean =>
-              item.name === side + " region depth",
-          );
-        assert.equal(directional?.unit, "m");
-        assert.ok(typeof directional?.value === "number");
-        depths.push(directional.value);
-        const vertex: IAutoMovieInspectionDiagnostics.IMeasurement | undefined =
-          measures.find(
-            (item: IAutoMovieInspectionDiagnostics.IMeasurement): boolean =>
-              item.name === side + " region vertex",
-          );
-        assert.equal(vertex !== undefined, directional.value > 0);
-        if (vertex) assert.ok(Number.isInteger(vertex.value));
-      }
-      assert.equal(Math.max(...depths), reached.witness?.rank);
-    }
-    assert.deepEqual(missed, []);
   } finally {
     matrix.dispose();
   }

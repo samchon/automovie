@@ -1,15 +1,17 @@
 import type {
   IAutoMovieBone,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieJointPose,
 } from "@automovie/interface";
 
 import type { IHumanSelfContactDeclaration } from "../../internal/self-contact/IHumanSelfContactDeclaration";
+import { HUMAN_CAPTURE_SEATED_FLEXION } from "./HUMAN_CAPTURE_SEATED_FLEXION";
+import { HUMAN_CAPTURE_TOUCHES } from "./HUMAN_CAPTURE_TOUCHES";
 import type { IHumanCaptureContactPose } from "./IHumanCaptureContactPose";
+import type { IHumanCaptureTouch } from "./IHumanCaptureTouch";
 import { captureJointPose } from "./captureJointPose";
 import { humanCaptureChinToChest } from "./humanCaptureChinToChest";
-import { humanCaptureSeatedKnees } from "./humanCaptureSeatedKnees";
 import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
-import { prepareHumanCapturePalmReach } from "./prepareHumanCapturePalmReach";
 
 /**
  * List the poses of the contact matrix (#5093): neutral, the arms adducted,
@@ -18,8 +20,8 @@ import { prepareHumanCapturePalmReach } from "./prepareHumanCapturePalmReach";
  * the cheek, the chin to the chest, the jaw closed and open, a full blink and
  * each viseme the skin carries, including silence at rest.
  *
- * Deep flexions take the prepared rig's own limits. The two palm reaches
- * fit the rig to contact points on this person's skin.
+ * Deep flexions take the prepared rig's own limits. The two palms and the
+ * seated thighs lie on the places that `HUMAN_CAPTURE_TOUCHES` declares.
  * Frontal adduction ends at clinical zero with the arms beside the trunk.
  * A one-sided pose moves the right side.
  *
@@ -33,21 +35,19 @@ import { prepareHumanCapturePalmReach } from "./prepareHumanCapturePalmReach";
  *
  * @param prepared The skin and skeleton whose surfaces and ranges bound the poses.
  * @param visemes The skin's viseme target names, such as `viseme_FF`.
+ * @param touching Gives the pose in which one place of this person lies on another.
  * @returns The poses in the subject's order.
  */
 export function listHumanCaptureContactPoses(
   prepared: IAutoMovieHumanPreparedSkin,
   visemes: readonly string[],
+  touching: (touch: IHumanCaptureTouch) => IAutoMovieJointPose[],
 ): IHumanCaptureContactPose[] {
   const { skeleton } = prepared;
   const limit: ReturnType<typeof prepareHumanCaptureLimit> =
     prepareHumanCaptureLimit(skeleton);
-  const reach: ReturnType<typeof prepareHumanCapturePalmReach> =
-    prepareHumanCapturePalmReach(prepared);
-  // Snijders et al. 2006, Table 1. Seated hip flexion and the upper and
-  // lower thighs' changes when crossing the right leg over the left.
-  // https://www.sciencedirect.com/science/article/pii/S0268003305002135
-  const seated: number = 88;
+  // The changes of both thighs when the right leg crosses over the left are of the same table.
+  const seated: number = HUMAN_CAPTURE_SEATED_FLEXION;
   const raised: number = seated + 15;
   const touch = (
     a: string,
@@ -196,7 +196,7 @@ export function listHumanCaptureContactPoses(
     },
     {
       name: "seated-thighs-together",
-      joints: humanCaptureSeatedKnees(prepared, limit, seated),
+      joints: touching(HUMAN_CAPTURE_TOUCHES.thighsTogether),
       expression: {},
       declarations: [...rest, ...legs, ...sides(hip)],
       closeup: ["hips", 1.1, "leftUpperLeg", "rightUpperLeg", "leftLowerLeg", "rightLowerLeg"],
@@ -217,7 +217,7 @@ export function listHumanCaptureContactPoses(
     },
     {
       name: "arm-across-chest",
-      joints: reach("chest"),
+      joints: touching(HUMAN_CAPTURE_TOUCHES.armAcrossChest),
       expression: {},
       declarations: [
         ...rest,
@@ -239,7 +239,7 @@ export function listHumanCaptureContactPoses(
     },
     {
       name: "hand-on-cheek",
-      joints: reach("cheek"),
+      joints: touching(HUMAN_CAPTURE_TOUCHES.handOnCheek),
       expression: {},
       declarations: [
         ...rest,

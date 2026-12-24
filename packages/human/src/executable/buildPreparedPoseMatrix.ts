@@ -37,6 +37,7 @@ import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance
 import { mountHumanCaptureFinish } from "./capture/mountHumanCaptureFinish";
 import { buildHumanOutfitMatrix } from "./capture/outfit/buildHumanOutfitMatrix";
 import { poseFromCaptureMatrix } from "./capture/poseFromCaptureMatrix";
+import { prepareHumanCaptureTouch } from "./capture/prepareHumanCaptureTouch";
 import { prepareHumanDrawSource } from "./capture/prepareHumanDrawSource";
 import { prepareHumanSkinPaint } from "./capture/skin-appearance/prepareHumanSkinPaint";
 import { buildHumanDressedMatrix } from "./capture/underwear/buildHumanDressedMatrix";
@@ -50,10 +51,10 @@ export function buildPreparedPoseMatrix(
   pose: string,
   prepared: IAutoMovieHumanPreparedSkin,
   phase: (name: string, count?: IAutoMoviePreparationHost.IStageCount) => void,
+  author: IAutoMovieHumanParameters,
   construction?: {
     readonly bitragionMm?: AutoMovieVector3Tuple;
   },
-  author?: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation"> & Partial<Pick<IAutoMovieHumanParameters, "body">>,
   appearance?: {
     readonly textured: IHumanTexturedSkin;
     readonly resolve: AutoMovieRenderTextureResolver;
@@ -94,7 +95,7 @@ export function buildPreparedPoseMatrix(
 
   // An authored person wears hair, brows and lashes in every pose. The listed
   // matrices mount their own choices, or draw a mannequin without any.
-  if (author?.appearance !== undefined && !UNFINISHED_POSES.has(pose)) {
+  if (author.appearance !== undefined && !UNFINISHED_POSES.has(pose)) {
     phase("finish");
     try {
       finish = mountHumanCaptureFinish(
@@ -164,13 +165,13 @@ export function buildPreparedPoseMatrix(
       scene,
       camera,
       raster: RASTER,
+      touch: prepareHumanCaptureTouch(author),
       dispose,
     };
     try {
       if (pose === "underwear" || pose === "report-dressed")
         return light(buildHumanUnderwearMatrix(input, centre, size, prepareHumanUnderwearMount, pose));
       if (pose === "outfit" || pose === "outfit-coat" || pose === "outfit-hoodie" || pose === "outfit-cartoon") {
-        if (author?.body === undefined) throw new Error("An outfit needs the person's body measures.");
         const matrix: IAutoMovieRenderDrawScene =
           buildHumanOutfitMatrix(input, author.body.anatomy,
             pose === "outfit-coat" ? "coat" : pose === "outfit-hoodie" ? "hoodie" : "shirt", centre, size);

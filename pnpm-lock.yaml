@@ -786,6 +786,9 @@ importers:
       '@automovie/host':
         specifier: workspace:^
         version: link:../host
+      '@automovie/kinematics':
+        specifier: workspace:^
+        version: link:../kinematics
       '@automovie/physics':
         specifier: workspace:^
         version: link:../physics

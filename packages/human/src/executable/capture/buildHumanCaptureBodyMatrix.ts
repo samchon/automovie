@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { HUMAN_CAPTURE_TOUCHES } from "./HUMAN_CAPTURE_TOUCHES";
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 import type { IHumanCaptureActionFrame } from "./IHumanCaptureActionFrame";
 import type { IHumanCaptureActionScene } from "./IHumanCaptureActionScene";
@@ -21,7 +22,6 @@ import { listHumanHipFlexionFrames } from "./listHumanHipFlexionFrames";
 import { listHumanLegCloseups } from "./listHumanLegCloseups";
 import { prepareHumanCaptureCamera } from "./prepareHumanCaptureCamera";
 import { prepareHumanCapturePose } from "./prepareHumanCapturePose";
-import { prepareHumanCapturePalmReach } from "./prepareHumanCapturePalmReach";
 import { prepareHumanCaptureRegion } from "./prepareHumanCaptureRegion";
 import type { IHumanVisemeScene } from "./viseme/IHumanVisemeScene";
 
@@ -53,7 +53,7 @@ export function buildHumanCaptureBodyMatrix(
   else source = listHumanCaptureBodyFrames(
     listHumanCaptureBodyEntries(
       prepared.skeleton,
-      prepareHumanCapturePalmReach(prepared)("chest"),
+      input.touch(HUMAN_CAPTURE_TOUCHES.armAcrossChest),
     ),
     kind,
   );

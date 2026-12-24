@@ -19,6 +19,7 @@ import * as THREE from "three";
 import { test } from "vitest";
 
 import { createHumanSkinTubeFace } from "../../internal/test/skin-rig/createHumanSkinTubeFace";
+import { M_AVERAGE } from "../../internal/test/people/M_AVERAGE";
 import { prepareHumanGarmentTube } from "../../internal/test/skin-rig/prepareHumanGarmentTube";
 import { prepareHumanSkinTube } from "../../internal/test/skin-rig/prepareHumanSkinTube";
 import type { IHumanCaptureActionScene } from "./IHumanCaptureActionScene";
@@ -28,6 +29,7 @@ import type { IHumanCaptureExpressionFrame } from "./IHumanCaptureExpressionFram
 import { buildHumanCaptureActionMatrix } from "./buildHumanCaptureActionMatrix";
 import { listHumanCaptureExpressionFrames } from "./listHumanCaptureExpressionFrames";
 import { listHumanCaptureMouthActions } from "./listHumanCaptureMouthActions";
+import { prepareHumanCaptureTouch } from "./prepareHumanCaptureTouch";
 import { buildHumanUnderwearMatrix } from "./underwear/buildHumanUnderwearMatrix";
 import { describeHumanGarmentCoverage } from "./underwear/describeHumanGarmentCoverage";
 import { prepareHumanUnderwearMount } from "./underwear/prepareHumanUnderwearMount";
@@ -62,6 +64,9 @@ test("registered mouth captures sample lower edge travel and omit unavailable gu
   for (let i: number = 1; i < openings.length; ++i)
     assert.ok(openings[i]! > openings[i - 1]!);
 });
+
+/** The tube has the joints of a person and none of the surface, so an average person gives its touches. */
+const touch: ReturnType<typeof prepareHumanCaptureTouch> = prepareHumanCaptureTouch(M_AVERAGE.params);
 
 interface IActionView {
   matrix: IHumanCaptureActionScene;
@@ -115,6 +120,7 @@ function createView(
     ...(bitragionMm === undefined ? {} : { bitragionMm }),
     camera: new THREE.PerspectiveCamera(35, 1, 0.05, 20),
     raster: 128,
+    touch,
     dispose: (): void => {
       instance.dispose();
       template.dispose();
