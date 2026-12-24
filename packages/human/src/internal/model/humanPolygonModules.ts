@@ -15,9 +15,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame";
+import { HUMANOID_JOINT_AXES } from "../humanoid-rom/HUMANOID_JOINT_AXES";
+import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
 import { humanFinding } from "./humanFinding";
-import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes";
 
 /** Apply the canonical carrier's rest-to-pose transform to the original vertices. */
 export function humanPolygonModules(
@@ -53,8 +53,8 @@ export function humanPolygonModules(
       }
       const resolve = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
         body.skeleton,
-        AutoMovieHumanoidJointAxes,
-        AutoMovieHumanoidRestFrame,
+        HUMANOID_JOINT_AXES,
+        HUMANOID_REST_FRAMES,
       );
       for (const frame of resolve(pose)) frames.set(frame.bone, frame);
     }

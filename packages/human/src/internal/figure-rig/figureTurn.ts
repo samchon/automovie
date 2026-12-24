@@ -1,14 +1,11 @@
 import { AutoMovieGeometryPoseResolutionOperations } from "@automovie/geometry";
-import type {
-  AutoMovieClinicalAxis,
-  IAutoMovieFlexedCeiling,
-  IAutoMovieJointConstraint,
-  IAutoMovieJointTurn,
-  IAutoMovieRigRangeBy,
-} from "@automovie/interface";
+import type { AutoMovieClinicalAxis, IAutoMovieRigRangeBy } from "@automovie/interface";
 
-import type { IFigureTurn } from "./IFigureTurn";
 import { DEFAULT_HUMANOID_TURNS } from "../humanoid-rom/DEFAULT_HUMANOID_TURNS";
+import type { IHumanFlexedCeiling } from "../humanoid-rom/IHumanFlexedCeiling";
+import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
+import type { IHumanJointTurn } from "../humanoid-rom/IHumanJointTurn";
+import type { IFigureTurn } from "./IFigureTurn";
 
 /**
  * The turn that comes with the bend of a joint, such as that of the shin under the thigh.
@@ -26,15 +23,15 @@ import { DEFAULT_HUMANOID_TURNS } from "../humanoid-rom/DEFAULT_HUMANOID_TURNS";
 export function figureTurn(
   bone: string,
   axis: AutoMovieClinicalAxis,
-  limits: IAutoMovieJointConstraint,
+  limits: IHumanJointLimits,
 ): IFigureTurn | null {
-  const law: IAutoMovieJointTurn | undefined = DEFAULT_HUMANOID_TURNS.find(
+  const law: IHumanJointTurn | undefined = DEFAULT_HUMANOID_TURNS.find(
     (one) => one.bone === bone && one.axis === axis,
   );
   const [range, leading] = [limits[axis], law && limits[law.by]];
   if (!law || !range || !leading) return null;
   const { by, rows } = law;
-  const flexed: IAutoMovieFlexedCeiling | null | undefined =
+  const flexed: IHumanFlexedCeiling | null | undefined =
     by === "flexion" && axis === "twist" ? limits.twistFlexed : null;
   const inside = (at: number): boolean => at > leading.min && at < leading.max;
   const places: readonly number[] = [

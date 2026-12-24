@@ -16,7 +16,7 @@ const WRIST: Motions = { flexion: ["wristExtension", "wristFlexion"] };
 /**
  * The clinical channels whose strength was measured, by the bone the joint moves: the
  * motion toward the channel's clinical maximum, then toward its minimum. The
- * rig's clinical signs (`AutoMovieHumanDefaultHumanoidRom`, `AutoMovieHumanoidRestFrame`) put
+ * rig's clinical signs (`DEFAULT_HUMANOID_ROM`, `HUMANOID_REST_FRAMES`) put
  * flexion positive at the hip, knee and elbow, abduction positive at the hip
  * and shoulder, external rotation positive at the hip, dorsiflexion positive
  * at the ankle and extension positive at the wrist.

@@ -1,15 +1,12 @@
 import { AutoMovieGeometryDefaultJointAxes, AutoMovieGeometryTransform as Transform } from "@automovie/geometry";
-import type {
-  IAutoMovieBone,
-  IAutoMovieJointAxes,
-  IAutoMovieJointConstraint,
-  IAutoMovieSkeleton,
-} from "@automovie/interface";
+import type { IAutoMovieBone, IAutoMovieSkeleton } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { HUMANOID_JOINT_AXES } from "./HUMANOID_JOINT_AXES";
 import { DEFAULT_HUMANOID_ROM } from "./DEFAULT_HUMANOID_ROM";
+import { HUMANOID_JOINT_AXES } from "./HUMANOID_JOINT_AXES";
+import type { IHumanJointAxes } from "./IHumanJointAxes";
+import type { IHumanJointLimits } from "./IHumanJointLimits";
 import { stateHumanoid } from "./stateHumanoid";
 
 function chain(...names: string[]): IAutoMovieSkeleton {
@@ -31,7 +28,7 @@ describe("stateHumanoid", (): void => {
     const bare: IAutoMovieSkeleton = chain("hips", "spine", "chest", "leftShoulder", "leftUpperArm", "leftLowerArm");
     const { bones, sumLimits, follows } = stateHumanoid(bare);
     assert.deepEqual(
-      bones.map(({ constraint }): IAutoMovieJointConstraint | null => constraint),
+      bones.map(({ constraint }): IHumanJointLimits | null => constraint),
       [
         null,
         DEFAULT_HUMANOID_ROM.spine,
@@ -51,8 +48,8 @@ describe("stateHumanoid", (): void => {
   });
 
   test("keeps what the skeleton states itself", (): void => {
-    const constraint: IAutoMovieJointConstraint = { flexion: { min: 0, max: 10 }, abduction: null, twist: null };
-    const axes: IAutoMovieJointAxes = { ...AutoMovieGeometryDefaultJointAxes, flexion: { x: -1, y: 0, z: 0 } };
+    const constraint: IHumanJointLimits = { flexion: { min: 0, max: 10 }, abduction: null, twist: null };
+    const axes: IHumanJointAxes = { ...AutoMovieGeometryDefaultJointAxes, flexion: { x: -1, y: 0, z: 0 } };
     const bare: IAutoMovieSkeleton = chain("spine", "chest");
     const stated: IAutoMovieSkeleton = stateHumanoid({
       ...bare,

@@ -11,8 +11,8 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import { HUMANOID_JOINT_AXES } from "../../internal/humanoid-rom/HUMANOID_JOINT_AXES";
 import type { IHumanCapturePoseEntry } from "../capture/IHumanCapturePoseEntry";
-import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes";
 
 /**
  * List poses that cover the allowed range of some joints: each axis at both ends,
@@ -33,7 +33,7 @@ export function listHumanRangePoses(
   mixtures: number,
 ): IHumanCapturePoseEntry[] {
   const clamp: IAutoMovieClampPose.IJoints =
-    AutoMovieGeometryRigOperations.prepareClampJointToSkeleton(skeleton, AutoMovieHumanoidJointAxes);
+    AutoMovieGeometryRigOperations.prepareClampJointToSkeleton(skeleton, HUMANOID_JOINT_AXES);
   const joints: IRangedJoint[] = bones.flatMap((bone): IRangedJoint[] => {
     const constraint = skeleton.bones.find((one) => one.bone === bone)?.constraint;
     if (!constraint) return [];

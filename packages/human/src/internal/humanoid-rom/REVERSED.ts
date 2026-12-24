@@ -1,6 +1,6 @@
-import type { IAutoMovieAxisFrame } from "@automovie/interface";
+import type { IHumanRestAngle } from "./IHumanRestAngle";
 
 /*
  * A reversed axis at the rig's own rest.
  */
-export const REVERSED: IAutoMovieAxisFrame = { sign: -1, neutral: 0 };
+export const REVERSED: IHumanRestAngle = { sign: -1, neutral: 0 };

@@ -5,8 +5,6 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieClinicalAxis,
-  IAutoMovieJointAxes,
-  IAutoMovieJointConstraint,
   IAutoMovieRigAxis,
   IAutoMovieRigFreedom,
   IAutoMovieRigJoint,
@@ -15,7 +13,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieHumanDefaultHumanoidRom } from "../../rom/AutoMovieHumanDefaultHumanoidRom";
+import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
+import { HUMANOID_JOINT_AXES } from "../humanoid-rom/HUMANOID_JOINT_AXES";
+import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
+import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import { HUMAN_JOINT_MOTIONS } from "../joint/read-human-joint-strength/HUMAN_JOINT_MOTIONS";
 import { isHumanLegMotion } from "../joint/read-human-joint-strength/isHumanLegMotion";
 import { readHumanJointStrength } from "../joint/read-human-joint-strength/readHumanJointStrength";
@@ -27,7 +28,6 @@ import { clinicalAxes } from "./clinicalAxes";
 import { clinicalDirection } from "./clinicalDirection";
 import { clinicalOrder } from "./clinicalOrder";
 import { shoulderBall } from "./shoulderBall";
-import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes";
 
 /**
  * Join each rigid part to its parent, with clinical angles as coordinates.
@@ -56,7 +56,7 @@ export function figureJoints(
         origin,
         origins.get(parent)!,
       );
-      const limits: IAutoMovieJointConstraint | undefined = AutoMovieHumanDefaultHumanoidRom[bone];
+      const limits: IHumanJointLimits | undefined = DEFAULT_HUMANOID_ROM[bone];
       if (limits === undefined)
         throw new Error(`The table of ranges has no row for ${bone}.`);
       if (bone === "leftUpperArm" || bone === "rightUpperArm") {
@@ -95,10 +95,10 @@ export function figureJoints(
 
   function axes(
     bone: string,
-    limits: IAutoMovieJointConstraint,
+    limits: IHumanJointLimits,
   ): readonly IAutoMovieRigAxis[] {
-    const basis: IAutoMovieJointAxes = own.get(bone) ??
-      AutoMovieHumanoidJointAxes[bone] ??
+    const basis: IHumanJointAxes = own.get(bone) ??
+      HUMANOID_JOINT_AXES[bone] ??
       AutoMovieGeometryDefaultJointAxes;
     const order: readonly AutoMovieClinicalAxis[] = clinicalOrder(basis);
     return clinicalAxes({
@@ -114,7 +114,7 @@ export function figureJoints(
   /** The ball about the hanging arm, with the strength of the person. */
   function shoulder(
     side: "left" | "right",
-    limits: IAutoMovieJointConstraint,
+    limits: IHumanJointLimits,
     girdle: IFigureGirdle | null,
   ): IAutoMovieRigJointBall {
     const bone = `${side}UpperArm` as const;

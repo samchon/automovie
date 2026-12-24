@@ -7,13 +7,13 @@ import {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieHumanoidJointAxes } from "./AutoMovieHumanoidJointAxes";
-import { AutoMovieHumanoidRestFrame } from "./AutoMovieHumanoidRestFrame";
+import { HUMANOID_JOINT_AXES } from "./HUMANOID_JOINT_AXES";
+import { HUMANOID_REST_FRAMES } from "./HUMANOID_REST_FRAMES";
 
 describe("canonical hip joint axes", () => {
   test.each(["leftUpperLeg", "rightUpperLeg"] as const)("%s twists along the flexed femur", (bone) => {
-    const axes = AutoMovieHumanoidJointAxes[bone]!;
-    const frame = AutoMovieHumanoidRestFrame[bone];
+    const axes = HUMANOID_JOINT_AXES[bone]!;
+    const frame = HUMANOID_REST_FRAMES[bone];
     const rotate = Pose.prepareJointToQuaternion(axes, frame);
     const seated = { bone, flexion: 83.3, abduction: 20, twist: 55.2 };
     const crossed = rotate(seated);
@@ -57,9 +57,9 @@ describe("the clinical axes of both sides", (): void => {
   for (const [part, axis, start, from, toward, to, name] of MOTIONS)
     test(`mirrors ${name} for the same clinical angle`, (): void => {
       for (const [bone, side] of [[`left${part}`, 1], [`right${part}`, -1]] as const) {
-        const frame = AutoMovieHumanoidRestFrame[bone];
+        const frame = HUMANOID_REST_FRAMES[bone];
         const rest = { flexion: 0, abduction: frame?.abduction?.neutral ?? 0, twist: 0 };
-        const turn = Pose.prepareJointToQuaternion(AutoMovieHumanoidJointAxes[bone], frame)({ ...rest, [axis]: 30 });
+        const turn = Pose.prepareJointToQuaternion(HUMANOID_JOINT_AXES[bone], frame)({ ...rest, [axis]: 30 });
         const probe = { x: 0, y: 0, z: 0 };
         const expected = { x: 0, y: 0, z: 0 };
         probe[start] = from * (start === "x" ? side : 1);

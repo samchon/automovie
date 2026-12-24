@@ -1,4 +1,4 @@
-import type { IAutoMovieJointFollow } from "@automovie/interface";
+import type { IHumanJointFollow } from "./IHumanJointFollow";
 
 /**
  * Joints of the canonical humanoid that turn along with a raised limb.
@@ -15,10 +15,10 @@ import type { IAutoMovieJointFollow } from "@automovie/interface";
  *   "Motion of the shoulder complex during multiplanar humeral elevation",
  *   J. Bone Joint Surg. Am. 91:378-389.
  */
-export const DEFAULT_HUMANOID_FOLLOWS: readonly IAutoMovieJointFollow[] = (
+export const DEFAULT_HUMANOID_FOLLOWS: readonly IHumanJointFollow[] = (
   ["left", "right"] as const
 ).map(
-  (side): IAutoMovieJointFollow => ({
+  (side): IHumanJointFollow => ({
     bone: `${side}Shoulder`,
     axis: "abduction",
     of: `${side}UpperArm`,

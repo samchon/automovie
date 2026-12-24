@@ -5,7 +5,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes";
+import { HUMANOID_JOINT_AXES } from "../../internal/humanoid-rom/HUMANOID_JOINT_AXES";
+
 
 /**
  * Prepare the poses in which a capture stands its joints, with the shoulder
@@ -19,7 +20,7 @@ export function prepareHumanCapturePose(
       prepared.skeleton,
       prepared.jointAxes,
       prepared.restFrames,
-      AutoMovieHumanoidJointAxes,
+      HUMANOID_JOINT_AXES,
     );
   return (joints: readonly IAutoMovieJointPose[]): IAutoMoviePose =>
     follow({

@@ -4,8 +4,8 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieBone, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame";
 import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
+import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
 import { DIGITS } from "./DIGITS";
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
@@ -79,7 +79,7 @@ export function humanoidDigitSurfaces(
         cross(
           AutoMovieGeometryQuaternion.rotateVector(
             rays.at(distal).worldRotation,
-            scale(hinge, AutoMovieHumanoidRestFrame[distal]?.flexion?.sign ?? 1),
+            scale(hinge, HUMANOID_REST_FRAMES[distal]?.flexion?.sign ?? 1),
           ),
           unit,
         );

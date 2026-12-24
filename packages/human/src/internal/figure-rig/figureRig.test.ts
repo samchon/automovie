@@ -19,7 +19,7 @@ import type {
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
-import { AutoMovieHumanDefaultHumanoidRom } from "../../rom/AutoMovieHumanDefaultHumanoidRom";
+import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { FIGURE_REGIONS } from "./FIGURE_REGIONS";
 import { figurePalms } from "./figurePalms";
@@ -162,7 +162,7 @@ describe("The rig of a person", (): void => {
       const coupling = rig.couplings!.find((one) => one.type === "swing" && one.ball === bone);
       assert.ok(motion.type === "ball" && motion.border && girdle.type === "axes" && coupling?.type === "swing");
       const { axis, border: { pole, from, rows } } = motion;
-      const skin = AutoMovieGeometrySwingTwistRange.stated(AutoMovieHumanDefaultHumanoidRom[bone]!)!;
+      const skin = AutoMovieGeometrySwingTwistRange.stated(DEFAULT_HUMANOID_ROM[bone]!)!;
       const read = AutoMovieGeometrySwingTwistRange.prepareRead(skin);
       const radius = AutoMovieGeometrySwingTwistRange.prepareRadius(skin);
       const follows = coupling.rows.map(({ angle, follower }) => [angle, follower] as const);
@@ -190,7 +190,7 @@ describe("The rig of a person", (): void => {
     const { motion } = rig.joints!.find(({ id }) => id === "leftUpperLeg")!;
     assert.ok(motion.type === "axes");
     const { rows } = motion.axes.find(({ id }) => id === "abduction")!.rangeBy!;
-    const { swingDeg, abductionFlexed } = AutoMovieHumanDefaultHumanoidRom.leftUpperLeg!;
+    const { swingDeg, abductionFlexed } = DEFAULT_HUMANOID_ROM.leftUpperLeg!;
     const most = (flexion: number): number => between(rows.map((row) => [row.at, row.most]), flexion);
     const least = (flexion: number): number => between(rows.map((row) => [row.at, row.least]), flexion);
     // Nearly bent through, the cone is what ends the way aside, and before that the range alone.

@@ -1,17 +1,15 @@
-import type {
-  IAutoMovieAngleRange,
-  IAutoMovieJointConstraint,
-} from "@automovie/interface";
+import type { IHumanJointLimits } from "./IHumanJointLimits";
+import type { IHumanAngleRange } from "./IHumanAngleRange";
 
 /* Extend the clinical intervals with optional rest-relative swing and twist limits. */
 export function ballConstraint(
-  flexion: IAutoMovieAngleRange | null,
-  abduction: IAutoMovieAngleRange | null,
-  twist: IAutoMovieAngleRange | null,
+  flexion: IHumanAngleRange | null,
+  abduction: IHumanAngleRange | null,
+  twist: IHumanAngleRange | null,
   swingDeg: number,
-  turn?: IAutoMovieAngleRange,
+  turn?: IHumanAngleRange,
   reach?: number,
-): IAutoMovieJointConstraint {
+): IHumanJointLimits {
   return {
     flexion,
     abduction,

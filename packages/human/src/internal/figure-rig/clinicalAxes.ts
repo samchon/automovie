@@ -1,13 +1,13 @@
 import type {
   AutoMovieClinicalAxis,
-  IAutoMovieAngleRange,
-  IAutoMovieFlexedCeiling,
-  IAutoMovieJointConstraint,
   IAutoMovieRigAxis,
   IAutoMovieRigRangeBy,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanAngleRange } from "../humanoid-rom/IHumanAngleRange";
+import type { IHumanFlexedCeiling } from "../humanoid-rom/IHumanFlexedCeiling";
+import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import type { IFigureTurn } from "./IFigureTurn";
 import { coneRows } from "./coneRows";
 import { encloseRange } from "./encloseRange";
@@ -29,15 +29,15 @@ import { figureTurn } from "./figureTurn";
  */
 export function clinicalAxes({ bone, limits, order, directionOf, restOf }: {
   readonly bone: string;
-  readonly limits: IAutoMovieJointConstraint;
+  readonly limits: IHumanJointLimits;
   readonly order: readonly AutoMovieClinicalAxis[];
   readonly directionOf: (name: AutoMovieClinicalAxis) => IAutoMovieVector3;
   readonly restOf: (name: AutoMovieClinicalAxis) => number;
 }): readonly IAutoMovieRigAxis[] {
   return order.flatMap((name): readonly IAutoMovieRigAxis[] => {
-    const range: IAutoMovieAngleRange | null = limits[name];
+    const range: IHumanAngleRange | null = limits[name];
     if (range === null) return [];
-    const flexed: IAutoMovieFlexedCeiling | null | undefined =
+    const flexed: IHumanFlexedCeiling | null | undefined =
       name === "abduction" ? limits.abductionFlexed : name === "twist" ? limits.twistFlexed : null;
     const turn: IFigureTurn | null = figureTurn(bone, name, limits);
     const direction: IAutoMovieVector3 = directionOf(name);

@@ -1,15 +1,12 @@
 import { AutoMovieGeometryDefaultJointAxes, AutoMovieGeometryPoseResolutionOperations } from "@automovie/geometry";
-import type {
-  IAutoMovieBone,
-  IAutoMovieJointSumLimit,
-  IAutoMovieSkeleton,
-} from "@automovie/interface";
+import type { IAutoMovieBone, IAutoMovieSkeleton } from "@automovie/interface";
 
-import { HUMANOID_JOINT_AXES } from "./HUMANOID_JOINT_AXES";
 import { DEFAULT_HUMANOID_FOLLOWS } from "./DEFAULT_HUMANOID_FOLLOWS";
 import { DEFAULT_HUMANOID_ROM } from "./DEFAULT_HUMANOID_ROM";
 import { DEFAULT_HUMANOID_SUM_LIMITS } from "./DEFAULT_HUMANOID_SUM_LIMITS";
 import { DEFAULT_HUMANOID_TURNS } from "./DEFAULT_HUMANOID_TURNS";
+import { HUMANOID_JOINT_AXES } from "./HUMANOID_JOINT_AXES";
+import type { IHumanJointSumLimit } from "./IHumanJointSumLimit";
 
 /**
  * State on a person's skeleton all that its joints need: ranges, axes, shared
@@ -29,8 +26,8 @@ export function stateHumanoid(
     skeleton.bones.map(({ bone }): string => bone),
   );
   function held(
-    terms: readonly IAutoMovieJointSumLimit.ITerm[],
-  ): IAutoMovieJointSumLimit.ITerm[] {
+    terms: readonly IHumanJointSumLimit.ITerm[],
+  ): IHumanJointSumLimit.ITerm[] {
     return terms.filter(({ bone }): boolean => present.has(bone));
   }
   return {
@@ -45,7 +42,7 @@ export function stateHumanoid(
     sumLimits:
       skeleton.sumLimits ??
       DEFAULT_HUMANOID_SUM_LIMITS.map(
-        (limit): IAutoMovieJointSumLimit => ({
+        (limit): IHumanJointSumLimit => ({
           ...limit,
           of: held(limit.of),
           ...(limit.by === undefined ? {} : { by: held(limit.by) }),

@@ -1,4 +1,4 @@
-import type { IAutoMovieFlexedCeiling } from "@automovie/interface";
+import type { IHumanFlexedCeiling } from "./IHumanFlexedCeiling";
 
 /*
  * A hip's external-rotation ceiling flexed: 45 degrees with the hip straight
@@ -11,7 +11,7 @@ import type { IAutoMovieFlexedCeiling } from "@automovie/interface";
  * measured at 37.6–81.7 deg (median 62.0 deg; figure-four median 55.2 deg) in
  * Ganokroj et al. 2021 (BMC Musculoskeletal Disorders 22:618, Table 3).
  */
-export const HIP_FLEXED_EXTERNAL_ROTATION: IAutoMovieFlexedCeiling = {
+export const HIP_FLEXED_EXTERNAL_ROTATION: IHumanFlexedCeiling = {
   flexion: 90,
   max: 73,
 };

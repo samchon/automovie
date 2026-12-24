@@ -1,9 +1,7 @@
 import { AutoMovieGeometryPoseResolutionOperations } from "@automovie/geometry";
-import type {
-  IAutoMovieJointFollow,
-  IAutoMovieRigCouplingSwing,
-} from "@automovie/interface";
+import type { IAutoMovieRigCouplingSwing } from "@automovie/interface";
 
+import type { IHumanJointFollow } from "../humanoid-rom/IHumanJointFollow";
 import { ROW_MISS } from "./ROW_MISS";
 import { sampleLaw } from "./sampleLaw";
 
@@ -16,7 +14,7 @@ import { sampleLaw } from "./sampleLaw";
  * overhead the girdle of the rig turns some two degrees more than the law, and at both ends as much.
  */
 export function girdleRows(
-  follow: IAutoMovieJointFollow,
+  follow: IHumanJointFollow,
 ): readonly IAutoMovieRigCouplingSwing.IRow[] {
   // A miss of the turn also moves the angle beside the girdle, which is steeper by this much.
   const miss: number = ROW_MISS * (1 - follow.share);

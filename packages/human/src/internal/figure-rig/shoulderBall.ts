@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieJointConstraint,
-  IAutoMovieRigJointBall,
-} from "@automovie/interface";
+import type { IAutoMovieRigJointBall } from "@automovie/interface";
 
+import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import type { IGirdleLaw } from "./IGirdleLaw";
 import { armBall } from "./armBall";
 import { shoulderBorder } from "./shoulderBorder";
@@ -18,7 +16,7 @@ import { shoulderBorder } from "./shoulderBorder";
  */
 export function shoulderBall(
   side: "left" | "right",
-  { twist }: Pick<IAutoMovieJointConstraint, "twist">,
+  { twist }: Pick<IHumanJointLimits, "twist">,
   girdle: IGirdleLaw | null,
 ): IAutoMovieRigJointBall {
   const { axis, side: across } = armBall(side);

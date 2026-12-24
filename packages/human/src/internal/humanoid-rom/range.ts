@@ -1,7 +1,7 @@
-import type { IAutoMovieAngleRange } from "@automovie/interface";
+import type { IHumanAngleRange } from "./IHumanAngleRange";
 
 /* Keep anatomical interval endpoints in their authored order. */
-export function range(min: number, max: number): IAutoMovieAngleRange {
+export function range(min: number, max: number): IHumanAngleRange {
   return {
     min,
     max,

@@ -1,4 +1,4 @@
-import type { IAutoMovieJointSumLimit } from "@automovie/interface";
+import type { IHumanJointSumLimit } from "./IHumanJointSumLimit";
 
 /**
  * Limits that several joints of the canonical humanoid share.
@@ -13,7 +13,7 @@ import type { IAutoMovieJointSumLimit } from "@automovie/interface";
  *   rotation", Spine 37(21):E1318. Fujii et al. 2007, "Kinematics of the lumbar
  *   spine in trunk rotation", Eur Spine J 16(11):1867-1874.
  */
-export const DEFAULT_HUMANOID_SUM_LIMITS: readonly IAutoMovieJointSumLimit[] = [
+export const DEFAULT_HUMANOID_SUM_LIMITS: readonly IHumanJointSumLimit[] = [
   {
     of: [
       { bone: "spine", axis: "twist", weight: 1 },

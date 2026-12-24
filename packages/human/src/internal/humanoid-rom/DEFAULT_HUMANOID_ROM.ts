@@ -1,11 +1,10 @@
-import type { IAutoMovieJointConstraint } from "@automovie/interface";
-
 import { HUMAN_EYE_LIMIT } from "../eye-rig/HUMAN_EYE_LIMIT";
-import { HUMANOID_JOINT_AXES } from "./HUMANOID_JOINT_AXES";
 import { ANKLE_DORSIFLEXION } from "./ANKLE_DORSIFLEXION";
 import { END_JOINT } from "./END_JOINT";
 import { HIP_FLEXED_ABDUCTION } from "./HIP_FLEXED_ABDUCTION";
 import { HIP_FLEXED_EXTERNAL_ROTATION } from "./HIP_FLEXED_EXTERNAL_ROTATION";
+import { HUMANOID_JOINT_AXES } from "./HUMANOID_JOINT_AXES";
+import type { IHumanJointLimits } from "./IHumanJointLimits";
 import { KNUCKLE } from "./KNUCKLE";
 import { MIDDLE_JOINT } from "./MIDDLE_JOINT";
 import { SHIN } from "./SHIN";
@@ -18,7 +17,7 @@ import { measureShoulderBorder } from "./measureShoulderBorder";
 import { range } from "./range";
 import { stateGate } from "./stateGate";
 
-const UPPER_ARM: IAutoMovieJointConstraint = ballConstraint(
+const UPPER_ARM: IHumanJointLimits = ballConstraint(
   range(-60, 180),
   range(-30, 180),
   range(-90, 90),
@@ -27,7 +26,23 @@ const UPPER_ARM: IAutoMovieJointConstraint = ballConstraint(
 );
 
 /**
- * Baseline clinical joint limits of the canonical humanoid.
+ * Default anatomical range of motion of the normalized humanoid, in degrees.
+ *
+ * Approximate clinical goniometry norms, under the sign convention of
+ * `IHumanJointLimits`. Both sides share one table, and `HUMANOID_REST_FRAMES`
+ * maps each value onto its side. A missing bone has no limits. A `null` axis is
+ * locked at zero clinical degrees.
+ *
+ * The swing caps of the balls use the AAOS maxima in one plane: shoulder 180 and
+ * hip 120. The cap of the hip acts. That of the shoulder cannot, since an arm
+ * straight overhead must stay legal.
+ *
+ * The shoulders are held by swing and twist, measured from the T-pose, so their
+ * clinical `twist` interval is a reading only. Their twist interval [-110, 135]
+ * is provisional: it admits a hand behind the head (128) and behind the back
+ * (-104), where the anatomical limit varies with swing (Codman's paradox). The
+ * hips keep the three angles, since no single twist interval holds their admitted
+ * turns (-106 to 91).
  *
  * The turns of the trunk and the neck are one side each, read from the abstracts
  * of the studies.
@@ -50,7 +65,7 @@ const UPPER_ARM: IAutoMovieJointConstraint = ballConstraint(
  *   29(24):2826-2831.
  */
 export const DEFAULT_HUMANOID_ROM: Partial<
-  Record<string, IAutoMovieJointConstraint>
+  Record<string, IHumanJointLimits>
 > = {
   // ── spine / head ──
   spine: constraint(
@@ -78,7 +93,7 @@ export const DEFAULT_HUMANOID_ROM: Partial<
     range(-40, 40),
     range(-47, 47),
   ),
-  // The jaw and eyes have no `AutoMovieHumanoidJointAxes` entry, so they read the
+  // The jaw and eyes have no `HUMANOID_JOINT_AXES` entry, so they read the
   // default basis: flexion about X (jaw opening, gaze down), twist about Y (a
   // sideways jaw shift, a horizontal gaze) and abduction about Z, a roll
   // neither performs.

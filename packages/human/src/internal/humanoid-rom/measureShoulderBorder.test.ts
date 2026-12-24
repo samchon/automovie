@@ -1,15 +1,16 @@
 import { AutoMovieGeometryJointRomOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieJointConstraint, IAutoMovieJointPose } from "@automovie/interface";
+import type { IAutoMovieJointPose } from "@automovie/interface";
 
 import { DEFAULT_HUMANOID_ROM } from "./DEFAULT_HUMANOID_ROM";
+import type { IHumanJointLimits } from "./IHumanJointLimits";
 
 type Arm = "leftUpperArm" | "rightUpperArm";
 
 /** How far an arm lies past its limit, degrees. Zero is the hanging arm. */
 function past(bone: Arm, flexion: number, abduction: number): number {
-  const constraint: IAutoMovieJointConstraint = DEFAULT_HUMANOID_ROM[bone]!;
+  const constraint: IHumanJointLimits = DEFAULT_HUMANOID_ROM[bone]!;
   const over: (joint: IAutoMovieJointPose) => number =
     AutoMovieGeometryJointRomOperations.prepareJointRomOvershoot(constraint);
   return over({ bone, flexion, abduction, twist: 0 });

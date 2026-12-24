@@ -3,7 +3,7 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 
-import { AutoMovieHumanDefaultHumanoidRom } from "../../rom/AutoMovieHumanDefaultHumanoidRom";
+import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import type { IFigureGirdle } from "./IFigureGirdle";
 import type { IGirdleLaw } from "./IGirdleLaw";
 import type { IHumanFigure } from "./IHumanFigure";
@@ -27,7 +27,7 @@ export function figureGirdle(
   const follow = follows.find(({ of }) => of === arm);
   const place = follow && joints.find(({ bone }) => bone === follow.bone);
   const range = follow &&
-    AutoMovieHumanDefaultHumanoidRom[follow.bone]?.[follow.axis];
+    DEFAULT_HUMANOID_ROM[follow.bone]?.[follow.axis];
   if (!follow || !place || !range) return null;
   const { bone: id } = follow;
   const law: IGirdleLaw = girdleLaw(follow, side);

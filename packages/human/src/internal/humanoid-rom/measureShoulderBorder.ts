@@ -1,9 +1,7 @@
 import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type {
-  IAutoMovieJointAxes,
-  IAutoMovieSwingTwistBasis,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieSwingTwistBasis, IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IHumanJointAxes } from "./IHumanJointAxes";
 
 
 const { prepareSwingTwistRay, SWING_TWIST_RAYS, swingTwistBasisOf } = AutoMovieGeometryKinematicsOperations;
@@ -39,7 +37,7 @@ const RESOLUTION: number = 0.5 / 2 ** 20;
  * @returns The outer swing angle on each ray from the rest direction.
  */
 export function measureShoulderBorder(
-  axes: IAutoMovieJointAxes,
+  axes: IHumanJointAxes,
   side: "left" | "right",
 ): number[] {
   const means: readonly number[] = [

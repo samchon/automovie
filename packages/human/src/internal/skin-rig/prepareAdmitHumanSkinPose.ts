@@ -11,8 +11,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
+import { HUMANOID_JOINT_AXES } from "../humanoid-rom/HUMANOID_JOINT_AXES";
 import { humanResultFailure } from "../result/humanResultFailure";
-import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes";
 
 /**
  * Read which pose a skin draws of the one it is asked for.
@@ -39,7 +39,7 @@ export function prepareAdmitHumanSkinPose(
   for (const bone of skeleton.bones)
     if (bone.constraint !== null)
       scans.set(bone.bone, JointRom.prepareScanBoneRom(
-        bone, bone.constraint, jointAxes[bone.bone] ?? AutoMovieHumanoidJointAxes[bone.bone],
+        bone, bone.constraint, jointAxes[bone.bone] ?? HUMANOID_JOINT_AXES[bone.bone],
       ));
 
   return (pose) => {

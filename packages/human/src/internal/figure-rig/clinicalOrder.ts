@@ -1,11 +1,10 @@
-import type {
-  AutoMovieClinicalAxis,
-  IAutoMovieJointAxes,
-} from "@automovie/interface";
+import type { AutoMovieClinicalAxis } from "@automovie/interface";
+
+import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 
 /** The clinical axes of a joint from the parent to the child. */
 export function clinicalOrder(
-  { rotationOrder, twistPlacement }: Pick<IAutoMovieJointAxes, "rotationOrder" | "twistPlacement">,
+  { rotationOrder, twistPlacement }: Pick<IHumanJointAxes, "rotationOrder" | "twistPlacement">,
 ): readonly AutoMovieClinicalAxis[] {
   if (rotationOrder === "flexion-abduction-twist")
     return ["flexion", "abduction", "twist"];

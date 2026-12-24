@@ -1,9 +1,7 @@
 import { AutoMovieGeometryMath as M } from "@automovie/geometry";
-import type {
-  IAutoMovieJointConstraint,
-  IAutoMovieRigRangeBy,
-} from "@automovie/interface";
+import type { IAutoMovieRigRangeBy } from "@automovie/interface";
 
+import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import { ROW_MISS } from "./ROW_MISS";
 import { sampleLaw } from "./sampleLaw";
 
@@ -18,7 +16,7 @@ import { sampleLaw } from "./sampleLaw";
  * @returns The rows, or `null` where the range is the same at every flexion.
  */
 export function coneRows(
-  { flexion, abduction, abductionFlexed, swingDeg }: IAutoMovieJointConstraint,
+  { flexion, abduction, abductionFlexed, swingDeg }: IHumanJointLimits,
 ): readonly IAutoMovieRigRangeBy.IRow[] | null {
   if (!flexion || !abduction) return null;
   const { min, max } = abduction;

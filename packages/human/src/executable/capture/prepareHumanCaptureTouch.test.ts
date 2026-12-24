@@ -12,9 +12,9 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMANOID_JOINT_AXES } from "../../internal/humanoid-rom/HUMANOID_JOINT_AXES";
+import { HUMANOID_REST_FRAMES } from "../../internal/humanoid-rom/HUMANOID_REST_FRAMES";
 import { HUMAN_TEST_PEOPLE } from "../../internal/test/people/HUMAN_TEST_PEOPLE";
-import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes";
-import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame";
 import { HUMAN_CAPTURE_TOUCHES } from "./HUMAN_CAPTURE_TOUCHES";
 import { prepareHumanCaptureTouch } from "./prepareHumanCaptureTouch";
 
@@ -31,7 +31,7 @@ compiler.close();
 assert.ok(rig.success && humanoid.success);
 const { skeleton } = humanoid.value;
 const { sites } = rig.value;
-const resolve = AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, AutoMovieHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+const resolve = AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, HUMANOID_JOINT_AXES, HUMANOID_REST_FRAMES);
 const touch = prepareHumanCaptureTouch(HUMAN_TEST_PEOPLE.averageMan.params);
 
 /** A site on the shared skeleton, which knows nothing of the staging. */

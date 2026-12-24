@@ -1,13 +1,11 @@
-import type {
-  IAutoMovieAngleRange,
-  IAutoMovieJointConstraint,
-} from "@automovie/interface";
+import type { IHumanJointLimits } from "./IHumanJointLimits";
+import type { IHumanAngleRange } from "./IHumanAngleRange";
 
 /* Collect the clinical axis limits of an anatomical joint. */
 export function constraint(
-  flexion: IAutoMovieAngleRange | null,
-  abduction: IAutoMovieAngleRange | null,
-  twist: IAutoMovieAngleRange | null,
-): IAutoMovieJointConstraint {
+  flexion: IHumanAngleRange | null,
+  abduction: IHumanAngleRange | null,
+  twist: IHumanAngleRange | null,
+): IHumanJointLimits {
   return { flexion, abduction, twist };
 }

@@ -1,4 +1,4 @@
-import type { IAutoMovieJointTurn } from "@automovie/interface";
+import type { IHumanJointTurn } from "./IHumanJointTurn";
 
 /** Degrees inward at each tenth degree of bend. */
 const INWARD: readonly number[] = [
@@ -17,10 +17,10 @@ const INWARD: readonly number[] = [
  *   https://github.com/opensim-org/opensim-models: the turn about the long axis
  *   at each bend.
  */
-export const DEFAULT_HUMANOID_TURNS: readonly IAutoMovieJointTurn[] = (
+export const DEFAULT_HUMANOID_TURNS: readonly IHumanJointTurn[] = (
   ["left", "right"] as const
 ).map(
-  (side): IAutoMovieJointTurn => ({
+  (side): IHumanJointTurn => ({
     bone: `${side}LowerLeg`,
     axis: "twist",
     by: "flexion",

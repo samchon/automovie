@@ -6,8 +6,8 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import { HUMANOID_JOINT_AXES } from "../../internal/humanoid-rom/HUMANOID_JOINT_AXES";
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
-import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes";
 
 /**
  * Take every joint of a skeleton to its limits and midpoints, one joint and
@@ -33,7 +33,7 @@ export function sweepHumanCaptureJoints(
   for (const bone of skeleton.bones) {
     if (bone.constraint === null) continue;
     const scan: AutoMovieGeometryJointRomOperations.IRomScan = AutoMovieGeometryJointRomOperations.prepareScanBoneRom(
-      bone, bone.constraint, AutoMovieHumanoidJointAxes[bone.bone],
+      bone, bone.constraint, HUMANOID_JOINT_AXES[bone.bone],
     );
     for (const axis of [
       "flexion",

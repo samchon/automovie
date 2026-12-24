@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieHumanDefaultHumanoidRom } from "../../rom/AutoMovieHumanDefaultHumanoidRom";
+import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import type { IGirdleLaw } from "./IGirdleLaw";
 import { ROW_MISS } from "./ROW_MISS";
 import { armBall } from "./armBall";
@@ -32,7 +32,7 @@ export function shoulderBorder(
   girdle: IGirdleLaw | null,
 ): IAutoMovieRigJointBall.IBorder {
   const { rotation, axis } = armBall(side);
-  const limits = AutoMovieHumanDefaultHumanoidRom[`${side}UpperArm`]!;
+  const limits = DEFAULT_HUMANOID_ROM[`${side}UpperArm`]!;
   const measured = AutoMovieGeometrySwingTwistRange.stated(limits)!;
   const { u, e1, e2 } = measured.swing;
   const radius: (azimuth: number) => number = AutoMovieGeometrySwingTwistRange.prepareRadius(

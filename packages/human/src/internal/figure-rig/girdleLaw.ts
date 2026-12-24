@@ -5,13 +5,13 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieClinicalAxis,
-  IAutoMovieJointFollow,
   IAutoMovieRigCouplingSwing,
   IAutoMovieRigRange,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes";
+import { HUMANOID_JOINT_AXES } from "../humanoid-rom/HUMANOID_JOINT_AXES";
+import type { IHumanJointFollow } from "../humanoid-rom/IHumanJointFollow";
 import type { IGirdleLaw } from "./IGirdleLaw";
 import { armBall } from "./armBall";
 import { clinicalDirection } from "./clinicalDirection";
@@ -29,7 +29,7 @@ import { girdleRows } from "./girdleRows";
  * @param follow The law of the girdle, settled for the body.
  */
 export function girdleLaw(
-  follow: IAutoMovieJointFollow,
+  follow: IHumanJointFollow,
   side: "left" | "right",
 ): IGirdleLaw {
   const { bone: id, axis } = follow;
@@ -38,7 +38,7 @@ export function girdleLaw(
     clinicalDirection(
       id,
       name,
-      AutoMovieHumanoidJointAxes[id] ?? AutoMovieGeometryDefaultJointAxes,
+      HUMANOID_JOINT_AXES[id] ?? AutoMovieGeometryDefaultJointAxes,
     );
   const rows: readonly IAutoMovieRigCouplingSwing.IRow[] = girdleRows(follow);
   /** The way that the arm takes it. */

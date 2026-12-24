@@ -1,5 +1,4 @@
-import type { IAutoMovieJointConstraint } from "@automovie/interface";
-
+import type { IHumanJointLimits } from "./IHumanJointLimits";
 import { constraint } from "./constraint";
 import { range } from "./range";
 
@@ -11,7 +10,7 @@ import { range } from "./range";
  * inward that come with the bend (`DEFAULT_HUMANOID_TURNS`), by convention. That is
  * 40 inward and 20 outward in all. A straight knee holds the shin.
  */
-export const SHIN: IAutoMovieJointConstraint = {
+export const SHIN: IHumanJointLimits = {
   ...constraint(range(0, 150), null, range(0, 0)),
   twistFlexed: { flexion: 90, min: -40, max: 20 },
 };

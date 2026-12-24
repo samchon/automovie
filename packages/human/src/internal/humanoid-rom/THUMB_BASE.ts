@@ -1,5 +1,4 @@
-import type { IAutoMovieJointConstraint } from "@automovie/interface";
-
+import type { IHumanJointLimits } from "./IHumanJointLimits";
 import { range } from "./range";
 
 /*
@@ -7,7 +6,7 @@ import { range } from "./range";
  * Cooney, Lucca, Chao and Linscheid 1981 (J Bone Joint Surg Am 63:1371-1381)
  * measured total arcs of 53 degrees of flexion-extension, 42 of
  * abduction-adduction and 17 of axial rotation on biplane radiographs of 19
- * subjects. The rig reads the thumb on the hand's basis (`AutoMovieHumanoidJointAxes`,
+ * subjects. The rig reads the thumb on the hand's basis (`HUMANOID_JOINT_AXES`,
  * "as an approximation"), so its flexion, about the axis across the hand, moves
  * the thumb out of the palm's plane toward the palm: anatomical palmar
  * abduction, the 42-degree arc, from the rest (0) to 42. The rig's rest thumb
@@ -35,7 +34,7 @@ import { range } from "./range";
  * as the publisher's excerpt relays). The twist takes that arc, split evenly about the
  * rest (provisional, as above).
  */
-export const THUMB_BASE: IAutoMovieJointConstraint = {
+export const THUMB_BASE: IHumanJointLimits = {
   flexion: range(-25, 42),
   abduction: range(-26.5, 26.5),
   twist: range(-28.5, 28.5),

@@ -3,8 +3,8 @@ import type {
   IAutoMovieRigShare,
 } from "@automovie/interface";
 
-import { AutoMovieHumanDefaultHumanoidRom } from "../../rom/AutoMovieHumanDefaultHumanoidRom";
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
+import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 
 /**
  * Turns of the trunk and of the head, each divided over two joints.
@@ -31,7 +31,7 @@ function share(
   axis: AutoMovieClinicalAxis,
 ): IAutoMovieRigShare {
   const [first, second] = [lower, upper].map(
-    (bone): number => AutoMovieHumanDefaultHumanoidRom[bone]![axis]!.max,
+    (bone): number => DEFAULT_HUMANOID_ROM[bone]![axis]!.max,
   ) as [number, number];
   const part: number = first / (first + second);
   // The last part is what the first leaves, so both sum to 1 exactly.
