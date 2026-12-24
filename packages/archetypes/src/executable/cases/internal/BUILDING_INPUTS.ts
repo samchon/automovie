@@ -7,6 +7,7 @@ export const BUILDING_INPUTS = {
   strap: { kind: "strap", run: 0.4, tape: 0.02 },
   speedGate: { kind: "speedGate", wing: 0.02, mass: 150 },
   turnstile: { kind: "turnstile", mass: 60 },
+  sectionalDoor: { width: 2.44, height: 2.13, thickness: 0.05, mass: 65 },
   saloonDoor: { gap: 18 * 0.0254, mass: 8 },
   casement: { kind: "casement", width: 0.9, height: 1.05, sillHeight: 0.914, mass: 40, swing: 90 },
   hung: { kind: "hung", width: 0.9, height: 1.05, sillHeight: 0.914, mass: 40, travel: 0.4 },

@@ -371,6 +371,7 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeHatch: BUILDING_INPUTS.hatch,
   AutoMovieArchetypeRamp: BUILDING_INPUTS.ramp,
   AutoMovieArchetypeSaloonDoor: BUILDING_INPUTS.saloonDoor,
+  AutoMovieArchetypeSectionalDoor: BUILDING_INPUTS.sectionalDoor,
   AutoMovieArchetypeStairs: BUILDING_INPUTS.stairs,
   AutoMovieArchetypeCart: { measurements: CART_SPECIMENS },
   AutoMovieArchetypeTap: PLUMBING_INPUTS.tap,

@@ -3,6 +3,7 @@ import { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoM
 import { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
 import { AutoMovieArchetypeHatch } from "../../models/architecture/building/AutoMovieArchetypeHatch";
 import { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
+import { AutoMovieArchetypeSectionalDoor } from "../../models/architecture/building/AutoMovieArchetypeSectionalDoor";
 import { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
@@ -303,6 +304,27 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "each swings as far as stated",
         read: { type: "size", site: "rightLeaf", of: "travel" },
         equals: 100,
+      },
+    ],
+  },
+  "sectional-door-shut": {
+    create: () =>
+      AutoMovieArchetypeSectionalDoor.create({
+        ...BUILDING_INPUTS.sectionalDoor,
+        build: { panels: 5 },
+      }),
+    promises: [
+      {
+        name: "five panels cover the opening but for one joint",
+        read: { type: "extent", parts: [0, 1, 2, 3, 4].map((k) => `panel-${k}`), along: "y" },
+        equals: 2.13 - 0.004,
+        within: 1e-9,
+      },
+      {
+        name: "the shut door lies against the wall's inner face",
+        read: { type: "extent", parts: ["panel-0"], along: "z", end: "max" },
+        equals: 0,
+        within: 1e-9,
       },
     ],
   },
