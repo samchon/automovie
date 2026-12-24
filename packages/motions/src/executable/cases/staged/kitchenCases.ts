@@ -1,10 +1,12 @@
 import { AutoMovieArchetypeFood, AutoMovieArchetypeFoodPortion, AutoMovieArchetypeFryingPan, AutoMovieArchetypeKitchenUtensil, AutoMovieArchetypeSpoon, AutoMovieArchetypeTableKnife, AutoMovieArchetypeTableware } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
+import { after } from "../../../internal/statement/after";
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -22,8 +24,10 @@ import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { playRows } from "./playRows";
+import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { pulsed } from "./pulsed";
+import { softBlock } from "./softBlock";
 import { still } from "../../../internal/expression/still";
 import { workBench } from "./workBench";
 
@@ -32,7 +36,7 @@ import { workBench } from "./workBench";
  *
  * All metres, degrees and seconds are chosen.
  *
- * Tools go the way that they have through food, dough and what is in the pan, which do not part or flow.
+ * Dough gives way under hands and pin and keeps part of its new shape. A blade goes the way that it has through what it cuts.
  */
 export function kitchenCases(): readonly IStagedCase[] {
   return [
@@ -152,12 +156,22 @@ function grates(): IStagedCase {
   });
 }
 
+/** A soft wheat dough on the bench: its middle, metres ahead, and its size. How it gives is chosen. */
+function dough(z: number, size: Pick<softBlock.IBlock, "width" | "height" | "depth" | "sites">): IAutoMovieStagingBody {
+  return softBlock({ ...size, id: "dough", at: workBench.place(0, z), density: 1100, stiffness: 10000, contraction: 0.45, damping: 0.9, yields: 0.05 });
+}
+
+/** A point of the dough is no higher over the bench than what pressed it, give or take 5 mm of what bulges beside it. */
+function pressed(site: string, when: IAutoMovieInstantReference, height: number): IAutoMovieStagingStatement {
+  return promised("the dough gives way", here(), when, { type: "distance", from: workBench.spot(0, 0), to: onPart("dough", site), along: AXES.up }, { most: height + 0.005 });
+}
+
 /** Both palms push the dough away, fold it back and turn it, with the weight of the trunk behind. */
 function kneads(): IStagedCase {
   const palm = (side: AutoMovieHumanSide, y: number, z: number, spread: number): IAutoMovieFrameReference => outAt({ x: side === "left" ? spread : -spread, y: TOP + y, z }, AXES.down, AXES.ahead);
   const [seconds, leans] = [1.3, { "chest.flexion": 25 }];
   return companyCase("kitchen-knead", {
-    seconds: 0.3 + 0.6 + 2 * seconds + 0.9, boxes: [workBench()],
+    seconds: 0.3 + 0.6 + 2 * seconds + 0.9, boxes: [workBench(), dough(0.5, { width: 0.2, height: 0.06, depth: 0.2, sites: { "under left": [3, 3] } })],
     does: () => [
       ...SIDES.flatMap((side) => [
         propAct.shapes(`${side} curves`, BEGIN, side, FINGERS.cupped, 0.5, at(`${side} kneads/end`)), propAct.leads(`${side} comes`, BEGIN, onPart("a", `${side}Palm`), [[palm(side, 0.06, 0.42, 0.09), 0.6]], nearly(20)),
@@ -165,6 +179,7 @@ function kneads(): IStagedCase {
         propAct.home(at(`${side} kneads/end`), side, 0.6),
       ]),
       playRows("leans", 0.9, pulsed(still(leans), [leans], { count: 2, seconds, rise: 0.5 })), seen.moved("sternum", "left comes/arrival0", "leans/key1", { least: limbs.leg(0.044) }, seen.AHEAD),
+      pressed("under left", at("left kneads/begin", 0.385 * seconds), 0.03),
     ],
   });
 }
@@ -172,15 +187,19 @@ function kneads(): IStagedCase {
 /** A pin goes away and back over the dough under both hands. */
 function rollsDough(): IStagedCase {
   const [pin, near, far] = [onPart("pin"), 0.42, 0.6];
-  const on = (z: number): IAutoMovieFrameReference => workBench.spot(0, z);
+  /** Metres of the dough before the pin, and under it. */
+  const [thick, thin] = [0.02, 0.01];
+  const on = (z: number): IAutoMovieFrameReference => shifted(workBench.spot(0, z), { y: thin });
   const leans = { "chest.flexion": 15 };
   const grip = (side: AutoMovieHumanSide) => barGrip.join(side, { on: onPart("pin", `${side}Handle`), radius: 0.0125 });
   return companyCase("kitchen-roll-dough", {
-    seconds: 4, boxes: [workBench()], things: () => [lying(create({ location: here(), id: "pin", kind: "rollingPin", ...REFERENCE.rollingPin }, 1), { at: workBench.place(0, 0.46) })],
+    seconds: 4, boxes: [workBench(), dough(0.52, { width: 0.2, height: thick, depth: 0.24, sites: { middle: [2, 2] } })],
+    things: () => [lying(create({ location: here(), id: "pin", kind: "rollingPin", ...REFERENCE.rollingPin }, 1), { at: workBench.place(0, 0.46, thick) })],
     does: () => [
       ...SIDES.flatMap((side) => [propAct.shapes(`${side} grips`, BEGIN, side, FINGERS.gripped, 0.8, null), ...steadies(`${side} holds`, side, BEGIN, grip(side), 0.8, null)]),
       propAct.leads("rolls", at("left holds/contact"), pin, [[on(far), 0.6], [on(near), 0.5], [on(far), 0.6], [on(near), 0.5]]), playRows("leans", 1.1, pulsed(still(leans), [leans], { count: 2, seconds: 1.1, rise: 0.6 })),
       seen.moved(pin, "left holds/contact", "rolls/arrival0", { least: 0.13 }, seen.AHEAD), seen.moved(pin, "rolls/arrival0", "rolls/arrival1", { most: -0.17 }, seen.AHEAD),
+      pressed("middle", at("rolls/arrival0"), thin),
     ],
   });
 }
@@ -211,10 +230,10 @@ function stirs(): IStagedCase {
 /** Where the pan stands, its handle to the person. */
 const HOB = { x: -0.1, z: 0.68 } as const;
 
-/** The pan is taken off the hob, moved, and put back. */
-function moved(name: string, seconds: number, moves: (from: IAutoMovieInstantReference) => readonly IAutoMovieStagingStatement[], last: string): IStagedCase {
+/** The pan is taken off the hob, moved, and put back, with what lies in it. */
+function moved(name: string, seconds: number, moves: (from: IAutoMovieInstantReference) => readonly IAutoMovieStagingStatement[], last: string, holds: readonly IPlacedModel[] = []): IStagedCase {
   return companyCase(name, {
-    seconds, boxes: [workBench()], things: () => [pan({ at: workBench.place(HOB.x, HOB.z), facing: 180 })],
+    seconds, boxes: [workBench()], things: () => [pan({ at: workBench.place(HOB.x, HOB.z), facing: 180 }), ...holds],
     does: () => [
       propAct.takes({
         id: "takes", from: BEGIN, thing: "pan", grip: barGrip.join("right", { on: onPart("pan", "grip"), radius: HANDLE, hold: "firm" }), lies: workBench.spot(HOB.x, HOB.z, 180), arrives: 0.8, holds: at("puts/leaves"),
@@ -231,18 +250,30 @@ function swirls(): IStagedCase {
   return moved("kitchen-swirl-pan", 5.6, (from) => [propAct.leads("comes", from, thing, [[place(0.04, 0), 0.6]]), rounds({ id: "swirls", from: at("comes/arrival0"), end: thing, places: propAct.circle(place, 0.04), count: 2, seconds: 1 })], "swirls/end");
 }
 
-/** The pan dips ahead, is snapped up and back, and catches what it has thrown. */
+/** The pan dips ahead, is snapped up and back, and twice catches the slice that it has thrown, turned over. */
 function flips(): IStagedCase {
   const place = (ahead: number, up: number, pitch: number): IAutoMovieFrameReference => {
     const [sine, cosine] = [Math.sin((pitch * Math.PI) / 180), Math.cos((pitch * Math.PI) / 180)];
     return outAt({ x: HOB.x, y: TOP + up, z: HOB.z + ahead }, { x: 0, y: cosine, z: sine }, { x: 0, y: sine, z: -cosine });
   };
   const toss: readonly [propAct.IStop, propAct.IStop, propAct.IStop] = [[place(0.08, 0.05, 12), 0.35], [place(-0.04, 0.14, -14), 0.18], [place(0, 0.07, 0), 0.35]];
-  const thing = onPart("pan");
+  const [thing, bottom] = [onPart("pan"), onPart("pan", "cookingSurface")];
+  const lies = { a: onPart("food", "rest"), b: bottom };
+  const over = { a: shifted(onPart("food", "top"), undefined, turnedBy("x", 180)), b: bottom };
+  const [first, second] = [at("tosses/arrival2"), at("tosses/arrival5")];
+  /** So long after a throw: `Math.SQRT2` up to the highest place and twice that back down, as under any weight. */
+  const flown = (id: string, thrown: IAutoMovieInstantReference, share: number): IAutoMovieStagingStatement => ({ ...after(id, thrown, { type: "pendulum", as: "time", length: THROWN, share }), location: here() });
   return moved("kitchen-flip-pan", 5.2, (from) => [
+    flown("peaks", first, Math.SQRT2), flown("lands", first, 2 * Math.SQRT2), flown("lands again", second, 2 * Math.SQRT2),
+    // Nothing holds the slice between two of these, so it flies.
+    propAct.joins("lies", STAGE_START, lies, first), propAct.joins("lies turned", at("lands"), over, second), propAct.joins("lies back", at("lands again"), lies, null),
+    seen.moved(onPart("food"), "tosses/arrival2", "peaks", { least: THROWN / 2 }, seen.UP),
     propAct.leads("tosses", from, thing, [[place(0, 0.07, 0), 0.5], ...toss, ...toss]), seen.moved(thing, "tosses/arrival1", "tosses/arrival2", { least: 0.085 }, seen.UP), seen.moved(thing, "tosses/arrival1", "tosses/arrival2", { most: -0.115 }, seen.AHEAD),
-  ], "tosses/arrival6");
+  ], "tosses/arrival6", [loose(AutoMovieArchetypeFoodPortion.create({ location: here(), id: "food", kind: "steak", fixed: { width: 0.1, height: 0.012, depth: 0.1, mass: 0.12 } }))]);
 }
+
+/** Metres that the slice is thrown up from where it would land at the height of its throw. */
+const THROWN: number = 0.15;
 
 /** A spoon is dipped, cooled before the lips, tasted and judged. The other palm goes along under it. */
 function tastes(): IStagedCase {

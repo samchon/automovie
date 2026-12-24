@@ -14,6 +14,7 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionCarrying } from "../../../templates/interaction/carrying/AutoMovieMotionCarrying";
 import { AXES } from "./AXES";
@@ -36,9 +37,7 @@ import { standsUntil } from "./standsUntil";
 /**
  * Hands that press a chest, hold an infant and carry a table with somebody else.
  *
- * All places and seconds are chosen, except the thirty compressions of 16.4 s and their depth of 55 mm.
- *
- * The palm goes down by the stated depth. The ribs do not bend, and the skin gives way by a few millimetres, so the findings say how far the palm goes past it.
+ * All places and seconds are chosen, except the count, the rate and the depth of the compressions.
  */
 export function careCases(): readonly IStagedCase[] {
   return [presses(), holdsInfant(), movesTable()];
@@ -46,7 +45,7 @@ export function careCases(): readonly IStagedCase[] {
 
 /** The shoulder is tapped, the breastbone pressed thirty times, and the head tipped back by forehead and chin. */
 function presses(): IStagedCase {
-  const [count, seconds, depth] = [30, 16.4, 0.055];
+  const { count, seconds, depth } = COMPRESSIONS;
   const rib = onPart("b", "sternum");
   const lower = onPart("a", "leftPalm");
   const on = (site: string, arrives: number) => propAct.comes(lower, facing(onPart("b", site)), arrives, propAct.nearly(40));
@@ -64,12 +63,27 @@ function presses(): IStagedCase {
           { end: lower, target: facing(shifted(held(rib, at("sets/end")), { y: -depth })), share: 0.5, sets: 1 }, { end: lower, target: facing(held(rib, at("sets/end"))), share: 1, sets: null },
         ],
       }),
+      // The breastbone goes down and comes back under the palm.
+      AutoMovieMotionPosture.groove({
+        id: "chest gives way", location: here(), from: at("sets/end"), period: { least: seconds / count, most: seconds / count }, count,
+        voices: [{ phase: 0, body: "b", ramp: 0, pace: { type: "keyed" }, keys: [{ share: 0, values: [{ of: "compression", value: 0 }] }, { share: 0.5, values: [{ of: "compression", value: depth }] }, { share: 1, values: [{ of: "compression", value: 0 }] }] }],
+      }),
       propAct.brings("lies over", at("taps/end"), [propAct.comes(onPart("a", "rightPalm"), facing(onPart("a", "leftHandBack")), 0.6, propAct.nearly(20))], at("presses/end")),
       propAct.brings("tips", at("presses/end"), [on("forehead", 0.6), propAct.comes(onPart("a", "rightPalm"), facing(onPart("b", "chin")), 0.6, propAct.nearly(60))], 1.5),
       promised("the palm goes down", here(), at("presses/begin", seconds / count / 2), { type: "distance", from: held(lower, at("sets/end")), to: lower, along: AXES.up }, { most: -0.8 * depth }),
     ],
   });
 }
+
+/**
+ * One set of chest compressions on an adult: thirty, at 110 a minute, each 50 mm deep.
+ *
+ * The guideline asks for 100 to 120 a minute, for at least 50 mm and not more than 60 mm on an adult, and for thirty before two breaths. The rate is the middle of its range and the depth its least.
+ * On an infant or a child it asks for a third of the depth of the chest, about 40 mm and 50 mm.
+ *
+ * @reference 2025 American Heart Association Guidelines for Cardiopulmonary Resuscitation and Emergency Cardiovascular Care, Part 7, Adult Basic Life Support, and Part 6, Pediatric Basic Life Support.
+ */
+const COMPRESSIONS = { count: 30, seconds: (30 / 110) * 60, depth: 0.05 } as const;
 
 /** The seat of the bundle in the left hand, its head at the bend of that arm, the right palm behind its back. */
 function holdsInfant(): IStagedCase {
