@@ -7,7 +7,7 @@ import type { IPosedTarget } from "./IPosedTarget";
 import type { IRateBound } from "./IRateBound";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ITimed } from "./ITimed";
-import { basesAt } from "./basesAt";
+import { basesUntil } from "./basesUntil";
 import { earliestShare } from "./earliestShare";
 import { lengthOfWay } from "./lengthOfWay";
 import { listArrivals } from "./listArrivals";
@@ -70,7 +70,7 @@ export function fitRates(
       second,
       pieces,
       open: target.open,
-      stated: statedBy(staging, basesAt(staging, schedule.seconds, second)),
+      stated: statedBy(staging, basesUntil(staging, schedule.seconds, second)),
       solved: targets.map((one) => one.knot),
       needed: statements,
       near: near.value,

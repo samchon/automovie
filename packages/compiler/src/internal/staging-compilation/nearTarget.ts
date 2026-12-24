@@ -19,18 +19,22 @@ import { readPose } from "./readPose";
 /**
  * Make the pose from which the pose of a target departs as little as it can.
  *
- * What nobody states rests, and everything else is where the movement has it. A wish for a
- * single coordinate and a key put it at their value, or in the middle of the borders. A wish for a
- * frame on a root puts that root where the frame is met, in the directions that are asked.
- * These are starts and no holds: a wish keeps its rank and gives way as before.
+ * What no base ever stated rests, and everything else is where the movement has it. So a coordinate
+ * keeps the value at which it came to rest behind its base. A wish for a single coordinate and a key
+ * put it at their value, or in the middle of the borders. A wish for a frame on a root puts that
+ * root where the frame is met, in the directions that are asked. These are starts and no holds: a
+ * wish keeps its rank and gives way as before.
  *
  * @param pieces The movement with everything that is finished.
+ * @param stated What the bases state that hold at the second.
+ * @param known What a base states there or stated before.
  */
 export function nearTarget(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   { second, open, roots }: ITarget,
   stated: IStated,
+  known: IStated,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPose> {
   const { passes, staging, schedule } = timed;
   const side: AutoMovieCompilerSide = second === schedule.seconds[0] ? "right" : "left";
@@ -52,7 +56,9 @@ export function nearTarget(
         if (body === one.body)
           for (const coordinate of coordinates)
             if (!stated(body, coordinate))
-              values[coordinate] = wishedValue(wishes, schedule.seconds, second, body, coordinate) ?? rig.coordinates[coordinate]!.rest;
+              values[coordinate] =
+                wishedValue(wishes, schedule.seconds, second, body, coordinate) ??
+                (known(body, coordinate) ? one.values[coordinate]! : rig.coordinates[coordinate]!.rest);
       return { ...one, values, velocity: null, rates: null };
     }),
   };
