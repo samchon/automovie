@@ -23,13 +23,16 @@ export function prepareWayLeg(run: number, start: IWayTurn, end: IWayTurn): {
   readonly length: number;
   /** Metres along it that may climb. */
   readonly climb: number;
-  /** Cut the leg from one height and half width to others, in steps where a count is given. */
+  /**
+   * Cut the leg from one height and half width to others, in steps where the heights are
+   * given at which these begin and end, from `low` to `high`.
+   */
   readonly pieces: (props: {
     readonly near: number;
     readonly far: number;
     readonly low: number;
     readonly high: number;
-    readonly steps: number | null;
+    readonly steps: readonly number[] | null;
   }) => IWayPiece[];
 } {
   const straight: number = Math.max(0, run - start.tangent - end.tangent);
@@ -73,12 +76,12 @@ export function prepareWayLeg(run: number, start: IWayTurn, end: IWayTurn): {
     };
     if (first > 0) lay("start", 0, first, () => low);
     if (steps) {
-      const mark = (k: number): number => k === steps ? last : first + (last - first) * k / steps;
-      const height = (k: number): number => k === steps ? high : low + (high - low) * k / steps;
-      for (let k: number = 0; k < steps; ++k) {
-        const tread: [number, number] = [height(k), height(k + 1)];
+      const count: number = steps.length - 1;
+      const mark = (k: number): number => k === count ? last : first + (last - first) * k / count;
+      for (let k: number = 0; k < count; ++k) {
+        const tread: [number, number] = [steps[k]!, steps[k + 1]!];
         const y: number = Math.max(...tread);
-        rows.push({ part: "climb", index: k + 1, count: steps, tread, near: line(mark(k), y), far: line(mark(k + 1), y) });
+        rows.push({ part: "climb", index: k + 1, count, tread, near: line(mark(k), y), far: line(mark(k + 1), y) });
       }
     } else
       lay("climb", first, last, (s) => s >= last ? high : low + (high - low) * share(s));

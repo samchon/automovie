@@ -36,6 +36,24 @@ test("a flight winds round three bends in even steps", () => {
   assert.ok(near(foot!.x, 2) && near(foot!.z, 1) && near(head!.x, 2) && near(head!.z, 1.5) && near(head!.y, 3));
 });
 
+test("each step of a flight keeps its own height, and steps that miss the climb are stretched alike", () => {
+  const run = { type: "between", from: { x: 1, z: 1 }, to: { x: 5, z: 1 } } as const;
+  const climbs = ({ state }: ReturnType<typeof built>): number[] => state.links[0]!.sections.map(({ points }) => points.at(-1)!.y - points[0]!.y);
+  // Seventeen steps of 0.17 m and a last one of 0.11 m climb the 3 m between the floors.
+  const rises: number[] = [...Array<number>(17).fill(0.17), 0.11];
+  const uneven = built({ run, steps: { rises, maximumRiser: 0.17 } });
+  assert.deepEqual(uneven.faults, []);
+  const measured: number[] = climbs(uneven);
+  assert.equal(measured.length, 18);
+  for (const [i, climb] of measured.entries()) assert.ok(near(climb, rises[i]!), `${i}: ${climb}`);
+  const short = built({ run, steps: { rises: [1, 0.5] } });
+  assert.equal(short.faults.length, 1);
+  assert.deepEqual(climbs(short).map((climb) => near(climb, 2) || near(climb, 1)), [true, true]);
+  // A step without a height is none, so the count lays them alike.
+  const flat = built({ run, steps: { rises: [1, 0], count: 4 } });
+  assert.deepEqual([flat.faults.length, climbs(flat).length], [1, 4]);
+});
+
 test("a corner of a flight is a level landing", () => {
   const { state, faults } = built({ run: { type: "between", from: { x: 1, z: 1 }, to: { x: 4, z: 3 }, over: [{ x: 4, z: 1 }] } });
   assert.deepEqual(faults, []);

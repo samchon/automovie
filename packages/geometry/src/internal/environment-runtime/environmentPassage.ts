@@ -27,6 +27,7 @@ import { environmentSlab } from "./environmentSlab";
 import { prepareWayLeg } from "./prepareWayLeg";
 import { routeLink } from "./routeLink";
 import { stepCount } from "./stepCount";
+import { stepHeights } from "./stepHeights";
 import { wayTurn } from "./wayTurn";
 
 /**
@@ -154,7 +155,7 @@ export function environmentPassage(
     for (
       const { part, index, count, near, far, tread } of
       leg.pieces({ near: stations[i]!.width / 2, far: stations[i + 1]!.width / 2, low, high,
-        steps: climbing ? flight(Math.abs(rise), leg.climb) : null })
+        steps: climbing ? flight(low, high, leg.climb) : null })
     )
       piece(i, tread ? `step${++steps}` : names[part] + (count > 1 ? "-" + index : ""), near, far, tread);
   }
@@ -173,22 +174,28 @@ export function environmentPassage(
     return same;
   }
 
-  /** Count the steps of one flight. */
-  function flight(rise: number, run: number): number {
-    if (form.type !== "stairs") return 1;
+  /** The heights at which the steps of one flight begin and end, on the way from one height to another. */
+  function flight(low: number, high: number, run: number): readonly number[] {
+    if (form.type !== "stairs") return [low, high];
+    const rise: number = Math.abs(high - low);
     const { count: asked, minimumCount = 1, maximumCount } = form.steps;
     const range = maximumCount !== undefined && asked !== undefined &&
       (asked < minimumCount || asked > maximumCount || !Number.isInteger(asked))
       ? { kind: "range" as const, minimum: minimumCount, maximum: maximumCount, unit: "", whole: true } : undefined;
-    return stepCount(rise, form.steps, run, (reason) =>
+    const count: number = stepCount(rise, form.steps, run, (reason) =>
       builder.report(
         new EnvironmentFault(
-          ["entries", id, "content", "form", "steps", "count"],
+          ["entries", id, "content", "form", "steps", form.steps.rises ? "rises" : "count"],
           reason,
           range,
         ),
       ),
     );
+    const heights: readonly number[] = stepHeights(rise, form.steps, count);
+    // The way down meets the same steps from the highest one.
+    return high > low
+      ? heights.map((height, k) => k === count ? high : low + height)
+      : heights.map((_, k) => k ? high + heights[count - k]! : low);
   }
 
   /** Lay the way between two lines across a leg. `tread` holds the heights before and behind a step. */

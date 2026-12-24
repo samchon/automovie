@@ -31,6 +31,7 @@ import { environmentSlab } from "./environmentSlab";
 import { prepareWayLeg } from "./prepareWayLeg";
 import { routeLink } from "./routeLink";
 import { stepCount } from "./stepCount";
+import { stepHeights } from "./stepHeights";
 import { wayTurn } from "./wayTurn";
 
 // Pascal Editor d1a23f1d packages/core/src/systems/stair/stair-sizing.ts:23-33,
@@ -94,13 +95,14 @@ export function buildingStairs(
       : waysOf(run.from, run.over ?? [], run.to);
     const length: number = way.reduce((sum, { leg }) => sum + leg.climb, 0);
     const count: number = stepCount(rise, steps, length, tell);
+    const heights: readonly number[] = stepHeights(rise, steps, count);
     const legs = way.map(({ from: start, angle, leg }, i) => {
       const local = environmentFrame({ ...start, y }, angle);
       const base = world(local);
       const [low, high] = [climbed(i), climbed(i + 1)];
       return { base, point: preparePoint(base), plan: preparePoint(local),
-        pieces: leg.pieces({ near: width / 2, far: width / 2, low: rise * low / count, high: rise * high / count,
-          steps: high > low ? high - low : null }).map((piece) => ({ ...piece, tread: piece.tread ? low + piece.index : null,
+        pieces: leg.pieces({ near: width / 2, far: width / 2, low: heights[low]!, high: heights[high]!,
+          steps: high > low ? heights.slice(low, high + 1) : null }).map((piece) => ({ ...piece, tread: piece.tread ? low + piece.index : null,
           /** Steps up to its top. */
           done: piece.tread ? low + piece.index : piece.part === "start" ? low : high })) };
     });
@@ -133,8 +135,7 @@ export function buildingStairs(
     if (headroom !== undefined)
       while (
         first + 1 < count &&
-        (first +
-        1) * rise / count + headroom <= lower.height
+        heights[first + 1]! + headroom <= lower.height
       )
         ++first;
     return {
@@ -257,7 +258,7 @@ export function buildingStairs(
           spaceId: owner,
           availableStart: null,
           points: tread === null ? [point({ ...a, y }), point({ ...b, y })]
-            : [point({ ...a, y: rise * (tread - 1) / count }), point({ ...a, y }), point({ ...b, y })],
+            : [point({ ...a, y: heights[tread - 1]! }), point({ ...a, y }), point({ ...b, y })],
         });
       }
       if (buried) tell("The flight stands on its own lower steps. State a thickness that leaves room below it.");

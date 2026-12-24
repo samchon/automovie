@@ -27,10 +27,10 @@ test("a bend takes the same place from both of its legs, square to the way", () 
   }
 });
 
-test("steps share the way evenly round a bend and turn with it", () => {
+test("steps of any height share the way evenly round a bend and turn with it", () => {
   const turn = wayTurn(NORTH, { x: -1, z: 0 }, 0.5, { radius: 1 }, () => assert.fail());
-  const steps = prepareWayLeg(1, NONE, turn).pieces({ near: 0.5, far: 0.5, low: 0, high: 1, steps: 4 });
-  assert.deepEqual(steps.map(({ tread }) => tread), [[0, 0.25], [0.25, 0.5], [0.5, 0.75], [0.75, 1]]);
+  const steps = prepareWayLeg(1, NONE, turn).pieces({ near: 0.5, far: 0.5, low: 0, high: 1, steps: [0, 0.25, 0.5, 0.625, 1] });
+  assert.deepEqual(steps.map(({ tread }) => tread), [[0, 0.25], [0.25, 0.5], [0.5, 0.625], [0.625, 1]]);
   for (const [i, { near: from, far }] of steps.entries()) {
     if (i) assert.deepEqual(from.left, steps[i - 1]!.far.left);
     // Half a metre about the middle, and half as deep there as the going at one metre.
