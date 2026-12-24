@@ -162,7 +162,7 @@ export function environmentLift(
     if (curr.y - prev.y < fill.height + (landing?.thickness ?? 0))
       fail(["stops", curr.name, "at"], 'Insufficient height above "' + prev.name + '"');
   }
-  const restFrame = (rows.find((s) => s.name === body.rest.stop) ?? rows[0]!).sill;
+  const restFrame = rows[Math.max(0, rows.findIndex((s) => s.name === body.rest.stop))]!.sill;
   const cabin = prepareCompose(restFrame)(offset);
   const posed = body.rest.doors === "open" ? car.poses?.get("cab") ?? car : car;
   publish([id, "cab"], cabin);

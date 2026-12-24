@@ -5,6 +5,7 @@ import { prepareGradedGround } from "../graded-ground/prepareGradedGround";
 import { closestPreparedSegmentPoints } from "../segment-geometry/closestPreparedSegmentPoints";
 import { prepareClosestSegment } from "../segment-geometry/prepareClosestSegment";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 // The prepared cut and fill give the limiting heights from an entire bed.
 // Include edge witnesses: a crossing can have every corner outside the other bed.
@@ -37,7 +38,7 @@ export function terrainGrades(rule: IAutoMovieHeightRule.IGraded, ids: string[],
     const y = a.plane(p.x, p.z).value;
     const difference = Math.max(y - b.cut.at(p.x, p.z).value, b.fill.at(p.x, p.z).value - y);
     const names: [string, string] = [ids[i]!, ids[j]!];
-    const key: string = JSON.stringify([...names].sort());
+    const key: string = JSON.stringify([...names].sort(compareCodeUnits));
     if (difference > Math.max(eps, steps.get(key)?.difference ?? 0)) steps.set(key, { a: names[0], b: names[1], difference });
   }
 }

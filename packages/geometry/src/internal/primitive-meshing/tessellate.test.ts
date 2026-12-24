@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMoviePrimitiveShape, IAutoMovieTessellation } from "@automovie/interface";
 
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { tessellate } from "./tessellate";
 
 // Vertex count and the low and high y of a tessellation.
@@ -168,7 +169,7 @@ function watertight(t: IAutoMovieTessellation): boolean {
     const keys: string[] = [0, 1, 2].map((c: number): string => key(t.indices[i + c]!));
     if (new Set(keys).size < 3) return false;
     for (let e: number = 0; e < 3; ++e) {
-      const edge: string = [keys[e]!, keys[(e + 1) % 3]!].sort().join("|");
+      const edge: string = [keys[e]!, keys[(e + 1) % 3]!].sort(compareCodeUnits).join("|");
       counts.set(edge, (counts.get(edge) ?? 0) + 1);
     }
   }

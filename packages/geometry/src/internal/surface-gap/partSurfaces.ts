@@ -59,7 +59,7 @@ export function partSurfaces(a: ISurfaceGapBody, b: ISurfaceGapBody, work: ISurf
   const lean: number = normal.x * x + normal.y * y + normal.z * z;
   out.distance = Math.min(0, best.distance / Math.max(lean, 0.5) - shortest);
   // Where one place alone holds the shift back, its normal is the direction, and freer of rounding.
-  if (lean >= 1 - STILL ** 0.5) [x, y, z] = [normal.x, normal.y, normal.z];
+  if (lean >= 1 - Math.sqrt(STILL)) [x, y, z] = [normal.x, normal.y, normal.z];
   out.normal.x = x;
   out.normal.y = y;
   out.normal.z = z;

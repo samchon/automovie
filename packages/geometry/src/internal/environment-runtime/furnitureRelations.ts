@@ -108,7 +108,7 @@ export function furnitureRelations(
       if ((c.width !== undefined && c.minimumWidth !== undefined) || (c.width ?? c.minimumWidth ?? Infinity) <= 0) {
         fail([...key, "width"], "Specify one positive width");
         // Without a positive width it is as wide as its side of the piece.
-        if ((c.width ?? c.minimumWidth!) <= 0) c = { ...c, width: undefined, minimumWidth: undefined };
+        if ((c.width ?? c.minimumWidth ?? Infinity) <= 0) c = { ...c, width: undefined, minimumWidth: undefined };
       }
       if (c.depth > 0) return [c];
       fail([...key, "depth"], "Expected positive clearance");
