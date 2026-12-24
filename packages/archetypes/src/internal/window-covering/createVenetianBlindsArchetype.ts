@@ -113,12 +113,10 @@ export function createVenetianBlindsArchetype(
         id: "tassel",
         shape: {
           type: "tube",
-          stations: [
-            { y: 0, outer: mul(0.8, tasselRadius) },
-            { y: mul(0.15, tasselLength), outer: tasselRadius },
-            { y: mul(0.5, tasselLength), outer: mul(0.85, tasselRadius) },
-            { y: tasselLength, outer: mul(0.4, tasselRadius) },
-          ],
+          stations: build.tassel.map(({ at, width: share }) => ({
+            y: mul(at, tasselLength),
+            outer: mul(share, tasselRadius),
+          })),
         },
         surface: "plastic",
         color: colors.handles,

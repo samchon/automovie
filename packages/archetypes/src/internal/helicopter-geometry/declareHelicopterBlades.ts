@@ -26,6 +26,7 @@ export function declareHelicopterBlades(props: {
   chord: HelicopterLength;
   thickness: HelicopterLength;
   trailing: number;
+  thickest: number;
   color: string;
   at: (angle: number) => Anchor;
   rotor: AutoMovieArchetypeHelicopter.Affordance;
@@ -33,7 +34,7 @@ export function declareHelicopterBlades(props: {
   travel: number;
   reverse?: number;
 }): IHelicopterPieces {
-  const { chord, thickness, trailing } = props;
+  const { chord, thickness, trailing, thickest } = props;
   const numbers: number[] = Array.from({ length: props.count }, (_, k) => k);
   const back = scaled<Dimension>(-0.75, chord);
   return {
@@ -45,8 +46,8 @@ export function declareHelicopterBlades(props: {
         // A round nose from the thickest place on, then flat to the thin tail.
         outer: [
           {
-            center: { x: 0, y: 0 },
-            radii: { x: scaled<Dimension>(0.25, chord), y: scaled<Dimension>(0.5, thickness) },
+            center: { x: scaled<Dimension>(0.25 - thickest, chord), y: 0 },
+            radii: { x: scaled<Dimension>(thickest, chord), y: scaled<Dimension>(0.5, thickness) },
             from: -90,
             to: 90,
           },

@@ -181,6 +181,9 @@ export namespace AutoMovieArchetypeHelicopter {
     /** The thickness of a blade's trailing edge. */
     trailing: number;
 
+    /** A blade's thickest place behind its leading edge, as a share of its chord. */
+    thickest: number;
+
     /** How far the engine's bay reaches behind the cabin. */
     engine: number;
 
@@ -259,7 +262,7 @@ export namespace AutoMovieArchetypeHelicopter {
     /**
      * A collective lever: its middle beside the seat, its hinge over the floor
      * and behind the seat's front edge, its length with its grip, the grip's
-     * length and radius, and the degrees it rises.
+     * length and radius, the radius of the rod, and the degrees it rises.
      */
     collective: {
       beside: number;
@@ -268,13 +271,14 @@ export namespace AutoMovieArchetypeHelicopter {
       length: number;
       grip: number;
       radius: number;
+      rod: number;
       raise: number;
     };
 
     /**
      * The pedals: how far ahead of the seat, how high over the floor and how far
-     * apart a pair stands, a pedal's width and height, and how far the left one
-     * goes ahead.
+     * apart a pair stands, a pedal's width, height and thickness, and how far the
+     * left one goes ahead.
      */
     pedals: {
       ahead: number;
@@ -282,6 +286,7 @@ export namespace AutoMovieArchetypeHelicopter {
       apart: number;
       width: number;
       tall: number;
+      thickness: number;
       travel: number;
     };
 

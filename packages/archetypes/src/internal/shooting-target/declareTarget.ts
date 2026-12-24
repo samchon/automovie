@@ -131,9 +131,11 @@ export function declareTarget(
           },
           child: {
             part: id,
-            // A sign takes 0.8 of its height across.
             offset: {
-              x: scaled<Dimension>(0.8 * ((digits.length - 1) / 2 - index), tall),
+              x: scaled<Dimension>(
+                numbers.advance * ((digits.length - 1) / 2 - index),
+                tall,
+              ),
               y: out,
             },
           },

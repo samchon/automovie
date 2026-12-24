@@ -16,6 +16,7 @@ export const BIN_UNITS: Readonly<
   wheel: "m",
   wheelWidth: "m",
   bar: "m",
+  axle: "m",
   wall: "m",
   lidThickness: "m",
   pocketWidth: "m",

@@ -250,6 +250,12 @@ export namespace AutoMovieArchetypePackingTools {
     /** How far below the roller's axis the plate holds its pin, of its radius. */
     gusset: number;
 
+    /**
+     * The plate's top over the hub: its width, and its height over the axle's
+     * middle, both in radii of the axle.
+     */
+    shoulder: { width: number; height: number };
+
     /** The densities, of the plastic frame's. */
     density: IDispenserDensity;
   }

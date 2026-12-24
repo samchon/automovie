@@ -15,6 +15,7 @@ export const HELICOPTER_BUILD: AutoMovieArchetypeHelicopter.IBuild = {
   mainRotor: { blades: 2, pitch: 12.5 },
   tailRotor: { blades: 2, left: 19, right: 16, gearing: 5.95, shaft: 0.03 },
   trailing: 0.002,
+  thickest: 0.25,
   engine: 0.75,
   skin: 0.03,
   glass: 0.005,
@@ -59,6 +60,7 @@ export const HELICOPTER_BUILD: AutoMovieArchetypeHelicopter.IBuild = {
     length: 0.45,
     grip: 0.13,
     radius: 0.014,
+    rod: 0.0098,
     raise: 25,
   },
   pedals: {
@@ -67,6 +69,7 @@ export const HELICOPTER_BUILD: AutoMovieArchetypeHelicopter.IBuild = {
     apart: 0.18,
     width: 0.09,
     tall: 0.16,
+    thickness: 0.018,
     travel: 0.07,
   },
   console: { ahead: 0.4, width: 0.2, height: 0.6, depth: 0.12, base: 0.11 },

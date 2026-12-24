@@ -39,4 +39,22 @@ describe("AutoMovieArchetypeScenicBasket", () => {
     assert.deepEqual(names(lid.sites), ["lidGrip", "seat", "top"]);
     assert.deepEqual([...(open.joints ?? []), ...(lid.joints ?? [])], []);
   });
+
+  test("closes a fish basket's wall with as many panels as it states", () => {
+    for (const panels of [6, 8]) {
+      const fish = AutoMovieArchetypeScenicBasket.create({
+        kind: "woodenFishBasket",
+        width: 0.5,
+        height: 0.4,
+        depth: 0.3,
+        mass: 1,
+        build: { panels },
+      });
+      assert.ok(compiles(fish));
+      assert.equal(
+        names(fish.parts).filter((id) => id.startsWith("willow-panel-")).length,
+        panels,
+      );
+    }
+  });
 });

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { FOLDING_KNIFE_COLORS } from "../../../internal/hand-tool-geometry/FOLDING_KNIFE_COLORS";
+import { FOLDING_KNIFE_SHAPE } from "../../../internal/hand-tool-geometry/FOLDING_KNIFE_SHAPE";
 import { createFoldingKnifeArchetype } from "../../../internal/hand-tool-geometry/createFoldingKnifeArchetype";
 
 /** Declares a folding knife whose blade locks open. */
@@ -78,7 +79,37 @@ export namespace AutoMovieArchetypeFoldingKnife {
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** What differs of the blade's outline from {@link SHAPE}. */
+    readonly shape?: Readonly<Partial<IShape>>;
   }
+
+  /**
+   * The blade's outline toward its point. Heights are shares of half the blade's
+   * width, from its middle line.
+   */
+  export interface IShape {
+    /** Where spine and edge bend toward the tip, as a share of `pointLength`. */
+    shoulder: number;
+
+    /** The spine over the middle line at that shoulder. */
+    spine: number;
+
+    /** The edge under the middle line at that shoulder. */
+    edge: number;
+
+    /** The tip over the middle line; below it when negative. */
+    tip: number;
+
+    /** Half the height of the tip's end. */
+    blunt: number;
+
+    /** The run from the ricasso over which the edge is ground, as a share of it. */
+    grind: number;
+  }
+
+  /** The authored outline of a blade whose author states none. */
+  export const SHAPE: Readonly<IShape> = FOLDING_KNIFE_SHAPE;
 
   /** The knife's size, metres and kilograms. */
   export interface ISize {

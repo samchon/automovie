@@ -122,7 +122,9 @@ export function declareSeat(
         ...board,
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
-      ...(base === "column" ? declareOfficeBase(colors.metal) : []),
+      ...(form.base === "column"
+        ? declareOfficeBase(colors.metal, form.spokes)
+        : []),
       ...(base === "plinth"
         ? [
             {

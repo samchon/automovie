@@ -304,6 +304,12 @@ export namespace AutoMovieArchetypeWindowCovering {
 
     /** Those two from the head rail's ends, of its height. */
     inset: number;
+
+    /**
+     * The tassel's outline from its foot up: how high each place lies, of the
+     * tassel's length, and its width there, of the tassel's diameter.
+     */
+    tassel: readonly { readonly at: number; readonly width: number }[];
   }
 
   /** The authored build of a blind whose author states none. */

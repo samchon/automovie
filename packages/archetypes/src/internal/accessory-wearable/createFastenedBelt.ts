@@ -14,6 +14,7 @@ import { ACCESSORY_UNITS } from "./ACCESSORY_UNITS";
 import { BELT_BUCKLE } from "./BELT_BUCKLE";
 import { BELT_COLORS } from "./BELT_COLORS";
 import { BELT_KEEPER } from "./BELT_KEEPER";
+import { BELT_LAP } from "./BELT_LAP";
 import { beltBuckle } from "./beltBuckle";
 
 /**
@@ -30,13 +31,22 @@ export function createFastenedBelt(
   AutoMovieArchetypeAccessoryWearable.Affordance,
   Dimension
 > {
-  const { keeper = BELT_KEEPER, colors, buckle: frameOf, ...authored } = params;
+  const {
+    keeper = BELT_KEEPER,
+    lap = BELT_LAP,
+    colors,
+    buckle: frameOf,
+    ...authored
+  } = params;
   const buckle = { ...BELT_BUCKLE, ...frameOf };
   const { leather, metal } = { ...BELT_COLORS, ...colors };
   const buckleWidth = quantity("buckleWidth");
   const thickness = quantity("thickness");
   const width = quantity("width");
   const middle = scaled(0.5, buckleWidth);
+  /** Where the tongue ends on the oval, degrees from its `+X` side. */
+  const end = 90 - lap;
+  const pieces = Math.ceil(lap / STEP);
   /** From the buckle's middle to the middle of its bar on either side. */
   const bar = difference(middle, scaled(0.5 * buckle.bar, thickness));
   const side = scaled(0.5, quantity("breadth"));
@@ -69,7 +79,7 @@ export function createFastenedBelt(
       id: "tongue",
       shape: {
         type: "extrusion",
-        outer: [oval(2, 45, 90, 9), oval(1, 90, 45, 9)],
+        outer: [oval(2, end, 90, pieces), oval(1, 90, end, pieces)],
         depth: width,
       },
       color: leather,
@@ -194,8 +204,12 @@ export function createFastenedBelt(
           align: { x: "max", y: "min", z: "center" },
           axes: "model",
           facing: {
-            // Along the chord from the oval's front to its side.
-            out: { x: side, y: 0, z: scaled(-1, front) },
+            // Along the oval where the tongue ends.
+            out: {
+              x: scaled(Math.cos((lap * Math.PI) / 180), side),
+              y: 0,
+              z: scaled(-Math.sin((lap * Math.PI) / 180), front),
+            },
             along: { x: 0, y: 1, z: 0 },
           },
         },
@@ -226,6 +240,10 @@ export function createFastenedBelt(
     },
   };
 }
+
+/** Authored fineness: degrees of the oval that one flat piece covers. */
+const STEP: number = 5;
+
 type Dimension = AutoMovieArchetypeAccessoryWearable.Dimension;
 
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

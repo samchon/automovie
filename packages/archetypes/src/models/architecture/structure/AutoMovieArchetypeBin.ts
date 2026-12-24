@@ -114,14 +114,15 @@ export namespace AutoMovieArchetypeBin {
     | ConstructionDimension;
 
   /**
-   * What no sheet gives: the shell's `wall`, a wheeled bin's `bar` thickness
-   * and `wheelWidth`, a dumpster's `lidThickness` and the outer `pocketWidth` and
+   * What no sheet gives: the shell's `wall`, the thickness of a wheeled bin's `bar`
+   * and of its `axle`, half the bar's until stated, its `wheelWidth`, a dumpster's `lidThickness` and the outer `pocketWidth` and
    * `pocketHeight` of its fork pockets, metres, and `lidTravel`, how far the lid
    * opens, degrees.
    */
   export type ConstructionDimension =
     | "wall"
     | "bar"
+    | "axle"
     | "wheelWidth"
     | "lidThickness"
     | "pocketWidth"
@@ -151,7 +152,7 @@ export namespace AutoMovieArchetypeBin {
     extends ISharedParams,
       Partial<
         Record<
-          | "wall" | "bar" | "wheelWidth" | "lidTravel" | "width" | "depth"
+          | "wall" | "bar" | "axle" | "wheelWidth" | "lidTravel" | "width" | "depth"
           | "height" | "top" | "overallDepth" | "handle" | "wheel" | "mass",
           number
         >

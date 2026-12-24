@@ -10,6 +10,7 @@ import { chamferedSection } from "../authored-measures/chamferedSection";
 import { scaled } from "../authored-measures/scaled";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import { CLOCK_SIGN } from "./CLOCK_SIGN";
 import { TABLETOP_SOCIAL_PROPS_COLORS } from "./TABLETOP_SOCIAL_PROPS_COLORS";
 import { layClockReading } from "./layClockReading";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
@@ -37,7 +38,9 @@ export function createChessClock(
   params: AutoMovieArchetypeTabletopSocialProps.IChessClockParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, colors, reading, ...fixed } = params;
+  const { kind: _kind, location, id, colors, reading, sign: signed, ...fixed } =
+    params;
+  const sign = { ...CLOCK_SIGN, ...signed };
   const { caseCorner, displayRise } =
     TABLETOP_SOCIAL_PROPS_REFERENCE.chessClock;
   const painted = { ...TABLETOP_SOCIAL_PROPS_COLORS, ...colors };
@@ -56,13 +59,13 @@ export function createChessClock(
       side: "Left",
       button: "leftButton",
       x: scaled(0.25, width),
-      time: layClockReading(reading?.left ?? "5:00"),
+      time: layClockReading(reading?.left ?? "5:00", sign),
     },
     {
       side: "Right",
       button: "rightButton",
       x: scaled(-0.25, width),
-      time: layClockReading(reading?.right ?? "5:00"),
+      time: layClockReading(reading?.right ?? "5:00", sign),
     },
   ] as const;
 

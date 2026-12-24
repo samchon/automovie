@@ -252,9 +252,9 @@ export function createWashingMachineArchetype(
         id: "dial-mark",
         shape: {
           type: "box",
-          width: dial.radius / 6,
-          height: dial.radius,
-          depth: 0.001,
+          width: dial.mark.width * dial.radius,
+          height: dial.mark.height * dial.radius,
+          depth: dial.mark.depth,
         },
         color: colors.dark,
       },
@@ -281,7 +281,8 @@ export function createWashingMachineArchetype(
           ...knob,
           offset: {
             x: -dial.inset,
-            y: (dial.radius - panel) / 2,
+            // The mark ends at the dial's rim.
+            y: (1 - dial.mark.height / 2) * dial.radius - panel / 2,
             z: dial.length,
           },
         },

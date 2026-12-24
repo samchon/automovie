@@ -371,7 +371,7 @@ export function declareHelicopterCabin(props: {
     };
     const neck = sum<Dimension>(pivot.z, collective.length - collective.grip);
     const tip = sum<Dimension>(pivot.z, collective.length);
-    bar(lever, 0.7 * collective.radius, pivot, { ...pivot, z: neck });
+    bar(lever, collective.rod, pivot, { ...pivot, z: neck });
     bar(
       `${lever}-grip`,
       collective.radius,
@@ -413,7 +413,7 @@ export function declareHelicopterCabin(props: {
       const id = `${side}-seat-${foot}-pedal`;
       box(
         id,
-        [pedals.width, pedals.tall, 0.2 * pedals.width],
+        [pedals.width, pedals.tall, pedals.thickness],
         {
           x: sign * seat.across + across,
           y: sum<Dimension>(ground, pedals.height),

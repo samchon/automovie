@@ -136,6 +136,9 @@ export namespace AutoMovieArchetypeTarget {
     /** How tall a number is, of the target's width. */
     height: number;
 
+    /** From the middle of one figure to the next of its number, of their height. */
+    advance: number;
+
     /** Diameter of the wire, of the target's width. */
     wire: number;
   }

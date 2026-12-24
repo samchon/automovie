@@ -300,8 +300,14 @@ export function createPackingTapeDispenser(
             { x: rollerZ, y: difference(rollerY, scaled(build.gusset, roller)) },
             { x: plateFront, y: rollerY },
             { x: plateFront, y: sum(leadTop, frame) },
-            { x: scaled(2, axle), y: sum(hubY, scaled(3, axle)) },
-            { x: scaled(-2, axle), y: sum(hubY, scaled(3, axle)) },
+            {
+              x: scaled(0.5 * build.shoulder.width, axle),
+              y: sum(hubY, scaled(build.shoulder.height, axle)),
+            },
+            {
+              x: scaled(-0.5 * build.shoulder.width, axle),
+              y: sum(hubY, scaled(build.shoulder.height, axle)),
+            },
           ],
           depth: frame,
         },

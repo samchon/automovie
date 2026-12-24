@@ -17,5 +17,11 @@ export const WASHER_BUILD: AutoMovieArchetypeWashingMachine.IBuild = {
   gap: 0.006,
   shaft: 0.02,
   handle: { length: 0.1, radius: 0.01, inset: 0.04 },
-  dial: { radius: 0.03, length: 0.03, inset: 0.1, turn: 180 },
+  dial: {
+    radius: 0.03,
+    length: 0.03,
+    inset: 0.1,
+    turn: 180,
+    mark: { width: 1 / 6, height: 1, depth: 0.001 },
+  },
 };

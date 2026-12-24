@@ -151,11 +151,15 @@ export namespace AutoMovieArchetypeRange {
     /** The oven door's bar. */
     handle: IHandle;
 
-    /** A knob: its radius, its length and the degrees it turns. */
+    /**
+     * A knob: its radius, its length, the degrees it turns and the mark on its
+     * face, whose width and height are shares of the radius.
+     */
     knob: {
       radius: number;
       length: number;
       turn: number;
+      mark: { width: number; height: number; depth: number };
     };
 
     /** The width of a zone's printed ring. */

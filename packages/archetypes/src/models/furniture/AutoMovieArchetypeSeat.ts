@@ -97,7 +97,7 @@ export namespace AutoMovieArchetypeSeat {
    * The parts a seat has. Its sizes, limits, contacts and joints follow from
    * them, whether or not the seat has a name among the kinds.
    */
-  export type IForm = IPartsOnLegs | IPartsOnBase;
+  export type IForm = IPartsOnLegs | IPartsOnColumn | IPartsOnPlinth;
 
   /** A seat on four legs. */
   export interface IPartsOnLegs extends IParts {
@@ -108,14 +108,27 @@ export namespace AutoMovieArchetypeSeat {
     footrest: boolean;
   }
 
-  /** A seat on one body under the middle of its pan. */
-  export interface IPartsOnBase extends IParts {
+  /** A seat that swivels on a column under the middle of its pan. */
+  export interface IPartsOnColumn extends IParts {
+    /** A column on a star base with a caster under the end of each spoke. */
+    base: "column";
+
     /**
-     * `column`: a swivelling column on a five-star base with casters. `plinth`: a
-     * hollow box under the whole pan, flat on the floor or, with a
-     * `footHeight`, on four feet.
+     * How many spokes the star has; five keep a turned sitter from tipping.
+     *
+     * @type uint32
+     * @minimum 1
      */
-    base: "column" | "plinth";
+    spokes: number;
+
+    /** Never: the bar joins two legs. */
+    footrest: false;
+  }
+
+  /** A seat on a box under its whole pan. */
+  export interface IPartsOnPlinth extends IParts {
+    /** A hollow box, flat on the floor or, with a `footHeight`, on four feet. */
+    base: "plinth";
 
     /** Never: the bar joins two legs. */
     footrest: false;
@@ -161,7 +174,7 @@ export namespace AutoMovieArchetypeSeat {
    * - `swivel`: an office chair's joint (a `hinge` about `+Y` through the
    *   column) with 180 degrees of yaw each way and no stop where the ends meet;
    *   it carries the seat, arms and arm posts, and the back through `recline`,
-   *   while the column and the five-star base stay fixed.
+   *   while the column and the star base stay fixed.
    * - `recline`: an office chair's backrest hinge along `-X` on the pin at the
    *   rear of the seat, riding `swivel`; its travel leans the back backward by
    *   up to `recline`, 25 degrees until stated, and carries the back.

@@ -95,7 +95,7 @@ export function declareWheeledBin(
         color: colors.wheel,
         shape: {
           type: "strut",
-          radius: scaled(0.25, bar),
+          radius: scaled(0.5, quantity<Dimension>("axle")),
           from: {
             part: null,
             offset: { x: scaled(-0.5, width), y: hub, z: axleZ },

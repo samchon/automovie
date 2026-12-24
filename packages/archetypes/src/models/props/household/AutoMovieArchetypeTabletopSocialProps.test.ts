@@ -86,6 +86,17 @@ describe("AutoMovieArchetypeTabletopSocialProps", (): void => {
     );
   });
 
+  test("reports signs too wide for the clock's display", (): void => {
+    const signed = (width: number): IAutoMovieModelDeclaration =>
+      AutoMovieArchetypeTabletopSocialProps.create({
+        kind: "chessClock",
+        ...chessClock,
+        sign: { width },
+      });
+    assert.ok(compiles(signed(0.3)));
+    assert.ok(!compiles(signed(3)));
+  });
+
   test("reports a button that sinks into the clock's case", (): void => {
     assert.ok(!compiles(clock({ buttonTravel: chessClock.buttonRise * 2 })));
   });

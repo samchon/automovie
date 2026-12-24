@@ -19,6 +19,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { releaseChannel } from "../rig-ties/releaseChannel";
 import { FOLDING_KNIFE_COLORS } from "./FOLDING_KNIFE_COLORS";
 import { FOLDING_KNIFE_LAWS } from "./FOLDING_KNIFE_LAWS";
+import { FOLDING_KNIFE_SHAPE } from "./FOLDING_KNIFE_SHAPE";
 import { FOLDING_KNIFE_SIZE } from "./FOLDING_KNIFE_SIZE";
 import { FOLDING_KNIFE_UNITS } from "./FOLDING_KNIFE_UNITS";
 
@@ -33,15 +34,26 @@ const OPEN: number = 180;
  * each, where the spine and the edge stand as shares of half its width, and
  * whether the edge is ground.
  */
-const BLADE = [
+const sectionsOf = (shape: AutoMovieArchetypeFoldingKnife.IShape) => [
   { ricasso: 0, point: 0, spine: 1, edge: -1, ground: false },
   { ricasso: 1, point: 0, spine: 1, edge: -1, ground: false },
-  // The grinding begins over a third of the ricasso.
-  { ricasso: 4 / 3, point: 0, spine: 1, edge: -1, ground: true },
+  { ricasso: 1 + shape.grind, point: 0, spine: 1, edge: -1, ground: true },
   { ricasso: null, point: 0, spine: 1, edge: -1, ground: true },
-  { ricasso: null, point: 0.63, spine: 0.55, edge: -0.75, ground: true },
-  { ricasso: null, point: 1, spine: 0.02, edge: -0.02, ground: true },
-] as const;
+  {
+    ricasso: null,
+    point: shape.shoulder,
+    spine: shape.spine,
+    edge: -shape.edge,
+    ground: true,
+  },
+  {
+    ricasso: null,
+    point: 1,
+    spine: shape.tip + shape.blunt,
+    edge: shape.tip - shape.blunt,
+    ground: true,
+  },
+];
 
 /**
  * A folding knife, its handle along `+Z` from the butt and its blade folded back
@@ -53,12 +65,13 @@ const BLADE = [
  * spine by a stud's thickness, so the stud meets nothing on its way round.
  */
 export function createFoldingKnifeArchetype(
-  { colors: chosen, ...params }: AutoMovieArchetypeFoldingKnife.IParams,
+  { colors: chosen, shape: shaped, ...params }: AutoMovieArchetypeFoldingKnife.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFoldingKnife.Affordance,
   Dimension
 > {
   const colors = { ...FOLDING_KNIFE_COLORS, ...chosen };
+  const shape = { ...FOLDING_KNIFE_SHAPE, ...shaped };
   const blade = quantity<Dimension>("blade");
   const handle = quantity<Dimension>("handle");
   const width = quantity<Dimension>("width");
@@ -158,7 +171,7 @@ export function createFoldingKnifeArchetype(
             reason: "The edge is ground thinner than the spine.",
           },
           {
-            terms: { blade: 1, ricasso: -4 / 3, pointLength: -1 },
+            terms: { blade: 1, ricasso: -1 - shape.grind, pointLength: -1 },
             minimum: 0,
             reason: "The ground blade runs between its ricasso and its point.",
           },
@@ -193,7 +206,7 @@ export function createFoldingKnifeArchetype(
         id: "blade",
         shape: {
           type: "loft",
-          outer: BLADE.map(({ ricasso, point, spine, edge, ground }) => {
+          outer: sectionsOf(shape).map(({ ricasso, point, spine, edge, ground }) => {
             const back = scaled<Dimension>(0.5, bladeThickness);
             const front = scaled<Dimension>(
               0.5,

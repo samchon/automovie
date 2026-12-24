@@ -213,7 +213,12 @@ export function createHelicopter(
   ];
 
   const thickness = quantity<Dimension>("bladeThickness");
-  const look = { thickness, trailing: build.trailing, color: colors.blades };
+  const look = {
+    thickness,
+    trailing: build.trailing,
+    thickest: build.thickest,
+    color: colors.blades,
+  };
   // Blade 0 rests along +X, and its leading edge goes round about +Y.
   const blades = declareHelicopterBlades({
     ...look,

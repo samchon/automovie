@@ -10,6 +10,7 @@ import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "../../../internal/tabletop-soci
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "../../../internal/tabletop-social-props/TABLETOP_SOCIAL_PROPS_UNITS";
 import { createSingleCards } from "../../../internal/tabletop-social-props/createSingleCards";
 import { createTabletopSocialPropsArchetype } from "../../../internal/tabletop-social-props/createTabletopSocialPropsArchetype";
+import { CLOCK_SIGN } from "../../../internal/tabletop-social-props/CLOCK_SIGN";
 import { TABLETOP_SOCIAL_PROPS_COLORS } from "../../../internal/tabletop-social-props/TABLETOP_SOCIAL_PROPS_COLORS";
 
 /**
@@ -351,7 +352,31 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
 
     /** The time on the display under each button; `5:00` where it is absent. */
     reading?: Readonly<Partial<Record<"left" | "right", Reading>>>;
+
+    /** What differs of the display's signs from {@link SIGN}. */
+    sign?: Partial<ISign>;
   }
+
+  /** The seven-segment signs of a display, as shares of its height. */
+  export interface ISign {
+    /** A figure's width. */
+    width: number;
+
+    /** Its height. */
+    height: number;
+
+    /** The breadth of a bar and of a dot. */
+    bar: number;
+
+    /** The space to the next sign. */
+    gap: number;
+
+    /** The distance between the two dots of a colon. */
+    dots: number;
+  }
+
+  /** The authored signs of a chess clock whose author states none. */
+  export const SIGN: Readonly<ISign> = CLOCK_SIGN;
 
   /** Parameters of any tabletop prop. */
   export type IParams =

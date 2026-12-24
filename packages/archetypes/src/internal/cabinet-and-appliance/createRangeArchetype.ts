@@ -179,9 +179,9 @@ export function createRangeArchetype(
           id: `knob-mark-${k}`,
           shape: {
             type: "box",
-            width: knob.radius / 6,
-            height: knob.radius,
-            depth: 0.001,
+            width: knob.mark.width * knob.radius,
+            height: knob.mark.height * knob.radius,
+            depth: knob.mark.depth,
           },
           color: colors.body,
         },
@@ -245,7 +245,12 @@ export function createRangeArchetype(
             parent: {
               part: "fascia",
               align: { z: "max" },
-              offset: { x: across(place), y: knob.radius / 2, z: knob.length },
+              // The mark ends at the knob's rim.
+              offset: {
+                x: across(place),
+                y: (1 - knob.mark.height / 2) * knob.radius,
+                z: knob.length,
+              },
             },
             child: { part: `knob-mark-${k}`, align: { z: "min" } },
           },

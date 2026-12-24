@@ -17,6 +17,7 @@ export const SCENIC_BASKET_BUILDS: AutoMovieArchetypeScenicBasket.IBuilds = {
     lift: 0.25,
   },
   woodenFishBasket: {
+    panels: 8,
     floorWidth: 0.62,
     wall: 0.12,
     floor: 0.1,

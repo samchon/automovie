@@ -88,6 +88,14 @@ export namespace AutoMovieArchetypeScenicBasket {
 
   /** How a fish basket is made; shares are of its outside sizes. */
   export interface IFishBuild {
+    /**
+     * How many flat panels the wall has round the floor.
+     *
+     * @type uint32
+     * @minimum 3
+     */
+    panels: number;
+
     /** Width and depth of the floor. */
     floorWidth: number;
 
@@ -112,7 +120,7 @@ export namespace AutoMovieArchetypeScenicBasket {
     /** The `foot` with the lid's lip, the coils of the `body`, and the `lid`. */
     coilBasket: { foot: string; body: string; lid: string };
 
-    /** The `floor`, and those the wall's eight `panels` take in turn. */
+    /** The `floor`, and those the wall's `panels` take in turn. */
     woodenFishBasket: { floor: string; panels: readonly [string, ...string[]] };
   }
 

@@ -15,6 +15,7 @@ import { ACCESSORY_UNITS } from "./ACCESSORY_UNITS";
 import { BELT_BUCKLE } from "./BELT_BUCKLE";
 import { BELT_COLORS } from "./BELT_COLORS";
 import { BELT_LOOP } from "./BELT_LOOP";
+import { BELT_TONGUE } from "./BELT_TONGUE";
 import { beltBuckle } from "./beltBuckle";
 
 /**
@@ -31,9 +32,17 @@ export function createBelt(
   AutoMovieArchetypeAccessoryWearable.Affordance,
   Dimension
 > {
-  const { colors, waist, buckle: frameOf, loop: loopOf, ...authored } = params;
+  const {
+    colors,
+    waist,
+    buckle: frameOf,
+    loop: loopOf,
+    tongue: tongueOf,
+    ...authored
+  } = params;
   const { bar, round: corner } = { ...BELT_BUCKLE, ...frameOf };
   const loop = { ...BELT_LOOP, ...loopOf };
+  const tongue = { ...BELT_TONGUE, ...tongueOf };
   const { leather, metal } = { ...BELT_COLORS, ...colors };
   const hide = { color: leather, surface: "leather" } as const;
   const width = quantity("width");
@@ -76,7 +85,7 @@ export function createBelt(
         {
           terms: {
             length: 1,
-            width: -0.5,
+            width: -tongue.taper,
             buckleWidth: -1 - loop.behind,
             thickness: 0.5 * (bar - loop.width),
           },
@@ -110,8 +119,8 @@ export function createBelt(
         shape: {
           type: "loft",
           outer: [
-            across(west, scaled(0.25, width)),
-            across(sum(west, scaled(0.5, width)), half),
+            across(west, scaled(0.5 * tongue.tip, width)),
+            across(sum(west, scaled(tongue.taper, width)), half),
             across(east, half),
           ],
         },

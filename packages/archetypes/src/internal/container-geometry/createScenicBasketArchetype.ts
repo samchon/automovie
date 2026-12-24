@@ -32,9 +32,6 @@ type Body = Pick<
 /** Sides of the coil basket, enough to look round. */
 const SIDES: number = 24;
 
-/** The flaring wall's eight willow panels. */
-const PANELS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
-
 /** A coil basket under a lid that lifts off, or an open fish basket flaring to its rim. */
 export function createScenicBasketArchetype(
   params: AutoMovieArchetypeScenicBasket.IParams,
@@ -213,6 +210,10 @@ function declareFishBasket(
   build: AutoMovieArchetypeScenicBasket.IFishBuild,
   colors: AutoMovieArchetypeScenicBasket.IColors["woodenFishBasket"],
 ): Body {
+  const panels: readonly number[] = Array.from(
+    { length: build.panels },
+    (_, panel) => panel,
+  );
   const foot = build.floorWidth;
   const hollow = 1 - build.wall;
   const floor: Value = scaled(build.floor, height);
@@ -223,7 +224,7 @@ function declareFishBasket(
       x: scaled(share * 0.5, width),
       z: scaled(share * 0.5, depth),
     },
-    segments: PANELS.length,
+    segments: build.panels,
   });
   return {
     parts: [
@@ -235,7 +236,7 @@ function declareFishBasket(
         },
         color: colors.floor,
       },
-      ...PANELS.map(
+      ...panels.map(
         (
           panel,
         ): IAutoMovieModelDeclaration.INode<
@@ -245,7 +246,10 @@ function declareFishBasket(
           const side = (share: number, y: Value): RoundSection => ({
             ...section(share, y),
             segments: 1,
-            arc: { from: panel * 45, to: (panel + 1) * 45 },
+            arc: {
+              from: (360 * panel) / build.panels,
+              to: (360 * (panel + 1)) / build.panels,
+            },
           });
           return {
             id: `willow-panel-${panel}`,
@@ -261,7 +265,7 @@ function declareFishBasket(
     ],
     connections: [
       { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },
-      ...PANELS.map(
+      ...panels.map(
         (
           panel,
         ): IAutoMovieModelDeclaration.INode<
@@ -277,7 +281,7 @@ function declareFishBasket(
       declareScenicSupport(
         "inside",
         "floor",
-        PANELS.map((panel) => `willow-panel-${panel}`),
+        panels.map((panel) => `willow-panel-${panel}`),
       ),
     ]),
   };

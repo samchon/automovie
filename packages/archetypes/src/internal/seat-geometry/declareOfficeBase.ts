@@ -12,13 +12,12 @@ import { scaled } from "../authored-measures/scaled";
 type Dimension = AutoMovieArchetypeSeat.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 
-/** The five arms of a star base, which keep a turned sitter from tipping. */
-const SPOKES = [0, 1, 2, 3, 4] as const;
-
-/** A steel column on a five-star base with a caster under each spoke's end. */
+/** A steel column on a star base with a caster under each spoke's end. */
 export function declareOfficeBase(
   metal: string,
+  count: number,
 ): readonly Node<IAutoMovieModelElement>[] {
+  const spokes: readonly number[] = Array.from({ length: count }, (_, k) => k);
   const caster = quantity<Dimension>("caster");
   const steel = {
     hollow: quantity<Dimension>("tube"),
@@ -37,7 +36,7 @@ export function declareOfficeBase(
       },
       ...steel,
     },
-    ...SPOKES.map(
+    ...spokes.map(
       (k): Node<IAutoMovieModelElement> => ({
         id: `spoke-${k}`,
         shape: {
@@ -48,14 +47,14 @@ export function declareOfficeBase(
           to: {
             part: null,
             offset: { y: caster },
-            turn: { y: 72 * k },
+            turn: { y: (360 * k) / count },
             reach: { z: quantity<Dimension>("base") },
           },
         },
         ...steel,
       }),
     ),
-    ...SPOKES.map((k): Node<IAutoMovieModelElement> => {
+    ...spokes.map((k): Node<IAutoMovieModelElement> => {
       const end = (side: number): Node<IAutoMovieModelAnchor> => ({
         part: `spoke-${k}`,
         align: { y: "max" },

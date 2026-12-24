@@ -138,14 +138,16 @@ export namespace AutoMovieArchetypeWashingMachine {
     };
 
     /**
-     * The program dial: radius, length, place from the `+X` side and the degrees
-     * it turns either way.
+     * The program dial: radius, length, place from the `+X` side, the degrees it
+     * turns either way and the mark on its face, whose width and height are shares
+     * of the radius.
      */
     dial: {
       radius: number;
       length: number;
       inset: number;
       turn: number;
+      mark: { width: number; height: number; depth: number };
     };
   }
 

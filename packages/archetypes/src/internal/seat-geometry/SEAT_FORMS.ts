@@ -20,6 +20,7 @@ export const SEAT_FORMS: Readonly<
     ...PLAIN,
     name: "office chair",
     base: "column",
+    spokes: 5,
     back: "reclining",
     arms: "posts",
   },

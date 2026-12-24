@@ -40,4 +40,22 @@ describe("AutoMovieArchetypeSeat", (): void => {
         );
       }
   });
+
+  test("stands a column on as many spokes as its form states", (): void => {
+    const { office } = AutoMovieArchetypeSeat.FORMS;
+    assert.ok(office.base === "column");
+    for (const spokes of [4, 5]) {
+      const seat = AutoMovieArchetypeSeat.create({
+        ...AutoMovieArchetypeSeat.REFERENCE.office,
+        form: { ...office, spokes },
+        mass: 14,
+      });
+      requireArchetypeFixture(compiler.model.compile(seat));
+      for (const part of ["spoke", "caster"])
+        assert.equal(
+          seat.parts.filter(({ id }) => id.startsWith(`${part}-`)).length,
+          spokes,
+        );
+    }
+  });
 });

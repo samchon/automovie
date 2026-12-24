@@ -10,7 +10,9 @@ import { ACCESSORY_UNITS } from "../../../internal/accessory-wearable/ACCESSORY_
 import { BELT_BUCKLE } from "../../../internal/accessory-wearable/BELT_BUCKLE";
 import { BELT_COLORS } from "../../../internal/accessory-wearable/BELT_COLORS";
 import { BELT_KEEPER } from "../../../internal/accessory-wearable/BELT_KEEPER";
+import { BELT_LAP } from "../../../internal/accessory-wearable/BELT_LAP";
 import { BELT_LOOP } from "../../../internal/accessory-wearable/BELT_LOOP";
+import { BELT_TONGUE } from "../../../internal/accessory-wearable/BELT_TONGUE";
 import { createBelt } from "../../../internal/accessory-wearable/createBelt";
 import { createFastenedBelt } from "../../../internal/accessory-wearable/createFastenedBelt";
 
@@ -113,6 +115,9 @@ export namespace AutoMovieArchetypeAccessoryWearable {
 
     /** What differs of its keeper from {@link LOOP}. */
     loop?: Partial<ILoop>;
+
+    /** What differs of its tongue from {@link TONGUE}. */
+    tongue?: Partial<ITongue>;
   }
 
   /** The fastened belt's parameters. */
@@ -128,6 +133,15 @@ export namespace AutoMovieArchetypeAccessoryWearable {
 
     /** The loop that holds the tongue; {@link KEEPER} when absent. */
     keeper?: IKeeper;
+
+    /**
+     * How far round the waist the tongue reaches from the buckle's middle, degrees;
+     * {@link LAP} when absent.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 90
+     */
+    lap?: number;
   }
 
   /** The loop of a fastened belt, as shares of the strap's thickness. */
@@ -146,6 +160,15 @@ export namespace AutoMovieArchetypeAccessoryWearable {
 
     /** Its width along the strap, in thicknesses of the strap. */
     width: number;
+  }
+
+  /** The free end of an open belt, in widths of the strap. */
+  export interface ITongue {
+    /** Its width at the very end; the strap's own for a square end. */
+    tip: number;
+
+    /** How long the strap narrows toward it. */
+    taper: number;
   }
 
   /** The frame of a buckle, in thicknesses of the strap. */
@@ -176,6 +199,12 @@ export namespace AutoMovieArchetypeAccessoryWearable {
 
   /** The authored keeper of an open belt. */
   export const LOOP: Readonly<ILoop> = BELT_LOOP;
+
+  /** The authored tongue of an open belt. */
+  export const TONGUE: Readonly<ITongue> = BELT_TONGUE;
+
+  /** How far round the waist an authored belt's tongue reaches, degrees. */
+  export const LAP: number = BELT_LAP;
 
   /** The authored frame of a belt's buckle. */
   export const BUCKLE: Readonly<IBuckle> = BELT_BUCKLE;
