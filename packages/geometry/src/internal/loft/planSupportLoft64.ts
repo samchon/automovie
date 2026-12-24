@@ -332,19 +332,7 @@ export function planSupportLoft64(
       // isolated weak pair may be feasible only at that event station.
       if (before !== 0) {
         const event = section(before);
-        if (!event.success) {
-          return prefix({
-            ...event,
-            errors: event.errors.map((finding) =>
-              finding.reason.startsWith("unsupported-support-section:")
-                ? {
-                    ...finding,
-                    reason: `unsupported-support-collapse: event section has no positive area. ${finding.reason}`,
-                  }
-                : finding,
-            ),
-          });
-        }
+        if (!event.success) return prefix(event);
       }
       const middle: number = before + (after - before) / 2;
       const physicalBefore: number =
