@@ -6,17 +6,22 @@ import type {
 } from "@automovie/interface";
 
 import { FLOWER_BANDS } from "../../internal/plant-geometry/FLOWER_BANDS";
+import { FLOWER_COLORS } from "../../internal/plant-geometry/FLOWER_COLORS";
+import { FLOWER_PROPORTIONS } from "../../internal/plant-geometry/FLOWER_PROPORTIONS";
 import { FLOWER_UNITS } from "../../internal/plant-geometry/FLOWER_UNITS";
 import { createFlower } from "../../internal/plant-geometry/createFlower";
 
 /** An oxeye daisy whose stem bends in the wind. */
 export namespace AutoMovieArchetypeFlower {
   /**
-   * Declares an oxeye daisy (Leucanthemum vulgare) rooted at the origin.
+   * Declares an oxeye daisy (Leucanthemum vulgare) rooted at the origin, or
+   * another flower of one bloom on one stem.
    *
-   * One stem rises to a bloom of white rays round a yellow disc, tilted 45
-   * degrees toward `+Z`, over three leaves at its foot. Yaw the plant so that
-   * the shot's mean wind runs along its `Z`, the way the stem bends.
+   * One stem rises to a bloom of rays round a disc, tilted toward `+Z`, over
+   * leaves at its foot. A daisy's rays are white and its disc yellow, it tilts 45
+   * degrees and has three leaves. The stem leans as one stiff rod, and the leaves
+   * stay on the ground. Yaw the plant so that the shot's mean wind runs along its
+   * `Z`, the way the stem leans.
    *
    * @param params The live shoot's mass, and any dimension to fix.
    * @param seed Draws the dimensions left out.
@@ -47,9 +52,9 @@ export namespace AutoMovieArchetypeFlower {
    * - `bloom`: the bloom's diameter.
    * - `leaf`: a leaf's length.
    * - `mass`: the live shoot.
-   * - `radius`, `tilt`, `incline`, `rise`: the bloom's radius, its lean from
-   *   level and from upright, and the height it adds over the stem. The author
-   *   states none of them.
+   * - `tilt`: the bloom's lean from level, stated in the form.
+   * - `radius`, `incline`, `rise`: the bloom's radius, its lean from upright, and
+   *   the height it adds over the stem. The author states none of them.
    */
   export type Dimension =
     | "height"
@@ -60,6 +65,59 @@ export namespace AutoMovieArchetypeFlower {
     | "tilt"
     | "incline"
     | "rise";
+
+  /**
+   * Where the height, bloom and leaf come from: `published` draws an oxeye
+   * daisy's, `specimen` takes the author's own and requires each.
+   */
+  export type Source = "published" | "specimen";
+
+  /** A flower's counts, shares and thicknesses. */
+  export interface IForm {
+    /** How far the bloom leans from level toward the front, 0 to 90 degrees. */
+    tilt: number;
+
+    /**
+     * Leaves round the stem's foot.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    leaves: number;
+
+    /** The disc's diameter as a share of the bloom's. */
+    disc: number;
+
+    /** The disc's thickness, metres. */
+    discThickness: number;
+
+    /** The rays' thickness, metres. */
+    rayThickness: number;
+
+    /** The stem's radius, metres. */
+    stemRadius: number;
+
+    /** A leaf's thickness, metres. */
+    leafThickness: number;
+
+    /** A leaf's width as a share of its length. */
+    leafWidth: number;
+
+    /** Where a leaf is widest, as a share of its length. */
+    leafWidest: number;
+
+    /** A leaf's rise from level, degrees. */
+    leafRise: number;
+  }
+
+  /** An oxeye daisy's form, authored where its source gives no figure. */
+  export const FORM: Readonly<IForm> = FLOWER_PROPORTIONS;
+
+  /** The parts that have a color of their own. */
+  export type Colored = "stem" | "rays" | "disc" | "leaf";
+
+  /** An oxeye daisy's authored colors. */
+  export const COLORS: Readonly<Record<Colored, string>> = FLOWER_COLORS;
 
   /** The live shoot's mass, and any drawn dimension to fix. */
   export interface IParams
@@ -74,6 +132,15 @@ export namespace AutoMovieArchetypeFlower {
 
     /** Mass of the live shoot, kilograms. */
     mass: number;
+
+    /** Where its sizes come from; `published` when absent. */
+    source?: Source;
+
+    /** What differs from {@link FORM}. */
+    form?: Partial<IForm>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Unique in a scene; `flower` when absent. */
     id?: string;

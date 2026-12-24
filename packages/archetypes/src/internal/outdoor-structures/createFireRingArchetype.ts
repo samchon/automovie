@@ -4,10 +4,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { FIRE_RING_BANDS } from "./FIRE_RING_BANDS";
+import { FIRE_RING_SEGMENTS } from "./FIRE_RING_SEGMENTS";
 import { FIRE_RING_UNITS } from "./FIRE_RING_UNITS";
-import type { IFireRingChoices } from "./IFireRingChoices";
 import { declareFireRing } from "./declareFireRing";
+
+type Dimension = AutoMovieArchetypeFireRing.Dimension;
 
 /** Declare a campground fire ring. */
 export function createFireRingArchetype(
@@ -15,13 +18,10 @@ export function createFireRingArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFireRing.Affordance,
-  AutoMovieArchetypeFireRing.Dimension
+  Dimension
 > {
-  const { kind, id: _id, location: _location, ...fixed } = params;
-  const draw: IAutoMovieModelDraw<
-    AutoMovieArchetypeFireRing.Dimension,
-    IFireRingChoices
-  > = {
+  const { kind, id, location, source, plates, ...fixed } = params;
+  const draw: IAutoMovieModelDraw<Dimension> = {
     family: "fireRing",
     units: FIRE_RING_UNITS,
     seed,
@@ -29,9 +29,26 @@ export function createFireRingArchetype(
     choices: {
       kind: {
         value: kind,
-        options: { campground: { bands: FIRE_RING_BANDS.campground } },
+        options: {
+          campground: {
+            choices: {
+              source: specimenChoice<Dimension>(
+                source,
+                FIRE_RING_BANDS.campground,
+                FIRE_RING_UNITS,
+              ),
+            },
+          },
+        },
       },
     },
+    constraints: [
+      {
+        terms: { diameter: 0.5, wall: -1 },
+        minimum: 0,
+        reason: "The wall leaves room for the fire.",
+      },
+    ],
   };
-  return declareFireRing(draw, params);
+  return declareFireRing(draw, location, id, plates ?? FIRE_RING_SEGMENTS);
 }

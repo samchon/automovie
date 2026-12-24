@@ -1,27 +1,34 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { GRASS_BANDS } from "./GRASS_BANDS";
+import { GRASS_COLORS } from "./GRASS_COLORS";
+import { GRASS_PROPORTIONS } from "./GRASS_PROPORTIONS";
 import { GRASS_UNITS } from "./GRASS_UNITS";
 import { declareGrass } from "./declareGrass";
 
-/** Declare a little bluestem clump. */
+type Dimension = AutoMovieArchetypeGrass.Dimension;
+
+/** Declare a little bluestem clump, or a bunchgrass of the author's sizes. */
 export function createGrass(
   params: AutoMovieArchetypeGrass.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeGrass.Affordance,
-  AutoMovieArchetypeGrass.Dimension
-> {
+): IAutoMovieModelDeclaration<AutoMovieArchetypeGrass.Affordance, Dimension> {
+  const { location, id, source, form, colors, ...fixed } = params;
   return declareGrass(
     {
       family: "grass",
       units: GRASS_UNITS,
       seed,
-      fixed: params,
-      bands: GRASS_BANDS,
+      fixed,
+      choices: {
+        source: specimenChoice<Dimension>(source, GRASS_BANDS, GRASS_UNITS),
+      },
     },
-    params.location,
-    params.id,
+    location,
+    id,
+    { ...GRASS_PROPORTIONS, ...form },
+    { ...GRASS_COLORS, ...colors },
   );
 }

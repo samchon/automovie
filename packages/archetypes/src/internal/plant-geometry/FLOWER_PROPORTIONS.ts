@@ -1,11 +1,11 @@
-import type { IFlowerProportions } from "./IFlowerProportions";
+import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
 
 /**
  * The daisy's authored form where no drawn dimension states it.
  *
  * NC State gives a disc up to 0.75 in on a bloom of 1 to 2 in.
  */
-export const FLOWER_PROPORTIONS: Readonly<IFlowerProportions> = {
+export const FLOWER_PROPORTIONS: Readonly<AutoMovieArchetypeFlower.IForm> = {
   tilt: 45,
   leaves: 3,
   disc: 0.375,

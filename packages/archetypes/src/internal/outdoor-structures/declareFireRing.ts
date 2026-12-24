@@ -1,38 +1,38 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
-import { FIRE_RING_SEGMENTS } from "./FIRE_RING_SEGMENTS";
-import type { IFireRingChoices } from "./IFireRingChoices";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+
+type Dimension = AutoMovieArchetypeFireRing.Dimension;
 
 /**
  * A wall of flat plates whose outer faces touch the outside circle, the middle
- * of one of them toward `+Z`.
+ * of the first of them toward `+Z`.
  */
 export function declareFireRing(
-  draw: IAutoMovieModelDraw<
-    AutoMovieArchetypeFireRing.Dimension,
-    IFireRingChoices
-  >,
-  params: AutoMovieArchetypeFireRing.IParams,
+  draw: IAutoMovieModelDraw<Dimension>,
+  location: IAutoMovieCompilerLocation,
+  id: string | undefined,
+  plates: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFireRing.Affordance,
-  AutoMovieArchetypeFireRing.Dimension
+  Dimension
 > {
-  const diameter = { dimension: "diameter" } as const;
-  const height = { dimension: "height" } as const;
-  const wall = { dimension: "wall" } as const;
-  const mass = { dimension: "mass" } as const;
-  const outer = { operator: "*", left: 0.5, right: diameter } as const;
-  const inner = { operator: "-", left: outer, right: wall } as const;
-  /** Half a plate's share of the circle: fixed by how it is drawn. */
-  const turn: number = 180 / FIRE_RING_SEGMENTS;
+  const wall = quantity<Dimension>("wall");
+  const outer = scaled<Dimension>(0.5, quantity<Dimension>("diameter"));
+  const inner = difference<Dimension>(outer, wall);
+  /** Where the first plate begins, half its share of the circle before `+Z`. */
+  const from: number = 90 - 180 / plates;
   return {
     type: "model",
-    location: params.location,
-    id: params.id ?? "fireRing",
+    location,
+    id: id ?? "fireRing",
     name: "fire ring",
     draw,
     parts: [
@@ -44,10 +44,10 @@ export function declareFireRing(
           type: "tube",
           stations: [
             { y: 0, outer, inner },
-            { y: height, outer, inner },
+            { y: quantity<Dimension>("height"), outer, inner },
           ],
-          segments: FIRE_RING_SEGMENTS,
-          arc: { from: turn, to: turn + 360 },
+          segments: plates,
+          arc: { from, to: from + 360 },
           radii: "face",
         },
       },
@@ -60,10 +60,8 @@ export function declareFireRing(
         direction: "normal",
         at: {
           part: "plate",
-          align: { y: "max", z: "max" },
-          offset: {
-            z: { operator: "*", left: -0.5, right: wall },
-          },
+          align: { y: "max" },
+          offset: { z: difference<Dimension>(outer, scaled(0.5, wall)) },
         },
       },
       {
@@ -73,6 +71,6 @@ export function declareFireRing(
         at: { part: null },
       },
     ],
-    physics: { mass, material: "steel" },
+    physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

@@ -6,7 +6,6 @@ import type {
 
 import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
 import { scaled } from "../authored-measures/scaled";
-import { FLOWER_PROPORTIONS } from "./FLOWER_PROPORTIONS";
 
 type Dimension = AutoMovieArchetypeFlower.Dimension;
 type Expr =
@@ -23,6 +22,8 @@ export function declareFlower(
   draw: IAutoMovieModelDraw<Dimension>,
   location: IAutoMovieCompilerLocation,
   id: string | undefined,
+  form: Readonly<AutoMovieArchetypeFlower.IForm>,
+  colors: Readonly<Record<AutoMovieArchetypeFlower.Colored, string>>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeFlower.Affordance, Dimension> {
   const {
     leaves,
@@ -34,7 +35,7 @@ export function declareFlower(
     leafWidth,
     leafWidest,
     leafRise,
-  } = FLOWER_PROPORTIONS;
+  } = form;
   const height: Expr = { dimension: "height" };
   const bloom: Expr = { dimension: "bloom" };
   const leaf: Expr = { dimension: "leaf" };
@@ -54,10 +55,11 @@ export function declareFlower(
     id: id ?? "flower",
     name: "flower",
     draw,
+    relations: [{ type: "on", things: ["disc"], of: "rays" }],
     parts: [
       {
         id: "stem",
-        color: "#4f7a35",
+        color: colors.stem,
         shape: {
           type: "cylinder",
           radius: stemRadius,
@@ -66,12 +68,12 @@ export function declareFlower(
       },
       {
         id: "rays",
-        color: "#f4f2ea",
+        color: colors.rays,
         shape: { type: "cylinder", radius, height: rayThickness },
       },
       {
         id: "disc",
-        color: "#e3b318",
+        color: colors.disc,
         shape: {
           type: "cylinder",
           radius: centre,
@@ -80,7 +82,7 @@ export function declareFlower(
       },
       {
         id: "leaf",
-        color: "#4f7a35",
+        color: colors.leaf,
         shape: {
           type: "extrusion",
           outer: [

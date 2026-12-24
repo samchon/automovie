@@ -18,7 +18,8 @@ export namespace AutoMovieArchetypeTent {
    *
    * A performer walks in through an outer door and an inner one. The poles, guy
    * lines, door flaps and windows are not drawn; the mass is the packed tent's
-   * and includes them.
+   * and includes them. A `specimen` is a tent of the same form in its author's
+   * sizes.
    *
    * @param params Source location, kind and any dimension the author fixes.
    * @param seed Draws within each free dimension's band.
@@ -81,13 +82,25 @@ export namespace AutoMovieArchetypeTent {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     TENT_UNITS;
 
-  /** Source location, kind and any free dimension fixed inside its band. */
+  /**
+   * Where a tent's sizes come from: `published` draws them from UNHCR's drawing,
+   * `specimen` takes the author's own and requires each.
+   */
+  export type Source = "published" | "specimen";
+
+  /**
+   * Source location, kind, source and any free dimension, inside its band where
+   * the source is published.
+   */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     location: IAutoMovieCompilerLocation;
 
     /** Which tent. */
     kind: Kind;
+
+    /** Where its sizes come from; `published` when absent. */
+    source?: Source;
 
     /** The model's id, unique in a scene; `tent` when absent. */
     id?: string;

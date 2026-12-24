@@ -1,2 +1,2 @@
-/** Authored count of plates that make the circle. */
+/** The flat plates of a ring whose author states none, an authored count. */
 export const FIRE_RING_SEGMENTS: number = 16;

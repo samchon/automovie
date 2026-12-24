@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
@@ -13,7 +14,10 @@ import { sum } from "../authored-measures/sum";
 import { boxPart } from "../device-parts/boxPart";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
-import type { ITentChoices } from "./ITentChoices";
+
+/** The two sides of the ridge, and the two ends with a vestibule each. */
+const SIDES = ["Left", "Right"] as const;
+const ENDS = ["Front", "Back"] as const;
 
 type Dimension = AutoMovieArchetypeTent.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -34,9 +38,10 @@ type Connection = IAutoMovieModelDeclaration.INode<
  * not declared.
  */
 export function declareTent(
-  draw: IAutoMovieModelDraw<Dimension, ITentChoices>,
-  params: AutoMovieArchetypeTent.IParams,
-): IAutoMovieModelDeclaration<AutoMovieArchetypeTent.Affordance, Dimension> {
+  draw: IAutoMovieModelDraw<Dimension>,
+  location: IAutoMovieCompilerLocation,
+  id: string | undefined,
+):IAutoMovieModelDeclaration<AutoMovieArchetypeTent.Affordance, Dimension> {
   const outer: string = "#c9c2a8";
   const inner: string = "#e6e1d2";
   const canvas: Bind = quantity("canvas");
@@ -199,10 +204,30 @@ export function declareTent(
 
   return {
     type: "model",
-    location: params.location,
-    id: params.id ?? "tent",
+    location,
+    id: id ?? "tent",
     name: "relief family tent",
     draw,
+    relations: [
+      {
+        type: "apart",
+        things: [
+          ...SIDES.flatMap((side) => [`innerWall${side}`, `innerRoof${side}`]),
+          ...ENDS.map((end) => `innerEnd${end}`),
+        ],
+        from: [
+          ...SIDES.flatMap((side) => [`wall${side}`, `roof${side}`]),
+          ...ENDS.flatMap((end) => [
+            `hip${end}`,
+            ...SIDES.flatMap((side) => [
+              `flank${end}${side}`,
+              `vestibule${end}${side}`,
+              `jamb${end}${side}`,
+            ]),
+          ]),
+        ],
+      },
+    ],
     parts,
     connections,
     sites: (

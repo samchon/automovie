@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A boxwood is one stem and one third of an ellipsoid repeated three times, under a skin that the compiler draws over the thirds and lets follow the stems.
+One stem and its sector of an ellipsoid are repeated round the root, three times for a boxwood or as often as the author says, each on a hinge at the ground. A skin that the compiler draws covers the sectors and follows the stems. Height, width and mass come from the boxwood's cited bands or, for a specimen, from the author; the crown's base, the stems' places and the colors are inputs with an authored default. Two rows refuse a crown that begins under the ground and stems that end outside it. A stem that leans far takes its sector into the ground, since the crown does not give way.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Crown and stem sizes are fixed shares of the height and the width, written as expressions. The unseen thirds only carry the crown; joining them into one surface is not done here.
+Crown and stem sizes are shares of the height and the width, written as expressions. A sector's angle is a full turn over the number of stems. Joining the sectors into one surface is the compiler's.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `shrub.test.ts` builds three sets of inputs whose crowns were once refused, and `natureModels.test.ts` admits each stem at 90 degrees and refuses 91.
+`shrub.test.ts` builds three sets of inputs whose crowns were once refused, and `natureModels.test.ts` admits each stem at 90 degrees and refuses 91. The plant cases build a shrub of five stems and own shares and refuse both rows. The cases of own sizes have not run yet.
 
-- satisfied: true
+- satisfied: false

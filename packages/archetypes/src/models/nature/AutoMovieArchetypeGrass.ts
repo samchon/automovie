@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { GRASS_BANDS } from "../../internal/plant-geometry/GRASS_BANDS";
+import { GRASS_COLORS } from "../../internal/plant-geometry/GRASS_COLORS";
+import { GRASS_PROPORTIONS } from "../../internal/plant-geometry/GRASS_PROPORTIONS";
 import { GRASS_UNITS } from "../../internal/plant-geometry/GRASS_UNITS";
 import { createGrass } from "../../internal/plant-geometry/createGrass";
 
@@ -15,14 +17,15 @@ export namespace AutoMovieArchetypeGrass {
    * A little bluestem (Schizachyrium scoparium) clump on the ground at the
    * origin, `+Y` up: leaf blades of the drawn length and width rising from
    * the crown, and five flowering culms fanning to the drawn height and
-   * width, each topped by its raceme.
+   * width, each with its raceme round its upper end. Another bunchgrass takes
+   * its author's sizes and form.
    *
-   * Each culm bends in the wind on its own hinge at the ground, `culm0` to
+   * Each culm leans in the wind on its own hinge at the ground, `culm0` to
    * `culm4`, siblings on the root: the hinge's `+X` runs up the culm and its
    * `+Y`, about which it turns, lies level across it, square to `Z`, so
-   * positive travel leans the culm toward `+Z` and it bends up to 90 degrees
-   * either way. Yaw the clump so that the shot's mean wind runs along its
-   * `Z`. The blades ride the root.
+   * positive travel leans the culm toward `+Z`, up to 90 degrees either way.
+   * Yaw the clump so that the shot's mean wind runs along its `Z`. A culm
+   * leans as one stiff rod, and the blades, most of the clump, do not move.
    *
    * @param params Source location, model id and any fixed dimensions.
    * @param seed A number that draws the unfixed dimensions inside their bands.
@@ -47,10 +50,74 @@ export namespace AutoMovieArchetypeGrass {
    */
   export type Dimension = "height" | "width" | "blade" | "bladeWidth" | "mass";
 
-  /** Source location, model id and any fixed dimensions. */
+  /**
+   * Where the sizes come from: `published` draws little bluestem's, `specimen`
+   * takes the author's own and requires each.
+   */
+  export type Source = "published" | "specimen";
+
+  /** A bunchgrass clump's counts, shares and thicknesses. */
+  export interface IForm {
+    /**
+     * Leaf blades in the clump.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    blades: number;
+
+    /** A blade's lean from upright, degrees. */
+    bladeLean: number;
+
+    /** A blade's thickness, metres. */
+    bladeThickness: number;
+
+    /**
+     * Flowering culms in the clump.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    culms: number;
+
+    /** The first culm's bearing from `+Z` toward `+X`, degrees. */
+    culmBearing: number;
+
+    /** A culm's radius, metres. */
+    culmRadius: number;
+
+    /** The crown's width as a share of the clump's. */
+    crown: number;
+
+    /** The raceme's share of a culm, from its tip down. */
+    raceme: number;
+
+    /** A raceme's radius, metres, greater than the culm's inside it. */
+    racemeRadius: number;
+  }
+
+  /** Little bluestem's form, authored where its sources give no figure. */
+  export const FORM: Readonly<IForm> = GRASS_PROPORTIONS;
+
+  /** The parts that have a color of their own. */
+  export type Colored = "blade" | "culm" | "raceme";
+
+  /** Little bluestem's authored colors. */
+  export const COLORS: Readonly<Record<Colored, string>> = GRASS_COLORS;
+
+  /** Source location, model id, source, form and any fixed dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;
+
+    /** Where its sizes come from; `published` when absent. */
+    source?: Source;
+
+    /** What differs from {@link FORM}. */
+    form?: Partial<IForm>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The scene model id, which defaults to grass. */
     id?: string;
