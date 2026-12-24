@@ -11,6 +11,7 @@ import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
+import { CURTAIN_FITTINGS } from "./CURTAIN_FITTINGS";
 import { CURTAIN_SPACINGS } from "./CURTAIN_SPACINGS";
 import { drawWindowCovering } from "./drawWindowCovering";
 
@@ -24,12 +25,6 @@ const SIDES = [
   { name: "left", way: 1 },
   { name: "right", way: -1 },
 ] as const;
-
-/** Every ring from the leading one, 0, to the one fixed at the rod's end. */
-const RINGS: readonly number[] = Array.from(
-  { length: CURTAIN_SPACINGS + 1 },
-  (_, ring) => ring,
-);
 
 /**
  * A curtain rod with two rows of sliding rings, each led by a stiff hem.
@@ -53,13 +48,25 @@ export function createCurtainArchetype(
   const rodRadius = mul<Dimension>(0.5, rodDiameter);
   const rodEnd = mul<Dimension>(0.5, { dimension: "width" });
   const wandRadius = mul<Dimension>(0.5, wandDiameter);
-  // The rings are twice as wide as the rod and hang from its top; the hem and
-  // the cloth begin at their lowest point.
-  const ringBar = mul<Dimension>(0.1, rodDiameter);
-  const ringY = add(sub<Dimension>(mountHeight, rodRadius), ringBar);
-  const hookY = sub<Dimension>(mountHeight, mul(1.5, rodDiameter));
+  const { ring: ringRadius, tube, finial, bracket } = {
+    ...CURTAIN_FITTINGS,
+    ...params.fittings,
+  };
+  const spacings = params.spacings ?? CURTAIN_SPACINGS;
+  /** Every ring from the leading one, 0, to the one fixed at the rod's end. */
+  const rings = Array.from({ length: spacings + 1 }, (_, index) => index);
+  // The rings hang from the rod's top; the hem and the cloth begin at their
+  // lowest point.
+  const ringY = sub<Dimension>(
+    mountHeight,
+    mul(ringRadius - tube - 0.5, rodDiameter),
+  );
+  const hookY = sub<Dimension>(
+    mountHeight,
+    mul(2 * ringRadius - 0.5, rodDiameter),
+  );
   const spacing = mul<Dimension>(
-    1 / CURTAIN_SPACINGS,
+    1 / spacings,
     sub<Dimension>({ dimension: "panelWidth" }, hemWidth),
   );
 
@@ -80,14 +87,13 @@ export function createCurtainArchetype(
         surface: "plastic",
         color: "#a83a32",
       },
-      ...RINGS.map(
+      ...rings.map(
         (index): Node<IAutoMovieModelElement> => ({
           id: `${name}-ring-${index}`,
           shape: {
             type: "torus",
-            radius: rodDiameter,
-            tube: ringBar,
-            segments: 24,
+            radius: mul(ringRadius, rodDiameter),
+            tube: mul(tube, rodDiameter),
           },
           surface: "aluminium",
           color: "#c0c4ca",
@@ -95,7 +101,7 @@ export function createCurtainArchetype(
       ),
       {
         id: `${name}-finial`,
-        shape: { type: "sphere", radius: mul(0.9, rodDiameter) },
+        shape: { type: "sphere", radius: mul(finial, rodDiameter) },
         surface: "aluminium",
         color: "#8a8f96",
       },
@@ -103,7 +109,7 @@ export function createCurtainArchetype(
         id: `${name}-bracket`,
         shape: {
           type: "strut",
-          radius: mul(0.35, rodDiameter),
+          radius: mul(bracket, rodDiameter),
           from: {
             part: null,
             offset: { x: mul(way, rodEnd), y: mountHeight },
@@ -136,7 +142,7 @@ export function createCurtainArchetype(
         { y: "max" },
       ),
       placeAt(`${name}-finial`, { x: mul(way, rodEnd), y: mountHeight }),
-      ...RINGS.map((index) =>
+      ...rings.map((index) =>
         placeAt<Dimension>(
           `${name}-ring-${index}`,
           { x: mul(way, ringX(index)), y: ringY },
@@ -148,7 +154,7 @@ export function createCurtainArchetype(
   );
   const joints = SIDES.flatMap(
     ({ name, way }): readonly Node<IAutoMovieModelJoint<Affordance>>[] =>
-      RINGS.slice(0, -1).map(
+      rings.slice(0, -1).map(
         (index): Node<IAutoMovieModelJoint<Affordance>> => ({
           id:
             index > 0
@@ -166,7 +172,7 @@ export function createCurtainArchetype(
             },
           },
           // The rings share the way of the leading one evenly.
-          travel: mul(1 - index / CURTAIN_SPACINGS, drawTravel),
+          travel: mul(1 - index / spacings, drawTravel),
           ...(name === "left" && index === 0
             ? {}
             : { follows: { type: "stroke" as const, id: "track" as const } }),
@@ -205,7 +211,7 @@ export function createCurtainArchetype(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
-      ...RINGS.map(
+      ...rings.map(
         (index): Node<IAutoMovieModelSite<Affordance>> => ({
           id: `${name}Hook${index}`,
           kind: "socket",
@@ -229,6 +235,9 @@ export function createCurtainArchetype(
     id: params.id ?? "windowCovering",
     name: "curtain rod",
     draw: drawWindowCovering(params, seed),
+    relations: [
+      { type: "above", things: SIDES.map(({ name }) => `${name}-hem`) },
+    ],
     parts: [
       {
         id: "rod",

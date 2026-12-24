@@ -25,6 +25,18 @@ const curtain = (changes: Changes = {}) =>
     ...changes,
   });
 
+/** The curtain on its author's own fittings, six rings a side. */
+const fitted = (
+  fittings: Partial<AutoMovieArchetypeWindowCovering.ICurtainFittings>,
+) =>
+  AutoMovieArchetypeWindowCovering.create({
+    location: { file: FILE, line: 33, column: 3 },
+    kind: "curtain",
+    ...CURTAIN,
+    spacings: 5,
+    fittings,
+  });
+
 const blinds = (changes: Changes = {}) =>
   AutoMovieArchetypeWindowCovering.create({
     location: { file: FILE, line: 25, column: 3 },
@@ -196,6 +208,43 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
       (CURTAIN.panelWidth - CURTAIN.hemWidth - CURTAIN.drawTravel / 2) / 10,
     ),
   },
+  "window-covering-curtain-of-own-rings": {
+    create: () => fitted({ ring: 1.3, tube: 0.15, finial: 1.2, bracket: 0.5 }),
+    promises: [
+      {
+        name: "the sixth hook ends five spacings",
+        read: {
+          type: "distance",
+          from: { site: "leftHook0" },
+          to: { site: "leftHook5" },
+          along: "x",
+        },
+        equals: CURTAIN.panelWidth - CURTAIN.hemWidth,
+        within: 1e-9,
+      },
+      {
+        name: "a wider ring hangs lower under the rod",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "leftHook5" },
+          along: "y",
+        },
+        equals: CURTAIN.mountHeight - 2.1 * CURTAIN.rodDiameter,
+        within: 1e-9,
+      },
+      {
+        name: "a ring is as wide as its author says",
+        read: { type: "extent", parts: ["left-ring-2"], along: "y" },
+        equals: 2.9 * CURTAIN.rodDiameter,
+        within: 1e-3,
+      },
+    ],
+  },
+  "window-covering-curtain-of-tight-rings": {
+    create: () => fitted({ ring: 0.55 }),
+    refused: "The rod passes through its rings.",
+  },
   "window-covering-curtain-past-stop": {
     create: () => curtain(),
     state: { track: CURTAIN.drawTravel * 1.1 },
@@ -208,7 +257,7 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "window-covering-curtain-hem-under-floor": [
       { mountHeight: 2.03 },
-      "The leading hems hang clear of the floor.",
+      "below what carries the model",
     ],
     "window-covering-curtain-drawn-too-far": [
       { drawTravel: 0.88 },
@@ -387,7 +436,7 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
   ...refusalCases(blinds, {
     "window-covering-blinds-bar-under-floor": [
       { mountHeight: 1.1 },
-      "The lowered bar hangs above the floor.",
+      "bottom-bar reaches",
     ],
     "window-covering-blinds-too-many-slats": [
       { slatCount: 240 },
@@ -419,7 +468,7 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "window-covering-blinds-long-cord": [
       { cordLength: 1.2 },
-      "The tassel stays above the floor when the blind is raised.",
+      "tassel reaches",
     ],
   }),
   "window-covering-blinds-tilt-past-upright": {

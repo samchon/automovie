@@ -52,12 +52,11 @@ export namespace AutoMovieArchetypeWindowCovering {
    *
    * - `track`: the slider of a curtain's left leading edge toward `+X`, by up
    *   to `drawTravel` metres. `trackRight` follows it toward `-X`.
-   * - `leftRing1` to `leftRing9`, `rightRing1` to `rightRing9`: the sliders of
-   *   the other rings, from the leading edge outward, which follow `track`. The
-   *   outermost ring of each side is fixed.
-   * - `leftHook0` to `leftHook10`, `rightHook0` to `rightHook10`: the lowest
-   *   points of the rings in the same order, where the cloth's heading hangs,
-   *   `+Y` down.
+   * - `leftRing1`, `rightRing1` and so on: the sliders of the other rings, from
+   *   the leading edge outward, which follow `track`. The outermost ring of each
+   *   side is fixed; with ten spacings it is ring 10.
+   * - `leftHook0`, `rightHook0` and so on: the lowest points of the rings in the
+   *   same order, where the cloth's heading hangs, `+Y` down.
    * - `leftHemFoot`, `rightHemFoot`: the outer lower corners of the leading
    *   hems, where the cloth's lower corners are tied, `+Y` down.
    * - `leftDrawEdge`, `rightDrawEdge`: the leading edges of the two stiff hems,
@@ -176,8 +175,34 @@ export namespace AutoMovieArchetypeWindowCovering {
     /** Mass without the cloth, kilograms. */
     mass: number;
 
+    /**
+     * Equal spacings between the rings of one side, which has one ring more;
+     * ten when absent.
+     *
+     * @minimum 1
+     */
+    spacings?: number;
+
+    /** The rod's rings, finials and brackets; authored ones when absent. */
+    fittings?: Partial<ICurtainFittings>;
+
     /** Scene object ID, defaulting to `windowCovering`. */
     id?: string;
+  }
+
+  /** A curtain rod's fittings, each over the rod's diameter. */
+  export interface ICurtainFittings {
+    /** Radius of a ring to the middle of its bar; the rod passes through it. */
+    ring: number;
+
+    /** Radius of a ring's bar. */
+    tube: number;
+
+    /** Radius of the ball at each end of the rod. */
+    finial: number;
+
+    /** Radius of the arm from each end of the rod to the wall. */
+    bracket: number;
   }
 
   /** Measurements of one side's cloth. */

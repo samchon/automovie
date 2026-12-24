@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { CURTAIN_FITTINGS } from "./CURTAIN_FITTINGS";
 import { CURTAIN_SPACINGS } from "./CURTAIN_SPACINGS";
 import { WINDOW_COVERING_UNITS } from "./WINDOW_COVERING_UNITS";
 
@@ -69,69 +70,69 @@ const BLINDS_LIMITS: ReturnType<typeof authoredLimits<Dimension>> = {
 };
 
 /**
- * What keeps the parts of a curtain apart.
+ * The order in which a curtain's parts lie along and before its rod.
  *
- * @todo The compiler has no check that named parts keep clear of each other,
- * of the wall and of the floor over their joints' travel. Once it has, the
- * curtain names those pairs and these sums over its own sizes go.
+ * @todo The compiler's relations read distances at the ends of a joint's travel
+ *   between parts of the model. None states that things keep their order along a
+ *   line, which rings drawn past one another would break while apart, or that they
+ *   keep before the wall, a plane of the room. Such relations replace these sums.
  */
-const CURTAIN_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
-  {
-    terms: { width: 1, panelWidth: -2, rodDiameter: -2 },
-    minimum: 0,
-    reason: "Both closed sides hang between the ends of the rod.",
-  },
-  {
-    terms: { mountHeight: 1, drop: -1, rodDiameter: -1.5 },
-    minimum: 0,
-    reason: "The leading hems hang clear of the floor.",
-  },
-  {
-    // A ring is a fifth of the rod's diameter thick along the rod.
-    terms: {
-      panelWidth: 1,
-      hemWidth: -1,
-      drawTravel: -1,
-      rodDiameter: -0.2 * CURTAIN_SPACINGS,
+function curtainConstraints(
+  params: AutoMovieArchetypeWindowCovering.ICurtainParams,
+): readonly IAutoMovieModelConstraint<Dimension>[] {
+  const { ring, tube, finial } = { ...CURTAIN_FITTINGS, ...params.fittings };
+  const spacings = params.spacings ?? CURTAIN_SPACINGS;
+  return [
+    {
+      terms: { rodDiameter: ring - tube - 0.5 },
+      minimum: 0,
+      reason: "The rod passes through its rings.",
     },
-    minimum: 0,
-    reason: "The gathered rings stand beside one another.",
-  },
-  {
-    // A ring reaches 1.1 rod diameters behind the rod's axis.
-    terms: { wallGap: 1, rodDiameter: -1.1 },
-    minimum: 0,
-    reason: "The rings slide clear of the wall.",
-  },
-  {
-    terms: { drop: 1, wandLength: -1 },
-    minimum: 0,
-    reason: "The wand ends above the bottom of the hem.",
-  },
-  {
-    terms: { hemWidth: 1, wandDiameter: -1 },
-    minimum: 0,
-    reason: "The wand hangs in front of the leading hem.",
-  },
-];
+    {
+      terms: { width: 1, panelWidth: -2, rodDiameter: -2 * (finial + tube) },
+      minimum: 0,
+      reason: "Both closed sides hang between the ends of the rod.",
+    },
+    {
+      // A ring is as thick along the rod as its bar.
+      terms: {
+        panelWidth: 1,
+        hemWidth: -1,
+        drawTravel: -1,
+        rodDiameter: -2 * tube * spacings,
+      },
+      minimum: 0,
+      reason: "The gathered rings stand beside one another.",
+    },
+    {
+      terms: { wallGap: 1, rodDiameter: -(ring + tube) },
+      minimum: 0,
+      reason: "The rings slide clear of the wall.",
+    },
+    {
+      terms: { drop: 1, wandLength: -1 },
+      minimum: 0,
+      reason: "The wand ends above the bottom of the hem.",
+    },
+    {
+      terms: { hemWidth: 1, wandDiameter: -1 },
+      minimum: 0,
+      reason: "The wand hangs in front of the leading hem.",
+    },
+  ];
+}
 
 /**
- * What keeps the parts of a blind of this many slats apart.
+ * The order in which the parts of a blind of this many slats lie.
  *
- * @todo The compiler has no check that named parts keep clear of each other
- * and of the floor over their joints' travel. Once it has, the blind names
- * those pairs and these sums over its own sizes go, except the cord's fit in
- * its tassel.
+ * @todo The compiler's relations read every combination of the joints' ends, and
+ *   a blind is raised only with its slats level. A relation that names the pose it
+ *   holds in replaces these sums, except the cord's fit in its tassel.
  */
 function blindsConstraints(
   slatCount: number,
 ): readonly IAutoMovieModelConstraint<Dimension>[] {
   return [
-    {
-      terms: { mountHeight: 1, drop: -1 },
-      minimum: 0,
-      reason: "The lowered bar hangs above the floor.",
-    },
     {
       terms: {
         drop: 1,
@@ -172,26 +173,14 @@ function blindsConstraints(
       minimum: 0,
       reason: "The tassel holds the end of the cord.",
     },
-    {
-      terms: {
-        mountHeight: 1,
-        cordLength: -1,
-        tasselLength: -1,
-        drop: -1,
-        bottomHeight: 1,
-        stackPitch: slatCount + 1,
-      },
-      minimum: 0,
-      reason: "The tassel stays above the floor when the blind is raised.",
-    },
   ];
 }
 
-/** What keeps the parts of the chosen kind apart; the cloth has one part. */
+/** The order of the chosen kind's parts; the cloth has one part. */
 function constraintsOf(
   params: AutoMovieArchetypeWindowCovering.IParams,
 ): readonly IAutoMovieModelConstraint<Dimension>[] {
-  if (params.kind === "curtain") return CURTAIN_CONSTRAINTS;
+  if (params.kind === "curtain") return curtainConstraints(params);
   return params.kind === "blinds" ? blindsConstraints(params.slatCount) : [];
 }
 
@@ -202,7 +191,13 @@ export function drawWindowCovering(
 ): IAutoMovieModelDraw<Dimension> {
   // A dimension of another kind reaches the chosen kind's limits and is
   // refused.
-  const { location: _location, id: _id, kind, ...fixed } = params;
+  const { location: _location, id: _id, kind, ...sizes } = params;
+  const {
+    spacings: _spacings,
+    fittings: _fittings,
+    ...fixed
+  }: Partial<AutoMovieArchetypeWindowCovering.ICurtainParams> &
+    Partial<Record<Dimension, number>> = sizes;
   return {
     family: "windowCovering",
     units: WINDOW_COVERING_UNITS,

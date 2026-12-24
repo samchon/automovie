@@ -82,6 +82,8 @@ export function createVenetianBlindsArchetype(
     id: params.id ?? "windowCovering",
     name: "venetian blinds",
     draw: drawWindowCovering(params, seed),
+    // The bar hangs lowest at rest, and the tassel with the blind raised.
+    relations: [{ type: "above", things: ["bottom-bar", "tassel"] }],
     parts: [
       boxPart<Dimension>("head-rail", width, headHeight, headDepth, PAINT),
       ...slats.map((slat) =>
@@ -111,7 +113,6 @@ export function createVenetianBlindsArchetype(
         id: "tassel",
         shape: {
           type: "tube",
-          segments: 16,
           stations: [
             { y: 0, outer: mul(0.8, tasselRadius) },
             { y: mul(0.15, tasselLength), outer: tasselRadius },
