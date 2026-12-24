@@ -36,6 +36,7 @@ import { humanAnthropometry } from "./humanAnthropometry";
 import { humanDriveFindings } from "./humanDriveFindings";
 import { measureGarmentWearer } from "../garment-wearer/measureGarmentWearer";
 import { figureRig } from "../figure-rig/figureRig";
+import { figureWarnings } from "../figure-rig/figureWarnings";
 import { skinHuman } from "../figure-rig/skinHuman";
 import { humanFinding } from "./humanFinding";
 import { humanFootSite } from "./humanFootSite";
@@ -210,10 +211,11 @@ export function installHumanModel(
       const masses = weights && segments(context, { type: "content", input: { rig, bones, ...weights } });
       if (masses?.success === false) return masses;
       try {
-        return { success: true, value: figureRig("human", {
+        const made = figureRig("human", {
           joints, solids: geometry.value, segments: masses?.value.segments ?? null,
           person: masses && sex && stature ? { male: sex === "male", height: stature / 1000, mass: masses.value.mass } : null,
-        }) };
+        });
+        return { success: true, value: made, warnings: figureWarnings(made) };
       } catch (error) {
         return {
           success: false, value: null,
@@ -805,7 +807,7 @@ export function installHumanModel(
                 weights: weighed ? { observations: observations?.length ? observations : undefined, massKg, prior } : null,
                 sex: anatomy?.child("sex")?.value, stature: anatomy?.child("stature")?.value,
               } });
-              return made.success ? { success: true, value: { ...made.value, id: member.id } } : made;
+              return made.success ? { ...made, value: { ...made.value, id: member.id } } : made;
             },
             humanSegments: (): IProjection<"humanSegments"> => {
               const member = find(context, source);

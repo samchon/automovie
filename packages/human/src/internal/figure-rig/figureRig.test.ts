@@ -18,6 +18,7 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { M_AVERAGE } from "../test/people/M_AVERAGE";
+import { figureWarnings } from "./figureWarnings";
 
 type Rig = IAutoMovieModelProducts["rig"];
 
@@ -127,5 +128,22 @@ describe("The rig of a person", (): void => {
       motion.type === "axes" ? motion.axes : [motion.x, motion.y, motion.twist]);
     assert.ok(freedoms.every(({ strength }) => strength === undefined));
     assert.deepEqual(light.sites, rig.sites);
+  });
+
+  test("what it assumes and what it lacks is told beside it", (): void => {
+    const { massKg: _weight, ...unweighed } = person;
+    const named = (input: IAutoMovieHumanInput): readonly unknown[] => {
+      const result = compiler.model.product(input, { type: "rig" });
+      assert.ok(result.success);
+      return (result.warnings ?? []).map(({ severity, value }) => [severity, value]);
+    };
+    const [skin, elbow, strength] = named(person);
+    assert.deepEqual(skin, ["warning", "skin"]);
+    assert.deepEqual(elbow, ["warning", "leftLowerArm, rightLowerArm"]);
+    assert.match(JSON.stringify(strength), /leftLowerLeg/u);
+    // Nobody measured a strength without a weight, so none is assumed either.
+    assert.deepEqual(named(unweighed), [skin, elbow]);
+    const blind: Rig = { ...rig, sites: rig.sites!.filter(({ id }) => id !== "eyes") };
+    assert.deepEqual(figureWarnings(blind).map(({ value }) => value).slice(0, 2), ["eyes", "skin"]);
   });
 });

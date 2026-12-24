@@ -86,7 +86,7 @@ function readFigure(
 ): IAutoMovieStagingResult<IMadeRig> {
   const rig = request.model.product(key, { type: "rig" });
   return rig.success
-    ? { success: true, value: { ...rig.value, id: key.id } }
+    ? { success: true, value: { ...rig.value, id: key.id }, warnings: (rig.warnings ?? []).map(relativeFinding) }
     : { success: false, value: null, errors: rig.errors.map(relativeFinding) };
 }
 

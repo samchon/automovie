@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 
 import { modelSource } from "../test/modelSource";
 import type { IModelSource } from "./IModelSource";
+import type { IRigFinding } from "./IRigFinding";
 import { modelEnds } from "./modelEnds";
 import { modelTree } from "./modelTree";
 
@@ -45,7 +46,9 @@ const links: readonly IAutoMovieRigLink[] = ["head", "upper", "lower"].map((id) 
 describe("The ends of a model", (): void => {
   test("an effector is a site on the face of its link and the end of its chain", (): void => {
     const source = strut({});
-    const { sites, ends } = modelEnds(source, modelTree(source), links, new Set());
+    const report: IRigFinding[] = [];
+    const { sites, ends } = modelEnds(source, modelTree(source), links, new Set(), report);
+    assert.deepEqual(report, []);
     const [site] = sites;
     assert.ok(site?.surface.type === "patch");
     assert.equal(site.material, "rubber");
@@ -57,7 +60,7 @@ describe("The ends of a model", (): void => {
   test("the chain bends away from where the fold carries its end", (): void => {
     for (const direction of [1, -1] as const) {
       const source = strut({ swingFold: { link: "lower", direction } });
-      const bend = modelEnds(source, modelTree(source), links, new Set()).ends[0]!.bend;
+      const bend = modelEnds(source, modelTree(source), links, new Set(), []).ends[0]!.bend;
       assert.ok(bend?.type === "travel");
       assert.equal(bend.joint, "lower");
       // A positive turn about X carries a point below the joint to -Z, so the joint goes to +Z.
@@ -65,9 +68,11 @@ describe("The ends of a model", (): void => {
     }
   });
 
-  test("a name that is taken gets a mark, and an effector without a chain is no end", (): void => {
+  test("a name that is taken gets a mark, and an effector without a chain is no end and is told", (): void => {
     const source = strut({ chain: [] });
-    const { sites, ends } = modelEnds(source, modelTree(source), links, new Set(["pad"]));
+    const report: IRigFinding[] = [];
+    const { sites, ends } = modelEnds(source, modelTree(source), links, new Set(["pad"]), report);
+    assert.deepEqual(report.map(({ severity, value }) => [severity, value]), [["warning", "pad"]]);
     assert.deepEqual(sites.map((site) => site.id), ["pad#contact"]);
     assert.deepEqual(ends, []);
   });

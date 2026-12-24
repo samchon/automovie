@@ -47,7 +47,7 @@ export function modelRig(products: IModelSource): IAutoMovieStagingResult<IMadeR
   const source: IModelSource = withoutParts(whole, tree, sheets.parts);
   const bare: readonly IAutoMovieRigLink[] = modelFlow(source, modelLinks(source, tree));
   report.push(...modelLosses(whole, bare));
-  const reach = modelEnds(source, tree, bare, new Set(contacts.map((site) => site.id)));
+  const reach = modelEnds(source, tree, bare, new Set(contacts.map((site) => site.id)), report);
   const wheels = modelWheels(source, tree, bare, report);
   const springs = modelSprings(source, tree, bare, report);
   const sites: readonly IAutoMovieRigSite[] = [...sheets.sites, ...reach.sites, ...wheels.sites];

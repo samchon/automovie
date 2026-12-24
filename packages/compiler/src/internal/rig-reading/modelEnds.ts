@@ -13,7 +13,9 @@ import type {
 
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
+import type { IRigFinding } from "./IRigFinding";
 import { carrierOf } from "./carrierOf";
+import { rigLosses } from "./rigLosses";
 
 /** What the parts of a model that reach for something add to its rig. */
 interface IEnds {
@@ -32,6 +34,9 @@ interface IEnds {
  * the sign `s` about the axis `a` moves the outer end, which lies along `l`, by
  * `s · (a × l)`. The joint itself gives way to the other side.
  *
+ * An effector that no joint of its own chain moves has a site and no end. It is named in a
+ * warning.
+ *
  * @param taken Ids of the sites that are made already.
  */
 export function modelEnds(
@@ -39,9 +44,11 @@ export function modelEnds(
   tree: IModelTree,
   links: readonly IAutoMovieRigLink[],
   taken: ReadonlySet<string>,
+  report: IRigFinding[],
 ): IEnds {
   const sites: IAutoMovieRigSite[] = [];
   const ends: IAutoMovieModelRig.IEnd[] = [];
+  const still: string[] = [];
   const parents: ReadonlyMap<string, string | null> = new Map(
     (source.entity?.rig.bones ?? []).map((bone): [string, string | null] => [bone.bone, bone.parent]),
   );
@@ -59,7 +66,10 @@ export function modelEnds(
     });
     const before: string | null = chain[0] === undefined ? null : parents.get(chain[0]) ?? null;
     const from: string | null = before === null ? null : carrierOf(source, tree, before).link;
-    if (from === null || from === link) continue;
+    if (from === null || from === link) {
+      still.push(id);
+      continue;
+    }
     const bend: IAutoMovieRigBend | undefined = bendOf(
       effector.swingFold,
       from,
@@ -67,6 +77,7 @@ export function modelEnds(
     );
     ends.push({ id, from, site, ...(bend === undefined ? {} : { bend }) });
   }
+  report.push(...rigLosses(still.map((id) => [id, "No joint of its own moves this effector, so it is a site and no end."])));
   return { sites, ends };
 
   function bendOf(

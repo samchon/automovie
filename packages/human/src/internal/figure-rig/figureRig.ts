@@ -35,6 +35,19 @@ export function figureRig(id: string, figure: IHumanFigure): IAutoMovieModelProd
     shares: figureShares(),
     carriers: [{ link: "hips", ends: [ENDS.leftHeel, ENDS.leftToes, ENDS.rightHeel, ENDS.rightToes] }],
     symmetries: [figureMirror([links, joints, sites, ends].flatMap((parts) => parts.map((part) => part.id)))],
-    materials: [{ id: SKIN, friction: 0.7 }],
+    materials: [{ id: SKIN, friction: SKIN_FRICTION }],
   };
 }
+
+/**
+ * Coefficient of friction of the ridged skin of palms and soles on another matter.
+ *
+ * It is the mean of the palm over aluminium, nylon, silicone, a cotton sock and Pelite, with
+ * a deviation of 0.22 and single values from 0.24 to 1.26 over all sites. Ten adults had a
+ * ring turned on their clean, untreated skin, so it holds for a surface that slides. The
+ * study measured no sole, which is assumed to be like the palm.
+ *
+ * @reference Zhang and Mak, "In vivo friction properties of human skin", Prosthetics and
+ *   Orthotics International 23(2), 1999, 135-141.
+ */
+const SKIN_FRICTION: number = 0.62;
