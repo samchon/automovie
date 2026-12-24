@@ -2,11 +2,7 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "paths": {
-      "@automovie/film": ["../film/lib/index.d.ts"],
-      "@automovie/geometry": ["../geometry/lib/index.d.ts"],
-      "@automovie/human": ["../human/lib/index.d.ts"],
-      "@automovie/interface": ["../interface/lib/index.d.ts"],
-      "@automovie/kinematics": ["../kinematics/lib/index.d.ts"]
+      "@automovie/*": ["../*/lib/index.d.ts"]
     }
   }
 }
