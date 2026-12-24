@@ -1,29 +1,14 @@
 # Solve and search
 
-## Reduce the problem
+## Search
 
-- Remove from the unknowns every value the request prescribes.
-- Describe the remaining freedom with the fewest parameters. Two fixed points on a rigid body leave one angle.
-- Compute the range each limit allows for a parameter and intersect the ranges. Search only where you cannot compute a range.
-- An empty intersection proves infeasibility only if no range leaves out a feasible value. If a range includes infeasible values, check the chosen point against the original limit.
+- Remove from the unknowns every value the request prescribes, and describe the remaining freedom with the fewest parameters.
+- Compute the range each limit allows for a parameter and intersect the ranges. Search only where you cannot compute a range. An empty intersection proves infeasibility only if no range leaves out a feasible value.
 - Choose a branch, such as the side an elbow bends to, over all the keys it must serve, never key by key.
-- Solve groups separately, and join two groups only where a limit connects them.
-- Prepare once what all candidates share. For each candidate, compute only what its next test reads.
-
-## Order the tests
-
-- Run first the test that rejects the most candidates per unit of time.
-- Reject a candidate at its first violation.
-- When a fast calculation has an error bound that settles the answer, accept it. Run the exact calculation only for the rest.
-- Skip a candidate untested only if a bound proves that it fails, or that it loses under the tie rule.
-- Compare the search with exhaustive small cases, including ties.
-
-## Start and stop
-
-- Start from a closed-form estimate, or from the previous key's solution if both keys share a branch and contacts. If that start fails, solve again from the estimate.
-- Use the previous key only during preparation, in key order, never the last call's result.
+- Skip a candidate untested only if a bound proves that it fails, or that it loses under the tie rule. Compare the search with exhaustive small cases, including ties.
+- Start from a closed-form estimate, or during preparation from the previous key's solution, never from the last call's result.
 - Put limits inside the solve. Never clamp a solution to meet a limit the solve left out.
-- Take each tolerance from the consumer or from an established engine, and use it in the solver and in the verdict. Stop when the result meets it. Never require a zero error.
+- Take each tolerance from the consumer or from an established engine, and use it in the solver and in the verdict. Never require a zero error.
 - When a target is missed, keep the best pose found and measure its error.
 
 ## Accept
