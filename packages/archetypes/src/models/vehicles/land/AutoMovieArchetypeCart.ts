@@ -12,16 +12,12 @@ import { CART_BANDS } from "../../../internal/wheeled-carriages/CART_BANDS";
 import { CART_PART_REFERENCE } from "../../../internal/wheeled-carriages/CART_PART_REFERENCE";
 import { CART_CARRIAGE } from "../../../internal/wheeled-carriages/CART_CARRIAGE";
 import { CART_COLORS } from "../../../internal/wheeled-carriages/CART_COLORS";
-import { CART_GRIP } from "../../../internal/wheeled-carriages/CART_GRIP";
+import { CART_READINGS } from "../../../internal/wheeled-carriages/CART_READINGS";
 import { CART_KINDS } from "../../../internal/wheeled-carriages/CART_KINDS";
 import { CART_LIMBER } from "../../../internal/wheeled-carriages/CART_LIMBER";
-import { CART_LINE } from "../../../internal/wheeled-carriages/CART_LINE";
-import { CART_LINE_LENGTH } from "../../../internal/wheeled-carriages/CART_LINE_LENGTH";
 import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
 import { CART_NAMES } from "../../../internal/wheeled-carriages/CART_NAMES";
 import { CART_RESTS } from "../../../internal/wheeled-carriages/CART_RESTS";
-import { CART_RICKSHAW_FOOTBOARD } from "../../../internal/wheeled-carriages/CART_RICKSHAW_FOOTBOARD";
-import { CART_RICKSHAW_SEAT_WIDTH } from "../../../internal/wheeled-carriages/CART_RICKSHAW_SEAT_WIDTH";
 import { CART_SOURCES } from "../../../internal/wheeled-carriages/CART_SOURCES";
 import { CART_UNITS } from "../../../internal/wheeled-carriages/CART_UNITS";
 import { CART_WAGON } from "../../../internal/wheeled-carriages/CART_WAGON";
@@ -272,14 +268,14 @@ export namespace AutoMovieArchetypeCart {
    * A wheelbarrow handgrip's length, metres: the 130 mm of the Matador M-130-L4
    * data sheet.
    */
-  export const GRIP: number = CART_GRIP;
+  export const GRIP: number = CART_READINGS.grip;
   /**
    * A single horse's driving lines' length from the bit, metres: the 14 ft of
    * stock horse lines.
    */
-  export const LINES: number = CART_LINE_LENGTH;
+  export const LINES: number = CART_READINGS.lineLength;
   /** A single horse's driving line's width, metres: 3/4 in leather reins. */
-  export const LINE: number = CART_LINE;
+  export const LINE: number = CART_READINGS.line;
   /**
    * The traces and driving lines between a horse in harness and the cart it
    * draws, each through the named sites of the horse and then of the cart. A
@@ -296,12 +292,12 @@ export namespace AutoMovieArchetypeCart {
    * A rickshaw seat's width, metres: 21 in, from the Hong Kong public rickshaw
    * rules of 1882.
    */
-  export const RICKSHAW_SEAT_WIDTH: number = CART_RICKSHAW_SEAT_WIDTH;
+  export const RICKSHAW_SEAT_WIDTH: number = CART_READINGS.rickshawSeat;
   /**
    * A rickshaw footboard's distance ahead of the seat, metres: 23 in from the
    * seat to the footboard's front, from the same rules.
    */
-  export const RICKSHAW_FOOTBOARD: number = CART_RICKSHAW_FOOTBOARD;
+  export const RICKSHAW_FOOTBOARD: number = CART_READINGS.rickshawFootboard;
   /** Authored radius of a shaft, metres. */
   export const SHAFT_RADIUS: number = CART_PART_REFERENCE.shafts.shaftDiameter! / 2;
   /** Authored thickness of a wagon body's boards, metres. */

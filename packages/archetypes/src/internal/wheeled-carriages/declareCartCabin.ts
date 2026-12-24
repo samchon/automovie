@@ -13,7 +13,7 @@ import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { CART_LINE } from "./CART_LINE";
+import { CART_READINGS } from "./CART_READINGS";
 import { CART_SIDES } from "./CART_SIDES";
 import { CART_CABIN_CONSTRAINTS } from "./CART_CABIN_CONSTRAINTS";
 import type { ICartBuild } from "./ICartBuild";
@@ -386,7 +386,7 @@ export function declareCartCabin(
             ),
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },
-          aperture: CART_LINE,
+          aperture: CART_READINGS.line,
         })),
       ],
       relations: [

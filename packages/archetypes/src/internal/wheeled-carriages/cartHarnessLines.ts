@@ -1,5 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { CART_LINE_LENGTH } from "./CART_LINE_LENGTH";
+import { CART_READINGS } from "./CART_READINGS";
 import type { ICartHarnessLine } from "./ICartHarnessLine";
 
 /**
@@ -26,15 +25,15 @@ export function cartHarnessLines(
     },
     {
       id: "line-left",
-      radius: (3 / 8) * AutoMovieArchetypeUnits.INCH,
-      length: CART_LINE_LENGTH,
+      radius: CART_READINGS.line / 2,
+      length: CART_READINGS.lineLength,
       horse: ["leftBit", "leftRing", "leftTerret"],
       cart: "leftLineGrip",
     },
     {
       id: "line-right",
-      radius: (3 / 8) * AutoMovieArchetypeUnits.INCH,
-      length: CART_LINE_LENGTH,
+      radius: CART_READINGS.line / 2,
+      length: CART_READINGS.lineLength,
       horse: ["rightBit", "rightRing", "rightTerret"],
       cart: "rightLineGrip",
     },

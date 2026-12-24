@@ -1,15 +1,14 @@
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { CAR_CIVIC_BODY } from "./CAR_CIVIC_BODY";
-import { CAR_HONDA_SOURCE } from "./CAR_HONDA_SOURCE";
 import { CAR_JAZZ_BODY } from "./CAR_JAZZ_BODY";
 import { CAR_RANGER_TYRES } from "./CAR_RANGER_TYRES";
-import { CAR_TRANSIT_L1 } from "./CAR_TRANSIT_L1";
-import { CAR_TRANSIT_L2_LENGTH } from "./CAR_TRANSIT_L2_LENGTH";
-import { CAR_TRANSIT_NOSE } from "./CAR_TRANSIT_NOSE";
-import { CAR_TRANSIT_SOURCE } from "./CAR_TRANSIT_SOURCE";
-import { CAR_TRANSIT_TYRES } from "./CAR_TRANSIT_TYRES";
+import { CAR_TRANSIT } from "./CAR_TRANSIT";
 import type { ICarModels } from "./ICarModels";
+
+/** The hatchbacks, read at their maker's specification pages. */
+const HONDA: string =
+  "Honda UK specifications (https://www.honda.co.uk/cars/new/jazz-hybrid/specifications.html, https://www.honda.co.uk/cars/new/civic-hybrid/specifications.html)";
 
 /**
  * The read car models by class: each model's figures whole, the ranges a single
@@ -83,15 +82,8 @@ export const CAR_MODELS: Readonly<ICarModels> = {
       camry: { width: 1.84, height: 1.445, wheelbase: 2.82 },
     },
     van: {
-      transitL1: CAR_TRANSIT_L1,
-      transitL2: {
-        length: CAR_TRANSIT_L2_LENGTH,
-        frontOverhang: CAR_TRANSIT_NOSE,
-        width: 2.032,
-        rearWheelhouse: CAR_TRANSIT_L1.rearWheelhouse,
-        height: 1.966,
-        wheelbase: 3.5,
-      },
+      transitL1: CAR_TRANSIT.l1,
+      transitL2: CAR_TRANSIT.l2,
     },
     pickup: {
       // 48.2 inches between the wheelhouses of a body 75.5 inches wide.
@@ -115,7 +107,7 @@ export const CAR_MODELS: Readonly<ICarModels> = {
         "kg",
         1230,
         1247,
-        `${CAR_HONDA_SOURCE}: Jazz Elegance kerb weight 1230-1247 kg`,
+        `${HONDA}: Jazz Elegance kerb weight 1230-1247 kg`,
       ),
     },
     jazzAdvance: {
@@ -123,7 +115,7 @@ export const CAR_MODELS: Readonly<ICarModels> = {
         "kg",
         1230,
         1247,
-        `${CAR_HONDA_SOURCE}: Jazz Advance kerb weight 1230-1247 kg`,
+        `${HONDA}: Jazz Advance kerb weight 1230-1247 kg`,
       ),
     },
     jazzCrosstarAdvance: {
@@ -131,7 +123,7 @@ export const CAR_MODELS: Readonly<ICarModels> = {
         "kg",
         1248,
         1253,
-        `${CAR_HONDA_SOURCE}: Jazz Crosstar Advance kerb weight 1248-1253 kg`,
+        `${HONDA}: Jazz Crosstar Advance kerb weight 1248-1253 kg`,
       ),
     },
     jazzAdvanceSport: {
@@ -139,7 +131,7 @@ export const CAR_MODELS: Readonly<ICarModels> = {
         "kg",
         1242,
         1244,
-        `${CAR_HONDA_SOURCE}: Jazz Advance Sport kerb weight 1242-1244 kg`,
+        `${HONDA}: Jazz Advance Sport kerb weight 1242-1244 kg`,
       ),
     },
     civicElegance: {
@@ -147,7 +139,7 @@ export const CAR_MODELS: Readonly<ICarModels> = {
         "kg",
         1445,
         1503,
-        `${CAR_HONDA_SOURCE}: Civic Elegance kerb weight 1445-1503 kg`,
+        `${HONDA}: Civic Elegance kerb weight 1445-1503 kg`,
       ),
     },
     civicAdvance: {
@@ -155,23 +147,23 @@ export const CAR_MODELS: Readonly<ICarModels> = {
         "kg",
         1461,
         1503,
-        `${CAR_HONDA_SOURCE}: Civic Advance kerb weight 1461-1503 kg`,
+        `${HONDA}: Civic Advance kerb weight 1461-1503 kg`,
       ),
     },
     transitL1: {
-      sideDoorHeight: AutoMovieArchetypeBand.metres(1.301, 1.301, CAR_TRANSIT_SOURCE),
-      sideStep: AutoMovieArchetypeBand.metres(0.393, 0.435, CAR_TRANSIT_SOURCE),
-      cargoFloor: AutoMovieArchetypeBand.metres(0.575, 0.593, CAR_TRANSIT_SOURCE),
+      sideDoorHeight: AutoMovieArchetypeBand.metres(1.301, 1.301, CAR_TRANSIT.source),
+      sideStep: AutoMovieArchetypeBand.metres(0.393, 0.435, CAR_TRANSIT.source),
+      cargoFloor: AutoMovieArchetypeBand.metres(0.575, 0.593, CAR_TRANSIT.source),
       height: AutoMovieArchetypeBand.metres(
         1.968,
         1.983,
-        `${CAR_TRANSIT_SOURCE}: overall height 1,968-1,983 mm`,
+        `${CAR_TRANSIT.source}: overall height 1,968-1,983 mm`,
       ),
     },
   },
   tyres: {
-    transitL1: CAR_TRANSIT_TYRES,
-    transitL2: CAR_TRANSIT_TYRES,
+    transitL1: CAR_TRANSIT.tyres,
+    transitL2: CAR_TRANSIT.tyres,
     ranger4x2: CAR_RANGER_TYRES,
     ranger4x4: CAR_RANGER_TYRES,
   },

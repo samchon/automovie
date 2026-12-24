@@ -1,10 +1,5 @@
 import { CAR_BODY_REFERENCE } from "./CAR_BODY_REFERENCE";
-import { CAR_RECIPE_BELT } from "./CAR_RECIPE_BELT";
-import { CAR_RECIPE_DOOR_SPAN } from "./CAR_RECIPE_DOOR_SPAN";
-import { CAR_RECIPE_PILLAR_SGRP } from "./CAR_RECIPE_PILLAR_SGRP";
-import { CAR_RECIPE_REAR_SGRP } from "./CAR_RECIPE_REAR_SGRP";
-import { CAR_RECIPE_ROCKER } from "./CAR_RECIPE_ROCKER";
-import { CAR_RECIPE_ROW_PITCH } from "./CAR_RECIPE_ROW_PITCH";
+import { CAR_READINGS } from "./CAR_READINGS";
 import type { CarDimension } from "./CarDimension";
 import type { ICarTraits } from "./ICarTraits";
 
@@ -18,13 +13,16 @@ export function referCarBody({ rows, rear, parted, sliding }: ICarTraits): Reado
   return {
     ...shared,
     ...(sliding ? {} : { floorHeight }),
-    ...(rear === "bed" ? {} : { beltHeight: CAR_RECIPE_ROCKER + CAR_RECIPE_BELT }),
-    ...(rows === 2 || !parted ? { frontDoor: CAR_RECIPE_DOOR_SPAN } : {}),
-    ...(parted ? {} : { pillarSeat: CAR_RECIPE_PILLAR_SGRP }),
+    ...(rear === "bed" ? {} : { beltHeight: CAR_READINGS.rocker + CAR_READINGS.belt }),
+    ...(rows === 2 || !parted ? { frontDoor: CAR_READINGS.doorSpan } : {}),
+    ...(parted ? {} : { pillarSeat: CAR_READINGS.pillarSeat }),
     ...(rows === 1
       ? {}
       : parted
-        ? { rowPitch: CAR_RECIPE_ROW_PITCH }
-        : { rearSeatPillar: CAR_RECIPE_REAR_SGRP }),
+        ? {
+            // From one row's seating reference to the other's.
+            rowPitch: CAR_READINGS.rearDoor - CAR_READINGS.rearSeat - CAR_READINGS.doorSpan + CAR_READINGS.pillarSeat,
+          }
+        : { rearSeatPillar: CAR_READINGS.rearSeat }),
   };
 }

@@ -9,8 +9,6 @@ import { WHEELCHAIR_RECIPE_KINDS } from "../../../internal/wheeled-carriages/WHE
 import { WHEELCHAIR_RECIPE_MODELS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_MODELS";
 import { WHEELCHAIR_REFERENCE } from "../../../internal/wheeled-carriages/WHEELCHAIR_REFERENCE";
 import { WHEELCHAIR_RECIPE_RANGES } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_RANGES";
-import { WHEELCHAIR_RECIPE_RIM } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_RIM";
-import { WHEELCHAIR_RECIPE_SEAT_PLANE } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_SEAT_PLANE";
 import { WHEELCHAIR_RECIPE_UNITS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_UNITS";
 import { createWheelchairArchetype } from "../../../internal/wheeled-carriages/createWheelchairArchetype";
 
@@ -67,10 +65,10 @@ export namespace AutoMovieArchetypeWheelchair {
    * The seat plane's tilt from level, degrees: 6 on every model of the maker's
    * sheet (Karma Medical 2025 manual wheelchair specification, p. 66).
    */
-  export const SEAT_PLANE: number = WHEELCHAIR_RECIPE_SEAT_PLANE;
+  export const SEAT_PLANE: number = WHEELCHAIR_REFERENCE.chair.seatTilt!;
 
   /** Handrim diameter where `rimDiameter` states none, metres. */
-  export const RIM: number = WHEELCHAIR_RECIPE_RIM;
+  export const RIM: number = WHEELCHAIR_REFERENCE.rims.rimDiameter!;
 
   /**
    * The affordance ids:

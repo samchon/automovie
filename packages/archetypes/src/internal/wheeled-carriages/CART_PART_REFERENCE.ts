@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_LIMBER } from "./CART_LIMBER";
-import { CART_RICKSHAW_FOOTBOARD } from "./CART_RICKSHAW_FOOTBOARD";
+import { CART_READINGS } from "./CART_READINGS";
 import { CART_WAGON } from "./CART_WAGON";
 import type { ICartFigures } from "./ICartFigures";
 
@@ -36,7 +36,7 @@ export const CART_PART_REFERENCE: Readonly<
       floorBehind: 0.3,
       hubGap: 0.005,
       seatAhead: 0.15,
-      footRoom: CART_RICKSHAW_FOOTBOARD,
+      footRoom: CART_READINGS.rickshawFootboard,
       benchDepth: 0.4,
       cushion: 0.05,
       cushionInset: 0.05,

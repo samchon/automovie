@@ -6,7 +6,7 @@ import type {
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-import { CART_GRIP } from "./CART_GRIP";
+import { CART_READINGS } from "./CART_READINGS";
 import { CART_MODELS } from "./CART_MODELS";
 import { CART_SOURCES } from "./CART_SOURCES";
 
@@ -34,8 +34,8 @@ export const CART_BANDS: Readonly<
       `${CART_SOURCES.barrow}: the handgrip M-970-Z RUB`,
     ),
     gripLength: AutoMovieArchetypeBand.metres(
-      CART_GRIP,
-      CART_GRIP,
+      CART_READINGS.grip,
+      CART_READINGS.grip,
       `${CART_SOURCES.barrow}: the handgrip M-970-Z RUB`,
     ),
     trayLength: AutoMovieArchetypeBand.metres(

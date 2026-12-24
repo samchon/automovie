@@ -3,10 +3,22 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
-import { CAR_BANDS_DATA_CAR } from "./CAR_BANDS_DATA_CAR";
-import { CAR_BANDS_DATA_PICKUP } from "./CAR_BANDS_DATA_PICKUP";
 import { CAR_BANDS_DATA_SHARED } from "./CAR_BANDS_DATA_SHARED";
-import { CAR_BANDS_DATA_VAN } from "./CAR_BANDS_DATA_VAN";
+
+/** A panel van and a crew-cab pickup, read at their maker's technical specifications. */
+const TRANSIT: string =
+  "Ford Transit Custom 2023 technical specification, L1H1 van (https://www.fordpers.be/content/documents/news/2023/2023_10_09_transit_custom_2023_technical_specification_eu.pdf)";
+const RANGER: string =
+  "2025 Ford Ranger technical specifications, SuperCrew 4x2 and 4x4 (https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2025/specs/2025_Ford_Ranger_Technical_Specifications.pdf)";
+
+/** The bands of the classes that are passenger cars. */
+const PASSENGER: Readonly<Record<"seatHeight", IAutoMovieModelBand>> = {
+  seatHeight: AutoMovieArchetypeBand.metres(
+    0.127,
+    0.405,
+    "SAE J1100 (2001) (https://archive.org/stream/gov.law.sae.j1100.2001/sae.j1100.2001_djvu.txt): class A seat height H30, 127 to 405 mm",
+  ),
+};
 
 /**
  * The band of each free dimension of a car, by class, with the source it was
@@ -25,11 +37,11 @@ export const CAR_BANDS: Readonly<
 > = {
   hatchback: {
     ...CAR_BANDS_DATA_SHARED,
-    ...CAR_BANDS_DATA_CAR,
+    ...PASSENGER,
   },
   sedan: {
     ...CAR_BANDS_DATA_SHARED,
-    ...CAR_BANDS_DATA_CAR,
+    ...PASSENGER,
   },
   van: {
     ...CAR_BANDS_DATA_SHARED,
@@ -37,12 +49,12 @@ export const CAR_BANDS: Readonly<
       "",
       15.7,
       15.7,
-      `${CAR_BANDS_DATA_VAN}: ratio 15.7:1`,
+      `${TRANSIT}: ratio 15.7:1`,
     ),
     sideDoorWidth: AutoMovieArchetypeBand.metres(
       1.03,
       1.03,
-      `${CAR_BANDS_DATA_VAN}: side door aperture width`,
+      `${TRANSIT}: side door aperture width`,
     ),
   },
   pickup: {
@@ -50,27 +62,27 @@ export const CAR_BANDS: Readonly<
     length: AutoMovieArchetypeBand.metres(
       210.6 * AutoMovieArchetypeUnits.INCH,
       210.6 * AutoMovieArchetypeUnits.INCH,
-      CAR_BANDS_DATA_PICKUP,
+      RANGER,
     ),
     width: AutoMovieArchetypeBand.metres(
       75.5 * AutoMovieArchetypeUnits.INCH,
       75.5 * AutoMovieArchetypeUnits.INCH,
-      `${CAR_BANDS_DATA_PICKUP}: width excluding mirrors`,
+      `${RANGER}: width excluding mirrors`,
     ),
     wheelbase: AutoMovieArchetypeBand.metres(
       128.7 * AutoMovieArchetypeUnits.INCH,
       128.7 * AutoMovieArchetypeUnits.INCH,
-      CAR_BANDS_DATA_PICKUP,
+      RANGER,
     ),
     bedLength: AutoMovieArchetypeBand.metres(
       59.6 * AutoMovieArchetypeUnits.INCH,
       59.6 * AutoMovieArchetypeUnits.INCH,
-      `${CAR_BANDS_DATA_PICKUP}: cargo bed length at floor`,
+      `${RANGER}: cargo bed length at floor`,
     ),
     bedWidth: AutoMovieArchetypeBand.metres(
       62.4 * AutoMovieArchetypeUnits.INCH,
       62.4 * AutoMovieArchetypeUnits.INCH,
-      `${CAR_BANDS_DATA_PICKUP}: maximum width inside the box`,
+      `${RANGER}: maximum width inside the box`,
     ),
   },
 };

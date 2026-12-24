@@ -1,20 +1,24 @@
 import type { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
-import { WHEELCHAIR_RECIPE_RIM } from "./WHEELCHAIR_RECIPE_RIM";
-import { WHEELCHAIR_RECIPE_SEAT_PLANE } from "./WHEELCHAIR_RECIPE_SEAT_PLANE";
 
 type Sizes = Readonly<Partial<Record<AutoMovieArchetypeWheelchair.Dimension, number>>>;
 
 /**
  * What a chair is built of where its author states nothing, metres and degrees,
  * by the part of the chair that has it. The seat's tilt is the maker's and the
- * handrim's diameter a study's, as their own constants cite. The maker's sheet
- * prints none of the others, which are authored.
+ * handrim's diameter that of a study's ergometer, which makes no claim about a rim
+ * of the maker. The maker's sheet prints none of the others, which are authored.
+ *
+ * @reference Karma Medical 2025 manual wheelchair specification, p. 66: 6 degrees on
+ *   every model.
+ * @reference J Rehabil Med, "Seat height", Methods,
+ *   https://www.medicaljournals.se/jrm/content/html/10.2340/16501977-0296: a handrim
+ *   of 0.52 m.
  */
 export const WHEELCHAIR_REFERENCE: Readonly<
   Record<"chair" | "rims" | "locks" | "mounts", Sizes>
 > = {
   chair: {
-    seatTilt: WHEELCHAIR_RECIPE_SEAT_PLANE,
+    seatTilt: 6,
     seatThickness: 0.03,
     backThickness: 0.03,
     plateDepth: 0.13,
@@ -40,7 +44,7 @@ export const WHEELCHAIR_REFERENCE: Readonly<
     armRear: 0.15,
     armFront: 0.6,
   },
-  rims: { rimDiameter: WHEELCHAIR_RECIPE_RIM, rimTube: 0.019, rimGap: 0.012, rimStay: 0.0095 },
+  rims: { rimDiameter: 0.52, rimTube: 0.019, rimGap: 0.012, rimStay: 0.0095 },
   locks: {
     lockReach: 0.078,
     lockThrow: 0.03,

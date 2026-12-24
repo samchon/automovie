@@ -2,8 +2,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_CARRIAGE } from "./CART_CARRIAGE";
 import { CART_PART_REFERENCE } from "./CART_PART_REFERENCE";
-import { CART_RICKSHAW_FOOTBOARD } from "./CART_RICKSHAW_FOOTBOARD";
-import { CART_RICKSHAW_SEAT_WIDTH } from "./CART_RICKSHAW_SEAT_WIDTH";
+import { CART_READINGS } from "./CART_READINGS";
 
 const { wheels, front, pole, shafts, stay, bodies, dash, back, hood, hook } = CART_PART_REFERENCE;
 
@@ -84,11 +83,11 @@ export const CART_REFERENCE: Readonly<
     ...shafts,
     ...back,
     ...hood,
-    seatWidth: CART_RICKSHAW_SEAT_WIDTH,
+    seatWidth: CART_READINGS.rickshawSeat,
     floorBoard: 0.04,
     floorBehind: 0.25,
     seatAhead: 0.2,
-    footRoom: CART_RICKSHAW_FOOTBOARD,
+    footRoom: CART_READINGS.rickshawFootboard,
     benchDepth: 0.45,
     cushion: 0.05,
   },

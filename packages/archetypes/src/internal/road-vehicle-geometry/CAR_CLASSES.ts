@@ -1,7 +1,5 @@
 import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
-import { CAR_RECIPE_DOOR_AXLE } from "./CAR_RECIPE_DOOR_AXLE";
-import { CAR_RECIPE_REAR_DOOR } from "./CAR_RECIPE_REAR_DOOR";
-import { CAR_RECIPE_WINDOW } from "./CAR_RECIPE_WINDOW";
+import { CAR_READINGS } from "./CAR_READINGS";
 import type { ICarClass } from "./ICarClass";
 
 /**
@@ -18,7 +16,7 @@ export const CAR_CLASSES: Readonly<Record<AutoMovieArchetypeCar.Kind, ICarClass>
       frontWheelhouse: 0.42,
       rearWheelhouse: 0.27,
       // What the measured Accord's 2835 mm wheelbase leaves of its doors.
-      rearDoorAxle: 2.835 - CAR_RECIPE_DOOR_AXLE - CAR_RECIPE_REAR_DOOR,
+      rearDoorAxle: 2.835 - CAR_READINGS.doorAxle - CAR_READINGS.rearDoor,
       rearDoorCut: 45,
       rearWindowTravel: 0.1,
     },
@@ -43,7 +41,7 @@ export const CAR_CLASSES: Readonly<Record<AutoMovieArchetypeCar.Kind, ICarClass>
     sizes: {
       frontWheelhouse: 0.5,
       rearDoorCut: 15,
-      rearWindowTravel: CAR_RECIPE_WINDOW,
+      rearWindowTravel: CAR_READINGS.window,
     },
   },
 };

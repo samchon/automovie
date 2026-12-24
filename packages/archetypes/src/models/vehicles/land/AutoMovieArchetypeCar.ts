@@ -8,24 +8,9 @@ import type {
 import { CAR_BANDS } from "../../../internal/road-vehicle-geometry/CAR_BANDS";
 import { CAR_BODY_REFERENCE } from "../../../internal/road-vehicle-geometry/CAR_BODY_REFERENCE";
 import { CAR_BUILD } from "../../../internal/road-vehicle-geometry/CAR_BUILD";
-import { CAR_RECIPE_BALL } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_BALL";
-import { CAR_RECIPE_BELT } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_BELT";
-import { CAR_RECIPE_DOOR_AXLE } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_DOOR_AXLE";
-import { CAR_RECIPE_DOOR_LEAD } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_DOOR_LEAD";
-import { CAR_RECIPE_DOOR_SPAN } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_DOOR_SPAN";
-import { CAR_RECIPE_FOOT } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_FOOT";
-import { CAR_RECIPE_HANDLE } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_HANDLE";
 import { CAR_RECIPE_KINDS } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_KINDS";
-import { CAR_RECIPE_OCCUPANT } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_OCCUPANT";
-import { CAR_RECIPE_PILLAR_SGRP } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_PILLAR_SGRP";
-import { CAR_RECIPE_REAR_DOOR } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_REAR_DOOR";
-import { CAR_RECIPE_REAR_SGRP } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_REAR_SGRP";
-import { CAR_RECIPE_ROCKER } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_ROCKER";
-import { CAR_RECIPE_TAILGATE } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_TAILGATE";
+import { CAR_READINGS } from "../../../internal/road-vehicle-geometry/CAR_READINGS";
 import { CAR_RECIPE_UNITS } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_UNITS";
-import { CAR_RECIPE_WHEEL_AFT } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_WHEEL_AFT";
-import { CAR_RECIPE_WHEEL_HEIGHT } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_WHEEL_HEIGHT";
-import { CAR_RECIPE_WINDOW } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_WINDOW";
 import type { CarAffordance } from "../../../internal/road-vehicle-geometry/CarAffordance";
 import type { CarDimension } from "../../../internal/road-vehicle-geometry/CarDimension";
 import type { ICarBody } from "../../../internal/road-vehicle-geometry/ICarBody";
@@ -102,7 +87,7 @@ export namespace AutoMovieArchetypeCar {
    * impact report M20185302, data sheet 10, p. 21,
    * https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v10100/v10193R001.pdf).
    */
-  export const ROCKER: number = CAR_RECIPE_ROCKER;
+  export const ROCKER: number = CAR_READINGS.rocker;
 
   /**
    * The belt line, the doors' top edge and the side windows' bottom, above the
@@ -110,13 +95,13 @@ export namespace AutoMovieArchetypeCar {
    * sill height to window bottom sill (data sheet 10). A pickup's belt line is
    * its bed's rail.
    */
-  export const BELT: number = CAR_RECIPE_BELT;
+  export const BELT: number = CAR_READINGS.belt;
 
   /**
    * The side windows' opening above the belt line, metres: 413 mm, the same
    * report's front window opening (data sheet 10).
    */
-  export const WINDOW: number = CAR_RECIPE_WINDOW;
+  export const WINDOW: number = CAR_READINGS.window;
 
   /**
    * The front door's lower leading edge behind the front axle, metres: 578.6
@@ -127,7 +112,7 @@ export namespace AutoMovieArchetypeCar {
    * and 12, pp. 6 and 21,
    * https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v15000/v15005R001.pdf).
    */
-  export const DOOR_AXLE: number = CAR_RECIPE_DOOR_AXLE;
+  export const DOOR_AXLE: number = CAR_READINGS.doorAxle;
 
   /**
    * The front door's lower leading edge aft of the firewall, metres: 390.5 mm,
@@ -135,14 +120,14 @@ export namespace AutoMovieArchetypeCar {
    * edges (3409 and 3418) (data sheet 12). With `DOOR_SPAN` and `PILLAR_SGRP` it gives the `footwell`
    * from the seating reference to the firewall, which every class keeps.
    */
-  export const DOOR_LEAD: number = CAR_RECIPE_DOOR_LEAD;
+  export const DOOR_LEAD: number = CAR_READINGS.doorLead;
 
   /**
    * The front door's length at its foot, metres: 1155 mm, the same report's
    * mean lower leading edge (3413.5) less its mean lower trailing edge (2258.5)
    * (data sheet 12).
    */
-  export const DOOR_SPAN: number = CAR_RECIPE_DOOR_SPAN;
+  export const DOOR_SPAN: number = CAR_READINGS.doorSpan;
 
   /**
    * The driver's seating reference point ahead of the middle pillar, metres:
@@ -153,7 +138,7 @@ export namespace AutoMovieArchetypeCar {
    * vehicles anchor the last row to the cab partition instead, reserving
    * space for the full backrest sweep and keeping the same row spacing.
    */
-  export const PILLAR_SGRP: number = CAR_RECIPE_PILLAR_SGRP;
+  export const PILLAR_SGRP: number = CAR_READINGS.pillarSeat;
 
   /**
    * The rear doors' trailing edge behind the front doors' leading edge, metres:
@@ -161,7 +146,7 @@ export namespace AutoMovieArchetypeCar {
    * trailing edge (1210 mm) on either side of the side impact's centreline
    * (M20185302, data sheet 10).
    */
-  export const REAR_DOOR: number = CAR_RECIPE_REAR_DOOR;
+  export const REAR_DOOR: number = CAR_READINGS.rearDoor;
 
   /**
    * The rear seat's H-point ahead of the rear doors' trailing edge, metres: 203
@@ -169,7 +154,7 @@ export namespace AutoMovieArchetypeCar {
    * car (M20185302, data sheet 3), the striker taken at the rear door's
    * trailing edge, where the door latches to it.
    */
-  export const REAR_SGRP: number = CAR_RECIPE_REAR_SGRP;
+  export const REAR_SGRP: number = CAR_READINGS.rearSeat;
 
   /**
    * The outside door handles' authored place and length, metres.
@@ -178,20 +163,20 @@ export namespace AutoMovieArchetypeCar {
    * door's rear edge. The edge grips of the bonnet, lids and gates share the
    * `length`.
    */
-  export const HANDLE: Readonly<IHandle> = CAR_RECIPE_HANDLE;
+  export const HANDLE: Readonly<IHandle> = CAR_BUILD.handle;
 
   /**
    * The driver's occupant centreline outboard of the car's centreline, metres:
    * 381 mm (SAE J826, 1995, 5.3.4), mirrored for the front passenger.
    */
-  export const OCCUPANT: number = CAR_RECIPE_OCCUPANT;
+  export const OCCUPANT: number = CAR_READINGS.occupant;
 
   /**
    * The right foot's offset to the right of the occupant's centreline, metres:
    * half the 254 mm between a seated occupant's feet, centre to centre (ISO
    * 6549:1999, 5.7.2.1 and 5.7.1.1.1); the accelerator lies under it.
    */
-  export const FOOT: number = CAR_RECIPE_FOOT;
+  export const FOOT: number = CAR_READINGS.foot;
 
   /**
    * The ball of foot's distance from the accelerator heel point along the pedal
@@ -199,26 +184,26 @@ export namespace AutoMovieArchetypeCar {
    * vii, consistent with ISO 6549 and SAE J1100, where it replaced an earlier
    * 200 mm).
    */
-  export const BALL: number = CAR_RECIPE_BALL;
+  export const BALL: number = CAR_READINGS.ball;
 
   /**
    * The steering wheel's centre aft of the ball of foot, metres: SAE J1100's L6
    * of a typical mid-size sedan, 550 mm (Park, Jones, Ebert, Reed and Hallman
    * 2018, Traffic Injury Prevention 19:825, p. 827).
    */
-  export const WHEEL_AFT: number = CAR_RECIPE_WHEEL_AFT;
+  export const WHEEL_AFT: number = CAR_READINGS.wheelAft;
 
   /**
    * The steering wheel's centre above the accelerator heel point, metres: SAE
    * J1100's H17 of the same sedan, 646 mm (Park et al. 2018, p. 827).
    */
-  export const WHEEL_HEIGHT: number = CAR_RECIPE_WHEEL_HEIGHT;
+  export const WHEEL_HEIGHT: number = CAR_READINGS.wheelHeight;
 
   /**
    * A pickup's tailgate opening, degrees: it drops to level, held by its stays,
    * a quarter turn from shut by the geometry of a gate hinged at its foot.
    */
-  export const TAILGATE: number = CAR_RECIPE_TAILGATE;
+  export const TAILGATE: number = CAR_BUILD.opening.tailgate;
 
   /**
    * The affordance ids; a class lacks the ids of the parts it does not have:

@@ -1,14 +1,15 @@
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { shellDensity } from "../vehicle-structures/shellDensity";
-import { CAR_RECIPE_CARGO_DOORS } from "./CAR_RECIPE_CARGO_DOORS";
-import { CAR_RECIPE_HANDLE } from "./CAR_RECIPE_HANDLE";
-import { CAR_RECIPE_TAILGATE } from "./CAR_RECIPE_TAILGATE";
 import type { ICarBuild } from "./ICarBuild";
 
 /**
  * What a car is built to where its author states nothing. Every figure is
- * authored but a van's rear doors' opening, which its own constant sources, and
- * the tailgate's, a quarter turn.
+ * authored but a van's rear doors' opening and the tailgate's, a quarter turn from
+ * shut to level.
+ *
+ * @reference Ford, 2016 Transit brochure,
+ *   https://s3.amazonaws.com/cdn.autoipacket.com/brochures/ford/2016/transit.pdf:
+ *   the full 180 degrees of the regular wheelbase's rear doors.
  */
 export const CAR_BUILD: Readonly<ICarBuild> = {
   sheet: {
@@ -47,10 +48,10 @@ export const CAR_BUILD: Readonly<ICarBuild> = {
   },
   hub: { cap: 0.01, share: 1.6, width: 0.05 },
   door: { panel: 0.04, glass: 0.01, inset: 0.03, rod: 0.01, standoff: 0.03 },
-  handle: CAR_RECIPE_HANDLE,
+  handle: { drop: 0.08, aft: 0.12, length: 0.12 },
   sliding: { stand: 0.04, trim: 0.01 },
   cargoHandle: { mount: 0.02, depth: 0.04, standoff: 0.03 },
-  opening: { cargoDoors: CAR_RECIPE_CARGO_DOORS, tailgate: CAR_RECIPE_TAILGATE },
+  opening: { cargoDoors: 180, tailgate: 90 },
   boot: { sedanLid: 0.03, hatchLid: 0.04, inset: 0.02, load: 0.1 },
   seat: {
     width: 0.5,

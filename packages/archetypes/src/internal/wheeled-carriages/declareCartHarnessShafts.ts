@@ -6,7 +6,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { CART_LINE } from "./CART_LINE";
+import { CART_READINGS } from "./CART_READINGS";
 import { CART_SIDES } from "./CART_SIDES";
 import type { ICartForm } from "./ICartForm";
 import { declareCartShafts } from "./declareCartShafts";
@@ -97,7 +97,7 @@ export function declareCartHarnessShafts(floor: string): ICartForm {
               along: { to: placeCart(x, quantity<Dimension>("terretHeight"), coupling) },
             },
           },
-          aperture: CART_LINE,
+          aperture: CART_READINGS.line,
         } as const;
       }),
     ],
