@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieDirections,
@@ -17,15 +18,6 @@ import type { IAskedMeasure } from "./IAskedMeasure";
 import { momentSide } from "./momentSide";
 import { nameMoment } from "./nameMoment";
 import { statementBodies } from "./statementBodies";
-
-const DIRECTIONS: readonly (keyof IAutoMovieDirections)[] = [
-  "x",
-  "y",
-  "z",
-  "turnX",
-  "turnY",
-  "turnZ",
-];
 
 /**
  * Take the six directions of a relation or of a goal of place, with what each has to be.
@@ -47,7 +39,7 @@ export function walkDirections(
   const walk: StatementWalk = new StatementWalk(resolved);
   walk.window();
   const found: IAskedDirection[] = [];
-  for (const direction of DIRECTIONS) {
+  for (const direction of Reading.DIRECTION_NAMES) {
     const stated: AutoMovieResolvedNumbers<IAutoMovieDirections>[typeof direction] = hold?.[direction];
     if (stated?.type === "open") continue;
     const reader: ITrackReader = resolveDirection(resolved, direction)!;

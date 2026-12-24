@@ -17,12 +17,10 @@ import { lengthOf } from "../least-work/lengthOf";
 import type { ISeam } from "./ISeam";
 import type { ReadMotion } from "./ReadMotion";
 import type { ReportFinding } from "./ReportFinding";
+import { SEAM_ROUNDING } from "./SEAM_ROUNDING";
 import { compareSides } from "./compareSides";
 import { isStill } from "./isStill";
 import { unrollCurve } from "./unrollCurve";
-
-/** Part by which rounding may part two places of a root, as {@link compareSides} has it for two pieces. */
-const ROUNDING: number = 1 / 1073741824;
 
 /**
  * Test that nothing jumps where no event of the same second says so.
@@ -217,7 +215,7 @@ function comparePlaces(
       what: `the place of ${of}`,
       sides: [...from!, ...to!],
       value: apartOf(from!, to!),
-      valueSpan: ROUNDING * Math.max(1, lengthOf(to!)),
+      valueSpan: SEAM_ROUNDING * Math.max(1, lengthOf(to!)),
       rate: 0,
       rateSpan: 0,
     },
@@ -226,7 +224,7 @@ function comparePlaces(
       what: `the attitude of ${of}`,
       sides: [...one, ...other],
       value: turned,
-      valueSpan: ROUNDING,
+      valueSpan: SEAM_ROUNDING,
       rate: 0,
       rateSpan: 0,
     },
@@ -252,7 +250,7 @@ function compareRates(
       value: 0,
       valueSpan: 0,
       rate: apartOf(one!, other!),
-      rateSpan: ROUNDING * Math.max(1, lengthOf(other!)),
+      rateSpan: SEAM_ROUNDING * Math.max(1, lengthOf(other!)),
     };
   });
 }

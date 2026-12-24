@@ -1,26 +1,15 @@
 import type {
-  IAutoMovieDirections,
   IAutoMovieResolvedReads,
   IAutoMovieResolvedStatement,
   IAutoMovieStagingAssumedBearing,
 } from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
-import { StatementWalk } from "../motion-measuring/StatementWalk";
 import { frameParts } from "../motion-measuring/frameParts";
-import { walkBounds } from "../motion-measuring/walkBounds";
 import type { IStatementTime } from "./IStatementTime";
 import { askedTime } from "./askedTime";
+import { keptSeconds } from "./keptSeconds";
 import { statementsAt } from "./statementsAt";
-
-const DIRECTIONS: readonly (keyof IAutoMovieDirections)[] = [
-  "x",
-  "y",
-  "z",
-  "turnX",
-  "turnY",
-  "turnZ",
-];
 
 /**
  * Tell what bears a body when a goal is met or a relation begins, where nobody stated it.
@@ -76,21 +65,9 @@ function isKept(
   { interval, resolved }: IStatementTime,
   seconds: Float64Array,
 ): boolean {
-  if (resolved.statement.type !== "relation") return false;
-  const walk: StatementWalk = new StatementWalk(resolved);
-  walk.window();
-  let isBefore: boolean = false;
-  for (const direction of DIRECTIONS) {
-    const stated = resolved.statement.hold?.[direction];
-    if (stated?.type === "bounded") walkBounds(walk, seconds, stated);
-    else if (stated?.type === "held")
-      walkBounds(walk, seconds, { least: stated.value });
-    else if (stated?.type === "kept")
-      isBefore = seconds[walk.moment()]! < interval.start || isBefore;
-    else if (stated?.type === "rested" && stated.at !== undefined)
-      walk.moment();
-  }
-  return isBefore;
+  return keptSeconds(resolved, seconds, interval.start).some(
+    (second) => second < interval.start,
+  );
 }
 
 /** Whether a statement places the root of a body. */

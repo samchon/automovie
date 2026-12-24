@@ -2,7 +2,9 @@ import { AutoMovieGeometryDependency as Dependency } from "@automovie/geometry";
 import type { IAutoMovieResolvedPart } from "@automovie/interface";
 
 import { listUnknowns } from "../staging-reading/listUnknowns";
+import type { IOrderedRing } from "./IOrderedRing";
 import type { IStatementRow } from "./IStatementRow";
+import { orderRings } from "./orderRings";
 
 /**
  * Join the statements that share an unknown they may move, and order the parts by what
@@ -52,62 +54,32 @@ export function findParts(
       if (before !== undefined && before !== set) needs[set]!.add(before);
     }
   }
-  const rings: readonly number[] = Dependency.couple(
+  const rings: readonly IOrderedRing[] = orderRings(
     needs.map((need): readonly number[] => Array.from(need)),
   );
-  // A ring has the number of its least set, so the least one is also that of its first statement.
-  const waiting: number[] = Array.from(new Set<number>(rings)).sort(
-    (a: number, b: number): number => a - b,
-  );
-  const places: Map<number, number> = new Map<number, number>();
-  const before: ReadonlyMap<number, ReadonlySet<number>> = new Map(waiting.map((
-    ring: number,
-  ): readonly [number, ReadonlySet<number>] => [
-    ring, new Set<number>(needs.flatMap((
-      need,
-      set: number,
-    ): readonly number[] =>
-      (rings[set] === ring ? Array.from(need, (one: number): number => rings[one]!).filter((
-        one: number,
-      ): boolean => one !== ring) : []))),
-  ]));
-  while (waiting.length > 0) {
-    const next: number = waiting.findIndex((ring: number): boolean =>
-      Array.from(before.get(ring)!).every((one: number): boolean =>
-        places.has(one),
-      ),
-    );
-    places.set(waiting[next]!, places.size);
-    waiting.splice(next, 1);
-  }
+  // The part of each set. The sets stand by their first statement, so the parts do too.
+  const places: Int32Array = new Int32Array(sets.length);
+  for (const [place, { members }] of rings.entries())
+    for (const set of members) places[set] = place;
   const partOf = (unknown: number): number => {
     const set: number | undefined = setOf.get(labels[unknown]!);
-    return set === undefined ? -1 : places.get(rings[set]!)!;
+    return set === undefined ? -1 : places[set]!;
   };
-  const statements: readonly number[][] = Array.from(
-    places,
-    (): number[] => [],
-  );
+  const statements: readonly number[][] = rings.map((): number[] => []);
   for (const { statement, own } of rows)
     statements[partOf(own[0]!)]!.push(statement);
-  const unknowns: readonly Set<number>[] = Array.from(
-    places,
+  const unknowns: readonly Set<number>[] = rings.map(
     (): Set<number> => new Set<number>(),
   );
   for (const unknown of together.flat())
     if (partOf(unknown) >= 0) unknowns[partOf(unknown)]!.add(unknown);
-  return Array.from(
-    places,
-    ([ring, place]): IAutoMovieResolvedPart => ({
+  return rings.map(
+    ({ after }, place: number): IAutoMovieResolvedPart => ({
       statements: Int32Array.from(
         statements[place]!.sort((a: number, b: number): number => a - b),
       ),
       unknowns: listUnknowns(roots, unknowns[place]!),
-      after: Int32Array.from(
-        Array.from(before.get(ring)!, (one: number): number => places.get(one)!).sort(
-          (a: number, b: number): number => a - b,
-        ),
-      ),
+      after: Int32Array.from(after),
     }),
   );
 }

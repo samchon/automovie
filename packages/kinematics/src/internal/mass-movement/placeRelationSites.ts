@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryRotationVectorOperations as Turns,
@@ -23,8 +24,6 @@ import { findBodyPieces } from "./findBodyPieces";
 import { placeRelationSide } from "./placeRelationSide";
 import { readLinkFrame } from "./readLinkFrame";
 import { refuseMass } from "./refuseMass";
-
-const DIRECTIONS = ["x", "y", "z", "turnX", "turnY", "turnZ"] as const;
 
 const LINKED: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
@@ -111,7 +110,7 @@ export function placeRelationSites(
   if (!bearing.success) return bearing;
 
   // A number that is held is taken. Every other one stays unknown until it is read.
-  const values: number[] = DIRECTIONS.map((name) => {
+  const values: number[] = Reading.DIRECTION_NAMES.map((name) => {
     const direction = hold[name];
     if (!direction) return 0;
     return direction.type === "held" && typeof direction.value === "number"
@@ -124,13 +123,13 @@ export function placeRelationSites(
     const known: boolean = fixed ||
       (findBodyPieces(pieces, moving.body, interval)?.place ??
       null) !== null;
-    const stated: boolean = DIRECTIONS.every(
+    const stated: boolean = Reading.DIRECTION_NAMES.every(
       (name) => (hold[name] ?? { type: "held" }).type === "held",
     );
     if (
       !known &&
       !stated &&
-      DIRECTIONS.some((name) => hold[name]?.type === "rested")
+      Reading.DIRECTION_NAMES.some((name) => hold[name]?.type === "rested")
     ) {
       // What is not met by a place is told by the pass that places the contacts.
       const place: Float64Array | undefined = AutoMovieKinematicsContactPlacing.place({ staging, schedule, pieces }).value.find(
@@ -178,7 +177,7 @@ export function placeRelationSites(
       (value, index) => Number.isNaN(value) && !(surfaces && index === 1),
     );
     if (unknown >= 0)
-      return refuseMass(producer, "missing", relation, `A movement of ${id}`, `Relation ${relation} does not state where ${id} is along \`${DIRECTIONS[unknown]!}\`, and no movement of ${id} is known at that second.`, `Give the movement of ${id}, or hold \`${DIRECTIONS[unknown]!}\` at a number.`);
+      return refuseMass(producer, "missing", relation, `A movement of ${id}`, `Relation ${relation} does not state where ${id} is along \`${Reading.DIRECTION_NAMES[unknown]!}\`, and no movement of ${id} is known at that second.`, `Give the movement of ${id}, or hold \`${Reading.DIRECTION_NAMES[unknown]!}\` at a number.`);
   }
 
   const turn: Float64Array = new Float64Array(4);

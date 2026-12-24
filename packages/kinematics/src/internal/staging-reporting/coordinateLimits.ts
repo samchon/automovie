@@ -5,7 +5,6 @@ import type {
 
 import { coordinateAllowance } from "../least-work/coordinateAllowance";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
-import { coordinateFreedomOf } from "../motion-measuring/coordinateFreedomOf";
 import { nameCoordinate } from "../motion-measuring/nameCoordinate";
 import { rateUnit } from "../motion-measuring/rateUnit";
 import { sourceCoordinate } from "../motion-measuring/sourceCoordinate";
@@ -13,6 +12,7 @@ import type { IAskedLimit } from "./IAskedLimit";
 import { askLimit } from "./askLimit";
 import { askWithin } from "./askWithin";
 import { sourceRows } from "./sourceRows";
+import { statedRates } from "./statedRates";
 
 /**
  * The range, the speed and the acceleration that a rig states for each of its coordinates.
@@ -27,7 +27,7 @@ export function coordinateLimits(
   const { motion, staging } = context;
   const { rig } = staging.bodies[number]!;
   return rig.coordinates.flatMap((
-    { by, least, link, most, of, unit },
+    { by, least, most, unit },
     coordinate,
   ) => {
     const part: string = nameCoordinate(rig, coordinate);
@@ -48,8 +48,7 @@ export function coordinateLimits(
         ]));
     if (motion.bodies[number]!.coordinates[coordinate]! < 0) return asked;
 
-    const { acceleration, speed }: { readonly acceleration?: number; readonly speed?: number } =
-      (link < 0 ? rig.rig.channels?.find(({ id }) => id === of) : coordinateFreedomOf(rig, coordinate)) ?? {};
+    const { acceleration, speed } = statedRates(rig, coordinate);
     for (
       const [field, value, order] of
       [["speed", speed, 1], ["acceleration", acceleration, 2]] as const

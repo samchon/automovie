@@ -1,6 +1,6 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieDirection,
-  IAutoMovieDirections,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedRig,
 } from "@automovie/interface";
@@ -14,15 +14,6 @@ import type { IAskedLimit } from "./IAskedLimit";
 import type { ISourceQuestion } from "./ISourceQuestion";
 import { askLimit } from "./askLimit";
 import { askWithin } from "./askWithin";
-
-const DIRECTIONS: readonly (keyof IAutoMovieDirections)[] = [
-  "x",
-  "y",
-  "z",
-  "turnX",
-  "turnY",
-  "turnZ",
-];
 
 /** The directions that two frames of one rig keep between them. One that is not stated is held at 0. */
 export function loopLimits(
@@ -41,7 +32,7 @@ export function loopLimits(
     site: -1,
     transform,
   });
-  return DIRECTIONS.flatMap((direction) => {
+  return Reading.DIRECTION_NAMES.flatMap((direction) => {
     const stated: IAutoMovieDirection | undefined = hold[direction];
     if (stated?.type === "open") return [];
     const reader: IMeasureReader = { type: "direction", from: frame(a), to: frame(b), direction, surfaces: -1 };
