@@ -149,8 +149,7 @@ export function prepareRigids(report: IFindingReport, props: AutoMoviePhysicsLoo
       const rigid: number = rigids.length;
       const members: readonly IMember[] = gather(rigid, -1);
       const { mass, centre, inertia, placed } = weigh(members);
-      if (shape.length === 0)
-        report.tell("missing", [body, mass], "its mass at one second or more", `Body ${body} is free, and nobody tells how its mass lies. It is taken from its links as they stand at second ${interval.start}.`, "Give one entry for a body that keeps its shape.");
+      // Without an entry the links tell it as they stand at the begin. One that is led away from there is told above.
       const filled = fillShape(report, { body, shape: shape.length > 0 ? shape : [stand(interval.start, centre, inertia)], solids: placed }, mass, interval.start);
       if (filled.assumed) tellInertia(report, body, filled.shape[0].inertia[0]);
       rigids.push({ index, body, link: 0, mass, outside: act(members, mass), shape: prepareFlightBody({ shape: filled.shape }) });

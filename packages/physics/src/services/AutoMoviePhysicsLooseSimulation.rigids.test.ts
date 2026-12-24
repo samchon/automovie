@@ -656,7 +656,7 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     const start = [at(0, [0, 0.3, 0])];
     const falls: number = (G * 0.25) / 2;
     near(last(told({ bodies: [body] }, ["missing", "undecided"], "nothing tells where a free body begins"))[1], -falls, 0.001, "it falls from the origin");
-    near(last(told({ bodies: [{ ...body, shape: [] }], start }, ["missing"], "no mass over time"))[1], 0.3 - falls, 0.001, "it falls as any body");
+    near(last(simulate({ bodies: [{ ...body, shape: [] }], start }))[1], 0.3 - falls, 0.001, "its links tell how its mass lies");
     near(last(told({ bodies: [{ ...body, rig: resolve([{ id: "root", mass: null, solids: [] }]) }], start }, ["missing"], "a link of unknown mass"))[1], 0.3 - falls, 0.001, "it falls without a mass that is known");
     near(last(told({ bodies: [body], led: [plate(0, null)], start }, ["missing"], "an unknown material"))[1], 0.1, 0.002, "it lies on what nobody knows");
     near(last(told({ bodies: [body], led: [plate()], start: [at(0, [0, 0.05, 0])] }, ["conflict"], "an overlap at the begin"))[1], 0.05, 0.002, "it stays where it was laid");

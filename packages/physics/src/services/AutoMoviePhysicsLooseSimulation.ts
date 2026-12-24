@@ -80,7 +80,10 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** The movement that places its root and its joints, or `null` when it is free. */
     readonly pieces: IAutoMovieResolvedPieces | null;
 
-    /** Its mass over time when it is free. Empty when it is led. */
+    /**
+     * Its mass over time when it is free. Empty when it is led, and for a free body whose links
+     * keep their places against the root: their masses tell it then.
+     */
     readonly shape: readonly AutoMoviePhysicsFlight.IShape[];
 
     /**
