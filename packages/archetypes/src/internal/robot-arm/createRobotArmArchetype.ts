@@ -1,35 +1,22 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRobotArm } from "../../models/architecture/interior/AutoMovieArchetypeRobotArm";
+import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { boxPart } from "../device-parts/boxPart";
 import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
+import { sum } from "../authored-measures/sum";
+import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
-import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
+import { ROBOT_ARM_LAWS } from "./ROBOT_ARM_LAWS";
 import { ROBOT_ARM_UNITS } from "./ROBOT_ARM_UNITS";
 
 type Dimension = AutoMovieArchetypeRobotArm.Dimension;
-
-/** Authored joint limits, degrees to either side. */
-const TURNS = {
-  waist: 170,
-  shoulder: 100,
-  elbow: 130,
-  wrist: 110,
-  roll: 180,
-} as const;
-
-/** Authored share of the shoulder's height that the floor plate takes. */
-const PLATE: number = 0.12;
-
-/** Authored radii of the column, forearm and hand, in upper arm diameters. */
-const RADII = { column: 0.75, joint: 0.6, forearm: 0.4, hand: 0.3 } as const;
-
-/** Authored share of the hand that stays on the wrist's side of its turn. */
-const STUB: number = 0.4;
 
 const PAINT: string = "#e0861f";
 const DARK: string = "#2f3338";
@@ -46,26 +33,40 @@ export function createRobotArmArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeRobotArm.Affordance, Dimension> {
   const { location, id, ...fixed } = params;
-  const shoulderHeight = { dimension: "shoulderHeight" } as const;
-  const upperArm = { dimension: "upperArm" } as const;
-  const forearm = { dimension: "forearm" } as const;
-  const hand = { dimension: "hand" } as const;
-  const armDiameter = { dimension: "armDiameter" } as const;
-  const fingerLength = { dimension: "fingerLength" } as const;
-  const fingerThickness = { dimension: "fingerThickness" } as const;
-  const jaw = { dimension: "jaw" } as const;
-  const plate = scaled<Dimension>(PLATE, shoulderHeight);
-  const elbowY = sum<Dimension>(shoulderHeight, upperArm);
-  const stubY = difference<Dimension>(elbowY, scaled(STUB, hand));
-  const palmY = difference<Dimension>(elbowY, hand);
-  const tipY = difference<Dimension>(palmY, fingerLength);
-  const joint = scaled<Dimension>(RADII.joint, armDiameter);
-  const wide = scaled<Dimension>(RADII.column, armDiameter);
-  const handRadius = scaled<Dimension>(RADII.hand, armDiameter);
+  const shoulderHeight = quantity<Dimension>("shoulderHeight");
+  const forearm = quantity<Dimension>("forearm");
+  const fingerThickness = quantity<Dimension>("fingerThickness");
+  const gripperHeight = quantity<Dimension>("gripperHeight");
+  const handDiameter = quantity<Dimension>("handDiameter");
+  const jaw = quantity<Dimension>("jaw");
+  const waistTurn = quantity<Dimension>("waistTurn");
+  const shoulderTurn = quantity<Dimension>("shoulderTurn");
+  const elbowTurn = quantity<Dimension>("elbowTurn");
+  const wristTurn = quantity<Dimension>("wristTurn");
+  const rollTurn = quantity<Dimension>("rollTurn");
+  const plate = quantity<Dimension>("plateThickness");
+  const elbowY = sum<Dimension>(
+    shoulderHeight,
+    quantity<Dimension>("upperArm"),
+  );
+  const stubY = difference<Dimension>(
+    elbowY,
+    quantity<Dimension>("wristLength"),
+  );
+  const palmY = difference<Dimension>(elbowY, quantity<Dimension>("hand"));
+  const beamY = sum<Dimension>(palmY, gripperHeight);
+  const tipY = difference<Dimension>(
+    palmY,
+    quantity<Dimension>("fingerLength"),
+  );
+  const joint = scaled<Dimension>(0.5, quantity<Dimension>("jointDiameter"));
+  const wide = scaled<Dimension>(0.5, quantity<Dimension>("columnDiameter"));
+  const slim = scaled<Dimension>(0.5, quantity<Dimension>("forearmDiameter"));
+  const handRadius = scaled<Dimension>(0.5, handDiameter);
   const halfJaw = scaled<Dimension>(0.5, jaw);
-  const housing = (id: string, y: typeof elbowY | typeof shoulderHeight) =>
+  const housing = (name: string, y: typeof elbowY | typeof shoulderHeight) =>
     rodPart<Dimension>(
-      id,
+      name,
       joint,
       { x: scaled(-1, wide), y },
       { x: wide, y },
@@ -82,35 +83,48 @@ export function createRobotArmArchetype(
       units: ROBOT_ARM_UNITS,
       seed,
       fixed,
-      limits: authoredLimits(ROBOT_ARM_UNITS, {
-        shoulderHeight: "The shoulder stands above the floor.",
-        baseDiameter: "The plate keeps the arm up.",
-        upperArm: "The upper arm is a link.",
-        forearm: "The forearm is a link.",
-        hand: "The hand is a link.",
-        armDiameter: "The upper arm carries the rest.",
-        fingerLength: "A finger holds the load.",
-        fingerThickness: "A finger is a plate.",
-        jaw: "The fingers open.",
-        mass: "The arm weighs something.",
-      }),
+      laws: openLaws<Dimension>(fixed, ROBOT_ARM_LAWS),
+      limits: {
+        ...authoredLimits<Dimension>(ROBOT_ARM_UNITS, {
+          shoulderHeight: "The shoulder stands above the floor.",
+          baseDiameter: "The plate keeps the arm up.",
+          upperArm: "The upper arm is a link.",
+          forearm: "The forearm is a link.",
+          hand: "The hand is a link.",
+          armDiameter: "The upper arm carries the rest.",
+          fingerLength: "A finger holds the load.",
+          fingerThickness: "A finger is a plate.",
+          jaw: "The fingers open.",
+          mass: "The arm weighs something.",
+        }),
+        ...statedLimits<Dimension>(fixed, ROBOT_ARM_UNITS, {
+          plateThickness: "The plate is solid.",
+          columnDiameter: "The column carries the shoulder.",
+          jointDiameter: "A housing holds the drive.",
+          forearmDiameter: "The forearm carries the hand.",
+          handDiameter: "The hand carries the gripper.",
+          wristLength: "The hand turns below its wrist.",
+          gripperHeight: "The gripper guides the fingers.",
+          fingerWidth: "A finger has a face to hold with.",
+        }),
+        waistTurn: angleLimit(0, 360, "The waist turns either way."),
+        shoulderTurn: angleLimit(0, 180, "The shoulder turns either way."),
+        elbowTurn: angleLimit(0, 180, "The elbow turns either way."),
+        wristTurn: angleLimit(0, 180, "The wrist turns either way."),
+        rollTurn: angleLimit(0, 360, "The hand turns either way."),
+      },
       constraints: [
         {
-          terms: { shoulderHeight: 0.88, armDiameter: -0.6 },
+          terms: { hand: 1, wristLength: -1, gripperHeight: -1 },
           minimum: 0,
-          reason: "The shoulder turns clear of the floor plate.",
-        },
-        {
-          terms: { baseDiameter: 0.5, armDiameter: -0.75 },
-          minimum: 0,
-          reason: "The column stands on its plate.",
+          reason: "The hand turns between its wrist and its gripper.",
         },
       ],
     },
     parts: [
       roundPart<Dimension>(
         "plate",
-        scaled(0.5, { dimension: "baseDiameter" }),
+        scaled(0.5, quantity<Dimension>("baseDiameter")),
         plate,
         DARK,
       ),
@@ -125,7 +139,7 @@ export function createRobotArmArchetype(
       housing("shoulderHousing", shoulderHeight),
       rodPart<Dimension>(
         "upperLink",
-        scaled(0.5, armDiameter),
+        scaled(0.5, quantity<Dimension>("armDiameter")),
         { y: shoulderHeight },
         { y: elbowY },
         PAINT,
@@ -134,7 +148,7 @@ export function createRobotArmArchetype(
       housing("elbowHousing", elbowY),
       rodPart<Dimension>(
         "foreLink",
-        scaled(RADII.forearm, armDiameter),
+        slim,
         { y: elbowY },
         { y: elbowY, z: forearm },
         PAINT,
@@ -143,10 +157,7 @@ export function createRobotArmArchetype(
       {
         id: "wristHousing",
         color: DARK,
-        shape: {
-          type: "sphere",
-          radius: scaled<Dimension>(RADII.forearm, armDiameter),
-        },
+        shape: { type: "sphere", radius: slim },
       },
       rodPart<Dimension>(
         "stub",
@@ -160,22 +171,31 @@ export function createRobotArmArchetype(
         "palm",
         handRadius,
         { y: stubY, z: forearm },
-        { y: palmY, z: forearm },
+        { y: beamY, z: forearm },
         DARK,
         false,
+      ),
+      // The fingers run along the underside of a beam as wide as both when open.
+      boxPart<Dimension>(
+        "gripper",
+        sum(jaw, scaled(2, fingerThickness)),
+        gripperHeight,
+        handDiameter,
+        DARK,
       ),
       ...(["left", "right"] as const).map((side) =>
         boxPart<Dimension>(
           `${side}Jaw`,
           fingerThickness,
-          fingerLength,
-          handRadius,
+          quantity<Dimension>("fingerLength"),
+          quantity<Dimension>("fingerWidth"),
           "#b9bcc2",
         ),
       ),
     ],
     connections: [
       placeAt<Dimension>("wristHousing", { y: elbowY, z: forearm }),
+      placeAt<Dimension>("gripper", { y: palmY, z: forearm }, { y: "min" }),
       placeAt<Dimension>(
         "leftJaw",
         { x: halfJaw, y: palmY, z: forearm },
@@ -187,13 +207,22 @@ export function createRobotArmArchetype(
         { x: "max", y: "max" },
       ),
     ],
+    relations: [
+      { type: "on", things: ["column"], of: "plate" },
+      {
+        type: "apart",
+        things: ["shoulderHousing", "upperLink"],
+        from: ["plate"],
+      },
+      { type: "on", things: ["leftJaw", "rightJaw"], of: "gripper" },
+    ],
     joints: [
       {
         id: "waist",
         kind: "hinge",
         at: { part: null, offset: { y: plate } },
-        travel: TURNS.waist,
-        reverse: TURNS.waist,
+        travel: waistTurn,
+        reverse: waistTurn,
         carries: ["column", "shoulderHousing"],
         rides: null,
       },
@@ -201,8 +230,8 @@ export function createRobotArmArchetype(
         id: "shoulder",
         kind: "hinge",
         at: { part: null, offset: { y: shoulderHeight }, facing: LEVEL },
-        travel: TURNS.shoulder,
-        reverse: TURNS.shoulder,
+        travel: shoulderTurn,
+        reverse: shoulderTurn,
         carries: ["upperLink", "elbowHousing"],
         rides: "waist",
       },
@@ -210,8 +239,8 @@ export function createRobotArmArchetype(
         id: "elbow",
         kind: "hinge",
         at: { part: null, offset: { y: elbowY }, facing: LEVEL },
-        travel: TURNS.elbow,
-        reverse: TURNS.elbow,
+        travel: elbowTurn,
+        reverse: elbowTurn,
         carries: ["foreLink", "wristHousing"],
         rides: "shoulder",
       },
@@ -219,8 +248,8 @@ export function createRobotArmArchetype(
         id: "wrist",
         kind: "hinge",
         at: { part: null, offset: { y: elbowY, z: forearm }, facing: LEVEL },
-        travel: TURNS.wrist,
-        reverse: TURNS.wrist,
+        travel: wristTurn,
+        reverse: wristTurn,
         carries: ["stub"],
         rides: "elbow",
       },
@@ -232,9 +261,9 @@ export function createRobotArmArchetype(
           offset: { y: stubY, z: forearm },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        travel: TURNS.roll,
-        reverse: TURNS.roll,
-        carries: ["palm"],
+        travel: rollTurn,
+        reverse: rollTurn,
+        carries: ["palm", "gripper"],
         rides: "wrist",
       },
       {

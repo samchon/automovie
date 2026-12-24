@@ -36,10 +36,10 @@ export namespace AutoMovieArchetypeRobotArm {
   /**
    * Places and controls:
    *
-   * - `waist`: turns the arm about `+Y`, 170 degrees either way.
+   * - `waist`: turns the arm about `+Y` by `waistTurn` either way.
    * - `shoulder`, `elbow` and `wrist`: turn about `+X`; a positive turn
    *   lowers what lies ahead of the axis.
-   * - `roll`: turns the hand about its own axis, 180 degrees either way.
+   * - `roll`: turns the hand about its own axis by `rollTurn` either way.
    * - `leftFinger`: closes both fingers, each by half the jaw at most.
    * - `rightFinger`: follows `leftFinger`.
    * - `grip`: the middle between the finger tips, facing down. It rides
@@ -51,7 +51,7 @@ export namespace AutoMovieArchetypeRobotArm {
    * The measurements, metres except where stated:
    *
    * - `shoulderHeight`: the shoulder's axis above the floor.
-   * - `baseDiameter`: the foot plate and turning column's plate.
+   * - `baseDiameter`: the plate on the floor.
    * - `upperArm`: from the shoulder's axis to the elbow's.
    * - `forearm`: from the elbow's axis to the wrist's.
    * - `hand`: from the wrist's axis to the fingers' root.
@@ -59,7 +59,11 @@ export namespace AutoMovieArchetypeRobotArm {
    * - `fingerLength`: a finger.
    * - `fingerThickness`: a finger along the way it closes.
    * - `jaw`: the clear width between the open fingers.
+   * - `waistTurn`, `shoulderTurn`, `elbowTurn`, `wristTurn` and `rollTurn`: how
+   *   far each axis turns to either side, degrees, as an arm's maker states it.
    * - `mass`: the whole arm, kilograms.
+   *
+   * Those of {@link Lesser} follow an authored share where they are left out.
    */
   export type Dimension =
     | "shoulderHeight"
@@ -71,22 +75,54 @@ export namespace AutoMovieArchetypeRobotArm {
     | "fingerLength"
     | "fingerThickness"
     | "jaw"
-    | "mass";
+    | "waistTurn"
+    | "shoulderTurn"
+    | "elbowTurn"
+    | "wristTurn"
+    | "rollTurn"
+    | "mass"
+    | Lesser;
+
+  /**
+   * The sizes an author may leave to a share of the greater ones, metres:
+   *
+   * - `plateThickness`: the base plate.
+   * - `columnDiameter`: the turning column, as wide as the two joint housings.
+   * - `jointDiameter`: the shoulder's and the elbow's housing.
+   * - `forearmDiameter` and `handDiameter`: the two thinner links.
+   * - `wristLength`: the hand above the axis it turns on.
+   * - `gripperHeight`: the beam the fingers run along, the hand's last part.
+   * - `fingerWidth`: a finger across the way it closes.
+   */
+  export type Lesser =
+    | "plateThickness"
+    | "columnDiameter"
+    | "jointDiameter"
+    | "forearmDiameter"
+    | "handDiameter"
+    | "wristLength"
+    | "gripperHeight"
+    | "fingerWidth";
+
+  /** The measurements, the lesser ones optional. */
+  export type IMeasures = Readonly<
+    Record<Exclude<Dimension, Lesser>, number> &
+      Partial<Record<Lesser, number>>
+  >;
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Dimension, number> {
+  export type IParams = IMeasures & {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `robotArm`. */
     id?: string;
-  }
+  };
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     ROBOT_ARM_UNITS;
 
   /** One authored layout to pass to {@link create}; it was not measured. */
-  export const REFERENCE: Readonly<Record<Dimension, number>> =
-    ROBOT_ARM_REFERENCE;
+  export const REFERENCE: IMeasures = ROBOT_ARM_REFERENCE;
 }
