@@ -14,6 +14,7 @@ Placing a second writes the compiler's sample to the scene, alike for playback, 
 - Take the frame count and seconds from one published grid: encoded for captions, sequences and stills, edited production for drawn video with cuts, and presentation for takes and timeline controls. Only the last includes the exact end.
 - Apply the expression before the pose, and take the contacts and strain of a skin from the geometry service over both.
 - After writing bones or morph influences outside the pose writer, invalidate the pose of each affected skinned mesh.
+- Restore the rest vertices when a contact ends.
 - Place the drawn second again after sampling shutter times or trails. Let a seek replace a placement whose pass is still pending.
 
 Require in a test that reading a frame of a prepared motion runs no solve, search or integration. Only a live pose solves its contacts, when no kept result fits. An in-memory test never uploads, so call the attribute's `onUploadCallback` before checking a partial upload.
