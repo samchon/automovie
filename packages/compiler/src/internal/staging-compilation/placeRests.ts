@@ -8,8 +8,8 @@ import type { AutoMovieKinematicsContactPlacing } from "@automovie/kinematics";
 
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
-import { DIRECTIONS } from "./DIRECTIONS";
 import { bodiesOfFrame } from "./bodiesOfFrame";
+import { holdRest } from "./holdRest";
 import { locateFindings } from "./locateFindings";
 
 /**
@@ -49,7 +49,7 @@ export function placeRests(timed: ITimed, movement: IMovement, step: number): IA
         ...staging,
         statements: staging.statements.map((resolved, number) => {
           const place: AutoMovieKinematicsContactPlacing.IPlace | undefined = places.value.find((one) => one.statement === number);
-          return place === undefined || !resting.has(number) ? resolved : settle(resolved, place.values);
+          return place === undefined || !resting.has(number) ? resolved : holdRest(resolved, place.values);
         }),
       },
     },
@@ -58,17 +58,4 @@ export function placeRests(timed: ITimed, movement: IMovement, step: number): IA
 
 function holdOfStatement({ statement }: IAutoMovieResolvedStatement): AutoMovieResolvedNumbers<IAutoMovieDirections> {
   return statement.type === "relation" ? (statement.hold ?? {}) : {};
-}
-
-/** Hold each direction that rested at its number. */
-function settle(resolved: IAutoMovieResolvedStatement, values: Float64Array): IAutoMovieResolvedStatement {
-  const { statement } = resolved;
-  if (statement.type !== "relation") return resolved;
-  const hold: AutoMovieResolvedNumbers<IAutoMovieDirections> = Object.fromEntries(
-    Object.entries(holdOfStatement(resolved)).map(([name, direction]) => {
-      const index: number = DIRECTIONS.indexOf(name as keyof IAutoMovieDirections);
-      return [name, direction?.type === "rested" ? { type: "held", value: values[index]! } : direction];
-    }),
-  );
-  return { ...resolved, statement: { ...statement, hold } };
 }

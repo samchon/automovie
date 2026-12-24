@@ -1,13 +1,16 @@
-import type { IAutoMovieResolvedBody, IAutoMovieResolvedFrameFixed, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieResolvedBody, IAutoMovieResolvedPieces, IAutoMovieStagedState, IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { IMovement } from "./IMovement";
+import type { IOpenedLeg } from "./IOpenedLeg";
 import type { IReplaced } from "./IReplaced";
 import type { ITimed } from "./ITimed";
 import { beginReplaced } from "./beginReplaced";
 import { layBase } from "./layBase";
 import { passesAside } from "./passesAside";
 import { playMovement } from "./playMovement";
+import { resumeLaid } from "./resumeLaid";
 import { startBodies } from "./startBodies";
+import { startFromState } from "./startFromState";
 
 /** What a step begins with. */
 interface IBegun {
@@ -21,12 +24,6 @@ interface IBegun {
   readonly starts: ReadonlyMap<number, IAutoMovieResolvedBody.IStart>;
 }
 
-/** The axes of the world as a frame. */
-const WORLD: IAutoMovieResolvedFrameFixed = {
-  type: "fixed", body: -1, link: -1, site: -1,
-  transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-};
-
 /**
  * Let the bodies that a change begins set off in a step from the state that the change hands them.
  *
@@ -37,9 +34,15 @@ const WORLD: IAutoMovieResolvedFrameFixed = {
  *
  * A body that goes on from an earlier leg does not begin here, although a step begins with it.
  *
+ * @param leg What is finished when the steps are those of a later leg. Absent or `null`, nothing.
  * @returns The same objects when no change begins a body in this step.
  */
-export function beginChanged(timed: ITimed, movement: IMovement, step: number): IAutoMovieStagingResult<IBegun> {
+export function beginChanged(
+  timed: ITimed,
+  movement: IMovement,
+  step: number,
+  leg: Pick<IOpenedLeg, "bodies" | "finished"> | null = null,
+): IAutoMovieStagingResult<IBegun> {
   const { statements, bodies } = timed.staging;
   const first: ReadonlySet<number> = new Set(
     timed.steps[step]!.stretches.flatMap(({ body, from }) => (bodies[body]!.from === from ? [body] : [])),
@@ -59,27 +62,22 @@ export function beginChanged(timed: ITimed, movement: IMovement, step: number): 
 
   const begun: ITimed = startBodies(timed, starts);
   // What is wrong with a base was told when it was laid for the first time.
-  const laid: ReturnType<typeof layBase> = layBase({ ...begun, passes: passesAside(timed.passes, `/begun/${step}`) });
+  const aside: ITimed = { ...begun, passes: passesAside(timed.passes, `/begun/${step}`) };
+  const base: ReturnType<typeof layBase> = layBase(aside);
+  if (!base.success) return base;
+  const laid: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> =
+    leg === null ? { success: true, value: base.value.stated } : resumeLaid(aside, base.value.stated, leg);
   if (!laid.success) return laid;
   const finished: ReadonlySet<number> = new Set(timed.steps.slice(0, step).flatMap(({ stretches }) => stretches.map(({ body }) => body)));
   const played: IAutoMovieStagingResult<IMovement> = playMovement(begun, {
     ...movement,
-    stated: movement.stated.map((one) => (finished.has(one.body) ? one : (laid.value.stated.find(({ body }) => body === one.body) ?? one))),
+    stated: movement.stated.map((one) => (finished.has(one.body) ? one : (laid.value.find(({ body }) => body === one.body) ?? one))),
   });
   return played.success ? { success: true, value: { timed: begun, movement: played.value, starts } } : played;
 }
 
 /** Write the state of a body as a start in the world. */
 function startOf({ state }: IReplaced, index: number): IAutoMovieResolvedBody.IStart {
-  const { rig, sample } = state.bodies[index]!;
-  if (sample.type !== "present") return { in: WORLD, place: WORLD.transform, values: Float64Array.from(rig.coordinates, ({ rest }) => rest), rates: new Float64Array(rig.coordinates.length), velocity: null };
-  const [x, y, z, qx, qy, qz, qw] = sample.frames;
-  const [linearX, linearY, linearZ, angularX, angularY, angularZ] = sample.velocities ?? new Float64Array(6);
-  return {
-    in: WORLD,
-    place: { position: { x: x!, y: y!, z: z! }, rotation: { x: qx!, y: qy!, z: qz!, w: qw! } },
-    values: sample.values,
-    rates: sample.rates ?? new Float64Array(sample.values.length),
-    velocity: { linear: { x: linearX!, y: linearY!, z: linearZ! }, angular: { x: angularX!, y: angularY!, z: angularZ! } },
-  };
+  const body: IAutoMovieStagedState["bodies"][number] = state.bodies[index]!;
+  return startFromState(body) ?? startFromState.rest(body.rig);
 }

@@ -19,6 +19,7 @@ import type { IMovement } from "./IMovement";
 import type { IPassedPose } from "./IPassedPose";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ITimed } from "./ITimed";
+import { cutPieces } from "./cutPieces";
 import { findingsOf } from "./findingsOf";
 import { holdFindings } from "./holdFindings";
 import { layKeys } from "./layKeys";
@@ -151,6 +152,15 @@ function layOnce(
   const taken: IMovement.ITaken[] = [...start.taken];
   const beyond: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
   const sections: ReturnType<typeof rootSections> = rootSections(timed, true);
+  /** The second at which a later leg begins, or negative infinity. */
+  const resumed: number = timed.begin === 0 ? -Infinity : schedule.seconds[timed.begin]!;
+  // The way of a root sets off there from the place that is played, so nothing that was corrected lies on it.
+  const corrections: readonly IAutoMovieResolvedPieces[] = start.corrections.flatMap((one) => {
+    const { start: from, end } = one.interval;
+    const isOver: boolean = one.place !== null && resumed < end && plans.some((plan) => plan.freedom === "root" && plan.body === one.body && plan.start === resumed);
+    if (!isOver) return [one];
+    return from < resumed ? [cutPieces(one, { start: from, end: resumed })] : [];
+  });
 
   for (const group of groupPlans(plans, passed)) {
     const first: IApproachPlan = group[0]!;
@@ -324,7 +334,7 @@ function layOnce(
     stated[index] = entry;
   }
 
-  const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, { ...start, stated, led, taken });
+  const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, { ...start, stated, led, taken, corrections });
   return played.success ? { success: true, value: { movement: played.value, beyond } } : played;
 
   /** The state from which a list sets off. */
@@ -342,7 +352,7 @@ function layOnce(
     if (!before.success) return before;
     const entry: IAutoMovieResolvedPieces = stated.find((one) => one.body === body)!;
     // The root has curves of its own here only behind a target that has placed it.
-    const isPlaced: boolean = entry.place !== null && led.some((one) => one.body === body && one.interval.start < second && second <= one.interval.end);
+    const isPlaced: boolean = second !== resumed && entry.place !== null && led.some((one) => one.body === body && one.interval.start < second && second <= one.interval.end);
     const now: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read([
       {
         ...entry,
