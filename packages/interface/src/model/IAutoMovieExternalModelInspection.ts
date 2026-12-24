@@ -69,6 +69,12 @@ export interface IAutoMovieExternalModelInspection {
    */
   unmappedJoints?: number[];
 
+  /**
+   * What was read but may not serve a use, such as a figure that was turned to face
+   * +Z. Present only when there is one.
+   */
+  findings?: IAutoMovieExternalModelInspection.IFinding[];
+
   /** Normalized takes; present only under `gltf-motion-v1`. */
   motion?: IAutoMovieExternalMotionInspection;
 }
@@ -108,6 +114,15 @@ export namespace IAutoMovieExternalModelInspection {
      * performs no fetch or URI caching.
      */
     resolveResource?: AutoMovieExternalModelResourceResolver;
+  }
+
+  /** One observation about a legal file. */
+  export interface IFinding {
+    /** JSON path in the file. */
+    path: string;
+
+    /** What was found and how it was read. */
+    reason: string;
   }
 
   /** Skin joints whose names claim one humanoid slot. */
