@@ -42,7 +42,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
  *
  * The person `a` examines `b`, who stands before them. All sizes, degrees and seconds are chosen.
  *
- * The head of the stethoscope goes alone, without its tubes, and the needle stops at the skin.
+ * The stethoscope hangs in the ears by its arms, and its tube follows the head of it. The needle stops at the skin.
  */
 export function medicalCases(): readonly IStagedCase[] {
   return [
@@ -114,13 +114,20 @@ function takesTemperature(): IStagedCase {
   });
 }
 
+/** Soft PVC, 11 millimetres thick with a bore of 5, whose modulus of 10 MPa is chosen. */
+const TUBE = { stretch: null, bend: 0.0069, twist: 0.0046, damping: 0.5, source: "Second moment of the ring of 11 and 5 mm with a chosen modulus of 10 MPa" } as const;
+
+/** An ear tip sits in the opening of the ear, wherever the spread of the arms puts it there. */
+const IN_EAR: IAutoMovieDirections = { ...propAct.ANYHOW, x: { type: "bounded", least: -0.02, most: 0.02 }, y: { type: "bounded", least: -0.02, most: 0.02 }, z: { type: "bounded", least: -0.02, most: 0.02 } };
+
 /** The ears first, then three places on the chest one after the other, and the ears again. */
 function listens(): IStagedCase {
   const chest = onPart("stethoscope", "chestpiece");
   const ears = (id: string, from: IAutoMovieInstantReference) => propAct.presses(id, from, "leftIndexPad", [[onPart("a", "leftEar"), 0.55, 0.25]], { hold: nearly(60) });
   return examined("medical-stethoscope", {
-    seconds: 8, things: () => [loose(create({ location: here(), id: "stethoscope", kind: "stethoscope", ...REFERENCE.stethoscope }))],
+    seconds: 8, things: () => [loose(create({ location: here(), id: "stethoscope", kind: "stethoscope", ...REFERENCE.stethoscope, tube: TUBE }))],
     does: () => [
+      ...SIDES.map((side) => propAct.joins(`${side} tip is in the ear`, STAGE_START, { a: onPart("stethoscope", `${side}Earpiece`), b: facing(onPart("a", `${side}Ear`)), hold: IN_EAR }, null)),
       inHand.pinched("stethoscope", { site: "chestGrip" }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, null),
       ears("dons", BEGIN), propAct.home(at("dons/end"), "left", 0.5), propAct.presses("listens", at("dons/end"), chest, [[onPart("b", "leftChest"), 0.7, 1.2], [onPart("b", "rightChest"), 0.5, 1.2], [onPart("b", "leftRibs"), 0.5, 1.2]], { hold: nearly(20), clear: 0.03 }),
       propAct.home(at("listens/end"), "right", 0.6), ears("doffs", at("listens/end")), { ...propAct.home(at("doffs/end"), "left", 0.4), id: "left hand goes home again" }, ...looks("looks", at("dons/end"), chest, at("listens/end")),

@@ -28,8 +28,10 @@ import { outAt } from "./outAt";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { skinWay } from "./skinWay";
+import { softThing } from "./softThing";
 import { still } from "../../../internal/expression/still";
 import { tableAt } from "./tableAt";
+import { takesMatter } from "./takesMatter";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { workBench } from "./workBench";
 
@@ -39,7 +41,8 @@ import { workBench } from "./workBench";
  *
  * All metres, degrees and seconds are chosen.
  *
- * Hands and tools go the way that they have with water, foam, hair and a towel, which are not in the scene.
+ * A towel is a cloth. Water is none of the bodies, since the spout and the hands below it say where it falls, and foam lies on
+ * the skin that a palm rubs. The hair is that of whoever plays the case, and what touches it goes over the scalp.
  */
 export function groomingCases(): readonly IStagedCase[] {
   return [
@@ -193,20 +196,23 @@ function washesFace(): IStagedCase {
 
 /** The shoulders-wide ends of a towel are taken from a table and drawn to and fro over the hair five times. */
 function towels(): IStagedCase {
-  const [width, height, near] = [0.5, 0.752, 0.3];
+  const [width, length, height, near] = [0.5, 0.3, 0.752, 0.3];
   const outward = (side: AutoMovieHumanSide): number => (side === "left" ? 1 : -1);
-  const taken = (side: AutoMovieHumanSide) => outAt({ x: (outward(side) * width) / 2, y: height + 0.01, z: near }, AXES.down, AXES.ahead);
-  // The higher hand is the one that draws.
+  const back = (side: AutoMovieHumanSide) => worldAt({ x: (outward(side) * width) / 2, y: height + 0.01, z: near });
+  // The higher hand is the one that draws. The palm looks to the head and the fingers point up.
   const drawn = (side: AutoMovieHumanSide, way: number): IAutoMovieFrameOffset => {
     const far: boolean = way % 2 === (side === "left" ? 0 : 1);
-    return outAt({ x: outward(side) * (far ? 0.22 : 0.14), y: far ? 1.76 : 1.7, z: 0.04 }, { x: -outward(side), y: -0.4, z: 0 }, AXES.up);
+    return outAt({ x: outward(side) * (far ? 0.22 : 0.14), y: far ? 1.82 : 1.76, z: 0.04 }, { x: outward(side), y: 0.4, z: 0 }, AXES.up);
   };
   return companyCase("grooming-towel-hair", {
-    seconds: 6.6, boxes: [tableAt({ x: 0, y: 0.75, z: 0.66 }, { x: 0.6, z: 0.4 })],
-    does: () => SIDES.flatMap((side) => [
-      propAct.leads(`${side} dries`, BEGIN, onPart("a", `${side}Palm`), [[taken(side), COMES], [drawn(side, 0), 0.9], ...[1, 2, 3, 4, 5].map((way) => [drawn(side, way), 0.5] as const), [taken(side), 0.9]], propAct.within(35)),
-      propAct.shapes(`${side} grips`, BEGIN, side, FINGERS.gripped, COMES, at(`${side} dries/arrival7`)), propAct.home(at(`${side} dries/arrival7`), side, BACK), seen.apart(`${side}Palm`, "crown", [`${side} dries/arrival1`, `${side} dries/arrival6`], { most: limbs.arm(0.59) }),
-    ]),
+    seconds: 6.8, boxes: [tableAt({ x: 0, y: 0.75, z: 0.66 }, { x: 0.6, z: 0.4 }), softThing.cloth({ id: "towel", width, length, density: 0.45, bend: 3.5e-5, at: { x: 0, y: height, z: near + length / 2 } })],
+    does: () => SIDES.flatMap((side) => {
+      const [id, corner] = [`${side} dries`, onPart("towel", side === "left" ? "nearLeft" : "nearRight")];
+      return [
+        ...takesMatter({ id, side, site: corner, from: BEGIN, reaches: COMES, places: [[drawn(side, 0), 0.9], ...[1, 2, 3, 4, 5].map((way): propAct.IStop => [drawn(side, way), 0.5]), [back(side), 0.9]], until: at(`${id}/arrival8`) }),
+        propAct.home(at(`${id}/arrival8`), side, BACK), seen.apart(`${side}Palm`, "crown", [`${id}/arrival2`, `${id}/arrival7`], { most: limbs.arm(0.59) }),
+      ];
+    }),
   });
 }
 

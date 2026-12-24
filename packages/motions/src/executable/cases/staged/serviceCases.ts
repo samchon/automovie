@@ -37,7 +37,7 @@ import { workBench } from "./workBench";
  *
  * All metres, degrees and seconds are chosen.
  *
- * The receipt goes with the hand whole, and the vessels are led without what they hold.
+ * The receipt is stiff along its short way out of the slot. What the vessels hold is none of the bodies: their tilt says it.
  */
 export function serviceCases(): readonly IStagedCase[] {
   return [scansOnGlass(), scansWithGun(), taps(), insertsChip(), swipes(), enters(), tears(), serves("service-tray-high-right", "right", "high"), serves("service-tray-high", "left", "high"), serves("service-tray-low-clear", "left", "low"), shakes(), tamps(), steams()];

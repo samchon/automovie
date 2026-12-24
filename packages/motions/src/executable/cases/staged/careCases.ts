@@ -38,7 +38,7 @@ import { standsUntil } from "./standsUntil";
  *
  * All places and seconds are chosen, except the thirty compressions of 16.4 s and their depth of 55 mm.
  *
- * The chest does not give way under the palm. The findings say how far the palm meets it.
+ * The palm goes down by the stated depth. The ribs do not bend, and the skin gives way by a few millimetres, so the findings say how far the palm goes past it.
  */
 export function careCases(): readonly IStagedCase[] {
   return [presses(), holdsInfant(), movesTable()];

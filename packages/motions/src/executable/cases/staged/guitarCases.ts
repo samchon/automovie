@@ -33,7 +33,7 @@ import { voiceOf } from "./voiceOf";
  *
  * All places and seconds are chosen.
  *
- * The fingers go to the places of the strings, which neither sound nor give way.
+ * The fingers go to the places of the strings. A string goes down to its fret by a few millimetres, less than a hint shows.
  */
 export function guitarCases(): readonly IStagedCase[] {
   return [

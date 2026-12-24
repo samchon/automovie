@@ -40,7 +40,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
  *
  * All places, degrees and seconds are chosen.
  *
- * A hand takes the place of the coat or of its collar on the skin.
+ * The coat belongs to whoever plays the case, so a hand at it or at its collar goes to the skin below it.
  */
 export function weatherCases(): readonly IStagedCase[] {
   return [opens(), closes(), carriedAlong(), carriedStanding(), shakes(), hugs(), warmsHands(), goesCold(), vents(), standsInWind(), goesInWind()];

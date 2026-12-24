@@ -20,8 +20,6 @@ import { says } from "./says";
  * once misses on purpose.
  *
  * All places beside the sites of the skin, all degrees and all seconds are chosen.
- *
- * Fingers that squeeze a shoulder close until they touch it, and the shoulder keeps its shape.
  */
 export function partnerTouchCases(): readonly IStagedCase[] {
   return [...pats(), ...rests(), ...rubs(), ...kisses(), ...whispers(), ...moving(), missed()];

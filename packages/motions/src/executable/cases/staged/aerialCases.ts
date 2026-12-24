@@ -18,8 +18,6 @@ import { limbs } from "./limbs";
  * a box, onto one foot, into a deep landing, and with a whole turn about the upright or to the side.
  *
  * All heights, marks, degrees and seconds are chosen.
- *
- * A fall under a canopy is not among them.
  */
 export function aerialCases(): readonly IStagedCase[] {
   return [

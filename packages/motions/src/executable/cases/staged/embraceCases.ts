@@ -33,7 +33,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
  *
  * All places beside the sites of the skin, all degrees and all seconds are chosen.
  *
- * The fingers close on the other hand a moment after the palms have met, and the skin keeps its shape.
+ * The fingers close on the other hand a moment after the palms have met.
  */
 export function embraceCases(): readonly IStagedCase[] {
   return [...hugs(), ...clasps(), ...handholds(), ...rested()];

@@ -32,6 +32,12 @@ export namespace softThing {
 
     /** A cloth that is stretched in a rim, such as the bed of a trampoline: its border stays where it is. */
     readonly rim?: IRim;
+
+    /**
+     * Where a point of it begins, metres from its middle, when it does not begin flat, such as a belt that is worn. It is
+     * asked with the metres across the cloth from the right and along it from the near side.
+     */
+    readonly begins?: (across: number, along: number) => IAutoMovieVector3;
   }
 
   /** How far a cloth in a rim gives. */
@@ -41,9 +47,10 @@ export namespace softThing {
   }
 
   /** Its sites are `nearLeft`, `nearRight`, `farLeft`, `farRight` and those that are stated. */
-  export function cloth({ at, in: from = WORLD, sites = {}, rim, ...size }: ILaid): IAutoMovieStagingBody {
+  export function cloth({ at, in: from = WORLD, sites = {}, rim, begins, ...size }: ILaid): IAutoMovieStagingBody {
     const { width, length } = size;
-    const lies = woven(size, (x, z) => ({ x: x - width / 2, y: 0, z: z - length / 2 }));
+    const flat = woven(size, (x, z) => ({ x: x - width / 2, y: 0, z: z - length / 2 }));
+    const lies: ISheet = begins === undefined ? flat : { ...flat, begin: woven(size, begins).rest };
     // Cloth of threads that run both ways is sheared about half as hard as it is stretched.
     const sheet: ISheet = rim === undefined ? lies : { ...lies, stretch: rim.stretch, shear: rim.stretch / 2, fixed: [{ link: ROOT, points: BORDER }] };
     const laid: IAutoMovieStagingBody = free(size.id, from, at, [sheet], [
@@ -71,6 +78,44 @@ export namespace softThing {
     };
   }
 
+  /** One ring of a tube, across which the tube runs. */
+  export interface IRing {
+    /** Its middle. */
+    readonly at: IAutoMovieVector3;
+
+    /** Metres from side to side, and square to that. */
+    readonly breadth: number;
+    readonly depth: number;
+
+    /** Degrees by which it lies down ahead. At 0 it stands upright and the tube runs along `+Z` there, at 90 it lies level. */
+    readonly leans: number;
+  }
+
+  /** A knitted tube, such as a sock or a sleeve, in the shape that it has without strain. */
+  export interface ITube extends Pick<ICloth, "id" | "density" | "bend">, IRim {
+    /**
+     * Its rings from one end to the other, evenly over its length. An end whose last ring is small is shut.
+     *
+     * @minItems 2
+     */
+    readonly rings: readonly IRing[];
+
+    /** Frame in whose axes the rings are stated. The world when absent. */
+    readonly in?: IAutoMovieFrameReference;
+  }
+
+  /** A free tube. Its sites `left` and `right` are the sides of the first ring. */
+  export function tube({ id, density, bend, stretch, rings, in: from = WORLD }: ITube): IAutoMovieStagingBody {
+    const points: readonly IAutoMovieVector3[] = Array.from({ length: (CELLS + 1) * CELLS }, (_, point) => onRing(rings, Math.floor(point / CELLS) / CELLS, (2 * Math.PI * (point % CELLS)) / CELLS));
+    const squares: readonly (readonly [a: number, b: number])[] = Array.from({ length: CELLS ** 2 }, (_, cell) => [cell, cell - (cell % CELLS) + ((cell + 1) % CELLS)]);
+    const knitted: ISheet = {
+      type: "sheet", id: `${id} cloth`, material: SOFT.id, fixed: [], rest: placesOf(points),
+      triangles: Uint32Array.from(squares.flatMap(([a, b]) => [a, a + CELLS, b, b, a + CELLS, b + CELLS])),
+      thickness: density / BULK, density, stretch, shear: stretch / 2, bend, damping: DAMPING,
+    };
+    return free(id, from, NOTHING, [knitted], [spot("left", id, 0), spot("right", id, CELLS / 2)]);
+  }
+
   /** A cord, and the points of it that have a name. */
   export interface ICord {
     readonly id: string;
@@ -88,6 +133,14 @@ export namespace softThing {
 
     /** Shares of its length at which it has sites, by their ids. Each one lies on a point where it is a multiple of a twentieth. */
     readonly sites: Readonly<Record<string, number>>;
+
+    /**
+     * Places through which it runs at the begin when it does not begin straight, by shares of its length from 0 to 1, such as
+     * a belt that lies over somebody.
+     *
+     * @minItems 2
+     */
+    readonly begins?: readonly (readonly [share: number, place: IAutoMovieVector3])[];
   }
 
   /** A free cord. Its places are those of a frame, the world when absent. */
@@ -110,6 +163,20 @@ export namespace softThing {
 type ISheet = Extract<NonNullable<IAutoMovieRig["loose"]>[number], { type: "sheet" }>;
 type ICord = Extract<NonNullable<IAutoMovieRig["loose"]>[number], { type: "cord" }>;
 
+/** A point of a tube at a share of its length and an angle from its left side over its upper one. */
+function onRing(rings: readonly softThing.IRing[], share: number, angle: number): IAutoMovieVector3 {
+  const place: number = share * (rings.length - 1);
+  const index: number = Math.min(Math.floor(place), rings.length - 2);
+  const [near, far, rest] = [rings[index]!, rings[index + 1]!, place - index];
+  const between = (read: (ring: softThing.IRing) => number): number => read(near) + (read(far) - read(near)) * rest;
+  const lean: number = (between(({ leans }) => leans) * Math.PI) / 180;
+  const up: number = (between(({ depth }) => depth) / 2) * Math.sin(angle);
+  return {
+    x: between(({ at }) => at.x) + (between(({ breadth }) => breadth) / 2) * Math.cos(angle),
+    y: between(({ at }) => at.y) + up * Math.cos(lean), z: between(({ at }) => at.z) + up * Math.sin(lean),
+  };
+}
+
 /** A cloth of even squares, each of two triangles. A plain weave is not stretched along its threads and not sheared by its weight. */
 function woven({ id, width, length, density, bend }: softThing.ICloth, place: (across: number, along: number) => IAutoMovieVector3): ISheet {
   const points: readonly IAutoMovieVector3[] = Array.from({ length: (CELLS + 1) ** 2 }, (_, point) =>
@@ -125,12 +192,20 @@ function woven({ id, width, length, density, bend }: softThing.ICloth, place: (a
   };
 }
 
-function spun({ id, from, to, radius, density, bend }: softThing.ICord, fixed: IAutoMovieRigLooseMatter["fixed"]): ICord {
-  const between = (a: number, b: number, share: number): number => a + (b - a) * share;
+function spun({ id, from, to, radius, density, bend, begins }: softThing.ICord, fixed: IAutoMovieRigLooseMatter["fixed"]): ICord {
+  const along = (places: NonNullable<softThing.ICord["begins"]>): Float64Array => placesOf(Array.from({ length: PIECES + 1 }, (_, point) => passed(places, point / PIECES)));
   return {
     type: "cord", id: `${id} cord`, material: SOFT.id, closed: false, fixed, radius, density, stretch: null, bend, twist: 0, damping: DAMPING,
-    rest: placesOf(Array.from({ length: PIECES + 1 }, (_, point) => ({ x: between(from.x, to.x, point / PIECES), y: between(from.y, to.y, point / PIECES), z: between(from.z, to.z, point / PIECES) }))),
+    rest: along([[0, from], [1, to]]), ...(begins === undefined ? {} : { begin: along(begins) }),
   };
+}
+
+/** The place at a share of a way through places. */
+function passed(places: NonNullable<softThing.ICord["begins"]>, share: number): IAutoMovieVector3 {
+  const next: number = Math.max(1, places.findIndex(([until]) => until >= share));
+  const [[begins, a], [ends, b]] = [places[next - 1]!, places[next]!];
+  const rest: number = (share - begins) / (ends - begins);
+  return { x: a.x + (b.x - a.x) * rest, y: a.y + (b.y - a.y) * rest, z: a.z + (b.z - a.z) * rest };
 }
 
 /** A body of loose matter alone. The link in whose frame it lies weighs nothing. */

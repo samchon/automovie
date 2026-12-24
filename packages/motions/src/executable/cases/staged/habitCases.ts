@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeHairTie, AutoMovieArchetypeHandkerchief } from "@automovie/archetypes";
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import { AutoMovieArchetypeHairTie, AutoMovieArchetypeHandkerchief, AutoMovieArchetypeScarf } from "@automovie/archetypes";
+import type { AutoMovieHumanSide, IAutoMovieInstantReference } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -37,9 +37,8 @@ import { shoulders } from "../../../internal/expression/shoulders";
 /**
  * Hands that go to the own hair, clothes and face out of habit.
  *
- * All sizes, degrees and seconds are chosen. Of a cloth that is not there the hands show the way.
- *
- * The hand goes the way along which it leads a lock of hair, a tail or the end of a scarf, which are not in the scene.
+ * All sizes, degrees and seconds are chosen. The ends of a scarf are cloth. A lock, a tail, a collar and a coat belong to
+ * whoever plays the case and are led by the skin below them, so the hands go the way that they have there.
  */
 export function habitCases(): readonly IStagedCase[] {
   return [
@@ -150,17 +149,32 @@ function collars(): readonly IStagedCase[] {
 
 /** An end goes over the other shoulder, and a tight one is drawn down. */
 function scarves(): readonly IStagedCase[] {
+  const { create, REFERENCE } = AutoMovieArchetypeScarf;
+  const [scarf, wear, neck] = [
+    () => inHand.loose(create({ ...REFERENCE.singleLoop, location: here(), id: "scarf", sheet: { fabric: { bending: 5e-5, warp: 4000, weft: 3000 }, source: "Chosen for a scarf of woven wool" } })),
+    onPart("scarf", "wear"), (y: number, z: number) => shifted(onPart("a", "neck"), limbs.arms({ y, z })),
+  ];
+  const worn = (until: IAutoMovieInstantReference | null) => propAct.joins("scarf is worn", STAGE_START, { a: wear, b: neck(0.1, 0) }, until);
   const drawn = { out: limbs.arm(0.12), up: limbs.arm(0.3), ahead: limbs.arm(0.3), fingers: { x: -0.6, y: 0.75, z: 0 }, palm: AXES.back } as const;
   return [
     handCase("habit-wrap-scarf", {
+      beside: () => [scarf()],
       strokes: [
         { arrives: 0.4, lasts: 0.1, hands: { right: { fingers: GATHERING, at: { ...LAPEL, up: limbs.arm(0.03) } } } }, { arrives: 0.55, lasts: 0.15, hands: { right: { fingers: GATHERING, at: { out: limbs.arm(-0.28), up: limbs.arm(0.43), ahead: limbs.arm(0.3), fingers: { x: -0.9, y: 0.4, z: -0.1 }, palm: AXES.back } } } },
       ],
-      wears: { "head.flexion": 6 }, also: [seen.past("rightPalm", "sternum", seen.LEFT, "gesture/stroke1", { least: limbs.arm(0.14) })],
+      wears: { "head.flexion": 6 }, also: [
+        worn(null), propAct.joins("hand has the end", at("gesture/stroke0"), { a: onPart("scarf", "rightTail"), b: shifted(onPart("a", "rightPalm"), gripOf.PINCH), hold: propAct.ANYHOW, closes: 0.1 }, at("gesture/stroke1", 0.1)),
+        seen.past("rightPalm", "sternum", seen.LEFT, "gesture/stroke1", { least: limbs.arm(0.14) }),
+      ],
     }),
     handCase("habit-loosen-scarf", {
+      beside: () => [scarf()],
       strokes: [{ arrives: 0.45, lasts: 0.1, hands: onSides({ fingers: GATHERING, at: drawn }) }, { arrives: 0.4, lasts: 0.15, hands: onSides({ fingers: GATHERING, at: { ...drawn, up: limbs.arm(0.16) } }) }],
-      wears: { "head.flexion": -6 }, also: [seen.moved("rightPalm", "gesture/stroke0", "gesture/stroke1", { least: limbs.arm(-0.17), most: limbs.arm(-0.11) }, seen.UP)],
+      wears: { "head.flexion": -6 }, also: [
+        // The loop comes down and ahead with the hands and stays there.
+        worn(at("gesture/stroke0", 0.1)), propAct.keeps("loosens", at("gesture/stroke0", 0.1), propAct.comes(wear, neck(0.04, 0.05), 0.4, propAct.within(15))),
+        seen.moved("rightPalm", "gesture/stroke0", "gesture/stroke1", { least: limbs.arm(-0.17), most: limbs.arm(-0.11) }, seen.UP),
+      ],
     }),
   ];
 }

@@ -39,7 +39,7 @@ import { workBench } from "./workBench";
  *
  * All places, degrees and seconds are chosen.
  *
- * The cards of a deck go in two stiff packets.
+ * The cards of a deck go in two packets. What the thumbs let fall is one corner of each card, some millimetres that no hint shows.
  */
 export function gameCases(): readonly IStagedCase[] {
   return [captured(), rolled(), riffled(), overhand(), squared(), played()];

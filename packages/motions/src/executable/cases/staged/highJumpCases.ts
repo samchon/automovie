@@ -30,7 +30,7 @@ import { tumbleWay } from "./tumbleWay";
  * its own. The seconds in the air belong to the height of the bar. All places, degrees and
  * seconds are chosen.
  *
- * The mat keeps its shape under the body.
+ * The mat is foam of chosen loads, and the body sinks into it by stated depths.
  */
 export function highJumpCases(): readonly IStagedCase[] {
   return [flops("sport-high-jump", { bar: 1.4, rises: 0.3, falls: 0.37 }), flops("sport-high-jump-low", { bar: 1.15, rises: 0.22, falls: 0.28 })];
@@ -56,8 +56,8 @@ function flops(name: string, { bar, rises, falls }: IFlop): IStagedCase {
   /** The hips on their way from the last foot to the bar. */
   const leaves = (far: number, high: number): IAutoMovieMotionPlacing =>
     tumbleWay.hipsAt({ x: x + far * (over.x - x), z: z + far * (over.z - z) }, limbs.leg(high), heading);
-  const lies = (part: string, from: string, along: number, sets: string): AutoMovieMotionPassage.ICourse.IContact => ({
-    a: shifted(mat, { z: limbs.leg(along) }), b: onPart("a", part), hold: LIES, from, to: null, sets,
+  const lies = (part: string, sinks: number, from: string, along: number, sets: string): AutoMovieMotionPassage.ICourse.IContact => ({
+    a: shifted(mat, { y: -sinks, z: limbs.leg(along) }), b: onPart("a", part), hold: LIES, from, to: null, sets,
   });
   const after: readonly AutoMovieMotionPassage.ICourse.IBeat[] = [
     beat("plants", 0.07, { root: leaves(-0.05, 0.94) }),
@@ -89,7 +89,7 @@ function flops(name: string, { bar, rises, falls }: IFlop): IStagedCase {
         at: { x: over.x, y: 0, z: over.z }, fixed: true,
       }),
       placeModel({
-        declaration: AutoMovieArchetypeLandingMat.create({ location: here(), id: "mat", kind: "highJump", mass: 450 }),
+        declaration: AutoMovieArchetypeLandingMat.create({ location: here(), id: "mat", kind: "highJump", mass: 450, foam: FOAM }),
         at: { x: over.x - 0.5, y: 0, z: over.z + 2.1 }, fixed: true,
       }),
     ],
@@ -99,8 +99,8 @@ function flops(name: string, { bar, rises, falls }: IFlop): IStagedCase {
         balanced: [{ bodies: ["a"], from: "begin", to: "leans" }],
         contacts: [
           ...run.contacts, ...run.on("takeoff"),
-          lies("upperBack", "lands", -0.9, "clears"), lies("seat", "seats", -1.4, "lands"),
-          lies("headBack", "seats", -0.55, "lands"), ...SIDES.map((side) => lies(`${side}Heel`, "rests", -2, "seats")),
+          lies("upperBack", 0.08, "lands", -0.9, "clears"), lies("seat", 0.12, "seats", -1.4, "lands"),
+          lies("headBack", 0.04, "seats", -0.55, "lands"), ...SIDES.map((side) => lies(`${side}Heel`, 0.03, "rests", -2, "seats")),
         ],
       }),
       seen.past("hips", level, AXES.up, "jumps/clears", { least: limbs.leg(0.1) }),
@@ -147,6 +147,9 @@ function bent(seconds: number, trunk: playRows.IShown, legs: playRows.IShown): A
 }
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+
+/** Chosen loads on a tenth of a square metre: a person who lies on it sinks in by about 12 cm. */
+const FOAM = { area: 0.1, readings: [{ load: 175, depth: 0.12 }, { load: 400, depth: 0.25 }], greatest: 0.5, source: "Chosen, not measured." } as const;
 
 /** What lies on the mat stays at its height and may slide and roll. */
 const LIES: IAutoMovieDirections = { x: OPEN, y: { type: "held", value: 0 }, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN };

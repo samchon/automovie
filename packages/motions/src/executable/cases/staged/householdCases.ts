@@ -32,7 +32,8 @@ import { workBench } from "./workBench";
  *
  * All metres, degrees and seconds are chosen.
  *
- * Hands and things go the way that they have with cloth, water, a drink and a bite, which are not in the scene.
+ * A folded bundle and a napkin keep their folds in the hand, so each is one piece. Water, a drink and a bite are none of the
+ * bodies: the tilt of a cup and the way to the mouth say them.
  */
 export function householdCases(): readonly IStagedCase[] {
   return [loadsLaundry(false), loadsLaundry(true), washesDish(), chops(), inhales(), takesMedicine(), sips(false), sips(true), eats()];

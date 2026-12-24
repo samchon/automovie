@@ -29,7 +29,7 @@ import { upright } from "./upright";
  *
  * All metres, degrees and seconds are chosen.
  *
- * The blade and the dispenser go the way of the tape, which is not in the scene.
+ * The blade and the dispenser go along the seam. The tape lies flat on it behind the roller, as thin as the print of the carton.
  */
 export function logisticsCases(): readonly IStagedCase[] {
   return [unpacks(), packs()];

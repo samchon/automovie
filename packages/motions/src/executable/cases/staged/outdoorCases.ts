@@ -9,6 +9,7 @@ import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
+import { placeBox } from "../../../internal/test/staging/placeBox";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
@@ -29,6 +30,8 @@ import { outAt } from "./outAt";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
+import { softThing } from "./softThing";
+import { stick } from "./stick";
 import { tilted } from "../../../internal/whole-body/tilted";
 
 /**
@@ -36,7 +39,9 @@ import { tilted } from "../../../internal/whole-body/tilted";
  *
  * All metres, degrees and seconds are chosen.
  *
- * Tools go through the level of the ground freely. Line, bait and fish are not in the scene.
+ * Tools go through the level of the ground freely, since soil parts before them. A lure hangs on the line of a cast and leaves
+ * with it. The line that runs off the reel behind it, and the one that runs taut to the water while it is wound, are a third of a
+ * millimetre thick, which no hint shows.
  */
 export function outdoorCases(): readonly IStagedCase[] {
   return [digs(), plants(), casts("overhead"), casts("sidearm"), reels(), fights()];
@@ -170,9 +175,16 @@ function casts(style: keyof typeof SWINGS): IStagedCase {
   const { loaded, released, followed, hooked, open } = SWINGS[style];
   const water: IAutoMovieFrameReference = worldAt({ x: 0, y: 0.2, z: 12 });
   const side: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };
+  const [drop, lure] = [0.5, onPart("lure", "middle")];
   return companyCase(`outdoor-cast-${style}`, {
     seconds: 3, things: () => [rod()],
+    boxes: [
+      softThing.cord({ id: "line", in: TIP, radius: 0.00015, density: 0.0001, bend: 1e-7, from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: -drop, z: 0 }, sites: { top: 0, end: 1 } }),
+      stick.loose(placeBox({ id: "lure", half: { x: 0.006, y: 0.03, z: 0.006 }, mass: 0.014, at: { x: 0, y: 0, z: 0 } })),
+    ],
     does: () => [
+      propAct.joins("line hangs", STAGE_START, { a: onPart("line", "top"), b: TIP, hold: ANYHOW }, at("casts/arrival2")), propAct.joins("lure hangs", STAGE_START, { a: onPart("lure", "top"), b: onPart("line", "end"), hold: ANYHOW }, null),
+      seen.apart(lure, TIP, "casts/arrival0", { least: drop - 0.05, most: drop + 0.05 }), seen.past(lure, TIP, seen.AHEAD, "casts/arrival4", { least: drop }),
       // The index keeps the line until the rod comes over.
       ...wields({ ...FINGERS.gripped, Index: hooked }, at("casts/arrival1")), propAct.shapes("lets go", at("casts/arrival1"), "right", { ...FINGERS.gripped, Index: open }, 0.05, null),
       propAct.leads("casts", BEGIN, GRIP, [[loaded, 0.7], [loaded, 0.15], [released, 0.25], [followed, 0.3], [followed, 1]], within(15)),

@@ -32,7 +32,7 @@ import { standsUntil } from "./standsUntil";
  * or fails to, leads them away, or takes a knife out of their hand.
  *
  * All places beside the sites of the skin, all degrees and all seconds are chosen. A hand at
- * hair, a collar or a sleeve holds the skin below it.
+ * hair, a collar or a sleeve holds the skin below it, where the pull arrives.
  */
 export function grapplingCases(): readonly IStagedCase[] {
   return [...clinches(), ...headlocks(), ...hairPulls(), ...blockings(), led(false), led(true), disarmed(true), disarmed(false)];

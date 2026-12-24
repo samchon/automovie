@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeSeatbeltTongue } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieNumberLength, IAutoMovieStagingBody, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
@@ -30,7 +30,9 @@ import { inCar } from "./inCar";
 import { inHand } from "./inHand";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
+import { goesOn } from "./goesOn";
 import { propAct } from "./propAct";
+import { softThing } from "./softThing";
 
 /**
  * A driver who buckles up, starts the engine, sounds the horn, signals, sets the brake and
@@ -38,15 +40,45 @@ import { propAct } from "./propAct";
  *
  * All degrees, metres of travel and seconds are chosen.
  *
- * The belt is its tongue alone, and no webbing runs through the slot.
+ * The webbing of the belt is a cord from the lower anchor through the slot of the tongue and over the guide, behind which the
+ * rest of it hangs as on its reel.
  */
 export function cabinCases(): readonly IStagedCase[] {
   return [...belts(), ...starts(), honk(), signal(), ...parkingBrakes(), handOverHand(), reverse()];
 }
 
+const [LOW, GUIDE, HANGS, BUCKLE] = [onPart("car", "driverSeatbeltLowerAnchor"), onPart("car", "driverSeatbeltAnchor"), onPart("car", "driverSeatbeltTongue"), onPart("car", "driverSeatbeltBuckle")];
+const between = (from: IAutoMovieNumberLength["from"], to: IAutoMovieNumberLength["to"], share: number): IAutoMovieNumberLength => ({ type: "length", from, to, share });
+
+/** Metres of the webbing from the lower anchor to the slot and to the guide, while the tongue hangs and while it is latched. The part over the breast is about as long as the way from the guide to the buckle and a sixth of it. */
+const DRAWN = {
+  hangs: { slot: between(LOW, HANGS, 1), guide: between(LOW, GUIDE, 1) },
+  latched: { slot: between(LOW, BUCKLE, 1.1), guide: between(GUIDE, BUCKLE, 1.9) },
+} as const;
+
+/** The webbing before the tongue is taken. The first axis of the lower anchor runs back, the second one into the car and the last one up. */
+function webbing(tongue: keyof typeof DRAWN): IAutoMovieStagingBody {
+  const [length, up] = [1.7, 0.75];
+  const down = { x: 0.02, y: -0.01, z: 0.05 } as const;
+  return softThing.cord({
+    id: "webbing", in: LOW, radius: 0.006, density: 0.06, bend: 2e-4, from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, z: length }, sites: { low: 0, slot: 0.3, guide: 0.5 },
+    begins: tongue === "hangs"
+      ? [[0, { x: 0, y: 0, z: 0 }], [up / length, { x: 0, y: 0, z: up }], [1, down]]
+      : [[0, { x: 0, y: 0, z: 0 }], [0.3, { x: -0.1, y: 0.45, z: 0.1 }], [0.6, { x: -0.25, y: 0.2, z: 0.5 }], [0.8, { x: 0, y: 0, z: up }], [1, { ...down, z: 0.4 }]],
+  });
+}
+
+/** It is fast at the lower anchor and runs through the slot and over the guide, while the act `puts` draws it out or lets it back. */
+function runs(from: keyof typeof DRAWN, to: keyof typeof DRAWN): readonly IAutoMovieStagingGroup[] {
+  const through = (site: "slot" | "guide", place: IAutoMovieFrameReference): IAutoMovieStagingGroup => propAct.joins(`webbing runs through the ${site}`, STAGE_START, {
+    a: onPart("webbing", site), b: place, hold: propAct.ANYHOW, closes: 0.2, cord: { at: { keys: [{ at: at("takes/end"), value: DRAWN[from][site] }, { at: at("puts/contact"), value: DRAWN[to][site] }] } },
+  }, null);
+  return [propAct.joins("webbing is fast", STAGE_START, { a: onPart("webbing", "low"), b: LOW, hold: propAct.ANYHOW }, null), through("slot", onPart("tongue", "slot")), through("guide", GUIDE)];
+}
+
 /** The tongue goes from the guide across the chest into the buckle, and back. */
 function belts(): readonly IStagedCase[] {
-  const [guide, buckle] = [onPart("car", "driverSeatbeltTongue"), onPart("car", "driverSeatbeltBuckle")];
+  const [guide, buckle] = [HANGS, BUCKLE];
   const [slot, tip] = [onPart("tongue", "slot"), onPart("tongue", "tip")];
   // The frames of the tongue agree with those of the guide and of the buckle, so nothing is turned.
   const held = (id: string, a: IAutoMovieFrameReference, b: IAutoMovieFrameReference, lasts: IAutoMovieInstantReference): IAutoMovieStagingGroup =>
@@ -63,12 +95,13 @@ function belts(): readonly IStagedCase[] {
     id: "puts", location: here(), from: at("takes/end"), grip: null, place, through: [across], arrives, releases: 0.25, opens: null, returns: goesHome(), stays: null, stance: UNSTATED,
   });
   const passes = promised("the tongue passes before the breastbone", here(), at("puts/way/passes/arrival0"), { type: "distance", from: onPart("a", "sternum"), to: tip, along: AXES.ahead }, { least: 0.03 });
+  const belted = (shown: IStagedCase, from: keyof typeof DRAWN, to: keyof typeof DRAWN): IStagedCase => goesOn(shown.name, shown, { seconds: 0, boxes: [webbing(from)], does: () => runs(from, to) });
   return [
-    inCar("cabin-belt-fasten", {
+    belted(inCar("cabin-belt-fasten", {
       seconds: 4.2, bears: BOTH, things: () => [tongue()],
       does: () => [held("tongue hangs", guide, slot, at("takes/end")), takes(0.8, AXES.back), puts({ a: buckle, b: tip, clear: 0.05 }, 0.75), passes],
-    }),
-    inCar("cabin-belt-unfasten", {
+    }), "hangs", "latched"),
+    belted(inCar("cabin-belt-unfasten", {
       seconds: 4.6, bears: BOTH, things: () => [tongue()],
       does: () => [
         held("tongue is latched", buckle, tip, at("releases/value0")), takes(0.6, AXES.back),
@@ -79,7 +112,7 @@ function belts(): readonly IStagedCase[] {
         }),
         propAct.home(at("releases/end"), "left"), puts({ a: guide, b: slot, clear: 0.03 }, 0.8), passes,
       ],
-    }),
+    }), "latched", "hangs"),
   ];
 }
 

@@ -41,7 +41,7 @@ import { workBench } from "./workBench";
  *
  * All metres, degrees and seconds are chosen. Things lie toward the person.
  *
- * The pen, the stapler and the bag go their way without ink, staples and cloth.
+ * The bag stands on the desk and keeps the shape of its lining. Ink and staples are smaller than a hint shows.
  */
 export function officeCases(): readonly IStagedCase[] {
   return [...lids(), computer(), scrolls(), ...notebook(), ...board(), ...reading(), ...bag(), ...paperwork()];

@@ -15,6 +15,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
+import { goesOn } from "./goesOn";
 import { gripOf } from "./gripOf";
 import { handAt } from "./handAt";
 import { handCase } from "./handCase";
@@ -26,15 +27,15 @@ import { propAct } from "./propAct";
 import { seatWay } from "./seatWay";
 import { seated } from "./seated";
 import { setCase } from "./setCase";
+import { softThing } from "./softThing";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { workBench } from "./workBench";
 
 /**
  * A sock, a shoe, a glove, a belt, a pack and a bag that somebody puts on and takes off.
  *
- * All sizes, degrees and seconds are chosen.
- *
- * For a sock and a belt the hands go the way along which they lead them. Both are not in the scene.
+ * All sizes, degrees and seconds are chosen. A sock is a knitted tube and a belt is a woven band, which begin on the body where
+ * they are taken off.
  */
 export function wardrobeCases(): readonly IStagedCase[] {
   return [
@@ -55,6 +56,14 @@ function footOff(from: string, to: string | null): setCase.ISet["contacts"] {
   ];
 }
 
+/** A sock in the shape of the left foot, in the axes of that foot. It lies in the lap, or is worn. */
+function stocking(way: "on" | "off") {
+  return softThing.tube({
+    id: "sock", density: 0.3, bend: 2e-5, stretch: 60, in: way === "off" ? onPart("a", "leftFoot") : shifted(onPart("a"), limbs.legs({ y: 0.2, z: 0.2 })),
+    rings: [{ at: { x: 0, y: 0.1, z: -0.02 }, breadth: 0.085, depth: 0.095, leans: 90 }, { at: { x: 0, y: 0, z: 0 }, breadth: 0.08, depth: 0.13, leans: 55 }, { at: { x: 0, y: -0.045, z: 0.1 }, breadth: 0.1, depth: 0.065, leans: 5 }, { at: { x: 0, y: -0.055, z: 0.19 }, breadth: 0.02, depth: 0.01, leans: 0 }],
+  });
+}
+
 /** The left ankle lies over the right knee, and both hands go from the toes over the heel to the shin, or back. */
 function sock(way: "on" | "off"): IStagedCase {
   const rests = { hips: {}, chest: limbs.legs({ z: 0.13 }), arms: HANGING } as const;
@@ -66,7 +75,11 @@ function sock(way: "on" | "off"): IStagedCase {
     { name: "atToes", meets: hands((side) => ({ x: 0, y: -0.07 + 0.04 * side, z: 0.19 })) }, { name: "atHeel", meets: hands((side) => ({ x: -0.05 * side, y: -0.05, z: -0.02 })) }, { name: "atShin", meets: hands((side) => ({ x: -0.05 * side, y: 0.13, z: 0 })) },
   ];
   const [first, ...others] = way === "on" ? [toes, heel, shin] : [shin, heel, toes];
-  return seated(setCase(`wardrobe-sock-${way}`, {
+  // The sole looks to the right, so the left hand has the side of the hem at the instep.
+  const hem = (from: IAutoMovieInstantReference, until: IAutoMovieInstantReference | null) => SIDES.map((side) =>
+    propAct.joins(`${side} hand has the hem`, from, { a: onPart("sock", side === "left" ? "right" : "left"), b: onPart("a", `${side}IndexPad`), hold: propAct.ANYHOW, closes: 0.3 }, until));
+  const led = way === "on" ? hem(STAGE_START, at("set/atShin")) : hem(at("set/atShin"), null);
+  return goesOn(`wardrobe-sock-${way}`, seated(setCase(`wardrobe-sock-${way}`, {
     positions: [
       { ...rests, name: "loads", arrives: 0.15 }, { ...rests, feet: [footRaised("left", limbs.legs({ y: 0.44, z: 0.11 }))], name: "footOff", arrives: 0.45 }, { ...rests, meets: [ankle], name: "crossed", arrives: 0.3 },
       { ...rests, ...first!, hands: free, meets: [ankle, ...first!.meets], arrives: 0.9 }, { ...rests, hands: free, meets: [ankle, ...first!.meets], name: "opened", arrives: 0.4 },
@@ -75,7 +88,7 @@ function sock(way: "on" | "off"): IStagedCase {
     ],
     contacts: footOff("loads", "footDown"), balanced: [],
     also: [seen.moved("leftSole", "set/begin", "set/atHeel", { least: limbs.leg(0.22) }, seen.UP), ...SIDES.map((side) => seen.apart("leftHeel", `${side}IndexPad`, "set/atHeel", { most: 0.12 }))],
-  }));
+  })), { seconds: 0, boxes: [stocking(way)], does: () => led });
 }
 
 /** The right hand leads the shoe by its loop over the raised left foot, or off it and to the ground. */
@@ -154,6 +167,27 @@ function gloveOff(): IStagedCase {
   });
 }
 
+/** Metres of the belt, and those round the waist from side to side and from front to back. */
+const BELT = { width: 0.035, length: 1, breadth: 0.33, depth: 0.24 } as const;
+
+/** The belt hangs from its buckle before the waist, or lies round it. Its end goes to the right first. */
+function band(way: "on" | "off") {
+  const waist = onPart("a", "abdomen");
+  const size = { id: "belt", width: BELT.width, length: BELT.length, density: 1.3, bend: 0.002, sites: { buckle: [4, 0], tip: [4, 8] } } as const;
+  if (way === "on") return softThing.cloth({ ...size, in: outAt({ x: 0, y: 0.02, z: 0 }, AXES.up, { x: 0.62, y: 0, z: -0.78 }, waist), at: { x: 0, y: 0, z: BELT.length / 2 } });
+  const [a, b] = [BELT.breadth / 2, BELT.depth / 2];
+  // The second approximation of Ramanujan for the way round an oval.
+  const round: number = Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
+  return softThing.cloth({
+    ...size, in: waist, at: { x: 0, y: 0, z: 0 },
+    // The first axis of the front of the waist runs to the right, the second one ahead and the last one up. The end lies over the begin.
+    begins: (across, along) => {
+      const [angle, wider] = [(2 * Math.PI * along) / round, 1 + (0.06 * along) / BELT.length];
+      return { x: a * wider * Math.sin(angle), y: 0.015 - b + b * wider * Math.cos(angle), z: across - BELT.width / 2 };
+    },
+  });
+}
+
 /** The right hand brings the end of the belt from the hip behind the back, the left one brings it round to the buckle, and both close it. */
 function belt(way: "on" | "off"): IStagedCase {
   // The front of the trunk looks ahead with its first axis to the right, and the back has it to the left.
@@ -165,10 +199,20 @@ function belt(way: "on" | "off"): IStagedCase {
   const seconds: readonly number[] = way === "on" ? [0.6, 0.6, 0.8, 0.5, 0.5, 0.5] : [0.6, 0.5, 0.5, 0.5, 0.8, 0.6];
   const [first, ...others] = (way === "on" ? row : [...row].reverse()).map((meets, index): handCase.IStroke => ({ arrives: seconds[index]!, lasts: 0.1, hands: onSides({ fingers: FINGERS.pinched }), meets }));
   const [behind, before] = way === "on" ? ["gesture/stroke1", "gesture/stroke2"] : ["gesture/stroke4", "gesture/stroke3"];
-  return handCase(`wardrobe-belt-${way}`, {
+  const [tip, buckled] = [onPart("belt", "tip"), shifted(onPart("a", "abdomen"), { y: 0.02 })];
+  const [changes, last] = [at(behind!, 0.05), at("gesture/stroke5")];
+  const has = (side: AutoMovieHumanSide, from: IAutoMovieInstantReference, until: IAutoMovieInstantReference | null, closes: number = 0.05) =>
+    propAct.joins(`${side} hand has the end`, from, { a: tip, b: onPart("a", `${side}IndexPad`), hold: propAct.ANYHOW, closes }, until);
+  const closed = (from: IAutoMovieInstantReference, until: IAutoMovieInstantReference | null) =>
+    propAct.joins("belt is closed", from, { a: tip, b: shifted(buckled, { x: 0.1, y: 0.01 }), hold: propAct.ANYHOW, closes: 0.1 }, until);
+  const buckle = (until: IAutoMovieInstantReference | null) => propAct.joins("buckle stays", STAGE_START, { a: onPart("belt", "buckle"), b: buckled, hold: propAct.ANYHOW }, until);
+  const led = way === "on"
+    ? [buckle(null), has("right", STAGE_START, changes, 0.4), has("left", changes, last), closed(last, null)]
+    : [buckle(last), closed(STAGE_START, at("gesture/stroke0")), has("left", at("gesture/stroke0"), changes, 0.1), has("right", changes, null)];
+  return goesOn(`wardrobe-belt-${way}`, handCase(`wardrobe-belt-${way}`, {
     strokes: [first!, ...others], back: 0.6,
     also: SIDES.flatMap((side) => [seen.past(`${side}Palm`, "sternum", { x: 0, y: 0, z: -1 }, behind!, { least: limbs.arm(0.17) }), seen.past(`${side}Palm`, "abdomen", seen.AHEAD, before!, { least: 0 })]),
-  });
+  }), { seconds: 0, boxes: [band(way)], does: () => led });
 }
 
 /** Its straps stand 12 centimetres off the panel. */

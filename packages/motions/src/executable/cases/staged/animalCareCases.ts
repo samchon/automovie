@@ -37,7 +37,7 @@ const { REFERENCE, create } = AutoMovieArchetypePetBowl;
  *
  * All places, degrees and seconds are chosen.
  *
- * The cases show the way of the bag and the scoop. The food that leaves them is not in the scene.
+ * What leaves the bag and the scoop is none of the bodies: their tilt over the bowl says it.
  */
 export function animalCareCases(): readonly IStagedCase[] {
   return [poursAndServes(), scoopsAndServes(), stoops(), crouches(), kneels(), sits(), scratches()];

@@ -28,6 +28,7 @@ import { liesOnBack } from "./liesOnBack";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { propAct } from "./propAct";
+import { softThing } from "./softThing";
 import { standsUntil } from "./standsUntil";
 import { stick } from "./stick";
 import { tableAt } from "./tableAt";
@@ -40,7 +41,9 @@ import { workBench } from "./workBench";
  *
  * All metres and seconds are chosen, except the size of the brick.
  *
- * Tools go the way that they have with cloth, yarn, a bandage and soil, which are not in the scene.
+ * A bandage is a strip of cloth, and thread and yarn are cords that hang from their needles. What gives way to a tool is not
+ * among the bodies, since it would stop the tool: a needle parts the cloth, a hoe parts the soil, and one stitch is a loop of some
+ * millimetres.
  */
 export function taskCases(): readonly IStagedCase[] {
   return [paints(), hoes(), vacuums(), bandages(), sews(), knits(), laysBrick(), carriesPlank(), worksBelow(), placesPalms()];
@@ -129,16 +132,26 @@ function vacuums(): IStagedCase {
 
 /** The roll goes over the top of a limb, never into it, and comes down on its other side. */
 function bandages(): IStagedCase {
-  const [limb, roll, way] = [0.03, 0.018, 0.05];
+  const [limb, roll, way, wide, strip] = [0.03, 0.018, 0.05, 0.04, 0.3];
   const middle = { x: -0.05, y: 1.15, z: 0.32 } as const;
   const round = (degrees: number): IAutoMovieFrameReference => {
     const angle: number = (degrees * Math.PI) / 180;
-    return outAt({ x: middle.x + way * Math.sin(angle), y: middle.y + way * Math.cos(angle), z: middle.z }, AXES.ahead, AXES.down);
+    return outAt({ x: middle.x + way * Math.sin(angle), y: middle.y + way * Math.cos(angle), z: middle.z + 0.1 }, AXES.ahead, AXES.down);
   };
-  const arm = workBench.leaned(placeBox({ id: "limb", half: { x: limb * Math.SQRT1_2, y: 0.12, z: limb * Math.SQRT1_2 }, mass: null, at: middle }), { position: { ...middle, z: middle.z + 0.1 }, rotation: turnedBy("x", 90) });
+  /** The bandage begins below the limb, at its near end, and runs to the right. */
+  const below = { x: middle.x, y: middle.y - limb * Math.SQRT1_2 - 0.001, z: middle.z + 0.07 } as const;
+  const fast = (end: "Left" | "Right", along: number) => [
+    propAct.joins(`the begin is fast ${end}`, STAGE_START, { a: onPart("bandage", `near${end}`), b: worldAt({ ...below, z: below.z + along }), hold: propAct.ANYHOW }, null),
+    propAct.joins(`the roll has it ${end}`, STAGE_START, { a: onPart("bandage", `far${end}`), b: shifted(onPart("roll", "middle"), { y: 0.02 + along, z: roll * Math.SQRT1_2 }), hold: propAct.ANYHOW, closes: 0.6 }, null),
+  ];
+  const arm = workBench.leaned(placeBox({ id: "limb", half: { x: limb * Math.SQRT1_2, y: 0.12, z: limb * Math.SQRT1_2 }, mass: null, at: middle }), { position: { ...middle, z: middle.z + 0.15 }, rotation: turnedBy("x", 90) });
   return lined("task-wrap-bandage", {
-    boxes: [arm, stick.loose(stick({ id: "roll", radius: roll * Math.SQRT1_2, length: 0.1, mass: 0.03 }))],
+    boxes: [
+      arm, stick.loose(stick({ id: "roll", radius: roll * Math.SQRT1_2, length: 0.1, mass: 0.03 })),
+      softThing.cloth({ id: "bandage", width: wide, length: strip, density: 0.1, bend: 5e-6, in: outAt(below, AXES.up, AXES.right), at: { x: 0, y: 0, z: strip / 2 } }),
+    ],
     holds: () => [
+      ...fast("Left", wide / 2), ...fast("Right", -wide / 2),
       // The far end of the roll looks along the limb, and the hand has the near one.
       inHand.pinched("roll", { at: { x: 0, y: -0.03, z: 0 }, out: AXES.back, fingers: AXES.up }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, null),
     ],
@@ -147,11 +160,19 @@ function bandages(): IStagedCase {
   });
 }
 
+/** A cord that hangs down from a place, which a needle then draws to itself. */
+function hangs(id: string, matter: Pick<softThing.ICord, "radius" | "density" | "bend">, from: IAutoMovieVector3): IAutoMovieStagingBody {
+  return softThing.cord({ ...matter, id, from, to: { ...from, y: from.y - 0.4 }, sites: { end: 0 } });
+}
+function hung(id: string, on: IAutoMovieFrameReference): IAutoMovieStagingStatement {
+  return propAct.joins(`${id} hangs`, STAGE_START, { a: onPart(id, "end"), b: on, hold: propAct.ANYHOW, closes: 0.5 }, null);
+}
+
 /** The point goes through the cloth, under it, out of it again and draws the thread up. */
 function sews(): IStagedCase {
   const on = (y: number, z: number): IAutoMovieFrameReference => outAt({ x: -0.05, y: 1.15 + y, z: 0.3 + z }, AXES.up, { x: 0, y: -0.3, z: 1 });
   return lined("task-sew-stitch", {
-    things: () => [craftTool("needle", "needle")], holds: () => pinches("needle"), end: onPart("needle", "tip"), first: on(0.02, 0), hold: propAct.nearly(35),
+    things: () => [craftTool("needle", "needle")], boxes: [hangs("thread", { radius: 0.0003, density: 0.0002, bend: 1e-9 }, { x: -0.2, y: 1, z: 0.2 })], holds: () => [...pinches("needle"), hung("thread", onPart("needle", "eye"))], end: onPart("needle", "tip"), first: on(0.02, 0), hold: propAct.nearly(35),
     stops: [[on(-0.003, 0.005), 0.3], [on(-0.006, 0.012), 0.3], [on(0, 0.02), 0.3], [on(0.06, 0.05), 0.4]],
     also: [seen.moved(onPart("needle", "tip"), "works/arrival2", "works/arrival3", { least: 0.055 }, seen.UP)],
   });
@@ -166,8 +187,8 @@ function knits(): IStagedCase {
     outAt({ x: tip.x + (side - along) * Math.SQRT1_2, y: tip.y + up, z: tip.z + (side + along) * Math.SQRT1_2 }, AXES.up, working);
   const [rests, works] = [onPart("resting", "tip"), onPart("needle", "tip")];
   return lined("task-knit-stitch", {
-    things: () => [craftTool("resting", "knittingNeedle"), craftTool("needle", "knittingNeedle")],
-    holds: () => [...pinches("resting", "left"), ...pinches("needle"), propAct.keeps("keeps", BEGIN, propAct.comes(rests, outAt(tip, AXES.up, resting), 0.6, propAct.SQUARE))],
+    things: () => [craftTool("resting", "knittingNeedle"), craftTool("needle", "knittingNeedle")], boxes: [hangs("yarn", { radius: 0.0015, density: 0.0005, bend: 1e-7 }, { x: 0.2, y: 1, z: 0.25 })],
+    holds: () => [hung("yarn", onPart("resting", "stitch")), ...pinches("resting", "left"), ...pinches("needle"), propAct.keeps("keeps", BEGIN, propAct.comes(rests, outAt(tip, AXES.up, resting), 0.6, propAct.SQUARE))],
     end: works, first: about(0.02, 0.03, -0.04), stops: [[about(0, 0.005, -0.02), 0.3], [about(0.008, 0.01, -0.018), 0.3], [about(0, 0.02, -0.03), 0.3], [about(0, 0.04, 0.01), 0.3]],
     also: [seen.apart(works, rests, ["works/arrival0", "works/arrival1"], { most: 0.03 })],
   });

@@ -34,7 +34,8 @@ import { tilted } from "../../../internal/whole-body/tilted";
  * Pages, cards and notes that the fingertips turn and lay down, a pen, a stick and a phone that
  * move within the hand, and thumbs that type on a phone.
  *
- * All places, degrees and seconds are chosen. A page, a card and a note are stiff, and a pen that
+ * All places, degrees and seconds are chosen. A page turns on its hinge. A card and a
+ * note are held at the middle and reach less far from there than they would need to hang down, so they are stiff. A pen that
  * the digits roll is led through its turn.
  */
 export function fingerCases(): readonly IStagedCase[] {

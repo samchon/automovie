@@ -47,7 +47,7 @@ import { upright } from "./upright";
  * tip to tip, a pitcher that pours, a lever that a thumb works and a pen that writes.
  *
  * All places, degrees and seconds are chosen. A thing lies on its place through the rest that the
- * act states, so no promise repeats it. The pour shows the vessels and the hand, without what flows.
+ * act states, so no promise repeats it. What flows is none of the bodies: the tilt of the pitcher over the glass says it.
  */
 export function handlingCases(): readonly IStagedCase[] {
   return [
