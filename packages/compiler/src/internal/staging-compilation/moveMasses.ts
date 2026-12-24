@@ -17,6 +17,7 @@ import type { ITimed } from "./ITimed";
 import { beginMass } from "./beginMass";
 import { endMass } from "./endMass";
 import { findMassGroups } from "./findMassGroups";
+import { findingsOf } from "./findingsOf";
 import { joinHold } from "./joinHold";
 import { ledInStep } from "./ledInStep";
 import { overlapInTime } from "./overlapInTime";
@@ -127,11 +128,11 @@ export function moveMasses(
       joined.push({ ...hold.value, a: members.indexOf(one.a), b: members.indexOf(one.b) });
     }
     const names: string = members.map((index) => staging.bodies[groups[index]!.body]!.id).join("+");
-    const moved: IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IAnswer> = passes.moveMass(
+    const moved: ReturnType<typeof passes.moveMass> = passes.moveMass(
       `${staging.staging.id}/${names}/${first.phases[0]!.phase}`,
       { gravity, groups: inputs, holds: joined, tolerance: tolerance.distance },
     );
-    if (!moved.success) return blame(moved, first.body);
+    findingsOf(moved).forEach(told.passes.tell);
 
     const answer: IMovedGroup[] = [];
     for (const [at, index] of members.entries()) {
@@ -141,7 +142,8 @@ export function moveMasses(
       const { masses: records, missed, held: against } = moved.value.groups[at]!;
       // The call speaks of all bodies of a group, and each record of those that are in it then.
       const own: readonly IAutoMovieResolvedMass[] = records.map((record) => ({ ...record, bodies: bodiesDuring(group, record.interval) }));
-      const root: IAutoMovieStagingResult<IRootCurves | null> = group.isLed
+      // Without a movement of its mass a body stays on its first way.
+      const root: IAutoMovieStagingResult<IRootCurves | null> = group.isLed && own.length > 0
         ? rootUnderMass(told, pieces, group, own, (second) => isHeld(index, second))
         : { success: true, value: null };
       if (!root.success) return blame(root, group.body);
