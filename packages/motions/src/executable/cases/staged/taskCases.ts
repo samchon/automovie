@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeCar, AutoMovieArchetypeCraftTool, AutoMovieArchetypeKerb, AutoMovieArchetypeVacuumCleaner, AutoMovieArchetypeWoodStock } from "@automovie/archetypes";
+import { AutoMovieArchetypeCar, AutoMovieArchetypeCraftTool, AutoMovieArchetypeKerb, AutoMovieArchetypeVacuumCleaner, AutoMovieArchetypeWall, AutoMovieArchetypeWoodStock } from "@automovie/archetypes";
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -86,9 +86,10 @@ function pinches(id: string, side: "left" | "right" = "right"): readonly IAutoMo
 function paints(): IStagedCase {
   const middle = { x: -0.1, y: 1.3, z: 0.65 } as const;
   const on = (x: number, up: number): IAutoMovieFrameReference => outAt({ x: middle.x + x, y: middle.y + up, z: middle.z }, AXES.up, { x: 0, y: -0.4, z: 1 });
-  const thick: number = 0.02;
   return lined("task-paint-stroke", {
-    things: () => [craftTool("brush", "paintbrush")], boxes: [placeBox({ id: "wall", half: { x: 0.6, y: 1, z: thick }, mass: null, at: { x: 0, y: 1, z: middle.z + thick } })],
+    things: () => [
+      craftTool("brush", "paintbrush"), placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "wall", kind: "full", height: 2, length: 1.2, thickness: 0.1, mass: 160 }), at: { x: 0, y: 0, z: middle.z + 0.05 }, facing: 180, fixed: true }),
+    ],
     holds: () => pinches("brush"), end: onPart("brush", "tip"), first: on(0.05, 0.05), stops: [[on(-0.02, -0.15), 0.9]],
     also: [seen.moved(onPart("brush", "tip"), "comes/end", "works/arrival0", { least: -0.21, most: -0.19 }, seen.UP)],
   });

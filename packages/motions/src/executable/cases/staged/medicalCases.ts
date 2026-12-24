@@ -1,5 +1,6 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
-import { AutoMovieArchetypeClinicalMedical } from "@automovie/archetypes";
+import { AutoMovieArchetypeClinicalMedical, AutoMovieArchetypeWall } from "@automovie/archetypes";
+import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -11,7 +12,6 @@ import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeBox } from "../../../internal/test/staging/placeBox";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { SIDES } from "../../../internal/whole-body/SIDES";
@@ -206,8 +206,9 @@ function slidesDownWall(): IStagedCase {
   return {
     name: shown.name,
     stage: (person) => {
-      const { bodies, ...stage } = shown.stage(person);
-      return { ...stage, bodies: [...bodies, placeBox({ id: "wall", half: { x: 1, y: 1.2, z: 0.05 }, mass: null, at: { x: 0, y: 1.2, z: back - 0.17 } })] };
+      const { bodies, declarations = [], ...stage } = shown.stage(person);
+      const { body, declaration } = placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "wall", kind: "full", height: 2.4, length: 2, thickness: 0.1, mass: 300 }), at: { x: 0, y: 0, z: back - 0.17 }, fixed: true });
+      return { ...stage, bodies: [...bodies, body], declarations: [...declarations, declaration] };
     },
   };
 }

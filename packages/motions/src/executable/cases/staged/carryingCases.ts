@@ -20,6 +20,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
+import { ballAct } from "./ballAct";
 import { barGrip } from "./barGrip";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
@@ -32,7 +33,6 @@ import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { standsUntil } from "./standsUntil";
-import { stick } from "./stick";
 import { tableAt } from "./tableAt";
 import { upright } from "./upright";
 
@@ -271,8 +271,9 @@ function handle(side: AutoMovieHumanSide): IAutoMovieMotionJoin {
 
 /** A ball under the palm. */
 function droppedBall(): IStagedCase {
-  const { a, b } = gripOf({ on: onPart("ball"), out: AXES.up, fingers: AXES.ahead, before: { y: 0.035, z: 0.03 } });
-  return dropped("release-held-ball", "ball", { a: b, b: a }, { boxes: [stick.loose(placeBox({ id: "ball", half: { x: 0.035, y: 0.035, z: 0.035 }, mass: 0.145, at: HELD }))] });
+  const radius: number = ballAct.RADIUS.baseball;
+  const { a, b } = gripOf({ on: shifted(onPart("ball"), { y: radius }), out: AXES.up, fingers: AXES.ahead, before: { y: radius, z: 0.03 } });
+  return dropped("release-held-ball", "ball", { a: b, b: a }, { things: () => [ballAct.ball("baseball")] });
 }
 
 /** A cup in the fist. */
