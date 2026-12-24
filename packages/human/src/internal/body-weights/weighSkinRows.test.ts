@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type { IAutoMovieHelperBone, IAutoMovieResolvedBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -74,6 +75,30 @@ describe("weighSkinRows", (): void => {
     assert.ok(joint.get("post")! > 0.1 && joint.get("boom")! > 0.1);
     for (let v: number = 0; v < AROUND * RINGS; ++v)
       assert.ok(Math.abs([...row(v).values()].reduce((a, b) => a + b, 0) - 1) < 1e-9);
+  });
+
+  test("the turn of a thin limb reaches less far over a body than the body is deep", (): void => {
+    // The same tube and joint, with a thin limb, with one as thick as the tube and a thicker one.
+    const { positions, indices } = tube();
+    const vertices = { positions, indices };
+    const bones = [
+      [[{ x: 0.05, y: 0, z: 0 }, { x: 0.99, y: 0, z: 0 }]],
+      [[{ x: 1, y: 0, z: 0 }, { x: 1.95, y: 0, z: 0 }]],
+    ] as const;
+    const share = (radius: number): number => {
+      const joint = [{ at: { x: 1, y: 0, z: 0 }, radius }];
+      return AutoMovieGeometrySkinning.weighBones(vertices, bones, undefined, joint).weights[1]![AROUND * 9]!;
+    };
+    assert.ok(share(0.01) < share(0.1));
+    assert.ok(Math.abs(share(1) - share(0.1)) < 1e-9);
+  });
+
+  test("a vertex that cannot see its nearest bone follows the nearest one that it sees", (): void => {
+    // The rod lies just outside the tube, nearer to its top than the bone inside.
+    const outside = [[{ x: 0.5, y: 0.12, z: 0 }, { x: 1.5, y: 0.12, z: 0 }]] as const;
+    const inside = [[{ x: 0.05, y: 0, z: 0 }, { x: 1.95, y: 0, z: 0 }]] as const;
+    const { weights } = AutoMovieGeometrySkinning.weighBones(tube(), [outside, inside]);
+    assert.ok(weights[1]!.every((share) => share > 1 - 1e-9));
   });
 
   test("a held vertex follows its joint alone and a plate the one it follows most", (): void => {

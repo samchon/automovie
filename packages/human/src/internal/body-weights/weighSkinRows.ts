@@ -13,13 +13,15 @@ import { appendHumanBodyWeightDenseRow } from "./appendHumanBodyWeightDenseRow";
 import { createHumanBodyWeightDenseRows } from "./createHumanBodyWeightDenseRows";
 import { prepareTwistShares } from "./prepareTwistShares";
 import { skinBoneBars } from "./skinBoneBars";
+import { skinJointThickness } from "./skinJointThickness";
 
 /**
  * Weigh how far each vertex of a body's own skin follows each of its joints.
  *
  * Every bone gives heat to the skin that sees it (`AutoMovieGeometrySkinning.weighBones`),
- * from the pieces that `skinBoneBars` lays. Nothing is carried over from another body. A
- * bone with twist helpers hands its share on to them (`prepareTwistShares`). A plate that
+ * from the pieces that `skinBoneBars` lays. Around a joint the skin blends no wider than the
+ * segment that turns there is thick (`skinJointThickness`), so an arm moves the armpit and
+ * not the whole chest. Nothing is carried over from another body. A bone with twist helpers hands its share on to them (`prepareTwistShares`). A plate that
  * does not bend, such as a nail, follows the one joint that its vertices follow most.
  *
  * @returns A row for the first vertex of each seam position. `borrowed` names one vertex
@@ -51,20 +53,22 @@ export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
     uvs: null,
     skin: null,
   });
-  const bars: ReturnType<typeof skinBoneBars> = skinBoneBars({
+  const body: Parameters<typeof skinBoneBars>[0] = {
     rest,
     parents,
     given,
     ends,
     depth: (from, way): number | null =>
       caster.nearest([from.x, from.y, from.z], [way.x, way.y, way.z], Infinity),
-  });
+  };
+  const bars: ReturnType<typeof skinBoneBars> = skinBoneBars(body);
   const { weights, blind } = AutoMovieGeometrySkinning.weighBones(
     mesh,
     palette.map((joint) => bars.get(joint) ?? []),
     new Map(
       [...held].map(([v, slot]) => [compact[v]!, new Map([[slot, 1]])]),
     ),
+    skinJointThickness(body),
   );
 
   const slotOf: ReadonlyMap<string, number> = new Map(

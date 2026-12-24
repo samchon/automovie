@@ -10,10 +10,21 @@ import { solveCoverHeat } from "./solveCoverHeat";
  * How far each vertex of a surface follows each bone.
  *
  * A bone held at one gives heat to the surface while the others are held at zero, and the
- * temperature at rest is its weight: `-Δw + Hw = Hp`. A vertex takes heat from its nearest
- * bone alone, by `H = 1 / d²` over the distance `d`, if the straight way to it runs inside
- * the body, and none otherwise. Of `k` bones equally near, each gives `1 / d²`. Where the
- * weights are known, they stay and pass heat on to their neighbours.
+ * temperature at rest is its weight: `-Δw + Hw = Hp`. A vertex takes heat by `H = 1 / d²`
+ * from one bone alone, the nearest at the distance `d` of those to which the straight way
+ * runs inside the body. Of `k` bones equally near, each gives `1 / d²`. Where the weights
+ * are known, they stay and pass heat on to their neighbours.
+ *
+ * The paper gives no heat to a vertex whose nearest bone of all is hidden from it. On a trunk
+ * that is a wide field, such as the top of a breast under the collarbone, and it would follow
+ * whatever lies around it: the arm. A bone behind it that it does see is the better answer.
+ *
+ * The share of one bone fades into that of the next over about `d`, which the paper means as
+ * the thickness of a limb. Where a thin limb leaves a thick body, the bones of the body lie
+ * much deeper than the limb is thick, and `d` would carry the turn of the limb across the
+ * whole body. So `d` counts at a joint no more than the segment that turns there is thick,
+ * and may grow by a quarter of the way from the joint. Every vertex reads every joint, so
+ * the heat has no step where the nearest bone changes.
  *
  * `Δ` is the cotangent Laplacian that the paper takes from Meyer et al. 2003. Every row is
  * multiplied by its vertex's area, which makes the system symmetric. The area is a third of
@@ -25,7 +36,7 @@ import { solveCoverHeat } from "./solveCoverHeat";
  *   section 4, equation 1.
  */
 export function boneHeat(
-  { vertices, triangles, bones, tolerance, sees, held = new Map() }: IBoneHeatInput,
+  { vertices, triangles, bones, tolerance, sees, held = new Map(), joints = [] }: IBoneHeatInput,
 ): IBoneHeat {
   const count: number = vertices.length;
   if (!bones.some((bars) => bars.length))
@@ -76,31 +87,32 @@ export function boneHeat(
   const cold: (readonly [vertex: number, bones: readonly number[], heat: number])[] = [];
   for (const [i, vertex] of vertices.entries()) {
     if (held.has(i)) continue;
-    const nearest: readonly (readonly [bone: number, point: IAutoMovieVector3, distance: number])[] = bones.flatMap(
-      (bars, bone) => {
-        let best: readonly [number, IAutoMovieVector3, number] | undefined;
-        for (const [from, to] of bars) {
-          const point: IAutoMovieVector3 = nearestOn(vertex, from, to);
-          const distance: number = V.distance(vertex, point);
-          if (!best || distance < best[2]) best = [bone, point, distance];
-        }
-        return best ? [best] : [];
-      },
-    );
-    const least: number = nearest.reduce(
-      (all, [, , distance]) => Math.min(all, distance),
-      Infinity,
-    );
-    // A vertex on no triangle has nobody else to follow, so its heat needs no measure.
-    const heat: number = (areas[i]! || 1) / Math.max(least, tolerance) ** 2;
-    // The surface places its own points no finer than its tolerance.
-    const near = nearest.filter(([, , distance]) => distance <= least + tolerance);
-    const seen: readonly number[] = near.filter(([, point]) => sees(i, point))
-      .map(([bone]) => bone);
-    if (seen.length) {
+    const ways: readonly IWay[] = bones
+      .flatMap((bars, bone) => bars.map(([from, to]): IWay => {
+        const point: IAutoMovieVector3 = nearestOn(vertex, from, to);
+        return { bone, point, distance: V.distance(vertex, point) };
+      }))
+      .sort((a, b) => a.distance - b.distance);
+    const seen: Set<number> = new Set();
+    let least: number = Infinity;
+    for (const { bone, point, distance } of ways) {
+      // The surface places its own points no finer than its tolerance.
+      if (distance > least + tolerance) break;
+      if (seen.has(bone) || !sees(i, point)) continue;
+      seen.add(bone);
+      least = Math.min(least, distance);
+    }
+    if (seen.size > 0) {
       warm.add(first(i));
-      take(i, seen, heat);
-    } else cold.push([i, near.map(([bone]) => bone), heat]);
+      take(i, [...seen], heatOf(i, least));
+      continue;
+    }
+    const near: ReadonlySet<number> = new Set(
+      ways
+        .filter(({ distance }) => distance <= ways[0]!.distance + tolerance)
+        .map(({ bone }) => bone),
+    );
+    cold.push([i, [...near], heatOf(i, ways[0]!.distance)]);
   }
   const blind: Set<number> = new Set();
   for (const [i, near, heat] of cold) {
@@ -149,6 +161,15 @@ export function boneHeat(
   }
   return { weights, blind: [...blind] };
 
+  /** The heat that a vertex takes from a bone at some distance. */
+  function heatOf(i: number, distance: number): number {
+    let spread: number = distance;
+    for (const { at, radius } of joints)
+      spread = Math.min(spread, radius + WIDENING * V.distance(vertices[i]!, at));
+    // A vertex on no triangle has nobody else to follow, so its heat needs no measure.
+    return (areas[i]! || 1) / Math.max(spread, tolerance) ** 2;
+  }
+
   function take(i: number, from: readonly number[], heat: number): void {
     for (const bone of from) {
       loads[bone]![i]! += heat;
@@ -165,6 +186,19 @@ export function boneHeat(
     return at;
   }
 }
+
+/** The nearest place of a piece of a bone to a vertex. */
+interface IWay {
+  readonly bone: number;
+  readonly point: IAutoMovieVector3;
+  readonly distance: number;
+}
+
+/**
+ * How much the spread of heat may grow with the way from a joint. Own: at one quarter, the
+ * share of a limb falls to a fifth of itself within twice the thickness of the limb.
+ */
+const WIDENING: number = 0.25;
 
 /** The point of a straight piece that is nearest to another point. */
 function nearestOn(

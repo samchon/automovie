@@ -22,4 +22,15 @@ export interface IBoneHeatInput {
 
   /** Shares of the bones at the vertices where they are known, each adding up to one. */
   readonly held?: ReadonlyMap<number, ReadonlyMap<number, number>>;
+
+  /**
+   * The joints, each with the way from the axis of the segment that turns there to its skin,
+   * metres. Without them the heat spreads as wide as the bones lie deep.
+   */
+  readonly joints?: readonly {
+    readonly at: IAutoMovieVector3;
+
+    /** @exclusiveMinimum 0 */
+    readonly radius: number;
+  }[];
 }

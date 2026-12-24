@@ -21,6 +21,7 @@ export function meshBoneHeat(
   },
   bones: IBoneHeatInput["bones"],
   held?: IBoneHeatInput["held"],
+  joints?: IBoneHeatInput["joints"],
 ): IBoneHeat {
   const vertices: IAutoMovieVector3[] = [];
   for (let i: number = 0; i < positions.length; i += 3)
@@ -62,6 +63,7 @@ export function meshBoneHeat(
     bones,
     tolerance,
     ...(held && { held }),
+    ...(joints && { joints }),
     sees: (i, point) => {
       const from: IAutoMovieVector3 = vertices[i]!;
       const way: IAutoMovieVector3 = V.subtract(point, from);

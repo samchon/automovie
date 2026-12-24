@@ -77,6 +77,14 @@ describe("deriveSkinFolds", (): void => {
     assert.ok(Math.hypot(toward.x - 1, toward.y, toward.z) < 1e-9);
   });
 
+  test("a joint beside a deep body presses the skin next to it and not the far side", (): void => {
+    // The straight way towards +X is 0.45 m long, and the skin lies 0.1 m in front of the joint.
+    const beside = REST.map((bone) => ({ ...bone, worldPosition: { ...bone.worldPosition, x: -0.15, z: 0.9 } }));
+    const [{ center, radius }] = derive({ min: 0, max: 120 }, 0, POSITIONS, beside).folds as [IAutoMovieMeshSkinCorrectives.IFold];
+    assert.ok(Math.abs(center.z - 0.9) < 1e-9 && center.x < 0.1);
+    assert.ok(radius.x < 0.25);
+  });
+
   test("the range counts from the rest pose, and a bend short of the onset presses nothing", (): void => {
     const sides = (...given: Parameters<typeof derive>): number[] => derive(...given).folds.map(({ center }) => Math.sign(center.x));
     assert.deepEqual(sides({ min: -10, max: 15 }), []);

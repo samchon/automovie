@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryDefaultJointAxes,
-  AutoMovieGeometryMeshRayQueryOperations,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -19,8 +18,8 @@ import type {
  * the skin together.
  *
  * A joint swings its bone about its two axes across the bone, each way as far as its range
- * goes from the rest pose. Where that is beyond the onset, a fold lies on the skin that the
- * joint meets on that side, and reaches as far from there as the joint lies deep. The
+ * goes from the rest pose. Where that is beyond the onset, a fold lies to that side as far
+ * from the joint as the joint lies deep there, and reaches as far around that place. The
  * passes grow with the square of the number of edges in that reach, because a pass spreads
  * by the square of an edge.
  *
@@ -48,13 +47,6 @@ export function deriveSkinFolds(
   given: { has(bone: string): boolean },
 ): IAutoMovieMeshSkinCorrectives {
   const { positions, indices } = skin;
-  const caster = AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster({
-    positions: positions as number[],
-    normals: null,
-    uvs: null,
-    indices: indices as number[],
-    skin: null,
-  });
   const resolved: ReadonlyMap<string, IAutoMovieResolvedBone> = new Map(
     rest.map((one): [string, IAutoMovieResolvedBone] => [one.bone, one]),
   );
@@ -119,12 +111,8 @@ export function deriveSkinFolds(
     along: IAutoMovieVector3,
     toward: IAutoMovieVector3,
   ): void {
-    const depth: number | null = caster.nearest(
-      [joint.x, joint.y, joint.z],
-      [toward.x, toward.y, toward.z],
-      Infinity,
-    );
-    if (depth === null || depth <= 0) return;
+    const depth: number = depthOf(joint, toward);
+    if (depth <= 0 || depth === Infinity) return;
     const center: IAutoMovieVector3 = V.addScaled(joint, toward, depth);
     const inside: number[] = [];
     for (let v: number = 0; v < moved.length; ++v)
@@ -154,6 +142,26 @@ export function deriveSkinFolds(
       from: ONSET,
       to: WHOLE,
     });
+  }
+
+  /**
+   * How deep a joint lies under the skin to one side: the breadth of the largest ball that
+   * starts at the joint, lies to that side and holds no skin. In a round limb that is the
+   * straight way to the skin. Where a limb leaves a trunk or a neck, the straight way runs on
+   * through these, and the ball ends at the skin beside the joint.
+   */
+  function depthOf(joint: IAutoMovieVector3, toward: IAutoMovieVector3): number {
+    let least: number = Infinity;
+    for (let v: number = 0; v < moved.length; ++v) {
+      const way: IAutoMovieVector3 = {
+        x: positions[3 * v]! - joint.x,
+        y: positions[3 * v + 1]! - joint.y,
+        z: positions[3 * v + 2]! - joint.z,
+      };
+      const ahead: number = V.dot(way, toward);
+      if (ahead > 0) least = Math.min(least, V.dot(way, way) / ahead);
+    }
+    return least;
   }
 
   /** The mean length of the edges that touch some vertices, metres. */

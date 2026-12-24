@@ -272,13 +272,16 @@ export namespace AutoMovieGeometrySkinning {
    * @param mesh A surface that faces outward, in one or more pieces.
    * @param bones The straight pieces of each bone, by their two ends, in the axes of the mesh.
    * @param held Shares of the bones at the vertices where they are known already.
+   * @param joints The joints with the thickness of what turns at each. The skin around a
+   *   joint blends no wider than that.
    */
   export function weighBones(
     mesh: Parameters<typeof meshBoneHeatOwner>[0],
     bones: internalIBoneHeatInput["bones"],
     held?: internalIBoneHeatInput["held"],
+    joints?: internalIBoneHeatInput["joints"],
   ): internalIBoneHeat {
-    return meshBoneHeatOwner(mesh, bones, held);
+    return meshBoneHeatOwner(mesh, bones, held, joints);
   }
 
   /**
