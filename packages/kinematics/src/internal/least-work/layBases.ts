@@ -13,10 +13,10 @@ import type { IBaseTrack } from "./IBaseTrack";
 import type { IBodyBases } from "./IBodyBases";
 import { coordinateFreedom } from "./coordinateFreedom";
 import { coordinateTolerance } from "./coordinateTolerance";
-import { knotCurve } from "./knotCurve";
 import { layTrack } from "./layTrack";
 import { readBases } from "./readBases";
 import { readKnot } from "./readKnot";
+import { standCurve } from "./standCurve";
 import { standingFrame } from "./standingFrame";
 import { statedStart } from "./statedStart";
 
@@ -72,12 +72,7 @@ export function layBases({
       if (!laid.success) errors.push(...laid.errors);
       if (!laid.success || laid.value === null) return null;
       if (!(laid.value instanceof Float64Array)) return laid.value;
-      const value: number[] = Array.from(laid.value);
-      const rate: number[] = value.map((): number => 0);
-      return knotCurve(track.kind, [
-        { second: life.start, value, rate },
-        { second: life.end > life.start ? life.end : life.start + 1, value, rate },
-      ]);
+      return standCurve(track.kind, laid.value, life);
     });
     pieces.push({
       body,

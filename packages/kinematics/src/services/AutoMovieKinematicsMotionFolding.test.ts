@@ -6,9 +6,15 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { EXCAVATOR_RIG } from "../internal/test/EXCAVATOR_RIG";
+import { FOUR_LEGGED_RIG } from "../internal/test/FOUR_LEGGED_RIG";
+import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
 import { raiseBoom } from "../internal/test/raiseBoom";
+import { refuseStaged } from "../internal/test/refuseStaged";
+import { stageBases } from "../internal/test/stageBases";
+import { AutoMovieKinematicsBaseLaying } from "./AutoMovieKinematicsBaseLaying";
 import { AutoMovieKinematicsMotionFolding } from "./AutoMovieKinematicsMotionFolding";
 
 describe("A movement with the fewest numbers", (): void => {
@@ -44,5 +50,75 @@ describe("A movement with the fewest numbers", (): void => {
     assert.equal(folded?.coordinates[2], null);
     assert.equal(folded?.still[2], 33);
     assert.equal(folded?.coordinates[3]?.times.length, 2);
+  });
+});
+
+describe("A correction on a laid base", (): void => {
+  const tolerance: IAutoMovieTolerance = { distance: 1e-6, angle: 1e-6, time: 1e-6 };
+  const curve = (kind: IAutoMovieStagedCurve["kind"], times: readonly number[], coefficients: readonly number[]): IAutoMovieStagedCurve =>
+    ({ kind, width: kind === "scalar" ? 1 : kind === "place" ? 3 : 4, times: Float64Array.from(times), coefficients: Float64Array.from(coefficients) });
+  /** Up to 1 within a second and back, with no rate at both ends. */
+  const bump = [0, 0, 3, -2, 1, 0, -3, 2];
+  const still = [0, 0, 0, 0];
+  const body = (rig: typeof EXCAVATOR_RIG): IAutoMovieResolvedPieces => {
+    const laid = acceptStaged(AutoMovieKinematicsBaseLaying.lay({
+      ...stageBases([rig], [[]], [{ from: 0, to: 6, keys: [], root: [0, 1, 3, 6].map((second) => [second, {
+        position: { x: second, y: 0, z: second * second }, rotation: { x: 0, y: Math.sin(second / 8), z: 0, w: Math.cos(second / 8) },
+      }] as const) }], 6), carried: [],
+    }))[0];
+    assert.ok(laid);
+    return { ...laid, coordinates: laid.coordinates.map((_, index) => (index % 2 === 0 ? curve("scalar", [0, 2.5, 6], [index, 1, 0, 0, index + 2.5, 1, -0.2, 0]) : null)) };
+  };
+  const correction = (base: IAutoMovieResolvedPieces, start: number, at: readonly number[]): IAutoMovieResolvedPieces => ({
+    body: 0, holder: -1, interval: { start, end: start + 2 },
+    place: curve("place", [start, start + 1, start + 2], [...bump.slice(0, 4), ...still, ...still, ...bump.slice(4), ...still, ...still]), attitude: null,
+    coordinates: base.coordinates.map((_, index) => (at.includes(index) ? curve("scalar", [start, start + 1, start + 2], bump) : null)),
+    still: new Float64Array(base.still.length),
+  });
+  const read = (one: IAutoMovieResolvedPieces | undefined, second: number): readonly number[] => [
+    ...(evaluateStagedCurve(one?.place, second)), ...(evaluateStagedCurve(one?.attitude, second)),
+    ...(one?.coordinates ?? []).map((own, index) => (own === null ? one?.still[index] ?? Number.NaN : evaluateStagedCurve(own, second)[0] ?? Number.NaN)),
+  ];
+
+  test("inside it every number is the sum, and a piece that it does not cut keeps every bit", (): void => {
+    for (const rig of [EXCAVATOR_RIG, FOUR_LEGGED_RIG, TWO_LEGGED_RIG]) {
+      const base = body(rig);
+      const corrections = [correction(base, 0.5, [0, 1]), correction(base, 3.25, [2, 3])];
+      const [folded] = acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces: [base], corrections, demand: null, tolerance }));
+      for (let step: number = 0; step <= 60; step += 1) {
+        const second: number = step / 10;
+        const [before, after] = [read(base, second), read(folded, second)];
+        const active = corrections.find(({ interval }) => second > interval.start && second < interval.end);
+        // The first correction begins at 0.5 s, and the last knot of the base before it is at 0 s.
+        if (second < 0.5) assert.deepEqual(after, before);
+        else if (active === undefined) after.forEach((value, index) => assert.ok(Math.abs(value - (before[index] ?? Number.NaN)) < 1e-12));
+        else {
+          const added = [...evaluateStagedCurve(active.place, second), 0, 0, 0, 0, ...active.coordinates.map((own) => (own === null ? 0 : evaluateStagedCurve(own, second)[0] ?? Number.NaN))];
+          after.forEach((value, index) => assert.ok(Math.abs(value - (before[index] ?? Number.NaN) - (added[index] ?? Number.NaN)) < 1e-12));
+        }
+      }
+      // A second time there is nothing left to fold.
+      assert.deepEqual(acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces: folded ? [folded] : [], corrections: [], demand: null, tolerance }))[0], folded);
+    }
+  });
+
+  test("a correction and its opposite leave the numbers of the base", (): void => {
+    const base = body(FOUR_LEGGED_RIG);
+    const there = correction(base, 1, [0, 1]);
+    const negate = (one: IAutoMovieStagedCurve | null): IAutoMovieStagedCurve | null => one && { ...one, coefficients: one.coefficients.map((value) => -value) };
+    const back = { ...there, place: negate(there.place), coordinates: there.coordinates.map(negate) };
+    const fold = (pieces: readonly IAutoMovieResolvedPieces[], corrections: readonly IAutoMovieResolvedPieces[]): readonly IAutoMovieResolvedPieces[] =>
+      acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces, corrections, demand: null, tolerance }));
+    const count = ([one]: readonly IAutoMovieResolvedPieces[]): readonly number[] => [one?.place, ...(one?.coordinates ?? [])].map((own) => own?.times.length ?? 0);
+    assert.deepEqual(count(fold(fold([base], [there]), [back])), count(fold([base], [])));
+  });
+
+  test("equal knots are one list, and corrections that overlap or stand in another frame are refused", (): void => {
+    const base = body(TWO_LEGGED_RIG);
+    const [folded] = acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces: [base], corrections: [], demand: null, tolerance }));
+    assert.ok(folded?.coordinates[0] && folded.coordinates[0].times === folded.coordinates[2]?.times);
+    const ask = (corrections: readonly IAutoMovieResolvedPieces[]) => AutoMovieKinematicsMotionFolding.fold({ pieces: [base], corrections, demand: null, tolerance });
+    assert.equal(refuseStaged(ask([correction(base, 1, [0]), correction(base, 2, [1])])).length, 1);
+    assert.equal(refuseStaged(ask([{ ...correction(base, 1, [0]), holder: 0 }])).length, 1);
   });
 });

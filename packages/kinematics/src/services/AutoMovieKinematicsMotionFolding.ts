@@ -1,10 +1,10 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagingResult,
   IAutoMovieTolerance,
 } from "@automovie/interface";
 
+import { foldMotion } from "../internal/least-work/foldMotion";
 import type { AutoMovieKinematicsMotionDemand } from "./AutoMovieKinematicsMotionDemand";
 
 /** Take out of a movement what playback need not compute. */
@@ -38,9 +38,8 @@ export namespace AutoMovieKinematicsMotionFolding {
    * pieces.
    */
   export function fold(props: IProps): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
-    // @todo Add corrections on common knots, turn curves without movement into
-    // values, join pieces that are one cubic and keep one pass of what repeats.
-    // Playback then evaluates only what differs.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsMotionFolding.fold", props);
+    // @todo Leave out what a demand does not name, and keep one pass of what comes
+    // again. A demand is refused until then, and equal passes are stored one by one.
+    return foldMotion(props);
   }
 }
