@@ -193,7 +193,11 @@ export namespace AutoMoviePhysicsClearanceProof {
      */
     readonly spans: readonly ISpan[];
 
-    /** Why it was not tested or not decided, else `null`. */
+    /**
+     * Why it was not tested or not decided. When it is `clear`, whether that may speak of no
+     * pose at all: no admitted one was found, and none is ruled out as finely as
+     * `resolution` tells. Else `null`.
+     */
     readonly reason: string | null;
   }
 
@@ -246,8 +250,8 @@ export namespace AutoMoviePhysicsClearanceProof {
    * this depth may end undecided.
    *
    * Where distances have to be 0, a part is divided for whatever tells sooner, the pair or
-   * such a distance. A pair that is clear everywhere is called so only once a pose is known
-   * that is admitted, as finely as `resolution` tells.
+   * such a distance. Where no pose at all is admitted, no pair is called clear. Where that
+   * stays open as finely as `resolution` tells, a clear pair says so in its `reason`.
    *
    * It moves nothing. Answers stand in the order of the pairs. The cost grows with
    * the pairs that are near each other and with the logarithm of the slack, and

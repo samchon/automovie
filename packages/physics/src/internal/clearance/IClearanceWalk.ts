@@ -14,4 +14,6 @@ export interface IClearanceWalk {
   /** What is known of each pair, in the same order. */
   readonly findings: readonly IClearanceFinding[];
   readonly work: IClearanceWorkspace;
+  /** Whether a pose was placed that is admitted. */
+  met: boolean;
 }

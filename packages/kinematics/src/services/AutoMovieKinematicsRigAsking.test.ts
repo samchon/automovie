@@ -361,6 +361,14 @@ describe("What parts of a rig keep to each other", (): void => {
     assert.deepEqual(outcome.against.map((each) => each.type === "limit" && each.part), ["pin"]);
   });
 
+  test("a loop that misses by less than a proof tells is not called met", (): void => {
+    // The slider ends 0.02 mm before the nearest place of the rod, and the parts are told to 1 mm.
+    const { outcome } = one(admit(crankRig(true, { least: 0, most: 0.09998 })), apart("head", "axle", 0.07, 0.002));
+    assert.ok(outcome.type === "undecided");
+    assert.equal(outcome.termination, "missingEvidence");
+    assert.match(outcome.reason, /No admitted pose/);
+  });
+
   test("a gap that a crank drive misses is shown by a pose that closes the drive", (): void => {
     const slide: IAutoMovieRigRange = { least: 0.07, most: 0.2 };
     const least: number = 0.15 - 0.05 - 0.02;

@@ -49,6 +49,7 @@ export function proveClearance(
     closed: props.closed === undefined ? [] : props.closed.map(prepare),
     findings,
     work: createClearanceWorkspace([...parts.values()].flatMap(({ solids }) => solids)),
+    met: false,
   };
   const enough: boolean = tested.length === 0 || (domain.length === 1 && (walk.closed.length === 0 || until === "first") ? proveOverTime(walk) : proveOverBox(walk));
   return {
@@ -113,9 +114,13 @@ export function proveClearance(
       type,
       least: least + gap,
       spans: domain.length === 1 ? joinUnproven([...spans].sort((one, other) => one.from[0]! - other.from[0]!)) : spans,
-      reason: type !== "undecided" ? null : whole
-        ? "The distances of these solids, or the pose, are not known well enough to tell."
-        : `The ${props.most} poses were used up.`,
+      reason: reasonOf(type, whole),
     };
+  }
+
+  function reasonOf(type: "clear" | "below" | "undecided", whole: boolean): string | null {
+    if (type === "clear") return walk.met ? null : "No admitted pose was found, though none is ruled out as finely as it was looked for. Every one that exists keeps the gap.";
+    if (type === "below") return null;
+    return whole ? "The distances of these solids, or the pose, are not known well enough to tell." : `The ${props.most} poses were used up.`;
   }
 }

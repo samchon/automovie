@@ -409,7 +409,7 @@ describe("The distance of solids over time", (): void => {
 
   test("a closed loop leaves only the poses that it can have", (): void => {
     // A slider follows the x of a pin on a crank of 1 metre whose angle runs from 0.5 to 1.5.
-    const away = (closed: boolean, from: number = 0): AutoMoviePhysicsClearanceProof.IAnswer => one({
+    const away = (closed: boolean, from: number = 0, more: Partial<AutoMoviePhysicsClearanceProof.IProps> = {}): AutoMoviePhysicsClearanceProof.IAnswer => one({
       bodies: prepare([link([], -1, Z), link([sphere(0.05)]), link([sphere(0.05)])]), pairs: [{ type: "apart", a: 1, b: 2, gap: 0.3 }],
       domain: [{ from: 0.5, to: 1.5 }, { from, to: 1.2 }], slack: 0.001, resolution: Float64Array.of(0.0001, 0.0001), until: "whole", most: 200000,
       place: (q, out) => lay(out, [[0, 0, q[0] ?? 0], [q[1] ?? 0, 0, 0], [1.4, 0, 0]]),
@@ -417,11 +417,19 @@ describe("The distance of solids over time", (): void => {
       ...(closed ? { closed: [{
         type: "measured", a: 0, b: 1, gap: 0, ballA: { centre: { x: 1, y: 0, z: 0 }, radius: 0 }, ballB: { centre: { x: 0, y: 0, z: 0 }, radius: 0 },
         read: (places) => Math.abs((places[7] ?? 0) - Math.cos(2 * Math.atan2(places[5] ?? 0, places[6] ?? 1))),
-      }] } : {}),
+      }] } : {}), ...more,
     });
     // The pin comes to cos 0.5 = 0.878 at most, and there 0.422 are left.
     assert.equal(away(false).type, "below");
     assert.equal(away(true).type, "clear");
+    // No middle of a box closes the loop. So the answer tells that no pose is known, until something closes it.
+    assert.match(away(true).reason ?? "", /No admitted pose/);
+    const closing = away(true, 0, { close: (q) => Float64Array.of(q[0] ?? 0, Math.cos(q[0] ?? 0)) });
+    assert.deepEqual([closing.type, closing.reason], ["clear", null]);
+    // A slider that begins 0.00002 beyond the pin is not ruled out at this resolution, and no pose closes the loop.
+    const missed = away(true, Math.cos(0.5) + 0.00002, { close: (q) => Float64Array.of(q[0] ?? 0, Math.max(Math.cos(0.5) + 0.00002, Math.cos(q[0] ?? 0))) });
+    assert.equal(missed.type, "clear");
+    assert.match(missed.reason ?? "", /No admitted pose/);
     // A slider that begins at 1 never meets the pin. The first box is too large to show it, and no answer may call that clear.
     assert.equal(away(true, 1).type, "undecided");
     assert.deepEqual(away(true, 1).spans, []);

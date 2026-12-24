@@ -54,6 +54,10 @@ interface IGoal {
  * closed distances. It waits, and when no admitted pose has been met at the end, one is
  * looked for in the boxes that wait.
  *
+ * At its resolution a box is not halved further for the closed distances, and an admitted
+ * pose may lie in it. That says nothing of whether one does. So as long as none is known,
+ * one is looked for near the first of these boxes, the second, the fourth and so on.
+ *
  * @returns Whether the poses were enough. If not, every box that is still open stands
  *   among those that are not proven.
  */
@@ -68,7 +72,12 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
   /** The travel that settles each pair in the box that was read last, not above 0 when none does. */
   const rooms: Float64Array = new Float64Array(pairs.length);
   let placed: number = 0;
+  /** Whether an admitted pose is known, or cannot be ruled out. */
   let admitted: boolean = false;
+  /** How many boxes were read at their resolution while no admitted pose was known. */
+  let looked: number = 0;
+  /** Which of them is the next near which one is looked for. */
+  let asked: number = 1;
   const stack: IBox[] = [{
     from: Float64Array.from(domain, (range) => range.from),
     to: Float64Array.from(domain, (range) => range.to),
@@ -98,6 +107,10 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     const read: IRead = { box, pose, fine };
     const kept: number[] = last ? [] : box.pairs.filter((index) => !settles(index, read));
     // As finely as it is looked for, nothing keeps the closed distances from 0 here.
+    if (fine && !walk.met && ++looked === asked) {
+      asked *= 2;
+      nearest(read);
+    }
     admitted ||= fine;
     if (kept.length === 0) {
       if (admitted) continue;

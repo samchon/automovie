@@ -28,7 +28,8 @@ interface IBreach {
  * A pose that misses a gap decides it, but only when every condition of the rig was
  * tested there. When a condition leaves no pose at all, that is what stands against the
  * relation, and nothing about its distances is told. Then comes what could not be
- * tested, and what was not decided. Only what is left is met.
+ * tested, and what was not decided. That holds too when every distance is kept and it stays
+ * open whether the conditions leave a pose. Only what is left is met.
  */
 export function answerRelation(
   rig: IAutoMovieResolvedRig,
@@ -59,7 +60,7 @@ export function answerRelation(
         type: "undecided", termination: "missingEvidence",
         reason: `${namesOf(deepest.finding.pair)} miss ${deepest.short} metres at one place, and it is not tested whether the rig allows it: ${deepest.finding.coordinates.untold!}.`,
       };
-    const open: IRelationFinding | undefined = findings.find(({ answer }) => answer === null || answer.type !== "clear");
+    const open: IRelationFinding | undefined = findings.find(({ answer }) => answer === null || answer.type !== "clear" || answer.reason !== null);
     if (open !== undefined)
       return {
         type: "undecided", termination: open.spent ? "exhausted" : "missingEvidence",
@@ -114,9 +115,9 @@ export function answerRelation(
     return `"${a.name}" and "${b.name}"`;
   }
 
-  /** Name the first part of the box that is open. */
+  /** Name the first part of the box that is open, which is all of it when no part is told. */
   function placeOf({ box, answer }: IRelationFinding): string {
-    const { from, to } = answer!.spans[0]!;
+    const { from, to } = answer!.spans[0] ?? { from: box!.domain.map((range) => range.from), to: box!.domain.map((range) => range.to) };
     return `Open: ${box!.parameters.map((coordinate, index) => `"${coordinateName(rig, coordinate)}" from ${from[index]!} to ${to[index]!}`).join(", ")}.`;
   }
 }
