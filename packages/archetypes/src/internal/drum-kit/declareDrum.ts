@@ -16,6 +16,9 @@ const SHELL = "#8b1a1a";
 const SKIN = "#ece8dc";
 const HOOP = "#b9bcc2";
 
+/** Authored thickness of a skin whose author states none, of the drum's depth. */
+const SKIN_SHARE = 0.03;
+
 /**
  * A drum with a hollow shell, a skin over either end and a hoop round each:
  * the parts `<id>`, `<id>Head`, `<id>Resonant`, `<id>Hoop` and
@@ -26,7 +29,7 @@ const HOOP = "#b9bcc2";
  * @param at Middle of its lower end, or of its rear end when laid.
  * @param laid Whether its axis lies along `+Z`, struck from the rear, instead
  *   of standing up, struck from above.
- * @param form Its shell and hoops.
+ * @param form Its shell, skins and hoops.
  * @returns Its parts and their places.
  */
 export function declareDrum<D extends string>(
@@ -34,7 +37,7 @@ export function declareDrum<D extends string>(
   size: Readonly<{ diameter: Bind<D>; depth: Bind<D> }>,
   at: Readonly<Record<"x" | "y" | "z", Bind<D>>>,
   laid: boolean,
-  { shell, hoop }: AutoMovieArchetypeDrumKit.IDrum,
+  { shell, skin = SKIN_SHARE, hoop }: AutoMovieArchetypeDrumKit.IDrum,
 ): {
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>[];
@@ -61,16 +64,16 @@ export function declareDrum<D extends string>(
     );
   return {
     parts: [
-      roundPart(id, radius, share(0.94), SHELL, scaled(0.5 - shell, size.diameter)),
-      roundPart(near, radius, share(0.03), SKIN),
-      roundPart(far, radius, share(0.03), SKIN),
+      roundPart(id, radius, share(1 - 2 * skin), SHELL, scaled(0.5 - shell, size.diameter)),
+      roundPart(near, radius, share(skin), SKIN),
+      roundPart(far, radius, share(skin), SKIN),
       hooped(nearHoop),
       hooped(farHoop),
     ],
     connections: [
-      place(id, 0.03),
+      place(id, skin),
       place(near, 0),
-      place(far, 0.97),
+      place(far, 1 - skin),
       place(nearHoop, -hoop.proud),
       place(farHoop, 1 + hoop.proud - hoop.height),
     ],

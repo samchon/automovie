@@ -1,0 +1,55 @@
+import type { IAutoMovieModelOption } from "@automovie/interface";
+
+import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
+import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
+
+/**
+ * The guitar's sizes that follow from its scale, nut and saddle.
+ *
+ * The neck reaches from the nut to the fret at the joint, and the board one fret
+ * space past the last fret. The board's edges run at an even distance from the
+ * outer strings. The fingertip stops use octave spacing, following librosa
+ * `cqt_frequencies` in `librosa/core/convert.py` (`af8c839fb1`).
+ *
+ * @param build The frets and the strings' span at the nut.
+ * @returns The laws of the guitar's option.
+ */
+export function guitarLaws({
+  joint,
+  frets,
+  strings,
+}: Pick<AutoMovieArchetypeGuitar.IBuild, "joint" | "frets" | "strings">): NonNullable<
+  IAutoMovieModelOption<AutoMovieArchetypeInstrument.Dimension>["laws"]
+> {
+  return {
+    guitarNeckReach: { type: "octave", length: "scale", step: joint, octave: 12 },
+    guitarBoardLength: { type: "octave", length: "scale", step: frets + 1, octave: 12 },
+    guitarFirstFret: { type: "octave", length: "scale", step: 1, octave: 12 },
+    guitarFingerboardLength: {
+      operator: "-", left: { dimension: "scale" }, right: { dimension: "guitarNeckReach" },
+    },
+    guitarFingerboardMidWidth: {
+      operator: "+",
+      left: { dimension: "nut" },
+      right: {
+        operator: "*",
+        left: {
+          operator: "/", left: { dimension: "guitarNeckReach" }, right: { dimension: "scale" },
+        },
+        right: {
+          operator: "/",
+          left: {
+            operator: "-",
+            left: { dimension: "saddle" },
+            right: { operator: "*", left: { dimension: "nut" }, right: strings.span },
+          },
+          right: 2,
+        },
+      },
+    },
+    guitarFretStart: { operator: "/", left: { dimension: "guitarFirstFret" }, right: 2 },
+    guitarFretSpan: {
+      operator: "-", left: { dimension: "scale" }, right: { dimension: "guitarFretStart" },
+    },
+  };
+}

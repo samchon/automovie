@@ -13,9 +13,9 @@ type Point<D extends string> = IAutoMovieModelDeclaration.IBind<
 >;
 
 /**
- * The outline of a violin's or a cello's body as one ring of an extrusion: a round lower
- * bout, the waist drawn in between four corners and a round upper bout. It runs
- * from its lowest point at the origin up along `+Y`.
+ * The outline of a violin's, a cello's or a guitar's body as one ring of an
+ * extrusion: a round lower bout, the waist drawn in and a round upper bout. It
+ * runs from its lowest point at the origin up along `+Y`.
  *
  * @param size The body's length and its three widths.
  * @param form Where the bouts and the waist's corners lie along the body.
@@ -52,10 +52,11 @@ export function bowedOutline<D extends string>(
       x: scaled(side * grow * point.wide, size.waist),
       y: up(point.up),
     }));
+  const { lowerEnd = 45, upperEnd = 35 } = form;
   return [
-    bout(size.lowerBout, form.lower, form.lower, -225, 45),
+    bout(size.lowerBout, form.lower, form.lower, -180 - lowerEnd, lowerEnd),
     ...waist(1),
-    bout(size.upperBout, 1 - form.upper, form.upper, -35, 215),
+    bout(size.upperBout, 1 - form.upper, form.upper, -upperEnd, 180 + upperEnd),
     ...waist(-1).reverse(),
   ];
 }

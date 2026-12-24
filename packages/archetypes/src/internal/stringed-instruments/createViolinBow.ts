@@ -5,9 +5,14 @@ import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieA
 /**
  * A full-size violin bow along +X, hair on the bottom, with a grip by the frog.
  *
- * The caller authors the stick's radius and the grip. The stick is rigid. The
- * hair contacts mark the underside of the ribbon at the frog and tip, with
- * outward normals facing the string.
+ * The caller authors the stick's radius and the grip, and may state the lengths,
+ * the head's height and the mass of another bow than the catalogue's. The hair
+ * contacts mark the underside of the ribbon at the frog and tip, with outward
+ * normals facing the string.
+ *
+ * @todo No engine function bends a rod under the pull of a cord. Once one can,
+ *   the stick and the hair give where the bow presses a string; both are rigid
+ *   until then.
  *
  * @reference Birmingham City University, James Tubbs bow, catalogue 10.31,
  *   https://www.bcu.ac.uk/conservatoire/research/hic/the-collection/string-bow/10-31:
@@ -16,9 +21,9 @@ import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieA
 export function createViolinBow(
   params: AutoMovieArchetypeInstrument.ICreateViolinBowParams,
 ): IAutoMovieModelDeclaration<"grip" | "hairFrog" | "hairTip", never> {
-  const overall: number = 0.745;
-  const hair: number = 0.649;
-  const head: number = 0.023;
+  const overall: number = params.length ?? 0.745;
+  const hair: number = params.hair ?? 0.649;
+  const head: number = params.head ?? 0.023;
   const frog: number = overall - hair;
   const { radius, grip } = params;
   const wood: string = "#744426";
@@ -82,6 +87,11 @@ export function createViolinBow(
         child: { part: "head", align: { x: "max", y: "min" } },
       },
     ],
+    // The hair hangs free under the stick, and the frog lies on the bow.
+    relations: [
+      { type: "apart", things: ["ribbon"], from: ["stick"] },
+      { type: "apart", things: ["frog"], from: ["head"] },
+    ],
     sites: [
       {
         id: "grip",
@@ -101,6 +111,6 @@ export function createViolinBow(
       touch("hairFrog", "min"),
       touch("hairTip", "max"),
     ],
-    physics: { mass: 0.061, material: "composite", acoustic: "wood" },
+    physics: { mass: params.mass ?? 0.061, material: "composite", acoustic: "wood" },
   };
 }

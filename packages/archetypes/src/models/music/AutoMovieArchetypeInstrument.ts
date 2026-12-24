@@ -37,29 +37,31 @@ export namespace AutoMovieArchetypeInstrument {
   }
 
   /**
-   * A stationary 16-inch crash cymbal on a straight tripod stand. The diameter
-   * and raised bell follow Zildjian's cymbal anatomy
+   * A suspended cymbal on a straight tripod stand. The raised bell and the
+   * diameter of a cymbal whose author states none, a 16-inch crash's, follow
+   * Zildjian's cymbal anatomy
    * (https://ae.zildjian.com/wp-content/uploads/Zildjian_Drum_Method_Lesson_11.pdf).
    * The author supplies the plate height and thickness, bell, stand dimensions
    * and mass.
    *
    * @param params The scene identity and authored construction inputs.
    * @returns The mounted cymbal with the upward-facing `edge` on the rim at
-   *   local -Z and `bell` at the raised center.
+   *   local -Z, `bell` at the raised center and the hinge `tilt`, about which
+   *   the plate rocks on its felt; its travel lowers `edge`.
    */
   export function createCymbal(
     params: ICreateCymbalParams,
-  ): IAutoMovieModelDeclaration<"edge" | "bell", never> {
+  ): IAutoMovieModelDeclaration<"edge" | "bell" | "tilt", never> {
     return createCymbalImplementation(params);
   }
 
   /**
-   * A scenic wooden drumstick along +Y, with its butt at the origin. The
-   * overall length and shaft diameter follow the Vic Firth American Classic 5A
+   * A wooden drumstick along +Y, with its butt at the origin. The overall
+   * length and shaft diameter follow the Vic Firth American Classic 5A where the
+   * author states none
    * (https://vicfirth.com/products/american-classicr-5a-doubleglaze-double-coat-of-lacquer-finish).
-   * The author supplies the shoulder, bead, grip and mass. `face` is the bead's tangent point on +Z. The grip frame is
-   * offset by the same amount, so the line to the face follows the stick and
-   * the shaft clears the head when the bead lands.
+   * The author supplies the shoulder, bead, grip and mass. `face` is the bead's
+   * tangent point on +Z, and `grip` lies on the shaft's axis.
    *
    * @param params The scene identity and authored construction inputs.
    * @returns A rigid wooden stick with `grip` and `face` contacts.
@@ -71,9 +73,9 @@ export namespace AutoMovieArchetypeInstrument {
   }
 
   /**
-   * A full-size violin bow along +X, hair on the bottom, with a grip by the
-   * frog. The overall length (745 mm), hair length (649 mm), mass (61 g) and
-   * head height (23 mm) follow Birmingham City University's James Tubbs bow
+   * A violin bow along +X, hair on the bottom, with a grip by the frog. Where
+   * the author states none, the overall length (745 mm), hair length (649 mm),
+   * mass (61 g) and head height (23 mm) follow Birmingham City University's James Tubbs bow
    * catalogue 10.31
    * (https://www.bcu.ac.uk/conservatoire/research/hic/the-collection/string-bow/10-31).
    * The author supplies the stick, frog, grip and ribbon dimensions. The stick is rigid. The hair contacts mark the underside of the
@@ -118,8 +120,9 @@ export namespace AutoMovieArchetypeInstrument {
    *
    * - UprightPiano: `key1` to `key88` (buttons), `keybed` (surface), `lid` and
    *   `damperPedalHinge` (hinges), `damperPedal` (pedal);
-   * - Guitar: `fret1` to `fret20` and `string1` to `string6` (bars), `neck`
-   *   (bar), `body` and `lap` (surfaces), `strapTail` and `strapHeel` (hooks);
+   * - Guitar: `fret1` to its last fret and `string1` to `string6` (bars), `neck`
+   *   (bar), `body` and `lap` (surfaces), `strapTail` and `strapHeel` (hooks),
+   *   `string1Peg` to `string6Peg` (knobs);
    * - Violin: `string1` to `string4` (bars), `neck` (bar), `string1Peg` to
    *   `string4Peg` (knobs);
    * - SideDrum: `head` (surface), `sling` (hook);
@@ -153,9 +156,10 @@ export namespace AutoMovieArchetypeInstrument {
    *   key's travel; `blackRise`: a black key's top above the white keys'.
    * - `scale`: the strings' sounding length from the nut; `nut`: a guitar's nut
    *   width; `saddle`: its outer strings' span at the saddle.
-   * - `guitarFirstFret`, `guitarNeckReach`, `guitarFingerboardLength`,
-   *   `guitarFingerboardMidWidth`, `guitarFretStart` and `guitarFretSpan`: the
-   *   guitar dimensions derived from its scale, nut and saddle.
+   * - `guitarFirstFret`, `guitarNeckReach`, `guitarBoardLength`,
+   *   `guitarFingerboardLength`, `guitarFingerboardMidWidth`, `guitarFretStart`
+   *   and `guitarFretSpan`: the guitar dimensions derived from its scale, nut,
+   *   saddle and frets.
    * - `bodyLength`, `bodyWidth`, `bodyDepth`: a guitar's body; a violin's back
    *   length.
    * - `neck`: a violin's neck from the body to the nut; `upperBout`, `waist`,
@@ -178,6 +182,7 @@ export namespace AutoMovieArchetypeInstrument {
     | "blackRise"
     | "scale"
     | "guitarNeckReach"
+    | "guitarBoardLength"
     | "guitarFingerboardLength"
     | "guitarFingerboardMidWidth"
     | "guitarFirstFret"
@@ -293,12 +298,29 @@ export namespace AutoMovieArchetypeInstrument {
     mastRadius: number;
     reach: number;
     mass: number;
+
+    /** The plate's diameter; a 16-inch crash's when absent. */
+    diameter?: number;
+
+    /** Thickness of the felt between mast and plate; an authored 8 mm when absent. */
+    felt?: number;
+
+    /** How far the plate rocks either way, degrees; an authored 12 when absent. */
+    tilt?: number;
   }
 
   /** Construction sizes in metres, mass in kilograms and ratios without units. */
   export interface ICreateDrumstickParams {
     location: IAutoMovieCompilerLocation;
     id?: string;
+
+    /** Overall length; the 5A's 16 inches when absent. */
+    length?: number;
+
+    /** The shaft's diameter; the 5A's 0.565 inches when absent. */
+    diameter?: number;
+
+    /** The bead's radius. */
     bead: number;
     grip: number;
     shaftFraction: number;
@@ -317,5 +339,17 @@ export namespace AutoMovieArchetypeInstrument {
     tipWidth: number;
     ribbonThickness: number;
     ribbonWidth: number;
+
+    /** Overall length; the catalogue bow's 745 mm when absent. */
+    length?: number;
+
+    /** Length of the hair between frog and head; 649 mm when absent. */
+    hair?: number;
+
+    /** Height of the head and the frog; 23 mm when absent. */
+    head?: number;
+
+    /** Kilograms; 0.061 when absent. */
+    mass?: number;
   }
 }

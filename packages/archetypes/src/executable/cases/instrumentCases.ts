@@ -72,10 +72,10 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the plate rests on the mast's top; its height is a scenic setting inside Yamaha's CS650A range, not a figure the source states",
+        name: "the plate rests on its felt; its height is a scenic setting inside Yamaha's CS650A range, not a figure the source states",
         read: {
           type: "distance",
-          from: { parts: ["mast"], align: { y: "max" } },
+          from: { parts: ["felt"], align: { y: "max" } },
           to: { parts: ["plate"], align: { y: "min" } },
           along: "y",
         },
@@ -352,5 +352,181 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         most: 1,
       },
     ],
+  },
+  "instrument-cymbal-struck-down": {
+    create: () => AutoMovieArchetypeInstrument.createCymbal({ location: { file: "src/executable/cases/instrumentCases.ts", line: 357, column: 19 }, ...CYMBAL_INPUTS, diameter: 0.51, tilt: 9, felt: 0.012 }),
+    state: travelEndState("tilt"),
+    promises: [
+      travelPromise("tilt"),
+      {
+        name: "the struck edge falls below the bell's foot",
+        read: { type: "distance", from: { site: "edge" }, to: { parts: ["felt"], align: { y: "max" } }, along: "y" },
+        least: 0.03,
+      },
+      {
+        name: "the rocking plate stays off the mast",
+        read: { type: "gap", from: ["plate"], to: ["mast"] },
+        least: 0.005,
+      },
+    ],
+  },
+  "instrument-cymbal-on-its-mast": {
+    create: () => AutoMovieArchetypeInstrument.createCymbal({ location: { file: "src/executable/cases/instrumentCases.ts", line: 374, column: 19 }, ...CYMBAL_INPUTS, tilt: 40, felt: 0.002 }),
+    refused: "enters",
+  },
+  "instrument-drumstick-of-its-author": {
+    create: () => AutoMovieArchetypeInstrument.createDrumstick({ location: { file: "src/executable/cases/instrumentCases.ts", line: 378, column: 19 }, ...DRUMSTICK_INPUTS, length: 0.43, diameter: 0.016, mass: 0.062 }),
+    promises: [
+      {
+        name: "the stick is as long as its author states",
+        read: { type: "extent", along: "y" },
+        equals: 0.43,
+        within: 1e-9,
+      },
+      {
+        name: "the hand closes round the shaft's axis",
+        read: { type: "distance", from: { parts: ["shaft"], align: { z: "center" } }, to: { site: "grip" }, along: "z" },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the hand closes on the shaft's own thickness",
+        read: { type: "size", site: "grip", of: "aperture" },
+        equals: 0.016,
+        within: 1e-9,
+      },
+    ],
+  },
+  "instrument-violin-bow-half": {
+    create: () => AutoMovieArchetypeInstrument.createViolinBow({ location: { file: "src/executable/cases/instrumentCases.ts", line: 401, column: 19 }, ...VIOLIN_BOW_INPUTS, length: 0.62, hair: 0.53, head: 0.021, mass: 0.05 }),
+    promises: [
+      {
+        name: "the bow is as long as its author states",
+        read: { type: "extent", along: "x" },
+        equals: 0.62,
+        within: 1e-9,
+      },
+      {
+        name: "the hair hangs free under the stick",
+        read: { type: "gap", from: ["ribbon"], to: ["stick"] },
+        least: 0.01,
+      },
+    ],
+  },
+  "instrument-side-drum-of-its-author": {
+    create: () => AutoMovieArchetypeSideDrum.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 417, column: 19 }, diameter: 0.33, depth: 0.14, mass: 3.2, build: { snares: { count: 20, long: 0.9, wide: 0.3, thick: 0.003 } } }, 1),
+    promises: [
+      {
+        name: "the drum is as deep from skin to skin as its author states",
+        read: { type: "extent", parts: ["shell", "shellHead", "shellResonant"], along: "y" },
+        equals: 0.14,
+        within: 1e-9,
+      },
+      {
+        name: "the drum stands on its lower hoop",
+        read: { type: "distance", from: { at: {} }, to: { parts: ["shellResonantHoop"], align: { y: "min" } }, along: "y" },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the snares lie against the lower skin",
+        read: { type: "distance", from: { parts: ["snare1"], align: { y: "max" } }, to: { parts: ["shellResonant"], align: { y: "min" } }, along: "y" },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the snares hang clear of the floor",
+        read: { type: "distance", from: { at: {} }, to: { parts: ["snare10"], align: { y: "min" } }, along: "y" },
+        least: 0.001,
+      },
+    ],
+  },
+  "instrument-side-drum-crowded-snares": {
+    create: () => AutoMovieArchetypeSideDrum.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 445, column: 19 }, ...INSTRUMENT_INPUTS.sideDrum, build: { snares: { count: 30, long: 0.9, wide: 0.1, thick: 0.005 } } }, 1),
+    refused: "enters",
+  },
+  "instrument-bugle-of-its-author": {
+    create: () => AutoMovieArchetypeInstrument.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 449, column: 19 }, kind: "bugle", length: 0.45, bell: 0.15, mass: 0.8, tube: 0.012, flare: 0.09 }),
+    promises: [
+      {
+        name: "the bugle is as long from rim to rim as its author states",
+        read: { type: "extent", along: "x" },
+        equals: 0.45,
+        within: 1e-9,
+      },
+      {
+        name: "the lips meet the bugle's rear end",
+        read: { type: "distance", from: { site: "mouthpiece" }, to: { parts: ["bell"], align: { x: "max" } }, along: "x" },
+        equals: 0.45,
+        within: 1e-9,
+      },
+      {
+        name: "the mouthpiece faces back at the player",
+        read: { type: "angle", from: { site: "mouthpiece", axis: "y" }, to: "x" },
+        equals: 180,
+        within: 1e-6,
+      },
+      {
+        name: "a hand fits between the grip and the folded run",
+        read: { type: "gap", from: ["run-upper"], to: ["run-middle"] },
+        least: 0.04,
+      },
+    ],
+  },
+  "instrument-bugle-shut-fold": {
+    create: () => AutoMovieArchetypeInstrument.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 477, column: 19 }, ...INSTRUMENT_INPUTS.bugle, build: { fold: 0.08 } }),
+    refused: "enters",
+  },
+  "instrument-guitar-of-its-author": {
+    create: () => AutoMovieArchetypeGuitar.create({
+      location: { file: "src/executable/cases/instrumentCases.ts", line: 481, column: 19 }, ...INSTRUMENT_INPUTS.guitar, scale: 0.63, nut: 0.048, saddle: 0.058, bodyLength: 0.49, bodyWidth: 0.37,
+      build: { joint: 12, frets: 19, upperBout: 0.76, waist: 0.64, soundHole: { wide: 0.23, up: 0.66 } },
+    }, 1),
+    promises: [
+      {
+        name: "the belly is as wide as its author states",
+        read: { type: "extent", parts: ["belly"], along: "z" },
+        equals: 0.37,
+        within: 0.002,
+      },
+      {
+        name: "the neck reaches half the strings' length to a joint at the twelfth fret",
+        read: { type: "extent", parts: ["neck"], along: "x" },
+        equals: 0.315,
+        within: 1e-9,
+      },
+      {
+        name: "the bridge stands behind the sound hole, clear of the board",
+        read: { type: "gap", from: ["bridge"], to: ["fingerboard"] },
+        least: 0.12,
+      },
+      {
+        name: "the nineteenth fret lies on the board",
+        read: { type: "distance", from: { parts: ["fingerboard"], align: { x: "min" } }, to: { site: "fret19" }, along: "x" },
+        least: 0.01,
+      },
+      {
+        name: "the outer strings run clear of the board",
+        read: { type: "gap", from: ["string1", "string6"], to: ["fingerboard"] },
+        least: 0.0015,
+      },
+      {
+        name: "the headstock hangs above the floor the guitar lies on",
+        read: { type: "distance", from: { at: {} }, to: { parts: ["headstock"], align: { y: "min" } }, along: "y" },
+        least: 0.02,
+      },
+    ],
+  },
+  "instrument-guitar-peg-turned": {
+    create: () => AutoMovieArchetypeGuitar.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 521, column: 19 }, ...INSTRUMENT_INPUTS.guitar }, 1),
+    state: travelEndState("string4Peg"),
+    promises: [travelPromise("string4Peg")],
+  },
+  "instrument-guitar-flat-saddle": {
+    create: () => AutoMovieArchetypeGuitar.create({
+      location: { file: "src/executable/cases/instrumentCases.ts", line: 526, column: 19 }, ...INSTRUMENT_INPUTS.guitar,
+      build: { strings: { ...AutoMovieArchetypeGuitar.BUILD.strings, saddle: 0.01 } },
+    }, 1),
+    refused: "enters",
   },
 };

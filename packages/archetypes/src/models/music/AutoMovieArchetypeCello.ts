@@ -158,6 +158,18 @@ export namespace AutoMovieArchetypeCello {
      * waist's width, and `up` from the lower end, of the body's length.
      */
     waist: readonly Readonly<Record<"wide" | "up", number>>[];
+
+    /**
+     * How far round above its widest the lower bout runs before the waist begins,
+     * degrees; 45 when absent.
+     */
+    lowerEnd?: number;
+
+    /**
+     * How far round below its widest the upper bout begins, degrees; 35 when
+     * absent. A waist nearly as wide as the upper bout needs less.
+     */
+    upperEnd?: number;
   }
 
   /** A sound hole. */

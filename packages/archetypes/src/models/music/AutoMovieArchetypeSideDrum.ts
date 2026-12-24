@@ -1,5 +1,7 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import { SIDE_DRUM_BUILD } from "../../internal/instrument-construction/SIDE_DRUM_BUILD";
 import { createSideDrumArchetype } from "../../internal/instrument-construction/createSideDrumArchetype";
+import type { AutoMovieArchetypeDrumKit } from "./AutoMovieArchetypeDrumKit";
 import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Public operations for Auto Movie Archetype Side Drum. */
@@ -7,8 +9,9 @@ export namespace AutoMovieArchetypeSideDrum {
   /**
    * A side drum with separate batter-head and carrier contacts.
    *
-   * The drum stands on its bottom head. The head surface accepts a stick
-   * contact and sling marks the carrier hook.
+   * A hollow shell carries a skin over either end and a hoop round each, with
+   * the snares across the lower skin. The drum stands on its lower hoop. The
+   * head surface accepts a stick contact and sling marks the carrier hook.
    *
    * @param params The source location, construction sizes and measured overrides.
    * @param seed The compiler seed for unresolved measured dimensions.
@@ -26,7 +29,8 @@ export namespace AutoMovieArchetypeSideDrum {
 
   /**
    * The dimensions the compiler resolves, in metres unless the draw
-   * records kilograms.
+   * records kilograms. `depth` runs from skin to skin and `diameter` is the
+   * shell's.
    */
   export type Dimension = "depth" | "diameter" | "mass";
 
@@ -35,14 +39,58 @@ export namespace AutoMovieArchetypeSideDrum {
    *
    * - `head`: the batter head's centre on top of the shell, the surface the
    *   sticks strike; it spans the drum's `diameter` along `X` and `Z`.
-   * - `sling`: a hook on the shell's `+X` side at its top edge, where a sling or
-   *   a carrier holds the drum.
+   * - `sling`: a hook under the upper hoop on the shell's `+X` side, where a
+   *   sling or a carrier holds the drum.
    */
   export type Affordance = "head" | "sling";
 
-  /** Authored sizes in metres and mass in kilograms. */
+  /**
+   * Authored sizes in metres and mass in kilograms. A size the author leaves
+   * out is the published drum's.
+   */
   export type IParams = Partial<Record<Dimension, number>> & {
     location: IAutoMovieCompilerLocation;
     id?: string;
+
+    /** The build; each part left out is {@link BUILD}'s. */
+    build?: Partial<IBuild>;
   };
+
+  /** The build of a drum, as shares of its diameter or its depth. */
+  export interface IBuild {
+    /** Thickness of the shell, of the diameter. */
+    shell: number;
+
+    /** Thickness of a skin, of the depth. */
+    skin: number;
+
+    /** The hoops round both skins. */
+    hoop: AutoMovieArchetypeDrumKit.IHoop;
+
+    /** The strands across the lower skin; none for a tenor drum. */
+    snares: ISnares | null;
+  }
+
+  /** The strands that rattle on the lower skin, of the drum's diameter. */
+  export interface ISnares {
+    /**
+     * How many strands lie side by side.
+     *
+     * @type uint32
+     * @minimum 2
+     */
+    count: number;
+
+    /** Length of a strand. */
+    long: number;
+
+    /** From the first strand to the last. */
+    wide: number;
+
+    /** Diameter of a strand. */
+    thick: number;
+  }
+
+  /** The authored build of a drum whose author states none. */
+  export const BUILD: IBuild = SIDE_DRUM_BUILD;
 }
