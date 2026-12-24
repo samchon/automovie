@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type {
-  IAutoMovieFigureBonePlacement,
   IAutoMovieResolvedRig,
   IAutoMovieRigidTransform,
   IAutoMovieStagedSamplePresent,
@@ -12,6 +11,7 @@ import { AutoMovieRenderHumanPolygon, type IAutoMovieRenderBodyBinding } from ".
 import { Box3, Mesh, type Object3D } from "three";
 
 import { createHumanPolygonFixture } from "../../internal/test/human/createHumanPolygonFixture";
+import type { IAutoMovieRenderFigureBonePlacement } from "./IAutoMovieRenderFigureBonePlacement";
 
 describe("AutoMovieRenderHumanPolygon playback", (): void => {
   it("moves a figure, its diagnostics and its face by the samples of any rig that names its bones", (): void => {
@@ -68,14 +68,14 @@ describe("AutoMovieRenderHumanPolygon playback", (): void => {
     const drawing: AutoMovieRenderHumanPolygon.IDrawing =
       AutoMovieRenderHumanPolygon.build(opening);
     try {
-      const ordered: IAutoMovieFigureBonePlacement[] = translatedPose(
+      const ordered: IAutoMovieRenderFigureBonePlacement[] = translatedPose(
         opening.posed,
         2,
       );
       drawing.setPose({ posed: ordered });
       assert.equal(drawing.head.object.matrixWorld.elements[12], 2);
 
-      const shuffled: IAutoMovieFigureBonePlacement[] = translatedPose(
+      const shuffled: IAutoMovieRenderFigureBonePlacement[] = translatedPose(
         opening.posed,
         3,
       ).reverse();
@@ -83,7 +83,7 @@ describe("AutoMovieRenderHumanPolygon playback", (): void => {
       drawing.setPose({ posed: shuffled });
       assert.equal(drawing.head.object.matrixWorld.elements[12], 3);
 
-      const extra: IAutoMovieFigureBonePlacement = {
+      const extra: IAutoMovieRenderFigureBonePlacement = {
         bone: "extra",
         position: { x: 0, y: 0, z: 0 },
         rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -155,11 +155,11 @@ function marks(figure: AutoMovieRenderHumanPolygon.IFigure): number[] {
 
 /** Translate every placement along the fixture's X axis. */
 function translatedPose(
-  posed: readonly IAutoMovieFigureBonePlacement[],
+  posed: readonly IAutoMovieRenderFigureBonePlacement[],
   offset: number,
-): IAutoMovieFigureBonePlacement[] {
+): IAutoMovieRenderFigureBonePlacement[] {
   return posed.map(
-    (placement: IAutoMovieFigureBonePlacement): IAutoMovieFigureBonePlacement => ({
+    (placement: IAutoMovieRenderFigureBonePlacement): IAutoMovieRenderFigureBonePlacement => ({
       ...placement,
       position: { ...placement.position, x: placement.position.x + offset },
     }),

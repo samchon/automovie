@@ -1,11 +1,11 @@
-import type { IAutoMovieFigureBonePlacement } from "@automovie/interface";
+import type { IAutoMovieRenderFigureBonePlacement } from "../../scene/skeletal/IAutoMovieRenderFigureBonePlacement";
 
 /** Check named placement components using the drawing's squared-quaternion tolerance. */
 export function validatePlacement(
-  placement: IAutoMovieFigureBonePlacement,
+  placement: IAutoMovieRenderFigureBonePlacement,
 ): void {
-  const p: IAutoMovieFigureBonePlacement["position"] = placement.position;
-  const q: IAutoMovieFigureBonePlacement["rotation"] = placement.rotation;
+  const p: IAutoMovieRenderFigureBonePlacement["position"] = placement.position;
+  const q: IAutoMovieRenderFigureBonePlacement["rotation"] = placement.rotation;
   if (
     typeof p?.x !== "number" || typeof p?.y !== "number" || typeof p?.z !== "number" ||
     typeof q?.x !== "number" || typeof q?.y !== "number" ||

@@ -1,6 +1,6 @@
-import type { IAutoMovieFigureBonePlacement } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IAutoMovieRenderFigureBonePlacement } from "../../scene/skeletal/IAutoMovieRenderFigureBonePlacement";
 import type { IHumanPolygonPoseOutput } from "./IHumanPolygonPoseOutput";
 import type { IHumanPolygonPoseSlot } from "./IHumanPolygonPoseSlot";
 import type { IHumanPolygonPressed } from "./IHumanPolygonPressed";
@@ -24,7 +24,7 @@ export function prepareHumanPolygonPose(
   object: THREE.Group,
   bindings: ReadonlyMap<string, readonly THREE.Object3D[]>,
   required: readonly string[],
-  opening: ReadonlyMap<string, IAutoMovieFigureBonePlacement>,
+  opening: ReadonlyMap<string, IAutoMovieRenderFigureBonePlacement>,
   pressed: IHumanPolygonPressed | null,
 ): (output: IHumanPolygonPoseOutput) => void {
   const slots: IHumanPolygonPoseSlot[] = Array.from(
@@ -43,7 +43,7 @@ export function prepareHumanPolygonPose(
     if (posed.length === slots.length) {
       let i: number = 0;
       for (; i < slots.length; ++i) {
-        const placement: IAutoMovieFigureBonePlacement = posed[i]!;
+        const placement: IAutoMovieRenderFigureBonePlacement = posed[i]!;
         if (placement.bone !== slots[i]!.bone) break;
         validatePlacement(placement);
       }
@@ -56,7 +56,7 @@ export function prepareHumanPolygonPose(
       }
     }
 
-    const placements: ReadonlyMap<string, IAutoMovieFigureBonePlacement> =
+    const placements: ReadonlyMap<string, IAutoMovieRenderFigureBonePlacement> =
       indexHumanPolygonPose(posed, required);
     for (const [bone, targets] of bindings)
       place(placements.get(bone)!, targets, compression);
@@ -72,15 +72,15 @@ export function prepareHumanPolygonPose(
    * MIT), while `Object.is` preserves bit-exact `-0`/`+0` parity.
    */
   function place(
-    placement: IAutoMovieFigureBonePlacement,
+    placement: IAutoMovieRenderFigureBonePlacement,
     targets: readonly THREE.Object3D[],
     compression: number,
   ): void {
     const flattened: IHumanPolygonPressed | null =
       compression > 0 && placement.bone === pressed?.bone ? pressed : null;
-    const position: IAutoMovieFigureBonePlacement["position"] =
+    const position: IAutoMovieRenderFigureBonePlacement["position"] =
       placement.position;
-    const rotation: IAutoMovieFigureBonePlacement["rotation"] =
+    const rotation: IAutoMovieRenderFigureBonePlacement["rotation"] =
       placement.rotation;
     const { x: px, y: py, z: pz } = position;
     const { x: qx, y: qy, z: qz, w: qw } = rotation;

@@ -1,6 +1,6 @@
-import type { IAutoMovieFigureSkeleton } from "@automovie/interface";
 
 import type { AutoMovieRenderHumanPolygon } from "../../scene/skeletal/AutoMovieRenderHumanPolygon";
+import type { IAutoMovieRenderFigureSkeleton } from "../../scene/skeletal/IAutoMovieRenderFigureSkeleton";
 import { buildHumanPolygon } from "./buildHumanPolygon";
 
 /**
@@ -35,7 +35,7 @@ import { buildHumanPolygon } from "./buildHumanPolygon";
  * @throws {Error} When required bones, placements or dimensions are invalid.
  */
 export const buildRenderHumanPolygon = function build(
-  output: Pick<IAutoMovieFigureSkeleton.IOutput, "bones" | "posed">,
+  output: Pick<IAutoMovieRenderFigureSkeleton.IOutput, "bones" | "posed">,
   options: AutoMovieRenderHumanPolygon.IBuildOptions = {},
 ): AutoMovieRenderHumanPolygon.IDrawing {
   return buildHumanPolygon(output, options);

@@ -1,13 +1,13 @@
 import { AutoMovieHumanModel } from "@automovie/human";
 import type {
   IAutoMovieFigureBone,
-  IAutoMovieFigureBonePlacement,
-  IAutoMovieFigureSkeleton,
   IAutoMovieRingModule,
 } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderHumanPolygon } from "../../scene/skeletal/AutoMovieRenderHumanPolygon";
+import type { IAutoMovieRenderFigureBonePlacement } from "../../scene/skeletal/IAutoMovieRenderFigureBonePlacement";
+import type { IAutoMovieRenderFigureSkeleton } from "../../scene/skeletal/IAutoMovieRenderFigureSkeleton";
 import { bindCollisionIntangible } from "../collision-inspection/bindCollisionIntangible";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
@@ -57,7 +57,7 @@ import { validateHumanPolygonColors } from "./validateHumanPolygonColors";
  *   placement belongs to the parent.
  */
 export function buildHumanPolygon(
-  output: Pick<IAutoMovieFigureSkeleton.IOutput, "bones" | "posed" | "compression">,
+  output: Pick<IAutoMovieRenderFigureSkeleton.IOutput, "bones" | "posed" | "compression">,
   options: IBuildHumanPolygonOptions = {},
 ): IHumanPolygonDrawing {
   validateHumanPolygonColors(options.partColors);
@@ -69,7 +69,7 @@ export function buildHumanPolygon(
   }
   const required: string[] = [...bones.keys()];
   // Admit custom non-emitted joints before acquiring drawing materials.
-  const placements: ReadonlyMap<string, IAutoMovieFigureBonePlacement> =
+  const placements: ReadonlyMap<string, IAutoMovieRenderFigureBonePlacement> =
     indexHumanPolygonPose(output.posed, required);
 
   /**
@@ -156,7 +156,7 @@ export function buildHumanPolygon(
     topPole?: [number, number, number],
     basePole?: THREE.Vector3,
   ): THREE.Group {
-    const placement: IAutoMovieFigureBonePlacement | undefined = placements.get(
+    const placement: IAutoMovieRenderFigureBonePlacement | undefined = placements.get(
       bone.bone,
     );
     if (placement === undefined)
@@ -316,7 +316,7 @@ export function buildHumanPolygon(
     helpers: diagnostics,
     bindings,
     setPose: (
-      pose: Pick<IAutoMovieFigureSkeleton.IOutput, "posed" | "compression">,
+      pose: Pick<IAutoMovieRenderFigureSkeleton.IOutput, "posed" | "compression">,
     ): void => setPose(pose),
     setPartColors,
     head: {
@@ -336,7 +336,7 @@ export function buildHumanPolygon(
    * scene's world matrices once per frame after every local write.
    */
   function setPose(
-    pose: Pick<IAutoMovieFigureSkeleton.IOutput, "posed" | "compression">,
+    pose: Pick<IAutoMovieRenderFigureSkeleton.IOutput, "posed" | "compression">,
   ): void {
     if (applyPose === undefined) throw new Error("Polygon drawing is disposed");
     applyPose(pose);

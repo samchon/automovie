@@ -1,18 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieFigureBonePlacement } from "@automovie/interface";
 
+import type { IAutoMovieRenderFigureBonePlacement } from "../../scene/skeletal/IAutoMovieRenderFigureBonePlacement";
 import { indexHumanPolygonPose } from "./indexHumanPolygonPose";
 
-function at(bone: string): IAutoMovieFigureBonePlacement {
+function at(bone: string): IAutoMovieRenderFigureBonePlacement {
   return { bone, position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 }
 
 describe("indexHumanPolygonPose", (): void => {
   test("indexes every placement by name, extra joints included", (): void => {
-    const hips: IAutoMovieFigureBonePlacement = at("hips");
-    const extra: IAutoMovieFigureBonePlacement = at("prop");
-    const index: ReadonlyMap<string, IAutoMovieFigureBonePlacement> = indexHumanPolygonPose([extra, hips], ["hips"]);
+    const hips: IAutoMovieRenderFigureBonePlacement = at("hips");
+    const extra: IAutoMovieRenderFigureBonePlacement = at("prop");
+    const index: ReadonlyMap<string, IAutoMovieRenderFigureBonePlacement> = indexHumanPolygonPose([extra, hips], ["hips"]);
     assert.deepEqual([...index], [["prop", extra], ["hips", hips]]);
   });
 

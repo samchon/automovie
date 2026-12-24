@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieFigureSkeleton,
-  IAutoMovieStagedSampleBody,
-} from "@automovie/interface";
+import type { IAutoMovieStagedSampleBody } from "@automovie/interface";
 import type { Mesh, Object3D, Vector3 } from "three";
 
 import type { IAutoMovieRenderBody } from "../../scene/mesh/IAutoMovieRenderBody";
@@ -9,6 +6,7 @@ import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRen
 import type { IAutoMovieRenderBodyPlayer } from "../../scene/mesh/IAutoMovieRenderBodyPlayer";
 import type { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
 import type { AutoMovieRenderHumanPolygon } from "../../scene/skeletal/AutoMovieRenderHumanPolygon";
+import type { IAutoMovieRenderFigureSkeleton } from "../../scene/skeletal/IAutoMovieRenderFigureSkeleton";
 import { JOINTED } from "../collision-inspection/JOINTED";
 import { bindStagedBody } from "../skeletal-pose/bindStagedBody";
 import { CARTOON_CHANNEL_UNITS } from "./CARTOON_CHANNEL_UNITS";
@@ -22,7 +20,7 @@ import { pressHumanPolygonPart } from "./pressHumanPolygonPart";
 import { readCartoonChannels } from "./readCartoonChannels";
 
 /** The number of a pose that the pressed part of a figure is compressed by. */
-const COMPRESSION: string = "compression" satisfies keyof IAutoMovieFigureSkeleton.IOutput;
+const COMPRESSION: string = "compression" satisfies keyof IAutoMovieRenderFigureSkeleton.IOutput;
 
 /**
  * A posed polygon figure with its cartoon face: the original polygon drawing
@@ -64,7 +62,7 @@ export function createRenderPolygonFigure(
     drawing,
     unsupported: [],
     place: (
-      output: Pick<IAutoMovieFigureSkeleton.IOutput, "posed" | "compression">,
+      output: Pick<IAutoMovieRenderFigureSkeleton.IOutput, "posed" | "compression">,
       head?: AutoMovieRenderHumanCartoon.IHeadPose,
       expression?: AutoMovieRenderHumanCartoon.IExpression,
     ): void => {

@@ -1,15 +1,14 @@
-import type {
-  IAutoMovieFigureBone,
-  IAutoMovieFigureBonePlacement,
-  IAutoMovieFigureSkeleton,
-} from "@automovie/interface";
+import type { IAutoMovieFigureBone } from "@automovie/interface";
+
+import type { IAutoMovieRenderFigureBonePlacement } from "../../../scene/skeletal/IAutoMovieRenderFigureBonePlacement";
+import type { IAutoMovieRenderFigureSkeleton } from "../../../scene/skeletal/IAutoMovieRenderFigureSkeleton";
 
 /**
  * Synthetic rest joints for portable polygon rendering tests; the polygon reads
  * the skeleton alone.
  */
 export function createHumanPolygonFixture(): Pick<
-  IAutoMovieFigureSkeleton.IOutput,
+  IAutoMovieRenderFigureSkeleton.IOutput,
   "bones" | "posed"
 > {
   const bones: IAutoMovieFigureBone[] = [];
@@ -63,7 +62,7 @@ export function createHumanPolygonFixture(): Pick<
   return {
     bones,
     posed: bones.map(
-      (bone: IAutoMovieFigureBone): IAutoMovieFigureBonePlacement => ({
+      (bone: IAutoMovieFigureBone): IAutoMovieRenderFigureBonePlacement => ({
         bone: bone.bone,
         position: { x: bone.position[0], y: bone.position[1], z: bone.position[2] },
         rotation: { x: 0, y: 0, z: 0, w: 1 },

@@ -4,12 +4,12 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieFigureBone,
-  IAutoMovieFigureBonePlacement,
   IAutoMoviePhysicalHullFaces,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { IAutoMovieRenderFigureBonePlacement } from "../../scene/skeletal/IAutoMovieRenderFigureBonePlacement";
 import { markSceneHelper } from "../render-modes/markSceneHelper";
 import { HUMAN_POLYGON_PARALLEL } from "./HUMAN_POLYGON_PARALLEL";
 import { HUMAN_POLYGON_SIDES } from "./HUMAN_POLYGON_SIDES";
@@ -36,7 +36,7 @@ import { zipHumanPolygonRings } from "./zipHumanPolygonRings";
 export function buildHumanPolygonModule(
   bone: IAutoMovieFigureBone,
   rings: IHumanPolygonSection[],
-  placement: IAutoMovieFigureBonePlacement,
+  placement: IAutoMovieRenderFigureBonePlacement,
   material: THREE.MeshStandardMaterial,
   lineMaterial: THREE.LineBasicMaterial,
   geometries: THREE.BufferGeometry[],

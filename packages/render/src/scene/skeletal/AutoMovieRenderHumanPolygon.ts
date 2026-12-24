@@ -1,5 +1,4 @@
 import type { AutoMovieHumanModel } from "@automovie/human";
-import type { IAutoMovieFigureSkeleton } from "@automovie/interface";
 import type * as THREE from "three";
 
 import { buildRenderHumanPolygon } from "../../internal/polygon-body/buildRenderHumanPolygon";
@@ -7,6 +6,7 @@ import { createRenderPolygonFigure } from "../../internal/polygon-body/createRen
 import type { IAutoMovieRenderBody } from "../mesh/IAutoMovieRenderBody";
 import type { IAutoMovieRenderBodyBinding } from "../mesh/IAutoMovieRenderBodyBinding";
 import type { AutoMovieRenderHumanCartoon } from "./AutoMovieRenderHumanCartoon";
+import type { IAutoMovieRenderFigureSkeleton } from "./IAutoMovieRenderFigureSkeleton";
 
 /**
  * Three drawing handles for the rigid polygon mannequin.
@@ -73,7 +73,7 @@ export namespace AutoMovieRenderHumanPolygon {
      * and its absence restores it.
      */
     setPose: (
-      output: Pick<IAutoMovieFigureSkeleton.IOutput, "posed" | "compression">,
+      output: Pick<IAutoMovieRenderFigureSkeleton.IOutput, "posed" | "compression">,
     ) => void;
 
   /**
@@ -118,7 +118,7 @@ export namespace AutoMovieRenderHumanPolygon {
     /** Evaluate a pose to rest bones and placements; called once with neutral. */
     evaluate: (
       pose: Readonly<Record<string, never>>,
-    ) => Pick<IAutoMovieFigureSkeleton.IOutput, "bones" | "posed">;
+    ) => Pick<IAutoMovieRenderFigureSkeleton.IOutput, "bones" | "posed">;
     /** RGB overrides by emitted bone. */
     partColors?: Readonly<Record<string, number>>;
     /** The evaluated body's contact profile, as in {@link IBuildOptions}. */
@@ -138,7 +138,7 @@ export namespace AutoMovieRenderHumanPolygon {
    * Without `head.eyes` the pupils follow the placed eye joints.
    */
     place(
-      output: Pick<IAutoMovieFigureSkeleton.IOutput, "posed" | "compression">,
+      output: Pick<IAutoMovieRenderFigureSkeleton.IOutput, "posed" | "compression">,
       head?: AutoMovieRenderHumanCartoon.IHeadPose,
       expression?: AutoMovieRenderHumanCartoon.IExpression,
     ): void;
@@ -188,7 +188,7 @@ export namespace AutoMovieRenderHumanPolygon {
    * @throws {Error} When required bones, placements or dimensions are invalid.
    */
   export function build(
-    output: Pick<IAutoMovieFigureSkeleton.IOutput, "bones" | "posed">,
+    output: Pick<IAutoMovieRenderFigureSkeleton.IOutput, "bones" | "posed">,
     options?: IBuildOptions,
   ): IDrawing {
     return buildRenderHumanPolygon(output, options);
