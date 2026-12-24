@@ -15,7 +15,7 @@ export interface IAutoMovieFilmColorLayer {
   color: IAutoMovieColor;
 
   /**
-   * Contribution to the picture, in `[0, 1]`, applied to display bytes.
+   * Contribution to the picture, in `[0, 1]`, applied in linear light.
    *
    * @minimum 0
    * @maximum 1
