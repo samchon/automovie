@@ -9,7 +9,9 @@ A converged fit proves only that the solver stopped. Check every claim apart fro
 
 ## Report what was established
 
-Work on the observations that can be used, and name each one left out with its place. When no result meets the tolerance, return the closest with its residual. Give no value only when nothing usable is left., or `partial` with the established part, the undecided domains and their residual or bound. Report an exhausted budget or a failed start that established nothing as `failed`, never as `refused`. Never fill a missing domain with a default or a neighbour's value.
+Work on the observations that can be used, and name each one left out with its place. When no result meets the tolerance, return the closest with its residual. Give no value only when nothing usable is left.
+
+Return `complete` coverage, or `partial` with the established part, the undecided domains and their residual or bound. Report an exhausted budget or a failed start that established nothing as `failed`, never as `refused`. Never fill a missing domain with a default or a neighbour's value.
 
 Qualify coverage, fit and continuity separately, and name the samples behind every maximum.
 
