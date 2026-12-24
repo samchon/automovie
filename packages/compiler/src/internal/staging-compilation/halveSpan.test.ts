@@ -1,4 +1,5 @@
 import type { IAutoMovieResolvedViolation, IAutoMovieStagingOutcome } from "@automovie/interface";
+import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -77,16 +78,23 @@ describe("Dividing the time between solved seconds", (): void => {
     assert.deepEqual(halveSpan({ ...work, copied: true }, [unborne], IDS).work.between, [0.5]);
   });
 
-  test("a miss at a solved second and a speed that is too great add nothing", (): void => {
+  test("a miss at a solved second and a speed that no way between the poses keeps add nothing", (): void => {
     const work: ISpanWork = spanOf([0, 0.5, 1]);
-    const limit: IAutoMovieResolvedViolation = {
-      ...missOf(0, 0.5, 1),
-      statement: -1,
-      of: { type: "limit", body: "b", part: "j", field: "speed", limit: { value: 1, unit: "deg/s" } },
-    };
-    const answer = halveSpan(work, [{ ...missOf(0, 1, 1), worst: 0.5 }, limit], IDS);
+    const answer = halveSpan(work, [{ ...missOf(0, 1, 1), worst: 0.5 }, rateOf("speed", 0, 0.5, 0.25, 1)], IDS);
     assert.equal(answer.work, work);
     assert.deepEqual(answer.ended, []);
+  });
+
+  test("a rate that only the cubic passes gets a second, also where it is greatest at a solved one", (): void => {
+    const work: ISpanWork = spanOf([0, 1, 3]);
+    const between = (...one: Parameters<typeof rateOf>): readonly number[] => halveSpan(work, [rateOf(...one)], IDS).work.between;
+    assert.deepEqual(between("speed", 0.25, 0.75, 0.5, 0), [0.5]);
+    assert.deepEqual(between("acceleration", 0, 0.25, 0, 0), [0.25]);
+    assert.deepEqual(between("acceleration", 2.5, 3, 3, 0), [2.5]);
+    // On both sides of a solved second the longer time is divided first.
+    assert.deepEqual(between("acceleration", 0.75, 1.25, 1, 0), [1.5]);
+    assert.deepEqual(between("acceleration", 0.75, 1, 1, 0), [0.75]);
+    assert.deepEqual(between("acceleration", 1, 1, 1, 0), []);
   });
 });
 
@@ -125,6 +133,14 @@ function missOf(start: number, end: number, value: number): IAutoMovieResolvedVi
     interval: { start, end },
     worst: (start + end) / 2,
     remains: { value, unit: "m" },
+  };
+}
+
+/** A joint whose speed or acceleration passes its limit by 1, of which every way passes `certain`. */
+function rateOf(field: "speed" | "acceleration", start: number, end: number, worst: number, certain: number): AutoMovieKinematicsBaseChecking.IViolation {
+  return {
+    ...missOf(start, end, 1), worst, certain, statement: -1,
+    of: { type: "limit", body: "b", part: "j", field, limit: { value: 1, unit: field === "speed" ? "deg/s" : "deg/s2" } },
   };
 }
 

@@ -151,6 +151,8 @@ describe("What a movement does not meet", (): void => {
     assert.ok(Math.abs(speed(fast)!.certain! - 0.25 * limit) < 1e-9 * limit);
     // Here only the middle of the cubic does, which is half as fast again as the mean.
     assert.equal(speed(40 / (0.8 * limit))!.certain, 0);
+    // A mean that passes it by less than the tolerance of time takes away asks for none.
+    assert.equal(speed(40 / ((1 + 1e-7) * limit))!.certain, 0);
     assert.equal(speed(40 / (0.6 * limit)), undefined);
     // Neither time nor a knot is told where a range is left.
     assert.ok(missesOf(check(60)).every((one) => one.certain === undefined));
@@ -761,6 +763,30 @@ describe("What is asked between two frames", (): void => {
       assert.equal(found.interval.end, 25);
       near(found.remains.value, speedAt(25) - 0.005, 1e-9);
     }
+  });
+
+  test("a comfort is missed between the seconds at which its cost passes the bound, and a power asks nothing", (): void => {
+    const plain: IAutoMovieRig = rack(1);
+    const rig: IAutoMovieRig = {
+      ...plain,
+      joints: plain.joints!.map((joint) => (joint.motion.type !== "axes" ? joint : {
+        ...joint, motion: { ...joint.motion, axes: joint.motion.axes.map((axis) => ({ ...axis, comfort: { type: "square" as const, below: 1, above: 1 } })) },
+      })),
+    };
+    const wish = (measure: Extract<IAutoMovieStagingAim, { readonly type: "measure" }>["measure"], most: number): IOwn => only({
+      type: "goal", id: "eases", location, when: during(20, 40), aim: { type: "measure", measure, within: { most }, tolerance: 0.001 },
+    }, { rig });
+    // The cost is the square of the metres that the arm is out, 0.16 at its farthest.
+    const met = wish({ type: "comfort", body: "rack" }, 0.17);
+    assert.deepEqual([met.violations.length, met.untested.length], [0, 0]);
+    const { violations: [found, ...others], untested } = wish({ type: "comfort", body: "rack" }, 0.15);
+    assert.ok(found !== undefined && others.length === 0 && untested.length === 0);
+    const second: number = passes(Math.sqrt(0.151));
+    near(found.interval.start, second, 0.01);
+    near(found.interval.end, 60 - second, 0.01);
+    assert.ok(found.remains.value > 0.001 && found.remains.value <= 0.01 + 1e-9);
+    const power = wish({ type: "power", body: "rack" }, 1e-6);
+    assert.deepEqual([power.violations.length, power.untested.length], [0, 0]);
   });
 
   test("a coordinate that shall change at one rate is compared behind its ramp", (): void => {

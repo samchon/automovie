@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedViolation, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IFinding } from "./IFinding";
@@ -27,8 +27,8 @@ export function checkMovement(
   return {
     success: true,
     value: {
-      violations: violations.map(({ of, statement, bodies, interval, worst, remains }: IFinding): IAutoMovieResolvedViolation => ({
-        of, statement, bodies, interval, worst, remains,
+      violations: violations.map(({ of, statement, bodies, interval, worst, remains, certain }: IFinding): AutoMovieKinematicsBaseChecking.IViolation => ({
+        of, statement, bodies, interval, worst, remains, ...(certain === undefined ? {} : { certain }),
       })),
       holds: found.flatMap((one: IFindings): readonly AutoMovieKinematicsBaseChecking.IHold[] => one.holds),
       untested: found.flatMap((one: IFindings): readonly AutoMovieKinematicsBaseChecking.IUntested[] => one.untested),

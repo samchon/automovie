@@ -69,7 +69,17 @@ describe("Limits of a movement with additions", (): void => {
   test("one that the movement below passes too stays with what is missing without the addition", (): void => {
     const { violations, findings } = limitsBelowAdded(timed, movement(evenly(12)), [passed("low", "speed", 7, 1, 2)]);
     near(violations[0]!.remains.value, 2, angle / 8, "what is missing");
+    near(violations[0]!.certain!, 2, angle / 8, "what every way misses");
     assert.deepEqual([violations.length, findings], [1, []]);
+  });
+
+  test("where only the cubic of the movement below passes, no way is said to need time", (): void => {
+    // 32 degrees from rest to rest in 4 seconds: 8 a second in the mean and 12 in the middle.
+    const curve: IAutoMovieStagedCurve = { kind: "scalar", width: 1, times: Float64Array.of(0, 4), coefficients: Float64Array.of(0, 0, 6, -1) };
+    const still = { ...movement(curve), added: { parts: [{ statement: 2, body: 0, coordinate: 0, curve: lineCurve("scalar", 0, 4, [0], [0]) }] } };
+    const { violations } = limitsBelowAdded(timed, still, [passed("low", "speed", 2, 1, 3)]);
+    near(violations[0]!.remains.value, 2, angle / 8, "what is missing");
+    assert.equal(violations[0]!.certain, 0);
   });
 
   test("what no addition touches stays as it is", (): void => {
@@ -85,5 +95,6 @@ describe("Limits of a movement with additions", (): void => {
     const shaken = { ...movement(curve), added: { parts: [{ statement: 2, body: 0, coordinate: 0, curve: { ...curve, coefficients: Float64Array.of(0, 0, -2, 0) } }] } };
     const { violations } = limitsBelowAdded(timed, shaken, [passed("low", "acceleration", 1, 0, 4)]);
     near(violations[0]!.remains.value, 2, angle / 8, "what is missing");
+    near(violations[0]!.certain!, 2, angle / 8, "what every way misses");
   });
 });

@@ -1,9 +1,9 @@
 import type {
   IAutoMovieResolvedPhase,
-  IAutoMovieResolvedViolation,
   IAutoMovieStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -55,14 +55,15 @@ const timeBoxes = (): ITimed => {
   };
 };
 
-/** A joint of a body that turns some times as fast as it may. */
-const tooFast = (body: number, worst: number, times: number): IAutoMovieResolvedViolation => ({
+/** A joint of a body that turns some times as fast as it may, on every way or by its cubic alone. */
+const tooFast = (body: number, worst: number, times: number, every: number = times): AutoMovieKinematicsBaseChecking.IViolation => ({
   of: { type: "limit", body: body === 0 ? "a" : "b", part: "joint", field: "speed", limit: { value: 10, unit: "deg/s" } },
   statement: -1,
   bodies: Int32Array.of(body),
   interval: { start: worst, end: worst },
   worst,
   remains: { value: 10 * (times - 1), unit: "deg/s" },
+  certain: 10 * (every - 1),
 });
 
 describe("More time for a step that exceeds a limit of its rig", (): void => {
@@ -100,13 +101,19 @@ describe("More time for a step that exceeds a limit of its rig", (): void => {
   });
 
   test("a bound that a declared second forbids is told and keeps no other from its time", (): void => {
-    const both: readonly IAutoMovieResolvedViolation[] = [tooFast(0, 1, 1.5), tooFast(0, 3, 2)];
+    const both: readonly AutoMovieKinematicsBaseChecking.IViolation[] = [tooFast(0, 1, 1.5), tooFast(0, 3, 2)];
     const one = stretchTimes(timed, EMPTY, stepOf(0), both, allow([3])).next;
     // Both stay asked for, because other times may leave room for the refused one.
     assert.deepEqual([leastOf(one?.state), one?.timed.schedule.seconds[1]], [[3, 4], timed.schedule.seconds[1]! + 1]);
     const none = stretchTimes(timed, EMPTY, stepOf(0), both, allow([3, 4]));
     assert.equal(none.next, null);
     assert.deepEqual(none.rounds.map(({ rounds, remains }) => [rounds, remains.value]), [[0, 5], [0, 10]]);
+  });
+
+  test("only what every way through the poses passes asks for time", (): void => {
+    assert.deepEqual(leastOf(stretchTimes(timed, EMPTY, stepOf(0), [tooFast(0, 1, 1.5, 1.25)], allow()).next?.state), [2.5]);
+    const joined = stretchTimes(timed, EMPTY, stepOf(0), [tooFast(0, 1, 1.5, 1)], () => assert.fail("No times are set."));
+    assert.deepEqual(joined, { next: null, rounds: [] });
   });
 
   test("what would gain less time than the tolerance asks for no round", (): void => {

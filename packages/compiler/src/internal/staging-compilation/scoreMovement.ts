@@ -3,7 +3,7 @@ import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
 import type { IMovementScore } from "./IMovementScore";
 import { SUPPORT_RANK } from "./SUPPORT_RANK";
-import { needsTime } from "./needsTime";
+import { isRateLimit } from "./isRateLimit";
 
 type IMiss = AutoMovieKinematicsBaseChecking.IMiss;
 
@@ -52,7 +52,7 @@ function rankOf(
     return rank ?? (stated.type === "addition" ? null : -Infinity);
   }
   if (of.type !== "limit") return -Infinity;
-  if (needsTime({ of })) return Infinity;
+  if (isRateLimit({ of })) return Infinity;
   if (of.field === "support") return SUPPORT_RANK;
   return of.field === "clearance" ? CLEARANCE_RANK : -Infinity;
 }

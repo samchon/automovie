@@ -65,7 +65,8 @@ export function limitRequirements(
                 : rateAllowance(schedule.phases, { start, end: start + seconds }, high, order, staging.staging.tolerance.time);
               const faults: IFault[] = cubicFaults(own, start, seconds, { least: low, most: high, tolerance: allowed, scale: (order ? tolerance : past) || 1, unit: per });
               if (order === 0) return faults;
-              return faults.map((fault: IFault): IFault => ({ ...fault, certain: certainExcess(own, seconds, order, high) }));
+              const certain: number = certainExcess(own, seconds, order, high);
+              return faults.map((fault: IFault): IFault => ({ ...fault, certain: certain > allowed ? certain : 0 }));
             }),
           ),
         }),

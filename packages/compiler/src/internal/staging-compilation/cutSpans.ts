@@ -22,7 +22,8 @@ interface IOpen extends IAutoMovieMotionInterval {
  * correction fades, and the later step starts from there. A span that needs a body whose
  * turn has not come waits for it. What rolling writes, a lock holds or a simulation moves over all of a
  * span is no unknown of it. Where a lock begins inside of a span, that second is solved, so the value at which the
- * coordinate then stands is that of a pose and no further second moves it.
+ * coordinate then stands is that of a pose and no further second moves it. A limit of speed or
+ * acceleration that every way through the same poses passes is left to the times.
  *
  * @param locked What is locked in the movement that was checked.
  * @param moved Frames that are led to where additions want them. The seconds at which these bend are

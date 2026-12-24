@@ -17,7 +17,7 @@ import { collectHeld } from "./collectHeld";
 import { correctSpans } from "./correctSpans";
 import { findingsOf } from "./findingsOf";
 import { holdFindings } from "./holdFindings";
-import { needsTime } from "./needsTime";
+import { isRateLimit } from "./isRateLimit";
 import { overlapInTime } from "./overlapInTime";
 import { placeFinding } from "./placeFinding";
 import { playMovement } from "./playMovement";
@@ -118,7 +118,7 @@ export function raiseFrames(declared: ITimed, settled: Pick<ICorrected, "movemen
 
   /** Whether something is missed that comes before an addition and that a smaller one would keep. */
   function isStronger(miss: AutoMovieKinematicsBaseChecking.IMiss): boolean {
-    return miss.statement >= 0 ? staging.statements[miss.statement]!.statement.type !== "addition" : !needsTime(miss);
+    return miss.statement >= 0 ? staging.statements[miss.statement]!.statement.type !== "addition" : !isRateLimit(miss);
   }
 
   /** What the wishes answered there was said by the solves of the settled movement. */

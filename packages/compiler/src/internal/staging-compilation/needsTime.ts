@@ -1,11 +1,14 @@
-import type { IAutoMovieResolvedViolation } from "@automovie/interface";
+import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
+
+import { isRateLimit } from "./isRateLimit";
 
 /**
  * Whether more time would mend a violation and another pose would not.
  *
- * It is so where a rig limits a speed or an acceleration, because both fall when the same
- * movement lasts longer.
+ * It is so where every way through the same poses passes a limit of speed or acceleration.
+ * Where only the cubic between them does, a further pose brings it nearer to the least that the way
+ * asks for, and more time would slow a movement that needs none.
  */
-export function needsTime({ of }: Pick<IAutoMovieResolvedViolation, "of">): boolean {
-  return of.type === "limit" && (of.field === "speed" || of.field === "acceleration");
+export function needsTime({ of, certain }: Pick<AutoMovieKinematicsBaseChecking.IViolation, "of" | "certain">): boolean {
+  return isRateLimit({ of }) && (certain ?? 0) > 0;
 }

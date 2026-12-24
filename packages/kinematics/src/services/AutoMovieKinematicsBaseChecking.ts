@@ -132,7 +132,7 @@ export namespace AutoMovieKinematicsBaseChecking {
   /** What was found. */
   export interface IChecked {
     /** Everything that is not met, in order of time and then of the statements. */
-    readonly violations: readonly IAutoMovieResolvedViolation[];
+    readonly violations: readonly IViolation[];
 
     /** Everything that is met, with how it is known. */
     readonly holds: readonly IHold[];
@@ -174,22 +174,25 @@ export namespace AutoMovieKinematicsBaseChecking {
     readonly untested: readonly IUntested[];
   }
 
+  /** Something that is not met, with what tells more time from another pose. */
+  export interface IViolation extends IAutoMovieResolvedViolation {
+    /**
+     * By how much every way through the same poses passes the limit of a speed or an
+     * acceleration, in the unit of `remains`. Above 0 only more time can mend it, and
+     * at least by the factor `(limit + certain) / limit` for a speed and by its root for an
+     * acceleration. At 0 another pose between two of them may be enough. What the tolerance of
+     * time takes away counts as 0. Absent for everything else.
+     */
+    readonly certain?: number;
+  }
+
   /** A violation with what the choice of a solve reads beside it. */
-  export interface IMiss extends IAutoMovieResolvedViolation {
+  export interface IMiss extends IViolation {
     /** What is missing as a count of tolerances. */
     readonly weight: number;
 
     /** The same in each cell of time that it touches. */
     readonly cells: ICells;
-
-    /**
-     * By how much every way through the same poses passes the limit of a speed or an
-     * acceleration, in the unit of `remains`. Above 0 only more time can mend it, and
-     * at least by the factor `(limit + certain) / limit` for a speed and by its root for an
-     * acceleration. At 0 another pose between two of them may be enough. Absent for
-     * everything else.
-     */
-    readonly certain?: number;
 
     /**
      * The roots and coordinates that may mend it when no statement says so: all whose

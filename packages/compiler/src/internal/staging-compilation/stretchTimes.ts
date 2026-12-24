@@ -1,4 +1,5 @@
-import type { IAutoMovieResolvedViolation, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieStagingResult } from "@automovie/interface";
+import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
 import type { IAskedDuration } from "./IAskedDuration";
 import type { IPassState } from "./IPassState";
@@ -9,11 +10,14 @@ import { markFound } from "./markFound";
 import { needsTime } from "./needsTime";
 import { stretchPhases } from "./stretchPhases";
 
+type IViolation = AutoMovieKinematicsBaseChecking.IViolation;
+
 /** How often the movement of one step gets more time. */
 const ROUNDS: number = 2;
 
 /**
- * Give the movements of one step that exceed a limit of their rig the time that they need.
+ * Give the movements of one step that exceed a limit of their rig the time that they need. What only the
+ * join between two poses exceeds needs none.
  *
  * The rounds are counted for each step, so none takes them from another, and only a round that
  * gave new times counts. A bound that contradicts a declared second gives way: the author has
@@ -30,20 +34,20 @@ export function stretchTimes(
   timed: ITimed,
   state: IPassState,
   step: number,
-  violations: readonly IAutoMovieResolvedViolation[],
+  violations: readonly IViolation[],
   solve: ((state: IPassState) => IAutoMovieStagingResult<ITimed>) | null,
 ): IRetiming {
   if (solve === null) return { next: null, rounds: [] };
   const { staging, schedule, steps } = timed;
   const { stretches } = steps[step]!;
-  const isOwn = ({ bodies, worst }: IAutoMovieResolvedViolation): boolean =>
+  const isOwn = ({ bodies, worst }: IViolation): boolean =>
     stretches.some(
       ({ body, from, to }) =>
         bodies.includes(body) &&
         schedule.seconds[from]! <= worst &&
         (worst < schedule.seconds[to]! || (worst === schedule.seconds[to]! && to === staging.bodies[body]!.to)),
     );
-  const over: readonly IAutoMovieResolvedViolation[] = violations.filter((one) => needsTime(one) && isOwn(one));
+  const over: readonly IViolation[] = violations.filter((one) => needsTime(one) && isOwn(one));
   const { time: tolerance } = staging.staging.tolerance;
   const asked: readonly IAskedDuration[] = over.length === 0 ? [] : stretchPhases(timed, over, tolerance);
   if (asked.length === 0) return { next: null, rounds: [] };

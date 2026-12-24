@@ -3,22 +3,25 @@ import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
-  IAutoMovieResolvedViolation,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsMotionAddition } from "@automovie/kinematics";
+import type { AutoMovieKinematicsBaseChecking, AutoMovieKinematicsMotionAddition } from "@automovie/kinematics";
 
 import type { IAddedLayer } from "./IAddedLayer";
 import type { IPasses } from "./IPasses";
 import type { ITimed } from "./ITimed";
+import { certainBelowAdded } from "./certainBelowAdded";
 import { coordinateLimits } from "./coordinateLimits";
+import { cubicBelowAdded } from "./cubicBelowAdded";
 import { locateStatement } from "./locateStatement";
 import { missingTime } from "./missingTime";
 import { stagingFinding } from "./stagingFinding";
 
+type IViolation = AutoMovieKinematicsBaseChecking.IViolation;
+
 /** The limits for which more time is asked, and those that no time would keep. */
 interface IBelow {
-  readonly violations: readonly IAutoMovieResolvedViolation[];
+  readonly violations: readonly IViolation[];
   readonly findings: readonly IPasses.IFinding[];
 }
 
@@ -28,19 +31,19 @@ interface IBelow {
  * An addition is a function of the second. A tremor stays as quick when its phase lasts longer, so
  * more time answers only for the movement below. A limit that this one keeps leaves the list and
  * is told at the additions that lie there. One that it passes stays with what is missing without
- * them, which is what the factor of the time follows from.
+ * them, and with what every way through the poses below passes, from which the factor of the time follows.
  *
  * The movement below keeps a limit when it lacks no more than the tolerance of time in the longest
- * phase that the violation touches, as `stretchPhases` counts it. So nothing stays in the list for
- * which no time is asked.
+ * phase that the violation touches, as `stretchPhases` counts it. The same measure tells whether
+ * every way passes the limit or only the cubic does.
  */
 export function limitsBelowAdded(
   { staging, schedule }: Pick<ITimed, "staging" | "schedule">,
   movement: { readonly pieces: readonly IAutoMovieResolvedPieces[]; readonly added: Pick<IAddedLayer, "parts"> },
-  violations: readonly IAutoMovieResolvedViolation[],
+  violations: readonly IViolation[],
 ): IBelow {
   const findings: IPasses.IFinding[] = [];
-  const kept: readonly IAutoMovieResolvedViolation[] = violations.flatMap((violation): readonly IAutoMovieResolvedViolation[] => {
+  const kept: readonly IViolation[] = violations.flatMap((violation): readonly IViolation[] => {
     const { of, bodies, interval, remains } = violation;
     const body: number = bodies[0] ?? -1;
     if (of.type !== "limit" || (of.field !== "speed" && of.field !== "acceleration") || body === -1) return [violation];
@@ -55,8 +58,11 @@ export function limitsBelowAdded(
     const power: 1 | 2 = field === "speed" ? 1 : 2;
     const greatest: number = greatestBelow(movement.pieces, parts, interval, power);
     const longest: number = Math.max(0, ...schedule.phases.filter((one) => touches(one.interval, interval)).map(({ interval: { start, end } }) => end - start));
-    if (missingTime(greatest, limit.value, power, longest) > staging.staging.tolerance.time)
-      return [{ ...violation, remains: { ...remains, value: greatest - limit.value } }];
+    const lacks = (rate: number): boolean => missingTime(rate, limit.value, power, longest) > staging.staging.tolerance.time;
+    if (lacks(greatest)) {
+      const every: number = certainBelowAdded(schedule, movement.pieces, parts, interval, power);
+      return [{ ...violation, remains: { ...remains, value: greatest - limit.value }, certain: lacks(every) ? every - limit.value : 0 }];
+    }
     for (const statement of new Set(parts.map((one) => one.statement)))
       findings.push(
         stagingFinding({
@@ -90,13 +96,7 @@ function greatestBelow(
   const added: readonly IAutoMovieStagedCurve[] = parts.map(({ curve }) => curve);
   let greatest: number = 0;
   const look = (played: IAutoMovieStagedCurve | null, second: number, seconds: number, side: AutoMovieCompilerSide): void => {
-    const difference: Float64Array = new Float64Array(4);
-    for (const curve of played === null ? added : [played, ...added]) {
-      const cubic: Float64Array = cubicFrom(curve, second, side);
-      const sign: number = curve === played ? 1 : -1;
-      for (let power: number = 0; power < 4; ++power) difference[power]! += sign * cubic[power]!;
-    }
-    const range = AutoMovieGeometryCubicPieceOperations.cubicRange(difference, 0, 0, seconds, order);
+    const range = AutoMovieGeometryCubicPieceOperations.cubicRange(cubicBelowAdded(played, added, second, side), 0, 0, seconds, order);
     greatest = Math.max(greatest, -range.least, range.greatest);
   };
   for (const own of pieces) {
@@ -114,13 +114,4 @@ function greatestBelow(
     for (let index: number = 1; index < cuts.length; ++index) look(played, cuts[index - 1]!, cuts[index]! - cuts[index - 1]!, "right");
   }
   return greatest;
-}
-
-/** The cubic of a curve from a second on as seen from one side. Outside of the curve it changes nothing. */
-function cubicFrom(curve: IAutoMovieStagedCurve, second: number, side: AutoMovieCompilerSide): Float64Array {
-  const cubic: Float64Array = new Float64Array(4);
-  const spot = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(curve.times, second, side);
-  if (!spot.outside)
-    AutoMovieGeometryCubicPieceOperations.restartCubicPiece(cubic, 0, curve.coefficients, 4 * spot.piece, spot.seconds);
-  return cubic;
 }

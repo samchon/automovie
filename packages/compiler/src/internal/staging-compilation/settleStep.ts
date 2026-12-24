@@ -5,6 +5,7 @@ import type {
   IAutoMovieStagingReportRound,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
 import type { ICorrected } from "./ICorrected";
 import type { IKeptGap } from "./IKeptGap";
@@ -85,8 +86,8 @@ interface ISettled extends ICorrected {
  * carry everything that hangs on them. Where the corrected joints come too near again, a further round
  * asks for what was missing beside the gap.
  *
- * A limit of speed or acceleration comes before the balance. More time moves all later seconds,
- * so what the masses would find at the old ones would be thrown away. Of what the rounds tell,
+ * A limit of speed or acceleration that every way through the poses passes comes before the balance.
+ * More time moves all later seconds, so what the masses would find at the old ones would be thrown away. Of what the rounds tell,
  * only that of the movement which is played is kept.
  *
  * What additions ask of frames is laid over that movement at the end, because it gives way to
@@ -104,7 +105,7 @@ export function settleStep(
   led: IMovement,
   step: number,
   targets: readonly IPosedTarget[],
-  stretch: (violations: readonly IAutoMovieResolvedViolation[]) => IRetiming,
+  stretch: (violations: readonly AutoMovieKinematicsBaseChecking.IViolation[]) => IRetiming,
   renew: (movement: IMovement) => IAutoMovieStagingResult<ITimed> = () => ({ success: true, value: declared }),
 ): IAutoMovieStagingResult<ISettled | IRetimed> {
   let played: number = 0;

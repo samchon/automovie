@@ -1,10 +1,14 @@
-import type { IAutoMovieResolvedViolation, IAutoMovieStagingReportRound } from "@automovie/interface";
+import type { IAutoMovieStagingReportRound } from "@automovie/interface";
+import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
 import type { IHalved } from "./IHalved";
 import type { ISpanWork } from "./ISpanWork";
 import { isEdge } from "./isEdge";
+import { isRateLimit } from "./isRateLimit";
 import { isUnborne } from "./isUnborne";
 import { needsTime } from "./needsTime";
+
+type IViolation = AutoMovieKinematicsBaseChecking.IViolation;
 
 /** How often the time between two of the first seconds of a span is halved. */
 const HALVINGS: number = 10;
@@ -47,13 +51,16 @@ interface IHalving {
  * Besides, a division that leaves more than half of the miss is counted over the whole time
  * between two first seconds, and after ten of them the miss stays.
  *
- * A miss at a solved second adds nothing, because the same solve would answer the same.
+ * A miss at a solved second adds nothing, because the same solve would answer the same. Only a speed or
+ * an acceleration that is too great there belongs to the cubic beside it, so that time is divided.
+ * With each division the means that no way can change draw near to what the cubic does, so after
+ * a few of them the limit is kept or is known to need more time.
  *
  * @param ids The bodies of the staging by their numbers.
  */
 export function halveSpan(
   work: ISpanWork,
-  violations: readonly IAutoMovieResolvedViolation[],
+  violations: readonly IViolation[],
   ids: readonly string[],
 ): IHalving {
   const { span } = work;
@@ -63,10 +70,11 @@ export function halveSpan(
   const seconds: Set<number> = new Set();
   const ended: IAutoMovieStagingReportRound[] = [];
   for (const violation of violations) {
-    const gap: readonly [number, number] | null = gapAround(solved, violation.worst);
-    const outer: readonly [number, number] | null = gapAround(firsts, violation.worst);
-    if (gap === null || outer === null || !isMended(work, violation, gap)) continue;
+    const gap: readonly [number, number] | null = gapAround(solved, violation.worst) ?? gapBeside(solved, violation);
+    if (gap === null || !isMended(work, violation, gap)) continue;
     const [start, end]: readonly [number, number] = gap;
+    const outer: readonly [number, number] | null = gapAround(firsts, (start + end) / 2);
+    if (outer === null) continue;
     const length: number = end - start;
     const best: number = Math.min(end - ROOM * length, Math.max(start + ROOM * length, violation.worst));
     // One second for several misses that lie together keeps the pieces of the movement few.
@@ -111,6 +119,18 @@ function gapAround(seconds: readonly number[], second: number): readonly [number
   return next < 1 || seconds[next - 1] === second ? null : [seconds[next - 1]!, seconds[next]!];
 }
 
+/** The longer time beside a solved second in which a rate is too great, or `null` where nothing of it is. */
+function gapBeside(seconds: readonly number[], violation: IViolation): readonly [number, number] | null {
+  if (!isRateLimit(violation)) return null;
+  const { interval, worst } = violation;
+  const at: number = seconds.indexOf(worst);
+  const beside: readonly (readonly [number, number])[] = [
+    ...(at > 0 && interval.start < worst ? [[seconds[at - 1]!, worst] as const] : []),
+    ...(at >= 0 && at + 1 < seconds.length && worst < interval.end ? [[worst, seconds[at + 1]!] as const] : []),
+  ].filter(([start, end]) => start < end);
+  return beside.length === 0 ? null : beside.reduce((one, other) => (other[1] - other[0] > one[1] - one[0] ? other : one));
+}
+
 /** How many halvings bring a time down to about the length of a part of it. */
 function depthOf(part: number, whole: number): number {
   let depth: number = 0;
@@ -138,7 +158,7 @@ function aroundOf(one: IHalved, all: readonly IHalved[]): readonly IHalved[] {
 }
 
 /** Whether a solve between two seconds could take a miss away that both of them do not have. */
-function isMended({ knots, copied }: ISpanWork, violation: IAutoMovieResolvedViolation, gap: readonly [number, number]): boolean {
+function isMended({ knots, copied }: ISpanWork, violation: IViolation, gap: readonly [number, number]): boolean {
   if (needsTime(violation)) return false;
   const isOfMass: boolean = isUnborne(violation);
   // Without a place of the mass no solve can bring the body back over what bears it. A copy has not asked for one yet.
@@ -157,7 +177,7 @@ function isMended({ knots, copied }: ISpanWork, violation: IAutoMovieResolvedVio
 }
 
 /** What two misses have in common when a later check has found the same one again. */
-function keyOf({ of, statement, bodies, remains }: IAutoMovieResolvedViolation): string {
+function keyOf({ of, statement, bodies, remains }: IViolation): string {
   return JSON.stringify([
     statement,
     Array.from(bodies),
