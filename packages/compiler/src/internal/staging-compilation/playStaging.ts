@@ -14,7 +14,6 @@ import type { IPlayed } from "./IPlayed";
 import type { ITimed } from "./ITimed";
 import type { IWay } from "./IWay";
 import { countErrors } from "./countErrors";
-import { failMissed } from "./failMissed";
 import { freeTimes } from "./freeTimes";
 import { layWays } from "./layWays";
 import { locateFindings } from "./locateFindings";
@@ -23,6 +22,7 @@ import { playSteps } from "./playSteps";
 import { setTimes } from "./setTimes";
 import { stiffLoose } from "./stiffLoose";
 import { tellFree } from "./tellFree";
+import { tellMissed } from "./tellMissed";
 
 /** A finished motion with everything in it that is not as declared. */
 interface IDrawn {
@@ -107,7 +107,7 @@ export function playStaging(
     success: true,
     value: {
       compilation: { motion, report: report.value },
-      findings: [...findings, ...timed.told, ...failMissed({ staging: timed.staging, report: report.value })],
+      findings: [...findings, ...timed.told, ...tellMissed({ staging: timed.staging, report: report.value })],
     },
   };
 }
