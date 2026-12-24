@@ -46,6 +46,7 @@ function pram(seed: number): Readonly<Record<string, IArchetypeCase>> {
 
 const specimen = (
   change: Partial<Record<AutoMovieArchetypePram.Dimension, number>> = {},
+  options: Pick<AutoMovieArchetypePram.IParams, "frontWheels" | "hood"> = {},
 ): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypePram.create({
     location: { file: "src/executable/cases/pramCases.ts", line: 64, column: 3 },
@@ -58,6 +59,7 @@ const specimen = (
     rearWheelDiameter: 0.18,
     wheelWidth: 0.045,
     mass: 9,
+    ...options,
     ...change,
   });
 
@@ -97,6 +99,72 @@ export const pramCases: Readonly<Record<string, IArchetypeCase>> = {
   "pram-rear-wheels-behind-its-bar": {
     create: () => specimen({ rearWheelDiameter: 0.7 }),
     refused: "The rear wheels stand under the push bar's reach.",
+  },
+  "pram-front-wheels-turned": {
+    create: specimen,
+    state: { frontLeftSwivel: 90, frontRightSwivel: 90 },
+    promises: [
+      {
+        name: "the turned front wheels pass under the bassinet and inside its legs",
+        read: {
+          type: "gap",
+          from: ["frontLeftWheel", "frontRightWheel"],
+          to: ["bassinet", "frontLeftLeg", "frontRightLeg", "backLeftWheel", "backRightWheel"],
+        },
+        least: 0.004,
+      },
+      {
+        name: "the turned front wheels pass each other",
+        read: { type: "gap", from: ["frontLeftWheel"], to: ["frontRightWheel"] },
+        least: 0.004,
+      },
+    ],
+  },
+  "pram-with-its-front-wheels-fixed": {
+    create: () => specimen({}, { frontWheels: "fixed" }),
+    promises: [
+      ...OVERALL,
+      {
+        name: "the fixed front wheels turn free of the legs beside them",
+        read: {
+          type: "gap",
+          from: ["frontLeftWheel", "frontRightWheel"],
+          to: ["frontLeftLeg", "frontRightLeg", "bassinet"],
+        },
+        least: 0.004,
+      },
+    ],
+  },
+  "pram-hood-open": {
+    create: () => specimen({}, { hood: { radius: 0.24, cover: 120 } }),
+    promises: [
+      {
+        // Its lip, inside the two gores before it, passes over the top.
+        name: "the open hood stands as high over the bed's walls as its lip reaches",
+        read: { type: "extent", parts: ["hoodFoot", "hoodMiddle", "hoodLip"], along: "y" },
+        equals: 0.224,
+        within: 0.003,
+      },
+    ],
+  },
+  "pram-hood-folded": {
+    create: () => specimen({}, { hood: { radius: 0.24, cover: 120 } }),
+    state: { hood: 80 },
+    promises: [
+      {
+        name: "the folded hood lies low over the front of the bed",
+        read: { type: "extent", parts: ["hoodFoot", "hoodMiddle", "hoodLip"], along: "y" },
+        most: 0.16,
+      },
+    ],
+  },
+  "pram-front-wheels-under-a-low-bassinet": {
+    create: () => specimen({ clearance: 0.02 }),
+    refused: "The front wheels turn about their pins under the bassinet.",
+  },
+  "pram-wheels-without-spokes": {
+    create: () => specimen({ frontWheelDiameter: 0.1 }),
+    refused: "A wheel's spokes reach from its hub to its rim.",
   },
   "pram-brake-pressed": {
     create: () =>

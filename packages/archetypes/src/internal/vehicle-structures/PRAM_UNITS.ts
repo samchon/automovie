@@ -18,4 +18,9 @@ export const PRAM_UNITS: Readonly<
   floor: "m",
   reach: "m",
   grip: "m",
+  wall: "m",
+  tyreDepth: "m",
+  wheelRim: "m",
+  spokeDiameter: "m",
+  castorTrail: "m",
 };
