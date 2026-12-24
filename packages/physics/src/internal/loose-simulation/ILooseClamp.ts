@@ -9,6 +9,9 @@ export interface ILooseClamp {
   /** Number of the rigid body that carries both points, or -1. */
   readonly rigid: number;
 
+  /** Number of the known movement of the link inside that body, or -1 where it stands in it. */
+  readonly shift: number;
+
   /** From the axes of the rest shape into those of that mover or body, as a unit quaternion. */
   readonly turn: readonly [number, number, number, number];
 }

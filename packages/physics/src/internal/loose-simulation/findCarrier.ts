@@ -26,9 +26,9 @@ export function findCarrier(
   link: number,
 ): ILooseCarrier {
   const seat: ILooseSeat | null = seatOf(body, link);
-  if (seat) return { mover: -1, rigid: seat.rigid, frame: seat.frame, known: true };
+  if (seat) return { mover: -1, rigid: seat.rigid, shift: seat.shift, frame: seat.frame, known: true };
   const mover: number = findLooseMover(props, movers, { type: "link", body, link });
-  if (mover >= 0) return { mover, rigid: -1, frame: createUpright(), known: true };
+  if (mover >= 0) return { mover, rigid: -1, shift: -1, frame: createUpright(), known: true };
   const { start } = props.interval;
   const own: AutoMoviePhysicsLooseSimulation.IBody | undefined = props.bodies.find((one) => one.body === body);
   const frame: Float64Array = (own && readBeginFrames(own, start)[link]) ?? createUpright();
@@ -36,8 +36,8 @@ export function findCarrier(
   if (root) {
     const out: Float64Array = new Float64Array(FRAME);
     carryFrame(root.frame, 0, frame, 0, out, 0);
-    return { mover: -1, rigid: root.rigid, frame: out, known: false };
+    return { mover: -1, rigid: root.rigid, shift: root.shift, frame: out, known: false };
   }
   const base: number = findLooseMover(props, movers, { type: "link", body, link: 0 });
-  return { mover: base >= 0 ? base : movers.push({ body: -1, link: -1, move: createStillMove(createUpright(), start) }) - 1, rigid: -1, frame, known: false };
+  return { mover: base >= 0 ? base : movers.push({ body: -1, link: -1, move: createStillMove(createUpright(), start) }) - 1, rigid: -1, shift: -1, frame, known: false };
 }

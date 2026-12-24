@@ -15,9 +15,10 @@ import { readRigidFrame } from "./readRigidFrame";
  * @param states Thirteen numbers for each rigid body. Those of bodies behind no joint stand
  *   in it, the others are written.
  */
-export function layJoints({ joints, rigids, movers }: ILooseCase, turns: Float64Array, states: Float64Array, second: number): void {
-  for (const { child, parent, mover, frame, motion, first, freedoms } of joints) {
-    const carrier: Float64Array = parent < 0 ? readMover(movers[mover], null, second, "right") : readRigidFrame(rigids, states, parent, second);
+export function layJoints(one: ILooseCase, turns: Float64Array, states: Float64Array, second: number): void {
+  const { joints, rigids, movers } = one;
+  for (const { child, parent, mover, shift, frame, motion, first, freedoms } of joints) {
+    const carrier: Float64Array = parent < 0 ? readMover(movers[mover], null, second, "right") : readRigidFrame(one, states, parent, second, shift);
     const [base, link]: readonly Float64Array[] = [new Float64Array(FRAME), new Float64Array(FRAME)];
     carryFrame(carrier, 0, frame, 0, base, 0);
     carryFrame(base, 0, readPoseFrame(motion, [...turns.subarray(first, first + freedoms.length)]), 0, link, 0);

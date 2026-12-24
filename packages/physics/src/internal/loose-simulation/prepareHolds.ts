@@ -15,7 +15,7 @@ import { findCarrier } from "./findCarrier";
 const EVERY: Float64Array = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
 
 /** An end of which nothing is known yet. */
-const NONE: ILooseEnd = { points: [], weights: [], mover: -1, rigid: -1, own: null, index: -1 };
+const NONE: ILooseEnd = { points: [], weights: [], mover: -1, rigid: -1, shift: -1, own: null, index: -1 };
 
 /**
  * Prepare the holds of a request that have an end on something that is moved here.
@@ -33,10 +33,10 @@ export function prepareHolds(
   seatOf: (body: number, link: number) => ILooseSeat | null,
 ): readonly ILooseHold[] {
   function place(body: number, link: number, at: Float64Array): { readonly end: ILooseEnd; readonly known: boolean } {
-    const { mover, rigid, frame, known }: ILooseCarrier = findCarrier(props, movers, seatOf, body, link);
+    const { mover, rigid, shift, frame, known }: ILooseCarrier = findCarrier(props, movers, seatOf, body, link);
     const own: Float64Array = new Float64Array(FRAME);
     carryFrame(frame, 0, at, 0, own, 0);
-    return { end: { ...NONE, mover, rigid, own }, known };
+    return { end: { ...NONE, mover, rigid, shift, own }, known };
   }
   function readEnd(end: AutoMoviePhysicsLooseSimulation.IEnd): ILooseEnd | null {
     const at: Float64Array = new Float64Array(FRAME);

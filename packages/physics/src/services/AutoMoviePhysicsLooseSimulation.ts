@@ -81,14 +81,17 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly pieces: IAutoMovieResolvedPieces | null;
 
     /**
-     * Its mass over time when it is free. Empty when it is led, and for a free body whose links
-     * keep their places against the root: their masses tell it then.
+     * Its mass over time when it is free. Empty when it is led, and wherever the masses of its links
+     * shall tell it, at each second as `moves` moves them.
      */
     readonly shape: readonly AutoMoviePhysicsFlight.IShape[];
 
     /**
-     * Movement of each link against the root in the order of the links, for a free body whose
-     * joints something leads. A link without one stands there as at the begin.
+     * Movement of each link against the link that is moved here and carries it, in the order of the
+     * links, where something leads a joint between both. What carries it is the root of a free body, or
+     * the link behind the last loose joint on the way to it. A link without one stands there as at the
+     * begin. The push that such a movement needs comes from inside the body, so its common centre of
+     * mass goes on as before.
      */
     readonly moves?: readonly (AutoMoviePhysicsInfluencePreparing.IMove | null)[];
   }

@@ -2,6 +2,7 @@ import { AutoMovieGeometryLooseSiteOperations, AutoMovieGeometryRigidTransform }
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
+  IAutoMovieResolvedPose,
   IAutoMovieResolvedRig,
   IAutoMovieRigidTransform,
   IAutoMovieStagingResult,
@@ -14,7 +15,9 @@ import { WORLD } from "./WORLD";
 import { frameMotion } from "./frameMotion";
 import { linkFrame } from "./linkFrame";
 import { looseLinks } from "./looseLinks";
+import { readPose } from "./readPose";
 import { relativeTo } from "./relativeTo";
+import { standRoot } from "./standRoot";
 
 type IState = AutoMoviePhysicsLooseSimulation.IState;
 
@@ -50,16 +53,19 @@ export function placeBegun(
     }
     return null;
   };
-  /** A link that hangs on something loose. No joint that is led lies between the two. */
+  /** A link that something loose carries. Joints between the two follow the finished movement. */
   const looseLinkAt = (body: number, link: number): IAutoMovieRigidTransform | null => {
     const { rig } = staging.bodies[body]!;
     for (let above: number = link; above >= 0; above = rig.links[above]!.parent) {
       const placed: IAutoMovieRigidTransform | null = ownPlace(rig, body, above);
       if (placed === null) continue;
       if (above === link) return placed;
+      const read: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({ passes, staging, pieces: standRoot(pieces, body), bodies: [body], second, side: "right" });
+      const pose: IAutoMovieResolvedPose.IBody | undefined = read.success ? read.value.bodies[0] : undefined;
+      // Without a movement of the body its joints are at rest.
       const swept: ReturnType<typeof passes.sweepTree> = passes.sweepTree({
         rig,
-        pose: { body, root: WORLD.at, values: Float64Array.from(rig.coordinates, ({ rest }) => rest), velocity: null, rates: null },
+        pose: pose ?? { body, root: WORLD.at, values: Float64Array.from(rig.coordinates, ({ rest }) => rest), velocity: null, rates: null },
         want: {},
       });
       if (!swept.success) return null;

@@ -37,7 +37,7 @@ const [NEAR, CLOSE]: readonly [number, number] = [0.001, 0.1];
 export function prepareLoose(report: IFindingReport, given: AutoMoviePhysicsLooseSimulation.IProps): ILooseCase {
   const read: AutoMoviePhysicsLooseSimulation.IProps = { ...given, interval: keepInterval(report, given), tolerance: keepTolerance(report, given) };
   const movers: ILooseMover[] = [];
-  const { rigids: loosened, joints, coordinates, groups, seatOf, solids: carried } = prepareRigids(report, read, movers);
+  const { rigids: loosened, shifts, joints, coordinates, groups, seatOf, solids: carried } = prepareRigids(report, read, movers);
   const listed = listMatters(report, read);
   const { matters } = listed;
   const props: AutoMoviePhysicsLooseSimulation.IProps = { ...read, changes: keepChanges(report, read, matters, listed.carried) };
@@ -83,17 +83,17 @@ export function prepareLoose(report: IFindingReport, given: AutoMoviePhysicsLoos
   const owners: readonly number[] = matters.flatMap(({ count }, matter) => Array.from({ length: count }, () => matter));
   const measured = prepareSolids(
     report, [
-      ...props.led.flatMap(({ body, link, solid, material }) => (solid ? [{ part: { body, link, loose: null }, solid, material, rigid: -1, mover: findLooseMover(props, movers, { type: "link", body, link }) }] : [])),
+      ...props.led.flatMap(({ body, link, solid, material }) => (solid ? [{ part: { body, link, loose: null }, solid, material, rigid: -1, shift: -1, mover: findLooseMover(props, movers, { type: "link", body, link }) }] : [])),
       ...carried.map((solid) => ({ ...solid, mover: -1 })),
     ],
-    loosened, owners.map((owner) => matters[owner].radius), [...lengths].map((length, piece) => [matters[owners[pieces[2 * piece]]].radius, length]),
+    loosened, shifts, props.interval, owners.map((owner) => matters[owner].radius), [...lengths].map((length, piece) => [matters[owners[pieces[2 * piece]]].radius, length]),
   );
   const { start } = props;
   const shaped: readonly boolean[] = cords.map(({ part }) => props.changes.some((change) => change.type === "shape" && namesPart([change.part], part))
     || (start !== "settled" && start.some((state) => state.rest !== null && state.part.body === part.body && state.part.loose === part.loose)));
   const { bends, curls } = bendCords(cords, pieces, rest, shaped);
   return {
-    report, props, matters, cords, carried: listed.carried, owners, ties: tied.ties, movers, holds, laws, joints, coordinates, groups, masses, rest, lengths, ...measured,
+    report, props, matters, cords, carried: listed.carried, owners, ties: tied.ties, movers, holds, laws, shifts, joints, coordinates, groups, masses, rest, lengths, ...measured,
     bends, curls, clamps: listClamps(curls, pieces, tied.carriers),
     pieces: Uint32Array.from(pieces), gives: Float64Array.from(cords.flatMap(({ cord: { stretch }, pieces: own }) => Array.from({ length: own }, () => (stretch === null ? 0 : 1 / stretch)))),
     distance: props.tolerance.distance, angle: Math3.radians(props.tolerance.angle), time: props.tolerance.time,

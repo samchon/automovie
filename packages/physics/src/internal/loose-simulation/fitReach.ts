@@ -24,7 +24,7 @@ export function fitReach(
   { places, rigids: states, lengths }: Pick<ILooseState, "places" | "rigids" | "lengths">,
   seconds: readonly number[],
 ): Float64Array {
-  const { cords, ties, holds, movers, distance, report } = one;
+  const { cords, ties, holds, distance, report } = one;
   let out: Float64Array = lengths;
   for (const second of seconds) {
     const tied: Float64Array = places.slice();
@@ -35,7 +35,7 @@ export function fitReach(
       if (system.holds[hold] < 0 || directions.length !== 9) continue;
       const [loose, firm] = a.mover < 0 ? [a, b] : [b, a];
       if (firm.mover < 0 || loose.points.length !== 1) continue;
-      spots.set(loose.points[0], { place: readEnd({ movers, rigids: one.rigids }, firm, tied, states, second).place, statement });
+      spots.set(loose.points[0], { place: readEnd(one, firm, tied, states, second).place, statement });
     }
     for (const { cord, first, count, start, pieces } of cords) {
       if (cord.stretch !== null) continue;

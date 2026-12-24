@@ -40,7 +40,7 @@ export function layStart(one: ILooseCase, second: number): Pick<ILooseState, "pl
   const places: Float64Array = new Float64Array(3 * masses.length);
   for (const { index, cord, first, count } of cords) {
     const { body } = bodies[index];
-    const root: Float64Array | null = readRootFrame(one, index, rigids, second);
+    const root: Float64Array | null = readRootFrame(one, index, rigids, second, "right");
     if (!root)
       report.tell("missing", body, "the movement of the root in the world", `Cord "${cord.id}" begins as body ${body} carries it, and the root of that body is not given in the world. It is laid as if that root stood upright at the origin.`, "Give the root in the world, or the state at the begin.");
     const frame: Float64Array = root ?? createUpright();

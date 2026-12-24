@@ -12,6 +12,9 @@ export interface ILooseEnd {
   /** Number of the rigid body that carries the frame, or -1. */
   readonly rigid: number;
 
+  /** Number of the known movement of the link inside that body, or -1 where it stands in it. */
+  readonly shift: number;
+
   /** The frame in its link as a frame that stands, or `null` for points. */
   readonly own: Float64Array | null;
 

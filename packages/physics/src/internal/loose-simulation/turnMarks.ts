@@ -44,7 +44,7 @@ export function turnMarks(
   second: number,
   begins: boolean,
 ): Pick<ILooseState, "marks" | "anchors" | "spots" | "loosed" | "bonds" | "sunk"> {
-  const { ties, holds, cords, distance, solids, carriers, movers, rigids, report } = one;
+  const { ties, holds, cords, distance, solids, carriers, movers, report } = one;
   /** The deepest overlap that is told of each two parts. */
   const deep: Map<string, { readonly depth: number; readonly lies: ILies }> = new Map();
   function overlap(depth: number, lies: ILies, names: string): void {
@@ -104,8 +104,8 @@ export function turnMarks(
       if (!deeper) continue;
       overlap(-gap, rule.kind === "sticks" ? "sticks" : "keeps", `${namePart(cords[cord].part)} and ${namePart(solids[solid].part)}`);
       if (rule.kind !== "sticks") continue;
-      const { rigid } = solids[solid];
-      const frame: Float64Array = rigid < 0 ? readMover(movers[carriers[solid]], null, second, "right") : readRigidFrame(rigids, state.rigids, rigid, second);
+      const { rigid, shift } = solids[solid];
+      const frame: Float64Array = rigid < 0 ? readMover(movers[carriers[solid]], null, second, "right") : readRigidFrame(one, state.rigids, rigid, second, shift);
       const at: number = 3 * points[0];
       marks[slot] = 3;
       anchors.set(turnInto(frame, 0, state.places[at] - frame[0], state.places[at + 1] - frame[1], state.places[at + 2] - frame[2]), 3 * slot);

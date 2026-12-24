@@ -121,9 +121,9 @@ export function stepLoose(
   // A force that jumps at the end belongs to the next step.
   const stop: number = Math3.adjacentFloat64(end, false);
 
-  const frames: [Float64Array, Float64Array][] = solids.map(({ rigid }, solid) => {
+  const frames: [Float64Array, Float64Array][] = solids.map(({ rigid, shift }, solid) => {
     if (rigid < 0) return [readMover(movers[carriers[solid]], null, second, "right"), readMover(movers[carriers[solid]], null, end, "left")];
-    const begin: Float64Array = readRigidFrame(rigids, from.rigids, rigid, second);
+    const begin: Float64Array = readRigidFrame(one, from.rigids, rigid, second, shift);
     return [begin, begin];
   });
   const listed = listNearPairs(one, span, from, frames.map(([begin]) => begin), second, length);
@@ -168,7 +168,7 @@ export function stepLoose(
   let share: number = 1;
   function follow(): void {
     writeRigidSpeeds(states, from, near, far, reach);
-    for (const [solid, { rigid }] of solids.entries()) if (rigid >= 0) frames[solid] = [frames[solid][0], readRigidFrame(rigids, states, rigid, stop)];
+    for (const [solid, { rigid, shift }] of solids.entries()) if (rigid >= 0) frames[solid] = [frames[solid][0], readRigidFrame(one, states, rigid, stop, shift)];
     attitudes = turnPieces(one, base, from.attitudes, places, twisted, readClamps(one, states, end, "left"));
   }
   follow();

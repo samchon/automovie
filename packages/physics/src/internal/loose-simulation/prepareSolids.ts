@@ -1,15 +1,19 @@
 import { AutoMovieGeometrySpatialSearchOperations as Search, type AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
-import type { IAutoMovieRigSolid, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMovieRigSolid, IAutoMovieStagingResult } from "@automovie/interface";
 
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { IFindingReport } from "../findings/IFindingReport";
 import { FRAME } from "../influence/FRAME";
+import { listFrameSeconds } from "../influence/listFrameSeconds";
+import { readMoveFrame } from "../influence/readMoveFrame";
 import { readPoint } from "../influence/readPoint";
 import { writeStillFrame } from "../influence/writeStillFrame";
 import { CORNER } from "./CORNER";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseRigid } from "./ILooseRigid";
+import type { ILooseShift } from "./ILooseShift";
 import type { ILooseSolid } from "./ILooseSolid";
+import { createUpright } from "./createUpright";
 
 /** A place that is no other one. What it holds is moved by the link. */
 const HERE = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } as const;
@@ -30,6 +34,8 @@ type IAnswer = IAutoMovieStagingResult<AutoMoviePhysicsClearancePreparing.IPrepa
  *
  * @param given The led solids, then those of rigid bodies.
  * @param bodies The rigid bodies without their reach.
+ * @param shifts What moves inside them. A body then reaches as far as at any knot of these movements.
+ * @param interval Seconds of the request.
  * @param points Radius of the matter of each point.
  * @param pieces Radius and length of each piece.
  */
@@ -37,6 +43,8 @@ export function prepareSolids(
   report: IFindingReport,
   given: readonly IGiven[],
   bodies: readonly Omit<ILooseRigid, "reach">[],
+  shifts: readonly ILooseShift[],
+  { start, end }: IAutoMovieMotionInterval,
   points: readonly number[],
   pieces: readonly (readonly [radius: number, length: number])[],
 ): IPrepared {
@@ -53,15 +61,22 @@ export function prepareSolids(
   const { balls, cores } = links;
   return {
     links, carriers: given.map(({ mover }) => mover),
-    solids: given.map(({ part, solid, material, rigid }, index) => ({
-      part, solid, material, rigid, inner: readInner(cores[index][0] ?? null), sheet: bodies.length > 0 ? prepareSheet(links.links[index].solids[0] ?? solid) : null,
+    solids: given.map(({ part, solid, material, rigid, shift }, index) => ({
+      part, solid, material, rigid, shift, inner: readInner(cores[index][0] ?? null), sheet: bodies.length > 0 ? prepareSheet(links.links[index].solids[0] ?? solid) : null,
     })),
     rigids: bodies.map((one, rigid) => {
-      const shape: Float64Array = new Float64Array(15);
-      one.shape.read(-Infinity, shape);
-      const reaches: readonly number[] = given.flatMap(({ rigid: own }, solid) => (own !== rigid ? [] : [
-        balls[4 * solid + 3] + Math.sqrt([0, 1, 2].reduce((sum, axis) => sum + (balls[4 * solid + axis] - shape[axis]) ** 2, 0)),
-      ]));
+      const knots: readonly number[] = shifts.flatMap((shift) => (shift.rigid === rigid ? listFrameSeconds(shift.move) : [])).filter((second) => second > start && second < end);
+      const reaches: readonly number[] = [start, ...new Set(knots), end].flatMap((second) => {
+        const shape: Float64Array = new Float64Array(15);
+        one.shape.read(second, shape);
+        return given.flatMap(({ rigid: own, shift }, solid) => {
+          if (own !== rigid) return [];
+          const frame: Float64Array = createUpright();
+          if (shift >= 0) readMoveFrame(shifts[shift].move, second, frame, 0);
+          const middle: readonly number[] = readPoint(frame, 0, { x: balls[4 * solid], y: balls[4 * solid + 1], z: balls[4 * solid + 2] });
+          return [balls[4 * solid + 3] + Math.sqrt([0, 1, 2].reduce((sum, axis) => sum + (middle[axis] - shape[axis]) ** 2, 0))];
+        });
+      });
       return { ...one, reach: reaches.length > 0 ? Math.max(...reaches) : gyrates(one) };
     }),
   };

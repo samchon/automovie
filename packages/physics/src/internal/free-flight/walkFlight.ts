@@ -343,7 +343,7 @@ export function walkFlight(given: IFlightCase, begin: Float64Array, start: numbe
 }
 
 /** A body whose root is its centre of mass. */
-const CENTRE: IFlightBody = { firm: true, read: (_second, out) => void out.fill(0) };
+const CENTRE: IFlightBody = { firm: true, stands: () => true, read: (_second, out) => void out.fill(0) };
 
 /** Where a ball touches the face on which it moves. */
 function followPoint({ normal: [x, y, z] }: IFlightTouch, radius: number, state: Float64Array): [number, number, number] {

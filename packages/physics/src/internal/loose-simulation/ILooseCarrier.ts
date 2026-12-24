@@ -6,7 +6,10 @@ export interface ILooseCarrier {
   /** Number of the rigid body, or -1. */
   readonly rigid: number;
 
-  /** The link in the axes of its carrier, as a frame that stands. */
+  /** Number of the known movement of the link inside that body, or -1 where it stands in it. */
+  readonly shift: number;
+
+  /** The link in the axes of its carrier, as a frame that stands. Upright for one that moves in it. */
   readonly frame: Float64Array;
 
   /** Whether its movement is given. Else it stands against the root of its body as at the begin. */

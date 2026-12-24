@@ -9,6 +9,7 @@ import { prepareFlightBody } from "../free-flight/prepareFlightBody";
 import { FRAME } from "../influence/FRAME";
 import { assumeMass } from "../influence/assumeMass";
 import { carryFrame } from "../influence/carryFrame";
+import { readMoveFrame } from "../influence/readMoveFrame";
 import { writeStillFrame } from "../influence/writeStillFrame";
 import type { IBodyMass } from "./IBodyMass";
 import type { ILooseCarrier } from "./ILooseCarrier";
@@ -17,6 +18,7 @@ import type { ILooseJoint } from "./ILooseJoint";
 import type { ILooseMover } from "./ILooseMover";
 import type { ILooseRigid } from "./ILooseRigid";
 import type { ILooseSeat } from "./ILooseSeat";
+import type { ILooseShift } from "./ILooseShift";
 import type { ILooseSolid } from "./ILooseSolid";
 import type { IPreparedRigids } from "./IPreparedRigids";
 import { combineMasses } from "./combineMasses";
@@ -24,10 +26,12 @@ import { createStillMove } from "./createStillMove";
 import { createUpright } from "./createUpright";
 import { findCarrier } from "./findCarrier";
 import { frameAgainst } from "./frameAgainst";
+import { moveShape } from "./moveShape";
 import { placeSolid } from "./placeSolid";
 import { readBeginFrames } from "./readBeginFrames";
 import { readFreedoms } from "./readFreedoms";
 import { seatLaws } from "./seatLaws";
+import { standsWithin } from "./standsWithin";
 import { weighLink } from "./weighLink";
 
 /** A link of a rigid body. */
@@ -38,8 +42,11 @@ interface IMember extends IBodyMass {
   /** The link as its rig declares it. */
   readonly declared: IAutoMovieRigLink;
 
-  /** The link in the axes of the body, as a frame that stands. */
+  /** The link in the axes of the body at the begin, as a frame that stands. */
   readonly frame: Float64Array;
+
+  /** Its movement there, or `null` when it stands. */
+  readonly move: AutoMoviePhysicsInfluencePreparing.IMove | null;
 
   /** Its solids in its own axes. */
   readonly solids: readonly IAutoMovieRigSolid[];
@@ -49,14 +56,16 @@ interface IMember extends IBodyMass {
  * Prepare the bodies whose root is free and the links behind loose joints.
  *
  * A link that stands against a free root is one body with it, and one that stands against a link
- * behind a loose joint is one body with that link. A joint between them that something leads is
- * taken to stand as at the begin, which is told.
+ * behind a loose joint is one body with that link. Where something leads a joint between them the link
+ * moves inside that body by a known movement, and the body has six unknown speeds as before. A joint
+ * that something leads and whose movement is not given stands as at the begin, which is told.
  *
  * @param movers What leads so far. The carriers of loose joints are added.
  */
 export function prepareRigids(report: IFindingReport, props: AutoMoviePhysicsLooseSimulation.IProps, movers: ILooseMover[]): IPreparedRigids {
   const { bodies, laws, gravity, interval, tolerance } = props;
   const rigids: Omit<ILooseRigid, "reach">[] = [];
+  const shifts: ILooseShift[] = [];
   const joints: ILooseJoint[] = [];
   const groups: ILooseGroup[] = [];
   const solids: Omit<ILooseSolid, "inner" | "sheet">[] = [];
@@ -94,25 +103,27 @@ export function prepareRigids(report: IFindingReport, props: AutoMoviePhysicsLoo
       leaders.push(hung.has(link) ? link : parent >= 0 ? leaders[parent] : -1);
       moves.push(!hung.has(link) && ((parent >= 0 && moves[parent]) || Array.from({ length: count }, (_, k) => first + k).some((one) => Boolean(pieces?.coordinates[one]))));
     }
-    // @todo Let links move by led joints against what carries them loose.
-    const led: readonly number[] = [...links.keys()].filter((link) => moves[link] && (free || leaders[link] >= 0));
+    const led: readonly number[] = [...links.keys()].filter((link) => moves[link] && !turning?.[link] && (free || leaders[link] >= 0));
     if (led.length > 0)
-      report.tell("uncalculated", [body, ...led], "joints that stand between what is loose", `Something leads the joints of links ${led.join(", ")} of body ${body}, and what carries them is loose. That is not kept here yet, so they stand as at second ${interval.start}.`, "Let these joints stand, or take the body out of the loose ones.");
+      report.tell("reference", [body, ...led], "the movement of each link that something leads against what is loose", `Something leads the joints of links ${led.join(", ")} of body ${body}, and what carries them is loose. How they move against it is not given, so they stand as at second ${interval.start}.`, "Give the movement of these links against the link that carries them loose.");
     const frames: readonly Float64Array[] = readBeginFrames(given, interval.start);
 
     /** List the links of a rigid body, and tell what carries them and their solids. */
     function gather(rigid: number, leader: number): readonly IMember[] {
       return [...links.keys()].filter((link) => leaders[link] === leader).map((link): IMember => {
         const first: boolean = leader < 0 ? links[link].parent < 0 : link === leader;
-        const frame: Float64Array = first ? createUpright() : leader < 0 ? frames[link] : frameAgainst(frames[leader], frames[link]);
-        seats.set(`${body}/${link}`, { rigid, frame });
+        const given: AutoMoviePhysicsInfluencePreparing.IMove | null = (first ? null : turning?.[link]) ?? null;
+        const frame: Float64Array = first ? createUpright() : given ? readBegin(given, interval.start) : leader < 0 ? frames[link] : frameAgainst(frames[leader], frames[link]);
+        const move: IMember["move"] = given && !standsWithin(given, interval.start, interval.end) ? given : null;
+        const shift: number = move ? shifts.push({ rigid, link, move }) - 1 : -1;
+        seats.set(`${body}/${link}`, { rigid, frame: move ? createUpright() : frame, shift });
         const declared = rig.links.find(({ id }) => id === links[link].id)!;
         const own: readonly IAutoMovieRigSolid[] = declared.solids.filter(({ kind }) => kind !== "terrain");
         if (own.length < declared.solids.length)
           report.tell("unsupported", [body, link], "a solid that can move", `Link ${link} of body ${body} is loose and has a ground as a solid. The ground is left out.`, "Give it another solid.");
         for (const solid of own)
-          solids.push({ part: { body, link, loose: null }, solid: first ? solid : placeSolid(frame, solid), rigid, material: rig.materials?.find(({ id }) => id === solid.material) ?? null });
-        return { ...weighLink(report, { mass: declared.mass, solids: own }, [body, link]), link, declared, frame, solids: own };
+          solids.push({ part: { body, link, loose: null }, solid: first || move ? solid : placeSolid(frame, solid), rigid, shift, material: rig.materials?.find(({ id }) => id === solid.material) ?? null });
+        return { ...weighLink(report, { mass: declared.mass, solids: own }, [body, link]), link, declared, frame, move, solids: own };
       });
     }
     /**
@@ -128,7 +139,7 @@ export function prepareRigids(report: IFindingReport, props: AutoMoviePhysicsLoo
           body,
           links: members.map((one, place) => ({
             mass: members.length === 1 ? mass : one.mass, centre: one.centre, solids: one.declared.solids, flow: one.declared.flow ?? null,
-            moves: place === 0 ? null : (leaders[one.link] < 0 ? turning?.[one.link] : null) ?? createStillMove(one.frame, interval.start),
+            moves: place === 0 ? null : one.move ?? createStillMove(one.frame, interval.start),
           })),
         },
         laws: acting, gravity, interval, tolerance: tolerance.distance,
@@ -145,14 +156,26 @@ export function prepareRigids(report: IFindingReport, props: AutoMoviePhysicsLoo
       return { ...whole, mass, placed };
     }
 
+    /**
+     * Tell the mass over time of some links as one rigid body.
+     *
+     * @param mass Kilograms that count. When the links tell none, nothing says how it moves inside.
+     * @param filled How it lies at the begin.
+     */
+    function shapeOf(members: readonly IMember[], mass: number, filled: ReturnType<typeof fillShape>): ILooseRigid["shape"] {
+      const told: number = members.reduce((sum, one) => sum + one.mass, 0);
+      if (told !== mass || members.every(({ move }) => !move)) return prepareFlightBody({ shape: filled.shape });
+      return moveShape({ parts: members, mass, even: filled.assumed ? filled.shape[0].inertia : null, interval });
+    }
+
     if (free) {
       const rigid: number = rigids.length;
       const members: readonly IMember[] = gather(rigid, -1);
       const { mass, centre, inertia, placed } = weigh(members);
-      // Without an entry the links tell it as they stand at the begin. One that is led away from there is told above.
+      // Without an entry the links tell it, those that move inside at every second.
       const filled = fillShape(report, { body, shape: shape.length > 0 ? shape : [stand(interval.start, centre, inertia)], solids: placed }, mass, interval.start);
       if (filled.assumed) tellInertia(report, body, filled.shape[0].inertia[0]);
-      rigids.push({ index, body, link: 0, mass, outside: act(members, mass), shape: prepareFlightBody({ shape: filled.shape }) });
+      rigids.push({ index, body, link: 0, mass, outside: act(members, mass), shape: shape.length > 0 ? prepareFlightBody({ shape: filled.shape }) : shapeOf(members, mass, filled) });
       groups.push({ index, part: { body, link: null, loose: null }, first: rigid, count: 1, joint: joints.length, joints: 0, coordinate: coordinates, coordinates: 0 });
     }
 
@@ -178,14 +201,21 @@ export function prepareRigids(report: IFindingReport, props: AutoMoviePhysicsLoo
         writeStillFrame(frame, still, 0);
         const base: Float64Array = new Float64Array(FRAME);
         carryFrame(carrier.frame, 0, still, 0, base, 0);
-        rigids.push({ index, body, link, mass: whole.mass, outside: act(members, whole.mass), shape: prepareFlightBody({ shape: filled.shape }) });
-        joints.push({ child, parent: carrier.rigid, mover: carrier.mover, frame: base, motion, first: coordinates, freedoms, lever: leverOf(whole.mass, filled.shape[0]) });
+        rigids.push({ index, body, link, mass: whole.mass, outside: act(members, whole.mass), shape: shapeOf(members, whole.mass, filled) });
+        joints.push({ child, parent: carrier.rigid, mover: carrier.mover, shift: carrier.shift, frame: base, motion, first: coordinates, freedoms, lever: leverOf(whole.mass, filled.shape[0]) });
         coordinates += freedoms.length;
       }
       groups.push({ index, part: { body, link: null, loose: part }, first, count: own.length, joint, joints: own.length, coordinate, coordinates: coordinates - coordinate });
     }
   }
-  return { rigids, joints, coordinates, groups, solids, seatOf };
+  return { rigids, shifts, joints, coordinates, groups, solids, seatOf };
+}
+
+/** Read where a movement is at a second, as a frame that stands. */
+function readBegin(move: AutoMoviePhysicsInfluencePreparing.IMove, second: number): Float64Array {
+  const out: Float64Array = new Float64Array(FRAME);
+  readMoveFrame(move, second, out, 0);
+  return out.fill(0, 12);
 }
 
 /** A mass that stands, as a flight reads it. */

@@ -5,6 +5,9 @@ export interface ILooseSample extends Pick<ILooseState, "places" | "speeds" | "r
   /** Second. */
   readonly second: number;
 
+  /** Whether what is known counts as it was before this second or as it goes on. */
+  readonly side: "left" | "right";
+
   /** Speed of each coordinate of a loose joint, radians or metres per second. */
   readonly swings: Float64Array;
 }

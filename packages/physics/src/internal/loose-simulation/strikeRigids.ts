@@ -18,7 +18,11 @@ import { readHinge } from "./readHinge";
 import { readMomenta } from "./readMomenta";
 import { readMomentum } from "./readMomentum";
 import { readMover } from "./readMover";
+import { readRigidFrame } from "./readRigidFrame";
 import { readSpeed } from "./readSpeed";
+
+/** What carries something: a rigid body, or a mover, and what moves inside the body. */
+type ICarrier = readonly [rigid: number, mover: number, shift: number];
 
 /** Three directions of the world. */
 const AXES: readonly (readonly [number, number, number])[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
@@ -29,6 +33,9 @@ const AXES: readonly (readonly [number, number, number])[] = [[1, 0, 0], [0, 1, 
  * Everything that touches, every joint and every hold between bodies is resolved together.
  * A cord is no part of it. It has no mass at one point that could stop a body at once, and
  * takes the new speed in the next step.
+ *
+ * A link that moves inside a rigid body goes on moving there as it did. In the impact it is a link of
+ * that body without a mass, whose speed is its own, because the mass of the body counts as a whole.
  *
  * @param state The state in which they meet.
  * @param hits What touches then.
@@ -41,44 +48,53 @@ export function strikeRigids(
   hits: readonly ILooseHit[],
   second: number,
 ): { readonly state: ILooseState; readonly pushes: readonly ILooseLoad[]; readonly strikes: readonly ILooseStrike[] } {
-  const { report, rigids, movers, solids, carriers, joints, holds, distance, props: { gravity } } = one;
+  const { report, rigids, shifts, movers, solids, carriers, joints, holds, distance, props: { gravity } } = one;
   const degrees: number = Math3.degrees(1);
   const weight: number = Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2);
   function vector(from: ArrayLike<number>, at: number, share: number = 1): IAutoMovieVector3 {
     return { x: share * from[at], y: share * from[at + 1], z: share * from[at + 2] };
   }
   const frames: readonly Float64Array[] = movers.map((mover) => readMover(mover, null, second, "left"));
+  /** What moves inside each rigid body. */
+  const inner: readonly (readonly number[])[] = rigids.map((_, number) => [...shifts.keys()].filter((shift) => shifts[shift].rigid === number));
   /** The side of a rigid body, or that of a mover. What leads goes on as it was. */
-  function sideOf(rigid: number, mover: number): AutoMoviePhysicsImpact.ISide {
-    return { body: rigid >= 0 ? rigid : rigids.length + mover, link: 0, answers: rigid >= 0 };
+  function sideOf(rigid: number, mover: number, shift: number): AutoMoviePhysicsImpact.ISide {
+    if (rigid < 0) return { body: rigids.length + mover, link: 0, answers: false };
+    return { body: rigid, link: rigids[rigid].shape.firm ? 0 : shift < 0 ? 1 : 2 + inner[rigid].indexOf(shift), answers: true };
+  }
+  /** Speed at a place of the solid that touches there. */
+  function speedAt(solid: number, place: readonly number[]): readonly number[] {
+    const { rigid, shift } = solids[solid];
+    if (rigid < 0) return readSpeed(frames[carriers[solid]], place);
+    if (!rigids[rigid].shape.firm) return readSpeed(readRigidFrame(one, state.rigids, rigid, second, shift, "left"), place);
+    return speedOf(state.rigids.subarray(STATE * rigid, STATE * (rigid + 1)), place);
   }
 
   const met: readonly ILooseHit[] = hits.filter(({ meet: { rule } }) => rule.kind === "meets");
   const touches: AutoMoviePhysicsImpact.ITouch[] = [];
   for (const { meet: { a, b, rule }, place, normal, strikes, spot: { slides } } of met) {
     const { friction, sliding, restitution, stated, statement } = rule;
-    const [u, v]: readonly (readonly number[])[] = [a, b].map((solid) => (solids[solid].rigid >= 0
-      ? speedOf(state.rigids.subarray(STATE * solids[solid].rigid, STATE * (solids[solid].rigid + 1)), place) : readSpeed(frames[carriers[solid]], place)));
+    const [u, v]: readonly (readonly number[])[] = [a, b].map((solid) => speedAt(solid, place));
     const closes: number = normal.reduce((sum, value, axis) => sum + value * (u[axis] - v[axis]), 0);
     const rises: boolean = (restitution * closes) ** 2 > 2 * weight * RISES * distance;
     touches.push({
-      statement, a: sideOf(solids[a].rigid, carriers[a]), b: sideOf(solids[b].rigid, carriers[b]), point: vector(place, 0), normal: vector(normal, 0),
+      statement, a: sideOf(solids[a].rigid, carriers[a], solids[a].shift), b: sideOf(solids[b].rigid, carriers[b], solids[b].shift), point: vector(place, 0), normal: vector(normal, 0),
       // What held until now has a slip by rounding alone.
       response: { friction, sliding: strikes || slides ? sliding : friction, restitution: rises ? restitution : 0, stated: rises && stated, compliance: null },
     });
   }
 
   /** Conditions between a carrier and what it holds, with their rows as a turn and a way. */
-  const joins: { readonly join: AutoMoviePhysicsImpact.IJoin; readonly carrier: readonly [rigid: number, mover: number] }[] = [];
-  function tie(statement: number, [rigid, mover]: readonly [number, number], child: AutoMoviePhysicsImpact.ISide, place: ArrayLike<number>, rows: readonly (readonly number[])[]): void {
+  const joins: { readonly join: AutoMoviePhysicsImpact.IJoin; readonly carrier: ICarrier }[] = [];
+  function tie(statement: number, carrier: ICarrier, child: AutoMoviePhysicsImpact.ISide, place: ArrayLike<number>, rows: readonly (readonly number[])[]): void {
     joins.push({
-      carrier: [rigid, mover],
-      join: { statement, a: sideOf(rigid, mover), b: child, point: vector(place, 0), rows: Float64Array.from(rows.flat()), speeds: new Float64Array(rows.length) },
+      carrier,
+      join: { statement, a: sideOf(...carrier), b: child, point: vector(place, 0), rows: Float64Array.from(rows.flat()), speeds: new Float64Array(rows.length) },
     });
   }
   for (const joint of joints) {
     const { base, link, reading: { closed } } = readHinge(one, joint, state.rigids, state.turns, second, "left");
-    tie(-1, [joint.parent, joint.mover], sideOf(joint.child, -1), link, closed.map((row) =>
+    tie(-1, [joint.parent, joint.mover, joint.shift], sideOf(joint.child, -1, -1), link, closed.map((row) =>
       [...turnVector(base, { x: row[3], y: row[4], z: row[5] }, 1), ...turnVector(base, { x: row[0], y: row[1], z: row[2] }, 1)]));
   }
   for (const [hold, { statement, a, b, directions, turns }] of holds.entries()) {
@@ -87,11 +103,11 @@ export function strikeRigids(
     const { frame } = readEnd(one, b, state.places, state.rigids, second);
     const ways: readonly (readonly number[])[] = Array.from({ length: directions.length / 3 }, (_, row) =>
       [0, 0, 0, ...turnVector(frame!, { x: directions[3 * row], y: directions[3 * row + 1], z: directions[3 * row + 2] }, 1)]);
-    tie(statement, [firm.rigid, firm.mover], sideOf(first.rigid, -1), readEnd(one, first, state.places, state.rigids, second).place,
+    tie(statement, [firm.rigid, firm.mover, firm.shift], sideOf(first.rigid, -1, first.shift), readEnd(one, first, state.places, state.rigids, second).place,
       turns ? [...ways, ...AXES.map((axis) => [...axis, 0, 0, 0])] : ways);
   }
   for (const { meet: { a, b, rule }, place } of hits)
-    if (rule.kind === "sticks") tie(rule.statement, [solids[b].rigid, carriers[b]], sideOf(solids[a].rigid, -1), place, AXES.map((axis) => [0, 0, 0, ...axis]));
+    if (rule.kind === "sticks") tie(rule.statement, [solids[b].rigid, carriers[b], solids[b].shift], sideOf(solids[a].rigid, -1, solids[a].shift), place, AXES.map((axis) => [0, 0, 0, ...axis]));
 
   const told: IFindingReport = report.open();
   const resolved: AutoMoviePhysicsImpact.IImpact = told.take(AutoMoviePhysicsImpact.resolve({
@@ -100,7 +116,13 @@ export function strikeRigids(
         const own: Float64Array = state.rigids.subarray(STATE * number, STATE * (number + 1));
         return {
           body: number, root: "answers", freedoms: [],
-          links: [{ origin: vector(own, 0), centre: vector(own, 0), mass, inertia: readMomentum(rigids[number], own, second).inertia, linear: vector(own, 7), angular: vector(own, 10, degrees) }],
+          links: [
+            { origin: vector(own, 0), centre: vector(own, 0), mass, inertia: readMomentum(rigids[number], own, second).inertia, linear: vector(own, 7), angular: vector(own, 10, degrees) },
+            ...(rigids[number].shape.firm ? [] : [-1, ...inner[number]].map((shift) => {
+              const frame: Float64Array = readRigidFrame(one, state.rigids, number, second, shift, "left");
+              return { origin: vector(frame, 0), centre: vector(frame, 0), mass: 0, inertia: new Float64Array(6), linear: vector(frame, 12), angular: vector(frame, 15, degrees) };
+            })),
+          ],
         };
       }),
       ...frames.map((frame, mover): AutoMoviePhysicsImpact.IBody => ({

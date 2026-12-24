@@ -25,6 +25,7 @@ import { joinKnots } from "./joinKnots";
 import { ledOfLoose } from "./ledOfLoose";
 import { looseLinks } from "./looseLinks";
 import { movesIn } from "./movesIn";
+import { movesOfLoose } from "./movesOfLoose";
 import { placeBegun } from "./placeBegun";
 import { readLaws } from "./readLaws";
 import { secondsWithin } from "./secondsWithin";
@@ -112,7 +113,8 @@ export function simulateLoose(
       // The curves of its body could not be read, which is told.
       if (!isFree && led === undefined) return [];
       const loose: readonly number[] = members.flatMap(({ part }) => (part.body === body && part.loose !== null ? [part.loose] : []));
-      return [{ body, rig: staging.bodies[body]!.rig, loose, pieces: isFree ? null : led!, shape: [] }];
+      const moves = movesOfLoose({ timed: heard, pieces, body, members, interval: stage, tell });
+      return [{ body, rig: staging.bodies[body]!.rig, loose, pieces: isFree ? null : led!, shape: [], moves }];
     });
     if (bodies.length === 0) continue;
 

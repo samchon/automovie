@@ -32,16 +32,20 @@ export function standStill(one: ILooseCase, second: number): ILooseCase {
       },
     };
   }
+  function stopMove({ place, attitude }: AutoMoviePhysicsInfluencePreparing.IMove): AutoMoviePhysicsInfluencePreparing.IMove {
+    return { place: stop(place), attitude: stop(attitude) };
+  }
   return {
     ...one,
     props: { ...one.props, changes: [], contacts: one.props.contacts.map((contact) => ({ ...contact, during: keep(contact.during) })) },
-    movers: one.movers.map(({ body, link, move: { place, attitude } }) => ({ body, link, move: { place: stop(place), attitude: stop(attitude) } })),
+    movers: one.movers.map((mover) => ({ ...mover, move: stopMove(mover.move) })),
+    shifts: one.shifts.map((shift) => ({ ...shift, move: stopMove(shift.move) })),
     rigids: one.rigids.map((rigid) => {
       const { shape: { read }, outside } = rigid;
       return {
         ...rigid,
         shape: {
-          firm: true,
+          firm: true, stands: () => true,
           read: (_second: number, out: Float64Array): void => {
             read(second, out);
             // Its centre and its parts stand too.

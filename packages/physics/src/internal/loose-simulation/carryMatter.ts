@@ -24,7 +24,7 @@ interface ICarried {
  */
 export function carryMatter(one: ILooseCase, { index, part, count, rest }: ILooseMatter, states: Float64Array): ICarried {
   const { interval } = one.props;
-  const frame: Float64Array = readRootFrame(one, index, states, interval.end) ?? createUpright();
+  const frame: Float64Array = readRootFrame(one, index, states, interval.end, "left") ?? createUpright();
   const places: Float64Array = new Float64Array(3 * count);
   const speeds: Float64Array = new Float64Array(3 * count);
   for (let at: number = 0; at < places.length; at += 3) {

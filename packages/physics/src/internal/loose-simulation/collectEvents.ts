@@ -29,14 +29,14 @@ export function collectEvents(
   one: ILooseCase,
   frames: readonly ILooseFrame[],
 ): Pick<AutoMoviePhysicsLooseSimulation.ISimulated, "events" | "assumed"> {
-  const { cords, owners, holds, movers, solids, rigids } = one;
+  const { cords, owners, holds, movers, solids, rigids, shifts } = one;
   const events: AutoMoviePhysicsLooseSimulation.IEvent[] = [];
   const assumed: AutoMoviePhysicsLooseSimulation.IAssumed[] = [];
   const met: Set<string> = new Set();
   const taken: Set<string> = new Set();
-  function side({ mover, rigid, points }: ILooseEnd): AutoMoviePhysicsLooseSimulation.IPart {
+  function side({ mover, rigid, shift, points }: ILooseEnd): AutoMoviePhysicsLooseSimulation.IPart {
     if (points.length > 0) return cords[owners[points[0]]].part;
-    return rigid >= 0 ? { body: rigids[rigid].body, link: rigids[rigid].link, loose: null } : { body: movers[mover].body, link: movers[mover].link, loose: null };
+    return rigid >= 0 ? { body: rigids[rigid].body, link: shift >= 0 ? shifts[shift].link : rigids[rigid].link, loose: null } : { body: movers[mover].body, link: movers[mover].link, loose: null };
   }
   function keyOf(...parts: readonly AutoMoviePhysicsLooseSimulation.IPart[]): string {
     return parts.map(({ body, link, loose }) => `${body}/${link}/${loose}`).join(" ");

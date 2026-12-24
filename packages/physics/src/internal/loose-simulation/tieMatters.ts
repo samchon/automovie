@@ -63,7 +63,7 @@ export function tieMatters(
         report.tell("reference", [body, place], "a link whose movement is given", `Loose part "${declared.id}" is fixed to link "${link}" of body ${body}, ${place < 0 ? "which that body does not have. The root carries it" : "whose movement in the world is not given. The link stands against its root as at the begin"}.`, "Name a link of the rig, and list it among the led ones.");
       const stand: Float64Array = rests[Math.max(0, place)];
       const [i, j, k, w] = readFrameTurn(stand);
-      const clamp: Omit<ILooseClamp, "piece"> = { mover: carrier.mover, rigid: carrier.rigid, turn: multiplyTurns(readFrameTurn(carrier.frame), [-i, -j, -k, w]) };
+      const clamp: Omit<ILooseClamp, "piece"> = { mover: carrier.mover, rigid: carrier.rigid, shift: carrier.shift, turn: multiplyTurns(readFrameTurn(carrier.frame), [-i, -j, -k, w]) };
       for (const [number, point] of points.entries()) {
         if (point >= count || fixed.has(point)) {
           if (point >= count) report.tell("reference", [body, part!, point], "a point of the part", `Loose part "${declared.id}" of body ${body} has no point ${point}, so nothing is fixed there.`, "Name a point of the part.");
@@ -84,8 +84,8 @@ export function tieMatters(
         writeStillFrame({ position: { x: a, y: b, z: c }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, at, 0);
         holds.push({
           statement: -1, during: { start: -Infinity, end: Infinity }, directions: EVERY, turns: false, breaks: null,
-          a: { points: [own], weights: [1], mover: -1, rigid: -1, own: null, index },
-          b: { points: [], weights: [], mover: -1, rigid: carrier.rigid, own: at, index: -1 },
+          a: { points: [own], weights: [1], mover: -1, rigid: -1, shift: -1, own: null, index },
+          b: { points: [], weights: [], mover: -1, rigid: carrier.rigid, shift: carrier.shift, own: at, index: -1 },
         });
       }
     }

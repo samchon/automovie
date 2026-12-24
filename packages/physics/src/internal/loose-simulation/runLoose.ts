@@ -9,6 +9,7 @@ import { endBase } from "./endBase";
 import { fitReach } from "./fitReach";
 import { isKnownSecond } from "./isKnownSecond";
 import { isQuiet } from "./isQuiet";
+import { keepTurning } from "./keepTurning";
 import { layLengths } from "./layLengths";
 import { listFrames } from "./listFrames";
 import { listKnownSeconds } from "./listKnownSeconds";
@@ -57,8 +58,9 @@ export function runLoose(
       const marks = turnMarks(one, span, state, start, begins && number === 0);
       // A law or a hold that begins makes the forces jump, so nothing before counts. A fluid
       // that begins to move along gets its momentum here and takes none from the body.
-      const momenta: Float64Array = readMomenta(one.rigids, state.rigids, start);
-      state = { ...state, ...marks, momenta, momentaBefore: momenta, step: 0, rest: state.places, rigidsRest: state.rigids, since: start };
+      const rigids: Float64Array = begins && number === 0 ? state.rigids : keepTurning(one, state, start);
+      const momenta: Float64Array = readMomenta(one.rigids, rigids, start);
+      state = { ...state, ...marks, rigids, momenta, momentaBefore: momenta, step: 0, rest: state.places, rigidsRest: rigids, since: start };
     }
 
     const frames: ILooseFrame[] = [];

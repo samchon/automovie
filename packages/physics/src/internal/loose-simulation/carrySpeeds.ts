@@ -1,4 +1,5 @@
 import { STATE } from "../free-flight/STATE";
+import { writeRoot } from "../free-flight/writeRoot";
 import { FRAME } from "../influence/FRAME";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCord } from "./ILooseCord";
@@ -31,10 +32,13 @@ interface IHolder {
 export function carrySpeeds(moving: ILooseCase, state: ILooseState, second: number): Pick<ILooseState, "speeds" | "rigids"> {
   const { cords, ties, holds, joints, movers, rigids: bodies, owners } = moving;
   const rigids: Float64Array = state.rigids.slice();
-  for (const { child, parent, mover } of joints) {
-    const carrier: Float64Array = parent < 0 ? readMover(movers[mover], null, second, "right") : readRigidFrame(bodies, rigids, parent, second);
+  for (const { child, parent, mover, shift } of joints) {
+    const carrier: Float64Array = parent < 0 ? readMover(movers[mover], null, second, "right") : readRigidFrame(moving, rigids, parent, second, shift);
     const at: number = STATE * child;
-    rigids.set(readSpeed(carrier, rigids.subarray(at, at + 3)), at + 7);
+    const still: Float64Array = rigids.slice(at, at + STATE).fill(0, 7);
+    // Where something moves inside the link its centre of mass has a speed of its own.
+    const inner: Float64Array = writeRoot(bodies[child].shape, second, still, -1);
+    rigids.set(readSpeed(carrier, still).map((value, axis) => value + inner[7 + axis]), at + 7);
     rigids.set(carrier.subarray(FRAME - 3), at + 10);
   }
 
@@ -47,7 +51,7 @@ export function carrySpeeds(moving: ILooseCase, state: ILooseState, second: numb
   /** What carries an end, or `null` for a cord of which nothing is known yet. */
   function frameOf(end: ILooseEnd): Float64Array | null {
     if (end.mover >= 0) return readMover(movers[end.mover], null, second, "right");
-    if (end.rigid >= 0) return readRigidFrame(bodies, rigids, end.rigid, second);
+    if (end.rigid >= 0) return readRigidFrame(moving, rigids, end.rigid, second, end.shift);
     const point: number = pointOf(end);
     if (!known.has(owners[point])) return null;
     const frame: Float64Array = new Float64Array(FRAME);

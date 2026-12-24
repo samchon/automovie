@@ -32,8 +32,9 @@ export function prepareFlightBody({ shape }: Pick<AutoMoviePhysicsFlight.IBody, 
     out.fill(0, 3, 6);
     out.set(row.subarray(3), 6);
   };
+  const firm: boolean = last === 0 && rows[0].subarray(9).every((value) => value === 0);
   return {
-    firm: last === 0 && rows[0].subarray(9).every((value) => value === 0),
+    firm, stands: () => firm,
     read: (second, out): void => {
       if (last === 0 || second <= shape[0].second) return still(rows[0], out);
       if (second >= shape[last].second) return still(rows[last], out);

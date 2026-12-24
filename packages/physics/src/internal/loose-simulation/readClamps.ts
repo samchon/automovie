@@ -9,9 +9,9 @@ import { readRigidFrame } from "./readRigidFrame";
  *
  * @param states Thirteen numbers for each rigid body.
  */
-export function readClamps({ clamps, movers, rigids }: ILooseCase, states: Float64Array, second: number, side: "left" | "right"): ReadonlyMap<number, readonly number[]> {
-  return new Map(clamps.map(({ piece, mover, rigid, turn }) => {
-    const frame: Float64Array = mover >= 0 ? readMover(movers[mover], null, second, side) : readRigidFrame(rigids, states, rigid, second);
+export function readClamps(one: ILooseCase, states: Float64Array, second: number, side: "left" | "right"): ReadonlyMap<number, readonly number[]> {
+  return new Map(one.clamps.map(({ piece, mover, rigid, shift, turn }) => {
+    const frame: Float64Array = mover >= 0 ? readMover(one.movers[mover], null, second, side) : readRigidFrame(one, states, rigid, second, shift, side);
     return [piece, multiplyTurns(readFrameTurn(frame), turn)];
   }));
 }

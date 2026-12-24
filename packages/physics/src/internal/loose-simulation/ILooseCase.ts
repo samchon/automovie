@@ -13,6 +13,7 @@ import type { ILooseLaw } from "./ILooseLaw";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMover } from "./ILooseMover";
 import type { ILooseRigid } from "./ILooseRigid";
+import type { ILooseShift } from "./ILooseShift";
 import type { ILooseSolid } from "./ILooseSolid";
 
 /** Everything of a request that does not change while it is stepped. */
@@ -73,6 +74,9 @@ export interface ILooseCase {
 
   /** Rigid bodies that are moved here, a carrier before what hangs on it. */
   readonly rigids: readonly ILooseRigid[];
+
+  /** Links that move inside these bodies by known movements. */
+  readonly shifts: readonly ILooseShift[];
 
   /** Loose joints, in the order of the bodies that they move. */
   readonly joints: readonly ILooseJoint[];
