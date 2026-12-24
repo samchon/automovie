@@ -48,7 +48,7 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
       bindCollisionCapsules(rope, { radius: 0.05, points: [0, -0.5, 0, x, 0, 0, 0, 0.5, 0] });
     bend(0);
     scene.add(crowd, post, rope);
-    const production: IAutoMovieRenderFilmProduction<unknown> = {
+    const production: IAutoMovieRenderFilmProduction = {
       scene, camera, seek: (): void => {}, dispose: (): void => {},
     };
     const cache: IFilmProductionCollisionCache = createFilmProductionCollisionCache();
@@ -146,7 +146,7 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
         }],
       };
     }
-    const production: IAutoMovieRenderFilmProduction<unknown> = {
+    const production: IAutoMovieRenderFilmProduction = {
       scene, camera,
       seek: (): void => {},
       dispose: (): void => {},

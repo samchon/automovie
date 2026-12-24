@@ -9,9 +9,7 @@ import type {
   IAutoMovieInspectionPick,
   IAutoMovieInspectionTrail,
   IAutoMovieMark,
-  IAutoMovieMotionError,
   IAutoMoviePlaybackEvent,
-  IAutoMovieResult,
 } from "@automovie/interface";
 import {
   AutoMovieRenderFilm,
@@ -1863,34 +1861,22 @@ test("plays the retained motion and paints its located error on the same Inspect
   scene.add(actor);
   const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 20);
   camera.position.z = 5;
-  const error: IAutoMovieMotionError = {
-    domain: "motion", kind: "reach", severity: "error",
-    path: "actor.walk", performer: "actor", act: "walk", instance: 1,
-    axis: "route", value: 2, expected: "A route reaching the goal",
-    reason: "The aisle ends at a wall", fix: "Select a reachable goal",
-    feasible: null, location: { subject: "actor", filmTime: 0.25, point: { x: 2, y: 1, z: 0 } },
-  };
-  const attempted: IAutoMovieResult.IFailure<(seconds: number) => number, IAutoMovieMotionError> = {
-    success: false, value: (seconds: number): number => Math.min(0.5, seconds), errors: [error],
-  };
+  const point = { x: 2, y: 1, z: 0 };
   let sourceReads: number = 0;
-  let preparationReads: number = 0;
-  const production: IAutoMovieRenderFilmProduction<typeof attempted> = {
+  const production: IAutoMovieRenderFilmProduction = {
     scene, camera,
-    humanPerformance: (): typeof attempted => {
+    seek: (seconds: number): void => { actor.position.x = Math.min(0.5, seconds); },
+    inspectPlaced: ({ time }) => {
       ++sourceReads;
-      return attempted;
+      return { scope: "partial", time, coverage: [], findings: time.filmTime !== 0.25 ? [] : [{
+        check: "motion-refusal", key: "walk", code: "reach", paths: ["actor"], category: "error", confidence: "confirmed",
+        hold: true, fill: true, message: "The aisle ends at a wall", witness: { time: { filmTime: 0.25 }, point },
+      }] };
     },
-    seek: (seconds: number): void => { actor.position.x = attempted.value(seconds); },
     dispose: (): void => {},
   };
   const subjects: ReturnType<typeof AutoMovieRenderFilm.subjects> = AutoMovieRenderFilm.subjects(
     { partial: { durationSeconds: 1, fps: 8, width: 640, height: 360, create: async () => production } },
-    (): never => assert.fail("Inspector must only read preparation findings"),
-    (source: typeof attempted): readonly IAutoMovieMotionError[] => {
-      ++preparationReads;
-      return source.errors;
-    },
   );
   const clock = new InspectorMountRecording.Host();
   const playhead = new AutoMovieViewerInspectorPlayhead();
@@ -1941,12 +1927,12 @@ test("plays the retained motion and paints its located error on the same Inspect
     playhead.seek(0.75);
     await clock.run(48);
     assert.deepEqual(pictures.map(({ displacement, fills }) => [displacement, fills.length]), [[0, 0], [0.25, 1], [0.5, 0]]);
-    assert.deepEqual(findings.map(({ category, witness }) => [category, witness.point]), [["error", error.location?.point]]);
+    assert.deepEqual(findings.map(({ category, witness }) => [category, witness.point]), [["error", point]]);
     // The fill is a box of half side 1, which the shader scales to its size in pixels.
     const box: THREE.Box3 = pictures[1]!.fills[0]!;
     assert.ok(vclose(box.getCenter(new THREE.Vector3()), { x: 2, y: 1, z: 0 }, 1e-6), "the fill stands on the reported point");
     assert.ok(vclose(box.getSize(new THREE.Vector3()), { x: 2, y: 2, z: 2 }, 1e-6), "the fill keeps its unit box");
-    assert.deepEqual([sourceReads, preparationReads, report.errors, scene.children], [1, 1, [], [actor]]);
+    assert.deepEqual([sourceReads > 0, report.errors, scene.children], [true, [], [actor]]);
   } finally {
     time.mockRestore();
     mounted.dispose();

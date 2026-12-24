@@ -7,21 +7,19 @@ import type { Object3D } from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
-import type { ICustodyWindows } from "./ICustodyWindows";
 import type { IFilmProductionCollisionCache } from "./IFilmProductionCollisionCache";
-import type { projectMotionDiagnostics } from "./projectMotionDiagnostics";
+import type { IReadDiagnostics } from "./IReadDiagnostics";
 
 /**
  * Film identity, production inspection sources, prepared geometry queries, the
- * mount's collision state, the run's verdict reader and the one settled draw
- * sample.
+ * mount's collision state and the one settled draw sample.
  */
 export interface IInspectFilmProductionProps {
   /** The film's name, the scope of its automatic collision layer. */
   name: string;
 
   /** The production whose inspection sources are read. */
-  production: IAutoMovieRenderFilmProduction<unknown>;
+  production: IAutoMovieRenderFilmProduction;
 
   /** The prepared contact query. */
   geometry: Pick<IAutoMoviePreparePhysicalGeometry.IQueries, "contact">;
@@ -35,26 +33,14 @@ export interface IInspectFilmProductionProps {
    */
   fps?: number;
 
-  /** The run's verdict reader; asked only in a capture or delivery sample. */
-  verdicts?: () => IAutoMovieRenderFilmProduction.IVerdicts;
-
-  /** Located preparation findings sampled during interactive review. */
-  previewMotion?: ReturnType<typeof projectMotionDiagnostics>;
-
-  /** Located motion diagnostics from the capture or delivery verdicts. */
-  motionDiagnostics?: ReturnType<typeof projectMotionDiagnostics>;
-
-  /** Located attention-pose warnings derived from the mounted performance. */
-  attentionDiagnostics?: ReturnType<typeof projectMotionDiagnostics>;
-
-  /** When a performer carries a prop, projected by the retained edit. */
-  custody?: ICustodyWindows;
+  /** Where the bodies of a staged play keep still, asked only in a capture or delivery sample. */
+  attentionDiagnostics?: IReadDiagnostics;
 
   /** Admission findings from the independently supplied film cut. */
   playbackDiagnostics?: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
 
   /** What the stagings of the film did not reach, at the pictures that it concerns. */
-  stagingDiagnostics?: ReturnType<typeof projectMotionDiagnostics>;
+  stagingDiagnostics?: IReadDiagnostics;
 
   /** What the last placement could not show of the bodies of a staged play. */
   bodyDiagnostics?: () => Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;

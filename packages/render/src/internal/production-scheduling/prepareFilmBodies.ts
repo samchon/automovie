@@ -1,6 +1,7 @@
 import type {
   IAutoMovieFilmView,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieMark,
   IAutoMovieProductionReader,
   IAutoMovieSceneCollision,
   IAutoMovieStagedSampleBody,
@@ -10,8 +11,11 @@ import type { Object3D } from "three";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import { preparePlacedPlay } from "../draw-session/preparePlacedPlay";
 import type { IStagedContact } from "../production-admission/IStagedContact";
+import { STAGED_MARKS } from "../production-admission/STAGED_MARKS";
 import { collectStagedAllowances } from "../production-admission/collectStagedAllowances";
+import { greatestStagedForce } from "../production-admission/greatestStagedForce";
 import { listStagedContacts } from "../production-admission/listStagedContacts";
+import { listStagedMarks } from "../production-admission/listStagedMarks";
 import { projectInspectionResult } from "../production-admission/projectInspectionResult";
 import type { IFilmBodies } from "./IFilmBodies";
 import { listStagedPlays } from "./listStagedPlays";
@@ -35,7 +39,9 @@ export function prepareFilmBodies(
   );
   const plays: Map<string, Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>>> = new Map();
   const touches: Map<string, readonly IStagedContact[]> = new Map();
+  const forces: Map<string, number> = new Map();
   let shown: string | null = null;
+  let staging: IAutoMovieFilmView.IStaged | null = null;
   let diagnostics: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> = {
     findings: [],
     coverage: [],
@@ -60,6 +66,19 @@ export function prepareFilmBodies(
         (interval): IAutoMovieProductionReader.IProjection | null => production.project(entryId, interval).value) : []);
     }
     return contacts;
+  }
+  function forceOf(
+    entryId: string,
+    { motion }: IAutoMovieFilmView.IStaged,
+  ): number {
+    let greatest: number | undefined = forces.get(entryId);
+    if (greatest === undefined)
+      forces.set(entryId, greatest = greatestStagedForce(motion));
+    return greatest;
+  }
+  function objectOf(entryId: string, body: string): Object3D | undefined {
+    const models: Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> = modelsOf(entryId);
+    return Object.hasOwn(models, body) ? models[body]!.object : undefined;
   }
   function write(
     entryId: string,
@@ -125,13 +144,15 @@ export function prepareFilmBodies(
     place: (seconds, placed): void => {
       const entryId: string | null = playAt(seconds, placed)?.entryId ?? null;
       diagnostics = { findings: [], coverage: [] };
+      staging = null;
       if (shown !== null && shown !== entryId)
         for (const model of Object.values(modelsOf(shown)))
           model.write({ type: "absent" }, seconds);
       shown = entryId !== null && staged.has(entryId) ? entryId : null;
       if (shown === null) return;
       const layer: ReturnType<IAutoMovieProductionReader["layer"]> = production.layer(shown, seconds);
-      if (layer.value?.view.staged) write(shown, layer.value.view.staged);
+      staging = layer.value?.view.staged ?? null;
+      if (staging) write(shown, staging);
       const told: ReturnType<typeof projectInspectionResult> = projectInspectionResult(CHECK, layer);
       diagnostics = {
         findings: [...told.findings, ...diagnostics.findings],
@@ -141,10 +162,22 @@ export function prepareFilmBodies(
     diagnostics: (): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> => diagnostics,
     allowances: (root): readonly IAutoMovieSceneCollision.IAllowance[] => {
       if (shown === null) return [];
-      const models: Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> = modelsOf(shown);
-      return collectStagedAllowances(root, contactsOf(shown), (
+      const entryId: string = shown;
+      return collectStagedAllowances(root, contactsOf(entryId), (
         id,
-      ): Object3D | undefined => Object.hasOwn(models, id) ? models[id]!.object : undefined);
+      ): Object3D | undefined => objectOf(entryId, id));
+    },
+    marks: (asks): ReturnType<IFilmBodies["marks"]> => {
+      const kinds: ReadonlySet<(typeof STAGED_MARKS)[number]> = new Set(STAGED_MARKS.filter(asks));
+      return (scene, camera): readonly IAutoMovieMark[] => {
+        if (shown === null || !staging || !kinds.size) return [];
+        const entryId: string = shown;
+        return listStagedMarks({
+          ...staging, kinds, scene, camera,
+          full: kinds.has("force") ? forceOf(entryId, staging) : 0,
+          objectOf: (id): Object3D | undefined => objectOf(entryId, id),
+        });
+      };
     },
   };
 }

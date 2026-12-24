@@ -4,10 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import { listStagedPlays } from "../production-scheduling/listStagedPlays";
+import type { IReadDiagnostics } from "./IReadDiagnostics";
 import type { IStagingMiss } from "./IStagingMiss";
 import { listStagingMisses } from "./listStagingMisses";
 import { prepareIntervalReader } from "./prepareIntervalReader";
-import type { projectMotionDiagnostics } from "./projectMotionDiagnostics";
 import { projectPlaySecond } from "./projectPlaySecond";
 
 const CHECK: string = "staging-report";
@@ -23,7 +23,7 @@ const CHECK: string = "staging-report";
 export function prepareStagingReports(
   production: IAutoMovieProductionReader,
   frameAt: (second: number) => number,
-): ReturnType<typeof projectMotionDiagnostics> {
+): IReadDiagnostics {
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
   for (const entryId of listStagedPlays(production)) {
     const { value: compiled }: ReturnType<IAutoMovieProductionReader["staging"]> = production.staging(entryId);

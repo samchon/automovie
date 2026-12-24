@@ -513,9 +513,9 @@ export namespace AutoMovieRenderInspectionCamera {
    * reader the check observes displayed human performance paths, registered
    * polygon cast, or displayed physical bodies when neither identifies a cast.
    */
-  export function precheckFilm<Source>(
+  export function precheckFilm(
     name: string,
-    film: IAutoMovieRenderFilm<Source>,
+    film: IAutoMovieRenderFilm,
     options?: IPrecheckOptions,
   ): Promise<IAutoMovieResult<IPrecheckReport, IAutoMovieCameraError>> {
     return precheckFilmCamera(name, film, options);

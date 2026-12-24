@@ -1,5 +1,5 @@
 import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
-import type { IAutoMovieActingRhythmError, IAutoMovieInspectionDiagnostics, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieInspectionDiagnostics, IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -13,7 +13,8 @@ import type { IFilmProductionCollisionCache } from "./IFilmProductionCollisionCa
 import type { IInspectFilmProductionProps } from "./IInspectFilmProductionProps";
 import { createFilmProductionCollisionCache } from "./createFilmProductionCollisionCache";
 import { inspectFilmProduction } from "./inspectFilmProduction";
-import { projectMotionDiagnostics } from "./projectMotionDiagnostics";
+import { prepareDiagnosticFrame } from "./prepareDiagnosticFrame";
+import { projectAttentionSpans } from "./projectAttentionSpans";
 
 test("retains one prepared rhythm episode and draws its measured point only at its frame", async (): Promise<void> => {
   const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
@@ -22,36 +23,29 @@ test("retains one prepared rhythm episode and draws its measured point only at i
   const production = { scene, camera, seek: (): void => {}, dispose: (): void => {} };
   const collisions: IFilmProductionCollisionCache = createFilmProductionCollisionCache();
   const point = { x: 1, y: 2, z: 3 };
-  const warning: IAutoMovieActingRhythmError = {
-    domain: "rhythm", kind: "frozen-hold", severity: "warning", span: { start: 0.1, end: 0.3 },
-    path: "actor.arm", value: 0, expected: "An active pose",
-    reason: "The arm stops in the air", fix: "Add a supported beat",
-    location: { subject: "actor", filmTime: 0.2, point },
-  };
-  const motionDiagnostics = projectMotionDiagnostics([warning], 10, 1);
+  const attentionDiagnostics = projectAttentionSpans(
+    [{ subject: "crane", start: 0.1, end: 0.3, duration: 0.2, limit: 0.1, point }], {}, prepareDiagnosticFrame(10, 1));
   const packets: IAutoMovieInspectionDiagnostics[] = Array.from({ length: 5 }, (_, outputFrame) =>
     inspectFilmProduction({
       name: "film",
       production,
       geometry,
       collisions,
-      motionDiagnostics,
+      attentionDiagnostics,
       sample: {
         scene, camera, time: { filmTime: outputFrame / 10, outputFrame },
         width: 320, height: 320, mode: "delivery",
       },
     }),
   );
-  assert.deepEqual(packets.map((packet) => select(packet).length), [0, 0, 1, 0, 0]);
-  assert.deepEqual(select(packets[2]), [{ point, color: 0xe6a300, warning: true }]);
+  assert.deepEqual(packets.map((packet) => select(packet).length), [0, 0, 0, 1, 0]);
+  assert.deepEqual(select(packets[3]), [{ point, color: 0xe6a300, warning: true }]);
   const audit = reduceInspectionEpisodes(packets, 5);
   const rhythm = audit.episodes.filter(({ first }) => first.finding.check === "acting-rhythm");
   assert.equal(rhythm.length, 1);
   assert.equal(rhythm[0]?.samples, 3);
   assert.deepEqual(rhythm[0]?.firstSample, { filmTime: 0.1, outputFrame: 1 });
-  assert.deepEqual(rhythm[0]?.worst.finding.witness, {
-    time: { filmTime: 0.2 }, interval: { start: 0.1, end: 0.3 }, point,
-  });
+  assert.equal(rhythm[0]?.worst.finding.witness.rank, 0.2);
   const coverage = audit.coverage.filter((range) => range.coverage.check === "acting-rhythm");
   assert.equal(coverage.length, 1);
   assert.equal(coverage[0]?.coverage.basis, undefined);
@@ -66,7 +60,7 @@ test("retains one prepared rhythm episode and draws its measured point only at i
       production,
       geometry,
       collisions,
-      motionDiagnostics,
+      attentionDiagnostics,
       sample: {
         scene, camera, time: { filmTime },
         width: 320, height: 320, mode: "capture",
@@ -74,12 +68,12 @@ test("retains one prepared rhythm episode and draws its measured point only at i
       },
     });
   }
-  const exact: IAutoMovieInspectionDiagnostics = capture(0.19);
+  const exact: IAutoMovieInspectionDiagnostics = capture(0.29);
   const exactRhythm = exact.findings.find(({ check }) => check === "acting-rhythm");
-  assert.deepEqual(exactRhythm?.witness, { time: { filmTime: 0.2 }, interval: { start: 0.1, end: 0.3 } });
+  assert.deepEqual([exactRhythm?.witness.time, exactRhythm?.witness.point], [{ filmTime: 0.3 }, undefined]);
   assert.deepEqual(select(exact), []);
-  assert.deepEqual(select(capture(0.2)), [{ point, color: 0xe6a300, warning: true }]);
-  assert.deepEqual(select(capture(0.19, { start: 0.15, end: 0.25 })), [{ point, color: 0xe6a300, warning: true }]);
+  assert.deepEqual(select(capture(0.3)), [{ point, color: 0xe6a300, warning: true }]);
+  assert.deepEqual(select(capture(0.29, { start: 0.25, end: 0.35 })), [{ point, color: 0xe6a300, warning: true }]);
 });
 
 describe("inspectFilmProduction collision reuse", (): void => {

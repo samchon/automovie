@@ -18,15 +18,15 @@ A sweep expands a pattern into units and plans each unit alone and with the neig
 
 Owners supply [marks](../../../.agents/skills/visual-debugging/capture.md#passes) as paths, kinds, legend labels, colors, points, polylines, segments or arrows, anomaly flags and followed objects.
 
-The instrument measures mesh edges, defects and trails. The engine supplies articulated marks for bones, joints, contact forces, balance, range of motion, contact slip and clearance. Flag failed bounds.
+The instrument measures mesh edges, defects and trails. Flag failed bounds.
 
-`AutoMovieMotionHumanPerformance.planMarks` supplies what a performance intends at the displayed second. `--marks=plan/contact/**` draws a point at each contact the plan holds, colored by kind: foot, hand on a body, hand on a prop, seat or other. `--marks=plan/**` also names each performer's action and phase in the legend. A limb drawn away from its point has missed its planned contact.
+A film marks the bodies of a staged play from its compiled motion, in the same way for every rig. `joint` draws a point at each joint, `bone` a line along each link, `contact` a point at each relation that holds at that second and `force` an arrow for the force that passes there, where one was computed. The longest arrow is a quarter of the picture high, and the legend tells its newtons. A limb drawn away from its contact point has missed it.
 
 `--section` with `--layers` cuts any drawn meshes by any plane at the captured second, such as clothes over a body, a wall with its insulation or a motor. Each path pattern of `layers` is one layer with a line color of its own, and a flagged point stands where the lines of two layers cross. The marks need no entry in `marks`. A layer that selects no drawn mesh is refused. A subject can pass surfaces that it does not draw to `AutoMovieRenderInspection.markSectionLayers` and return the marks.
 
 Refuse unsupported mark kinds before drawing. Give each kind a distinct color and count. Flagged marks use the flag color. Keep labels apart and report dropped labels.
 
-The authoring inspector plays the mounted performance and projects its prepared findings at the displayed film sample. A host reviewing a standalone take can pass its SDK result as `validation` to `AutoMovieRenderInspectionOverlay.createDiagnosticOverlay().render`. Located errors draw in red and warnings in amber, over every mark. Confirmed route and motion errors have translucent red fills. A placed packet supplies the displayed film second. A standalone take can pass `filmTime` for timed points and use `holdMotionWitnesses: true` to keep route and motion errors visible through playback. Untimed world points appear on every picture.
+The authoring inspector plays the mounted film and shows its findings at the displayed film sample. A host reviewing a standalone take can pass its SDK result as `validation` to `AutoMovieRenderInspectionOverlay.createDiagnosticOverlay().render`. Located errors draw in red and warnings in amber, over every mark. Confirmed route and motion errors have translucent red fills. A placed packet supplies the displayed film second. A standalone take can pass `filmTime` for timed points and use `holdMotionWitnesses: true` to keep route and motion errors visible through playback. Untimed world points appear on every picture.
 
 ### Views and passes
 

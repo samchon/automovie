@@ -1,9 +1,6 @@
 import type {
-  IAutoMovieActingRhythmError,
   IAutoMovieCompiledEffect,
   IAutoMovieCompilerFilm,
-  IAutoMovieConstraintError,
-  IAutoMovieContactReceipt,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieDialogueMouths,
   IAutoMovieFilmOptics,
@@ -12,14 +9,7 @@ import type {
   IAutoMovieFluidDomain,
   IAutoMovieGarmentDetail,
   IAutoMovieGarmentLayer,
-  IAutoMovieInspectionDiagnostics,
   IAutoMovieMark,
-  IAutoMovieMotionError,
-  IAutoMoviePerformanceReader,
-  IAutoMoviePhysicalFrame,
-  IAutoMoviePhysicalOwnershipEvent,
-  IAutoMoviePhysicalProfile,
-  IAutoMoviePhysicalSupportWrench,
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
@@ -48,7 +38,7 @@ import type { IAutoMovieRenderPass } from "../scene/viewer/IAutoMovieRenderPass"
  * shot at its own shot-local time, and takes the film second only to name the
  * picture; only the dialogue mouths follow the film second.
  */
-export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
+export interface IAutoMovieRenderFilmProduction {
   /** Scene the Viewer renders, owned by this mount. */
   scene: THREE.Scene;
 
@@ -149,28 +139,17 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   ) => IAutoMovieRenderFilmProduction.IInspectionCamera;
 
   /**
-   * Supply the mounted performance once when its findings are requested.
+   * Judge where bodies of one staged play keep still longer than they should.
    *
-   * The interactive Viewer reads preparation findings through its reader.
-   * Capture and delivery read full verdicts. A confirmed violation blocks delivery.
-   */
-  humanPerformance?: () => VerdictSource;
-
-  /**
-   * Bind holds and optional editorial observations to one retained play.
-   *
-   * An entry id selects the original motion of a play from playback: its staging, or
-   * its performance. The subjects of a staged play are the ids of its bodies, and
-   * `period` is not needed there, because nothing between two seconds is missed. A
-   * standalone reader must already use the displayed film clock. Paths name scene
-   * objects.
+   * `entryId` selects the play and `subjects` its bodies by their ids, whatever they
+   * are. Seconds are those of the staging. `paths` names the scene object of each
+   * subject. A capture and a delivery show the spans, which block nothing.
    *
    * What a staging did not reach is shown for every staged play without this request.
    */
-  inspectionPerformance?: {
-    readonly source: { readonly entryId: string } | { readonly performance: IAutoMoviePerformanceReader };
+  inspectionAttention?: Omit<IAutoMovieCompilerFilm.IStagedAttention, "motion"> & {
+    readonly entryId: string;
     readonly paths: Readonly<Record<string, string>>;
-    readonly attention?: Omit<IAutoMovieCompilerFilm.IAttention, "performance">;
   };
 
   /**
@@ -256,62 +235,10 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
 
   /**
    * Inspection mark kinds that may first appear after second zero; `marks`
-   * still supplies their actual geometry at the drawn second.
+   * still supplies their actual geometry at the drawn second. The film adds
+   * `joint`, `bone`, `contact` and `force` for its staged plays by itself.
    */
   markKinds?: readonly string[];
-
-  /**
-   * Optional physical review source: the film mark draws its bodies'
-   * skeleton, its contact forces and, when supplied, its support allocation as
-   * `joint`, `bone`, `contact`, `support/allocated` and `support/shortfall`
-   * marks.
-   */
-  performance?: {
-    /** Scene ids and profiles for the displayed bodies. */
-    bodies: { id: string; profile: IAutoMoviePhysicalProfile }[];
-    /** Exact world state used by the current displayed frame. */
-    frame: () => IAutoMoviePhysicalFrame;
-    /**
-     * Actual geometric or solved contact episodes. A supplied history and all
-     * its records stay immutable for the mount. A reader supplies the episodes
-     * of the current placement and may update or reuse its records.
-     */
-    contacts:
-      | readonly IAutoMovieContactReceipt[]
-      | (() => readonly IAutoMovieContactReceipt[]);
-    /**
-     * Optional ownership history of the same physics cache or playback, which
-     * tells the dynamic bodies a contact must reach from static and kinematic
-     * ones. A supplied history and its records stay immutable for the mount,
-     * while a reader supplies the current placement's history. Absent, no
-     * contact is flagged as unfelt.
-     */
-    ownership?:
-      | readonly IAutoMoviePhysicalOwnershipEvent[]
-      | (() => readonly IAutoMoviePhysicalOwnershipEvent[]);
-    /**
-     * Optional support wrenches of the same physics cache or playback, with the
-     * cache step each governs in seconds (the reciprocal of its rate). A
-     * supplied history, including its interval and records, stays immutable for
-     * the mount. A reader supplies the current placement's wrenches and step.
-     * Absent, no support marks exist.
-     */
-    supports?:
-      | IAutoMovieRenderFilmProduction.ISupportHistory
-      | (() => IAutoMovieRenderFilmProduction.ISupportHistory);
-    /**
-     * Inspection vector length per newton of contact step-mean force or support
-     * force.
-     */
-    metresPerNewton: number;
-    /**
-     * Optional longest contact arrow, metres, such as the height the camera
-     * frames around a body; a longer one, as an impact's, is drawn at this
-     * length as a `contact/clamped` mark whose label states the clamp. Absent,
-     * contact arrows keep their scaled length.
-     */
-    maximumArrowLength?: number;
-  };
 
   /**
    * Optional named review cameras that the Viewer's `view` parameter selects,
@@ -352,7 +279,7 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   dispose(): void;
 }
 
-/** The support, verdict and camera records a film reports. */
+/** The parts of a film and the camera requirements that it reports. */
 export namespace IAutoMovieRenderFilmProduction {
   /**
    * What draws one body of a staging: a binding of `AutoMovieRenderBody.bind`, or
@@ -446,24 +373,6 @@ export namespace IAutoMovieRenderFilmProduction {
      * material.
      */
     readonly materials?: Pick<IAutoMovieRenderMaterialLibrary, "resolve">;
-  }
-
-  /** Support records and the duration in seconds each measurement governs. */
-  export interface ISupportHistory {
-    /** The support wrenches in the film's world and clock. */
-    readonly wrenches: readonly IAutoMoviePhysicalSupportWrench[];
-
-    /** The duration covered by each cache step, in seconds. */
-    readonly interval: number;
-  }
-
-  /** The whole-performance findings and coverage shared by inspection samples. */
-  export interface IVerdicts extends Pick<
-    IAutoMovieInspectionDiagnostics,
-    "findings" | "coverage"
-  > {
-    /** Recoverable motion refusals and acting warnings on the film clock. */
-    motionDiagnostics?: readonly (IAutoMovieMotionError | IAutoMovieActingRhythmError | IAutoMovieConstraintError)[];
   }
 
   /** The camera requirements of one placed sample. */

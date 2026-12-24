@@ -1,8 +1,9 @@
 import type {
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieMark,
   IAutoMovieSceneCollision,
 } from "@automovie/interface";
-import type { Object3D } from "three";
+import type { Object3D, OrthographicCamera, PerspectiveCamera } from "three";
 
 import type { IShotEffectPlacement } from "../shot-effects/IShotEffectPlacement";
 
@@ -18,4 +19,15 @@ export interface IFilmBodies {
   readonly allowances: (
     root: Object3D,
   ) => readonly IAutoMovieSceneCollision.IAllowance[];
+
+  /**
+   * Bind the kinds that are asked for, and return what marks the bodies of the shown play
+   * as the last placement left them.
+   */
+  readonly marks: (
+    asks: (kind: string) => boolean,
+  ) => (
+    scene: Object3D,
+    camera: PerspectiveCamera | OrthographicCamera,
+  ) => readonly IAutoMovieMark[];
 }

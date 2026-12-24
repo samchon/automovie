@@ -157,33 +157,13 @@ describe("selectFilmSubject", (): void => {
     assert.deepEqual([sized.width, sized.height], [640, 360]);
   });
 
-  test("adds the mark kinds a physical performance implies after the production's own", async (): Promise<void> => {
-    const performance: NonNullable<IAutoMovieRenderFilmProduction["performance"]> = {
-      bodies: [],
-      frame: () => {
-        throw new Error("never read");
-      },
-      contacts: [],
-      metresPerNewton: 0.01,
-    };
+  test("adds the mark kinds of its staged plays after the production's own", async (): Promise<void> => {
     const plain: IAutoMovieRenderDrawScene = await selectFilmSubject("f", film({ markKinds: ["prop"] }).film).create();
     assert.deepEqual(plain.markKinds, ["prop"]);
-    const full: IAutoMovieRenderDrawScene = await selectFilmSubject(
-      "f",
-      film({
-        markKinds: ["prop"],
-        performance: { ...performance, maximumArrowLength: 1, supports: { wrenches: [], interval: 1 } },
-      }).film,
-    ).create();
-    assert.deepEqual(full.markKinds, [
-      "prop",
-      "joint",
-      "bone",
-      "contact",
-      "contact/clamped",
-      "support/allocated",
-      "support/shortfall",
-    ]);
+    const production: IAutoMovieProductionReader = stageTestProduction(
+      createTestProduction([{ shot: "yard", duration: 4 }]), { "play-0": { bodies: ["cart"] } });
+    const full: IAutoMovieRenderDrawScene = await selectFilmSubject("f", film({ markKinds: ["prop"], playback: { production } }).film).create();
+    assert.deepEqual(full.markKinds, ["prop", "joint", "bone", "contact", "force"]);
   });
 
   test("draws the garment level of each placed frame beside the film's soft props", async (): Promise<void> => {
@@ -281,7 +261,7 @@ describe("selectFilmSubject", (): void => {
     };
     const { film: source, record } = film({ playback });
     const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject(
-      "f", source, undefined, undefined, (compiler) => compiler.events("missing"),
+      "f", source, (compiler) => compiler.events("missing"),
     ).create();
     assert.equal(record.disposed, 0);
     assert.equal(mounted.playedCues, undefined);
@@ -302,7 +282,7 @@ describe("selectFilmSubject", (): void => {
   test("reports an unavailable inspection play only during capture and delivery", async (): Promise<void> => {
     const { film: source, record } = film({
       playback: { production: createTestProduction([{ shot: "studio", duration: 4 }]) },
-      inspectionPerformance: { source: { entryId: "absent" }, paths: {} },
+      inspectionAttention: { entryId: "absent", subjects: ["cart"], interval: { start: 0, end: 4 }, paths: {} },
     });
     const mounted = await selectFilmSubject("inspection", source).create();
     try {
@@ -312,10 +292,10 @@ describe("selectFilmSubject", (): void => {
       };
       const preview = mounted.inspectPlaced?.({ ...sample, mode: "viewer" });
       assert.ok(preview);
-      assert.ok(!preview.findings.some(({ check }) => check === "performance-admission"));
+      assert.ok(!preview.findings.some(({ check }) => check === "attention-admission"));
       for (const mode of ["capture", "delivery"] as const) {
         const diagnostics = mounted.inspectPlaced?.({ ...sample, mode });
-        const finding = diagnostics?.findings.find(({ check }) => check === "performance-admission");
+        const finding = diagnostics?.findings.find(({ check }) => check === "attention-admission");
         assert.ok(finding?.source);
         assert.equal(finding.source.domain, "compiler");
         assert.equal(finding.category, "error");
@@ -353,7 +333,7 @@ describe("selectFilmSubject", (): void => {
     let seen: IAutoMovieCompilerFilm.IEvent[] = [];
     const mounted = await selectFilmSubject(
       "film", film({ playback: { production }, events: [own] }).film,
-      undefined, undefined, (compiler, reader) => {
+      (compiler, reader) => {
         const events = compiler.events(reader);
         if (events.success) seen = [...events.value];
         return events;
@@ -384,7 +364,7 @@ describe("selectFilmSubject", (): void => {
       [{ shot: "handoff", seconds: 1.625 }];
     const mounted = await selectFilmSubject(
       "film", film({ playback: { production, discontinuities } }).film,
-      undefined, undefined, (compiler, reader) => {
+      (compiler, reader) => {
         const events = compiler.events(reader);
         if (!events.success) return events;
         assert.deepEqual(events.value.map((event) => event.id), ["offer"]);

@@ -5,10 +5,8 @@ import type { IAutoMovieRenderFilmProduction } from "./IAutoMovieRenderFilmProdu
  *
  * Register a film by name with `AutoMovieRenderFilm.subjects` to share its
  * placement and inspection between the Viewer, captures and delivery.
- * `VerdictSource` is the optional human performance data read by the registry's
- * verdict mapper. A film without this source can omit the type argument.
  */
-export interface IAutoMovieRenderFilm<VerdictSource = never> {
+export interface IAutoMovieRenderFilm {
   /** Running time in seconds; a whole number of frames at `fps`. */
   durationSeconds: number;
 
@@ -36,5 +34,5 @@ export interface IAutoMovieRenderFilm<VerdictSource = never> {
    */
   create(
     progress?: (message: string) => void,
-  ): Promise<IAutoMovieRenderFilmProduction<VerdictSource>>;
+  ): Promise<IAutoMovieRenderFilmProduction>;
 }

@@ -20,12 +20,12 @@ import { precheckCamera } from "./precheckCamera";
 import { prepareFilmCameraTargets } from "./prepareFilmCameraTargets";
 
 /** Sample a mounted production's existing camera and timed focus requirements. */
-export async function precheckFilmCamera<Source>(
+export async function precheckFilmCamera(
   name: string,
-  film: IAutoMovieRenderFilm<Source>,
+  film: IAutoMovieRenderFilm,
   options?: AutoMovieRenderInspectionCamera.IPrecheckOptions,
 ): Promise<IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError>> {
-  const production: IAutoMovieRenderFilmProduction<Source> = await film.create();
+  const production: IAutoMovieRenderFilmProduction = await film.create();
   try {
     const { width, height }: ReturnType<typeof readFilmRaster> =
       readFilmRaster(film);
@@ -36,7 +36,7 @@ export async function precheckFilmCamera<Source>(
     const layout = reader?.layout;
     const cut: IAutoMovieRenderDrawScene["cut"] = layout &&
       productionTimeline(layout);
-    const seekShot: IAutoMovieRenderFilmProduction<Source>["seekShot"] = production.seekShot?.bind(
+    const seekShot: IAutoMovieRenderFilmProduction["seekShot"] = production.seekShot?.bind(
       production,
     );
     const placement: IAutoMovieRenderDrawScene = {
@@ -78,7 +78,7 @@ export async function precheckFilmCamera<Source>(
           // A focus reader may inspect world matrices or supply world bounds.
           // Settle them before that reader, as the capture host does.
           updateInspectionTransforms(placement);
-          const { scene, camera }: IAutoMovieRenderFilmProduction<Source> = production;
+          const { scene, camera }: IAutoMovieRenderFilmProduction = production;
           const index: number | null = filmTime === 0 ? 0 : clock.frameCount(filmTime, rate, "exact").value;
           const sample: IAutoMovieRenderDrawScene.IPlacedSample = {
             scene, camera, width, height, mode: "capture",

@@ -1,30 +1,22 @@
 import type { AutoMovieRenderDrawSubjects } from "../../draw/AutoMovieRenderDrawSubjects";
 import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
-import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import { selectFilmSubject } from "./selectFilmSubject";
 
 /**
  * Build the subject factory a production's `src/subjects.ts` exports. Each
- * key selects that film in any host. The optional readers apply to
- * every film that supplies a human performance.
+ * key selects that film in any host.
  */
-export function selectFilmSubjects<VerdictSource>(
-  films: Readonly<Record<string, IAutoMovieRenderFilm<VerdictSource>>>,
-  readVerdicts?: (
-    source: VerdictSource,
-  ) => IAutoMovieRenderFilmProduction.IVerdicts,
-  readPreparedMotion?: (
-    source: VerdictSource,
-  ) => IAutoMovieRenderFilmProduction.IVerdicts["motionDiagnostics"],
+export function selectFilmSubjects(
+  films: Readonly<Record<string, IAutoMovieRenderFilm>>,
 ): AutoMovieRenderDrawSubjects {
   return (): Readonly<Record<string, IAutoMovieRenderDrawSubject>> =>
     Object.fromEntries(
       Object.entries(films).map(
-        ([name, film]: [string, IAutoMovieRenderFilm<VerdictSource>]): [
+        ([name, film]: [string, IAutoMovieRenderFilm]): [
           string,
           IAutoMovieRenderDrawSubject,
-        ] => [name, selectFilmSubject(name, film, readVerdicts, readPreparedMotion)],
+        ] => [name, selectFilmSubject(name, film)],
       ),
     );
 }

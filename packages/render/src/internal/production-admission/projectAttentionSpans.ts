@@ -3,15 +3,15 @@ import type {
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
 
+import type { IReadDiagnostics } from "./IReadDiagnostics";
 import { prepareIntervalReader } from "./prepareIntervalReader";
-import type { projectMotionDiagnostics } from "./projectMotionDiagnostics";
 
 /** Present Film's editorial observations at their displayed frames and exact witnesses. */
 export function projectAttentionSpans(
   spans: readonly (IAutoMovieCompilerFilm.IAttentionSpan & { readonly clipped?: boolean })[],
   paths: Readonly<Record<string, string>>,
   frameAt: (second: number) => number,
-): ReturnType<typeof projectMotionDiagnostics> {
+): IReadDiagnostics {
   const observed: readonly IAutoMovieInspectionDiagnostics.IFinding[] = spans.map((
     { subject, start, end, point, duration, limit, clipped },
     index,
