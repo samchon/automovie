@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSchedule,
@@ -7,6 +6,8 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieTolerance,
 } from "@automovie/interface";
+
+import { addLaws } from "../internal/motion-addition/addLaws";
 
 /** Lay the additions over a movement. */
 export namespace AutoMovieKinematicsMotionAddition {
@@ -96,9 +97,6 @@ export namespace AutoMovieKinematicsMotionAddition {
    * grows with the periods that lie in the interval.
    */
   export function add(props: IProps): IAutoMovieStagingResult<IAdded> {
-    // @todo Write each law as cubic pieces within the tolerance, scale it by its
-    // size, its ramp and what it follows, and sum it up. Breath, sway and
-    // overshoot are all additions, whatever body they lie on.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsMotionAddition.add", props);
+    return addLaws(props);
   }
 }

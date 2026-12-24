@@ -1,0 +1,52 @@
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieStagedCurve, IAutoMovieStagingAdditionNoise } from "@automovie/interface";
+
+import { MOST_PIECES } from "../path-playing/MOST_PIECES";
+import { scalarPieces } from "./scalarPieces";
+import { spanPieces } from "./spanPieces";
+
+/** Tells the numbers of noise from other draws of the same seed. */
+const NOISE: number = 0x6e6f6973;
+
+/**
+ * Write smooth noise between -1 and 1 as pieces, exactly.
+ *
+ * Each part is a uniform cubic B-spline over numbers that lie evenly in [-1, 1) at whole steps
+ * of time from second 0 on. A number follows from the seed, the part and the step alone, so a
+ * second has the same noise whatever interval is asked. The four weights of a spline are never
+ * negative and sum to 1, so it stays between its numbers, and its rate and its acceleration are
+ * continuous. Every knot of a slower part is one of the fastest, so the sum is one cubic
+ * between two of these.
+ *
+ * @returns The noise, or the number of pieces where it takes more than a curve may have.
+ */
+export function writeNoise({ seed, frequency, parts }: IAutoMovieStagingAdditionNoise, begin: number, end: number): IAutoMovieStagedCurve | number {
+  const { restartCubicPiece } = AutoMovieGeometryCubicPieceOperations;
+  const finest: number = frequency * 2 ** (parts - 1);
+  const first: number = Math.floor(begin * finest);
+  const count: number = Math.max(1, Math.ceil(end * finest) - first);
+  if (count > MOST_PIECES) return count;
+  const whole: number = 2 - 2 ** (1 - parts);
+  const sums: Float64Array = new Float64Array(4 * count);
+  const [cell, moved]: readonly [Float64Array, Float64Array] = [new Float64Array(4), new Float64Array(4)];
+  for (let part: number = 0; part < parts; ++part) {
+    const steps: number = 2 ** (parts - 1 - part);
+    const speed: number = frequency * 2 ** part;
+    let known: number = -1;
+    for (let index: number = 0; index < count; ++index) {
+      const at: number = Math.floor((first + index) / steps);
+      if (at !== known) {
+        known = at;
+        const [a, b, c, d]: readonly number[] = [0, 1, 2, 3].map((one) => 2 * AutoMovieGeometryMath.seededValue(NOISE, seed, part, at + one) - 1);
+        const size: number = 2 ** -part / whole / 6;
+        cell[0] = size * (a! + 4 * b! + c!);
+        cell[1] = size * (3 * c! - 3 * a!) * speed;
+        cell[2] = size * (3 * a! - 6 * b! + 3 * c!) * speed * speed;
+        cell[3] = size * (3 * b! - a! - 3 * c! + d!) * speed * speed * speed;
+      }
+      restartCubicPiece(moved, 0, cell, 0, (first + index - at * steps) / finest);
+      for (let power: number = 0; power < 4; ++power) sums[4 * index + power]! += moved[power]!;
+    }
+  }
+  return spanPieces(scalarPieces(Array.from({ length: count + 1 }, (_, index): number => (first + index) / finest), sums), begin, end);
+}

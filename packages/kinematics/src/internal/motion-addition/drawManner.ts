@@ -1,0 +1,123 @@
+import { AutoMovieGeometryCounterRandomOperations, AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import type { IAutoMovieMotionInterval, IAutoMovieResolvedReads, IAutoMovieResolvedStatement, IAutoMovieStagedCurve, IAutoMovieStagingResult } from "@automovie/interface";
+
+import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
+import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
+import type { IDrawnUse } from "./IDrawnUse";
+import { drawNumber } from "./drawNumber";
+import { scalarPieces } from "./scalarPieces";
+import { statementSpan } from "./statementSpan";
+
+/** The seconds in which one number stays, with what it is drawn for. */
+interface IHold {
+  readonly key: string;
+  readonly start: number;
+  readonly end: number;
+}
+
+/** A wish that the body takes part in. */
+interface IWish extends IHold {
+  /** The coordinates of the body that it reads. */
+  readonly coordinates: ReadonlySet<number>;
+}
+
+/**
+ * Draw a change of the pose for every joint and slide of a body.
+ *
+ * Each coordinate has one number for each wish that reads it, or for every wish of the body when
+ * none reads it, or one number in the middle of the manner when the body has no wish. While a
+ * wish holds, the number stays, and wishes that overlap keep the number of the first. Between two
+ * of them the way is `3u² - 2u³`, so it rests at each wish and never leaves both numbers.
+ *
+ * At the begin and at the end of the manner the change is 0. A wish that already holds there
+ * leaves it 0 as long as it holds, unless the movement itself begins or ends there.
+ *
+ * A number follows from the seed and from the names of the wish, the body and the coordinate. The
+ * spread only scales it. So no other statement changes a draw.
+ *
+ * @param movement The seconds that the movement of the body covers.
+ */
+export function drawManner(
+  props: AutoMovieKinematicsMotionAddition.IProps,
+  number: number,
+  movement: (body: number) => IAutoMovieMotionInterval | null,
+): IAutoMovieStagingResult<readonly IDrawnUse[]> {
+  const { staging } = props;
+  const read: IAutoMovieResolvedStatement = staging.statements[number]!;
+  const { statement } = read;
+  const span: IAutoMovieMotionInterval | null = statementSpan(props, number);
+  if (statement.type !== "manner" || statement.seed === undefined || !statement.shift?.free || span === null || span.start === span.end)
+    return { success: true, value: [] };
+  const { of } = statement;
+  const seed: number = statement.seed;
+  const free: number = statement.shift.free;
+  const body: number = read.bodies[0]!;
+  const whole: IAutoMovieMotionInterval | null = movement(body);
+  if (whole === null) return { success: true, value: [] };
+  const { id, rig } = staging.bodies[body]!;
+  const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> = AutoMovieKinematicsStatementReads.find({ staging });
+  if (!reads.success) return reads;
+
+  const named: readonly number[] = of === undefined ? Array.from(staging.statements.keys()) : Array.from(read.statements);
+  const wishes: readonly IWish[] = named.flatMap((one): readonly IWish[] => {
+    const { address, rank } = staging.statements[one]!;
+    const unknown = reads.value.statements[one]!.unknowns.find((other) => other.body === body);
+    const lasts: IAutoMovieMotionInterval | null = rank === null || unknown === undefined ? null : statementSpan(props, one);
+    return lasts && lasts.start <= span.end && lasts.end >= span.start
+      ? [{ ...lasts, key: JSON.stringify([address.path, address.passes]), coordinates: new Set(unknown!.coordinates) }] : [];
+  }).sort((a, b) => a.start - b.start || (a.key < b.key ? -1 : 1));
+  const middle: number = (span.start + span.end) / 2;
+  const alone: IHold = { key: JSON.stringify([read.address.path, read.address.passes]), start: middle, end: middle };
+
+  return {
+    success: true,
+    value: rig.coordinates.flatMap(({ of: joint, axis, motion }, coordinate): readonly IDrawnUse[] => {
+      if (motion === "channel") return [];
+      const own: readonly IWish[] = wishes.filter(({ coordinates }) => coordinates.has(coordinate));
+      const holds: readonly IHold[] = joinHolds(own.length > 0 ? own : wishes.length > 0 ? wishes : [alone]);
+      const name: number = hash(JSON.stringify([id, joint, axis]));
+      return [{ body, coordinate, curve: draw(holds, ({ key }) => free * drawNumber(seed, hash(key), name)) }];
+    }),
+  };
+
+  function hash(text: string): number {
+    return AutoMovieGeometryCounterRandomOperations.hashFnv1a32(text);
+  }
+
+  /** Let each number stay until all wishes that overlap with its own have ended. */
+  function joinHolds(all: readonly IHold[]): readonly IHold[] {
+    const holds: IHold[] = [];
+    for (const one of all) {
+      const last: IHold | undefined = holds.at(-1);
+      if (last === undefined || one.start > last.end) holds.push(one);
+      else holds[holds.length - 1] = { ...last, end: Math.max(last.end, one.end) };
+    }
+    return holds;
+  }
+
+  function draw(holds: readonly IHold[], numberOf: (hold: IHold) => number): IAutoMovieStagedCurve {
+    const { start, end } = span!;
+    const times: number[] = [start];
+    const coefficients: number[] = [];
+    let before: number = 0;
+    for (const hold of holds) {
+      const still: boolean = (hold.start <= start && start > whole!.start) || (hold.end >= end && end < whole!.end);
+      const value: number = still ? 0 : numberOf(hold);
+      go(Math.max(start, hold.start), value);
+      go(Math.min(end, hold.end), value);
+    }
+    go(end, 0);
+    return scalarPieces(times, coefficients);
+
+    function go(second: number, value: number): void {
+      const seconds: number = second - times[times.length - 1]!;
+      if (seconds > 0) {
+        const cubic: Float64Array = new Float64Array(4);
+        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(cubic, 0, seconds, before, 0, value, 0);
+        coefficients.push(...cubic);
+        times.push(second);
+      }
+      before = value;
+    }
+  }
+}
