@@ -10,7 +10,7 @@ Start no host process or GPU rendering in a unit test.
 
 ## Cases
 
-Choose cases on both sides of each decision that can fail. When reducing the cost of a suite, keep the assertion that catches each defect.
+Choose cases on both sides of each decision that can fail.
 
 - Run code that reads a rig on rigs with contrasting proportions and joint hierarchies, such as a person, a horse and a machine.
 - For a [ported algorithm](../foreign-source.md), cover the upstream test cases that its contract admits.
@@ -26,7 +26,7 @@ Derive each expectation independently of the code under test, by hand, from a cl
 
 For each optimization, test the result together with a bound on the work. Include a change that must trigger the work and a case that must skip it, such as an output nobody requests. Count through a counting getter or typed reader on an existing input, never by elapsed time.
 
-When a prepared reader is sampled over time, require no preparation, no solving and the values of a fresh read. Sample in every order, such as a late instant first, shuffled and interleaved between readers, at several frame rates and at the nearest representable times on both sides of each seam.
+When a prepared reader is sampled over time, require no preparation, no solving and the values of a fresh read. Sample a late instant first, backward, repeatedly, shuffled and interleaved between readers, at several frame rates and at the nearest representable times on both sides of each seam.
 
 ## Suites
 
@@ -36,4 +36,4 @@ Build inputs in memory from typed declarations. Where an operation needs real fi
 
 Replace a module only at a process or external boundary. Call `vi.mock` and its kin in the test file itself under the name `vi`.
 
-Put full simulations and other heavy cases in a suite with its own config and script, so `pnpm test:unit` leaves them to their CI job. Keep suites and `src/internal/test/` out of what the package builds.
+Put full simulations and other heavy cases in a suite with its own config and script, so `pnpm test:unit` leaves them to their CI job. When reducing the cost of a suite, keep the assertion that catches each defect. Keep suites and `src/internal/test/` out of what the package builds.
