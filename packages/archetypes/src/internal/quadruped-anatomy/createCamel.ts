@@ -34,7 +34,7 @@ export function createCamel(
         {
           parts: humps.map(({ id, radius, color }) => ({
             id,
-            color: color ?? HAIR,
+            color: color ?? body.colors.coat,
             shape: { type: "sphere" as const, radius: radius * height },
           })),
           connections: humps.map(({ id, behind, rise = 0 }) => ({
@@ -53,5 +53,3 @@ export function createCamel(
   });
 }
 
-/** The colour of a hump that states none. */
-const HAIR: string = "#ae8b59";

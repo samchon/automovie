@@ -81,7 +81,7 @@ export namespace AutoMovieArchetypeCamel {
      */
     rise?: number;
 
-    /** Its colour; the stock hump's when absent. */
+    /** Its colour; the coat's when absent. */
     color?: string;
   }
 
