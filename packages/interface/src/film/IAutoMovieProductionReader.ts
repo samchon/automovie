@@ -189,7 +189,7 @@ export namespace IAutoMovieProductionReader {
     readonly productionSecond: number;
     /** Entry owning this instant on the central edit, null in a gap. */
     readonly live: string | null;
-    /** Entry or clip with the greatest weight among the plays, live on ties and null without a play. */
+    /** Entry or clip that takes most of the picture among the plays, live on ties and null without a play. */
     readonly shown: string | null;
     readonly picture:
       | IAutoMovieFilmLayer<View>

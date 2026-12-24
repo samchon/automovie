@@ -303,7 +303,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
       time,
       side === "left",
     );
-    const { live, shown, weights } = pictureIdentity(
+    const { live, shown, weights, windows } = pictureIdentity(
       active,
       time,
       side === "left",
@@ -324,7 +324,11 @@ export class ProductionReader implements IAutoMovieProductionReader {
           )
         : null;
       if (view)
-        shares.push({ layer: { type: "play", entryId, view: show(view, displayTime(local)) }, weight: weights[i]! });
+        shares.push({
+          layer: { type: "play", entryId, view: show(view, displayTime(local)) },
+          weight: weights[i]!,
+          ...(windows[i] && { window: windows[i] }),
+        });
     }
     const { entry } = first;
     const filler: IAutoMovieFilmFiller["filler"] = entry.type === "gap"

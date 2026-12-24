@@ -29,8 +29,8 @@ export interface IAutoMovieSequenceClip extends IAutoMovieCompilerNode {
    */
   readonly start: number;
   /**
-   * How much of the picture under it the clip covers. Linear between two keys
-   * and constant outside them. Omitted, it covers all.
+   * How much of the picture under it the clip covers, and where. Linear between
+   * two keys and constant outside them. Omitted, it covers all.
    *
    * @minItems 1
    */

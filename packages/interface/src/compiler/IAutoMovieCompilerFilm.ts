@@ -464,8 +464,9 @@ export declare namespace IAutoMovieCompilerFilm {
     /** One gap or play, or all active entries and clips from the bottom to the top. */
     readonly entries: readonly [string, ...string[]];
     /**
-     * Weight of each entry in the finished picture, in the order of `entries`.
-     * Present when more than two plays overlap or a layer has an active clip.
+     * Weight of each entry in the finished picture, in the order of `entries`, as
+     * `IAutoMovieFilmStack.IShare.weight` states. Present when more than two plays
+     * overlap or a layer has an active clip.
      */
     readonly weights?: readonly number[];
     /** Source times per play. Empty for a gap. */

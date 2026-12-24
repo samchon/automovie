@@ -37,8 +37,8 @@ export function playedFrame(
         picture: {
           ...picture,
           layers: picture.layers.map(
-            ({ layer, weight }: IAutoMovieFilmStack.IShare): object => ({
-              weight,
+            ({ layer, ...share }: IAutoMovieFilmStack.IShare): object => ({
+              ...share,
               layer: played(layer),
             }),
           ),

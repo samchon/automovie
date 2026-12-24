@@ -16,7 +16,7 @@ import type { IRatio } from "./IRatio";
 import type { ISourceRange } from "./ISourceRange";
 import { addTime } from "./addTime";
 import { centralRange } from "./centralRange";
-import { clipWeights } from "./clipWeights";
+import { clipKeys } from "./clipKeys";
 import { displayTime } from "./displayTime";
 import { exactSeconds } from "./exactSeconds";
 import { scaleTime } from "./scaleTime";
@@ -93,12 +93,13 @@ export function layoutLayers(
         0)) fault([...segments, "playbackRate"], playbackRate,
         "The source map has no positive inverse. The clip plays at its own speed.", "Choose a positive playback rate.");
       const weights: readonly IAutoMovieSequenceClipKey[] | null = clip.weights
-        ? clipWeights(clip.weights)
+        ? clipKeys(clip.weights)
         : null;
       if (clip.weights && weights !== clip.weights)
         fault([...segments, "weights"], clip.weights, `Invalid coverage over time. ${weights ?
-          "Its keys are taken in order, each with the nearest weight from 0 to 1." : "The clip covers all under it."}`,
-          "Give at least one key, each later than the one before it, with a weight from 0 to 1.");
+          "Its keys are taken in order, each with the nearest weight from 0 to 1 and with its windows cut at the edge of the picture." :
+          "The clip covers all under it."}`,
+          "Give at least one key, each later than the one before it, with a weight from 0 to 1. A window has an area inside the picture, and an outline at least three points.");
       const range: ReturnType<typeof centralRange> = centralRange(
         clip.trim,
         source,
