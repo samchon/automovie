@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirection, IAutoMovieDirections } from "@automovie/interface";
 
 import { DIRECTION_NAMES } from "./DIRECTION_NAMES";
@@ -41,7 +42,8 @@ export function checkRigHold(report: IReadingReport, segments: ReadingPath, hold
       });
     if (typeof least === "number" && typeof most === "number") checkRange(report, [...segments, name], { least, most });
   }
-  const turn: number = Math.hypot(...turns);
+  const [x = 0, y = 0, z = 0]: readonly number[] = turns;
+  const turn: number = AutoMovieGeometryMath.hypot(x, y, z);
   if (turn > HALF_TURN)
     addFinding(report, {
       kind: "range",

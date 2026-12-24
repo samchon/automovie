@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMeetingTime } from "../../services/AutoMovieKinematicsMeetingTime";
@@ -55,7 +55,7 @@ export function findMeeting(
   for (;;) {
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(target, second, "right", place);
     const at: IAutoMovieVector3 = { x: place[0], y: place[1], z: place[2] };
-    const gap: number = Math.hypot(at.x - origin.x, at.y - origin.y, at.z - origin.z);
+    const gap: number = AutoMovieGeometryMath.hypot(at.x - origin.x, at.y - origin.y, at.z - origin.z);
     if (second <= interval.end && joinCovers(goers, second + tolerance * EARLY_SHARE) >= gap)
       return { success: true, value: { second, at } };
     const left: number = gap - Math.max(0, joinCovers(goers, second));

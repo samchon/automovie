@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { IReadingReport } from "./IReadingReport";
@@ -11,7 +12,7 @@ export function checkRotation(
   segments: ReadingPath,
   { x, y, z, w }: IAutoMovieQuaternion,
 ): boolean {
-  const norm: number = Math.hypot(x, y, z, w);
+  const norm: number = AutoMovieGeometryMath.hypot(x, y, z, w);
   if (Math.abs(norm - 1) <= UNIT_TOLERANCE) return true;
   addFinding(report, {
     kind: "range",
