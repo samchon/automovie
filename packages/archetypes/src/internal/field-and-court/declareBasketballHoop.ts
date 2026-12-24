@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoMovieArchetypeBasketballHoop";
 import { difference } from "../authored-measures/difference";
+import { squareNet } from "../contact-surfaces/squareNet";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { BASKETBALL_HOOP_BASKET } from "./BASKETBALL_HOOP_BASKET";
@@ -146,8 +147,7 @@ export function declareBasketballHoop(
               // One flat panel, narrowing down from the ring.
               id: "net",
               color: "#f5f5f5",
-              shape: {
-                type: "net" as const,
+              shape: squareNet<AutoMovieArchetypeBasketballHoop.Dimension>({
                 corners: [
                   { x: ({ operator: "*", left: around, right: -edge(1) } as const), y: 0 },
                   { x: ({ operator: "*", left: around, right: edge(1) } as const), y: 0 },
@@ -155,9 +155,8 @@ export function declareBasketballHoop(
                   { x: -edge(basket.mouth / 2), y: basket.length },
                 ],
                 pitch: basket.pitch,
-                width: basket.twine,
-                depth: basket.twine,
-              },
+                twine: basket.twine,
+              }),
             },
             ...(mesh === undefined
               ? []

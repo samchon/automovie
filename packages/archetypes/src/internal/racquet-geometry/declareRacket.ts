@@ -192,12 +192,14 @@ export function declareRacket(
           color: traits.color,
           shape: {
             type: "net",
-            outline: [opening],
-            columns: traits.mains,
-            rows: traits.crosses,
             width: gauge,
             depth: gauge,
-            lap: scaled(-1, gauge),
+            panel: { outline: [opening] },
+            // Each family has one gap more than it has strings, for its last string to the rim.
+            strings: [
+              { along: { x: 0, y: 1 }, gaps: traits.mains + 1, offset: scaled(-0.5, gauge) },
+              { along: { x: 1, y: 0 }, gaps: traits.crosses + 1, offset: scaled(0.5, gauge) },
+            ],
           },
         },
       );

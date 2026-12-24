@@ -305,15 +305,28 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
       type: MODEL_PLACE.fixed,
       width: MODEL_PLACE.metres,
       depth: MODEL_PLACE.metres,
-      lap: MODEL_PLACE.metres,
-      corners: { list: modelPlaneField() },
-      pitch: MODEL_PLACE.metres,
-      outline: { list: MODEL_OUTLINE_POINT_FIELD },
-      columns: MODEL_PLACE.ratio,
-      rows: MODEL_PLACE.ratio,
-      seat: {
-        fields: { length: MODEL_PLACE.metres, depth: MODEL_PLACE.metres },
+      panel: {
+        fields: {
+          outline: { list: MODEL_OUTLINE_POINT_FIELD },
+          holes: { list: { list: MODEL_OUTLINE_POINT_FIELD } },
+          sections: { list: LOFT_SECTION },
+          closed: MODEL_PLACE.fixed,
+        },
       },
+      strings: {
+        list: {
+          fields: {
+            along: { fields: { x: MODEL_PLACE.ratio, y: MODEL_PLACE.ratio } },
+            pitch: MODEL_PLACE.metres,
+            gaps: MODEL_PLACE.ratio,
+            offset: MODEL_PLACE.metres,
+            seat: {
+              fields: { length: MODEL_PLACE.metres, depth: MODEL_PLACE.metres },
+            },
+          },
+        },
+      },
+      weave: MODEL_PLACE.fixed,
     },
     sheet: {
       type: MODEL_PLACE.fixed,

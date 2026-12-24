@@ -1,16 +1,13 @@
 import type {
-  IAutoMovieModelPoint,
   IAutoMovieModelShapeLoft,
-  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { add, scale, subtract } from "../vectors/vector3";
 import type { IModelForm } from "./IModelForm";
 import { convexCell } from "./convexCell";
-import { loftCorners } from "./loftCorners";
+import { loftSection } from "./loftSection";
 import { openLoftForms } from "./openLoftForms";
-import { radialDirections } from "./radialDirections";
 import { wallPatchForms } from "./wallPatchForms";
 
 /** The convex cells between the sections of a loft. A stretch without a volume is left out and told. */
@@ -18,10 +15,10 @@ export function loftForms(
   shape: IAutoMovieModelShapeLoft, tell: (field: string, reason: string) => void,
 ): IModelForm[] {
   const own: readonly IAutoMovieModelShapeLoft.Section[] = [...shape.outer, ...(shape.inner ?? [])];
-  const outer: IAutoMovieVector3[][] = shape.outer.map((row) => section(row, own));
-  const inner: IAutoMovieVector3[][] | undefined = shape.inner?.map((row) => section(row, own));
+  const outer: IAutoMovieVector3[][] = shape.outer.map((row) => loftSection(row, own));
+  const inner: IAutoMovieVector3[][] | undefined = shape.inner?.map((row) => loftSection(row, own));
   const holes: readonly IAutoMovieVector3[][][] = (shape.holes ?? [])
-    .map((hole) => hole.map((row) => section(row, hole)));
+    .map((hole) => hole.map((row) => loftSection(row, hole)));
   if (outer.length < 2 || [...(inner ? [inner] : []), ...holes].some((rows) => rows.length !== outer.length))
     throw new RangeError("A loft needs at least two matching sections");
   if (inner && holes.length)
@@ -68,34 +65,4 @@ export function loftForms(
     }
   }
   return forms;
-
-  /** The corners of a section, as many as the others it goes with take. */
-  function section(
-    input: IAutoMovieModelShapeLoft.Section,
-    others: readonly IAutoMovieModelShapeLoft.Section[],
-  ): IAutoMovieVector3[] {
-    if (!("radius" in input))
-      return input.map((p: IAutoMovieModelPoint): IAutoMovieVector3 => {
-        if ("part" in p)
-          throw new RangeError("Resolve each loft anchor before construction");
-        return p;
-      });
-    const { radius, arc = { from: 0, to: 360 } } = input;
-    // An open arc has one corner more than it has sides.
-    const segments: number = input.segments ??
-      loftCorners(others) - Number(arc.to - arc.from !== 360);
-    const directions: IAutoMovieVector2[] = radialDirections(segments, arc);
-    return directions.map((
-      d: IAutoMovieVector2,
-      i: number,
-    ): IAutoMovieVector3 => {
-      const angle: number = arc.from + (arc.to - arc.from) * i / segments;
-      const override: number | undefined = input.at?.find((item) => (item.angle - angle) % 360 === 0)?.radius;
-      const x: number = override ?? (typeof radius === "number" ? radius : radius.x);
-      const z: number = override ?? (typeof radius === "number" ? radius : radius.z);
-      if (x <= 0 || z <= 0)
-        throw new RangeError("A regular section requires positive radii");
-      return { x: d.x * x, y: input.y, z: d.y * z };
-    });
-  }
 }

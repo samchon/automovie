@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
+import { squareNet } from "../contact-surfaces/squareNet";
 import { limpNet } from "./limpNet";
 
 /**
@@ -34,7 +35,7 @@ export function declareNetPanel<Dimension extends string>(
       {
         id,
         color,
-        shape: { type: "net", corners, pitch, width: twine, depth: twine },
+        shape: squareNet({ corners, pitch, twine }),
       },
       {
         id: stop,

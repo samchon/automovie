@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
+import { squareNet } from "../contact-surfaces/squareNet";
 import { touching } from "../contact-surfaces/touching";
 import { TENNIS_NET_BUILD } from "./TENNIS_NET_BUILD";
 import { limpNet } from "./limpNet";
@@ -72,8 +73,8 @@ export function declareTennisNet(
     right: fold,
   } as const);
   const sides = [
-    { name: "left", side: "Left", site: "leftPost", x: across(1) },
-    { name: "right", side: "Right", site: "rightPost", x: across(-1) },
+    { name: "left", side: "Left", site: "leftPost", toward: 1, x: across(1) },
+    { name: "right", side: "Right", site: "rightPost", toward: -1, x: across(-1) },
   ] as const;
   function tape(
     part: string,
@@ -102,7 +103,7 @@ export function declareTennisNet(
     draw,
     parts: [
       ...sides.flatMap((
-        { name, side, x },
+        { name, side, toward, x },
       ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTennisNet.Dimension>[] => [
         {
           id: `post-${name}`,
@@ -147,8 +148,7 @@ export function declareTennisNet(
         {
           id: `net-twine-${name}`,
           color: "#1d1d1d",
-          shape: {
-            type: "net",
+          shape: squareNet<AutoMovieArchetypeTennisNet.Dimension>({
             corners: [
               { x: 0, y: foot },
               { x, y: foot },
@@ -156,10 +156,10 @@ export function declareTennisNet(
               { x: 0, y: centreHem },
             ],
             pitch,
-            width: twine,
-            depth: twine,
-            lap: (2 * twine) / 3,
-          },
+            twine,
+            // The upright strings stand before the level ones on both halves.
+            lap: (toward * 2 * twine) / 3,
+          }),
         },
         tape(
           `net-tape-${name}`,

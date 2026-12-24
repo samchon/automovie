@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { squareNet } from "../contact-surfaces/squareNet";
 import { touching } from "../contact-surfaces/touching";
 
 /**
@@ -235,8 +236,7 @@ export function declarePadelCourt(
         ({ name, to }): Node<IAutoMovieModelElement> => ({
           id: name,
           color: "#202020",
-          shape: {
-            type: "net",
+          shape: squareNet<Dimension>({
             corners: [
               // The lowest string lies on the court.
               { x: 0, y: scaled(0.5, twine) },
@@ -245,9 +245,8 @@ export function declarePadelCourt(
               { x: 0, y: hem },
             ],
             pitch: quantity<Dimension>("netMesh"),
-            width: twine,
-            depth: twine,
-          },
+            twine,
+          }),
         }),
       ),
       {
@@ -319,8 +318,7 @@ export function declarePadelCourt(
           {
             id: `${name}Mesh`,
             color: STEEL,
-            shape: {
-              type: "net",
+            shape: squareNet<Dimension>({
               corners: [
                 // The outermost wires end with the fence, clear of the court and the walls.
                 { x: rim, y: rim },
@@ -329,10 +327,9 @@ export function declarePadelCourt(
                 { x: rim, y: difference(rise, rim) },
               ],
               pitch: quantity<Dimension>("mesh"),
-              width: wire,
-              depth: wire,
+              twine: wire,
               lap: wire,
-            },
+            }),
           },
         ];
       }),

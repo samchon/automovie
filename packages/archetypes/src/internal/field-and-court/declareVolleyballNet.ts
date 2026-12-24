@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
 import { sum } from "../authored-measures/sum";
+import { squareNet } from "../contact-surfaces/squareNet";
 import { touching } from "../contact-surfaces/touching";
 import { VOLLEYBALL_NET_BUILD } from "./VOLLEYBALL_NET_BUILD";
 import { limpNet } from "./limpNet";
@@ -107,8 +108,7 @@ export function declareVolleyballNet(
       {
         id: "net-twine",
         color: "#1d1d1d",
-        shape: {
-          type: "net",
+        shape: squareNet<AutoMovieArchetypeVolleyballNet.Dimension>({
           corners: [
             { x: end(-1), y: foot },
             { x: end(1), y: foot },
@@ -116,9 +116,8 @@ export function declareVolleyballNet(
             { x: end(-1), y: hem },
           ],
           pitch,
-          width: twine,
-          depth: twine,
-        },
+          twine,
+        }),
       },
       {
         id: "net-band",

@@ -9,6 +9,7 @@ import type {
   IAutoMovieModelPoint,
   IAutoMovieModelShape,
   IAutoMovieModelShapeExtrusion,
+  IAutoMovieModelShapeLoft,
   IAutoMovieModelSite,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -596,6 +597,9 @@ export function placeModel(
       items: readonly IAutoMovieModelOutlinePoint[],
     ): IAutoMovieModelOutlinePoint[] =>
       items.map((p) => "part" in p ? point(p) : p);
+    const section = (
+      row: IAutoMovieModelShapeLoft.Section,
+    ): IAutoMovieModelShapeLoft.Section => "radius" in row ? row : row.map(point);
     switch (shape.type) {
       case "pattern": {
         const element: IAutoMovieModelShape = resolve(shape.element);
@@ -653,10 +657,19 @@ export function placeModel(
           ...shape,
           points: shape.points.map((p) => "center" in p ? p : point(p)),
         };
-      case "net":
-        return "corners" in shape
-          ? shape
-          : { ...shape, outline: ring(shape.outline) };
+      case "net": {
+        const { panel } = shape;
+        return {
+          ...shape,
+          panel: "outline" in panel
+            ? {
+                ...panel,
+                outline: ring(panel.outline),
+                ...(panel.holes && { holes: panel.holes.map(ring) }),
+              }
+            : { ...panel, sections: panel.sections.map(section) },
+        };
+      }
       case "extrusion":
       case "sheet": {
         const holes = shape.holes ? { holes: shape.holes.map(ring) } : {};
@@ -665,9 +678,6 @@ export function placeModel(
           : laid({ ...shape, outer: ring(shape.outer), ...holes });
       }
       case "loft": {
-        const section = (row: typeof shape.outer[number]) => "radius" in row
-          ? row
-          : row.map(point);
         return {
           ...shape,
           outer: shape.outer.map(section),

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
+import { squareNet } from "../contact-surfaces/squareNet";
 import type { IWirePanel } from "./IWirePanel";
 
 /**
@@ -33,16 +34,14 @@ export function declareWirePanels<D extends string>(mesh: {
       ({ panel, across, up }): Node<IAutoMovieModelElement, D> => ({
         id: `${panel}-wires`,
         color,
-        shape: {
-          type: "net",
+        shape: squareNet({
           corners: CORNERS.map(([x, y]) => ({
             x: scaled(x, across),
             y: scaled(y, up),
           })),
           pitch,
-          width: wire,
-          depth: wire,
-        },
+          twine: wire,
+        }),
       }),
     ),
     connections: panels.map(

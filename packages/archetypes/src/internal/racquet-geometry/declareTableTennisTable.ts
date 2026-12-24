@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { squareNet } from "../contact-surfaces/squareNet";
 import { touching } from "../contact-surfaces/touching";
 
 /**
@@ -81,8 +82,7 @@ export function declareTableTennisTable(
       {
         id: "netMesh",
         color: "#24303c",
-        shape: {
-          type: "net",
+        shape: squareNet<Dimension>({
           corners: [
             { x: scaled(-1, reach), y: 0 },
             { x: reach, y: 0 },
@@ -90,9 +90,8 @@ export function declareTableTennisTable(
             { x: scaled(-1, reach), y: hem },
           ],
           pitch: quantity<Dimension>("netMesh"),
-          width: twine,
-          depth: twine,
-        },
+          twine,
+        }),
       },
       {
         id: "netBand",
