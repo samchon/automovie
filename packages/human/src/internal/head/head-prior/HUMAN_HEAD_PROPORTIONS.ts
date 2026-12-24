@@ -1,7 +1,11 @@
+import { HUMAN_HEAD_ANATOMY_FACE } from "../head-anatomy/HUMAN_HEAD_ANATOMY_FACE";
+
+const { noseHeight: { mean: nose }, faceHeight: { mean: face } } = HUMAN_HEAD_ANATOMY_FACE;
+
 /** Proportions of the head that a person's own measures leave open, women then men. */
 export const HUMAN_HEAD_PROPORTIONS = {
-  /** Nasion to pronasale per nasion to subnasale: 47.4 / 54.7 and 49.9 / 56.6 (Weinberg 2016). */
-  nasalBridge: [47.4 / 54.7, 49.9 / 56.6],
+  /** Nasion to pronasale, 47.4 and 49.9 mm (Weinberg 2016), per nasion to subnasale. */
+  nasalBridge: [47.4 / nose[0], 49.9 / nose[1]],
 
   /** Tragion to nasion per head length: 118.9 / 187.3 and 126.7 / 198.3 (Weinberg 2016). */
   tragionNasion: [118.9 / 187.3, 126.7 / 198.3],
@@ -12,11 +16,8 @@ export const HUMAN_HEAD_PROPORTIONS = {
   /**
    * The upper and the lower lip's border ahead of the line from subnasale to
    * pogonion per face height: 3 and 2 mm (Legan and Burstone 1980) on the mean
-   * face heights, 118.6 and 127.2 mm (Weinberg 2016).
+   * face heights.
    */
-  upperLip: [3 / 118.6, 3 / 127.2],
-  lowerLip: [2 / 118.6, 2 / 127.2],
-
-  /** Lower over upper lid margin to pupil distance, MRD2 / MRD1: 5.2 / 3.5 (Rana 2023). */
-  lidMargins: [5.2 / 3.5, 5.2 / 3.5],
+  upperLip: [3 / face[0], 3 / face[1]],
+  lowerLip: [2 / face[0], 2 / face[1]],
 } as const satisfies Record<string, readonly [number, number]>;

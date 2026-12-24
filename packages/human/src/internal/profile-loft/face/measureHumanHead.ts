@@ -2,7 +2,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanHeadIdentity,
-  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadLandmarks,
   IAutoMovieHumanSkeletonLaw,
 } from "@automovie/interface";
 
@@ -30,7 +30,7 @@ export function measureHumanHead(
   own: ISites, eye: AutoMovieVector3Tuple, measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity,
 ): { readonly goals: Partial<ISites>; readonly stomion: number; readonly tragion: AutoMovieVector3Tuple } {
   const joints: IAutoMovieHumanSkeletonLaw.IHead = humanHeadJointsOf(measures, head);
-  const { landmarks }: Pick<IAutoMovieHumanHeadLayout, "landmarks"> = humanHeadLandmarksOf(measures, head, joints);
+  const landmarks: IAutoMovieHumanHeadLandmarks = humanHeadLandmarksOf(measures, head, joints);
   const height: number = eye[1] + landmarks.nasion[1] - joints.eyes.left.centre[1];
   const ahead: number = eye[2] + landmarks.nasion[0] - joints.eyes.left.centre[0];
   const put = ([forward, up]: readonly [number, number]): AutoMovieVector3Tuple =>

@@ -1,29 +1,24 @@
-import { AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type {
   AutoMovieHumanSex,
-  AutoMovieVector3Tuple,
   IAutoMovieHumanEye,
-  IAutoMovieHumanHeadEyeOpening,
   IAutoMovieHumanHeadIdentity,
   IAutoMovieHumanHeadLandmarks,
-  IAutoMovieHumanHeadLayout,
-  IAutoMovieHumanSkeletonLaw,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { humanHeadMathCrownShare } from "../head-math/humanHeadMathCrownShare";
+import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
 import { humanHeadLandmarksOf } from "./humanHeadLandmarksOf";
 
 const STATURE: number = 1700;
 const TRAGION: number = 1575;
-const PUPIL: number = 1590;
 
 // Allow subtraction of translated coordinates at metre-scale stature in mm.
 const TOLERANCE: number = 1e-9;
 
 type Point = [number, number];
+type Mark = Exclude<keyof (typeof HUMAN_HEADBOARD_MEANS)[0], "headLength" | "infraorbitaleAhead">;
 
 interface IFixture {
   /** Measures that replace the fixture's own, mm at scale one. */
@@ -37,7 +32,7 @@ interface IFixture {
   scale?: number;
 }
 
-function place(input: IFixture): IAutoMovieHumanHeadLayout {
+function place(input: IFixture): IAutoMovieHumanHeadLandmarks {
   const k: number = input.scale ?? 1;
   const ear: IAutoMovieHumanHeadIdentity["earPair"]["left"] =
     { length: 60 * k, breadth: 30 * k, protrusion: 14 * k };
@@ -51,10 +46,6 @@ function place(input: IFixture): IAutoMovieHumanHeadLayout {
       ...input.head,
     }).map(([key, value]): [string, number] => [key, Number(value) * k]),
   );
-  function globe(side: 1 | -1): IAutoMovieHumanSkeletonLaw.IEye {
-    const centre: AutoMovieVector3Tuple = [65 * k, PUPIL * k, side * 30 * k];
-    return { centre, front: [77 * k, centre[1], centre[2]] };
-  }
   return humanHeadLandmarksOf(
     { sex: input.sex ?? "female", stature: STATURE * k },
     {
@@ -70,7 +61,6 @@ function place(input: IFixture): IAutoMovieHumanHeadLayout {
     } as IAutoMovieHumanHeadIdentity,
     {
       tragion: [0, (input.tragion ?? TRAGION) * k, 0],
-      eyes: { left: globe(1), right: globe(-1) },
     },
   );
 }
@@ -83,18 +73,11 @@ function near(actual: number, expected: number, label: string): void {
   assert.ok(nclose(actual, expected, TOLERANCE), `${label}: ${actual} vs ${expected}`);
 }
 
-/** The midline's forward place at a height: the ellipse of the vault with the spline of the landmarks. */
-function profileAt(plan: IAutoMovieHumanHeadLayout, y: number): number {
-  const glabella: number = plan.landmarks.glabella[1];
-  return plan.centre + plan.length / 2 * humanHeadMathCrownShare(y, glabella, plan.vertex - glabella)
-    + AutoMovieGeometryNaturalSpline.evaluate(plan.profile, y);
-}
-
 describe("humanHeadLandmarksOf", () => {
   test("keeps the measured nasion to tragion distance across height changes", () => {
     for (const scale of [0.75, 1.2])
       for (const tragion of [1575, 1582]) {
-        const { landmarks: m }: IAutoMovieHumanHeadLayout = place({
+        const m: IAutoMovieHumanHeadLandmarks = place({
           head: { bitragionBreadth: 132, tragionNasionDepth: 125 }, tragion, scale,
         });
         assert.deepEqual(m.tragion, [0, tragion * scale]);
@@ -111,14 +94,14 @@ describe("humanHeadLandmarksOf", () => {
       );
     // The depth reaches 80 mm in the midplane, so no farther below the nasion.
     const head: Partial<IAutoMovieHumanHeadIdentity> = { bitragionBreadth: 120, tragionNasionDepth: 100 };
-    const nasion: number = place({ head }).landmarks.nasion[1];
-    near(place({ head, tragion: nasion }).landmarks.nasion[0], 80, "depth");
+    const nasion: number = place({ head }).nasion[1];
+    near(place({ head, tragion: nasion }).nasion[0], 80, "depth");
     assert.throws(() => place({ head, tragion: nasion - 81 }), /tragion/i);
   });
 
   test("closes facial and nasal chords with independent measured offsets", () => {
     for (const scale of [0.75, 1.6]) {
-      const { landmarks: m }: IAutoMovieHumanHeadLayout = place({
+      const m: IAutoMovieHumanHeadLandmarks = place({
         head: {
           glabellaAheadOfNasion: 5,
           glabellaAboveNasion: 19,
@@ -144,30 +127,24 @@ describe("humanHeadLandmarksOf", () => {
   });
 
   test("preserves signed lip distances and vermilion chords on a tilted profile", () => {
-    const plan: IAutoMovieHumanHeadLayout = place({
+    const m: IAutoMovieHumanHeadLandmarks = place({
       head: { upperLipProtrusion: -2, lowerLipProtrusion: 4 }, scale: 1.3,
     });
-    const m: IAutoMovieHumanHeadLandmarks = plan.landmarks;
     near(ahead(m, m.labraleSuperius), -2.6, "ls");
     near(ahead(m, m.labraleInferius), 5.2, "li");
     near(chord(m.labraleSuperius, m.stomion), 9.1, "ls-sto");
     near(chord(m.labraleInferius, m.stomion), 11.7, "li-sto");
-    for (const [x, y] of [
-      m.menton, m.gnathion, m.pogonion, m.labraleInferius, m.stomion,
-      m.labraleSuperius, m.subnasale, m.nasion, m.glabella,
-    ])
-      near(profileAt(plan, y), x, "profile");
   });
 
   test("keeps an unmeasured lip contact on the chord through the supplied borders", () => {
-    const { landmarks: m }: IAutoMovieHumanHeadLayout =
+    const m: IAutoMovieHumanHeadLandmarks =
       place({ head: { upperLipProtrusion: 3, lowerLipProtrusion: 4 } });
     near(chord(m.labraleSuperius, m.labraleInferius), 16, "ls-li");
   });
 
   test("locates stomion behind the line of the nose, retaining the chin chord", () => {
     // N is directly above Sn. Sto sits 5 mm behind and 20 mm below Sn.
-    const { landmarks: m }: IAutoMovieHumanHeadLayout = place({
+    const m: IAutoMovieHumanHeadLandmarks = place({
       head: {
         glabellaAheadOfNasion: 4,
         subnasaleAheadOfGlabella: -4,
@@ -192,7 +169,7 @@ describe("humanHeadLandmarksOf", () => {
     );
   });
 
-  test("rejects contradictory bridge and lip constraints before making a spline", () => {
+  test("rejects contradictory bridge and lip constraints before placing a landmark", () => {
     assert.throws(() => place({ head: { nasalBridgeLength: 25 } }), /bridge/);
     // Between offsets of 8 and -10 the borders lie farther apart than 7 plus 9 mm.
     assert.throws(
@@ -207,7 +184,7 @@ describe("humanHeadLandmarksOf", () => {
 
   test("leaves the open offsets to the survey's mean head of the person's sex", () => {
     for (const { sex, length, glabella, subnasale, pogonion, stomion, brow, zygion, gonion } of SURVEY) {
-      const { landmarks: m }: IAutoMovieHumanHeadLayout = place({ sex });
+      const m: IAutoMovieHumanHeadLandmarks = place({ sex });
       near(m.glabella[0] - m.nasion[0], glabella * 190 / length, "g ahead of n");
       near(m.subnasale[0] - m.glabella[0], subnasale * 190 / length, "sn ahead of g");
       near(m.pogonion[0] - m.glabella[0], pogonion * 190 / length, "pg ahead of g");
@@ -221,39 +198,25 @@ describe("humanHeadLandmarksOf", () => {
     }
   });
 
-  test("opens each lid about its own pupil by the two margin distances", () => {
-    const plan: IAutoMovieHumanHeadLayout = place({ scale: 1.2 });
-    for (const lid of [plan.left, plan.right] satisfies IAutoMovieHumanHeadEyeOpening[]) {
-      near(lid.inner, 19.2, "inner corner");
-      near(lid.outer - lid.inner, 34.8, "fissure length");
-      near(lid.upper - lid.lower, 12, "fissure height");
-      near(lid.pupilHeight, PUPIL * 1.2, "pupil");
-      near((lid.pupilHeight - lid.lower) / (lid.upper - lid.pupilHeight), 5.2 / 3.5, "margins");
-    }
-  });
-
   /** Signed distance ahead of the line from pogonion to subnasale. */
   function ahead({ pogonion: a, subnasale: b }: IAutoMovieHumanHeadLandmarks, p: Readonly<Point>): number {
     return ((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / chord(a, b);
   }
 
   /** Offsets and shares worked from the report's mean heads, mm. */
-  const SURVEY = [
-    {
-      sex: "female", length: 187.22,
-      glabella: 191 - 189, subnasale: 195.7 - 191, pogonion: 187.6 - 191,
-      stomion: (175.1 - 152.8) / (217.6 - 152.8),
-      brow: (105.3 - 88.3) / (217.6 - 105.3),
-      zygion: [(128.5 - 97.4) / (189 - 97.4), (126.3 - 123.5) / (217.6 - 123.5)],
-      gonion: [(106.4 - 97.4) / (173.3 - 97.4), (181.9 - 123.5) / (217.6 - 123.5)],
-    },
-    {
-      sex: "male", length: 197.11,
-      glabella: 199.7 - 197, subnasale: 203.5 - 199.7, pogonion: 194.2 - 199.7,
-      stomion: (186.3 - 161.9) / (232 - 161.9),
-      brow: (112 - 96.2) / (232 - 112),
-      zygion: [(132.6 - 98.9) / (197 - 98.9), (131.2 - 131) / (232 - 131)],
-      gonion: [(117.6 - 98.9) / (182.4 - 98.9), (197.9 - 131) / (232 - 131)],
-    },
-  ] as const;
+  const SURVEY = HUMAN_HEADBOARD_MEANS.map((head, i) => {
+    /** Share of the way from `a` to `b` at which `p` stands. */
+    const share = (p: Mark, a: Mark, b: Mark, axis: 0 | 1): number =>
+      (head[p][axis] - head[a][axis]) / (head[b][axis] - head[a][axis]);
+    return {
+      sex: i === 0 ? "female" : "male", length: head.headLength,
+      glabella: head.glabella[0] - head.sellion[0],
+      subnasale: head.subnasale[0] - head.glabella[0],
+      pogonion: head.promenton[0] - head.glabella[0],
+      stomion: share("stomion", "subnasale", "menton", 1),
+      brow: -share("glabella", "sellion", "menton", 1),
+      zygion: [share("zygion", "tragion", "sellion", 0), share("zygion", "tragion", "menton", 1)],
+      gonion: [share("gonion", "tragion", "menton", 0), share("gonion", "tragion", "menton", 1)],
+    } as const;
+  });
 });

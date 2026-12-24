@@ -184,7 +184,7 @@ export function deriveHumanJawRig(
 
 /** Chord of a full opening, mm, the mean of both sexes. */
 const OPENING: number =
-  (HUMAN_HEAD_ANATOMY_FACE.mouthOpening[0] +
-    HUMAN_HEAD_ANATOMY_FACE.mouthOpening[1]) / 2;
+  (HUMAN_HEAD_ANATOMY_FACE.mouthOpening.mean[0] +
+    HUMAN_HEAD_ANATOMY_FACE.mouthOpening.mean[1]) / 2;
 
 const DEGREES: number = 180 / Math.PI;

@@ -113,4 +113,4 @@ export function humanHeadMidlineOf(
 type P2 = [number, number];
 
 /** A landmark of the survey's mean heads. */
-type Landmark = Exclude<keyof (typeof HUMAN_HEADBOARD_MEANS)[0], "headLength">;
+type Landmark = Exclude<keyof (typeof HUMAN_HEADBOARD_MEANS)[0], "headLength" | "infraorbitaleAhead">;

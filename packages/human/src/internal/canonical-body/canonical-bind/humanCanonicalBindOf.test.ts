@@ -35,12 +35,4 @@ describe("humanCanonicalBindOf", () => {
       assert.ok(Math.abs(heels.left[2] + heels.right[2]) < 1e-9 && Math.abs(heels.left[0] - heels.right[0]) < 1e-9, id);
     }
   });
-
-  test("offsets the ear ray station above the tragion in the median plane", () => {
-    for (const [id, person] of people) {
-      const offset: AutoMovieHumanCanonicalBind.IOutput["earRayOffset"] = humanCanonicalBindOf(person.params).earRayOffset;
-      assert.equal(offset[2], 0, id);
-      assert.ok(offset[1] > 0, id);
-    }
-  });
 });

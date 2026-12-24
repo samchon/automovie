@@ -12,7 +12,7 @@ import { humanCanonicalBodyVector } from "./humanCanonicalBodyVector";
 /** Native bind points and drawing dimensions in forward/up/left metres. */
 export function humanCanonicalBodyDimensions(
   definition: IHumanBodyDefinition,
-  anatomy: Omit<AutoMovieHumanCanonicalBind.IOutput, "earRayOffset">,
+  anatomy: AutoMovieHumanCanonicalBind.IOutput,
   scale: number,
   calipers: "observed" | "resolved" = "observed",
 ): IBind[] {

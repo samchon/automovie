@@ -1,14 +1,11 @@
-import { AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
 import type {
   AutoMovieHumanSexPair,
   IAutoMovieHumanBodyMeasures,
-  IAutoMovieHumanHeadEyeOpening,
   IAutoMovieHumanHeadIdentity,
-  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadLandmarks,
   IAutoMovieHumanSkeletonLaw,
 } from "@automovie/interface";
 
-import { humanHeadMathCrownShare } from "../head-math/humanHeadMathCrownShare";
 import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
 import { HUMAN_HEAD_PROPORTIONS } from "../head-prior/HUMAN_HEAD_PROPORTIONS";
 import type { IHumanHeadMidline } from "./IHumanHeadMidline";
@@ -29,14 +26,14 @@ const SAGITTA: number = 1 - Math.SQRT1_2;
  *
  * @param measures The person's sex and stature, mm.
  * @param head Resolved head measures, mm.
- * @param joints The head's tragion and eyeballs in the calibration frame, mm.
- * @returns The landmarks, the lid openings and the midline profile, mm.
+ * @param joints The head's tragion in the calibration frame, mm.
+ * @returns The landmarks, mm.
  */
 export function humanHeadLandmarksOf(
   measures: Pick<IAutoMovieHumanBodyMeasures, "sex" | "stature">,
   head: IAutoMovieHumanHeadIdentity,
-  joints: Pick<IAutoMovieHumanSkeletonLaw.IHead, "tragion" | "eyes">,
-): IAutoMovieHumanHeadLayout {
+  joints: Pick<IAutoMovieHumanSkeletonLaw.IHead, "tragion">,
+): IAutoMovieHumanHeadLandmarks {
   const own: 0 | 1 = measures.sex === "female" ? 0 : 1;
   const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[own];
   function proportion(pair: AutoMovieHumanSexPair<number>): number {
@@ -124,7 +121,7 @@ export function humanHeadLandmarksOf(
 
   const mentonPoint: P2 = placed([pgx - turn, menton]);
   const gnathion: P2 = placed([pgx - SAGITTA * turn, menton + SAGITTA * turn]);
-  const landmarks: IAutoMovieHumanHeadLayout["landmarks"] = {
+  return {
     glabella: placed([gx, g]),
     nasion: [nx, n],
     pronasale: placed(prn),
@@ -149,62 +146,10 @@ export function humanHeadLandmarksOf(
       tragionY - share("gonion", "tragion", "menton", 1) * (tragionY - menton),
     ],
   };
-
-  // The midline: the vault's ellipse about the glabella's height, continued
-  // under it by its own curvature, plus a natural spline of the landmarks'
-  // departures from it, none above the forehead.
-  const top: number = vertex - g;
-  const centre: number = nx + gx - head.length / 2;
-  function vault(y: number): number {
-    return centre + (head.length / 2) * humanHeadMathCrownShare(y, g, top);
-  }
-  const sites: P2[] = [
-    landmarks.menton,
-    landmarks.gnathion,
-    landmarks.pogonion,
-    landmarks.labraleInferius,
-    landmarks.stomion,
-    landmarks.labraleSuperius,
-    landmarks.subnasale,
-    landmarks.nasion,
-    landmarks.glabella,
-    ...[g + 0.35 * top, g + 0.7 * top, vertex].map((y: number): P2 => [vault(y), y]),
-  ].filter(
-    (point: P2, i: number, all: P2[]): boolean =>
-      i === 0 || point[1] !== all[i - 1]![1],
-  );
-
-  function opening(side: "left" | "right"): IAutoMovieHumanHeadEyeOpening {
-    const { palpebralFissureLength, palpebralFissureHeight } = head.face.eyePair[side];
-    const inner: number = head.face.intercanthalWidth / 2;
-    const pupilHeight: number = joints.eyes[side].centre[1];
-    const upper: number = pupilHeight +
-      palpebralFissureHeight / (1 + proportion(HUMAN_HEAD_PROPORTIONS.lidMargins));
-    return {
-      inner,
-      outer: inner + palpebralFissureLength,
-      upper,
-      lower: upper - palpebralFissureHeight,
-      pupilHeight,
-    };
-  }
-
-  return {
-    vertex,
-    centre,
-    length: head.length,
-    left: opening("left"),
-    right: opening("right"),
-    landmarks,
-    profile: AutoMovieGeometryNaturalSpline.create(
-      sites.map((point: P2): number => point[1]),
-      sites.map((point: P2): number => point[0] - vault(point[1])),
-    ),
-  };
 }
 
 /** A landmark's forward place and height. */
 type P2 = [number, number];
 
 /** A landmark of the survey's mean heads. */
-type Landmark = Exclude<keyof (typeof HUMAN_HEADBOARD_MEANS)[0], "headLength">;
+type Landmark = Exclude<keyof (typeof HUMAN_HEADBOARD_MEANS)[0], "headLength" | "infraorbitaleAhead">;

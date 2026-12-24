@@ -14,7 +14,7 @@ import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_P
 export function humanCanonicalFeet(
   original: IAutoMovieHumanBodySources.IOriginal,
   limbs: IAutoMovieHumanLimbRest.IOutput,
-): Omit<AutoMovieHumanCanonicalBind.IOutput, "bones" | "stature" | "earRayOffset"> {
+): Omit<AutoMovieHumanCanonicalBind.IOutput, "bones" | "stature"> {
   /** A point on the floor at `[a, u]` of the foot. */
   function floorAt(
     side: "left" | "right",

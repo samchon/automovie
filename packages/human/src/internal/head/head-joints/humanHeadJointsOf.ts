@@ -11,6 +11,7 @@ import { humanBodyPlacesCervicale } from "../../body-anatomy/body-places/humanBo
 import { humanHeadArcsTragionDrop } from "../head-arcs/humanHeadArcsTragionDrop";
 import { humanHeadMidlineOf } from "../head-landmarks/humanHeadMidlineOf";
 import { humanHeadNasionDepth } from "../head-landmarks/humanHeadNasionDepth";
+import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
 
 const DEGREE: number = Math.PI / 180;
 
@@ -45,7 +46,7 @@ const ATLAS_SHARE: number = 6 / 7;
 
 /**
  * The jaw's hinge axis from tragion on the line to the outer corner of the eye,
- * mm (Beyron 1942).
+ * mm at the mean head length (Beyron 1942).
  */
 const JAW_FORWARD: number = 13;
 
@@ -56,21 +57,13 @@ const JAW_FORWARD: number = 13;
 const GLOBE_RADIUS: number = 12;
 
 /**
- * Face landmarks ahead of tragion per head length and the outer corner of the
- * eye under the nasion per head height, women's and men's means of ANSUR 1988's
- * headboard (NATICK/TR-89/044), and the globe's front ahead of the outer orbital
- * rim, mm (Migliori and Gladstone 1984, Ophthalmology 91:1-5). ESTIMATE: the
+ * The globe's front ahead of the outer orbital rim, women then men, mm at the mean
+ * head length (Migliori and Gladstone 1984, Ophthalmology 91:1-5). ESTIMATE: the
  * outer corner of the eye stands for that bony rim, since no relation between
  * the two is published. A corner that lies ahead of the rim places the globe too
  * far forward by that distance.
  */
-const FACE = {
-  infraorbitaleForward: [78.7 / 187.22, 81.9 / 197.11],
-  mentonForward: [75.9 / 187.22, 83.5 / 197.11],
-  canthusForward: [56.1 / 187.22, 61.2 / 197.11],
-  canthusBelowNasion: [6.2 / 217.6, 6.2 / 232],
-  globeProtrusion: [15.4, 16.5],
-} as const satisfies Record<string, readonly [number, number]>;
+const GLOBE_PROTRUSION: readonly [number, number] = [15.4, 16.5];
 
 /**
  * Place the neck's and head's joints from a person's body and head measures,
@@ -86,6 +79,8 @@ export function humanHeadJointsOf(
 ): IAutoMovieHumanSkeletonLaw.IHead {
   const own: 0 | 1 = measures.sex === AutoMovieHumanSex.Female ? 0 : 1;
   const cervicale: number = humanBodyPlacesCervicale(measures);
+  const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[own];
+  const size: number = head.length / mean.headLength;
 
   const forward: number = SUPRASTERNALE_FORWARD * measures.neckBaseCircumference;
   const down: number = measures.cervicaleHeight - measures.suprasternaleHeight;
@@ -103,7 +98,7 @@ export function humanHeadJointsOf(
     ear,
     0,
   ];
-  const reach: number = SKULL_SHARE * FACE.infraorbitaleForward[own] * head.length;
+  const reach: number = SKULL_SHARE * mean.infraorbitaleAhead * size;
   const skull: AutoMovieVector3Tuple = [
     tragion[0] + reach * Math.cos(SKULL_DROP),
     tragion[1] - reach * Math.sin(SKULL_DROP),
@@ -112,12 +107,13 @@ export function humanHeadJointsOf(
 
   const nasion: number = humanHeadMidlineOf(measures, head).n - ear;
   const canthus: AutoMovieVector3Tuple = [
-    FACE.canthusForward[own] * head.length,
-    nasion - (head.exocanthionBelowNasion ?? FACE.canthusBelowNasion[own] * head.height),
+    (mean.ectocanthus[0] - mean.tragion[0]) * size,
+    nasion - (head.exocanthionBelowNasion ??
+      (mean.ectocanthus[1] - mean.sellion[1]) * head.height / mean.menton[1]),
     0,
   ];
-  const hinge: number = JAW_FORWARD / Math.hypot(canthus[0], canthus[1]);
-  const front: number = tragion[0] + (head.corneaBehindNasion === undefined ? canthus[0] + FACE.globeProtrusion[own]
+  const hinge: number = JAW_FORWARD * size / Math.hypot(canthus[0], canthus[1]);
+  const front: number = tragion[0] + (head.corneaBehindNasion === undefined ? canthus[0] + GLOBE_PROTRUSION[own] * size
     : humanHeadNasionDepth(measures.sex, head, nasion) - head.corneaBehindNasion);
 
   function eye(side: "left" | "right"): IAutoMovieHumanSkeletonLaw.IEye {
@@ -137,7 +133,7 @@ export function humanHeadJointsOf(
     crown: [skull[0], measures.stature, 0],
     jaw: [tragion[0] + hinge * canthus[0], tragion[1] + hinge * canthus[1], 0],
     chin: [
-      tragion[0] + FACE.mentonForward[own] * head.length,
+      tragion[0] + (mean.menton[0] - mean.tragion[0]) * size,
       measures.stature - head.height,
       0,
     ],
