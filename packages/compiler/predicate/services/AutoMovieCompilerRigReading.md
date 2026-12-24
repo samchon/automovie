@@ -57,7 +57,6 @@ A name that is not declared and a declaration that is no body give no rig, becau
 
 Missing:
 
-- `placeEnds.test.ts` has not been run since it asks for the ends of a rig with a fault at the rest values of the mended rig.
 - A product that gives a value beside its errors is used with that value. No product does so yet, so no test covers it.
 - A stated deviation of a cord is kept for a limp line while the joints are at rest. Neither a stiff line nor another pose is bounded, and a warning tells the length of the pieces. Repair: bound the curvature of a stiff line, and of a cord over the ranges of the joints that move its holds.
 - A garment counts as unstrained in the place in which it was fitted. That, plies, pressed folds, sewn overlays and shut closures are named in a warning and not carried. Repair: give a loose sheet a rest shape for each triangle and a begin, a thickness for each triangle and pairs of points that are fast to each other.
