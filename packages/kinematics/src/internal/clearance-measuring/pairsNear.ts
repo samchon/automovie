@@ -2,6 +2,7 @@ import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematicsLinkTravel";
+import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { IPairTable } from "./IPairTable";
 import { pairLinks } from "./pairLinks";
@@ -74,9 +75,8 @@ export function pairsNear(
         {
           pair: { ...pair, gap: Math.max(pair.gap, own?.gap ?? pair.gap) },
           statement: statement < 0 ? null : statement,
-          rank: statement < 0
-            ? SHARED_RANK
-            : (staging.statements[statement]!.rank ?? SHARED_RANK),
+          rank: staging.statements[statement]?.rank ??
+            AutoMovieKinematicsStagingReading.defaultRank({ of: "clearance" }),
         },
       ];
     },
@@ -122,6 +122,3 @@ export function pairsNear(
     ];
   }
 }
-
-/** Rank of a distance that no statement asks for. */
-const SHARED_RANK: number = 200;

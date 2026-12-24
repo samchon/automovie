@@ -1,4 +1,5 @@
 import type {
+  AutoMovieStagingRank,
   IAutoMovieResolvedDecision,
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
@@ -6,6 +7,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { DEFAULT_RANKS } from "../internal/staging-reading/DEFAULT_RANKS";
 import { locateDeclared } from "../internal/staging-reading/locateDeclared";
 import { readStaging } from "../internal/staging-reading/readStaging";
 
@@ -100,5 +102,24 @@ export namespace AutoMovieKinematicsStagingReading {
     { staging, segments }: ILocateProps,
   ): readonly (string | number)[] {
     return locateDeclared(staging.leftOut ?? [], segments);
+  }
+
+  /** What is asked about a default rank. */
+  export interface IRankProps {
+    /**
+     * What the wish asks: a relation, a clearance, the place of a centre of mass or
+     * support, or anything else.
+     */
+    readonly of: "relation" | "clearance" | "balance" | "other";
+  }
+
+  /**
+   * Tell the rank of a wish that states none.
+   *
+   * These are the values that `AutoMovieStagingRank` states. Of the other wishes this
+   * is the rank of the first one, and the next ones follow it one by one.
+   */
+  export function defaultRank({ of }: IRankProps): AutoMovieStagingRank {
+    return DEFAULT_RANKS[of];
   }
 }

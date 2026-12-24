@@ -2,11 +2,12 @@ import type {
   AutoMovieStagingRank,
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
+import {
+  AutoMovieKinematicsStagingReading,
+  type AutoMovieKinematicsBaseChecking,
+} from "@automovie/kinematics";
 
 import type { IMovementScore } from "./IMovementScore";
-import { CLEARANCE_RANK } from "./CLEARANCE_RANK";
-import { SUPPORT_RANK } from "./SUPPORT_RANK";
 import { isRateLimit } from "./isRateLimit";
 
 /**
@@ -62,6 +63,8 @@ function rankOf(
   }
   if (of.type !== "limit") return -Infinity;
   if (isRateLimit({ of })) return Infinity;
-  if (of.field === "support") return SUPPORT_RANK;
-  return of.field === "clearance" ? CLEARANCE_RANK : -Infinity;
+  if (of.field === "support") return AutoMovieKinematicsStagingReading.defaultRank({ of: "balance" });
+  return of.field === "clearance"
+    ? AutoMovieKinematicsStagingReading.defaultRank({ of: "clearance" })
+    : -Infinity;
 }

@@ -4,15 +4,15 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type {
-  AutoMovieKinematicsMassSupport,
-  AutoMovieKinematicsPoseSolve,
+import {
+  AutoMovieKinematicsStagingReading,
+  type AutoMovieKinematicsMassSupport,
+  type AutoMovieKinematicsPoseSolve,
 } from "@automovie/kinematics";
 
 import type { IMassGroup } from "./IMassGroup";
 import type { IMassState } from "./IMassState";
 import type { ITimed } from "./ITimed";
-import { SUPPORT_RANK } from "./SUPPORT_RANK";
 import { massOver } from "./massOver";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -88,7 +88,7 @@ export function supportAtRest(
       centre: [null, null, null],
       velocity: null,
       edges: support.value.edges,
-      rank: SUPPORT_RANK,
+      rank: AutoMovieKinematicsStagingReading.defaultRank({ of: "balance" }),
     },
   };
 }

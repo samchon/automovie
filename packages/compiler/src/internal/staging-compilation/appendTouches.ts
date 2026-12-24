@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedStatement,
   IAutoMovieStagingAddress,
 } from "@automovie/interface";
+import { AutoMovieKinematicsStagingReading } from "@automovie/kinematics";
 
 import type { IFoundTouch } from "./IFoundTouch";
 import type { ITouch } from "./ITouch";
@@ -81,7 +82,7 @@ export function appendTouches(
       statements: new Int32Array(0),
       moments: new Int32Array(0),
       coordinates: [],
-      rank: RANK,
+      rank: AutoMovieKinematicsStagingReading.defaultRank({ of: "relation" }),
     }) - 1;
     touches.push({ meeting, relation, second, a, b });
   }
@@ -93,9 +94,6 @@ export function appendTouches(
     seconds,
   };
 }
-
-/** The rank of a relation for which the author states none. */
-const RANK: number = 100;
 
 /** A staging with its touches. */
 interface IAppended {

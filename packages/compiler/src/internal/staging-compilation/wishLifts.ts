@@ -10,13 +10,13 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieKinematicsStagingReading } from "@automovie/kinematics";
 
 import type { IAskedFrame } from "./IAskedFrame";
 import type { IEdgeLift } from "./IEdgeLift";
 import type { IMovement } from "./IMovement";
 import type { IMoving } from "./IMoving";
 import type { ITimed } from "./ITimed";
-import { CLEARANCE_RANK } from "./CLEARANCE_RANK";
 import { OPEN_DIRECTIONS } from "./OPEN_DIRECTIONS";
 import { askFrames } from "./askFrames";
 import { frameMotion } from "./frameMotion";
@@ -79,7 +79,10 @@ export function wishLifts(
           ? { type: "bounded", least: way }
           : { type: "bounded", most: way },
       },
-      rank: Math.max(CLEARANCE_RANK, relation.rank ?? 0),
+      rank: Math.max(
+        AutoMovieKinematicsStagingReading.defaultRank({ of: "clearance" }),
+        relation.rank ?? 0,
+      ),
     });
     // Of two lifts of one link the higher one says where the link goes.
     const isLeading: boolean = lifts.every(

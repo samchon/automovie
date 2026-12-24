@@ -11,14 +11,14 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type {
-  AutoMovieKinematicsMassSupport,
-  AutoMovieKinematicsPoseSolve,
+import {
+  AutoMovieKinematicsStagingReading,
+  type AutoMovieKinematicsMassSupport,
+  type AutoMovieKinematicsPoseSolve,
 } from "@automovie/kinematics";
 
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
-import { SUPPORT_RANK } from "./SUPPORT_RANK";
 import { findLed } from "./findLed";
 import { overlapInTime } from "./overlapInTime";
 import { readMass } from "./readMass";
@@ -51,8 +51,9 @@ export function placeMasses(
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsPoseSolve.IMassPlace[]> {
   const { passes, staging, schedule } = timed;
   const { gravity, tolerance } = staging.staging;
+  const balance: AutoMovieStagingRank = AutoMovieKinematicsStagingReading.defaultRank({ of: "balance" });
   const weakest: AutoMovieStagingRank = 1 +
-    Math.max(SUPPORT_RANK, ...staging.statements.map((
+    Math.max(balance, ...staging.statements.map((
     { rank },
   ) => rank ?? 0));
   const led: readonly IMovement.ILed[] = findLed(timed);
@@ -122,7 +123,7 @@ export function placeMasses(
       support.value.edges.length > 0 &&
       support.value.reserve >= -tolerance.distance
     )
-      placed.push({ bodies, centre: [null, null, null], velocity: null, edges: support.value.edges, rank: SUPPORT_RANK });
+      placed.push({ bodies, centre: [null, null, null], velocity: null, edges: support.value.edges, rank: balance });
   }
   return { success: true, value: placed };
 }

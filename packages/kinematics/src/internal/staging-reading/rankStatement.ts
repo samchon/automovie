@@ -4,6 +4,7 @@ import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { PlainFrame } from "./PlainFrame";
 import type { PlainStatement } from "./PlainStatement";
+import { DEFAULT_RANKS } from "./DEFAULT_RANKS";
 
 /** The rank of a wish, by the defaults of `AutoMovieStagingRank` where it states none. `null` for what is no wish. */
 export function rankStatement(
@@ -19,23 +20,14 @@ export function rankStatement(
   )
     return null;
   if (statement.rank !== undefined) return statement.rank;
-  if (statement.type === "relation") return RELATION;
+  if (statement.type === "relation") return DEFAULT_RANKS.relation;
   if (statement.type === "goal") {
     const { aim } = statement;
     if (aim.type === "frame" ? isMass(aim.frame) : aim.measure.type === "support" ||
-      (aim.measure.type === "distance" && (isMass(aim.measure.from) || isMass(aim.measure.to)))) return BALANCE;
+      (aim.measure.type === "distance" && (isMass(aim.measure.from) || isMass(aim.measure.to)))) return DEFAULT_RANKS.balance;
   }
-  return FIRST + (ordinals.get(segments.join(".")) ?? ordinals.size);
+  return DEFAULT_RANKS.other + (ordinals.get(segments.join(".")) ?? ordinals.size);
 }
-
-/** Rank of a relation that states none. */
-const RELATION: AutoMovieStagingRank = 100;
-
-/** Rank of a wish for a centre of mass or for support that states none. */
-const BALANCE: AutoMovieStagingRank = 300;
-
-/** Rank of the first other wish that states none. The next ones follow one by one. */
-const FIRST: AutoMovieStagingRank = 1000;
 
 /** Whether a frame is a centre of mass, or lies beside one. */
 function isMass(frame: PlainFrame): boolean {
