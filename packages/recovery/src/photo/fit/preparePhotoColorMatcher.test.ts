@@ -9,7 +9,13 @@ const swatches: Record<AutoMovieHumanHairColor, string> = {
   black: "#101010", darkBrown: "#37281e", brown: "#694230", lightBrown: "#a97455",
   blond: "#deb880", auburn: "#914c35", red: "#d55a23", gray: "#909090", white: "#ededed",
 };
-const matchHair: ReturnType<typeof preparePhotoColorMatcher> = preparePhotoColorMatcher(swatches);
+const matchHair = prepare(swatches);
+
+function prepare<Name extends string>(palette: Record<Name, string>) {
+  const result = preparePhotoColorMatcher(palette);
+  assert.ok(result.success);
+  return result.value;
+}
 
 test("an opaque Human swatch returns its category and its original display bytes", () => {
   for (const [name, hex] of Object.entries(swatches)) {
@@ -29,12 +35,21 @@ test("missing or partly transparent pixels have no unambiguous display color", (
 });
 
 test("any palette is matched and the distance tells how far the nearest colour is", () => {
-  const paint = preparePhotoColorMatcher({ racingRed: "#c1121f", deepSea: "#003049", cream: "#fdf0d5", slate: "#669bbc" });
+  const paint = prepare({ racingRed: "#c1121f", deepSea: "#003049", cream: "#fdf0d5", slate: "#669bbc" });
   assert.deepEqual(paint(new Uint8ClampedArray([0x00, 0x30, 0x49, 255])), { color: "deepSea", hex: "#003049", pixel: "#003049", distance: 0 });
   const far = paint(new Uint8ClampedArray([0, 255, 0, 255]));
   assert.ok(far !== null && far.distance > 0.2);
   // White has lightness 1 and black 0 with no chroma, by the definition of the space.
-  const ends = preparePhotoColorMatcher({ white: "#ffffff" })(new Uint8ClampedArray([0, 0, 0, 255]));
+  const ends = prepare({ white: "#ffffff" })(new Uint8ClampedArray([0, 0, 0, 255]));
   assert.ok(ends !== null && Math.abs(ends.distance - 1) < 1e-6);
-  assert.throws(() => preparePhotoColorMatcher({}), /at least one colour/);
+});
+
+test("a palette without a colour gives no matcher, and an unreadable colour is left out", () => {
+  const none = preparePhotoColorMatcher({});
+  assert.ok(!none.success && none.value === null);
+  assert.deepEqual(none.errors.map(({ path }) => path), ["$input.swatches"]);
+  const some = preparePhotoColorMatcher({ named: "red", white: "#ffffff" });
+  assert.ok(!some.success && some.value !== null);
+  assert.deepEqual(some.errors.map(({ path }) => path), ['$input.swatches["named"]']);
+  assert.equal(some.value(new Uint8ClampedArray([200, 0, 0, 255]))?.color, "white");
 });

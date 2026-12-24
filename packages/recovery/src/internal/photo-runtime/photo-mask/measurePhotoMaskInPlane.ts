@@ -1,7 +1,12 @@
 import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieRecoveryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IPhotoSubjectView } from "../../../photo/IPhotoSubjectView";
+import { recoveryAdmissionFinding } from "../../operation-results/recoveryAdmissionFinding";
 import type { IPhotoMaskExtent } from "./IPhotoMaskExtent";
 import type { IPhotoMaskPlane } from "./IPhotoMaskPlane";
 
@@ -13,7 +18,9 @@ import type { IPhotoMaskPlane } from "./IPhotoMaskPlane";
  * with depth is measured as its shadow on the plane.
  *
  * Null when nothing is marked, when the mask reaches the edge of the image, or
- * when the plane is edge-on or runs behind the camera within the mask.
+ * when the plane is edge-on or runs behind the camera within the mask. A mask
+ * that is no whole number of rows is measured by its whole ones, with a finding.
+ * A row length that is no count of pixels gives a finding and no extent.
  *
  * @param mask One value for each pixel in rows, 0 outside the marked thing.
  * @param width Pixels of one row.
@@ -25,9 +32,37 @@ export function measurePhotoMaskInPlane(
   width: number,
   camera: IPhotoSubjectView.ICamera,
   plane: IPhotoMaskPlane,
+): IAutoMovieResult<
+  IPhotoMaskExtent | null,
+  IAutoMovieRecoveryError.IAdmission,
+  IPhotoMaskExtent | null
+> {
+  const counts: boolean = Number.isSafeInteger(width) && width > 0;
+  const rows: number = counts ? Math.floor(mask.length / width) : 0;
+  const value: IPhotoMaskExtent | null = counts ? measure(mask, width, rows, camera, plane) : null;
+  if (rows * width === mask.length && counts) return { success: true, value };
+  return {
+    success: false,
+    value,
+    errors: [recoveryAdmissionFinding(
+      "$input.width",
+      width,
+      "The pixels of one row, of which the mask has a whole number.",
+      counts
+        ? `The mask has ${mask.length} values, ${mask.length % width} more than ${rows} rows of ${width}. Its whole rows are measured.`
+        : "The row length is no count of pixels.",
+      "State the width of the masked image.",
+    )],
+  };
+}
+
+function measure(
+  mask: Uint8Array,
+  width: number,
+  height: number,
+  camera: IPhotoSubjectView.ICamera,
+  plane: IPhotoMaskPlane,
 ): IPhotoMaskExtent | null {
-  if (!Number.isSafeInteger(width) || width < 1 || mask.length % width !== 0)
-    throw new Error("The mask and its row length differ.");
   const right: AutoMovieVector3Tuple = unit(plane.right);
   const along: number = dot(plane.up, right);
   const up: AutoMovieVector3Tuple = unit([
@@ -51,7 +86,6 @@ export function measurePhotoMaskInPlane(
     16 * Number.EPSILON * Math.hypot(...a!) * Math.hypot(...b!) * Math.hypot(...c!))
   )
     return null;
-  const height: number = mask.length / width;
   const low: [number, number] = [Infinity, Infinity];
   const high: [number, number] = [-Infinity, -Infinity];
   for (let row: number = 0; row < height; ++row) {

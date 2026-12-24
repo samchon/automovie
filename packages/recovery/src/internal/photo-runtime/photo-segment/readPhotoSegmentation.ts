@@ -60,7 +60,7 @@ export function readPhotoSegmentation(
           Uint8Array.from(labels, (label: number): number => (label === index
             ? 1
             : 0)),
-        ),
+        ).value,
       }),
     ),
   };

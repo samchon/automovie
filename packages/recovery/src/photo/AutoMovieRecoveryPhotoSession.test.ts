@@ -47,7 +47,13 @@ test("the last backend's failure and a refused model are final", async () => {
     assert.deepEqual(await session.read(new Blob(), null), { success: false, reason, message: "no" });
     assert.equal(seen.length, opens);
   }
-  assert.throws(() => new AutoMovieRecoveryPhotoSession("models", {}, []), /backend/);
+});
+
+test("a session without a backend tells it at every read", async () => {
+  const seen = browser(() => ({ success: true, value: null }));
+  const result = await new AutoMovieRecoveryPhotoSession("models", {}, []).read(new Blob(), null);
+  assert.ok(!result.success && result.reason === "backend");
+  assert.equal(seen.length, 0);
 });
 
 test("only a stated byte limit refuses a file, and every region reaches the worker", async () => {

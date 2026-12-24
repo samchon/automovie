@@ -19,7 +19,7 @@ export class AutoMovieRecoveryPhotoSession {
    * @param budget Limits of the host. Without them a file of any length is
    * read, and each detector gets the pixels its model set states.
    * @param backends Backends in order of preference. When one fails, the
-   * session stays with the next.
+   * session stays with the next. Without any, every read fails as `backend`.
    * @param set The detectors to run.
    */
   public constructor(
@@ -30,10 +30,7 @@ export class AutoMovieRecoveryPhotoSession {
       "cpu",
     ],
     private readonly set: IPhotoModelSet = PHOTO_MODEL_SET,
-  ) {
-    if (backends.length === 0)
-      throw new Error("Name at least one backend for the photo session.");
-  }
+  ) {}
 
   /** Abort an outstanding read and release the detectors before changing subjects. */
   public close(): void {
@@ -59,6 +56,8 @@ export class AutoMovieRecoveryPhotoSession {
       throw new Error("Await the previous photo read or close the session.");
     if (this.budget.bytes !== undefined && file.size > this.budget.bytes)
       return { success: false, reason: "budget", message: "Choose a file within the detection byte budget." };
+    if (this.backends.length === 0)
+      return { success: false, reason: "backend", message: "Name at least one backend for the photo session." };
     const current: AbortController = new AbortController();
     this.pending = current;
     const signal: AbortSignal = external
