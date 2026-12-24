@@ -37,6 +37,7 @@ export type * from "./IAutoMoviePropArticulation";
 export type * from "./IAutoMoviePropBox";
 export type * from "./IAutoMoviePropPlacement";
 export type * from "./IAutoMoviePropRelation";
+export type * from "./IAutoMoviePropRelationFreedom";
 export type * from "./IAutoMoviePropRelationTarget";
 export type * from "./IAutoMoviePropRelationTargetBoundary";
 export type * from "./IAutoMoviePropRelationTargetElement";
