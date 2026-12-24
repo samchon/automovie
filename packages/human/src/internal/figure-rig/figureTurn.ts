@@ -1,5 +1,6 @@
-import type { AutoMovieClinicalAxis, IAutoMovieRigRangeBy } from "@automovie/interface";
+import type { IAutoMovieRigRangeBy } from "@automovie/interface";
 
+import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
 import { DEFAULT_HUMANOID_TURNS } from "../humanoid-rom/DEFAULT_HUMANOID_TURNS";
 import type { IHumanFlexedCeiling } from "../humanoid-rom/IHumanFlexedCeiling";
 import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
@@ -22,7 +23,7 @@ import { readSwingRows } from "./readSwingRows";
  */
 export function figureTurn(
   bone: string,
-  axis: AutoMovieClinicalAxis,
+  axis: ClinicalAxis,
   limits: IHumanJointLimits,
 ): IFigureTurn | null {
   const law: IHumanJointTurn | undefined = DEFAULT_HUMANOID_TURNS.find(

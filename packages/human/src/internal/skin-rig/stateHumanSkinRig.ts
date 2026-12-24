@@ -1,5 +1,4 @@
 import type {
-  AutoMovieClinicalAxis,
   IAutoMovieRigAxis,
   IAutoMovieRigCoupling,
   IAutoMovieRigFreedom,
@@ -16,6 +15,7 @@ import { clinicalAxes } from "../figure-rig/clinicalAxes";
 import { encloseRange } from "../figure-rig/encloseRange";
 import { figureCouplings } from "../figure-rig/figureCouplings";
 import { girdleLaw } from "../figure-rig/girdleLaw";
+import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
 import { DEFAULT_JOINT_AXES } from "../humanoid-rom/DEFAULT_JOINT_AXES";
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import type { IHumanJointFollow } from "../humanoid-rom/IHumanJointFollow";
@@ -132,7 +132,7 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
   /** The clinical zero of a bone. An axis without a range keeps the posture of the skin. */
   function frameOf(
     { bone, axes, rest, constraint }: IHumanBone,
-    moves: (name: AutoMovieClinicalAxis) => boolean = (name) => constraint === null || constraint[name] !== null,
+    moves: (name: ClinicalAxis) => boolean = (name) => constraint === null || constraint[name] !== null,
   ): IClinicalFrame {
     return clinicalFrame(
       axes ?? jointAxes[bone] ?? DEFAULT_JOINT_AXES,
@@ -222,7 +222,7 @@ function girdleAxes(
 ): readonly IAutoMovieRigAxis[] {
   const [led, raise]: readonly IAutoMovieRigAxis[] = axes;
   return axes.map((axis): IAutoMovieRigAxis => {
-    const name: AutoMovieClinicalAxis = order.find(
+    const name: ClinicalAxis = order.find(
       (one) => one === (axis === led ? raise!.id : axis.id),
     )!;
     const rest: number = axis === led ? taken : restOf(name) - (axis === raise ? taken : 0);

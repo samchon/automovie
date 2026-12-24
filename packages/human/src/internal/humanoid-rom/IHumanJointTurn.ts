@@ -1,4 +1,4 @@
-import type { AutoMovieClinicalAxis } from "@automovie/interface";
+import type { ClinicalAxis } from "./ClinicalAxis";
 
 /** An angle of a joint that comes with another angle of the same joint. */
 export interface IHumanJointTurn {
@@ -6,10 +6,10 @@ export interface IHumanJointTurn {
   bone: string;
 
   /** Which of its angles comes along. */
-  axis: AutoMovieClinicalAxis;
+  axis: ClinicalAxis;
 
   /** The angle that leads. */
-  by: AutoMovieClinicalAxis;
+  by: ClinicalAxis;
 
   /** Angles that come with the leading one, linear between two rows and level beyond both ends. */
   rows: IHumanJointTurn.IRow[];

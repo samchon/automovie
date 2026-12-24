@@ -1,9 +1,7 @@
-import type {
-  AutoMovieClinicalAxis,
-  IAutoMovieRigShare,
-} from "@automovie/interface";
+import type { IAutoMovieRigShare } from "@automovie/interface";
 
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
+import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
 import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 
 /**
@@ -28,7 +26,7 @@ function share(
   id: string,
   lower: string,
   upper: string,
-  axis: AutoMovieClinicalAxis,
+  axis: ClinicalAxis,
 ): IAutoMovieRigShare {
   const [first, second] = [lower, upper].map(
     (bone): number => DEFAULT_HUMANOID_ROM[bone]![axis]!.max,

@@ -4,11 +4,11 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  AutoMovieClinicalAxis,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
 import { DEFAULT_JOINT_AXES } from "../humanoid-rom/DEFAULT_JOINT_AXES";
 import { HUMANOID_JOINT_AXES } from "../humanoid-rom/HUMANOID_JOINT_AXES";
 import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
@@ -151,7 +151,7 @@ function pairOf(bone: string): string | null {
   return null;
 }
 
-type IOrder = readonly [AutoMovieClinicalAxis, AutoMovieClinicalAxis, AutoMovieClinicalAxis];
+type IOrder = readonly [ClinicalAxis, ClinicalAxis, ClinicalAxis];
 
 /** The axes in the order their turns are multiplied. */
 function orderOf(axes: IHumanJointAxes): IOrder {

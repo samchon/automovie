@@ -3,12 +3,12 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  AutoMovieClinicalAxis,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { clinicalOrder } from "../figure-rig/clinicalOrder";
+import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import type { IHumanRestAngles } from "../humanoid-rom/IHumanRestAngles";
 import type { IClinicalFrame } from "./IClinicalFrame";
@@ -32,10 +32,10 @@ export function clinicalFrame(
   axes: IHumanJointAxes,
   neutral: IHumanRestAngles,
   rest: IAutoMovieQuaternion,
-  moves: (name: AutoMovieClinicalAxis) => boolean,
+  moves: (name: ClinicalAxis) => boolean,
 ): IClinicalFrame {
-  const order: readonly AutoMovieClinicalAxis[] = clinicalOrder(axes).filter(moves);
-  const directions: Map<AutoMovieClinicalAxis, IAutoMovieVector3> = new Map();
+  const order: readonly ClinicalAxis[] = clinicalOrder(axes).filter(moves);
+  const directions: Map<ClinicalAxis, IAutoMovieVector3> = new Map();
   let back: IAutoMovieQuaternion = Q.identity();
   for (const name of [...order].reverse()) {
     const own: IAutoMovieVector3 = V.scale(V.normalize(axes[name]), neutral[name]?.sign ?? 1);
@@ -50,7 +50,7 @@ export function clinicalFrame(
     restOf,
   };
 
-  function restOf(name: AutoMovieClinicalAxis): number {
+  function restOf(name: ClinicalAxis): number {
     return neutral[name]?.neutral ?? 0;
   }
 }

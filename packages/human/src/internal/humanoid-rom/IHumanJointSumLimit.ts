@@ -1,4 +1,4 @@
-import type { AutoMovieClinicalAxis } from "@automovie/interface";
+import type { ClinicalAxis } from "./ClinicalAxis";
 
 /**
  * A range that several joints share: the bounds of a weighted sum of their angles.
@@ -22,7 +22,7 @@ export namespace IHumanJointSumLimit {
     bone: string;
 
     /** Which of its angles. */
-    axis: AutoMovieClinicalAxis;
+    axis: ClinicalAxis;
 
     /** Its factor. */
     weight: number;

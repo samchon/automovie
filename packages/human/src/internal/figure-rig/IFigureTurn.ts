@@ -1,9 +1,10 @@
 import type {
-  AutoMovieClinicalAxis,
   IAutoMovieRigCouplingTable,
   IAutoMovieRigRange,
   IAutoMovieRigRangeBy,
 } from "@automovie/interface";
+
+import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
 
 /** A turn of a joint that comes with another one of its own, beside what is free of it. */
 export interface IFigureTurn {
@@ -11,7 +12,7 @@ export interface IFigureTurn {
   readonly id: string;
 
   /** The angle of the joint that leads it. */
-  readonly by: AutoMovieClinicalAxis;
+  readonly by: ClinicalAxis;
 
   /** The turn that comes with an angle of the leading axis, degrees. */
   readonly at: (angle: number) => number;

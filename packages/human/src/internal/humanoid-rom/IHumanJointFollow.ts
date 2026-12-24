@@ -1,4 +1,6 @@
-import type { AutoMovieClinicalAxis, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { ClinicalAxis } from "./ClinicalAxis";
 
 /**
  * A joint that turns along when the limb that it carries is raised.
@@ -12,7 +14,7 @@ export interface IHumanJointFollow {
   bone: string;
 
   /** Which of its angles. */
-  axis: AutoMovieClinicalAxis;
+  axis: ClinicalAxis;
 
   /** The joint that it carries, where the raised limb begins. */
   of: string;

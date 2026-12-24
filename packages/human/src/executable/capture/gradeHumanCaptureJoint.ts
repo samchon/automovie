@@ -1,5 +1,4 @@
-import type { AutoMovieClinicalAxis } from "@automovie/interface";
-
+import type { ClinicalAxis } from "../../internal/humanoid-rom/ClinicalAxis";
 import type { HumanCaptureStance } from "./HumanCaptureStance";
 
 /**
@@ -9,11 +8,11 @@ import type { HumanCaptureStance } from "./HumanCaptureStance";
  */
 export function gradeHumanCaptureJoint(
   bone: string,
-  axis: AutoMovieClinicalAxis,
+  axis: ClinicalAxis,
   shares: readonly number[],
 ): Record<string, HumanCaptureStance> {
   return Object.fromEntries(shares.map((share: number): [string, HumanCaptureStance] => {
-    const turn = (one: AutoMovieClinicalAxis): number => one === axis ? share : 0;
+    const turn = (one: ClinicalAxis): number => one === axis ? share : 0;
     return [`${bone}.${axis} ${share}`, {
       [bone]: [turn("flexion"), turn("abduction"), turn("twist")],
     }];

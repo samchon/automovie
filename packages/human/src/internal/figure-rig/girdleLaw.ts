@@ -3,12 +3,12 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  AutoMovieClinicalAxis,
   IAutoMovieRigCouplingSwing,
   IAutoMovieRigRange,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
 import { DEFAULT_JOINT_AXES } from "../humanoid-rom/DEFAULT_JOINT_AXES";
 import { HUMANOID_JOINT_AXES } from "../humanoid-rom/HUMANOID_JOINT_AXES";
 import type { IHumanJointFollow } from "../humanoid-rom/IHumanJointFollow";
@@ -34,7 +34,7 @@ export function girdleLaw(
 ): IGirdleLaw {
   const { bone: id, axis } = follow;
   const led: string = `${axis}Follows`;
-  const directionOf = (name: AutoMovieClinicalAxis): IAutoMovieVector3 =>
+  const directionOf = (name: ClinicalAxis): IAutoMovieVector3 =>
     clinicalDirection(
       id,
       name,

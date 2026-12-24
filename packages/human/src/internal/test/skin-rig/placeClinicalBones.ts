@@ -1,10 +1,10 @@
 import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type {
-  AutoMovieClinicalAxis,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import type { ClinicalAxis } from "../../humanoid-rom/ClinicalAxis";
 import { DEFAULT_JOINT_AXES } from "../../humanoid-rom/DEFAULT_JOINT_AXES";
 import { clinicalFrame } from "../../skin-rig/clinicalFrame";
 import type { IHumanBone } from "../../skin-rig/IHumanBone";
@@ -30,7 +30,7 @@ export function placeClinicalBones(
     const listed = angles[bone];
     if (!listed) return entry;
     const [flexion, abduction, twist] = listed;
-    const at: Readonly<Record<AutoMovieClinicalAxis, number>> = { flexion, abduction, twist };
+    const at: Readonly<Record<ClinicalAxis, number>> = { flexion, abduction, twist };
     const { rotation, order, directionOf } = clinicalFrame(
       axes ?? jointAxes[bone] ?? DEFAULT_JOINT_AXES,
       restFrames[bone] ?? {},

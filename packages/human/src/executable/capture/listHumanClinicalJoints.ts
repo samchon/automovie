@@ -3,13 +3,13 @@ import {
   AutoMovieGeometryRigPoseOperations as RigPose,
 } from "@automovie/geometry";
 import type {
-  AutoMovieClinicalAxis,
   IAutoMovieQuaternion,
   IAutoMovieRigAxis,
   IAutoMovieRigPose,
   IAutoMovieSkinRig,
 } from "@automovie/interface";
 
+import type { ClinicalAxis } from "../../internal/humanoid-rom/ClinicalAxis";
 import { AutoMovieHumanoidBoneParents } from "../../kinematics/skeleton/AutoMovieHumanoidBoneParents";
 import type { IHumanClinicalJoint } from "./IHumanClinicalJoint";
 import { nameHumanRigValues } from "./nameHumanRigValues";
@@ -46,7 +46,7 @@ export function listHumanClinicalJoints(
       state: (angles) => {
         const { x, y, z, w }: IAutoMovieQuaternion = axes.reduce(
           (sum, { id, direction, rest }) =>
-            Q.multiply(sum, Q.prepareAxisAngle(direction)(angles[id as AutoMovieClinicalAxis] ?? rest)),
+            Q.multiply(sum, Q.prepareAxisAngle(direction)(angles[id as ClinicalAxis] ?? rest)),
           frame.rotation,
         );
         const frames: Float64Array = new Float64Array(7 * numbered.links.length);
@@ -65,4 +65,4 @@ function rangesOf(axes: readonly IAutoMovieRigAxis[]): IHumanClinicalJoint["axes
   });
 }
 
-const CLINICAL: readonly AutoMovieClinicalAxis[] = ["flexion", "abduction", "twist"];
+const CLINICAL: readonly ClinicalAxis[] = ["flexion", "abduction", "twist"];

@@ -1,6 +1,6 @@
-import type { AutoMovieClinicalAxis } from "@automovie/interface";
+import type { ClinicalAxis } from "../../humanoid-rom/ClinicalAxis";
 
-type Motions = Partial<Record<AutoMovieClinicalAxis, readonly [string, string]>>;
+type Motions = Partial<Record<ClinicalAxis, readonly [string, string]>>;
 
 const HIP: Motions = {
   flexion: ["hipFlexion", "hipExtension"],

@@ -1,10 +1,10 @@
 import type {
-  AutoMovieClinicalAxis,
   IAutoMovieQuaternion,
   IAutoMovieRigAxis,
   IAutoMovieSkinRig,
 } from "@automovie/interface";
 
+import type { ClinicalAxis } from "../../humanoid-rom/ClinicalAxis";
 import { DEFAULT_JOINT_AXES } from "../../humanoid-rom/DEFAULT_JOINT_AXES";
 
 /**
@@ -13,7 +13,7 @@ import { DEFAULT_JOINT_AXES } from "../../humanoid-rom/DEFAULT_JOINT_AXES";
  * @param joints Least and greatest angle of each axis by the name of the joint, degrees.
  */
 export function createHumanClinicalRig(
-  joints: Readonly<Record<string, Readonly<Partial<Record<AutoMovieClinicalAxis, readonly [least: number, most: number]>>>>>,
+  joints: Readonly<Record<string, Readonly<Partial<Record<ClinicalAxis, readonly [least: number, most: number]>>>>>,
 ): IAutoMovieSkinRig {
   return {
     rig: {

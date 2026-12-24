@@ -1,9 +1,9 @@
 import type {
-  AutoMovieClinicalAxis,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 
@@ -60,10 +60,10 @@ export namespace IHumanHelper {
   /** A share of one angle. A lid follows its eye down by another share than up. */
   export interface ITerm {
     /** The angle of the bone. */
-    from: AutoMovieClinicalAxis;
+    from: ClinicalAxis;
 
     /** The angle of the helper. */
-    to: AutoMovieClinicalAxis;
+    to: ClinicalAxis;
 
     /** Share of a positive angle. */
     positive: number;
@@ -93,7 +93,7 @@ export namespace IHumanHelper {
     opposite: string;
 
     /** The angle by which both close. */
-    axis: AutoMovieClinicalAxis;
+    axis: ClinicalAxis;
 
     /** Sum of both closing turns at which the margins meet, degrees above zero. */
     contact: number;

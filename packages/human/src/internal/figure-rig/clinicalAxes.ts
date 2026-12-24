@@ -1,10 +1,10 @@
 import type {
-  AutoMovieClinicalAxis,
   IAutoMovieRigAxis,
   IAutoMovieRigRangeBy,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
 import type { IHumanAngleRange } from "../humanoid-rom/IHumanAngleRange";
 import type { IHumanFlexedCeiling } from "../humanoid-rom/IHumanFlexedCeiling";
 import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
@@ -30,9 +30,9 @@ import { figureTurn } from "./figureTurn";
 export function clinicalAxes({ bone, limits, order, directionOf, restOf }: {
   readonly bone: string;
   readonly limits: IHumanJointLimits;
-  readonly order: readonly AutoMovieClinicalAxis[];
-  readonly directionOf: (name: AutoMovieClinicalAxis) => IAutoMovieVector3;
-  readonly restOf: (name: AutoMovieClinicalAxis) => number;
+  readonly order: readonly ClinicalAxis[];
+  readonly directionOf: (name: ClinicalAxis) => IAutoMovieVector3;
+  readonly restOf: (name: ClinicalAxis) => number;
 }): readonly IAutoMovieRigAxis[] {
   return order.flatMap((name): readonly IAutoMovieRigAxis[] => {
     const range: IHumanAngleRange | null = limits[name];

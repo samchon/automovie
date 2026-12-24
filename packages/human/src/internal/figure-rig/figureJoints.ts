@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  AutoMovieClinicalAxis,
   IAutoMovieRigAxis,
   IAutoMovieRigFreedom,
   IAutoMovieRigJoint,
@@ -12,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
 import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { DEFAULT_JOINT_AXES } from "../humanoid-rom/DEFAULT_JOINT_AXES";
 import { HUMANOID_JOINT_AXES } from "../humanoid-rom/HUMANOID_JOINT_AXES";
@@ -100,13 +100,13 @@ export function figureJoints(
     const basis: IHumanJointAxes = own.get(bone) ??
       HUMANOID_JOINT_AXES[bone] ??
       DEFAULT_JOINT_AXES;
-    const order: readonly AutoMovieClinicalAxis[] = clinicalOrder(basis);
+    const order: readonly ClinicalAxis[] = clinicalOrder(basis);
     return clinicalAxes({
       bone, limits, order,
       directionOf: (name) => clinicalDirection(bone, name, basis),
       restOf: () => 0,
     }).map((axis): IAutoMovieRigAxis => {
-      const name: AutoMovieClinicalAxis | undefined = order.find((one) => one === axis.id);
+      const name: ClinicalAxis | undefined = order.find((one) => one === axis.id);
       return name ? { ...axis, ...strength(bone, name, 1) } : axis;
     });
   }
@@ -136,7 +136,7 @@ export function figureJoints(
    */
   function strength(
     bone: string,
-    name: AutoMovieClinicalAxis,
+    name: ClinicalAxis,
     way: number,
   ): Pick<IAutoMovieRigFreedom, "strength"> {
     if (person === null) return {};
