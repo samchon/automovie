@@ -101,11 +101,13 @@ function inspect(staging: IAutoMovieStaging): {
     const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
     const ways = valueOf(layWays({ passes, ...declared }));
     const timed: ITimed = valueOf(setTimes({ passes, ...declared, ways, state: { durations: [], limits: new Map(), wanted: [] } }));
-    const first: IMovement = valueOf(firstWay(timed, { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] }, 0));
+    // The ground may have a step of its own before it.
+    const step: number = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === POST));
+    const first: IMovement = valueOf(firstWay(timed, { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] }, step));
     const isLed: boolean = findLed(timed).some(({ body }) => body === POST);
     // A mass on a known way is moved only when it is asked for.
     const asked = isLed ? [] : [{ body: POST, interval: { start: 0, end: 1 }, isLed: false }];
-    const { movement } = valueOf(moveMasses(timed, first, first.pieces, 0, [], asked));
+    const { movement } = valueOf(moveMasses(timed, first, first.pieces, step, [], asked));
     assert.ok(movement.masses.length > 0);
     return { isLed, places: valueOf(placeMasses(timed, movement, 0.5)) };
   });
