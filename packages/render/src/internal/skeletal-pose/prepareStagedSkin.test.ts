@@ -4,6 +4,7 @@ import type * as THREE from "three";
 import { describe, test } from "vitest";
 
 import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRenderBodyBinding";
+import type { IAutoMovieRenderBodyMotion } from "../../scene/mesh/IAutoMovieRenderBodyMotion";
 import type { IAutoMovieRenderBodyPlayer } from "../../scene/mesh/IAutoMovieRenderBodyPlayer";
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
@@ -95,6 +96,30 @@ describe("prepareStagedSkin", (): void => {
       fold(posed!, 1);
       assert.equal(solves(), 1);
       assert.ok(apart(points(played!), points(posed!)) <= 1e-6);
+    } finally {
+      prepared.dispose(true);
+    }
+  });
+
+  test("finds what the skin does between two steps where its folds are deepest", (): void => {
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    try {
+      const [plain, played, posed]: readonly IAutoMovieRenderModelInstance[] = [prepared.instantiate(), prepared.instantiate(), prepared.instantiate()];
+      const asked: number[] = [];
+      bind(plain!).binding.prepare({ ...motion, read: (second, side): IAutoMovieStagedSampleBody => {
+        asked.push(second);
+        return read(second, side);
+      } });
+      // The last second asked of the closing half is the one that its keys are compared at.
+      const between: number = asked.filter((second): boolean => second < 1).at(-1)!;
+      assert.ok(between > 0.9, `${between} s`);
+      // The tube springs open there for a moment that no step meets.
+      const event: IAutoMovieRenderBodyMotion["read"] = (second, side) => read(Math.abs(second - between) < 1e-9 ? 0 : second, side);
+      const { binding, solves } = bind(played!);
+      binding.prepare({ ...motion, read: event }).write(sample(0), between);
+      fold(posed!, 0);
+      assert.equal(solves(), 0);
+      assert.ok(apart(points(played!), points(posed!)) <= 0.005);
     } finally {
       prepared.dispose(true);
     }

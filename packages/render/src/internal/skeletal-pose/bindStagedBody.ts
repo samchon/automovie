@@ -56,7 +56,7 @@ export function bindStagedBody(
       const contact: IContactPoser | undefined = node[CONTACT_BINDING]?.();
       if (contact) contacts.push(contact);
     });
-    clearDrawFaults(target.object, "skeleton-missing");
+    for (const code of ["skeleton-missing", "skin-between-keys"]) clearDrawFaults(target.object, code);
     if (!contacts.length) return null;
     if (!skeleton) {
       setDrawFault(target.object, {
@@ -68,6 +68,10 @@ export function bindStagedBody(
     const linkOf: (bone: string) => number = prepareStagedCarrier(rig, skeleton);
     return prepareStagedSkin({
       contacts, rig, outputs, linkOf,
+      tell: (second, times): void => setDrawFault(target.object, {
+        code: "skin-between-keys",
+        message: `At ${second.toFixed(3)} s the skin of "${target.object.name}" is drawn ${times.toFixed(1)} times as far from its solved surface as it may be.`,
+      }),
       poseOf: prepareStagedPose({ rig, skeleton, linkOf, joints, rests, rest: contacts[0]!.source().rest }),
     });
   }
