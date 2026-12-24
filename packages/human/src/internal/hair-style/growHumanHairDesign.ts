@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_HAIRLINE_SOFTNESS as SOFT } from "../scalp-hair/HUMAN_HAIRLINE_SOFTNESS";
+import { HUMAN_HAIR_RADIUS } from "../scalp-hair/HUMAN_HAIR_RADIUS";
 import { HUMAN_STRAY_HAIR as STRAY } from "../scalp-hair/HUMAN_STRAY_HAIR";
 import type { IHumanHairHelix } from "../scalp-hair/IHumanHairHelix";
 import type { IHumanHairRandom } from "../scalp-hair/IHumanHairRandom";
@@ -67,6 +68,7 @@ import { trimHumanHair } from "./trimHumanHair";
  * @param points Points of every hair.
  * @param length Length that the style's shares refer to, straightened, metres.
  * @param helix Curl of the hair, null when straight.
+ * @param fibre Half width of one hair, metres.
  */
 export function growHumanHairDesign(
   design: IAutoMovieHumanHairDesign,
@@ -77,6 +79,7 @@ export function growHumanHairDesign(
   points: number,
   length: number,
   helix: IHumanHairHelix | null,
+  fibre: number = HUMAN_HAIR_RADIUS,
 ): IHumanHairStrands {
   const { count }: IHumanPickedHairRoots = roots;
   const { centre }: typeof head = head;
@@ -215,7 +218,7 @@ export function growHumanHairDesign(
     const alone: boolean = !winds && (own.next() > ease(SHORT, LONG, lead.length) ||
       starts[3 * i]! > -0.01 && roots.edges[i]! < SOFT && own.next() < 1 - 0.7 * ease(0.2 * SOFT, SOFT, roots.edges[i]!));
     const inside: number = ease(0, 0.01, roots.edges[i]!);
-    const wide: number = RADIUS * roots.stands[i]! * (1 + 0.16 * own.signed()) * (0.67 + 0.33 * inside);
+    const wide: number = fibre * roots.stands[i]! * (1 + 0.16 * own.signed()) * (0.67 + 0.33 * inside);
     // A hair that lies apart from the others is seen by itself.
     const radius: number = (loose || baby || alone && lead.length > LONG) && !winds ? Math.min(STRAY, wide)
       : winds && helix!.pitch > WAVE ? Math.min(CURL, wide) : wide;
@@ -677,6 +680,3 @@ const DEPTH: number = 0.005;
  * and lie looser.
  */
 const PACKED: number = 0.28;
-
-/** Half width of a hair, metres. */
-const RADIUS: number = 0.0000335;

@@ -29,6 +29,7 @@ import { interpolateHumanBrowGuide } from "./interpolateHumanBrowGuide";
  * @param thickness Authored factor on the brow's height.
  * @param density Authored density.
  * @param seed The person's seed.
+ * @param length Mean length of a hair over the body of the brow, millimetres.
  */
 export function layoutHumanBrowHairs(
   line: IHumanBrowLine,
@@ -36,6 +37,7 @@ export function layoutHumanBrowHairs(
   thickness: number,
   density: number,
   seed: number,
+  length: number = HUMAN_BROW_GROOM.length.body,
 ): IHumanBrowLayout {
   const { stations }: IHumanBrowLine = line;
   const { perMm, cluster, segments, length: long, width: wide }: IHumanBrowGroom = HUMAN_BROW_GROOM;
@@ -102,8 +104,9 @@ export function layoutHumanBrowHairs(
     const upright: number = 0.62 + 0.47 * noise();
     const goal: number = flat + inner * (upright - flat);
     const open: number = long.body + outer * (long.tail - long.body);
-    const reach: number = (open + inner * (long.head - open)) *
-      (0.82 + 0.39 * rand()) + 1.72 * noise();
+    const reach: number = length / long.body *
+      ((open + inner * (long.head - open)) *
+      (0.82 + 0.39 * rand()) + 1.72 * noise());
     const arch: number = 0.08 + 0.17 * rand();
     for (let strand: number = 0; strand < cluster; ++strand) {
       const stray: boolean = rand() < 0.057;
@@ -112,7 +115,7 @@ export function layoutHumanBrowHairs(
         0.52 * noise() +
         (stray ? 0.21 * Math.sign(row) : 0);
       const end: number = goal + 0.63 * noise() + (stray ? 1.21 * noise() : 0);
-      const length: number = reach *
+      const stretch: number = reach *
         (0.74 +
         0.54 * rand()) *
         (1 -
@@ -138,7 +141,7 @@ export function layoutHumanBrowHairs(
       for (let k: number = 0; k < rows; ++k) {
         const u: number = k / segments;
         const [lateral, height, width]: ReturnType<typeof section> =
-          section(t + u * (1 - 0.66 * inner * (1 - u)) * length / span);
+          section(t + u * (1 - 0.66 * inner * (1 - u)) * stretch / span);
         const rise: number = root + u * (1 - 0.41 * outer) * (end - root) +
           bend * Math.sin(Math.PI * u) * (0.9 -
             0.34 * root) + 0.15 * tilt * Math.sin(2 * Math.PI * u);

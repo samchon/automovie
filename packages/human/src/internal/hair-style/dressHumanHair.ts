@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
+import { HUMAN_HAIR_RADIUS } from "../scalp-hair/HUMAN_HAIR_RADIUS";
 import type { IHumanHairHelix } from "../scalp-hair/IHumanHairHelix";
 import type { IHumanHairRoots } from "../scalp-hair/IHumanHairRoots";
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
@@ -35,6 +36,7 @@ import { showHumanHairDesign } from "./showHumanHairDesign";
  * @param length Length that the style's shares refer to, straightened, metres.
  * @param helix Curl of the hair, null when straight.
  * @param share Density of the follicles over that of a full head.
+ * @param fibre Half width of one hair, metres.
  */
 export function dressHumanHair(
   design: IAutoMovieHumanHairDesign,
@@ -46,13 +48,14 @@ export function dressHumanHair(
   length: number,
   helix: IHumanHairHelix | null,
   share: number,
+  fibre: number = HUMAN_HAIR_RADIUS,
 ): IHumanHairStrands {
   const centre: AutoMovieVector3Tuple = cranium.centre;
   const body: IHumanHairBody = prepareHumanHairBody(skin, centre, cranium.neck);
   const points: number = countHumanHairDesignPoints(design, length, helix);
   const budget: number = Math.floor(vertices / (2 * points));
   const grow = (picked: IHumanPickedHairRoots): IHumanHairStrands =>
-    growHumanHairDesign(design, { centre, height: cranium.height }, shell, body, picked, points, length, helix);
+    growHumanHairDesign(design, { centre, height: cranium.height }, shell, body, picked, points, length, helix, fibre);
   const full: boolean = design.locks.every((lock: IAutoMovieHumanHairLock): boolean =>
     lock.weight === 1 && lock.rope === null && lock.length * length >= SHEET && lock.hold < STANDS);
   return full

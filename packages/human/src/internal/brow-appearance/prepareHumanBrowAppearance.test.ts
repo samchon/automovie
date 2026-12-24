@@ -232,6 +232,31 @@ test("a brow stands over its own eye as the average face's does, at any size and
     assert.ok(Math.abs(counts[2 * i]! - counts[2]! * scale / 10) <= 3 * CORNERS);
 });
 
+test("the gap places the inner ends, and the length stretches every hair", (): void => {
+  const skin: IHumanBrowSkin = fixture();
+  const rest: number[] = Array.from(skin.bodyMesh.positions);
+  /** Least distance of a root from the midline, and mean way from root to tip, millimetres. */
+  function measure(more: Partial<IAutoMovieHumanAppearance["browPair"]["right"]>): [inner: number, length: number] {
+    const input: ReturnType<typeof pair> = pair();
+    input.right = { ...input.right, ...more };
+    const set: IHumanBrowSet = prepareHumanBrowAppearance(skin)(input)[1]!;
+    const { positions }: IHumanBrowDraw = set.sample(rest);
+    let inner: number = Infinity;
+    let length: number = 0;
+    for (let hair: number = 0; hair < countOf(set); ++hair) {
+      const root: number = 3 * CORNERS * hair;
+      const tip: number = root + 3 * (CORNERS - 2);
+      inner = Math.min(inner, 1000 * positions[root + 2]!);
+      length += 1000 * Math.hypot(positions[tip + 1]! - positions[root + 1]!, positions[tip + 2]! - positions[root + 2]!) /
+        countOf(set);
+    }
+    return [inner, length];
+  }
+  for (const gapMm of [14, 36]) assert.ok(Math.abs(measure({ gapMm })[0] - gapMm / 2) < 2, `${gapMm}`);
+  assert.ok(measure({ lengthMm: 14.2 })[1] > 1.5 * measure({})[1]);
+  assert.deepEqual(measure({ lengthMm: 7.1 }), measure({}));
+});
+
 test("a brow that does not stand over its eye is drawn and named", (): void => {
   const skin: IHumanBrowSkin = fixture();
   function moved(y: number, z: number): IHumanBrowSkin {

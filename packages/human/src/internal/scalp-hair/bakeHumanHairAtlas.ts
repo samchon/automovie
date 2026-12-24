@@ -1,3 +1,4 @@
+import { HUMAN_HAIR_RADIUS } from "./HUMAN_HAIR_RADIUS";
 import type { IHumanHairAtlas } from "./IHumanHairAtlas";
 import type { IHumanHairCard } from "./IHumanHairCard";
 import type { IHumanHairRandom } from "./IHumanHairRandom";
@@ -36,7 +37,7 @@ export function bakeHumanHairAtlas(
   sky: Float32Array,
   cards: readonly IHumanHairCard[],
   size: number,
-  hair: number = RADIUS,
+  hair: number = HUMAN_HAIR_RADIUS,
 ): IHumanHairAtlas {
   const tiles: IHumanHairTile[] = packHumanHairTiles(cards, size, GAP);
   const shade: Uint8Array = new Uint8Array(4 * size * size);
@@ -219,9 +220,6 @@ const SPREAD: number = 0.0008;
 
 /** ESTIMATE: most that a thin hair ends before the one it stands beside, metres. */
 const SHORTER: number = 0.003;
-
-/** Half width of one real hair of the scalp, metres. */
-const RADIUS: number = 0.0000335;
 
 /** Opens the copies of a hair apart from its growth. */
 const COPIES: number = 0x3ad8025f;

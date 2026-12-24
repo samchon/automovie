@@ -5,9 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
-import { settleHumanValue } from "../appearance-model/settleHumanValue";
+import { settleHumanFields } from "../appearance-model/settleHumanFields";
 import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
 import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
+import { settleHumanHairColor } from "../hair-material/settleHumanHairColor";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanBrowHairs } from "./IHumanBrowHairs";
@@ -17,6 +18,7 @@ import type { IHumanBrowSet } from "./IHumanBrowSet";
 import type { IHumanBrowSkin } from "./IHumanBrowSkin";
 import type { IHumanBrowSurface } from "./IHumanBrowSurface";
 import { fitHumanBrowLine } from "./fitHumanBrowLine";
+import { gapHumanBrow } from "./gapHumanBrow";
 import { prepareHumanBrowHairs } from "./prepareHumanBrowHairs";
 
 /**
@@ -88,28 +90,21 @@ export function prepareHumanBrowAppearance(
   ) => IHumanBrowSet | undefined {
     const path: string = `browPair.${side}`;
     let line: IHumanBrowLine | null | undefined;
-    let hairs: { readonly thickness: number; readonly density: number; readonly seed: number; readonly value: IHumanBrowHairs | null } | undefined;
+    let hairs: { readonly key: string; readonly value: IHumanBrowHairs | null } | undefined;
     let last: IHumanBrowSet | undefined;
     return (
       appearance: IAutoMovieHumanBrowAppearance,
       findings: IHumanAppearanceFinding[],
       seed: number,
     ): IHumanBrowSet | undefined => {
-      const thickness: number = settleHumanValue(
-        `${path}.thickness`,
-        appearance.thickness ?? 1,
-        0.3,
-        2,
-        findings,
-      );
-      const density: number = settleHumanValue(
-        `${path}.density`,
-        appearance.density ?? 0.85,
-        0,
-        1,
+      const { thickness = 1, density = 0.85, lengthMm, gapMm }: IAutoMovieHumanBrowAppearance = settleHumanFields(
+        path,
+        appearance,
+        { thickness: [0.3, 2], density: [0, 1], lengthMm: [1, 30], gapMm: [0, 40] },
         findings,
       );
       if (density === 0) return undefined;
+      const color: IHumanBrowSet["color"] = settleHumanHairColor(`${path}.color`, appearance.color, findings);
       surface ??= read();
       if (boundaries === undefined) {
         boundaries = deriveHumanLidMargins(surface, skin.lidMargins);
@@ -128,13 +123,14 @@ export function prepareHumanBrowAppearance(
       }
       if (line.strays)
         findings.push({ path, reason: "The brow does not stand over its eye. It is drawn where it falls." });
-      if (hairs?.thickness !== thickness || hairs.density !== density || hairs.seed !== seed) {
+      const key: string = [thickness, density, seed, lengthMm, gapMm].join();
+      if (hairs?.key !== key) {
         hairs = {
-          thickness,
-          density,
-          seed,
+          key,
           value: prepareHumanBrowHairs(
-            surface, line, side, thickness, density, seed,
+            surface,
+            gapMm === undefined ? line : { ...line, stations: gapHumanBrow(line.stations, gapMm / 2000) },
+            side, thickness, density, seed, lengthMm,
           ),
         };
         last = undefined;
@@ -150,8 +146,8 @@ export function prepareHumanBrowAppearance(
       const { missing, count }: IHumanBrowHairs = hairs.value;
       if (missing > 0)
         findings.push({ path, reason: `${missing} of ${count} points have no skin behind them and are drawn on the nearest.` });
-      if (last === undefined || last.color !== appearance.color)
-        last = { ...hairs.value, side, color: appearance.color };
+      if (last === undefined || last.color !== color)
+        last = { ...hairs.value, side, color };
       return last;
     };
   }

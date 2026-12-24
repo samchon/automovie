@@ -1,4 +1,3 @@
-import { AutoMovieGeometryCanonicalJson } from "@automovie/geometry";
 import type {
   IAutoMovieHumanBrowAppearance,
   IAutoMovieHumanPreparedSkin,
@@ -119,14 +118,11 @@ export function prepareHumanAppearanceMount(
     side: "left" | "right",
     input: IAutoMovieHumanBrowAppearance,
   ): IAutoMovieHumanBrowAppearance {
-    const thickness: number = input.thickness ?? 1;
-    const density: number = input.density ?? 0.85;
-    const color: IAutoMovieHumanBrowAppearance["color"] = input.color;
+    const next: IAutoMovieHumanBrowAppearance = {
+      ...structuredClone(input), thickness: input.thickness ?? 1, density: input.density ?? 0.85,
+    };
     const prior: IAutoMovieHumanBrowAppearance | undefined = shownBrows?.[side];
-    return prior !== undefined && prior.thickness === thickness && prior.density === density &&
-      AutoMovieGeometryCanonicalJson.canonicalize(prior.color) === AutoMovieGeometryCanonicalJson.canonicalize(color)
-      ? prior
-      : { thickness, density, color };
+    return prior !== undefined && JSON.stringify(prior) === JSON.stringify(next) ? prior : next;
   }
 
   return {

@@ -1,9 +1,13 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { HumanHairColor } from "./HumanHairColor";
 import type { IHumanHairPigment } from "./IHumanHairPigment";
+import { absorbHumanHair } from "./absorbHumanHair";
 import { humanHairTint } from "./humanHairTint";
 
 /**
- * Read what makes an authored hair colour.
+ * Read what makes an authored hair colour. No other place turns the word or the record into
+ * numbers.
  *
  * A label is the measured colour of a group of people. Gray hair is dark brown hair of
  * which a share has lost its pigment.
@@ -12,7 +16,14 @@ import { humanHairTint } from "./humanHairTint";
  *   hairs of its salt and pepper hair, the middle of 0.18 and 0.45
  */
 export function resolveHumanHairPigment(color: HumanHairColor): IHumanHairPigment {
-  return color === "gray"
-    ? { base: humanHairTint("darkBrown"), white: (0.18 + 0.45) / 2, dye: null }
-    : { base: humanHairTint(color), white: 0, dye: null };
+  if (typeof color === "string")
+    return color === "gray"
+      ? { base: humanHairTint("darkBrown"), white: (0.18 + 0.45) / 2, dye: null }
+      : { base: humanHairTint(color), white: 0, dye: null };
+  const { eumelanin, pheomelanin, white, dye }: typeof color = color;
+  return {
+    base: absorbHumanHair(eumelanin, pheomelanin),
+    white,
+    dye: dye === undefined ? null : { ...dye, color: AutoMovieGeometryMath.srgbHexToLinearColor(dye.color) },
+  };
 }

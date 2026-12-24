@@ -195,6 +195,22 @@ test("each side's length fixes its own longest lash, and zero removes that side 
   assert.deepEqual(read(), { success: true, value: [] });
 });
 
+test("a number and a curl of one's own change both rows by the law's ratios", (): void => {
+  const { skin }: IEyes = eyes();
+  const usual: IPair = pair(10, 10);
+  const own: IPair = { ...usual, right: { ...usual.right, perMm: 2 * HUMAN_LASH_LAW.upper.perMm, curlDeg: 10 } };
+  const [, few]: IHumanLashSet[] = prepareHumanEyelashes(skin)(usual).value;
+  const [, many]: IHumanLashSet[] = prepareHumanEyelashes(skin)(own).value;
+  for (const row of [0, 1] as const) {
+    assert.ok(Math.abs(many!.rows[row].roots.length - 2 * few!.rows[row].roots.length) <= 1);
+    assert.equal(many!.rows[row].roots.length, Math.round(2000 * many!.rows[row].span * HUMAN_LASH_LAW[many!.rows[row].row].perMm));
+  }
+  const refused: IHumanLashOutcome = prepareHumanEyelashes(skin)({ ...usual, left: { ...usual.left, perMm: 0, curlDeg: 181 } });
+  assert.ok(!refused.success);
+  assert.equal(refused.value.length, 2);
+  assert.deepEqual(refused.diagnostics.map(({ path }): string => path), ["$input.lashPair.left.perMm", "$input.lashPair.left.curlDeg"]);
+});
+
 test("each lid carries its own lashes on its skin, which curl away from the fissure and fan to the canthi", (): void => {
   const { skin, rest }: IEyes = eyes();
   const outcome: IHumanLashOutcome = prepareHumanEyelashes(skin)(pair(10, 10));

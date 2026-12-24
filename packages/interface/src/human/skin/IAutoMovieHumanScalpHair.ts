@@ -2,7 +2,10 @@ import type { AutoMovieHumanHairColor } from "./AutoMovieHumanHairColor";
 import type { AutoMovieHumanHairCurl } from "./AutoMovieHumanHairCurl";
 import type { AutoMovieHumanHairStyle } from "./AutoMovieHumanHairStyle";
 import type { AutoMovieHumanHairline } from "./AutoMovieHumanHairline";
+import type { IAutoMovieHumanHairCoil } from "./IAutoMovieHumanHairCoil";
 import type { IAutoMovieHumanHairDesign } from "./IAutoMovieHumanHairDesign";
+import type { IAutoMovieHumanHairPigment } from "./IAutoMovieHumanHairPigment";
+import type { IAutoMovieHumanScalpPoint } from "./IAutoMovieHumanScalpPoint";
 
 /** Scalp hair as length, curl, colour and hairline. */
 export interface IAutoMovieHumanScalpHair {
@@ -15,8 +18,8 @@ export interface IAutoMovieHumanScalpHair {
    */
   style: AutoMovieHumanHairStyle | IAutoMovieHumanHairDesign;
 
-  /** Hair colour. */
-  color: AutoMovieHumanHairColor;
+  /** Hair colour as a word or as what makes it. */
+  color: AutoMovieHumanHairColor | IAutoMovieHumanHairPigment;
 
   /**
    * Length of the longest scalp hair from the scalp to the tip, straightened,
@@ -36,9 +39,9 @@ export interface IAutoMovieHumanScalpHair {
    * Curl pattern as one of the eight L'Oréal types, from straight (I) to
    * tightly coiled (VIII), defined by curve diameter, curl index, waves and
    * twists (as reviewed by Callender et al. 2026, J Cosmet Dermatol
-   * 25(4):e70828).
+   * 25(4):e70828), or the coil itself.
    */
-  curl: AutoMovieHumanHairCurl;
+  curl: AutoMovieHumanHairCurl | IAutoMovieHumanHairCoil;
 
   /**
    * Shape of the anterior hairline: `round` is a smooth concave contour;
@@ -46,8 +49,12 @@ export interface IAutoMovieHumanScalpHair {
    * horizontal frontal margin with mild recession; `bellShaped` raises the
    * midline point; `triangular` descends almost straight from the central
    * forehead to the temples.
+   *
+   * Or the line itself, as places in any order through which a smooth closed curve runs
+   * round the head: forehead, temples, over the ears and nape. Hair grows above it.
+   * Places on the wearer's right alone are mirrored to the left.
    */
-  hairline: AutoMovieHumanHairline;
+  hairline: AutoMovieHumanHairline | readonly IAutoMovieHumanScalpPoint[];
 
   /**
    * Hairs on a square centimetre of the scalp, 200 by default, a full head.
@@ -59,9 +66,16 @@ export interface IAutoMovieHumanScalpHair {
   density?: number;
 
   /**
-   * Height of the hair over the crown, millimetres, 16 by default. Hair that
-   * falls from a part has one, a bob or a crop past 47 mm. The other cuts and a
-   * style given as data lift their hair by rules of their own.
+   * Diameter of one hair, micrometres, 67 by default.
+   *
+   * @minimum 20
+   * @maximum 200
+   */
+  fibreUm?: number;
+
+  /**
+   * Height of the hair over the crown, millimetres, 16 by default. It lifts the
+   * locks of every style in proportion.
    *
    * @minimum 0
    * @maximum 40

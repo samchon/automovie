@@ -27,6 +27,7 @@ import { placeHumanBrowHairs } from "./placeHumanBrowHairs";
  * @param thickness Authored factor on the brow's height.
  * @param density Authored density.
  * @param seed The person's seed.
+ * @param length Mean length of a hair over the body of the brow, millimetres.
  * @returns The hairs, or null on a surface that backs none of them.
  */
 export function prepareHumanBrowHairs(
@@ -36,6 +37,7 @@ export function prepareHumanBrowHairs(
   thickness: number,
   density: number,
   seed: number,
+  length: number = HUMAN_BROW_GROOM.length.body,
 ): IHumanBrowHairs | null {
   const { segments }: typeof HUMAN_BROW_GROOM = HUMAN_BROW_GROOM;
   const rows: number = segments + 1;
@@ -45,6 +47,7 @@ export function prepareHumanBrowHairs(
     thickness,
     density,
     seed,
+    length,
   );
   const count: number = places.length / 3;
   const sign: number = side === "right" ? 1 : -1;

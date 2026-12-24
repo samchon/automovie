@@ -251,21 +251,28 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           color: HUMAN_PARAMETER_HAIR_COLOR,
           length: { type: "range", min: 0, max: 1500 },
           curl: {
-            type: "choice", values: { I: true, II: true, III: true, IV: true, V: true, VI: true, VII: true, VIII: true },
+            type: "variant", values: { I: true, II: true, III: true, IV: true, V: true, VI: true, VII: true, VIII: true },
+            read: (input: object, path: string, errors: IAutoMovieHumanError[]): unknown =>
+              copyHumanParameterForm(input, { fields: { diameterMm: "number", pitchMm: "number" } }, path, errors),
           },
           hairline: {
-            type: "choice", values: { round: true, mShaped: true, rectangular: true, bellShaped: true, triangular: true },
+            type: "variant", values: { round: true, mShaped: true, rectangular: true, bellShaped: true, triangular: true },
+            read: (input: object, path: string, errors: IAutoMovieHumanError[]): unknown =>
+              copyHumanParameterForm(input, { list: { fields: { bearing: "number", elevation: "number" } } }, path, errors),
           },
           density: { type: "range", min: 10, max: 400, optional: true },
+          fibreUm: { type: "range", min: 20, max: 200, optional: true },
           lift: { type: "range", min: 0, max: 40, optional: true },
           recession: { type: "range", min: -20, max: 60, optional: true },
         },
       },
       browPair: humanParameterPair({
         color: HUMAN_PARAMETER_HAIR_COLOR, thickness: { type: "range", min: 0.3, max: 2, optional: true }, density: { type: "range", min: 0, max: 1, optional: true },
+        lengthMm: { type: "range", min: 1, max: 30, optional: true }, gapMm: { type: "range", min: 0, max: 40, optional: true },
       }),
       lashPair: humanParameterPair({
         color: HUMAN_PARAMETER_HAIR_COLOR, length: { type: "range", min: 0, max: 15 },
+        perMm: { type: "range", min: 0.5, max: 15, optional: true }, curlDeg: { type: "range", min: 0, max: 180, optional: true },
       }),
       underwear: {
         type: "group", fields: {

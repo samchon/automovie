@@ -4,9 +4,12 @@ import type {
   IAutoMovieMesh,
 } from "@automovie/interface";
 
+import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
+import { settleHumanFields } from "../appearance-model/settleHumanFields";
 import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
 import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import { traceHumanLidRing } from "../eye-rig/traceHumanLidRing";
+import { settleHumanHairColor } from "../hair-material/settleHumanHairColor";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { HUMAN_LASH_LAW } from "./HUMAN_LASH_LAW";
@@ -29,10 +32,11 @@ import { sampleHumanLashShafts } from "./sampleHumanLashShafts";
  * `length` is the longest upper lash in millimetres, from 0 to 15. Zero
  * removes both rows of that side and reads nothing from the skin; the other
  * side is unaffected. A length outside takes the nearest one inside and is named. The lower row is designed from it by the law's length
- * ratio, not authored. Colour never changes geometry.
+ * ratio, not authored, and so are its number of lashes and their curl. Colour never
+ * changes geometry.
  *
  * The margins are recovered once, when a side first needs them. Each side
- * keeps the rows of its last length and the set of its last colour, so an
+ * keeps the rows of its last shape and the set of its last colour, so an
  * unchanged side returns the identical set. Posed sampling prepares nothing.
  *
  * @param skin The rest generation.
@@ -92,7 +96,7 @@ export function prepareHumanEyelashes(
     diagnostics: IHumanLashDiagnostic[],
   ) => IHumanLashSet | undefined {
     let placed: IPlaced | IUnplaced | undefined;
-    let grown: number | undefined;
+    let grown: string | undefined;
     let set: IHumanLashSet | undefined;
     return (
       authored: IAutoMovieHumanEyelash,
@@ -108,11 +112,29 @@ export function prepareHumanEyelashes(
           vertex: null,
           reason: `the longest lash is a length from 0 to 15 mm, and ${length} mm is drawn`,
         });
-      const lash: IAutoMovieHumanEyelash = { ...authored, length };
-      if (lash.length === 0) return undefined;
-      if (placed === undefined || placed.length !== lash.length || grown !== seed) {
-        placed = place(side, lash.length, seed);
-        grown = seed;
+      if (length === 0) return undefined;
+      const findings: IHumanAppearanceFinding[] = [];
+      const { perMm = law.upper.perMm, curlDeg }: IAutoMovieHumanEyelash = settleHumanFields(
+        `lashPair.${side}`, authored, { perMm: [0.5, 15], curlDeg: [0, 180] }, findings,
+      );
+      const lash: IAutoMovieHumanEyelash = {
+        length, color: settleHumanHairColor(`lashPair.${side}.color`, authored.color, findings),
+      };
+      for (const { path, reason } of findings)
+        diagnostics.push({ side, row: null, path: `$input.${path}`, vertex: null, reason });
+      const key: string = [length, seed, perMm, curlDeg].join();
+      if (placed === undefined || grown !== key) {
+        const curl: number = curlDeg === undefined ? law.upper.curl : curlDeg * Math.PI / 180;
+        placed = place(side, length, seed, {
+          ...law,
+          upper: { ...law.upper, perMm, curl },
+          lower: {
+            ...law.lower,
+            perMm: law.lower.perMm * (perMm / law.upper.perMm),
+            curl: law.lower.curl * (curl / law.upper.curl),
+          },
+        });
+        grown = key;
         set = undefined;
       }
       if (!placed.success) {
@@ -136,7 +158,12 @@ export function prepareHumanEyelashes(
     };
   }
 
-  function place(side: "left" | "right", length: number, seed: number): IPlaced | IUnplaced {
+  function place(
+    side: "left" | "right",
+    length: number,
+    seed: number,
+    own: IHumanLashLaw,
+  ): IPlaced | IUnplaced {
     const skinned: IHumanLashSurface = read();
     const { positions }: IHumanLashSurface = skinned;
     if (margins === undefined) {
@@ -149,7 +176,7 @@ export function prepareHumanEyelashes(
       margins.get(side === "right" ? 1 : -1);
     if (lids === undefined)
       return {
-        success: false, length, diagnostics: [{
+        success: false, diagnostics: [{
           side, row: null, path: `$skin.eyelid.${side}`, vertex: null, reason: "the eye has no lid margins",
         }],
       };
@@ -169,7 +196,7 @@ export function prepareHumanEyelashes(
         raised ? first! : second!,
         side,
         "upper",
-        law,
+        own,
         seed,
       );
     const lower: IHumanLashRow | null =
@@ -178,13 +205,13 @@ export function prepareHumanEyelashes(
         raised ? second! : first!,
         side,
         "lower",
-        law,
+        own,
         seed,
       );
     if (profile) profile.rows += 2;
     if (upper === null || lower === null)
       return {
-        success: false, length, diagnostics: ([["upper", upper], ["lower", lower]] as const)
+        success: false, diagnostics: ([["upper", upper], ["lower", lower]] as const)
           .filter((
             [, grown]: readonly ["upper" | "lower", IHumanLashRow | null],
           ): boolean => grown === null)
@@ -212,7 +239,6 @@ export function prepareHumanEyelashes(
     const points: number = 3 * (law.segments + 1) * all.length;
     return {
       success: true,
-      length,
       rows,
       count: all.length,
       vertices: Uint32Array.from(used).sort((a: number, b: number): number => a - b),
@@ -234,12 +260,9 @@ export function prepareHumanEyelashes(
   }
 }
 
-/** One side's rows for one authored length. */
+/** One side's rows for one authored shape. */
 interface IPlaced {
   success: true;
-
-  /** The authored length, millimetres. */
-  length: number;
 
   /** The upper then the lower row. */
   rows: readonly [IHumanLashRow, IHumanLashRow];
@@ -254,12 +277,9 @@ interface IPlaced {
   sample: IHumanLashSet["sample"];
 }
 
-/** Why one side has no rows for one authored length. */
+/** Why one side has no rows for one authored shape. */
 interface IUnplaced {
   success: false;
-
-  /** The authored length, millimetres. */
-  length: number;
 
   /** The side's faults in recovery order. */
   diagnostics: IHumanLashDiagnostic[];

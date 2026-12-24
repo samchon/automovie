@@ -13,7 +13,7 @@ import { dressHumanHair } from "../hair-style/dressHumanHair";
 import { levelHumanHairHem } from "../hair-style/levelHumanHairHem";
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium";
-import { HUMAN_DEFAULT_HAIR_HELICES } from "./HUMAN_DEFAULT_HAIR_HELICES";
+import { HUMAN_HAIR_RADIUS } from "./HUMAN_HAIR_RADIUS";
 import type { IHumanHairCover } from "./IHumanHairCover";
 import type { IHumanHairHelix } from "./IHumanHairHelix";
 import type { IHumanHairRoots } from "./IHumanHairRoots";
@@ -23,9 +23,11 @@ import type { IHumanHairStrands } from "./IHumanHairStrands";
 import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
 import type { IHumanScalpHair } from "./IHumanScalpHair";
 import { coverHumanHair } from "./coverHumanHair";
+import { followHumanHairline } from "./followHumanHairline";
 import { plantHumanHairRoots } from "./plantHumanHairRoots";
 import { prepareHumanHairShell } from "./prepareHumanHairShell";
 import { prepareHumanHairline } from "./prepareHumanHairline";
+import { resolveHumanHairHelix } from "./resolveHumanHairHelix";
 import { settleHumanScalpHair } from "./settleHumanScalpHair";
 import { shadeHumanHair } from "./shadeHumanHair";
 
@@ -51,21 +53,23 @@ export function prepareHumanHeadHair(
   const { hair }: ReturnType<typeof settleHumanScalpHair> = settleHumanScalpHair(authored);
   if (hair.length === 0) return null;
   const findings: IHumanAppearanceFinding[] = [];
-  const helix: IHumanHairHelix | null = HUMAN_DEFAULT_HAIR_HELICES[hair.curl];
+  const helix: IHumanHairHelix | null = resolveHumanHairHelix(hair.curl);
   const cranium: IHumanHairCranium = prepareHumanHairCranium(skin);
   const centre: AutoMovieVector3Tuple = cranium.centre;
   const length: number = hair.length / 1000;
   const design: IAutoMovieHumanHairDesign = styleHumanHair(hair);
   const share: number = (hair.density ?? FULL_DENSITY) / FULL_DENSITY;
-  const line: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(
-    skin, hair.hairline, centre[1], (hair.recession ?? 0) / 1000,
-  );
+  const raised: number = (hair.recession ?? 0) / 1000;
+  const line: ReturnType<typeof prepareHumanHairline> = typeof hair.hairline === "string"
+    ? prepareHumanHairline(skin, hair.hairline, centre[1], raised)
+    : followHumanHairline(hair.hairline, centre, raised);
   const roots: IHumanHairRoots = plantHumanHairRoots(
     skin, (point: AutoMovieVector3Tuple): number => line(point) + waver(point, centre), share * DENSITY,
   );
   const shell: IHumanHairShell = prepareHumanHairShell(cranium);
   const strands: IHumanHairStrands = dressHumanHair(
     design, skin, cranium, shell, roots, VERTICES, length, helix, share,
+    hair.fibreUm === undefined ? HUMAN_HAIR_RADIUS : hair.fibreUm / 2e6,
   );
   const hem: IAutoMovieHumanHairHem | null = design.hem;
   if (hem !== null) {

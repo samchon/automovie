@@ -5,7 +5,7 @@ import type { IHumanLashShafts } from "./IHumanLashShafts";
 /**
  * One side's lashes bound to one skin generation.
  *
- * Geometry depends on the skin and the authored length alone. A colour edit
+ * Geometry depends on the skin and every authored field but the colour. A colour edit
  * returns a new set sharing the same rows and sampler.
  */
 export interface IHumanLashSet {
