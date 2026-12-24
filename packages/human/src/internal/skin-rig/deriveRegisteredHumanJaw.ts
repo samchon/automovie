@@ -242,7 +242,7 @@ export function deriveRegisteredHumanJaw(
     const precision: number = 128 * Number.EPSILON * V.norm(arm);
     if (aside > WIDEST) {
       note("jawLeft, jawRight", `The incisors move ${aside.toFixed(2)} mm aside, further than ${WIDEST} mm. The jaw is drawn without these motions.`);
-      left = rightward = aside = 0;
+      [left, rightward, aside] = [0, 0, 0];
     } else {
       if (Math.abs(aside - lateral) <= precision) aside = lateral;
       else note("jawLeft, jawRight", `The incisors move ${aside.toFixed(2)} mm aside and the head names ${lateral.toFixed(2)} mm. The registered motions are drawn.`);
