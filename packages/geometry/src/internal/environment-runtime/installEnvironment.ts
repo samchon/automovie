@@ -48,7 +48,9 @@ import { environmentScene } from "./environmentScene";
 import { environmentShape } from "./environmentShape";
 import { environmentStates } from "./environmentStates";
 import { firstBlock } from "./firstBlock";
+import { groundShape } from "./groundShape";
 import { jointClearances } from "./jointClearances";
+import { layGround } from "./layGround";
 import { mechanismMoves } from "./mechanismMoves";
 import { roomFaces } from "./roomFaces";
 import { roomViews } from "./roomViews";
@@ -303,7 +305,7 @@ export function installEnvironment(
         // A mechanism whose state cannot be read stands as it is declared.
         for (const { path, state: joints, frame } of selected.value ?? []) {
           const placement = placements.find((one) => one.path.length === path.length && one.path.every((name, i) => name === path[i]))!;
-          const shapes = stand({ ...placement, ...(frame && { frame }) }, joints);
+          const shapes = stand({ ...placement, ...(frame && { frame }) }, joints, state.grounds.filter(({ entryId }) => entryId === placement.id));
           if (!shapes.success) errors.push(...shapes.errors);
           if (shapes.value !== null) moved.set(placement.id, shapes.value);
         }
@@ -394,17 +396,18 @@ export function installEnvironment(
         : { success: true, value: snapshot, ...heard };
     }
 
-    /** Place the solids of a placed model with its joints at a state. */
+    /** Place the solids and the grounds of a placed model with its joints at a state. */
     function stand(
       { id, frame, model, anchoredParts }: IAutoMovieCompiledEnvironment["placements"][number],
       state: IAutoMovieModelReader.IState,
+      grounds: readonly IEnvironmentState.IGround[],
     ): Result<readonly IAutoMovieEnvironmentCollisionShape[]> {
       if (model === null) return { success: true, value: [] };
       const rest = request.model.product(model, { type: "solids" });
       if (rest.value === null)
         return dependent(rest.success ? [] : rest.errors);
       const reader = request.model.prepare(model, {
-        tables: ["solids"],
+        tables: ["solids", "pose"],
         sites: [],
       });
       if (reader.value === null)
@@ -425,9 +428,19 @@ export function installEnvironment(
         for (const [index, shape] of read.value?.solids.entries() ?? [])
           shapes.push(environmentShape(id, part, index, frame, shape, anchoredParts.includes(part), surfaces[part] ?? material, substances));
       }
-      return errors.size
+      const solids: Result<readonly IAutoMovieEnvironmentCollisionShape[]> = errors.size
         ? { ...dependent([...errors.values()]), value: shapes }
         : { success: true, value: shapes };
+      if (!grounds.length) return solids;
+      // What is wrong with the state stands with the solids already.
+      const sites = reader.value.read({ type: "pose", state }).value?.affordances ?? [];
+      return beside<readonly IAutoMovieEnvironmentCollisionShape[], Told>(solids, request.run({}, (context) => {
+        const laid = environmentAttempt("environment.route", () => grounds.flatMap((ground) => {
+          const patch = layGround(ground, frame, sites);
+          return patch ? [groundShape(patch, (content) => context.digest(content))] : [];
+        }));
+        return { ...laid, value: [...shapes, ...(laid.value ?? [])] };
+      }));
     }
 
     function dependent(

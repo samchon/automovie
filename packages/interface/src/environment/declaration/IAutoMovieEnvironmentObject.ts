@@ -31,6 +31,9 @@ export interface IAutoMovieEnvironmentObject {
    * treads of a stair. Each is one patch of ground beside those of `space`. The sites
    * that a way names are ground already. None when absent.
    *
+   * A site goes with the joints that carry it. So a route leads over a deck where its
+   * hinge has brought it, and over none that stands upright.
+   *
    * @uniqueItems
    */
   grounds?: readonly string[];

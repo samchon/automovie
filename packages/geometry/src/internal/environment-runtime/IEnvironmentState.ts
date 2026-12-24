@@ -19,6 +19,7 @@ import type {
   IAutoMoviePhysicalShapeBox,
   IAutoMoviePropSpec,
   IAutoMovieRigidTransform,
+  IAutoMovieSurface,
   IAutoMovieVector3,
   IAutoMovieWallMount,
   IAutoMovieWorldBounds,
@@ -32,6 +33,8 @@ export interface IEnvironmentState {
   readonly layout: IAutoMovieCompiledEnvironment;
   readonly anchors: IAutoMovieEnvironmentAnchor[];
   readonly patches: IEnvironmentState.IPatch[];
+  /** The grounds of the placed models, which move with them. */
+  readonly grounds: IEnvironmentState.IGround[];
   readonly collisions: IAutoMovieEnvironmentCollisionShape[];
   readonly lights: IAutoMovieEnvironmentLightSet.IEmitter[];
   readonly sets: IAutoMovieEnvironmentLightSet[];
@@ -109,6 +112,17 @@ export namespace IEnvironmentState {
       finish: IAutoMovieEnvironmentFinish | null;
       pieces: IAutoMovieVector3[][];
     }[];
+  }
+  /** A ground of a placed model, before it is laid in the world. */
+  export interface IGround extends Pick<IPatch, "walkable" | "depth"> {
+    readonly entryId: string;
+    readonly spaceId: string;
+
+    /** The surface, in the frame of the model or in that of its site. */
+    readonly surface: IAutoMovieSurface;
+
+    /** The site whose area it is, and which carries it; absent for one stated in the model's space. */
+    readonly site?: string;
   }
   export interface IPatch {
     readonly support: IAutoMovieEnvironmentSupport;

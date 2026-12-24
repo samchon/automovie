@@ -4,8 +4,9 @@ import { prepareCompose } from "../rigid-transforms/rigidTransform";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentKind } from "./IEnvironmentKind";
-import { environmentPatch } from "./environmentPatch";
+import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentWay } from "./environmentWay";
+import { layGround } from "./layGround";
 import { supportArea } from "./supportArea";
 
 /** Stand a model in its place, with the faces that carry others and the ways that it offers. */
@@ -38,21 +39,28 @@ export function environmentObject(
     if (walkable.some((key) => !surfaces.some((s) => s.id === key)))
       report(new EnvironmentFault([...at, "space", "walkable"], "Unresolved walkable surface"));
     const taken = new Set<string>(surfaces.map((surface) => surface.id));
-    const patches = [
-      ...surfaces.flatMap((surface) => attempt([...at, "space", "surfaces", surface.id], () =>
-        [environmentPatch(owner, spaceId, surface, frame, walkable.includes(surface.id))]) ?? []),
-      ...grounds.flatMap((name, i) => attempt([...at, "grounds", i], () => {
-        const site = siteOf(name);
-        const area = site ? supportArea(site) : null;
-        if (!area) throw new EnvironmentFault([], (site ? "The site has no area: " : "Missing site ") + name);
-        if (taken.size === taken.add(name).size) throw new EnvironmentFault([], "Duplicate ground " + name);
-        return [environmentPatch(owner, spaceId, { id: name, kind: "site", polygon: [...area.outline],
-          height: { kind: "constant", value: 0 }, ...(site?.load !== undefined && { load: site.load }) }, world(area.frame), true)];
-      }) ?? []),
-    ];
     // The parts of the object are its body below the faces.
-    builder.space(spaceId, body.space ? [id, body.space.id] : [id],
-      model.scene.parts.length ? patches.map((patch) => ({ ...patch, depth: 0 })) : patches);
+    const depth = model.scene.parts.length ? { depth: 0 } : {};
+    const patches: IEnvironmentState.IPatch[] = [];
+    function lay(ground: Omit<IEnvironmentState.IGround, "entryId" | "spaceId">): void {
+      const whole: IEnvironmentState.IGround = { ...ground, ...depth, entryId: owner, spaceId };
+      const patch = layGround(whole, frame, model.scene.affordances ?? []);
+      // A joint can still bring a site down that stands upright now.
+      if (patch) patches.push(patch);
+      else if (!model.joints.length) throw new EnvironmentFault([], `The site stands upright and bears nothing: ${ground.surface.id}`);
+      builder.state.grounds.push(whole);
+    }
+    for (const surface of surfaces) attempt([...at, "space", "surfaces", surface.id], () =>
+      lay({ surface, walkable: walkable.includes(surface.id) }));
+    for (const [i, name] of grounds.entries()) attempt([...at, "grounds", i], () => {
+      const site = siteOf(name);
+      const area = site ? supportArea(site) : null;
+      if (!area) throw new EnvironmentFault([], (site ? "The site has no area: " : "Missing site ") + name);
+      if (taken.size === taken.add(name).size) throw new EnvironmentFault([], "Duplicate ground " + name);
+      lay({ site: name, walkable: true, surface: { id: name, kind: "site", polygon: [...area.outline],
+        height: { kind: "constant", value: 0 }, ...(site?.load !== undefined && { load: site.load }) } });
+    });
+    builder.space(spaceId, body.space ? [id, body.space.id] : [id], patches);
     if (!body.ways?.length) return;
     const names = new Set<string>();
     for (const way of body.ways) attempt([...at, "ways", way.id], () => {

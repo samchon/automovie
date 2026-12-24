@@ -71,6 +71,7 @@ export function environmentLayout(
     layout: { id: source.id, scope, placements, spaces, key: "" },
     anchors: [],
     patches: [],
+    grounds: [],
     collisions: [],
     lights: [],
     sets: [],
