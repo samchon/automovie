@@ -1,1 +1,3 @@
+export * from "./AutoMovieMotionCollaboration";
 export * from "./AutoMovieMotionHumanSocial";
+export * from "./AutoMovieMotionSocial";
