@@ -1,6 +1,7 @@
 import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
+import type { IAutoMoviePlacedContinuityCustodyProps } from "./IAutoMoviePlacedContinuityCustodyProps";
 import type { IAutoMoviePlacedContinuityResultChecked } from "./IAutoMoviePlacedContinuityResultChecked";
 import type { IAutoMoviePlacedContinuityResultExcluded } from "./IAutoMoviePlacedContinuityResultExcluded";
 import type { IAutoMoviePlacedContinuityResultUnsupported } from "./IAutoMoviePlacedContinuityResultUnsupported";
@@ -10,8 +11,8 @@ import type { IAutoMoviePlacedContinuityTransformObservationPresent } from "./IA
 import type { IAutoMoviePlacedContinuityTransformProps } from "./IAutoMoviePlacedContinuityTransformProps";
 
 /**
- * Engine input and result for one declared placed transform or continuity
- * edge.
+ * Engine input and result for one declared placed transform, continuity edge or
+ * custody requirement.
  */
 export namespace IAutoMoviePlacedContinuity {
   /**
@@ -36,7 +37,8 @@ export namespace IAutoMoviePlacedContinuity {
   /** One declared observation or requirement at the caller's evidence path. */
   export type IProps =
     | IAutoMoviePlacedContinuityTransformProps
-    | IAutoMoviePlacedContinuityStepProps;
+    | IAutoMoviePlacedContinuityStepProps
+    | IAutoMoviePlacedContinuityCustodyProps;
 
   /** The caller's evidence path, shared by every requirement kind. */
   export interface IPropsBase {

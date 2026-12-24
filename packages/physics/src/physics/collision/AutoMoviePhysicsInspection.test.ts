@@ -10,6 +10,21 @@ test("a cut excludes a step", () => {
   assert.equal(inspection.continuity({ kind: "step", boundary: "cut", path: "foot" }).value.type, "excluded");
 });
 
+test("a holder that is not allowed is told, an allowed one is not, and an unseen one is not judged", () => {
+  const holds = (allowed: readonly (string | null)[], holder?: string | null) =>
+    inspection.continuity({ kind: "custody", path: "prop", allowed, ...(holder === undefined ? {} : { holder }) });
+  const found = (allowed: readonly (string | null)[], holder: string | null): number => {
+    const { value } = holds(allowed, holder);
+    assert.ok(value.type === "checked");
+    return value.violations.length;
+  };
+  assert.equal(found([null], "a"), 1);
+  assert.equal(found(["a"], null), 1);
+  assert.equal(found(["a", null], "a"), 0);
+  assert.equal(found(["a", null], null), 0);
+  assert.equal(holds(["a"]).value.type, "unsupported");
+});
+
 test("the tightest whole-part allowance is half open and unordered", () => {
   const row = { first: "b", second: "a", startSeconds: 1, endSeconds: 2, maxPenetration: 0.2 };
   const rows = [row, { ...row, first: "a", second: "b", maxPenetration: 0.1 },

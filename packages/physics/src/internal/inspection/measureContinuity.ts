@@ -23,6 +23,11 @@ export function measureContinuity(
     };
   }
   switch (input.kind) {
+    case "custody":
+      if (input.holder === undefined) return unsupported();
+      if (!input.allowed.includes(input.holder))
+        violations.push(placementError(path, input.holder, "an allowed holder"));
+      break;
     case "transform":
       if (!input.observation) return unsupported();
       if (
