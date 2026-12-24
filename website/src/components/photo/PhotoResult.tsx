@@ -194,12 +194,13 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
     }
   }
 
-  const hasScale: boolean = measurement?.fields.some((f) => f.type === "measured") ?? false;
+  const hasScale: boolean = measurement?.anatomy.stature !== undefined ||
+    (measurement?.fields.some((f) => f.type === "measured") ?? false);
   return <section className="am-panel">
     <h2>Editable Human parameters</h2>
-    {(hasScale || photo) && <>
+    {(measurement || photo) && <>
       <p>The selected head supplies unmeasured features. Supply age and mass together to estimate missing measurements from US Army surveys.</p>
-      {!hasScale && <p>Body measurements use defaults until you measure a scaled view.</p>}
+      {!hasScale && <p>No photo tells the size. The body keeps the proportions of the photos at the height expected of such a person, until you enter a height or a scale.</p>}
       {photo && <fieldset disabled={working}>
         <legend>Face and hair</legend>
         <label>Front view
@@ -258,7 +259,6 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
           })}>Generate parameters</button>
       </div>
     </>}
-    {measurement && !hasScale && !photo && <p>Add a scale reference or a front photo to generate parameters.</p>}
     <label>Open a saved Human JSON file
       <input type="file" disabled={working} accept=".json,application/json" onChange={(event: ChangeEvent<HTMLInputElement>): void => {
         const file: File | undefined = event.currentTarget.files?.[0];
@@ -290,6 +290,12 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
       {preview.problem && <p role="alert">These entries were changed so that the parameters can be used. {preview.problem}</p>}
       <p role="status">Parameters accepted. Both files keep the values shown above and omit survey predictions.
         Use the versioned record to check compatibility when reopening the file.</p>
+      {preview.assumed && <div className="am-photo-actions">
+        <p>The height of {Math.round(preview.assumed.stature)} mm is an estimate, because no photo tells the size. The files leave it out.</p>
+        <button type="button" disabled={working} onClick={() => resolve(JSON.stringify(preview.parameters, null, 2))}>
+          Keep the estimated size in the parameters
+        </button>
+      </div>}
       <label>Open portrait evidence for these parameters
         <input type="file" accept=".json,application/json" onChange={(event): void => {
           const file = event.currentTarget.files?.[0];
@@ -328,7 +334,9 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
             <td>{typeof value === "number"
               ? Number(value.toFixed(3)) + (key.endsWith("Angle") ? "°" : key === "bodyFatPercentage" ? "%" : " mm")
               : value}</td>
-            <td>{preview.estimate?.inferred.some((p) => p.key === key) ? "Survey prediction" :
+            <td>{preview.assumed?.fields.some((field) => field === key) ? "Photo proportion at the estimated height" :
+              preview.assumed && key === "stature" ? "Estimated height" :
+              preview.estimate?.inferred.some((p) => p.key === key) ? "Survey prediction" :
               Object.hasOwn(preview.parameters.body.anatomy, key) ? "Parameter" : "Human default"}</td>
           </tr>)}</tbody>
         </table></div>

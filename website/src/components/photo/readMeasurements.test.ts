@@ -123,6 +123,15 @@ test("an unscaled view reports relative dimensions until another view supplies a
   const depth = unscaled.measurement.fields.find((f) => f.field === "chestDepth");
   assert.ok(depth?.type === "relative");
   assert.ok(Math.abs(depth.ratios[0]!.ratio - 0.125) < 1e-12);
+  const { head, body } = PHOTO_PEOPLE.f1;
+  const expected = await resolvePhotoParameters({
+    measurement: unscaled.measurement, baseline: { id: "f1", head, sex: body.anatomy.sex },
+  });
+  if (typeof expected === "string") assert.fail(expected);
+  // The body keeps the proportion at a height that is told to be an estimate.
+  assert.deepEqual(expected.assumed?.fields, ["chestDepth"]);
+  assert.ok(Math.abs(expected.measures.chestDepth / expected.assumed!.stature - 0.125) < 1e-9);
+  assert.equal(expected.author.parameters.body.anatomy.stature, undefined);
   const scaled = await readMeasurements([
     sheet("front", { ...front, length: 300, pixels: 300 }), sheet("side", side),
   ]);

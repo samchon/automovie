@@ -15,7 +15,8 @@ import { VIEWS } from "./photoMarks";
 import type { IPhotoSheet, IMarks, Orientation } from "./photoMarks";
 import { readMeasurements } from "./readMeasurements";
 
-type Outcome = Awaited<ReturnType<typeof readMeasurements>>;
+/** Without a measurement, `problem` says why. */
+type Outcome = Partial<Awaited<ReturnType<typeof readMeasurements>>>;
 
 export function PhotoWorkspace({ heads }: { heads: IHead[] }): ReactElement {
   const next = useRef(1);
@@ -114,6 +115,6 @@ export function PhotoWorkspace({ heads }: { heads: IHead[] }): ReactElement {
     {pending && <p role="status">Reading marks…</p>}
     {outcome?.problem && <p role="alert">{outcome.problem}</p>}
     {photos.length > 0 && <PhotoControls key={generation} photos={photos} />}
-    <PhotoResult key={generation} heads={heads} photos={photos} measurement={outcome && "measurement" in outcome ? outcome.measurement : undefined} />
+    <PhotoResult key={generation} heads={heads} photos={photos} measurement={outcome?.measurement} />
   </>;
 }

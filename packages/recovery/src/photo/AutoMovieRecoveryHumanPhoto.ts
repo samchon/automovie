@@ -4,6 +4,7 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSex,
+  AutoMovieRecoveryHumanPhotoField,
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionRealization,
@@ -294,10 +295,26 @@ export namespace AutoMovieRecoveryHumanPhoto {
   export interface IPreview<Estimate> {
     /** Original author fields before any survey predictions. */
     author: IAdmission;
-    /** Neutral parameters including any accepted survey predictions. */
+    /** Neutral parameters including any accepted survey predictions and assumed measures. */
     parameters: Readonly<IAutoMovieHumanParameters>;
     measures: IAutoMovieHumanBodyMeasures;
     estimate?: Estimate;
+    /** Present where no photo and no known height gave the scale. */
+    assumed?: IAssumedHeight;
+  }
+
+  /** The height that Human expects of such a person, which stands in for the missing scale. */
+  export interface IAssumedHeight {
+    /**
+     * The height in millimetres. It is an estimate. Supply the known height
+     * instead where there is one.
+     *
+     * @exclusiveMinimum 0
+     */
+    stature: number;
+
+    /** Measures that the photos show as fractions of the height, taken at this one. */
+    fields: AutoMovieRecoveryHumanPhotoField[];
   }
 
   /** Supply the exports of @automovie/human to admit, decode or estimate. */
@@ -332,6 +349,9 @@ export namespace AutoMovieRecoveryHumanPhoto {
   /**
    * Admit a proposal or decode a plain or versioned neutral document.
    * Save author.identity separately from the optional survey estimate.
+   * Photos without a scale tell the proportions alone. The body then stands at
+   * the height that Human expects of such a person, `assumed` names it, and
+   * `author` keeps only what the photos told.
    * Human reports findings in admission order, and what it still admits comes
    * with them. The value is null only where Human admits nothing.
    */

@@ -220,7 +220,7 @@ export function PhotoHair({ file, value, onChange, mmPerPixel }: IProps): ReactE
       <p>Choose the cut, curl, hairline and straightened length yourself. Zero length means a shaved scalp.</p>
       <div className="am-photo-fields">{choice("color", "Color")}{choice("style", "Cut")}</div>
       <div className="am-photo-fields">{choice("curl", "Curl")}{choice("hairline", "Hairline")}</div>
-      <NumberField label="Longest strand (mm)" value={value.length} max={1500}
+      <NumberField label="Longest strand (mm)" value={value.length}
         change={(length) => { if (length !== undefined) onChange({ ...value, length }); }} />
       <button type="button" onClick={() => { move({}); onChange(initial); }}>Reset hair</button>
     </div>
