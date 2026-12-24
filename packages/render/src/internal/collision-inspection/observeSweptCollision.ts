@@ -1,7 +1,7 @@
 import type {
   IAutoMovieCompilerInspection,
   IAutoMovieSceneCollision,
-  IAutoMovieSweptCapsuleCollision,
+  IAutoMovieSweptCollision,
 } from "@automovie/interface";
 
 import type { IObserveSweptCollisionProps } from "./IObserveSweptCollisionProps";
@@ -111,7 +111,7 @@ export function observeSweptCollision(
       );
       continue;
     }
-    const sweep: IAutoMovieSweptCapsuleCollision.IResult =
+    const sweep: IAutoMovieSweptCollision.IResult =
       inspection.sweep({
         ...interval.props,
         maxPenetration: allowance,

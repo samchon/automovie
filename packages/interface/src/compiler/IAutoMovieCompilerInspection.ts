@@ -1,7 +1,7 @@
 import type {
   IAutoMoviePlacedContinuity,
   IAutoMovieSceneCollision,
-  IAutoMovieSweptCapsuleCollision,
+  IAutoMovieSweptCollision,
 } from "..";
 
 /** Measurements of geometry that is already placed in the world, independent of a film edit. */
@@ -11,10 +11,10 @@ export interface IAutoMovieCompilerInspection {
     request: IAutoMoviePlacedContinuity.IProps,
   ): IAutoMoviePlacedContinuity.IResult;
 
-  /** Examine the full interval of a pair of capsules with affine endpoint motion. */
+  /** Examine the full interval of two rigid bodies of any shape that slide and turn evenly. */
   sweep(
-    request: IAutoMovieSweptCapsuleCollision.IProps,
-  ): IAutoMovieSweptCapsuleCollision.IResult;
+    request: IAutoMovieSweptCollision.IProps,
+  ): IAutoMovieSweptCollision.IResult;
 
   /** Compare one placed layer within its budget and report every unresolved pair. */
   scene(

@@ -26,7 +26,7 @@ export type * from "./IAutoMoviePlacedContinuityTransformProps";
 export type * from "./IAutoMovieSceneCollision";
 export type * from "./IAutoMovieSceneEnvironmentUse";
 export type * from "./IAutoMovieSurfaceGraphicImageUse";
-export type * from "./IAutoMovieSweptCapsuleCollision";
+export type * from "./IAutoMovieSweptCollision";
 export type * from "./IAutoMovieTextureClosureInput";
 export type * from "./IAutoMovieTextureImageFacts";
 export type * from "./IAutoMovieUnavailableCollisionPair";

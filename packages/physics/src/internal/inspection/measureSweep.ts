@@ -1,105 +1,143 @@
 import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion as Quaternion,
+  AutoMovieGeometryVector3 as Vector,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieClosestSegmentPoints,
   IAutoMovieVector3,
-  IAutoMovieSweptCapsuleCollision as Sweep,
+  IAutoMovieSweptCollision as Sweep,
 } from "@automovie/interface";
 
-import { certifySweepInterval } from "./certifySweepInterval";
+import type { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
+import { prepareClearance } from "../clearance/prepareClearance";
+import { proveClearance } from "../clearance/proveClearance";
 
+/**
+ * Prove that two rigid bodies which slide and turn evenly keep within a depth, or give the
+ * first sample that goes deeper.
+ *
+ * The share of the interval is the one parameter of the general proof of clearance, which
+ * takes solids of any shape. Its first interval reads both ends, and each further one adds
+ * the middle of an interval that was not clear yet.
+ */
 export function measureSweep(input: Sweep.IProps): Sweep.IResult {
-  const { first, second, startSeconds, endSeconds, maxPenetration, maxIntervals } = input;
-  let compared: number = 0;
-  function defer(reason: Sweep.Deferral): Sweep.IResult {
+  const { first, second, startSeconds, endSeconds, maxPenetration, tolerance, maxIntervals } = input;
+  const seconds: number = endSeconds - startSeconds;
+  let placed: number = 0;
+  if (
+    first === null || second === null ||
+    !(seconds > 0 && seconds < Infinity) ||
+    !(maxPenetration >= 0 && maxPenetration < Infinity) ||
+    !(tolerance > 0 && tolerance < Infinity) ||
+    ![first, second].every(isKnown)
+  )
+    return defer(
+      "unsupported-motion",
+      "A body, its motion, the interval, the depth or the tolerance is not given as finite numbers.",
+      "Give both bodies with their motion, an interval with a length, a depth from 0 and a tolerance above 0.",
+    );
+  if (!(maxIntervals >= 1))
+    return defer("budget", "No interval may be examined.", "Allow at least one interval.");
+
+  const bodies: readonly Sweep.IBody[] = [first, second];
+  const slides: readonly number[] = bodies.map(({ shift }) => Vector.length(shift));
+  const turns: readonly number[] = bodies.map(({ turn }) => Vector.length(turn));
+  const prepared = prepareClearance({
+    links: bodies.map(({ solids }) => ({ parent: -1, line: null, solids })),
+  }).value;
+  /** Metres that a point of one body can go against the other. */
+  const way: number = bodies.reduce((sum, _, k) => {
+    const [x, y, z, radius]: readonly number[] = [...prepared.balls.slice(4 * k, 4 * k + 4)];
+    return sum + slides[k]! +
+      (turns[k] === 0 ? 0 : turns[k]! * (Math.hypot(x!, y!, z!) + radius!));
+  }, 0);
+  const answer: AutoMoviePhysicsClearanceProof.IAnswer = proveClearance({
+    bodies: prepared,
+    pairs: [{ type: "apart", a: 0, b: 1, gap: -maxPenetration }],
+    domain: [{ from: 0, to: 1 }],
+    place,
+    vary: ([from], [to], out): void =>
+      bodies.forEach((_, k) => out.set([slides[k]! * (to! - from!), turns[k]! * (to! - from!), 0], 3 * k)),
+    bend: (_from, _to, out): void =>
+      bodies.forEach((_, k) => out.set([slides[k]!, 0, turns[k]!, 0], 4 * k)),
+    slack: tolerance,
+    // Nothing goes further than the tolerance in this share, so a finer one tells no more.
+    resolution: Float64Array.of(way < Infinity ? tolerance / Math.max(way, tolerance) : 1),
+    until: "first",
+    most: maxIntervals + 1,
+  }).value[0]!;
+
+  const basis: Sweep.IBody["basis"] = bodies.every((body) => body.basis === "displayed")
+    ? "displayed"
+    : "proxy";
+  if (answer.type === "clear")
+    return { success: true, value: { type: "clear", basis, compared: placed - 1 } };
+  for (const { from, to, worst } of answer.spans)
+    if (worst !== null)
+      return {
+        success: true,
+        value: {
+          type: basis === "proxy" ? "proxy" : "confirmed",
+          seconds: secondsAt(worst.at),
+          startSeconds: secondsAt(from),
+          endSeconds: secondsAt(to),
+          separation: worst.distance,
+          point: Vector.scale(Vector.add(worst.pointA, worst.pointB), 0.5),
+          compared: placed - 1,
+        },
+      };
+  if (answer.type === "untested")
+    return defer(
+      "unsupported-motion",
+      answer.reason ?? "No distance of these solids is known.",
+      "Give each body a solid whose distance to the other one can be read, and a motion with a bound.",
+    );
+  return placed > maxIntervals
+    ? defer("budget", `The ${maxIntervals} intervals were used up.`, "Allow more intervals, or ask for a shorter time.")
+    : defer(
+        "precision",
+        "The bodies come so near to the allowed depth that the tolerance does not tell on which side they are.",
+        "State another tolerance.",
+      );
+
+  function place([share]: Float64Array, out: Float64Array): void {
+    ++placed;
+    bodies.forEach(({ place: { position, rotation }, shift, turn }, k) => {
+      const { x, y, z }: IAutoMovieVector3 = Vector.add(position, Vector.scale(shift, share!));
+      const at = Quaternion.multiply(
+        Quaternion.fromAxisAngleVector(Vector.scale(turn, share!)),
+        rotation,
+      );
+      out.set([x, y, z, at.x, at.y, at.z, at.w], 7 * k);
+    });
+  }
+
+  function secondsAt([share]: Float64Array): number {
+    return startSeconds + share! * seconds;
+  }
+
+  function defer(kind: Sweep.Deferral, reason: string, fix: string): Sweep.IResult {
+    const compared: number = Math.max(placed - 1, 0);
     return {
       success: false,
-      value: { type: "deferred", reason, compared },
+      value: { type: "deferred", reason: kind, compared },
       errors: [
         {
           domain: "collision",
           severity: "error",
           path: "",
-          kind: reason,
+          kind,
           value: compared,
-          expected: "a resolved affine sweep within the interval budget",
-          reason: "No complete separation certificate could be established.",
-          fix: "Check endpoint motion, precision and the interval allocation.",
+          expected: "Two bodies whose whole motion can be compared within the intervals",
+          reason,
+          fix,
         },
       ],
     };
   }
-  if (!first || !second || !(endSeconds > startSeconds && first.radius > 0 && second.radius > 0 &&
-      maxPenetration >= 0 && Number.isSafeInteger(maxIntervals)) ||
-      ![startSeconds, endSeconds, maxPenetration, first.radius, second.radius].every(Number.isFinite))
-    return defer("unsupported-motion");
-  const basis = first.basis === "displayed" && second.basis === "displayed"
-    ? "displayed"
-    : "proxy";
-  if (![first, second].every((span) => [span.a0, span.a1, span.b0, span.b1].every(
-    (point) => [point.x, point.y, point.z].every(Number.isFinite)))) return defer("unsupported-motion");
-  const a = V.prepareLerp(first.a0, first.a1);
-  const b = V.prepareLerp(first.b0, first.b1);
-  const c = V.prepareLerp(second.a0, second.a1);
-  const d = V.prepareLerp(second.b0, second.b1);
-  const stack: [number, number][] = [[startSeconds, endSeconds]];
-  while (stack.length) {
-    if (compared >= maxIntervals) return defer("budget");
-    ++compared;
-    const [lo, hi] = stack.pop()!;
-    const time = Number.isFinite(hi - lo)
-      ? lo + (hi - lo) / 2
-      : lo / 2 + hi / 2;
-    const result = certifySweepInterval(
-      first,
-      second,
-      maxPenetration,
-      startSeconds,
-      endSeconds,
-      lo,
-      hi,
-      time,
-    );
-    if (result === "clear") continue;
-    if (result === "violation") {
-      const t = (time - startSeconds) / (endSeconds - startSeconds);
-      if (!Number.isFinite(t) || !Number.isFinite(endSeconds - startSeconds))
-        return defer("precision");
-      let closest: IAutoMovieClosestSegmentPoints;
-      try {
-        closest =
-          AutoMovieGeometryMath.closestPointsBetweenSegments(a(t), b(t), c(t), d(t));
-      } catch {
-        return defer("precision");
-      }
-      const separation: number = closest.distance -
-        first.radius -
-        second.radius;
-      if (!Number.isFinite(separation) || !(separation <
-        -maxPenetration))
-        return defer("precision");
-      const point: IAutoMovieVector3 = V.prepareLerp(closest.pointA, closest.pointB)(
-        first.radius / (first.radius + second.radius),
-      );
-      if (![point.x, point.y, point.z].every(Number.isFinite))
-        return defer("precision");
-      return {
-        success: true,
-        value: {
-          type: basis === "proxy" ? "proxy" : "confirmed",
-          seconds: time,
-          startSeconds: lo,
-          endSeconds: hi,
-          separation,
-          point,
-          compared,
-        },
-      };
-    }
-    if (time === lo || time === hi) return defer("precision");
-    stack.push([time, hi], [lo, time]);
-  }
-  return { success: true, value: { type: "clear", basis, compared } };
+}
+
+function isKnown({ place: { position, rotation }, shift, turn }: Sweep.IBody): boolean {
+  return [position, rotation, shift, turn].every(
+    (one) => Object.values(one).every(Number.isFinite),
+  );
 }

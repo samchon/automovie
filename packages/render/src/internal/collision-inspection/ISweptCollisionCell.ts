@@ -1,4 +1,4 @@
-import type { IAutoMovieSweptCapsuleCollision } from "@automovie/interface";
+import type { IAutoMovieSweptCollision } from "@automovie/interface";
 
 /**
  * A source-certified motion cell between two named parts.
@@ -11,7 +11,7 @@ export interface ISweptCollisionCell {
   /**
    * The Engine cell, without the depth the layer's windows decide.
    */
-  readonly props: Omit<IAutoMovieSweptCapsuleCollision.IProps, "maxPenetration">;
+  readonly props: Omit<IAutoMovieSweptCollision.IProps, "maxPenetration">;
   /**
    * Film seconds minus layer seconds.
    */

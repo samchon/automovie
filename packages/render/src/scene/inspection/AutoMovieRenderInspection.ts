@@ -15,7 +15,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieSceneCollision,
   IAutoMovieSectionPlane,
-  IAutoMovieSweptCapsuleCollision,
+  IAutoMovieSweptCollision,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type * as THREE from "three";
@@ -280,7 +280,7 @@ export namespace AutoMovieRenderInspection {
     readonly paths: readonly [string, string];
     /** The Engine cell, without the depth the layer's windows decide. */
     readonly props: Omit<
-      IAutoMovieSweptCapsuleCollision.IProps,
+      IAutoMovieSweptCollision.IProps,
       "maxPenetration"
     >;
     /** Film seconds minus layer seconds. */
