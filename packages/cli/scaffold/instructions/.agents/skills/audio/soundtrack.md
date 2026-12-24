@@ -1,6 +1,6 @@
 # Commissioned soundtrack
 
-Plan tracks and [loudness](film-sound.md#loudness) against the [delivery profile](../production/project-context.md#the-delivery-profile). A direct 3D film's dialogue belongs to its soundtrack. Follow [direct film speech](../video/rendering/speech.md) to time the mouths.
+Plan tracks and [loudness](film-sound.md#loudness) against the [delivery profile](../production/project-context.md#the-delivery-profile). Follow [direct film speech](../video/rendering/speech.md) to time the mouths.
 
 ## Sound list
 
@@ -39,4 +39,4 @@ Declare in `sound.rooms` each place whose reverberation should be heard.
 
 For deliberate quiet that the silence check stops, add a `silence` [allowance](../production/assembly.md#black-still-and-silent-stretches).
 
-Set the delivery intent's `loudness` to the profile targets, with a separate one for dialogue when it has its own level. Regenerate a line that the render reports too far from the dialogue target nearer to it.
+Set the delivery intent's `loudness` to the profile targets, with a separate one for dialogue when it has its own level. When the render reports a line too far from the dialogue target, regenerate it closer to that level.

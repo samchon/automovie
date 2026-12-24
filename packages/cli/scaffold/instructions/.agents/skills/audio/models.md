@@ -55,16 +55,12 @@ A model that recognizes speech, or offers only its own speakers, cannot clone a 
 
 ## Effects and ambience
 
-Look for a duration control for one effect, looping or continuation for a steady bed, and video input for a finished picture.
-
 - [ElevenLabs Sound Effects](https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert) exposes duration, looping and prompt influence separately from the description.
 - [Stable Audio 3](https://github.com/Stability-AI/stable-audio-3) generates effects and instrumental music under Stability's Community License. Its [prompt guide](https://stability.ai/guides/stable-audio-3-prompt-guide) covers sources, acoustic character, stems, audio variations and continuation.
 - [MOSS-SoundEffect](https://github.com/OpenMOSS/MOSS-TTS) is another purpose-built effects model.
 - [MMAudio](https://github.com/hkchengrex/MMAudio) conditions sound on a video clip, optionally with text. Code is MIT and checkpoints CC-BY-NC-4.0.
 
 ## Music
-
-Look for the control the score needs, such as a section plan, tempo, duration, instrumental output, lyrics, stems or continuation, and check which request mode offers it.
 
 - [ElevenLabs Music](https://elevenlabs.io/docs/api-reference/music/compose) accepts a single prompt or a structured composition plan. Controls for instrumental output and section durations depend on the request mode and model version.
 - [Lyria](https://aistudio.google.com/docs/music-generation) accepts text or an image for music. The clip and full-song endpoints have different duration behavior.
