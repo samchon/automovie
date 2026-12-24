@@ -15,6 +15,7 @@ import { AutoMovieKinematicsLoadReading } from "@automovie/kinematics";
 
 import { compileStaging } from "../internal/staging-compilation/compileStaging";
 import { registerPasses } from "../internal/staging-compilation/registerPasses";
+import { tellWork } from "../internal/staging-compilation/tellWork";
 
 /** Join all parts of the engine to the compilation of a staging. */
 export namespace AutoMovieCompilerStagingCompilation {
@@ -101,7 +102,8 @@ export namespace AutoMovieCompilerStagingCompilation {
    * absent at that second, and one whose rig is another one, needs a `start`.
    *
    * Every stage is told to the observer of the session when it begins and ends,
-   * and a solve with the statement that it serves.
+   * and a solve with the statement that it serves. A host that prepares a scene hears of the
+   * whole compilation and of each pose in the same way.
    *
    * It succeeds with a motion and a report. A wish that was missed is in the
    * report and is no failure.
@@ -131,12 +133,14 @@ export namespace AutoMovieCompilerStagingCompilation {
     const draw = (
       context: IAutoMovieCompilerQueryContext,
       { staging, continues }: IRequest,
-    ): ReturnType<typeof compileStaging> => compileStaging({
-      passes: passes(context),
-      staging,
-      continues: continues ?? null,
-      rig: (reference) => props.rig(context, reference),
-    });
+    ): ReturnType<typeof compileStaging> =>
+      tellWork(staging.id, "compile", null, () =>
+        compileStaging({
+          passes: passes(context),
+          staging,
+          continues: continues ?? null,
+          rig: (reference) => props.rig(context, reference),
+        }));
     return {
       compile: (context, request) => {
         const drawn: ReturnType<typeof draw> = draw(context, request);

@@ -18,6 +18,7 @@ import { planApproaches } from "./planApproaches";
 import { poseTarget } from "./poseTarget";
 import { rankTargets } from "./rankTargets";
 import { straightWays } from "./straightWays";
+import { tellWork } from "./tellWork";
 import { turnStrikes } from "./turnStrikes";
 import { valueOrBefore } from "./valueOrBefore";
 import { weighTargets } from "./weighTargets";
@@ -112,13 +113,21 @@ export function leadTargets(
     const solved: ISolvedKnot[] = targets.map(({ knot }) => knot);
     for (const [index, target] of found.entries()) {
       if (ranks[index] !== pass) continue;
-      const one: ReturnType<typeof poseTarget> = poseTarget(
-        timed,
-        movement,
-        target,
-        targets,
-        solved,
-        weighed.get(target.second) ?? [],
+      const one: ReturnType<typeof poseTarget> = tellWork(
+        staging.staging.id,
+        "pose",
+        target.statements.length === 1
+          ? staging.statements[target.statements[0]!]!.address
+          : null,
+        () =>
+          poseTarget(
+            timed,
+            movement,
+            target,
+            targets,
+            solved,
+            weighed.get(target.second) ?? [],
+          ),
       );
       if (!one.success)
         one.errors.forEach((finding) =>
