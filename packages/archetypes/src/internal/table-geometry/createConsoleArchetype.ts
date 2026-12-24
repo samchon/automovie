@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovieArchetypeConsole";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { withReference } from "../authored-measures/withReference";
 import { CONSOLE_FITS } from "./CONSOLE_FITS";
 import { CONSOLE_REFERENCE } from "./CONSOLE_REFERENCE";
@@ -30,19 +31,9 @@ export function createConsoleArchetype(
         }),
         constraints: CONSOLE_FITS,
         choices: {
-          size: {
-            value: params.size,
-            options: {
-              "48in": { figures: CONSOLE_SIZES["48in"] },
-              "60in": { figures: CONSOLE_SIZES["60in"] },
-              "72in": { figures: CONSOLE_SIZES["72in"] },
-              specimen: {
-                limits: authoredLimits<Dimension>(CONSOLE_UNITS, {
-                  width: "Measure the console along its operator's edge.",
-                }),
-              },
-            },
-          },
+          size: modelChoice<Dimension>(params.size, CONSOLE_SIZES, CONSOLE_UNITS, {
+            width: "Measure the console along its operator's edge.",
+          }),
         },
       },
       CONSOLE_REFERENCE,

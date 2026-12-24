@@ -17,16 +17,12 @@ const SUPPORTED: readonly Constraint[] = [
   },
 ];
 
-/** How the parts of one kind of table fit in each other. */
+/** How a top and what carries it fit in each other. */
 export function tableFits(
-  kind: AutoMovieArchetypeTable.Kind,
+  support: AutoMovieArchetypeTable.IForm["support"],
 ): readonly Constraint[] {
-  switch (kind) {
-    case "dining":
-    case "desk":
-    case "coffee":
-    case "workbench":
-    case "pupilDesk":
+  switch (support) {
+    case "legs":
       return [
         ...SUPPORTED,
         {
@@ -50,9 +46,7 @@ export function tableFits(
           reason: "The front and the rear grips of a side lie between its legs.",
         },
       ];
-    case "counter":
-    case "serviceCounter":
-    case "bar":
+    case "base":
       return [
         ...SUPPORTED,
         {
@@ -66,7 +60,7 @@ export function tableFits(
           reason: "The base is hollow between its ends.",
         },
       ];
-    case "altar":
+    case "pedestals":
       return [
         ...SUPPORTED,
         {

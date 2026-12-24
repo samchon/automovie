@@ -290,6 +290,25 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
+  // A dining table on two pedestals, which has no name here.
+  "table-own-parts-on-pedestals": {
+    create: () =>
+      AutoMovieArchetypeTable.create({
+        form: { name: "refectory table", support: "pedestals" },
+        ...AutoMovieArchetypeTable.REFERENCE.altar,
+        height: 0.75,
+        length: 2.4,
+        mass: 80,
+      }),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("x", "length"),
+      spanPromise("y", "height"),
+      partReaches("pedestal-left", "x", "max", 1.15),
+      ...placedAt("frontLeftLift", { x: 1.1 }),
+      MASS_PROMISE,
+    ],
+  },
   "table-pupil-desk-own-height": {
     create: () => pupilDesk({ size: "specimen", height: 0.6, mass: 11 }),
     promises: [

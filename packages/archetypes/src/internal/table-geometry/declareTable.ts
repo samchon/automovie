@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieAr
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { TABLE_COLORS } from "./TABLE_COLORS";
 import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeTable.Dimension;
@@ -24,18 +25,6 @@ interface ISupport {
   >[];
 }
 
-const WOOD: string = "#a9825a";
-const NAMES: Readonly<Record<AutoMovieArchetypeTable.Kind, string>> = {
-  dining: "dining table",
-  desk: "desk",
-  counter: "counter",
-  coffee: "coffee table",
-  bar: "bar counter",
-  serviceCounter: "service counter",
-  workbench: "workbench",
-  pupilDesk: "pupil desk",
-  altar: "altar",
-};
 const LEGS = [
   { id: "leg-front-left", x: "max", z: "max", dx: -1, dz: -1 },
   { id: "leg-front-right", x: "min", z: "max", dx: 1, dz: -1 },
@@ -50,18 +39,20 @@ const PEDESTALS = [
 /** A top with its four edges at its height, and what carries it. */
 export function declareTable(
   params: AutoMovieArchetypeTable.IParams,
+  form: Readonly<AutoMovieArchetypeTable.IForm>,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTable.Affordance, Dimension> {
-  const { kind, id = "table", location } = params;
+  const { id = "table", location } = params;
+  const colors = { ...TABLE_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
-  const support: ISupport = declareSupport(kind);
+  const support: ISupport = declareSupport(form.support, colors);
   return {
     type: "model",
     location,
     id,
-    name: NAMES[kind],
+    name: form.name,
     draw,
     parts: [
       {
@@ -72,7 +63,7 @@ export function declareTable(
           height: quantity<Dimension>("top"),
           depth,
         },
-        color: WOOD,
+        color: colors.top,
       },
       ...support.parts,
     ],
@@ -137,17 +128,16 @@ export function declareTable(
 }
 
 /** Four legs, two hollow pedestals or a hollow base from the floor to the top. */
-function declareSupport(kind: AutoMovieArchetypeTable.Kind): ISupport {
+function declareSupport(
+  support: AutoMovieArchetypeTable.IForm["support"],
+  colors: Readonly<Record<AutoMovieArchetypeTable.Colored, string>>,
+): ISupport {
   const under: Value = difference(
     quantity<Dimension>("height"),
     quantity<Dimension>("top"),
   );
-  switch (kind) {
-    case "dining":
-    case "desk":
-    case "coffee":
-    case "workbench":
-    case "pupilDesk":
+  switch (support) {
+    case "legs":
       return {
         parts: LEGS.map((leg): Part => {
           // Each leg drops from under the top's corner to the floor.
@@ -174,12 +164,12 @@ function declareSupport(kind: AutoMovieArchetypeTable.Kind): ISupport {
               },
               to: corner,
             },
-            color: WOOD,
+            color: colors.legs,
           };
         }),
         connections: [],
       };
-    case "altar":
+    case "pedestals":
       return {
         parts: PEDESTALS.map(
           (pedestal): Part => ({
@@ -191,7 +181,7 @@ function declareSupport(kind: AutoMovieArchetypeTable.Kind): ISupport {
               depth: quantity<Dimension>("pedestalDepth"),
             },
             hollow: quantity<Dimension>("panel"),
-            color: WOOD,
+            color: colors.pedestals,
           }),
         ),
         connections: PEDESTALS.map(
@@ -212,9 +202,7 @@ function declareSupport(kind: AutoMovieArchetypeTable.Kind): ISupport {
           }),
         ),
       };
-    case "bar":
-    case "counter":
-    case "serviceCounter":
+    case "base":
       return {
         parts: [
           {
@@ -229,7 +217,7 @@ function declareSupport(kind: AutoMovieArchetypeTable.Kind): ISupport {
               ),
             },
             hollow: quantity<Dimension>("panel"),
-            color: "#d9d5cc",
+            color: colors.base,
           },
         ],
         connections: [

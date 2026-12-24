@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { LECTERN_COLORS } from "../../internal/table-geometry/LECTERN_COLORS";
 import { LECTERN_REFERENCE } from "../../internal/table-geometry/LECTERN_REFERENCE";
 import { LECTERN_UNITS } from "../../internal/table-geometry/LECTERN_UNITS";
 import { createLecternArchetype } from "../../internal/table-geometry/createLecternArchetype";
@@ -74,6 +75,17 @@ export namespace AutoMovieArchetypeLectern {
     | "seat"
     | "mass";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `cabinet`: the cabinet on the floor.
+   * - `surface`: the reading surface.
+   */
+  export type Colored = "cabinet" | "surface";
+
+  /** The authored colors of a lectern whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = LECTERN_COLORS;
+
   /** Unit of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     LECTERN_UNITS;
@@ -88,6 +100,9 @@ export namespace AutoMovieArchetypeLectern {
 
     /** Mass of the empty lectern, kilograms. */
     mass: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Unique in a scene; `lectern` when absent. */
     id?: string;

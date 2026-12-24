@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CONSOLE_COLORS } from "../../internal/table-geometry/CONSOLE_COLORS";
 import { CONSOLE_REFERENCE } from "../../internal/table-geometry/CONSOLE_REFERENCE";
 import { CONSOLE_SIZES } from "../../internal/table-geometry/CONSOLE_SIZES";
 import { CONSOLE_UNITS } from "../../internal/table-geometry/CONSOLE_UNITS";
@@ -66,6 +67,18 @@ export namespace AutoMovieArchetypeConsole {
     | "sheet"
     | "mass";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `surface`: the work surface.
+   * - `panels`: the two end panels.
+   * - `bay`: the equipment bay.
+   */
+  export type Colored = "surface" | "panels" | "bay";
+
+  /** The authored colors of a console whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = CONSOLE_COLORS;
+
   /** Metres for every size, kilograms for the mass. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CONSOLE_UNITS;
@@ -94,6 +107,9 @@ export namespace AutoMovieArchetypeConsole {
      * `width`, which a listed one fixes.
      */
     size?: Size;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Scene object ID, defaulting to `console`. */
     id?: string;

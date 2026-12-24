@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
+import { TABLE_FORMS } from "./TABLE_FORMS";
 import { addTableContacts } from "./addTableContacts";
 import { declareTable } from "./declareTable";
 import { drawTable } from "./drawTable";
@@ -13,8 +14,10 @@ export function createTableArchetype(
   AutoMovieArchetypeTable.Affordance,
   AutoMovieArchetypeTable.Dimension
 > {
+  const form: Readonly<AutoMovieArchetypeTable.IForm> =
+    params.form ?? TABLE_FORMS[params.kind];
   return addTableContacts(
-    declareTable(params, drawTable(params, seed)),
-    params,
+    declareTable(params, form, drawTable(params, form, seed)),
+    form.support,
   );
 }

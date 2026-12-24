@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { TABLE_COLORS } from "../../internal/table-geometry/TABLE_COLORS";
+import { TABLE_FORMS } from "../../internal/table-geometry/TABLE_FORMS";
 import { TABLE_REFERENCE } from "../../internal/table-geometry/TABLE_REFERENCE";
 import { TABLE_SIZES } from "../../internal/table-geometry/TABLE_SIZES";
 import { TABLE_UNITS } from "../../internal/table-geometry/TABLE_UNITS";
@@ -27,7 +29,19 @@ export namespace AutoMovieArchetypeTable {
    *   });
    *   const publication = compiler.model.compile(counter);
    *
-   * @param params The kind, what its author measures and any other size.
+   * @example
+   *   // A dining table on two pedestals has no name here, so its parts are stated.
+   *   const refectory = AutoMovieArchetypeTable.create({
+   *     location,
+   *     form: { name: "refectory table", support: "pedestals" },
+   *     ...AutoMovieArchetypeTable.REFERENCE.altar,
+   *     height: 0.75,
+   *     length: 2.4,
+   *     mass: 80,
+   *   });
+   *
+   * @param params The kind or the parts, what the author measures and any other
+   *   size.
    * @param seed Finite numeric seed for an omitted `size`. Without it a service
    *   counter and a pupil desk state theirs.
    * @returns The table declaration with its named sites.
@@ -79,6 +93,28 @@ export namespace AutoMovieArchetypeTable {
     pupilDesk: true,
     altar: true,
   });
+
+  /** What a table is by its parts, whether or not it has a name. */
+  export interface IForm {
+    /** What it is called, which is the model's name. */
+    name: string;
+
+    /**
+     * What carries the top: four `legs` near its corners, two hollow `pedestals`
+     * near its ends, or one hollow `base` under all of it but the `knee` room at
+     * its front. The sizes, limits and lifting grips follow from it.
+     */
+    support: "legs" | "pedestals" | "base";
+  }
+
+  /** The parts of each named kind, to state another table from. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> = TABLE_FORMS;
+
+  /** The parts that have a color of their own; a table has the one of its support. */
+  export type Colored = "top" | "legs" | "pedestals" | "base";
+
+  /** The authored colors of a table whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TABLE_COLORS;
 
   /**
    * The read size names each kind selects from in `SIZES`, `never` for a kind
@@ -218,12 +254,38 @@ export namespace AutoMovieArchetypeTable {
     TABLE_UNITS;
 
   /**
-   * The parameters: the kind, what its author measures and any other size. A
-   * size only another kind has is reported.
+   * The parameters: the kind or the parts, what the author measures and any other
+   * size. A size of a part that the table does not have is reported.
    */
-  export type IParams = {
-    [K in Kind]: IKindParams<K>;
-  }[Kind];
+  export type IParams =
+    | {
+        [K in Kind]: IKindParams<K>;
+      }[Kind]
+    | IFormedParams;
+
+  /**
+   * A table by its own parts. It has no reference sizes, so each size its parts
+   * need is stated, or taken from {@link REFERENCE} by its author.
+   */
+  export interface IFormedParams extends Partial<Record<Dimension, number>> {
+    /** Where the production declares this model. */
+    readonly location?: IAutoMovieCompilerLocation;
+
+    /** The parts it has. */
+    form: Readonly<IForm>;
+
+    /** Never present: the parts are stated instead. */
+    kind?: never;
+
+    /** Never present: only a named kind has listed sizes. */
+    size?: never;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Scene ID, defaulting to `table`. */
+    id?: string;
+  }
 
   /** One kind's parameters, offering only the models that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
@@ -233,11 +295,17 @@ export namespace AutoMovieArchetypeTable {
     /** Table or counter kind. */
     kind: K;
 
+    /** Never present: the kind states the parts. */
+    form?: never;
+
     /**
      * A service counter's nominal length or a pupil desk's height, or `specimen`
      * for one the author states.
      */
     size?: IKindSizes[K];
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Scene ID, defaulting to `table`. */
     id?: string;
