@@ -32,6 +32,9 @@ export function declareBellFrame(
   id: string | undefined,
   form: Readonly<AutoMovieArchetypeBellFrame.IBellForm>,
   draw: IAutoMovieModelDraw<Dimension>,
+  colors: Readonly<
+    Record<"plinth" | "timber" | "canopy" | "bell" | "lip" | "iron", string>
+  >,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBellFrame.Affordance,
   Dimension
@@ -39,10 +42,7 @@ export function declareBellFrame(
   const width: Quantity = dim("width");
   const depth: Quantity = dim("depth");
   const height: Quantity = dim("height");
-  const wood: string = "#674d3a";
-  const bronze: string = "#7c6546";
-  const lip: string = "#4f4636";
-  const dark: string = "#3a3733";
+  const { timber: wood, bell: bronze, lip, iron: dark } = colors;
   const post: Quantity = dim("postWidth");
   const plinth: Quantity = dim("plinthHeight");
   const step: Quantity = dim("stepDepth");
@@ -121,7 +121,7 @@ export function declareBellFrame(
     parts: [
       {
         id: "plinth",
-        color: "#8a8170",
+        color: colors.plinth,
         shape: {
           type: "box",
           width,
@@ -177,7 +177,7 @@ export function declareBellFrame(
       },
       {
         id: "canopy",
-        color: "#4a4338",
+        color: colors.canopy,
         shape: {
           type: "extrusion",
           outer: [

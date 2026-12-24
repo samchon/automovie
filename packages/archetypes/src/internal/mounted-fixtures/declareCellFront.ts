@@ -17,6 +17,7 @@ export function declareCellFront(
   location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
+  color: string,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCellFront.Affordance, Dimension> {
   const width: Quantity = { dimension: "width" };
   const height: Quantity = { dimension: "height" };
@@ -28,7 +29,6 @@ export function declareCellFront(
   const radius: Quantity = { operator: "*", left: diameter, right: 0.5 };
   // The flat bars stand against the back of the round bars.
   const back: Quantity = { operator: "*", left: diameter, right: -0.5 };
-  const color: string = "#5d6166";
   // From the plane of the first bar's outer face to that of the last's.
   const face = (
     copy: "first" | "last",

@@ -6,6 +6,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 import { SEESAW_UNITS } from "./SEESAW_UNITS";
 import { declareSeesawBeam } from "./declareSeesawBeam";
 
@@ -13,8 +14,9 @@ import { declareSeesawBeam } from "./declareSeesawBeam";
 export function declareSeesaw(
   params: AutoMovieArchetypeSeesaw.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSeesaw.Affordance, Dimension> {
-  const { location, id, ...sizes } = params;
-  const beam = declareSeesawBeam();
+  const { location, id, colors: chosen, ...sizes } = params;
+  const colors = { ...FIXTURE_COLORS.seesaw, ...chosen };
+  const beam = declareSeesawBeam(colors);
   const post = quantity<Dimension>("postWidth");
   return {
     type: "model",
@@ -69,7 +71,7 @@ export function declareSeesaw(
     parts: [
       {
         id: "post",
-        color: "#c1121f",
+        color: colors.post,
         shape: {
           type: "box",
           width: post,

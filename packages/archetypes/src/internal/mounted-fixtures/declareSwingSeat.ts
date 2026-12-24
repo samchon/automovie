@@ -23,7 +23,9 @@ const CHAINS = [
 const LEVEL: number = 90;
 
 /** A seat that hangs on a chain at each side and swings about the pivot axis. */
-export function declareSwingSeat(): Required<
+export function declareSwingSeat(
+  colors: Readonly<Record<"seat" | "chain", string>>,
+): Required<
   Pick<
     IAutoMovieModelDeclaration<Affordance, Dimension>,
     "relations" | "parts" | "connections" | "joints" | "sites"
@@ -43,7 +45,7 @@ export function declareSwingSeat(): Required<
     parts: [
       {
         id: "seat",
-        color: "#222222",
+        color: colors.seat,
         shape: {
           type: "box",
           width: across,
@@ -61,7 +63,7 @@ export function declareSwingSeat(): Required<
           Dimension
         > => ({
           id: link,
-          color: "#9a9a9a",
+          color: colors.chain,
           // A chain under a rider's weight is straight, so it is a stiff rod.
           shape: {
             type: "strut",

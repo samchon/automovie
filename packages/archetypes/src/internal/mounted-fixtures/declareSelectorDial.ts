@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
 } from "@automovie/interface";
@@ -7,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeControl } from "../../models/architecture/interior/AutoMovieArchetypeControl";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 
 type Dimension = AutoMovieArchetypeControl.Dimension;
 
@@ -20,11 +20,9 @@ const FORM = { bezel: 0.4, length: 0.94, width: 0.26 } as const;
 /** A round bezel with a bar across it, upright at rest, that turns as one. */
 export function declareSelectorDial(
   draw: IAutoMovieModelDraw<Dimension>,
-  params: {
-    location?: IAutoMovieCompilerLocation;
-    id?: string;
-  },
+  params: AutoMovieArchetypeControl.IDialParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeControl.Affordance, Dimension> {
+  const colors = { ...FIXTURE_COLORS.dial, ...params.colors };
   const height = quantity<Dimension>("height");
   const head = quantity<Dimension>("head");
   const proud = quantity<Dimension>("proud");
@@ -38,7 +36,7 @@ export function declareSelectorDial(
     parts: [
       {
         id: "head",
-        color: "#1d1d1d",
+        color: colors.head,
         shape: {
           type: "strut",
           radius: scaled(0.5, head),
@@ -48,7 +46,7 @@ export function declareSelectorDial(
       },
       {
         id: "bar",
-        color: "#e8e8e6",
+        color: colors.bar,
         shape: {
           type: "box",
           width: scaled(FORM.width, head),

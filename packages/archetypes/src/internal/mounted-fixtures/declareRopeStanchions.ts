@@ -14,6 +14,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 
 /**
  * Two posts on round bases and a rope between their shafts, its ends level with
@@ -30,6 +31,7 @@ export function declareRopeStanchions(
   AutoMovieArchetypeRopeStanchions.Affordance,
   Dimension
 > {
+  const colors = { ...FIXTURE_COLORS.ropeStanchions, ...params.colors };
   const length = quantity<Dimension>("length");
   const height = quantity<Dimension>("height");
   const post = quantity<Dimension>("post");
@@ -73,7 +75,7 @@ export function declareRopeStanchions(
         >[] => [
           {
             id: `${side}-base`,
-            color: "#55595f",
+            color: colors.base,
             shape: {
               type: "cylinder",
               radius: scaled(0.5, base),
@@ -82,7 +84,7 @@ export function declareRopeStanchions(
           },
           {
             id: `${side}-post`,
-            color: "#c9a845",
+            color: colors.post,
             shape: {
               type: "cylinder",
               radius: scaled(0.5, post),
@@ -93,7 +95,7 @@ export function declareRopeStanchions(
       ),
       {
         id: "rope",
-        color: "#8a1c2b",
+        color: colors.rope,
         surface: "fabric",
         ...cordOf(params.matter, sides.map(({ end }) => end)),
         shape: slack

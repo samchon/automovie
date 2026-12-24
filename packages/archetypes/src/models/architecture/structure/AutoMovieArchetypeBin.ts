@@ -159,6 +159,9 @@ export namespace AutoMovieArchetypeBin {
     /** Selects a two-wheeled kerbside wheelie bin. */
     kind: "wheelieBin";
 
+    /** Colors in place of the authored ones: of the body, and of wheels and axle. */
+    colors?: Readonly<Partial<Record<"body" | "wheel", string>>>;
+
     /** The litre-rated model; drawn from the seed when absent. */
     model?: "240L" | "360L";
   }
@@ -175,6 +178,9 @@ export namespace AutoMovieArchetypeBin {
       > {
     /** Selects a dumpster, the large lidded skip. */
     kind: "dumpster";
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<"body" | "lid", string>>>;
 
     /** The cubic-yard model; drawn from the seed when absent. */
     model?: "2yd" | "3yd";

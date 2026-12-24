@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
@@ -9,6 +8,7 @@ import type { AutoMovieArchetypeControl } from "../../models/architecture/interi
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 
 /**
  * A lever turning about an axis straight out of its panel: a hub whose arm
@@ -16,14 +16,9 @@ import { touching } from "../contact-surfaces/touching";
  */
 export function declareControl(
   draw: IAutoMovieModelDraw<Dimension>,
-  params: {
-    location?: IAutoMovieCompilerLocation;
-    id?: string;
-    turn?: number;
-    reverse?: number;
-  },
+  params: AutoMovieArchetypeControl.ILeverParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeControl.Affordance, Dimension> {
-  const steel: string = "#2b2b2e";
+  const colors = { ...FIXTURE_COLORS.lever, ...params.colors };
   const bore = quantity<Dimension>("bore");
   const length = quantity<Dimension>("length");
   const half = (dimension: "hub" | "arm" | "knob" | "bore") =>
@@ -51,7 +46,7 @@ export function declareControl(
     parts: [
       {
         id: "hub",
-        color: steel,
+        color: colors.lever,
         shape: {
           type: "strut",
           radius: half("hub"),
@@ -61,7 +56,7 @@ export function declareControl(
       },
       {
         id: "arm",
-        color: steel,
+        color: colors.lever,
         shape: {
           type: "strut",
           radius: half("arm"),
@@ -75,7 +70,7 @@ export function declareControl(
       },
       {
         id: "ball",
-        color: "#1d1d1d",
+        color: colors.knob,
         shape: { type: "sphere", radius: half("knob") },
       },
     ],

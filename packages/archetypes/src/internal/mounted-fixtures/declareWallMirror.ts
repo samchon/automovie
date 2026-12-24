@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
 } from "@automovie/interface";
@@ -11,12 +10,14 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 
 /** A glass in an open frame on the wall at `z = 0`, both facing `+Z`. */
 export function declareWallMirror(
   draw: IAutoMovieModelDraw<Dimension>,
-  params: { location?: IAutoMovieCompilerLocation; id?: string },
+  params: AutoMovieArchetypeMirror.IKindParams<"wall">,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeMirror.Affordance, Dimension> {
+  const colors = { ...FIXTURE_COLORS.wallMirror, ...params.colors };
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const border = scaled(2, quantity<Dimension>("frame"));
@@ -33,12 +34,12 @@ export function declareWallMirror(
         "frame",
         rectangleOutline<Dimension>(width, height),
         quantity<Dimension>("offset"),
-        "#b9bec4",
+        colors.frame,
         [rectangleOutline<Dimension>(across, up)],
       ),
       {
         id: "glass",
-        color: "#dfe6ea",
+        color: colors.glass,
         roughness: 0.05,
         shape: {
           type: "box",

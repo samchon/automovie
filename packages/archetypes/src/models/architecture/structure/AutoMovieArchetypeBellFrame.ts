@@ -45,16 +45,15 @@ export namespace AutoMovieArchetypeBellFrame {
   /**
    * What the author measures, and what the compiler reads from it: how far the
    * mouth lies below the axle (`mouthDrop`) and from its middle (`mouthRadius`),
-   * and so how far its rim sweeps (`mouthReach`), what the clapper's travel
-   * leaves to a right angle (`clapperLean`), and how far its ball then lies out
-   * from its hinge (`clapperThrow`) and below it (`clapperDrop`).
+   * and so how far its rim sweeps (`mouthReach`), and how far the clapper's ball
+   * lies out from its hinge at the end of its travel (`clapperThrow`) and below it
+   * (`clapperDrop`).
    */
   export type Dimension =
     | AuthoredDimension
     | "mouthDrop"
     | "mouthRadius"
     | "mouthReach"
-    | "clapperLean"
     | "clapperThrow"
     | "clapperDrop";
 
@@ -132,6 +131,9 @@ export namespace AutoMovieArchetypeBellFrame {
 
     /** Scene-unique model id, defaulting to the producer's name. */
     id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<"plinth" | "timber" | "canopy" | "bell" | "lip" | "iron", string>>>;
   }
 
   /** Model lengths are metres, turns are degrees and mass is kilograms. */

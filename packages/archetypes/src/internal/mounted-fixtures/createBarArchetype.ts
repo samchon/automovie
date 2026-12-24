@@ -1,88 +1,104 @@
 import type {
+  IAutoMovieModelBand,
   IAutoMovieModelChoice,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelOption,
+  IAutoMovieModelLimit,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { foreignSizes } from "../authored-measures/foreignSizes";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { BAR_BANDS } from "./BAR_BANDS";
+import { BAR_FORMS } from "./BAR_FORMS";
 import { BAR_GAP } from "./BAR_GAP";
 import { BAR_POST } from "./BAR_POST";
 import { BAR_UNITS } from "./BAR_UNITS";
 import { BAR_WALLS } from "./BAR_WALLS";
 import { declareBar } from "./declareBar";
 
-/** Declare a high bar, a grab bar or a level rail. */
+/** Declare a level bar on two posts or on a wall. */
 export function createBarArchetype(
   params: AutoMovieArchetypeBar.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBar.Affordance, Dimension> {
-  const { kind, location, id, source, wall, ...given } = params;
-  const option = (
-    name: AutoMovieArchetypeBar.Kind,
-  ): IAutoMovieModelOption<Dimension> => ({
-    limits: {
-      mass: authoredLimit("kg", "The bar has a weight."),
-      ...(name === "grab"
-        ? { gap: authoredLimit<Dimension>("m", "A hand passes behind the bar.") }
-        : { post: authoredLimit<Dimension>("m", "The posts have a thickness.") }),
-      ...(name === "rail"
-        ? { length: authoredLimit<Dimension>("m", "The rail has a length.") }
-        : {}),
-    },
-    choices: {
-      source: specimenChoice<Dimension>(
-        source,
-        BAR_BANDS[name],
-        BAR_UNITS,
-        undefined,
-        {
-          fixes: name === "grab" ? ["length"] : [],
-          choices: walls(name, wall),
-        },
-      ),
-    },
-  });
-
-  return declareBar(kind, location, id, {
-    family: "bar",
-    units: BAR_UNITS,
-    seed,
-    fixed: {
-      ...(kind === "grab" ? { gap: BAR_GAP } : { post: BAR_POST }),
-      ...given,
-    },
-    choices: {
-      kind: {
-        value: kind,
-        options: {
-          high: option("high"),
-          grab: option("grab"),
-          rail: option("rail"),
-        },
+  const form: AutoMovieArchetypeBar.IForm = params.form ?? BAR_FORMS[params.kind];
+  const published: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+    params.form === undefined ? BAR_BANDS[params.kind] : {};
+  const walls: Walls | undefined =
+    params.form === undefined ? BAR_WALLS[params.kind] : undefined;
+  const hung: boolean = form.held === "wall";
+  const given: ReadonlySet<string> = new Set([
+    ...Object.keys(published),
+    ...Object.values(walls ?? {}).flatMap((figures) => Object.keys(figures)),
+  ]);
+  const limits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
+    mass: authoredLimit("kg", "The bar has a weight."),
+  };
+  for (const size of SIZES)
+    if (!given.has(size))
+      limits[size] = authoredLimit("m", `The bar has a ${size}.`);
+  if (hung) limits.gap = authoredLimit("m", "A hand passes behind the bar.");
+  else limits.post = authoredLimit("m", "The posts have a thickness.");
+  return declareBar(
+    form,
+    params,
+    {
+      family: "bar",
+      units: BAR_UNITS,
+      seed,
+      fixed: {
+        ...params,
+        ...(hung
+          ? { gap: params.gap ?? BAR_GAP }
+          : { post: params.post ?? BAR_POST }),
+      },
+      limits,
+      choices: {
+        ...(params.form === undefined
+          ? {
+              source: specimenChoice<Dimension>(
+                params.source,
+                published,
+                BAR_UNITS,
+                undefined,
+                {
+                  fixes: SIZES.filter(
+                    (size) => given.has(size) && published[size] === undefined,
+                  ),
+                  choices: wallChoice(walls, params.wall),
+                },
+              ),
+            }
+          : {}),
+        parts: foreignSizes<Dimension>(BAR_UNITS, [
+          ...SIZES, "mass", hung ? "gap" : "post",
+        ]),
       },
     },
-  });
+  );
 }
 
 type Dimension = AutoMovieArchetypeBar.Dimension;
 
-/** The walls a bar of this kind hangs on; one named for a kind without any is reported. */
-function walls(
-  kind: AutoMovieArchetypeBar.Kind,
+type Walls = NonNullable<(typeof BAR_WALLS)[AutoMovieArchetypeBar.Kind]>;
+
+/** What every bar has beside what holds it. */
+const SIZES = ["height", "diameter", "length"] as const;
+
+/** The walls a bar hangs on; one named for a bar without any is reported. */
+function wallChoice(
+  walls: Walls | undefined,
   value: AutoMovieArchetypeBar.Wall | undefined,
 ): Readonly<Record<string, IAutoMovieModelChoice<Dimension>>> {
-  const rows = BAR_WALLS[kind];
-  if (rows !== undefined)
-    return {
-      wall: {
-        value,
-        options: Object.fromEntries(
-          Object.entries(rows).map(([name, figures]) => [name, { figures }]),
-        ),
-      },
-    };
-  return value === undefined ? {} : { wall: { value, options: {} } };
+  if (walls === undefined)
+    return value === undefined ? {} : { wall: { value, options: {} } };
+  return {
+    wall: {
+      value,
+      options: Object.fromEntries(
+        Object.entries(walls).map(([name, figures]) => [name, { figures }]),
+      ),
+    },
+  };
 }

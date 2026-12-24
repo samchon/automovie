@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
@@ -7,17 +6,19 @@ import type {
 
 import type { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
 import { touching } from "../contact-surfaces/touching";
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 
 /**
  * A level round bar whose top is at `height`, held at both ends by a post to
- * the floor or, for a grab bar, by a stub back to the wall.
+ * the floor or by a stub back to the wall.
  */
 export function declareBar(
-  kind: AutoMovieArchetypeBar.Kind,
-  location: IAutoMovieCompilerLocation | undefined,
-  id: string | undefined,
+  form: AutoMovieArchetypeBar.IForm,
+  params: AutoMovieArchetypeBar.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBar.Affordance, Dimension> {
+  const colors = { ...FIXTURE_COLORS.bar, ...params.colors };
+  const hung: boolean = form.held === "wall";
   const height: Quantity = { dimension: "height" };
   const diameter: Quantity = { dimension: "diameter" };
   const length: Quantity = { dimension: "length" };
@@ -25,7 +26,7 @@ export function declareBar(
   const y: Quantity = { operator: "-", left: height, right: radius };
   const left: Quantity = { operator: "*", left: length, right: -0.5 };
   const right: Quantity = { operator: "*", left: length, right: 0.5 };
-  // From the bar's axis back to the wall behind a grab bar.
+  // From the bar's axis back to the wall behind it.
   const wall: Quantity = {
     operator: "-",
     left: { operator: "*", left: { dimension: "gap" }, right: -1 },
@@ -37,9 +38,9 @@ export function declareBar(
   ] as const;
   return {
     type: "model",
-    location,
-    id: id ?? kind,
-    name: NAMES[kind],
+    location: params.location,
+    id: params.id ?? params.kind ?? form.name,
+    name: form.name,
     draw,
     relations: [
       { type: "apart", things: ["support-left"], from: ["support-right"] },
@@ -47,7 +48,7 @@ export function declareBar(
     parts: [
       {
         id: "bar",
-        color: "#8a8d91",
+        color: colors.bar,
         shape: {
           type: "strut",
           radius,
@@ -65,23 +66,21 @@ export function declareBar(
           Dimension
         > => ({
           id: support,
-          color: "#55595f",
+          color: colors.support,
           shape: {
             type: "strut",
-            radius:
-              kind === "grab"
-                ? radius
-                : { operator: "*", left: { dimension: "post" }, right: 0.5 },
+            radius: hung
+              ? radius
+              : { operator: "*", left: { dimension: "post" }, right: 0.5 },
             from: { part: "bar", align: { y: end } },
-            to:
-              kind === "grab"
-                ? {
-                    part: "bar",
-                    align: { y: end },
-                    axes: "model",
-                    offset: { z: wall },
-                  }
-                : { part: null, offset: { x } },
+            to: hung
+              ? {
+                  part: "bar",
+                  align: { y: end },
+                  axes: "model",
+                  offset: { z: wall },
+                }
+              : { part: null, offset: { x } },
           },
         }),
       ),
@@ -109,9 +108,3 @@ type Quantity =
   | number
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
-const NAMES: Readonly<Record<AutoMovieArchetypeBar.Kind, string>> = {
-  high: "high bar",
-  grab: "grab bar",
-  rail: "rail",
-};

@@ -61,5 +61,8 @@ export namespace AutoMovieArchetypeCrosstie {
     section?: AutoMovieArchetypeObstacle.Section;
     /** The measured length, drawn from the seed when no `length` is stated either. */
     tieLength?: AutoMovieArchetypeObstacle.TieLength;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<"tie", string>>>;
   }
 }

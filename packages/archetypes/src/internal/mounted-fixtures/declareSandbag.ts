@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { saggingBar } from "../rig-ties/saggingBar";
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 
 /**
  * A laid bag, stepped on or over and lifted by the top edges of its ends. Its
@@ -59,7 +60,7 @@ export function declareSandbag(
     parts: [
       {
         id: "sandbag",
-        color: "#b8a47a",
+        color: params.colors?.bag ?? FIXTURE_COLORS.sandbag.bag,
         surface: "fabric",
         shape: {
           type: "loft",

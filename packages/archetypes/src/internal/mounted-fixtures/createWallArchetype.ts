@@ -1,12 +1,12 @@
-import type {
-  IAutoMovieModelDeclaration,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
+import { WALL_FORMS } from "./WALL_FORMS";
 import { WALL_MASONRY_MODULE } from "./WALL_MASONRY_MODULE";
 import { WALL_UNITS } from "./WALL_UNITS";
-import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * A slab of wall on the floor. One with a breach is laid in half-bond masonry,
@@ -21,7 +21,8 @@ export function createWallArchetype(
 > {
   const { height, length, thickness, breach, fractureEnergy } = params;
   const block = breach?.block ?? WALL_MASONRY_MODULE;
-  const low = params.kind === "low";
+  const form: AutoMovieArchetypeWall.IForm =
+    params.form ?? WALL_FORMS[params.kind];
   const size = { width: length, height, depth: thickness };
   const front = thickness / 2;
   const rectangle = (left: number, low: number, right: number, high: number) => [
@@ -39,8 +40,10 @@ export function createWallArchetype(
     source: "Measure the finished wall in metres.",
   } as const;
   return {
-    type: "model", id: params.id ?? "wall", location: params.location,
-    name: low ? "low wall" : "wall",
+    type: "model",
+    id: params.id ?? "wall",
+    location: params.location,
+    name: form.name,
     draw: {
       family: "wall", units: WALL_UNITS, seed,
       fixed: { height, length, thickness, mass: params.mass, fractureEnergy },
@@ -52,12 +55,11 @@ export function createWallArchetype(
           source: "Calibrated impact threshold for the selected breach.",
         },
       },
-      choices: { kind: { value: params.kind, options: { full: {}, low: {} } } },
     },
     parts: [
       {
         id: "wall",
-        color: "#d8d2c4",
+        color: params.colors?.wall ?? FIXTURE_COLORS.wall.wall,
         shape:
           breach === undefined
             ? { type: "box", ...size }
@@ -113,7 +115,7 @@ export function createWallArchetype(
         at: { part: null, offset: { y: height, z: front } },
         length,
       },
-      ...(low
+      ...(form.seat
         ? [
             sitting({
               id: "seat" as const,

@@ -44,7 +44,9 @@ const ENDS = [
  * A beam that rocks about its pivot until an end meets the ground, with a seat and a
  * handle bar at each end. Each rider faces the pivot.
  */
-export function declareSeesawBeam(): Required<
+export function declareSeesawBeam(
+  colors: Readonly<Record<"beam" | "seat" | "handle", string>>,
+): Required<
   Pick<
     IAutoMovieModelDeclaration<Affordance, Dimension>,
     "relations" | "connections" | "parts" | "joints" | "sites"
@@ -77,7 +79,7 @@ export function declareSeesawBeam(): Required<
     parts: [
       {
         id: "beam",
-        color: "#ffb703",
+        color: colors.beam,
         shape: {
           type: "box",
           width: dim("beamWidth"),
@@ -87,7 +89,7 @@ export function declareSeesawBeam(): Required<
       },
       ...ENDS.map(({ seat }): Element => ({
         id: seat,
-        color: "#e04028",
+        color: colors.seat,
         shape: {
           type: "box",
           width: dim("seatWidth"),
@@ -97,7 +99,7 @@ export function declareSeesawBeam(): Required<
       })),
       ...ENDS.map(({ end, tip, bar }): Element => ({
         id: `${bar}Post`,
-        color: "#333333",
+        color: colors.handle,
         shape: {
           type: "strut",
           radius,
@@ -127,7 +129,7 @@ export function declareSeesawBeam(): Required<
           }) as const;
         return {
           id: bar,
-          color: "#333333",
+          color: colors.handle,
           shape: { type: "strut", radius, from: across(-1), to: across(1) },
         };
       }),

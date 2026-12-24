@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
-import { difference } from "../authored-measures/difference";
 import { projected } from "../authored-measures/projected";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -9,6 +8,7 @@ import { sum } from "../authored-measures/sum";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { BELL_FRAME_UNITS } from "./BELL_FRAME_UNITS";
 import { BELL_PROFILE } from "./BELL_PROFILE";
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 import { declareBellFrame } from "./declareBellFrame";
 
 /** Declare a civic bell in an open timber frame. */
@@ -16,7 +16,7 @@ export function createBellFrameArchetype(
   params: AutoMovieArchetypeBellFrame.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBellFrame.Affordance, Dimension> {
-  const { location, id, bell, ...fixed } = params;
+  const { location, id, bell, colors, ...fixed } = params;
   const diameter = quantity<Dimension>("bellDiameter");
   const height = quantity<Dimension>("bellHeight");
   const form = { ...BELL_PROFILE, ...bell };
@@ -25,8 +25,8 @@ export function createBellFrameArchetype(
     location,
     id,
     form,
-    // A swinging bell comes nearest the plinth between the ends of its swing,
-    // so rows on its reach hold the room and not a relation.
+    // The rim's circle about the axle is known, so rows on its radius hold the
+    // room under a swinging bell exactly.
     authoredDraw<Dimension>(
       "bell frame",
       BELL_FRAME_UNITS,
@@ -112,14 +112,15 @@ export function createBellFrameArchetype(
         mouthRadius: scaled(0.5 * lip, diameter),
         mouthReach: { type: "distance", offsets: ["mouthDrop", "mouthRadius"] },
 
-        clapperLean: difference<Dimension>(
-          90,
-          quantity<Dimension>("clapperTravel"),
-        ),
-        clapperThrow: projected("clapperLength", "clapperLean"),
+        clapperThrow: {
+          operator: "*",
+          left: quantity("clapperLength"),
+          right: { function: "sin", of: quantity("clapperTravel") },
+        },
         clapperDrop: projected("clapperLength", "clapperTravel"),
       },
     ),
+    { ...FIXTURE_COLORS.bellFrame, ...colors },
   );
 }
 

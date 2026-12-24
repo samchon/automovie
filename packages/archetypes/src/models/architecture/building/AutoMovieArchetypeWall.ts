@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { WALL_FORMS } from "../../../internal/mounted-fixtures/WALL_FORMS";
 import { WALL_MASONRY_MODULE } from "../../../internal/mounted-fixtures/WALL_MASONRY_MODULE";
 import { WALL_UNITS } from "../../../internal/mounted-fixtures/WALL_UNITS";
 import { createWallArchetype } from "../../../internal/mounted-fixtures/createWallArchetype";
@@ -52,12 +53,25 @@ export namespace AutoMovieArchetypeWall {
     low: true,
   });
 
+  /** What a wall is by its traits. */
+  export interface IForm {
+    /** What it is called, which is the model's name. */
+    readonly name: string;
+
+    /** Whether its top is a `seat` too, to sit or perch on. */
+    readonly seat: boolean;
+  }
+
+  /** The traits of each kind, for an author who changes one of them. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> = WALL_FORMS;
+
   /**
    * The affordance ids:
    *
    * - `face`: the `+Z` face.
    * - `top`: the front edge of the top, facing `+Z`.
-   * - `seat`: a low wall's top as a seat facing `+Z`, to sit or perch on.
+   * - `seat`: a low wall's top as a seat facing `+Z`, to sit or perch on, or
+   *   that of any wall whose form has one.
    */
   export type Affordance = "face" | "top" | "seat";
 
@@ -76,14 +90,36 @@ export namespace AutoMovieArchetypeWall {
     Record<Dimension, AutoMovieModelUnit>
   > = WALL_UNITS;
 
+  /** The parameters: a named wall, or one of the author's own traits. */
+  export type IParams = IKindParams | IFormedParams;
+
+  /** A named wall. */
+  export interface IKindParams extends ISharedParams {
+    /** Which wall. */
+    kind: Kind;
+
+    /** A named wall has the traits of its kind. */
+    form?: never;
+  }
+
+  /** A wall of the author's own traits. */
+  export interface IFormedParams extends ISharedParams {
+    /** Its traits. */
+    form: IForm;
+
+    /** Traits stand in place of a kind. */
+    kind?: never;
+  }
+
   /** Measured span, height, depth and complete mass, before any impact. */
-  export interface IParams extends Record<
+  interface ISharedParams extends Record<
     Exclude<Dimension, "fractureEnergy">,
     number
   > {
     location?: IAutoMovieCompilerLocation;
-    /** Which wall. */
-    kind: Kind;
+
+    /** The wall's color in place of the authored one. */
+    colors?: Readonly<Partial<Record<"wall", string>>>;
 
     /** The model's id, unique in a scene; `wall` when absent. */
     id?: string;

@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeCrosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
 import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import { touching } from "../contact-surfaces/touching";
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 
 /** A sawn timber lying across the approach, stepped on or over. */
 export function declareCrosstie(
@@ -28,7 +29,7 @@ export function declareCrosstie(
     parts: [
       {
         id: "crosstie",
-        color: "#5b4636",
+        color: params.colors?.tie ?? FIXTURE_COLORS.crosstie.tie,
         shape: { type: "box", width: length, height, depth: width },
       },
     ],

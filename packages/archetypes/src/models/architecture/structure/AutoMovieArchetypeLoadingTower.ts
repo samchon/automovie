@@ -101,6 +101,9 @@ export namespace AutoMovieArchetypeLoadingTower {
 
     /** Scene-unique model id, defaulting to the producer's name. */
     id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<"timber" | "floor" | "trim" | "hub", string>>>;
   }
 
   /** Model lengths are metres and mass is kilograms. */

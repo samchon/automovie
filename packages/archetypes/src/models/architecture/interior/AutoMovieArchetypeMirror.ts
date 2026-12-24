@@ -163,7 +163,20 @@ export namespace AutoMovieArchetypeMirror {
 
     /** The model's id, unique in a scene; `mirror` when absent. */
     id?: string;
-  } & (K extends "wall" ? { bottom: number } : { panel: number; foot: number });
+  } & (K extends "wall"
+      ? {
+          bottom: number;
+
+          /** Colors in place of the authored ones, by part. */
+          colors?: Readonly<Partial<Record<"frame" | "glass", string>>>;
+        }
+      : {
+          panel: number;
+          foot: number;
+
+          /** Colors in place of the authored ones: of the wood, the pins and the glass. */
+          colors?: Readonly<Partial<Record<"wood" | "iron" | "glass", string>>>;
+        });
 
   /** The published figure of each free dimension, by kind. */
   export const BANDS: Readonly<

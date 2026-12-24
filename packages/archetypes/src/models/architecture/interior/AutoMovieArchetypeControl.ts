@@ -149,12 +149,18 @@ export namespace AutoMovieArchetypeControl {
   export interface ILeverParams extends ISharedParams {
     /** Selects a DIN 6337 lever. */
     kind: "lever";
+
+    /** Colors in place of the authored ones: of hub and arm, and of the ball. */
+    colors?: Readonly<Partial<Record<"lever" | "knob", string>>>;
   }
 
   /** A selector dial, which has no lever model. */
   export interface IDialParams extends ISharedParams {
     /** Selects a selector dial. */
     kind: "dial";
+
+    /** Colors in place of the authored ones: of the head and of its bar. */
+    colors?: Readonly<Partial<Record<"head" | "bar", string>>>;
 
     /** A dial has no lever model. */
     lever?: never;

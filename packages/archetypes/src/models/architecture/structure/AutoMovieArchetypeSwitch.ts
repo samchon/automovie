@@ -74,14 +74,10 @@ export namespace AutoMovieArchetypeSwitch {
    * - `margin`: the plate's width round the face.
    * - `mass`: kilograms.
    *
-   * For a rocker the compiler reads `tiltLean`, what the tilt leaves to a right
-   * angle, and `tiltDip`, how far one end of the tilted face lies behind the
-   * other.
+   * For a rocker the compiler reads `tiltDip`, how far one end of the tilted face
+   * lies behind the other.
    */
-  export type Dimension =
-    | AuthoredDimension
-    | "tiltLean"
-    | "tiltDip";
+  export type Dimension = AuthoredDimension | "tiltDip";
 
   /** The dimensions an author may state. */
   export type AuthoredDimension =
@@ -114,6 +110,9 @@ export namespace AutoMovieArchetypeSwitch {
 
     /** The model's id, unique in a scene; `switch` when absent. */
     id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<"plate" | "face", string>>>;
   }
 
   /** The cited band of each free dimension, by kind. */

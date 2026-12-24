@@ -15,6 +15,5 @@ export const SWITCH_UNITS: Readonly<
   plateDepth: "m",
   margin: "m",
   mass: "kg",
-  tiltLean: "degrees",
   tiltDip: "m",
 };

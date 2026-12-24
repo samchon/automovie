@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeLoadingTower } from "../../models/architecture/s
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { authoredDraw } from "../device-parts/authoredDraw";
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 import { LOADING_TOWER_UNITS } from "./LOADING_TOWER_UNITS";
 import { declareLoadingTower } from "./declareLoadingTower";
 
@@ -24,7 +25,7 @@ export function createLoadingTowerArchetype(
   AutoMovieArchetypeLoadingTower.Affordance,
   Dimension
 > {
-  const { location, id, ...fixed } = params;
+  const { location, id, colors, ...fixed } = params;
   return declareLoadingTower(
     location,
     id,
@@ -63,5 +64,6 @@ export function createLoadingTowerArchetype(
       undefined,
       WHEEL_LAWS,
     ),
+    { ...FIXTURE_COLORS.loadingTower, ...colors },
   );
 }

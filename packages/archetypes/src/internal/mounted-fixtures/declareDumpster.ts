@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
 } from "@automovie/interface";
@@ -11,6 +10,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 import { declareBinShell } from "./declareBinShell";
 
 type Dimension = AutoMovieArchetypeBin.Dimension;
@@ -20,8 +20,6 @@ const POCKETS = [
   { id: "pocket-right", sign: -0.5, inner: "max" },
 ] as const;
 
-const LOOK = { color: "#2c4f7c", surface: "steel" } as const;
-
 /**
  * A front-load dumpster: an open steel body whose upper half reaches forward
  * over its narrower base, under a lid that slopes from its higher back to its
@@ -29,10 +27,11 @@ const LOOK = { color: "#2c4f7c", surface: "steel" } as const;
  * side of that half for the truck's forks.
  */
 export function declareDumpster(
-  location: IAutoMovieCompilerLocation | undefined,
-  id: string | undefined,
+  params: AutoMovieArchetypeBin.IDumpsterParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBin.Affordance, Dimension> {
+  const colors = { ...FIXTURE_COLORS.dumpster, ...params.colors };
+  const look = { color: colors.body, surface: "steel" } as const;
   const pocketWidth = quantity<Dimension>("pocketWidth");
   const pocketHeight = quantity<Dimension>("pocketHeight");
   // The catalogue width is taken over both fork pockets.
@@ -59,7 +58,7 @@ export function declareDumpster(
       { x: front, y: waist },
       { x: front, y: frontTop },
     ],
-    LOOK,
+    look,
     width,
   );
   const inside = {
@@ -68,8 +67,8 @@ export function declareDumpster(
   };
   return {
     type: "model",
-    location,
-    id: id ?? "dumpster",
+    location: params.location,
+    id: params.id ?? "dumpster",
     name: "dumpster",
     draw,
     relations: [
@@ -80,7 +79,7 @@ export function declareDumpster(
       ...shell.parts,
       ...POCKETS.map(({ id: pocket }) => ({
         id: pocket,
-        ...LOOK,
+        ...look,
         shape: {
           type: "extrusion" as const,
           outer: rectangleOutline<Dimension>(pocketWidth, pocketHeight),
@@ -90,7 +89,7 @@ export function declareDumpster(
       })),
       {
         id: "lid",
-        color: "#1d1d1d",
+        color: colors.lid,
         shape: {
           type: "plate",
           width,

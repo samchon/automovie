@@ -7,6 +7,7 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BOARD_BANDS } from "../../../internal/mounted-fixtures/BOARD_BANDS";
+import { BOARD_FORMS } from "../../../internal/mounted-fixtures/BOARD_FORMS";
 import { BOARD_SIZES } from "../../../internal/mounted-fixtures/BOARD_SIZES";
 import { BOARD_UNITS } from "../../../internal/mounted-fixtures/BOARD_UNITS";
 import { createBoardArchetype } from "../../../internal/mounted-fixtures/createBoardArchetype";
@@ -59,6 +60,27 @@ export namespace AutoMovieArchetypeBoard {
     blackboard: true,
     noticeBoard: true,
   });
+
+  /** What a board is by its traits. */
+  export interface IForm {
+    /** What it is called, which is the model's name. */
+    readonly name: string;
+
+    /** The color of its face. */
+    readonly color: string;
+
+    /**
+     * Whether a tray runs along its foot. It then has a `tray` and a
+     * `trayHeight`, and the `top` a thing rests on.
+     */
+    readonly tray: boolean;
+  }
+
+  /** The traits of each kind, for an author who changes one of them. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> = BOARD_FORMS;
+
+  /** The parts that have a color of their own. */
+  export type Colored = "board" | "tray";
 
   /**
    * The affordance ids:
@@ -147,12 +169,37 @@ export namespace AutoMovieArchetypeBoard {
   > = BOARD_UNITS;
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: a named board with any free dimension fixed to a value inside
+   * its band, or one of the author's own traits.
    */
-  export type IParams = {
-    [K in Kind]: IKindParams<K>;
-  }[Kind];
+  export type IParams = { [K in Kind]: IKindParams<K> }[Kind] | IFormedParams;
+
+  /** A board of the author's own traits, who states each of its sizes. */
+  export interface IFormedParams extends ISharedParams {
+    /** Its traits. */
+    form: IForm;
+
+    /** Traits stand in place of a kind. */
+    kind?: never;
+
+    /** No maker gives the sizes of a board of the author's own. */
+    source?: never;
+
+    /** Only a named board has standard sizes. */
+    size?: never;
+  }
+
+  /** What every board states. */
+  interface ISharedParams extends Partial<Record<Dimension, number>> {
+    /** Source position of the authored model declaration. */
+    location?: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; its kind or its name when absent. */
+    id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
 
   /**
    * Where a board takes its sizes from: `published` is its maker's catalogue and
@@ -165,23 +212,18 @@ export namespace AutoMovieArchetypeBoard {
    * `size` and reports other ones; a specimen states every dimension and takes
    * no `size`.
    */
-  export interface IKindParams<
-    K extends Kind,
-  > extends Partial<Record<Dimension, number>> {
-    /** Source position of the authored model declaration. */
-    location?: IAutoMovieCompilerLocation;
-
+  export interface IKindParams<K extends Kind> extends ISharedParams {
     /** Which board. */
     kind: K;
+
+    /** A named board has the traits of its kind. */
+    form?: never;
 
     /** Whose sizes the board has, `published` when absent. */
     source?: Source;
 
     /** One of the kind's standard sizes; drawn from the seed when absent. */
     size?: IKindSizes[K];
-
-    /** The model's id, unique in a scene; `board` when absent. */
-    id?: string;
   }
 
   /** The published figure of each free dimension, by kind. */

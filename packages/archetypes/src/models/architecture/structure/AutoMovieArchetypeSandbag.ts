@@ -72,5 +72,8 @@ export namespace AutoMovieArchetypeSandbag {
     readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<"bag", string>>>;
   }
 }

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
 } from "@automovie/interface";
@@ -9,6 +8,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 import { declareSwitchPlate } from "./declareSwitchPlate";
 
 type Dimension = AutoMovieArchetypeSwitch.Dimension;
@@ -26,25 +26,28 @@ const HALVES = [
  * A staging turns it to one of the two ends of its travel.
  */
 export function declareRockerSwitch(
-  location: IAutoMovieCompilerLocation | undefined,
-  id: string | undefined,
+  params: AutoMovieArchetypeSwitch.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSwitch.Affordance, Dimension> {
+  const colors = { ...FIXTURE_COLORS.rocker, ...params.colors };
   const width = quantity<Dimension>("width");
   const size = quantity<Dimension>("size");
   const tilt = quantity<Dimension>("tilt");
-  const plate = declareSwitchPlate(rectangleOutline(width, size));
+  const plate = declareSwitchPlate(
+    rectangleOutline(width, size),
+    colors.plate,
+  );
   return {
     type: "model",
-    location,
-    id: id ?? "rocker",
+    location: params.location,
+    id: params.id ?? "rocker",
     name: "light switch",
     draw,
     parts: [
       plate.part,
       {
         id: "face",
-        color: "#f7f5f0",
+        color: colors.face,
         shape: {
           type: "box",
           width,

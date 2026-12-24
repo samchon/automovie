@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeRoundabout } from "../../models/architecture/str
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { authoredDraw } from "../device-parts/authoredDraw";
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 import { ROUNDABOUT_UNITS } from "./ROUNDABOUT_UNITS";
 import { declareRoundaboutDisc } from "./declareRoundaboutDisc";
 
@@ -14,8 +15,9 @@ export function declareRoundabout(
   AutoMovieArchetypeRoundabout.Affordance,
   Dimension
 > {
-  const { location, id, bars = BARS, ...sizes } = params;
-  const disc = declareRoundaboutDisc(bars);
+  const { location, id, bars = BARS, colors: chosen, ...sizes } = params;
+  const colors = { ...FIXTURE_COLORS.roundabout, ...chosen };
+  const disc = declareRoundaboutDisc(bars, colors);
   return {
     type: "model",
     location,
@@ -66,7 +68,7 @@ export function declareRoundabout(
     parts: [
       {
         id: "spindle",
-        color: "#555555",
+        color: colors.spindle,
         shape: {
           type: "strut",
           radius: quantity<Dimension>("spindleRadius"),

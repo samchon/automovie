@@ -13,6 +13,7 @@ import { touching } from "../contact-surfaces/touching";
  */
 export function declareRoundaboutDisc(
   bars: number,
+  colors: Readonly<Record<"platform" | "bar", string>>,
 ): Required<
   Pick<
     IAutoMovieModelDeclaration<
@@ -34,7 +35,7 @@ export function declareRoundaboutDisc(
     parts: [
       {
         id: "platform",
-        color: "#3a86ff",
+        color: colors.platform,
         shape: {
           type: "cylinder",
           radius: quantity<Dimension>("radius"),
@@ -43,7 +44,7 @@ export function declareRoundaboutDisc(
       },
       {
         id: "bar",
-        color: "#333333",
+        color: colors.bar,
         shape: {
           type: "strut",
           radius: scaled(0.5, quantity<Dimension>("barDiameter")),

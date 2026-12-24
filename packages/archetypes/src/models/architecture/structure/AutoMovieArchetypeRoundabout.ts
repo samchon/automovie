@@ -78,6 +78,9 @@ export namespace AutoMovieArchetypeRoundabout {
 
     /** The scene's model identifier, `roundabout` when omitted. */
     id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<"spindle" | "platform" | "bar", string>>>;
   }
 
   /** Units recorded in the model's draw provenance. */

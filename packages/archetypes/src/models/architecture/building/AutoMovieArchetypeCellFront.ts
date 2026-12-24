@@ -106,6 +106,9 @@ export namespace AutoMovieArchetypeCellFront {
 
     /** The model's id, unique in a scene; `cellFront` when absent. */
     id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<"bars", string>>>;
   }
 
   /**

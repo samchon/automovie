@@ -1,7 +1,10 @@
 import { MIRROR_INPUTS } from "./internal/MIRROR_INPUTS";
 import { MOUNTED_FIXTURE_INPUTS } from "./internal/MOUNTED_FIXTURE_INPUTS";
+import { OBSTACLE_INPUTS } from "./internal/OBSTACLE_INPUTS";
 import { PLAYGROUND_INPUTS } from "./internal/PLAYGROUND_INPUTS";
 import { SWING_INPUTS } from "./internal/SWING_INPUTS";
+import { WALL_INPUTS } from "./internal/WALL_INPUTS";
+import { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
 import { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
 import { AutoMovieArchetypeBellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
 import { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
@@ -9,7 +12,9 @@ import { AutoMovieArchetypeBoard } from "../../models/architecture/structure/Aut
 import { AutoMovieArchetypeControl } from "../../models/architecture/interior/AutoMovieArchetypeControl";
 import { AutoMovieArchetypeLoadingTower } from "../../models/architecture/structure/AutoMovieArchetypeLoadingTower";
 import { AutoMovieArchetypeMirror } from "../../models/architecture/interior/AutoMovieArchetypeMirror";
+import { AutoMovieArchetypeRopeStanchions } from "../../models/architecture/structure/AutoMovieArchetypeRopeStanchions";
 import { AutoMovieArchetypeRoundabout } from "../../models/architecture/structure/AutoMovieArchetypeRoundabout";
+import { AutoMovieArchetypeSandbag } from "../../models/architecture/structure/AutoMovieArchetypeSandbag";
 import { AutoMovieArchetypeSeesaw } from "../../models/architecture/structure/AutoMovieArchetypeSeesaw";
 import { AutoMovieArchetypeSwing } from "../../models/architecture/structure/AutoMovieArchetypeSwing";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -54,7 +59,7 @@ function bellFrame(
 
 /** A low bar on two posts of its author's own sizes, with some of them changed. */
 function ownBar(
-  change: Partial<Omit<AutoMovieArchetypeBar.IParams, "kind" | "location">>,
+  change: Partial<Omit<AutoMovieArchetypeBar.IKindParams, "kind" | "location">>,
 ) {
   return AutoMovieArchetypeBar.create({
     kind: "high",
@@ -70,7 +75,7 @@ function ownBar(
 
 /** A short grab bar of its author's own sizes, with some of them changed. */
 function ownGrab(
-  change: Partial<Omit<AutoMovieArchetypeBar.IParams, "kind" | "location">>,
+  change: Partial<Omit<AutoMovieArchetypeBar.IKindParams, "kind" | "location">>,
 ) {
   return AutoMovieArchetypeBar.create({
     kind: "grab",
@@ -80,6 +85,37 @@ function ownGrab(
     length: 0.45,
     gap: 0.06,
     mass: 0.8,
+    ...change,
+  });
+}
+
+/** A bar held by its wall that has no name here, with some of its sizes changed. */
+function formedBar(
+  change: Partial<Omit<AutoMovieArchetypeBar.IFormedParams, "form" | "location">>,
+) {
+  return AutoMovieArchetypeBar.create({
+    form: { name: "wardrobe rod", held: "wall" },
+    height: 1.7,
+    diameter: 0.025,
+    length: 0.9,
+    gap: 0.25,
+    mass: 1.1,
+    ...change,
+  });
+}
+
+/** A pinboard with a tray, which has no name here, with some of its sizes changed. */
+function formedBoard(
+  change: Partial<Omit<AutoMovieArchetypeBoard.IFormedParams, "form" | "location">>,
+) {
+  return AutoMovieArchetypeBoard.create({
+    form: { name: "felt board", color: "#4b5d3a", tray: true },
+    width: 1.4,
+    height: 1,
+    depth: 0.03,
+    mount: 0.6,
+    tray: 0.08,
+    mass: 7,
     ...change,
   });
 }
@@ -682,6 +718,81 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(ownGrab, {
     "bar-grab-measured-and-on-a-wall": [{ wall: "rear" }, "Unknown option on wall"],
   }),
+  "bar-of-its-own-form": {
+    create: () => formedBar({}),
+    promises: [
+      {
+        name: "a bar without a name here stands off its wall by its author's gap",
+        read: {
+          type: "distance",
+          from: { parts: ["support-left"], align: { z: "min" } },
+          to: { parts: ["bar"], align: { z: "min" } },
+          along: "z",
+        },
+        equals: 0.25,
+        within: PLACED,
+      },
+    ],
+  },
+  ...faultyCases(formedBar, {
+    "bar-of-its-own-form-without-a-length": [{ length: undefined }, "The bar has a length."],
+  }),
+  "board-of-its-own-form": {
+    create: () => formedBoard({}),
+    promises: [
+      {
+        name: "a board without a name here has the tray its author gives it",
+        read: { type: "extent", parts: ["tray"], along: "z" },
+        equals: 0.08,
+        within: PLACED,
+      },
+    ],
+  },
+  ...faultyCases(formedBoard, {
+    "board-of-its-own-form-without-a-mount": [
+      { mount: undefined },
+      "The board's bottom edge hangs at or above the floor.",
+    ],
+  }),
+  "wall-of-its-own-form": {
+    create: () => {
+      const { kind: _kind, ...sizes } = WALL_INPUTS.low;
+      return AutoMovieArchetypeWall.create({
+        form: { name: "planter wall", seat: true },
+        ...sizes,
+      });
+    },
+    promises: [
+      {
+        name: "a wall without a name here is sat on where its author says so",
+        read: { type: "distance", from: { at: {} }, to: { site: "seat" }, along: "y" },
+        equals: WALL_INPUTS.low.height,
+        within: 1e-9,
+      },
+    ],
+  },
+  "sandbag-that-lies-straight": {
+    create: () => AutoMovieArchetypeSandbag.create(OBSTACLE_INPUTS.sandbag, 3),
+    promises: [
+      {
+        name: "a bag without a sag is as thick along its whole length",
+        read: { type: "extent", along: "y" },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "rope-that-runs-straight": {
+    create: () => AutoMovieArchetypeRopeStanchions.create(OBSTACLE_INPUTS.ropeAndPosts),
+    promises: [
+      {
+        name: "a rope without a sag is no higher than it is thick",
+        read: { type: "extent", parts: ["rope"], along: "y" },
+        equals: OBSTACLE_INPUTS.ropeAndPosts.ropeDiameter,
+        within: FACET,
+      },
+    ],
+  },
   "bar-high-with-a-gap": { create: () => ownBar({ gap: 0.04 }), faults: true },
   "bar-high-published-of-another-height": {
     create: () => ownBar({ source: "published" }),

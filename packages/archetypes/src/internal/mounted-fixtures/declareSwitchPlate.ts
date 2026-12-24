@@ -20,6 +20,7 @@ export function declareSwitchPlate(
     IAutoMovieModelOutlinePoint,
     Dimension
   >[],
+  color: string,
 ): ISwitchPlate {
   const beside = scaled(2, quantity<Dimension>("margin"));
   return {
@@ -30,7 +31,7 @@ export function declareSwitchPlate(
         sum(quantity<Dimension>("size"), beside),
       ),
       quantity<Dimension>("plateDepth"),
-      "#e9e6df",
+      color,
       [opening],
     ),
     connection: {

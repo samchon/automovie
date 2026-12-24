@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import { OBSTACLE_PRODUCERS } from "./OBSTACLE_PRODUCERS";
 
-/** Dispatch the geometry. Each producer shares the same compiler choice table. */
+/** Hand an obstacle on to the producer of its kind. */
 export function createObstacleArchetype(
   params: AutoMovieArchetypeObstacle.IParams,
   seed?: number,

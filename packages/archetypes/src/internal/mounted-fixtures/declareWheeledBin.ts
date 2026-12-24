@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
 } from "@automovie/interface";
@@ -11,12 +10,10 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 import { declareBinShell } from "./declareBinShell";
 
 type Dimension = AutoMovieArchetypeBin.Dimension;
-
-const GREEN: string = "#2f6b3a";
-const BLACK: string = "#1d1d1d";
 
 const SIDES = [
   { side: "left", sign: 1 },
@@ -29,10 +26,10 @@ const SIDES = [
  * on two arms behind its back.
  */
 export function declareWheeledBin(
-  location: IAutoMovieCompilerLocation | undefined,
-  id: string | undefined,
+  params: AutoMovieArchetypeBin.IWheelieBinParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBin.Affordance, Dimension> {
+  const colors = { ...FIXTURE_COLORS.wheelieBin, ...params.colors };
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const height = quantity<Dimension>("height");
@@ -55,7 +52,7 @@ export function declareWheeledBin(
       { x: front, y: 0 },
       { x: front, y: height },
     ],
-    { color: GREEN },
+    { color: colors.body },
     width,
   );
   const axleZ = sum(back, hub);
@@ -69,8 +66,8 @@ export function declareWheeledBin(
   );
   return {
     type: "model",
-    location,
-    id: id ?? "wheelie",
+    location: params.location,
+    id: params.id ?? "wheelie",
     name: "wheelie bin",
     draw,
     relations: [
@@ -85,7 +82,7 @@ export function declareWheeledBin(
       ...shell.parts,
       {
         id: "lid",
-        color: GREEN,
+        color: colors.body,
         shape: {
           type: "box",
           width,
@@ -95,7 +92,7 @@ export function declareWheeledBin(
       },
       {
         id: "axle",
-        color: BLACK,
+        color: colors.wheel,
         shape: {
           type: "strut",
           radius: scaled(0.25, bar),
@@ -112,7 +109,7 @@ export function declareWheeledBin(
       ...SIDES.flatMap(({ side, sign }) => [
         {
           id: `wheel-${side}`,
-          color: BLACK,
+          color: colors.wheel,
           surface: "rubber" as const,
           shape: {
             type: "strut" as const,
@@ -133,7 +130,7 @@ export function declareWheeledBin(
         },
         {
           id: `bracket-${side}`,
-          color: GREEN,
+          color: colors.body,
           shape: {
             type: "box" as const,
             width: bar,
@@ -143,7 +140,7 @@ export function declareWheeledBin(
         },
         {
           id: `arm-${side}`,
-          color: GREEN,
+          color: colors.body,
           shape: {
             type: "strut" as const,
             radius: thin,
@@ -168,7 +165,7 @@ export function declareWheeledBin(
       ]),
       {
         id: "handle",
-        color: GREEN,
+        color: colors.body,
         shape: {
           type: "strut",
           radius: thin,

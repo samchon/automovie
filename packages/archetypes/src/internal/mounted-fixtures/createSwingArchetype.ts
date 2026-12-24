@@ -9,12 +9,11 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { authoredDraw } from "../device-parts/authoredDraw";
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 import { SWING_UNITS } from "./SWING_UNITS";
 import { declareSwingSeat } from "./declareSwingSeat";
 
 type Dimension = AutoMovieArchetypeSwing.Dimension;
-
-const COLOR: string = "#2d6a4f";
 
 const SIDES = [
   { post: "rightPost", side: -1 },
@@ -25,8 +24,9 @@ const SIDES = [
 export function createSwingArchetype(
   params: AutoMovieArchetypeSwing.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSwing.Affordance, Dimension> {
-  const { location, id, ...fixed } = params;
-  const seat = declareSwingSeat();
+  const { location, id, colors: chosen, ...fixed } = params;
+  const colors = { ...FIXTURE_COLORS.swing, ...chosen };
+  const seat = declareSwingSeat(colors);
   const pivot = quantity<Dimension>("pivot");
   const half = scaled(0.5, quantity<Dimension>("seatWidth"));
   const post = sum(half, quantity<Dimension>("sideAllowance"));
@@ -87,7 +87,7 @@ export function createSwingArchetype(
           Dimension
         > => ({
           id: name,
-          color: COLOR,
+          color: colors.frame,
           shape: {
             type: "strut",
             radius: scaled(0.5, quantity<Dimension>("postDiameter")),
@@ -101,7 +101,7 @@ export function createSwingArchetype(
       ),
       {
         id: "beam",
-        color: COLOR,
+        color: colors.frame,
         shape: {
           type: "strut",
           radius: beam,

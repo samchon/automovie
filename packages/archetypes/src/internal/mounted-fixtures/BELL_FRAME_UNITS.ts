@@ -23,7 +23,6 @@ export const BELL_FRAME_UNITS: Readonly<
   mouthDrop: "m",
   mouthRadius: "m",
   mouthReach: "m",
-  clapperLean: "degrees",
   clapperThrow: "m",
   clapperDrop: "m",
 };

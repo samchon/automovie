@@ -84,6 +84,9 @@ export namespace AutoMovieArchetypeSeesaw {
 
     /** The scene's model identifier, `seesaw` when omitted. */
     id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<"post" | "beam" | "seat" | "handle", string>>>;
   }
 
   /** Units recorded in the model's draw provenance. */

@@ -7,6 +7,7 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BAR_BANDS } from "../../../internal/mounted-fixtures/BAR_BANDS";
+import { BAR_FORMS } from "../../../internal/mounted-fixtures/BAR_FORMS";
 import { BAR_GAP } from "../../../internal/mounted-fixtures/BAR_GAP";
 import { BAR_UNITS } from "../../../internal/mounted-fixtures/BAR_UNITS";
 import { BAR_WALLS } from "../../../internal/mounted-fixtures/BAR_WALLS";
@@ -56,6 +57,24 @@ export namespace AutoMovieArchetypeBar {
     grab: true,
     rail: true,
   });
+
+  /** What a bar is by its traits. */
+  export interface IForm {
+    /** What it is called, which is the model's name. */
+    readonly name: string;
+
+    /**
+     * What holds its two ends: `posts` from the floor, which have a `post`
+     * diameter, or the `wall` behind it, from which it stands off by `gap`.
+     */
+    readonly held: "posts" | "wall";
+  }
+
+  /** The traits of each kind, for an author who changes one of them. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> = BAR_FORMS;
+
+  /** The parts that have a color of their own: the bar and what holds it. */
+  export type Colored = "bar" | "support";
 
   /**
    * A grab bar's gap to the wall behind it where its author states none, metres:
@@ -116,16 +135,34 @@ export namespace AutoMovieArchetypeBar {
     >
   > = BAR_WALLS;
 
+  /** The parameters: a named bar, or one of the author's own traits. */
+  export type IParams = IKindParams | IFormedParams;
+
+  /** A bar of the author's own traits, who states each of its sizes. */
+  export interface IFormedParams extends ISharedParams {
+    /** Its traits. */
+    form: IForm;
+
+    /** Traits stand in place of a kind. */
+    kind?: never;
+
+    /** No rule gives the sizes of a bar of the author's own. */
+    source?: never;
+
+    /** The published walls are those of a grab bar. */
+    wall?: never;
+  }
+
   /**
-   * The parameters: the kind, the source and any free dimension, inside its band
+   * A named bar: the kind, the source and any free dimension, inside its band
    * where the source is published.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** Source position of the authored model declaration. */
-    location?: IAutoMovieCompilerLocation;
-
+  export interface IKindParams extends ISharedParams {
     /** Which bar. */
     kind: Kind;
+
+    /** A named bar has the traits of its kind. */
+    form?: never;
 
     /** Where its sizes come from; `published` when absent. */
     source?: Source;
@@ -135,9 +172,18 @@ export namespace AutoMovieArchetypeBar {
      * from the seed when absent. A specimen and the other bars have none.
      */
     wall?: Wall;
+  }
 
-    /** The model's id, unique in a scene; `bar` when absent. */
+  /** What every bar states. */
+  interface ISharedParams extends Partial<Record<Dimension, number>> {
+    /** Source position of the authored model declaration. */
+    location?: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; its kind or its name when absent. */
     id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The band of each free dimension, by kind. */

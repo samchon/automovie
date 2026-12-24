@@ -84,5 +84,8 @@ export namespace AutoMovieArchetypeRopeStanchions {
      * two posts; without it, it keeps its shape.
      */
     matter?: IAutoMovieModelLine.IMatter;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<"base" | "post" | "rope", string>>>;
   }
 }

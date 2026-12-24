@@ -74,6 +74,9 @@ export namespace AutoMovieArchetypeSwing {
 
     /** The scene's model identifier, `swing` when omitted. */
     id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<"frame" | "seat" | "chain", string>>>;
   }
 
   /** Units recorded in the model's draw provenance. */
