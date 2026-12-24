@@ -23,8 +23,9 @@ describe("What a rig cannot carry of a model", (): void => {
         contact("bolt", { travel: 2 }),
         contact("rail", { symmetry: "half" }),
         contact("strap", {
-          symmetry: "half", aperture: 0.2, surface: { type: "point" },
-          surfaceFrame: { position: { x: 0, y: 0.1, z: 0 }, rotation: frame.rotation },
+          symmetry: "half", aperture: 0.2, surface: {
+            type: "point", frame: { position: { x: 0, y: 0.1, z: 0 }, rotation: frame.rotation },
+          },
         }),
       ],
     }), []);

@@ -1,6 +1,7 @@
-import type { IAutoMovieAffordance } from "@automovie/interface";
-
-import { ARTICULATION_KINDS } from "./ARTICULATION_KINDS";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieAffordanceJoint,
+} from "@automovie/interface";
 
 /**
  * A coordinate's articulations, upstream through follows, or null for an
@@ -9,16 +10,11 @@ import { ARTICULATION_KINDS } from "./ARTICULATION_KINDS";
 export function articulationChain(
   byId: ReadonlyMap<string, IAutoMovieAffordance>,
   id: string,
-): IAutoMovieAffordance[] | null {
-  const path: IAutoMovieAffordance[] = [];
+): IAutoMovieAffordanceJoint[] | null {
+  const path: IAutoMovieAffordanceJoint[] = [];
   let at: IAutoMovieAffordance | undefined = byId.get(id);
   for (;;) {
-    if (
-      at === undefined ||
-      !ARTICULATION_KINDS.includes(at.kind) ||
-      path.includes(at)
-    )
-      return null;
+    if (at?.kind === undefined || path.includes(at)) return null;
     path.push(at);
     if (at.follows === undefined) return path;
     at = byId.get(at.follows.id);

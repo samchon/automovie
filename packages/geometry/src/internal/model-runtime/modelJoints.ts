@@ -1,5 +1,6 @@
 import type {
   IAutoMovieAffordance,
+  IAutoMovieAffordanceJoint,
   IAutoMovieAngleRange,
   IAutoMovieModelAnchor,
   IAutoMovieModelJoint,
@@ -62,7 +63,7 @@ export function modelJoints(
   const frames: Map<string, IAutoMovieTransform> = new Map();
   const active: Set<string> = new Set();
   const joints: IAutoMovieModelProducts.IJoint[] = [];
-  const affordances: IAutoMovieAffordance[] = [];
+  const affordances: IAutoMovieAffordanceJoint[] = [];
   for (const joint of input.joints) {
     // Placement has told a second joint of one name.
     if (inputs.has(joint.id)) continue;

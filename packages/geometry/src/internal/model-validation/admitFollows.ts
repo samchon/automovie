@@ -1,13 +1,13 @@
 import {
   IAutoMovieAffordance,
   type IAutoMovieAffordanceCoupling,
+  type IAutoMovieAffordanceJoint,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import * as AutoMovieGeometryAffordanceAdmissionOperations from "../../operations/AutoMovieGeometryAffordanceAdmissionOperations";
 import { affordanceLeadingTravel } from "../affordance-admission/affordanceLeadingTravel";
 
-const ARTICULATION_KINDS = AutoMovieGeometryAffordanceAdmissionOperations.ARTICULATION_KINDS;
 type IEndpointDomain = AutoMovieGeometryAffordanceAdmissionOperations.IEndpointDomain;
 const affordanceFollowedTravel = AutoMovieGeometryAffordanceAdmissionOperations.affordanceFollowedTravel;
 const affordanceTravelRange = AutoMovieGeometryAffordanceAdmissionOperations.affordanceTravelRange;
@@ -15,32 +15,22 @@ const affordanceTravelRange = AutoMovieGeometryAffordanceAdmissionOperations.aff
 /**
  * Admit one follower's coupling, its invertibility when requested, and its
  * acyclic follows chain.
- * Parameter follower: The affordance that declares `follows`.
+ * Parameter follower: The joint that declares `follows`.
  * Parameter byId: The model's affordances by id.
  * Parameter fp: The path of its `follows`.
  * Parameter collector: The caller's collector.
  */
 export function admitFollows(
-  follower: IAutoMovieAffordance,
+  follower: IAutoMovieAffordanceJoint,
   byId: ReadonlyMap<string, IAutoMovieAffordance>,
   fp: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
   const follows: IAutoMovieAffordanceCoupling = follower.follows!;
-  if (!ARTICULATION_KINDS.includes(follower.kind)) {
-    collector.push(
-      "type",
-      fp,
-      "a place does not travel and cannot follow a joint",
-      follows,
-    );
-    return;
-  }
   const leader: IAutoMovieAffordance | undefined = byId.get(follows.id);
   if (
-    leader === undefined ||
-    follows.id === follower.id ||
-    !ARTICULATION_KINDS.includes(leader.kind)
+    leader?.kind === undefined ||
+    follows.id === follower.id
   ) {
     collector.push(
       "type",

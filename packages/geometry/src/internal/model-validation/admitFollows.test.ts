@@ -1,7 +1,7 @@
 import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieAffordance } from "@automovie/interface";
+import type { IAutoMovieAffordance, IAutoMovieAffordanceJoint } from "@automovie/interface";
 
 import { admitFollows } from "./admitFollows";
 
@@ -11,7 +11,7 @@ const affordance = (value: object): IAutoMovieAffordance => value as IAutoMovieA
 const door = affordance({ id: "door", kind: "hinge", travel: 90 });
 
 const paths = (follows: object, own: object = {}, others: IAutoMovieAffordance[] = [door]): string[] => {
-  const follower = affordance({ id: "latch", kind: "knob", travel: 45, follows, ...own });
+  const follower = { id: "latch", kind: "knob", travel: 45, follows, ...own } as unknown as IAutoMovieAffordanceJoint;
   const byId = new Map<string, IAutoMovieAffordance>([...others, follower].map((a): [string, IAutoMovieAffordance] => [a.id, a]));
   const out = new AutoMovieGeometryViolationCollector();
   admitFollows(follower, byId, "$f", out);
@@ -27,8 +27,7 @@ describe("admitFollows", (): void => {
     );
   });
 
-  test("only an articulation follows, and only another articulation", (): void => {
-    assert.deepEqual(paths({ id: "door", type: "ratio", ratio: 0.5 }, { kind: undefined }), ["$f"]);
+  test("a joint follows only another joint", (): void => {
     assert.deepEqual(paths({ id: "gone", type: "ratio", ratio: 0.5 }), ["$f.id"]);
     assert.deepEqual(paths({ id: "latch", type: "ratio", ratio: 0.5 }), ["$f.id"]);
     assert.deepEqual(paths({ id: "seat", type: "ratio", ratio: 0.5 }, {}, [affordance({ id: "seat" })]), ["$f.id"]);

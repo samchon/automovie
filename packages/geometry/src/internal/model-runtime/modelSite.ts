@@ -1,5 +1,6 @@
 import type {
-  IAutoMovieAffordance,
+  IAutoMovieAffordanceSite,
+  IAutoMovieAffordanceSurface,
   IAutoMovieModelSite,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -33,7 +34,7 @@ import { siteThickness } from "./siteThickness";
 
 export function modelSite(
   site: IAutoMovieModelSite, layout: ReturnType<typeof placeModel>, owners: ReadonlyMap<string, string>,
-): IAutoMovieAffordance {
+): IAutoMovieAffordanceSite {
   const { at, to, rides, extent, outline, cover, bears, length: span, width, height, depth, aperture, radius, passes: _, surface, ...spec } = site;
   let limbLength: number | undefined;
   let limbAperture: number | undefined;
@@ -56,7 +57,7 @@ export function modelSite(
     frame =
       facing(scale(add(end, frame.translation), 0.5), normalize(cross(x, cross(y, x))), x);
   }
-  const result: IAutoMovieAffordance = {
+  const result: IAutoMovieAffordanceSite = {
     ...spec,
     frame,
     extent: extent ? [...extent] : null,
@@ -160,13 +161,14 @@ export function modelSite(
   /** The surface with its sizes as numbers, which parts give along its own axes. */
   function surfaceOf(
     stated: NonNullable<IAutoMovieModelSite["surface"]>,
-  ): NonNullable<IAutoMovieAffordance["surface"]> {
-    const own: IAutoMovieTransform = spec.surfaceFrame === undefined
+  ): IAutoMovieAffordanceSurface {
+    const laid = stated.frame && { frame: stated.frame };
+    const own: IAutoMovieTransform = stated.frame === undefined
       ? frame
       : compose(frame, {
           ...identity(),
-          translation: spec.surfaceFrame.position,
-          rotation: spec.surfaceFrame.rotation,
+          translation: stated.frame.position,
+          rotation: stated.frame.rotation,
         });
     switch (stated.type) {
       case "point":
@@ -176,6 +178,7 @@ export function modelSite(
       case "span": {
         const half: number = size(stated.length, "x", own) / 2;
         return {
+          ...laid,
           type: "line",
           points: [
             { x: 0 - half, y: 0, z: 0 },
@@ -189,6 +192,7 @@ export function modelSite(
         const x: number = size(stated.width, "x", own) / 2;
         const z: number = size(stated.depth, "z", own) / 2;
         return {
+          ...laid,
           type: "patch",
           outline: [
             { x: 0 - x, z: 0 - z },

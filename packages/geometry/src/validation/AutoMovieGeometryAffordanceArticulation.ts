@@ -1,4 +1,5 @@
 import type {
+  AutoMovieModelJointKind,
   IAutoMovieAffordance,
   IAutoMovieAffordanceArticulation,
   IAutoMovieModelPart,
@@ -21,7 +22,7 @@ export namespace AutoMovieGeometryAffordanceArticulation {
    *
    * @returns A fresh list of the kinds.
    */
-  export function kinds(): IAutoMovieAffordance["kind"][] {
+  export function kinds(): AutoMovieModelJointKind[] {
     return [...ARTICULATION_KINDS];
   }
 

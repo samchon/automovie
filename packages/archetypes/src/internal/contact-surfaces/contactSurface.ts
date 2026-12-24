@@ -16,13 +16,13 @@ import { roundFace } from "./roundFace";
  * way through, on the middle of its lower edge. What the place is for is not asked.
  *
  * @param site The site as its author declares it.
- * @returns The fields that state its surface, or none where it touches at a point,
+ * @returns The field that states its surface, or none where it touches at a point,
  *   where its author states `outline: "face"`, whose face the rig reading takes
  *   from the part itself, or where a size it needs stands nowhere.
  */
 export function contactSurface(
   site: Site,
-): Readonly<Pick<Site, "surface" | "surfaceFrame">> {
+): Readonly<Pick<Site, "surface">> {
   const { width, depth, height, radius, outline } = site;
   if (outline === "face" || site.passes !== undefined) return {};
   if (outline !== undefined)
@@ -32,10 +32,14 @@ export function contactSurface(
     return height === undefined || !stated(height)
       ? {}
       : {
-          surface: { type: "rectangle", width, depth: height },
-          surfaceFrame: {
-            position: { x: 0, y: share(0.5, height), z: 0 },
-            rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+          surface: {
+            type: "rectangle",
+            width,
+            depth: height,
+            frame: {
+              position: { x: 0, y: share(0.5, height), z: 0 },
+              rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+            },
           },
         };
   }

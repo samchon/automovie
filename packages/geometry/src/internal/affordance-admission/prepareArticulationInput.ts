@@ -1,6 +1,7 @@
 import type {
   IAutoMovieAffordance,
   IAutoMovieAffordanceArticulation,
+  IAutoMovieAffordanceJoint,
 } from "@automovie/interface";
 
 import { articulationChain } from "./articulationChain";
@@ -19,12 +20,12 @@ export function prepareArticulationInput(
 ): (value: number) => IAutoMovieAffordanceArticulation.IInput {
   const byId: ReadonlyMap<string, IAutoMovieAffordance> =
     indexAffordances(affordances);
-  const path: IAutoMovieAffordance[] | null = articulationChain(byId, id);
+  const path: IAutoMovieAffordanceJoint[] | null = articulationChain(byId, id);
   return path === null
     ? (value: number): IAutoMovieAffordanceArticulation.IInput =>
         articulationReference(id, value)
     : prepareArticulationInputPath(
-        path.map((at: IAutoMovieAffordance) =>
+        path.map((at: IAutoMovieAffordanceJoint) =>
           prepareArticulationInputLink(at, byId),
         ),
         id,

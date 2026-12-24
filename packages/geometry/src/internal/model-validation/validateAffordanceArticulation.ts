@@ -3,14 +3,11 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import * as AutoMovieGeometryAffordanceAdmissionOperations from "../../operations/AutoMovieGeometryAffordanceAdmissionOperations";
 import { admitFollows } from "./admitFollows";
-
-const ARTICULATION_KINDS = AutoMovieGeometryAffordanceAdmissionOperations.ARTICULATION_KINDS;
 
 /**
  * Admit a model's articulation references: every `parts` id names a part of
- * the model, sits on a joint and is claimed once; every room's
+ * the model and is claimed once; every room's
  * `gate` names an articulation; every `rides`
  * and every `follows` chain is independently acyclic; and each coupling names
  * another articulation, gives one finite ratio or a table spanning its
@@ -48,17 +45,8 @@ export function validateAffordanceArticulation(
         affordance.materialPart,
       );
 
-    // Parts move only with a joint, exist in the model and ride one articulation.
+    // Parts exist in the model and ride one articulation.
     if (affordance.parts !== undefined) {
-      if (
-        !ARTICULATION_KINDS.includes(affordance.kind) && affordance.parts.length > 0
-      )
-        collector.push(
-          "type",
-          `${ap}.parts`,
-          "a place does not travel and must not bind parts",
-          affordance.parts,
-        );
       affordance.parts.forEach((part: string, k: number): void => {
         if (!parts.has(part))
           collector.push(
@@ -84,7 +72,7 @@ export function validateAffordanceArticulation(
 
     if (affordance.gate !== undefined) {
       const gate: IAutoMovieAffordance | undefined = byId.get(affordance.gate);
-      if (gate === undefined || !ARTICULATION_KINDS.includes(gate.kind))
+      if (gate?.kind === undefined)
         collector.push(
           "type",
           `${ap}.gate`,
@@ -107,7 +95,7 @@ export function validateAffordanceArticulation(
       );
       return;
     }
-    if (!ARTICULATION_KINDS.includes(carrier.kind)) {
+    if (carrier.kind === undefined) {
       collector.push(
         "type",
         `${ap}.rides`,

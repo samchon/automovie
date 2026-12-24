@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieAffordanceCoupling,
+  IAutoMovieAffordanceJoint,
   IAutoMovieModelCoupling,
   IAutoMovieModelCouplingPickup,
   IAutoMovieModelCouplingStroke,
@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IJointTraits } from "../affordance-admission/IJointTraits";
+import { JOINT_TRAITS } from "../affordance-admission/JOINT_TRAITS";
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
-import { jointTraits } from "../affordance-admission/jointTraits";
 import { prepareCrankSliderTravel } from "../articulated-rig/prepareCrankSliderTravel";
 import type { ILineStop } from "../model-lines/ILineStop";
 import { axis } from "../rigid-transforms/transform";
@@ -26,15 +26,15 @@ import type { placeModel } from "./placeModel";
 export function mechanismRows(
   spec: Exclude<IAutoMovieModelCoupling,
     IAutoMovieAffordanceCoupling | IAutoMovieModelCouplingStroke | IAutoMovieModelCouplingPickup>,
-  leader: IAutoMovieAffordance, follower: IAutoMovieAffordance, layout: ReturnType<typeof placeModel>,
+  leader: IAutoMovieAffordanceJoint, follower: IAutoMovieAffordanceJoint, layout: ReturnType<typeof placeModel>,
   owners: ReadonlyMap<string, string>, drives: Map<string, ILineDrive>,
 ): IAutoMovieAffordanceCoupling.IPoint[] {
   const { anchor } = layout;
-  const leading: IJointTraits | undefined = jointTraits(leader.kind);
-  const driven: IJointTraits | undefined = jointTraits(follower.kind);
-  if (!leading || leading.turns)
+  const leading: IJointTraits = JOINT_TRAITS[leader.kind];
+  const driven: IJointTraits = JOINT_TRAITS[follower.kind];
+  if (leading.turns)
     throw new RangeError(`A sliding leader is required at ${spec.id}`);
-  if (!driven || (!driven.turns && spec.type !== "line"))
+  if (!driven.turns && spec.type !== "line")
     throw new RangeError(`A turning follower is required at ${follower.id}`);
   const direction = rotateVector(leader.frame.rotation, leading.way);
   const hinge = rotateVector(follower.frame.rotation, driven.way);
@@ -168,7 +168,7 @@ export function mechanismRows(
       ![leader.id, follower.id].every((id) => places.some(({ owner }) => owner === id)))
       throw new RangeError(`Line ${line.id} must hold or pass what ${leader.id} and ${follower.id} carry`);
     return (drawn, moved) => places.map(({ owner, at, round }): ILineStop => {
-      const rotation = owner === follower.id && driven!.turns ? turn(moved) : null;
+      const rotation = owner === follower.id && driven.turns ? turn(moved) : null;
       const along = (way: IAutoMovieVector3 | null): IAutoMovieVector3 | null =>
         way && rotation ? rotateVector(rotation, way) : way;
       const place: IAutoMovieVector3 = owner === leader.id
@@ -184,7 +184,7 @@ export function mechanismRows(
     });
   }
 
-  function samples(joint: IAutoMovieAffordance, step: number): number[] {
+  function samples(joint: IAutoMovieAffordanceJoint, step: number): number[] {
     const end = joint.travel;
     const reverse = 0 - (affordanceTravelRange(joint).minimum ?? 0);
     if (end === undefined || step <= 0 ||

@@ -27,7 +27,7 @@ function site(props: Partial<IAutoMovieAffordance>): IAutoMovieAffordance {
     },
     extent: null,
     ...props,
-  };
+  } as IAutoMovieAffordance;
 }
 
 function near(actual: readonly number[], expected: readonly number[]): void {
@@ -96,8 +96,8 @@ describe("markAffordances", (): void => {
       path: "chair",
       bounds: BOUNDS,
       affordances: [
-        site({ id: "seat", surfaceFrame: { position: { x: 0, y: 0, z: -0.25 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-          surface: { type: "patch", outline: [{ x: -0.2, z: 0.25 }, { x: 0.2, z: 0.25 }, { x: 0.2, z: -0.25 }, { x: -0.2, z: -0.25 }] } }),
+        site({ id: "seat", surface: { type: "patch",
+          frame: { position: { x: 0, y: 0, z: -0.25 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, outline: [{ x: -0.2, z: 0.25 }, { x: 0.2, z: 0.25 }, { x: 0.2, z: -0.25 }, { x: -0.2, z: -0.25 }] } }),
         site({ id: "top", width: 0.4, depth: 0.5 }),
       ],
     });

@@ -1,5 +1,5 @@
-import type { AutoMovieModelJointKind } from "../AutoMovieModelJointKind";
-import type { IAutoMovieAffordance } from "../IAutoMovieAffordance";
+import type { IAutoMovieAffordanceDrive } from "../IAutoMovieAffordanceDrive";
+import type { IAutoMovieAffordanceFace } from "../IAutoMovieAffordanceFace";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelCoupling } from "./IAutoMovieModelCoupling";
 
@@ -16,32 +16,18 @@ import type { IAutoMovieModelCoupling } from "./IAutoMovieModelCoupling";
  */
 export interface IAutoMovieModelJointTravel<
   Id extends string = string,
-> extends Omit<
-  IAutoMovieAffordance<Id>,
-  | "kind"
-  | "frame"
-  | "extent"
-  | "parts"
-  | "rides"
-  | "travel"
-  | "reverse"
-  | "follows"
-  | "beam"
-> {
-  /** What moves. */
-  kind: AutoMovieModelJointKind;
-
+> extends IAutoMovieAffordanceFace<Id>, IAutoMovieAffordanceDrive {
   /** The joint's frame at rest. */
   at: IAutoMovieModelAnchor;
 
   /**
-   * The greatest travel, as `IAutoMovieAffordance.travel`, or the place where it
+   * The greatest travel, as `IAutoMovieAffordanceJoint.travel`, or the place where it
    * ends, or for a joint that turns, the way a point on it goes.
    */
   travel?: number | IAutoMovieModelJointTravel.IEnd | IAutoMovieModelJointTravel.IArc;
 
   /**
-   * The greatest travel the other way from rest, as `IAutoMovieAffordance.reverse`,
+   * The greatest travel the other way from rest, as `IAutoMovieAffordanceJoint.reverse`,
    * or where or how far along an arc it ends, stated as `travel` states it.
    */
   reverse?: number | IAutoMovieModelJointTravel.IEnd | IAutoMovieModelJointTravel.IArc;

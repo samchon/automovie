@@ -1,6 +1,7 @@
 import type {
   IAutoMovieAffordance,
   IAutoMovieAffordanceArticulation,
+  IAutoMovieAffordanceJoint,
 } from "@automovie/interface";
 
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
@@ -22,13 +23,13 @@ export function articulationTravel(
 ): number | null {
   const byId: ReadonlyMap<string, IAutoMovieAffordance> =
     indexAffordances(affordances);
-  const path: IAutoMovieAffordance[] | null = articulationChain(byId, id);
+  const path: IAutoMovieAffordanceJoint[] | null = articulationChain(byId, id);
   if (path === null) return null;
   const degree: string = path[path.length - 1]!.id;
   let value: number = 0;
   let found: boolean = false;
   for (const [authored, requested] of Object.entries(state)) {
-    const source: IAutoMovieAffordance[] | null = articulationChain(
+    const source: IAutoMovieAffordanceJoint[] | null = articulationChain(
       byId,
       authored,
     );
@@ -36,7 +37,7 @@ export function articulationTravel(
     if (found) return null;
     const resolved: IAutoMovieAffordanceArticulation.IInput =
       prepareArticulationInputPath(
-        source.map((at: IAutoMovieAffordance) =>
+        source.map((at: IAutoMovieAffordanceJoint) =>
           prepareArticulationInputLink(at, byId),
         ),
         authored,

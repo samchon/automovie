@@ -44,13 +44,18 @@ export function splitModel(
   }
   for (const site of posed.affordances) {
     const index: number = sites.get(site.id) ?? 0;
-    const { rides, follows, parts: driven, ...fixed } = site;
-    groups[index]!.sites.push({
-      ...fixed,
-      ...(rides && (sites.get(rides) ?? 0) === index ? { rides } : {}),
-      ...(follows && (sites.get(follows.id) ?? 0) === index ? { follows } : {}),
-      ...(driven ? { parts: driven.filter((id) => (parts.get(id) ?? 0) === index) } : {}),
-    });
+    const { rides, ...free } = site;
+    const carried = rides && (sites.get(rides) ?? 0) === index ? { rides } : {};
+    if (free.kind === undefined) groups[index]!.sites.push({ ...free, ...carried });
+    else {
+      const { follows, parts: driven, ...joint } = free;
+      groups[index]!.sites.push({
+        ...joint,
+        ...carried,
+        ...(follows && (sites.get(follows.id) ?? 0) === index ? { follows } : {}),
+        ...(driven ? { parts: driven.filter((id) => (parts.get(id) ?? 0) === index) } : {}),
+      });
+    }
   }
   for (const [i, part] of posed.parts.entries()) {
     const group = groups[parts.get(part.id) ?? 0]!;

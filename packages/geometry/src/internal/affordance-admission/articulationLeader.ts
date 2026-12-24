@@ -1,4 +1,7 @@
-import type { IAutoMovieAffordance } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieAffordanceJoint,
+} from "@automovie/interface";
 
 import { articulationChain } from "./articulationChain";
 import { indexAffordances } from "./indexAffordances";
@@ -11,7 +14,7 @@ export function articulationLeader(
   affordances: readonly IAutoMovieAffordance[],
   id: string,
 ): string | null {
-  const path: IAutoMovieAffordance[] | null = articulationChain(
+  const path: IAutoMovieAffordanceJoint[] | null = articulationChain(
     indexAffordances(affordances),
     id,
   );

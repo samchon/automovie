@@ -1,12 +1,12 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieAffordanceCoupling,
+  IAutoMovieAffordanceJoint,
   IAutoMovieModelCouplingPickup,
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 
 import type { IJointTraits } from "../affordance-admission/IJointTraits";
-import { jointTraits } from "../affordance-admission/jointTraits";
+import { JOINT_TRAITS } from "../affordance-admission/JOINT_TRAITS";
 import { rotateVector } from "../rotation/quaternion";
 import { dot, subtract } from "../vectors/vector3";
 import { jointMoves } from "./jointMoves";
@@ -14,16 +14,16 @@ import type { placeModel } from "./placeModel";
 
 /** Rest until the leader arrives, then its own travel. Null while neither end of the pair is limited. */
 export function pickupRows(
-  spec: IAutoMovieModelCouplingPickup, leader: IAutoMovieAffordance, follower: IAutoMovieAffordance,
+  spec: IAutoMovieModelCouplingPickup, leader: IAutoMovieAffordanceJoint, follower: IAutoMovieAffordanceJoint,
   layout: ReturnType<typeof placeModel>, owners: ReadonlyMap<string, string>,
   joints: ReadonlyMap<string, IAutoMovieModelProducts.IJoint>,
 ): IAutoMovieAffordanceCoupling.IPoint[] | null {
   const carrier = (id: string): string | null | undefined => joints.get(
     id,
   )?.parent;
-  const leading: IJointTraits | undefined = jointTraits(leader.kind);
-  const lifted: IJointTraits | undefined = jointTraits(follower.kind);
-  if (!leading || !lifted || leading.turns || lifted.turns)
+  const leading: IJointTraits = JOINT_TRAITS[leader.kind];
+  const lifted: IJointTraits = JOINT_TRAITS[follower.kind];
+  if (leading.turns || lifted.turns)
     throw new RangeError(`Both joints must slide where ${spec.id} picks up ${follower.id}`);
   if (!jointMoves(leader.id, spec.point.part, owners, carrier) ||
     !jointMoves(follower.id, spec.against.part, owners, carrier) ||

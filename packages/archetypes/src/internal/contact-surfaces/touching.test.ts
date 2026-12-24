@@ -55,26 +55,24 @@ test("a part gives its own thickness, and two ends give the length", (): void =>
 test("a face lies about its anchor and a seat behind its front edge", (): void => {
   const face = { id: "face", at, width: 0.4, depth: 0.2 } as const;
   assert.deepEqual(touched(face).surface, { type: "rectangle", width: 0.4, depth: 0.2 });
-  assert.deepEqual(sitting(face).surfaceFrame.position.z, -0.1);
+  assert.deepEqual(sitting(face).surface.frame.position.z, -0.1);
 });
 
 test("a seat keeps its surface where its author lists it", (): void => {
   const width = { part: "bench" } as const;
-  const { surface, surfaceFrame } = touched(sitting({ id: "bench", at, width, depth: 0.3 }));
-  assert.deepEqual(surface, { type: "rectangle", width, depth: 0.3 });
-  assert.deepEqual(surfaceFrame, {
-    position: { x: 0, y: 0, z: -0.15 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  const { surface } = touched(sitting({ id: "bench", at, width, depth: 0.3 }));
+  assert.deepEqual(surface, {
+    type: "rectangle", width, depth: 0.3,
+    frame: { position: { x: 0, y: 0, z: -0.15 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   });
 });
 
 test("an opening stands on its lower edge, square to its way through", (): void => {
-  const { surface, surfaceFrame } = touched({ id: "way", at, width: 1, height: 2 });
-  assert.deepEqual(surface, { type: "rectangle", width: 1, depth: 2 });
-  assert.deepEqual(surfaceFrame?.position, { x: 0, y: 1, z: 0 });
+  const { surface } = touched({ id: "way", at, width: 1, height: 2 });
+  assert.ok(surface?.type === "rectangle" && surface.frame !== undefined);
+  assert.deepEqual([surface.width, surface.depth, surface.frame.position], [1, 2, { x: 0, y: 1, z: 0 }]);
   // The outward normal, +Y of the surface, runs along the way through, +Z of the opening.
-  assert.ok(surfaceFrame !== undefined);
-  const { x, y, z, w } = surfaceFrame.rotation;
+  const { x, y, z, w } = surface.frame.rotation;
   assert.ok(typeof x === "number" && typeof y === "number" && typeof z === "number" && typeof w === "number");
   assert.ok(Math.abs(2 * (y * z + w * x) - 1) <= 1e-15);
 });

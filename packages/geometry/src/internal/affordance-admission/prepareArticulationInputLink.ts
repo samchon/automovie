@@ -1,4 +1,8 @@
-import type { IAutoMovieAffordance } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieAffordanceCoupling,
+  IAutoMovieAffordanceJoint,
+} from "@automovie/interface";
 
 import type { IArticulationInputLink } from "./IArticulationInputLink";
 import { affordanceTravelRange } from "./affordanceTravelRange";
@@ -9,10 +13,10 @@ import { prepareAffordanceLeadingTravel } from "./prepareAffordanceLeadingTravel
  * reversible coupling to a known leader, the coupling's inverse.
  */
 export function prepareArticulationInputLink(
-  at: IAutoMovieAffordance,
+  at: IAutoMovieAffordanceJoint,
   byId: ReadonlyMap<string, IAutoMovieAffordance>,
 ): IArticulationInputLink {
-  const follows: IAutoMovieAffordance["follows"] = at.follows;
+  const follows: IAutoMovieAffordanceCoupling | undefined = at.follows;
   const leader: IAutoMovieAffordance | undefined =
     follows === undefined ? undefined : byId.get(follows.id);
   return {
@@ -20,7 +24,7 @@ export function prepareArticulationInputLink(
     range: affordanceTravelRange(at),
     leader: follows?.id,
     inverse:
-      follows?.reversible !== true || leader === undefined
+      follows?.reversible !== true || leader?.kind === undefined
         ? undefined
         : prepareAffordanceLeadingTravel(follows, affordanceTravelRange(leader)),
   };

@@ -1,9 +1,9 @@
 import type {
   IAutoMovieAffordance,
   IAutoMovieAffordanceArticulation,
+  IAutoMovieAffordanceJoint,
 } from "@automovie/interface";
 
-import { ARTICULATION_KINDS } from "./ARTICULATION_KINDS";
 import type { IArticulationInputLink } from "./IArticulationInputLink";
 import { articulationChain } from "./articulationChain";
 import { articulationReference } from "./articulationReference";
@@ -19,20 +19,20 @@ export function prepareArticulationInputs(
 ): (id: string, value: number) => IAutoMovieAffordanceArticulation.IInput {
   const links: Map<string, IArticulationInputLink> = new Map();
   for (const at of byId.values())
-    if (ARTICULATION_KINDS.includes(at.kind))
+    if (at.kind !== undefined)
       links.set(at.id, prepareArticulationInputLink(at, byId));
   const readers: Map<
     string,
     (value: number) => IAutoMovieAffordanceArticulation.IInput
   > = new Map();
   for (const id of links.keys()) {
-    const path: IAutoMovieAffordance[] | null = articulationChain(byId, id);
+    const path: IAutoMovieAffordanceJoint[] | null = articulationChain(byId, id);
     if (path !== null)
       readers.set(
         id,
         prepareArticulationInputPath(
           path.map(
-            (entry: IAutoMovieAffordance): IArticulationInputLink =>
+            (entry: IAutoMovieAffordanceJoint): IArticulationInputLink =>
               links.get(entry.id)!,
           ),
           id,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieAffordance } from "@automovie/interface";
+import type { IAutoMovieAffordanceJoint } from "@automovie/interface";
 
 import { affordanceTravelRange } from "./affordanceTravelRange";
 
@@ -9,7 +9,7 @@ const base = {
   frame: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
   extent: null,
 };
-const range = (kind: IAutoMovieAffordance["kind"], travel?: number, reverse?: number) =>
+const range = (kind: IAutoMovieAffordanceJoint["kind"], travel?: number, reverse?: number) =>
   affordanceTravelRange({ ...base, kind, ...(travel === undefined ? {} : { travel }), ...(reverse === undefined ? {} : { reverse }) });
 
 describe("affordanceTravelRange", (): void => {

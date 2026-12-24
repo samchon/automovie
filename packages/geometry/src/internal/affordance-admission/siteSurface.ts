@@ -16,8 +16,11 @@ import type { ISiteSurface } from "./ISiteSurface";
  * disc across `+Y`. A site without a size touches at a point.
  */
 export function siteSurface(site: IAutoMovieAffordance): ISiteSurface {
-  const { surface, surfaceFrame, extent, outline, width, depth, height, length, radius, aperture } = site;
-  if (surface !== undefined) return { surface, frame: surfaceFrame ?? AT_SITE };
+  const { surface, extent, outline, width, depth, height, length, radius, aperture } = site;
+  if (surface !== undefined) {
+    const { frame, ...form } = surface;
+    return { surface: form, frame: frame ?? AT_SITE };
+  }
   if (extent) return patch(prepareConvexHull2D()(extent));
   if (outline) return patch(outline);
   if (width !== undefined && depth !== undefined) return patch(rectangle(width, depth));

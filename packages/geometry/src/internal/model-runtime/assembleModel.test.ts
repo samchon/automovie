@@ -252,8 +252,8 @@ test("a surface takes its sizes from a part along its own axes", (): void => {
     { id: "sharp", at, surface: { type: "span", length: 0.4 } },
     { id: "face", at, surface: { type: "rectangle", width: { part: "leaf" }, depth: { part: "leaf" } } },
     // A quarter turn about +X lays the +Z of the surface along the height of the leaf.
-    { id: "turned", at, surface: { type: "rectangle", width: 1, depth: { part: "leaf" } },
-      surfaceFrame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } } },
+    { id: "turned", at, surface: { type: "rectangle", width: 1, depth: { part: "leaf" },
+      frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } } } },
     { id: "stated", at, surface: { type: "point" } },
   ] }).model;
   const [edge, sharp, face, turned, stated] = ["edge", "sharp", "face", "turned", "stated"]

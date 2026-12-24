@@ -1,8 +1,6 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieRigSurfaceLine } from "../../rig/IAutoMovieRigSurfaceLine";
-import type { IAutoMovieRigSurfacePatch } from "../../rig/IAutoMovieRigSurfacePatch";
-import type { IAutoMovieRigSurfacePoint } from "../../rig/IAutoMovieRigSurfacePoint";
-import type { IAutoMovieAffordance } from "../IAutoMovieAffordance";
+import type { IAutoMovieAffordanceContact } from "../IAutoMovieAffordanceContact";
+import type { IAutoMovieAffordanceSurface } from "../IAutoMovieAffordanceSurface";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 
 /**
@@ -17,35 +15,13 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  */
 export interface IAutoMovieModelSite<
   Id extends string = string,
-> extends Omit<
-  IAutoMovieAffordance<Id>,
-  | "kind"
-  | "frame"
-  | "extent"
-  | "outline"
-  | "length"
-  | "width"
-  | "depth"
-  | "height"
-  | "aperture"
-  | "radius"
-  | "parts"
-  | "rides"
-  | "travel"
-  | "reverse"
-  | "follows"
-  | "rollingRadius"
-  | "strength"
-  | "surface"
-> {
+> extends IAutoMovieAffordanceContact<Id> {
   /**
    * The surface at which it touches, as the affordance takes it, or one whose
    * sizes parts give.
    */
   surface?:
-    | IAutoMovieRigSurfacePoint
-    | IAutoMovieRigSurfaceLine
-    | IAutoMovieRigSurfacePatch
+    | IAutoMovieAffordanceSurface
     | IAutoMovieModelSite.ISpan
     | IAutoMovieModelSite.IRectangle;
 
@@ -136,7 +112,7 @@ export namespace IAutoMovieModelSite {
    * origin. It becomes a line of two points. A part gives its size along the axes
    * of the surface.
    */
-  export interface ISpan {
+  export interface ISpan extends IAutoMovieAffordanceSurface.ILaid {
     /** The variant. */
     type: "span";
 
@@ -155,7 +131,7 @@ export namespace IAutoMovieModelSite {
    * becomes a patch of four corners. A part gives its size along the axes of the
    * surface.
    */
-  export interface IRectangle {
+  export interface IRectangle extends IAutoMovieAffordanceSurface.ILaid {
     /** The variant. */
     type: "rectangle";
 

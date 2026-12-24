@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieAffordance } from "@automovie/interface";
+import type { IAutoMovieAffordance, IAutoMovieAffordanceJoint } from "@automovie/interface";
 
 import { prepareArticulationInputLink } from "./prepareArticulationInputLink";
 
-const affordance = (value: object): IAutoMovieAffordance => value as IAutoMovieAffordance;
+const affordance = (value: object): IAutoMovieAffordanceJoint => value as IAutoMovieAffordanceJoint;
 
 const door = affordance({ id: "door", kind: "hinge", travel: 90, reverse: 10 });
 const handle = affordance({

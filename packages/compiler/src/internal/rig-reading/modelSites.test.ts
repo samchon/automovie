@@ -16,7 +16,8 @@ const frame = { translation: { x: 0, y: 1, z: 0 }, rotation: upright, scale: { x
 function read(
   contact: Partial<IAutoMovieAffordance>, given: Partial<IModelSource> = {}, report: IRigFinding[] = [],
 ): readonly IAutoMovieRigSite[] {
-  const source = modelSource({ affordances: [{ id: "spot", frame, extent: null, ...contact }], ...given });
+  const spot = { id: "spot", frame, extent: null, ...contact } as IAutoMovieAffordance;
+  const source = modelSource({ affordances: [spot], ...given });
   return modelSites(source, modelTree(source), report);
 }
 
@@ -83,17 +84,15 @@ describe("The sites of a model", (): void => {
     assert.deepEqual(site?.holds, { turnY: { type: "open" } });
   });
 
-  test("a surface with a frame of its own turns and moves the site, and one without a surface does not", (): void => {
-    const surface = { type: "point" } as const;
+  test("a surface with a frame of its own turns and moves the site", (): void => {
     // A quarter turn about +X lays the outward normal along +Z of the contact.
-    const surfaceFrame = { position: { x: 0, y: 0.5, z: 0 }, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } };
-    const [site] = read({ surface, surfaceFrame });
+    const laid = { position: { x: 0, y: 0.5, z: 0 }, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } };
+    const [site] = read({ surface: { type: "point", frame: laid } });
     assert.ok(site?.on.type === "link");
     assert.ok(nclose(site.on.frame.position.y, 1.5, 0.001));
     const outward = AutoMovieGeometryQuaternion.rotateVector(site.on.frame.rotation, { x: 0, y: 1, z: 0 });
     assert.ok(nclose(outward.z, 1, 0.001) && nclose(outward.y, 0, 0.001));
-    const [plain] = read({ surfaceFrame });
-    assert.deepEqual(plain?.on.type === "link" && plain.on.frame.position, frame.translation);
+    assert.deepEqual(site.surface, { type: "point" });
   });
 
   test("one that fits after half a turn turns about its length where it is gripped, and else about its normal", (): void => {
@@ -106,10 +105,10 @@ describe("The sites of a model", (): void => {
       assert.deepEqual(turnsOf(gripped), { about: { x: 1, y: 0, z: 0 }, count: 2 });
     assert.deepEqual(turnsOf({}), { about: { x: 0, y: 1, z: 0 }, count: 2 });
     assert.equal(turnsOf({ symmetry: "round" }), undefined);
-    const laid = turnsOf({ surfaceFrame: { position: { x: 0, y: 0.2, z: 0 }, rotation: quarter } });
+    const laid = turnsOf({ surface: { ...surface, frame: { position: { x: 0, y: 0.2, z: 0 }, rotation: quarter } } });
     assert.ok(laid !== undefined && nclose(laid.about.z, -1, 0.001) && nclose(laid.about.y, 0, 0.001));
     // Half a turn about the length brings the other side of a flat handle there, and not this one.
-    assert.equal(turnsOf({ aperture: 0.04, surfaceFrame: { position: { x: 0, y: 0.02, z: 0 }, rotation: upright } }), undefined);
+    assert.equal(turnsOf({ aperture: 0.04, surface: { ...surface, frame: { position: { x: 0, y: 0.02, z: 0 }, rotation: upright } } }), undefined);
   });
 
   test("takes the material of the solid on which it lies and the load that it bears", (): void => {

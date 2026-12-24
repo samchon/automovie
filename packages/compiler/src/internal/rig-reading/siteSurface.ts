@@ -14,7 +14,10 @@ import type {
 export function siteSurface(
   { extent, outline, surface }: IAutoMovieAffordance,
 ): IAutoMovieRigSurface | null {
-  if (surface !== undefined) return surface;
+  if (surface !== undefined) {
+    const { frame: _, ...form } = surface;
+    return form;
+  }
   if (extent !== null)
     return patch(AutoMovieGeometryMath.prepareConvexHull2D()(extent));
   return outline === undefined ? null : patch(outline);

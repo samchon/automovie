@@ -18,15 +18,15 @@ import type {
  * surface lies beside that line, because half a turn would then bring another surface there.
  */
 export function siteTurns(
-  { symmetry, surface, surfaceFrame, aperture }: IAutoMovieAffordance,
+  { symmetry, surface, aperture }: IAutoMovieAffordance,
 ): IAutoMovieRigSite.ITurns | null {
   if (symmetry !== "half") return null;
   const about: IAutoMovieVector3 = surface?.type === "line" || aperture !== undefined
     ? { x: 1, y: 0, z: 0 }
     : { x: 0, y: 1, z: 0 };
-  if (surface === undefined || surfaceFrame === undefined)
+  if (surface?.frame === undefined)
     return { about, count: 2 };
-  const { position, rotation } = surfaceFrame;
+  const { position, rotation } = surface.frame;
   const beside: number = AutoMovieGeometryVector3.length(
     AutoMovieGeometryVector3.cross(about, position),
   );

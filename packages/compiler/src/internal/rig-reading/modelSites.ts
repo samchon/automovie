@@ -85,10 +85,10 @@ export function modelSites(
 
 /** The frame of the surface of a contact in the model, with its outward normal along `+Y`. */
 function frameOf(
-  { frame, surface, surfaceFrame }: IAutoMovieAffordance,
+  { frame, surface }: IAutoMovieAffordance,
 ): IAutoMovieRigidTransform {
   const own: IAutoMovieRigidTransform = rigidFrame(frame);
-  return surface === undefined || surfaceFrame === undefined
+  return surface?.frame === undefined
     ? own
-    : AutoMovieGeometryRigidTransform.prepareCompose(own)(surfaceFrame);
+    : AutoMovieGeometryRigidTransform.prepareCompose(own)(surface.frame);
 }

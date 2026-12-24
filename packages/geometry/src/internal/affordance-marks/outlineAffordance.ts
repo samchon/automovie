@@ -2,8 +2,8 @@ import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interfa
 
 import type { IJointTraits } from "../affordance-admission/IJointTraits";
 import type { ISiteSurface } from "../affordance-admission/ISiteSurface";
+import { JOINT_TRAITS } from "../affordance-admission/JOINT_TRAITS";
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
-import { jointTraits } from "../affordance-admission/jointTraits";
 import { siteSurface } from "../affordance-admission/siteSurface";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { scale } from "../vectors/vector3/scale";
@@ -19,15 +19,17 @@ import type { IAffordanceOutline } from "./IAffordanceOutline";
 export function outlineAffordance(
   affordance: IAutoMovieAffordance,
 ): IAffordanceOutline | null {
-  const { travel, radius }: IAutoMovieAffordance = affordance;
-  const traits: IJointTraits | undefined = jointTraits(affordance.kind);
-  if (traits && !traits.turns && !traits.way.y && travel !== undefined) {
-    // The whole run, from the other way's end to the forward one.
-    const { minimum, maximum } = affordanceTravelRange(affordance);
-    return line(scale(traits.way, minimum!), scale(traits.way, maximum!));
+  if (affordance.kind !== undefined) {
+    const { travel, radius } = affordance;
+    const traits: IJointTraits = JOINT_TRAITS[affordance.kind];
+    if (!traits.turns && !traits.way.y && travel !== undefined) {
+      // The whole run, from the other way's end to the forward one.
+      const { minimum, maximum } = affordanceTravelRange(affordance);
+      return line(scale(traits.way, minimum!), scale(traits.way, maximum!));
+    }
+    if (traits.endless && radius !== undefined)
+      return line({ x: 0, y: 0, z: 0 }, { x: radius, y: 0, z: 0 });
   }
-  if (traits?.endless && radius !== undefined)
-    return line({ x: 0, y: 0, z: 0 }, { x: radius, y: 0, z: 0 });
   const { surface, frame }: ISiteSurface = siteSurface(affordance);
   if (surface.type === "point") return null;
   return surface.type === "line"

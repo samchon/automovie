@@ -156,7 +156,7 @@ export function placeAssembly(
       const parts = joint.parts.filter((id) => !moving.has(id));
       rig.joints[slot] = { ...joint, parts };
       const site = rig.affordances.find((a) => a.id === owner);
-      if (site) site.parts = parts;
+      if (site?.kind !== undefined) site.parts = parts;
     }
     for (const joint of child.joints) {
       const id = names.get(joint.id)!;
@@ -185,21 +185,28 @@ export function placeAssembly(
       for (const part of parts) rig.owners.set(part, id);
     }
     for (const site of child.model.affordances) {
-      const { rides: riding, gate: gated, follows: followed, materialPart: matter, ...own } = site;
+      const { rides: riding, gate: gated, materialPart: matter, ...own } = site;
       const rides = riding ? (contactId(riding) ?? owner) : owner;
       const gate = gated ? contactId(gated) : undefined;
-      const leader = followed && contactId(followed.id);
       const materialPart = matter ? partId(matter)[0] : undefined;
-      rig.affordances.push({
-        ...own,
+      const placed = {
         id: names.get(site.id)!,
         frame: compose(frame, site.frame),
         ...(rides && { rides }),
-        ...(site.parts && { parts: site.parts.flatMap(partId) }),
         ...(materialPart && { materialPart }),
         ...(gate && { gate }),
-        ...(followed && leader && { follows: { ...followed, id: leader } }),
-      });
+      };
+      if (own.kind === undefined) rig.affordances.push({ ...own, ...placed });
+      else {
+        const { follows: followed, parts: driven, ...joint } = own;
+        const leader = followed && contactId(followed.id);
+        rig.affordances.push({
+          ...joint,
+          ...placed,
+          ...(driven && { parts: driven.flatMap(partId) }),
+          ...(followed && leader && { follows: { ...followed, id: leader } }),
+        });
+      }
     }
     for (const contact of child.contacts) {
       const id = contactId(contact.id);

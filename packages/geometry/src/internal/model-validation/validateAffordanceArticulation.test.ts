@@ -29,8 +29,7 @@ describe("validateAffordanceArticulation", (): void => {
     );
   });
 
-  test("a place binds no parts, and each part rides one articulation", (): void => {
-    assert.deepEqual(paths([{ id: "seat", parts: ["door"] }]), ["$a[0].parts"]);
+  test("each part rides one articulation", (): void => {
     assert.deepEqual(
       paths([
         { id: "a", kind: "hinge", travel: 90, parts: ["door"] },

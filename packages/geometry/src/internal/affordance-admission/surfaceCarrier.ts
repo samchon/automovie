@@ -3,8 +3,6 @@ import type {
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
-import { ARTICULATION_KINDS } from "./ARTICULATION_KINDS";
-
 /**
  * Find the rigid, undeformed model part that carries an articulated surface:
  * its `materialPart`, or else the articulation's sole driven part.
@@ -19,12 +17,7 @@ export function surfaceCarrier(
     (candidate: IAutoMovieAffordance): boolean => candidate.id === surface.rides,
   );
   const joint: IAutoMovieAffordance | undefined = joints[0];
-  if (
-    joints.length !== 1 ||
-    joint === undefined ||
-    !ARTICULATION_KINDS.includes(joint.kind)
-  )
-    return undefined;
+  if (joints.length !== 1 || joint?.kind === undefined) return undefined;
   const mounted: readonly string[] = joint.parts ?? [];
   const chosen: string | undefined =
     surface.materialPart ?? (mounted.length === 1 ? mounted[0] : undefined);

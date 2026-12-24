@@ -1,14 +1,14 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieAffordanceCoupling,
   IAutoMovieAffordanceCouplingRatio,
+  IAutoMovieAffordanceJoint,
   IAutoMovieModelCouplingPickup,
   IAutoMovieModelCouplingStroke,
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 
+import { JOINT_TRAITS } from "../affordance-admission/JOINT_TRAITS";
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
-import { jointTraits } from "../affordance-admission/jointTraits";
 import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 import type { ILineDrive } from "./ILineDrive";
 import { LeftOut } from "./LeftOut";
@@ -24,13 +24,13 @@ import type { placeModel } from "./placeModel";
  */
 export function modelCouplings(
   layout: ReturnType<typeof placeModel>, owners: ReadonlyMap<string, string>,
-  joints: IAutoMovieModelProducts.IJoint[], affordances: IAutoMovieAffordance[],
+  joints: IAutoMovieModelProducts.IJoint[], affordances: IAutoMovieAffordanceJoint[],
   drives: Map<string, ILineDrive>, left: ReadonlyMap<string, LeftOut["cause"]>, issues: ModelIssues,
 ): void {
   /** One end of a ratio. `owner` is the follower that states it. */
   interface IEdge {
     owner: string;
-    other: IAutoMovieAffordance;
+    other: IAutoMovieAffordanceJoint;
     factor: number;
     inverse: boolean;
   }
@@ -38,9 +38,9 @@ export function modelCouplings(
   const slots = new Map(joints.map((joint, i) => [joint.id, i]));
   const sources: Map<string, object> = new Map();
   const ratios = new Map<string, IEdge[]>();
-  const queue: IAutoMovieAffordance[] = [];
+  const queue: IAutoMovieAffordanceJoint[] = [];
   const pickups: {
-    spec: IAutoMovieModelCouplingPickup; leader: IAutoMovieAffordance; follower: IAutoMovieAffordance;
+    spec: IAutoMovieModelCouplingPickup; leader: IAutoMovieAffordanceJoint; follower: IAutoMovieAffordanceJoint;
   }[] = [];
   for (const source of layout.input.joints) {
     if (source.kind === "ball" || !source.follows || sources.has(source.id))
@@ -101,7 +101,7 @@ export function modelCouplings(
     const chain = new Set<string>();
     let next = joint;
     while (next.follows && !done.has(next.id)) {
-      const member: IAutoMovieAffordance = next;
+      const member: IAutoMovieAffordanceJoint = next;
       const edge: IAutoMovieAffordanceCoupling = next.follows;
       const leader = byId.get(edge.id)!;
       if (!trial(member, () => {
@@ -110,7 +110,7 @@ export function modelCouplings(
         chain.add(member.id);
         if (edge.type !== "ratio") return;
         if (leader.travel === undefined || member.travel === undefined) {
-          if (!jointTraits(member.kind)?.endless || !jointTraits(leader.kind)?.endless)
+          if (!JOINT_TRAITS[member.kind].endless || !JOINT_TRAITS[leader.kind].endless)
             throw new RangeError(`Missing travel on transmission ${member.id}`);
         } else {
           const a = low(leader) * edge.ratio;
@@ -124,7 +124,7 @@ export function modelCouplings(
   }
 
   /** Take one step for a follower. What stops it is told, and the follower is released. */
-  function trial(follower: IAutoMovieAffordance, step: () => void): boolean {
+  function trial(follower: IAutoMovieAffordanceJoint, step: () => void): boolean {
     const path = [
       ...layout.path(sources.get(follower.id) ?? follower),
       "follows",
@@ -138,14 +138,14 @@ export function modelCouplings(
     // It keeps its own ways. Without a stated one it stays at rest, as any other joint does.
     const index = slots.get(follower.id)!;
     const joint = joints[index]!;
-    if (follower.travel === undefined && !jointTraits(follower.kind)?.endless) joints[index] = { ...joint,
+    if (follower.travel === undefined && !JOINT_TRAITS[follower.kind].endless) joints[index] = { ...joint,
       axes: [{ ...joint.axes[0]!, range: [follower.reverse ? -follower.reverse : 0, 0] }] };
     return false;
   }
 
   /** Publish a table and give the ranges its rows span. */
   function transmit(
-    spec: { id: string; reversible?: boolean }, leader: IAutoMovieAffordance, follower: IAutoMovieAffordance,
+    spec: { id: string; reversible?: boolean }, leader: IAutoMovieAffordanceJoint, follower: IAutoMovieAffordanceJoint,
     table: IAutoMovieAffordanceCoupling.IPoint[],
   ): void {
     const first = table[0];
@@ -184,7 +184,7 @@ export function modelCouplings(
   }
 
   /** Pass the ranges of these joints along every ratio they drive or are driven by. */
-  function propagate(known: IAutoMovieAffordance[]): void {
+  function propagate(known: IAutoMovieAffordanceJoint[]): void {
     for (const joint of known) {
       for (
         const { owner, other, factor, inverse } of
@@ -202,8 +202,8 @@ export function modelCouplings(
   }
 
   function strokeRatio(
-    { id, travel, reversible }: IAutoMovieModelCouplingStroke, leader: IAutoMovieAffordance,
-    follower: IAutoMovieAffordance,
+    { id, travel, reversible }: IAutoMovieModelCouplingStroke, leader: IAutoMovieAffordanceJoint,
+    follower: IAutoMovieAffordanceJoint,
   ): IAutoMovieAffordanceCouplingRatio {
     const way: number | undefined = travel ?? follower.travel;
     if (!leader.travel || way === undefined)
@@ -232,20 +232,20 @@ export function modelCouplings(
   }
 
   function connect(
-    owner: string, from: IAutoMovieAffordance, other: IAutoMovieAffordance, factor: number, inverse: boolean,
+    owner: string, from: IAutoMovieAffordanceJoint, other: IAutoMovieAffordanceJoint, factor: number, inverse: boolean,
   ): void {
     const edges = ratios.get(from.id) ?? [];
     edges.push({ owner, other, factor, inverse });
     ratios.set(from.id, edges);
   }
 
-  function low(site: IAutoMovieAffordance): number {
+  function low(site: IAutoMovieAffordanceJoint): number {
     return affordanceTravelRange(site).minimum ?? 0;
   }
 
   /** Ask whether a joint can go this range. */
   function admit(
-    site: IAutoMovieAffordance,
+    site: IAutoMovieAffordanceJoint,
     min: number,
     max: number,
     entire: boolean,
@@ -264,7 +264,7 @@ export function modelCouplings(
   }
 
   function assign(
-    site: IAutoMovieAffordance,
+    site: IAutoMovieAffordanceJoint,
     min: number,
     max: number,
     entire: boolean,
@@ -273,7 +273,7 @@ export function modelCouplings(
     if (site.travel !== undefined) return;
     // A joint that goes alike both ways would go as far there without a stated other way.
     if (
-      jointTraits(site.kind)?.alike ? site.reverse !== undefined || min !== -max : min < 0
+      JOINT_TRAITS[site.kind].alike ? site.reverse !== undefined || min !== -max : min < 0
     )
       site.reverse = 0 - min;
     site.travel = max || 0;

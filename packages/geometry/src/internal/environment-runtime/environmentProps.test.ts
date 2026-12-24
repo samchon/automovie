@@ -13,7 +13,9 @@ const quarter: IAutoMovieQuaternion = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQR
 
 function site(id: string, at: IAutoMovieVector3,
   rest: Partial<IAutoMovieAffordance> = {}): IAutoMovieAffordance {
-  return { id, extent: null, frame: { translation: at, rotation: upright, scale: { x: 1, y: 1, z: 1 } }, ...rest };
+  return {
+    id, extent: null, frame: { translation: at, rotation: upright, scale: { x: 1, y: 1, z: 1 } }, ...rest,
+  } as IAutoMovieAffordance;
 }
 
 /** A host of 2 x 1 x 2 m at the origin and a guest box of 0.2 m staged above it. */

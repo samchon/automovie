@@ -7,7 +7,6 @@ import type {
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { validateTransformScalars } from "../model-validation/validateTransformScalars";
 import { DIMENSIONS } from "./DIMENSIONS";
-import { jointTraits } from "./jointTraits";
 import { validateOutline } from "./validateOutline";
 
 const prepareConvexHull2D = AutoMovieGeometryMath.prepareConvexHull2D;
@@ -38,7 +37,7 @@ export function validateAffordance(
   });
 
   const { travel, reverse }: IAutoMovieAffordance = affordance;
-  const joint: boolean = jointTraits(affordance.kind) !== undefined;
+  const joint: boolean = affordance.kind !== undefined;
   if (
     joint &&
     (travel !== undefined || reverse !== undefined) &&
