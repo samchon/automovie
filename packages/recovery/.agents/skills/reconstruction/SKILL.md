@@ -13,4 +13,4 @@ Report open contacts, local failures and unsupported coverage as a partial resul
 - **Rounded volumes:** fit each component that is one closed, outward, non-self-crossing shell, and record any other as invalid. The residual of the fit is in density, so measure millimetres on the regenerated mesh.
 - **Shared boundaries:** give each exactly one owner. Adjacent charts reuse it and never refit it. Report conflicting incidence instead of averaging the claims.
 
-Keep saved inputs immutable. A replacement curve binds to the verified hashes of the artifacts it extends, and a conflict throws before anything is published.
+Keep saved inputs immutable. Use replacement curves only with the exact artifacts whose hashes they name. Leave out and name a curve that conflicts with its original, and keep the original.

@@ -24,7 +24,7 @@ Name the source of every scale:
 | Assumed | An author's explicit baseline width or seed | A preview labelled with that assumption, without metric evidence |
 | Relative | The model's own height | Ratios only, without metric evidence |
 
-A span never measures the scale it establishes, and a ruler at unknown depth fixes none. Without a metric anchor, refit at each trial stature across the feasible range and report only that range. Refuse an invalid explicit reference instead of falling back to another scale. Replacing a reference invalidates every estimate derived from it.
+A span never measures the scale it establishes, and a ruler at unknown depth fixes none. Without a metric anchor, refit at each trial stature across the feasible range and report only that range. Leave out an invalid explicit reference and name it. Never present another scale as that reference. Replacing a reference invalidates every estimate derived from it.
 
 ## Provenance
 
@@ -40,4 +40,4 @@ When a field fails a check, keep its baseline value and record the failed check.
 
 ## Saved evidence
 
-Save the author's neutral record apart from estimates, priors and resolved snapshots, each with its version. Across an edit, keep evidence only for unchanged fields. Keep an original of another version, refuse its exact replay and never rewrite a saved file silently.
+Save the author's neutral record apart from estimates, priors and resolved snapshots, each with its version. Across an edit, keep evidence only for unchanged fields. Keep an original of another version, report that it cannot be replayed exactly and never rewrite a saved file silently.

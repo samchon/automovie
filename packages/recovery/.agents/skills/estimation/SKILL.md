@@ -25,7 +25,7 @@ Require full undamped rank before each camera trial, because damping cannot sett
 
 ## Grow a map
 
-Start a map from the view pair that fixes its points best, never from the order in which the views were given. Register each further view against landmarks the map already holds, then refit all together and recheck every landmark's depth, reprojection error and parallax. If a check fails, refuse the whole attempt and keep the previous map. Never drop the failing landmark to pass. Views that no qualified observation ties to the map start another one with its own frame.
+Start a map from the view pair that fixes its points best, never from the order in which the views were given. Register each further view against landmarks the map already holds, then refit all together and recheck every landmark's depth, reprojection error and parallax. If a check fails, drop the whole attempt, name it and keep the previous map. Never drop the failing landmark to pass. Views that no qualified observation ties to the map start another one with its own frame.
 
 ## Lens distortion
 

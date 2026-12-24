@@ -9,13 +9,13 @@ A converged fit proves only that the solver stopped. Check every claim apart fro
 
 ## Report what was established
 
-Return `complete` coverage, or `partial` with the established part, the undecided domains and their residual or bound. Report an exhausted budget or a failed start that established nothing as `failed`, never as `refused`. Refuse only under [accept](../../../../../.agents/skills/optimization/solving.md#accept). Never fill a missing domain with a default or a neighbour's value.
+Work on the observations that can be used, and name each one left out with its place. When no result meets the tolerance, return the closest with its residual. Give no value only when nothing usable is left., or `partial` with the established part, the undecided domains and their residual or bound. Report an exhausted budget or a failed start that established nothing as `failed`, never as `refused`. Never fill a missing domain with a default or a neighbour's value.
 
 Qualify coverage, fit and continuity separately, and name the samples behind every maximum.
 
 ## Hold out before fitting
 
-Separate validation views or corners before the first fit. Score an accepted result on them without refitting the lens, never discard a held-out error, and refuse when it exceeds tolerance. A passing validation covers only the region and capture mode it measured.
+Separate validation views or corners before the first fit. Score an accepted result on them without refitting the lens, never discard a held-out error, and return the result with a finding when it exceeds the tolerance. Without held-out evidence the error is `null`, never zero. A passing validation covers only the region and capture mode it measured.
 
 ### Learned corrections
 
@@ -35,8 +35,8 @@ Two spans whose endpoints err by at most e pixels separate only when their proje
 
 Follow [comparison and correction](../../../../../.agents/skills/3d-modeling/crafting/recovery.md#comparison-and-correction). Regenerate accepted parameters through the public path and measure them again independently.
 
-Fix the observed sites, scale and camera pose before comparing candidates against photos. Score every candidate on all observed sites and refuse one that loses a required site. Cut the regenerated surface at each marked height, because a correct width can occur at the wrong level.
+Fix the observed sites, scale and camera pose before comparing candidates against photos. Score every candidate on all observed sites and never prefer one that loses a required site. Cut the regenerated surface at each marked height, because a correct width can occur at the wrong level.
 
 ## Test against known truth
 
-Build counterexamples whose answer is known in closed form, such as a scale ambiguity, a coplanar or parallel capture and a clothed caliper that removes the target derivative. Assert the refusal or undecided result as strictly as a success.
+Build counterexamples whose answer is known in closed form, such as a scale ambiguity, a coplanar or parallel capture and a clothed caliper that removes the target derivative. Assert the finding or undecided result as strictly as a success.
