@@ -4,9 +4,11 @@ import type { IHumanFootPrior } from "../../digit/IHumanFootPrior";
  * The foot's places and toes in normalized foot coordinates.
  *
  * `first` is ANSUR II's and `cascade` Maestro's. The rest are ESTIMATES: the mean of two bodies,
- * the average young woman and man of MakeHuman (MPFB2 d9648f3257, CC0). The joints are those of
+ * the average young woman and man of MakeHuman. The joints are those of
  * its rig, and a toe's middle lies halfway between the skin above and below it. The malleoli are
  * the sides of the cut across the shank through the ankle's centre.
+ *
+ * @reference MakeHuman community, MPFB2, src/mpfb/data at d9648f3257a0b9712281d466245f30d656250154 (CC0); https://github.com/makehumancommunity/mpfb2
  */
 export const HUMAN_FOOT_PRIOR_PRIOR: IHumanFootPrior.IPrior = {
   ankle: [0.2198, 0.264],

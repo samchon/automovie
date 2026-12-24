@@ -3,8 +3,9 @@ import type { IHumanHandFingerPosture } from "../IHumanHandFingerPosture";
 /**
  * The fingers, index to little: the knuckles' arch per the wrist-to-knuckle-III reach, and the bones in degrees.
  *
- * The directions between the joints of one hand, the left of NVIDIA SOMA-X in its bind pose:
- * assets/SOMA_template_rig.usda, revision 01ab5b5c0876058bd27d34b1607d74b2e55e0cf4, Apache-2.0. See NOTICE.
+ * Read from the directions between the joints of one hand, the left of the template in its bind pose.
+ *
+ * @reference NVIDIA SOMA-X, assets/SOMA_template_rig.usda at 01ab5b5c0876058bd27d34b1607d74b2e55e0cf4 (Apache-2.0); https://github.com/NVlabs/SOMA-X
  */
 export const HUMAN_HAND_POSTURE_FINGERS: IHumanHandFingerPosture = {
   arch: [0.1024, 0, 0.0183, 0.1024],
