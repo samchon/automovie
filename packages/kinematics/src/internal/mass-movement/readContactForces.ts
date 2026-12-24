@@ -32,7 +32,7 @@ const WORLD: ILevelFrame = {
  */
 export function readContactForces(
   { share, force, load, slid, passed }: Pick<IAutoMovieResolvedContact, "share" | "force"> & IContactCurves,
-  span: Pick<IMassSpan, "begin" | "end">,
+  span: IMassSpan,
   at: number,
   turn: ILevelFrame = WORLD,
 ): Pick<AutoMovieKinematicsMassSupport.IContact, "share" | "force" | "slides" | "passes"> {

@@ -14,7 +14,7 @@ import { cutCurveNumbers } from "./cutCurveNumbers";
  */
 export function cutLevelCurve(
   curve: IAutoMovieStagedCurve,
-  span: Pick<IMassSpan, "begin" | "end">,
+  span: IMassSpan,
   turn: ILevelFrame,
   set: ILevelFrame = turn,
 ): ILevelPolynomials {

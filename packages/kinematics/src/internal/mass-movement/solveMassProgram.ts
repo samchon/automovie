@@ -5,35 +5,18 @@ import type { IMassSolution } from "./IMassSolution";
 import { compressMassColumns } from "./compressMassColumns";
 
 /**
- * Solve the rows and the squares of a program, without its wishes.
+ * Solve the rows of a program.
  *
  * Each unknown and each row is divided by its size first, so the solver ends at the
  * same relative precision for a body of any size.
  *
- * @param linear Added to the goal, in the size of the squares for one unit of each unknown.
+ * @param linear What is made least, for one unit of each unknown.
  */
 export function solveMassProgram(
-  { units, size, rows, squares }: Pick<IMassProgram, "units" | "size" | "rows" | "squares">,
-  linear: readonly number[] = units.map(() => 0),
+  { units, rows }: IMassProgram,
+  linear: readonly number[],
 ): IMassSolution {
   const count: number = units.length;
-  const goal: number[] = [...linear];
-  const curved: [number, number, number][] = units.map((_, unknown) => [
-    unknown,
-    unknown,
-    0,
-  ]);
-  for (const { on, value, weight } of squares) {
-    const scaled = on.map(([unknown, factor]): readonly [number, number] => [
-      unknown,
-      (factor * units[unknown]!) / size,
-    ]);
-    for (const [i, left] of scaled) {
-      goal[i]! -= (2 * weight * left * value) / size;
-      for (const [j, right] of scaled)
-        if (i <= j) curved.push([i, j, 2 * weight * left * right]);
-    }
-  }
   const entries: [number, number, number][] = [];
   const lower: number[] = [];
   const upper: number[] = [];
@@ -43,14 +26,18 @@ export function solveMassProgram(
     lower.push(row.lower / row.unit);
     upper.push(row.upper / row.unit);
   }
-  const hessian: Quadratic.IMatrix = compressMassColumns(count, count, curved);
+  const hessian: Quadratic.IMatrix = compressMassColumns(
+    count,
+    count,
+    units.map((_, unknown) => [unknown, unknown, 0]),
+  );
   const constraints: Quadratic.IMatrix = compressMassColumns(
     rows.length,
     count,
     entries,
   );
   const result: Quadratic.IResult = Quadratic.prepare({ hessian, constraints }).solve(
-    { hessian, linear: goal, constraints, lower, upper },
+    { hessian, linear, constraints, lower, upper },
   );
   if (result.success)
     return { type: "solved", values: result.value.x.map((

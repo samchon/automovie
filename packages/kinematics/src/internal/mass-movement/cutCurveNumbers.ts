@@ -14,7 +14,7 @@ import type { IMassSpan } from "./IMassSpan";
  */
 export function cutCurveNumbers(
   { times, coefficients, width, repeats }: IAutoMovieStagedCurve,
-  { begin, end }: Pick<IMassSpan, "begin" | "end">,
+  { begin, end }: IMassSpan,
 ): readonly (readonly number[])[] {
   const { piece, pass, seconds, outside } = Cubic.locateCurvePiece(
     times,

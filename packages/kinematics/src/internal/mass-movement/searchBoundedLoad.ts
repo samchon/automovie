@@ -99,7 +99,7 @@ export function searchBoundedLoad(
 
   return (x, z) => {
     const { type, values }: IMassSolution = solveMassProgram(
-      { units, size: 1, rows, squares: [] },
+      { units, rows },
       units.map((_, unknown) => (unknown === 0 ? -x : unknown === 1 ? -z : 0)),
     );
     if (type !== "solved") return { type, place: { x: 0, z: 0, bearers: [] } };
