@@ -1,11 +1,6 @@
-import type {
-  IAutoMovieExportAdmission,
-  IAutoMovieExportPrepared,
-} from "@automovie/interface";
-
 /** Return only after releasing the lease, preserving a concurrent operation failure. */
 export async function useExportLease<T>(
-  lease: IAutoMovieExportAdmission | IAutoMovieExportPrepared,
+  lease: { readonly dispose: () => void },
   consume: () => Promise<T>,
 ): Promise<T> {
   let result: T;

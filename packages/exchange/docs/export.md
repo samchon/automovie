@@ -170,9 +170,47 @@ pnpm exec automovie export --module model.ts --format glb --out figure --report 
 pnpm exec automovie export --module model.ts --format gltf --maximum-bytes 65536 --out parts
 ```
 
-Choose one output mode. Preview prepares the asset, including resource reads, and prints the report without writing files. With `--out`, choose a new directory under an existing production folder. A successful write also prints the report. Use `--report` with a single JSON filename to include a copy in that directory. The name `timeline.json` is reserved. The complete file set and any requested report share the byte limit.
+Choose one output mode. Preview prepares the asset, including resource reads, and prints the report without writing files. With `--out`, choose a new directory under an existing production folder. A successful write also prints the report. Use `--report` with a single JSON filename to include a copy in that directory. The report cannot have the name of a delivered file, in any letter case. The complete file set and any requested report share the byte limit.
 
-`--strict` removes every permission in `allow` for that invocation. `--maximum-bytes` can only tighten `limits.outputBytes`. `--format` overrides the container. Choose the subject, clock and recipient capabilities in `exportRequest`.
+`--strict` removes every permission in `allow` for that invocation. `--maximum-bytes` can only tighten `limits.outputBytes`. `--format` selects another format of the module. A name that the module cannot be written in is refused with the list of those it can. Choose the subject, clock and recipient capabilities in `exportRequest`.
+
+### Write a format of your own
+
+Export an `exportWriter` from the module to deliver a format that Exchange does not write, such as the exchange file of one tool. It needs a `format` name, the `suffixes` of its files and `admit`, which reads any value of the module. The command then handles preview, report, byte limit, interruption and publication as for every other format.
+
+```ts
+import type { AutoMovieExport } from "@automovie/exchange";
+
+const POINTS: readonly (readonly number[])[] = [[0, 0, 0], [1, 0, 0]];
+
+export const exportWriter: AutoMovieExport.IWriter = {
+  format: "points",
+  suffixes: [".xyz"],
+  admit() {
+    const bytes = new TextEncoder().encode(POINTS.map((point) => point.join(" ")).join("\n"));
+    return {
+      success: true,
+      value: {
+        dispose() {},
+        prepare: async () => ({
+          success: true,
+          value: {
+            report: { points: POINTS.length },
+            bytes: bytes.length,
+            write: () => ({
+              success: true,
+              value: { files: [{ name: "scene.xyz", mimeType: "application/octet-stream", bytes }] },
+            }),
+            dispose() {},
+          },
+        }),
+      },
+    };
+  },
+};
+```
+
+The command takes the module's own writer unless `--format` names another. A module can export `exportSource` and `exportRequest` beside it, and `admit` receives the module and the options. Return the errors of every loss when `options.strict` is set. A name equal to a common format replaces it.
 
 ## Deliver a model at rest
 
@@ -348,7 +386,7 @@ A single sample supplies all channels. Exchange checks additional observations a
 
 ## Compare recipient formats
 
-Choose glTF 2.0 JSON (`gltf`) or its binary container (`glb`). These are the only writers in `AutoMovieExport` and the CLI. Exchange can read VRM humanoid assignments, including legacy names. That input support gives no VRM or VRMA output capability.
+Choose glTF 2.0 JSON (`gltf`) or its binary container (`glb`) for a scene or model, and OpenTimelineIO (`otio`) for a cut. `AutoMovieExport.writers(module)` lists the writers of a module, and [a format of your own](#write-a-format-of-your-own) joins them. Exchange can read VRM humanoid assignments, including legacy names. That input support gives no VRM or VRMA output capability.
 
 The first table describes the current Node and browser SDK. The CLI runs in Node. “Tested” identifies a conversion checked by an independent reader in a unit fixture. A fixture covers the named behavior only. Full character fidelity and compatibility with any particular editor remain unknown until checked in that editor.
 
@@ -383,7 +421,7 @@ pnpm --filter @automovie/exchange test garmentExport.test.ts exportGeometry.test
 pnpm --filter @automovie/render test src/internal/export-gltf/exportNormals.test.ts src/internal/export-gltf/exportCameraLight.test.ts src/internal/export-gltf/exportOpticsPointer.test.ts src/internal/export-production/exportProduction.test.ts
 ```
 
-Check that help lists only `--format glb|gltf`. The Exchange fixtures use glTF Transform 4.5.0 for reimport and Khronos glTF Validator 2.0.0-dev.3.10 for structural checks. The Render fixtures reimport with the Three.js r187 `GLTFLoader`. To inspect files manually, run the [box example](#run-the-production-command) in a production. Import `figure/scene.glb` and `parts/scene.gltf` separately with their adjacent resources. Compare the local extents of 0.5, 0.25 and 1 metre in X, Y and Z and verify that the second import resolves its buffer without the first folder.
+The Exchange fixtures use glTF Transform 4.5.0 for reimport and Khronos glTF Validator 2.0.0-dev.3.10 for structural checks. The Render fixtures reimport with the Three.js r187 `GLTFLoader`. To inspect files manually, run the [box example](#run-the-production-command) in a production. Import `figure/scene.glb` and `parts/scene.gltf` separately with their adjacent resources. Compare the local extents of 0.5, 0.25 and 1 metre in X, Y and Z and verify that the second import resolves its buffer without the first folder.
 
 For a future candidate, repeat its positive and refusal cases above. Require the consumer to name the reader version and host before conversion. Pin the converter build, source revision, executable digest, options and reader revision for each run. Recheck after any change. The following are source pins and proposed import procedures. They do not certify a binary release.
 

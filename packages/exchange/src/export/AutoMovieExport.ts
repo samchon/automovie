@@ -1,14 +1,18 @@
 import type {
   IAutoMovieBone,
   IAutoMovieExportAdmission,
+  IAutoMovieExportDelivery,
   IAutoMovieExportError,
   IAutoMovieExportModel,
+  IAutoMovieExportModule,
   IAutoMovieExportOutcome,
   IAutoMovieExportReport,
   IAutoMovieExportRequest,
   IAutoMovieExportResource,
+  IAutoMovieExportSignal,
   IAutoMovieExportSource,
   IAutoMovieExportTimeline,
+  IAutoMovieExportTimelineModule,
   IAutoMovieGarmentLayer,
   IAutoMovieImage,
   IAutoMovieMaterial,
@@ -27,6 +31,7 @@ import { captureEditedShape } from "../internal/delivery/shape/captureEditedShap
 import { garmentSurfaces as stateGarmentSurfaces } from "../internal/delivery/surface/garmentSurfaces";
 import { surfaceSource } from "../internal/delivery/surface/surfaceSource";
 import { writeExportTimeline } from "../internal/delivery/timeline/writeExportTimeline";
+import { listExportWriters } from "../internal/delivery/writer/listExportWriters";
 
 /** Portable delivery of admitted models and staged performances. */
 export namespace AutoMovieExport {
@@ -203,6 +208,91 @@ export namespace AutoMovieExport {
   > {
     return writeExportTimeline(props, options);
   }
+
+  /**
+   * List the writers for what a module exports, such as those of a scene or of a cut.
+   *
+   * The first is the one that the module asks for: its own `exportWriter`, or the format
+   * that its `exportRequest` names. A writer of the module replaces one of equal name.
+   *
+   * @throws When the module exports nothing to write, or both a scene and a cut.
+   */
+  export function writers(module: IModule): readonly IWriter[] {
+    return listExportWriters(module);
+  }
+
+  /** What a module of a production can export for a delivery. */
+  export interface IModule
+    extends Partial<IAutoMovieExportModule & IAutoMovieExportTimelineModule> {
+    /**
+     * A format of the production's own. It needs no other export, since it can read any
+     * value of its module. Import what it needs before it is called.
+     */
+    readonly exportWriter?: IWriter;
+  }
+
+  /** One format of delivery. */
+  export interface IWriter {
+    /**
+     * Name that selects the format.
+     *
+     * @minLength 1
+     */
+    readonly format: string;
+
+    /** Suffixes of the main files, such as `.glb`. */
+    readonly suffixes: readonly string[];
+
+    /**
+     * Capture what the module exports and check it. A refusal gives the errors and the
+     * partial report, and leaves nothing to dispose.
+     */
+    readonly admit: (
+      module: IModule,
+      options: IWriterOptions,
+    ) => IAutoMovieResult<IWriterAdmission, IAutoMovieExportError, object | null>;
+  }
+
+  /** What the caller of a writer decides. */
+  export interface IWriterOptions {
+    /** Refuse any loss, also those that the module grants. */
+    readonly strict: boolean;
+
+    /** Limit of all files together. It never widens a limit of the module. */
+    readonly maximumBytes?: number;
+  }
+
+  /** A capture that a writer has accepted. */
+  export interface IWriterAdmission {
+    /** Consume the capture and plan the files. A signal stops reads that have not begun. */
+    readonly prepare: (
+      signal?: IAutoMovieExportSignal,
+    ) => Promise<IAutoMovieResult<IWriterPrepared, IAutoMovieExportError, object | null>>;
+
+    /** Release an unused capture. Repeated calls have no effect. */
+    readonly dispose: () => void;
+  }
+
+  /** Planned files, before their bytes are handed over. */
+  export interface IWriterPrepared {
+    /** Serializable record of the decisions and losses. */
+    readonly report: object;
+
+    /** Size of all files. */
+    readonly bytes: number;
+
+    /** Limit that the module and the caller set together. Omit it for the caller's. */
+    readonly maximumBytes?: number;
+
+    /** Consume the plan and return the complete set. */
+    readonly write: () => IAutoMovieResult<IWriterDelivery, IAutoMovieExportError, object | null>;
+
+    /** Release an unused plan. Repeated calls have no effect. */
+    readonly dispose: () => void;
+  }
+
+  /** The files of a delivery, and a failure to release what they were read from. */
+  export type IWriterDelivery = Pick<IAutoMovieExportDelivery, "files" | "cleanupError">;
 
   /** How the file of a cut is written. */
   export interface ITimelineOptions {

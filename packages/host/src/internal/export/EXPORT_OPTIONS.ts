@@ -24,8 +24,8 @@ export const EXPORT_OPTIONS: readonly IHostOption[] = [
   },
   {
     name: "format",
-    value: "glb|gltf",
-    text: "Container that replaces the request's own.",
+    value: "<name>",
+    text: "Format that replaces the module's own choice. A name it cannot be written in is refused with the list of those it can.",
   },
   {
     name: "strict",

@@ -6,8 +6,8 @@ export interface IExportCommandOptions {
   readonly out?: string;
   /** Optional audit sidecar in the published directory. */
   readonly report?: string;
-  /** Override only the container of the authored request. */
-  readonly format?: "gltf" | "glb";
+  /** Name of the format. Its absence selects the one that the module asks for. */
+  readonly format?: string;
   /** Suppress all grants on a strict run. */
   readonly strict: boolean;
   /** Additional byte ceiling, never a relaxation of the original. */

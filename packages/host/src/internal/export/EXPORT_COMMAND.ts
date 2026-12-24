@@ -14,7 +14,7 @@ export const EXPORT_COMMAND: IHostCommand = {
   options: EXPORT_OPTIONS,
   notes: [
     "Install @automovie/exchange in the production. No browser is needed.",
-    "The module exports a typed exportRequest, which sets the subject, evaluation, loss policy and limits, and the exportSource it reads. Add resolveExportResource for external image bytes. To hand a cut to an editing application, export exportTimeline instead.",
+    "The module exports a typed exportRequest, which sets the subject, evaluation, loss policy and limits, and the exportSource it reads. Add resolveExportResource for external image bytes. To hand a cut to an editing application, export exportTimeline instead. For a format of your own, export an exportWriter.",
   ],
   async run({ root, args }: IHostCommandContext): Promise<number> {
     const { runExportCommand } = await import("./runExportCommand");
