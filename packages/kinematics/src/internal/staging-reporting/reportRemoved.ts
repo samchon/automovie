@@ -53,9 +53,14 @@ export function reportRemoved(context: IMeasureContext): ReadonlyMap<number, IRe
   const curves: Map<string, IAddedCurve[]> = new Map();
   const frames: IAddedFrame[][] = [];
   for (const number of numbers) {
-    const added: IAutoMovieStagingResult<Added> = AutoMovieKinematicsMotionAddition.add({
+    const added: IAutoMovieStagingResult<Added, Added> = AutoMovieKinematicsMotionAddition.add({
       staging, schedule, pieces, additions: Int32Array.of(number), follows: [], tolerance: staging.staging.tolerance,
     });
+    const [assumed] = added.warnings?.filter(({ kind }) => kind === "missing") ?? [];
+    if (assumed !== undefined) {
+      open(number, assumed.expected);
+      continue;
+    }
     if (!added.success) {
       open(number, added.errors[0]?.expected ?? "AutoMovieKinematicsMotionAddition.add");
       continue;

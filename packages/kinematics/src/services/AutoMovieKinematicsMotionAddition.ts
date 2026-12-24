@@ -59,6 +59,31 @@ export namespace AutoMovieKinematicsMotionAddition {
      * is `AutoMovieKinematicsStatementMeasuring.IMoved`.
      */
     readonly frames: readonly IFrame[];
+
+    /**
+     * What each addition and each draw adds to each coordinate by itself. With the
+     * movement below they sum up to `pieces`.
+     */
+    readonly parts: readonly IPart[];
+  }
+
+  /** What one statement adds to one coordinate. */
+  export interface IPart {
+    /** Number of the addition or the manner. */
+    readonly statement: number;
+
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the coordinate in the body's rig. */
+    readonly coordinate: number;
+
+    /**
+     * The difference that it makes, in the unit of the coordinate, over its own
+     * seconds. Outside of them it adds nothing. For a coordinate that trails it holds
+     * what other additions brought to the one ahead.
+     */
+    readonly curve: IAutoMovieStagedCurve;
   }
 
   /** A frame with what is added to it. */
@@ -93,10 +118,13 @@ export namespace AutoMovieKinematicsMotionAddition {
    * breaks is found by the check that follows and corrected as anything else is,
    * and the report compares both to tell how much of it was taken away.
    *
-   * A trailing coordinate that in the end trails itself is refused. The cost
-   * grows with the periods that lie in the interval.
+   * What cannot be laid costs itself alone. A target without a movement below is left
+   * out of its addition, an addition whose law says nothing is left out of the sum, and
+   * where coordinates in the end trail themselves the last addition of the ring gives way.
+   * Each is told, and everything else lies as it would without it. The cost grows with the
+   * periods that lie in the interval.
    */
-  export function add(props: IProps): IAutoMovieStagingResult<IAdded> {
+  export function add(props: IProps): IAutoMovieStagingResult<IAdded, IAdded> {
     return addLaws(props);
   }
 }

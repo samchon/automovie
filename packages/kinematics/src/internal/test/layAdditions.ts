@@ -47,7 +47,7 @@ export function layAdditions(props: layAdditions.IProps): layAdditions.ILaid {
   return {
     answer,
     curveOf: (coordinate) => {
-      const curve: IAutoMovieStagedCurve | null | undefined = answer.success ? answer.value.pieces[0]?.coordinates[coordinate] : null;
+      const curve: IAutoMovieStagedCurve | null | undefined = answer.value.pieces[0]?.coordinates[coordinate];
       if (!curve) throw new Error(`Coordinate ${coordinate} has no curve.`);
       return curve;
     },
@@ -120,7 +120,7 @@ export namespace layAdditions {
 
   /** The answer, and its curves by coordinate. */
   export interface ILaid {
-    readonly answer: IAutoMovieStagingResult<AutoMovieKinematicsMotionAddition.IAdded>;
+    readonly answer: IAutoMovieStagingResult<AutoMovieKinematicsMotionAddition.IAdded, AutoMovieKinematicsMotionAddition.IAdded>;
     readonly curveOf: (coordinate: number) => IAutoMovieStagedCurve;
   }
 }
