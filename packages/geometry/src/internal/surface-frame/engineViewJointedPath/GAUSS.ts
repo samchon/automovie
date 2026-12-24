@@ -1,5 +1,5 @@
 /**
- * Original ten-point Gauss-Legendre nodes and weights on [-1,1].
+ * Ten-point Gauss-Legendre nodes and weights on [-1,1].
  */
 export const GAUSS: readonly (readonly [number, number])[] = [
   [-0.9739065285171717, 0.0666713443086881],

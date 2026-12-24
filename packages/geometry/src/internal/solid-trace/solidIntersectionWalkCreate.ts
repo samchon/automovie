@@ -36,11 +36,10 @@ export function solidIntersectionWalkCreate(
   tolerance: number,
   walkSteps: number,
   walkPoints: number,
-  _closingSteps: number,
 ): IAutoMovieResult<ISolidIntersectionWalk.IWalk, IAutoMovieGeometryError, null> {
   /*
-   * Read the two original surface jets and consistently orient their
-   * cross-normal tangent.
+   * Tangent of the curve, square to both normals and turned to the side of
+   * `along`.
    */
   function tangent(
     p: IAutoMovieSolidIntersection.IPoint,
@@ -107,7 +106,7 @@ export function solidIntersectionWalkCreate(
       );
 
     /*
-     * Original normalized intersection tangent, absent at degeneracy.
+     * Unit tangent, absent where the two surfaces touch.
      */
     const t: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
       AutoMovieGeometrySolidVector.cross(
@@ -129,7 +128,7 @@ export function solidIntersectionWalkCreate(
   }
 
   /*
-   * The original affine plane equation for a pseudo-arclength correction.
+   * Law of the plane through `c` square to `m`, on which a step is corrected.
    */
   function across(
     c: AutoMovieVector3Tuple,
@@ -160,7 +159,7 @@ export function solidIntersectionWalkCreate(
   const face0: number = input.seed.face ?? 0;
 
   /*
-   * Original seed preimages, in their established coordinate order.
+   * Chart coordinates of the seed: part, then host.
    */
   const x0: AutoMovieSolidChartVector4 = [
     input.seed.s,
@@ -170,7 +169,7 @@ export function solidIntersectionWalkCreate(
   ];
 
   /*
-   * Part jet used by the original seed plane and initial chord.
+   * Part jet at the seed, for its plane and the first chord.
    */
   const a0: ISolidSurfaceJet1 | null = solidDomainJet1(
     part,
@@ -190,7 +189,7 @@ export function solidIntersectionWalkCreate(
     return refuseGeometry("mesh", "the seed has no owned regular surface chart");
 
   /*
-   * Original seed tangent before the existing correction solve.
+   * Tangent at the seed before it is corrected.
    */
   const t0: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
     AutoMovieGeometrySolidVector.cross(
@@ -202,7 +201,7 @@ export function solidIntersectionWalkCreate(
     return refuseGeometry("mesh", "the surfaces touch at the seed");
 
   /*
-   * Seed corrected on the original tangent-normal plane.
+   * Seed corrected on the plane square to that tangent.
    */
   const seed: IAutoMovieSolidIntersection.IPoint | null = solidTraceSolveSolve(
     part,
@@ -220,15 +219,15 @@ export function solidIntersectionWalkCreate(
   const start: IAutoMovieSolidIntersection.IPoint = seed;
 
   /*
-   * The same corrected tangent with its existing seed-tangent fallback.
+   * Tangent at the corrected seed, or that of the seed where it has none.
    */
   const T0: AutoMovieVector3Tuple = tangent(start, t0) ?? t0;
 
   // One step of length h from a point along its tangent.
 
   /*
-   * Original tangent prediction and correction, including its branch-distance
-   * acceptance.
+   * Predict along the tangent, correct on the plane there, and drop a point
+   * that lies too far from its prediction to be on the same branch.
    */
   function step(
     p: IAutoMovieSolidIntersection.IPoint,
@@ -281,7 +280,7 @@ export function solidIntersectionWalkCreate(
       };
 
     /*
-     * Meeting corrected using the original predicted plane.
+     * Meeting on the plane through the prediction.
      */
     const next: IAutoMovieSolidIntersection.IPoint | null = solidTraceSolveSolve(
       part,
@@ -318,8 +317,8 @@ export function solidIntersectionWalkCreate(
   // The walk and its accumulated physical length.
 
   /*
-   * Original phase-sized initial chord, reduced only by existing failed
-   * halvings.
+   * First chord, as long as one phase step of the part. Only a step that fails
+   * halves it.
    */
   const n: number = walkPoints * count;
   const stride: number = (AutoMovieGeometrySolidVector.norm(a0.v) *
@@ -357,7 +356,7 @@ export function solidIntersectionWalkCreate(
     );
 
     /*
-     * Previous first-walk iterate used by the existing predictor.
+     * Point before the current one, for the secant of the prediction.
      */
     let previous: IAutoMovieSolidIntersection.IPoint | null = null;
 
@@ -416,7 +415,7 @@ export function solidIntersectionWalkCreate(
       }
 
       /*
-       * Candidate retained through the original failed-halving loop.
+       * Next point, tried again with half the step while it fails.
        * Run without observation on the hot path so D1 Newton runs; replay
        * only the last failing halving with observation if all halvings fail.
        */

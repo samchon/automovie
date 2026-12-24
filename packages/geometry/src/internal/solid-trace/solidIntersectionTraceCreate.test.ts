@@ -42,7 +42,7 @@ const input = (over: Partial<IAutoMovieSolidIntersection.IInput> = {}): IAutoMov
 
 describe("solidIntersectionTraceCreate", () => {
   test("traces the circle at uniform phase from the seed", () => {
-    const traced = solidIntersectionTraceCreate(input(), 64, 4, 6);
+    const traced = solidIntersectionTraceCreate(input(), 64, 4);
     assert(traced.curve !== null, traced.diagnostics[0]?.detail);
     assert.equal(traced.curve.points.length, 12);
     traced.curve.points.forEach((p: IAutoMovieSolidIntersection.IPoint, k: number): void => {
@@ -55,10 +55,10 @@ describe("solidIntersectionTraceCreate", () => {
   });
 
   test("refuses an aperiodic part and too few points per turn", () => {
-    const aperiodic = solidIntersectionTraceCreate(input({ part: { ...cylinder, period: undefined } }), 64, 4, 6);
+    const aperiodic = solidIntersectionTraceCreate(input({ part: { ...cylinder, period: undefined } }), 64, 4);
     assert.equal(aperiodic.curve, null);
     assert.equal(aperiodic.diagnostics[0]!.contract, "periodic part");
-    const sparse = solidIntersectionTraceCreate(input({ count: 7 }), 64, 4, 6);
+    const sparse = solidIntersectionTraceCreate(input({ count: 7 }), 64, 4);
     assert.equal(sparse.curve, null);
     assert.deepEqual(sparse.diagnostics, [{ producer: "solid.intersection.cylinder.plane", level: 6, contract: "trace count", detail: "7 points per turn, under 8" }]);
   });
@@ -68,7 +68,6 @@ describe("solidIntersectionTraceCreate", () => {
       input(),
       64,
       4,
-      6,
     );
     assert.ok(traced.curve !== null);
     const nonGridT: number = traced.curve.points[0]!.t + 0.137;

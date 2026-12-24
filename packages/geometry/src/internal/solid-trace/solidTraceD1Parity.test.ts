@@ -304,7 +304,6 @@ describe("solid trace D1 and corridor pruning parity", (): void => {
         },
         12,
         4,
-        8,
       );
     assert.ok(arcTrace.curve !== null);
     assert.equal(arcTrace.curve.points.length, 16);
@@ -458,7 +457,6 @@ describe("solid trace D1 and corridor pruning parity", (): void => {
           },
           12,
           4,
-          8,
         );
       assert.ok(traced.curve !== null, `trace kind=${kind}`);
       assert.ok(
@@ -504,7 +502,6 @@ describe("solid trace D1 and corridor pruning parity", (): void => {
         },
         12,
         4,
-        8,
       );
     assert.ok(traceForJoin.curve !== null);
     const curveAtCounts: Map<number, number> = new Map();
