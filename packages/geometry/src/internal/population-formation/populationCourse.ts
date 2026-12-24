@@ -14,8 +14,8 @@ import type { IPopulationCourse } from "./IPopulationCourse";
  * Measure the course of a layout in the frame of the population.
  *
  * @param local Brings a point of a route from the world into that frame.
- * @returns A course without length for one that stays on its first point or that
- *   turns back on itself, and null for a route that is not among the routes.
+ * @returns A course without length for one that stays on its first point, and null
+ *   for a route that is not among the routes.
  */
 export function populationCourse(
   along: IAutoMoviePopulationLayoutPath["along"],
@@ -54,13 +54,7 @@ export function populationCourse(
     : along;
   const first: IAutoMovieVector3 | undefined = line.points[0];
   if (first === undefined) return null;
-  // A point that is stated twice in a row adds no way.
-  const points: IAutoMovieVector3[] = line.points.filter(
-    (point, i): boolean => i === 0 || !same(point, line.points[i - 1]!),
-  );
-  while (line.closed && points.length > 1 && same(points.at(-1)!, first))
-    points.pop();
-  const path = points.length > 1 ? prepareSpatialPath({ ...line, points }) : null;
+  const path = prepareSpatialPath(line);
   if (path === null)
     return {
       length: 0,
@@ -80,8 +74,4 @@ export function populationCourse(
       };
     },
   };
-}
-
-function same(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-  return a.x === b.x && a.y === b.y && a.z === b.z;
 }

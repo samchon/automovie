@@ -17,7 +17,8 @@ import { addScaled, distance, dot, scale } from "../vectors/vector3";
  *
  * The error falls with the square of the count, so each trial measures it and
  * names the next count. Three places in every length are measured, because a
- * length that bends both ways has its middle on the line.
+ * length that bends both ways has its middle on the line. A corner between two spans
+ * belongs to neither of them, so each is read to its own end.
  */
 export function trackSegments(
   track: ISpatialPathTable,
@@ -28,17 +29,19 @@ export function trackSegments(
     let factor: number = 0;
     let start: number = 0;
     for (const end of track.ends) {
-      let before = read(start);
+      let before = read(start, false);
       for (let i: number = 1; i <= count; ++i) {
         const from: number = start + (end - start) * ((i - 1) / count);
-        const to: number = start + (end - start) * (i / count);
-        const after = read(to);
+        const to: number = i === count
+          ? end
+          : start + (end - start) * (i / count);
+        const after = read(to, true);
         factor =
           Math.max(factor, Math.acos(Math.min(1, dot(before.along, after.along))) * (180 / Math.PI) / TURN);
         for (const share of [0.25, 0.5, 0.75])
           for (
             const [j, point] of
-            read(from + (to - from) * share).corners.entries()
+            read(from + (to - from) * share, false).corners.entries()
           ) {
             const line: IAutoMovieVector3 = addScaled(
               scale(before.corners[j]!, 1 - share),
@@ -58,8 +61,9 @@ export function trackSegments(
 
   function read(
     at: number,
+    coming: boolean,
   ): { readonly along: IAutoMovieVector3; readonly corners: readonly IAutoMovieVector3[] } {
-    const frame = spatialFrame(track, at);
+    const frame = spatialFrame(track, at, coming);
     const locate = preparePoint(frame);
     return {
       along: rotateVector(frame.rotation, { x: 0, y: 0, z: 1 }),

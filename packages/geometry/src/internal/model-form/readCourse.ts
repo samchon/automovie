@@ -2,19 +2,15 @@ import type {
   IAutoMovieModelShapeExtrusion,
   IAutoMovieMotionSpatialPath,
   IAutoMovieRigidTransform,
-  IAutoMovieVector2,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { coursePath } from "../model-runtime/coursePath";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
-import { spanDerivative } from "../spatial-path/spanDerivative";
-import { spatialFrame } from "../spatial-path/spatialFrame";
 import { spatialPathTable } from "../spatial-path/spatialPathTable";
-import { add, addScaled, dot, normalize, subtract } from "../vectors/vector3";
 import type { ICourseLine } from "./ICourseLine";
+import type { IPathCourse } from "./IPathCourse";
+import { pathCourse } from "./pathCourse";
 import { roundSegments } from "./roundSegments";
-import { trackSegments } from "./trackSegments";
 
 /** Read the line an outline runs along: straights and arcs in a plane, or a path through points. */
 export function readCourse(
@@ -69,49 +65,10 @@ function readPieces(
 function readPath(path: IAutoMovieMotionSpatialPath): ICourseLine {
   const table = spatialPathTable(path);
   if (!table) throw new RangeError("Invalid path or guide of a course");
-  const { cells, ends, length, closed } = table;
-  const starts: readonly number[] = [0, ...ends.slice(0, -1)];
-  /** The direction in which a piece starts or ends. */
-  const heading = (piece: number, share: 0 | 1): IAutoMovieVector3 => {
-    const cell = share === 0
-      ? cells.find(({ start }) => start === starts[piece])
-      : cells.find(({ end }) => end === ends[piece]);
-    return normalize(spanDerivative(cell!.span, share));
-  };
-  return {
-    length,
-    closed,
-    at: (distance) => spatialFrame(table, distance),
-    pieces: ends.map((end, i): ICourseLine.IPiece => ({
-      start: starts[i]!,
-      end,
-      at: (share) => {
-        const frame: IAutoMovieRigidTransform = spatialFrame(table, wayAt(starts[i]!, end, share));
-        const point = preparePoint(frame);
-        const locate = ({ x, y }: IAutoMovieVector2): IAutoMovieVector3 => point({ x, y, z: 0 });
-        const before: number = share === 0 ? i - 1 : i;
-        if ((share !== 0 && share !== 1) || (!closed && (before < 0 || before === ends.length - 1)))
-          return { centre: frame.position, locate };
-        const on: IAutoMovieVector3 = heading((before + 1) % ends.length, 0);
-        const normal: IAutoMovieVector3 = normalize(
-          add(heading((before + ends.length) % ends.length, 1), on),
-        );
-        const lean: number = dot(on, normal);
-        if (!(lean > 0)) throw new RangeError(`The course doubles back at ${end} m`);
-        return {
-          centre: frame.position,
-          locate: (corner) => {
-            const square: IAutoMovieVector3 = locate(corner);
-            return addScaled(square, on, -dot(subtract(square, frame.position), normal) / lean);
-          },
-        };
-      },
-    })),
-    cuts: (corners) => {
-      const count: number = trackSegments(table, corners);
-      return ends.map(() => count);
-    },
-  };
+  const course: IPathCourse = pathCourse(table);
+  if (course.back !== null)
+    throw new RangeError(`The course doubles back at ${course.back} m`);
+  return course;
 }
 
 function wayAt(start: number, end: number, share: number): number {

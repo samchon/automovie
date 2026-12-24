@@ -3,12 +3,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { ICourseLine } from "../model-form/ICourseLine";
 import type { IModelForm } from "../model-form/IModelForm";
 import { convexForm } from "../model-form/convexForm";
+import { pathCourse } from "../model-form/pathCourse";
 import { trackSegments } from "../model-form/trackSegments";
-import { preparePoint } from "../rigid-transforms/rigidTransform";
 import type { ISpatialPathTable } from "../spatial-path/ISpatialPathTable";
-import { spatialFrame } from "../spatial-path/spatialFrame";
 import { planPieces } from "./planPieces";
 
 /**
@@ -22,33 +22,26 @@ export function carrierRun(
   table: ISpatialPathTable, outline: readonly IAutoMovieVector2[], from: number, to: number,
   segments: number = trackSegments(table, outline),
 ): IModelForm[] {
-  const cuts: number[] = [from];
-  let start: number = 0;
-  for (const end of table.ends) {
-    for (let i: number = 1; i <= segments; ++i) {
-      const cut: number = i === segments
-        ? end
-        : start + (end - start) * i / segments;
-      if (cut > cuts.at(-1)! && cut < to) cuts.push(cut);
-    }
-    start = end;
-  }
-  cuts.push(to);
-  const pieces: IAutoMovieVector3[][] = planPieces(
+  const parts: IAutoMovieVector3[][] = planPieces(
     outline.map(({ x, y }) => ({ x, y: 0, z: y })),
   );
+  const ring = ({ locate }: ICourseLine.IPlace): IAutoMovieVector3[][] =>
+    parts.map((part) => part.map(({ x, z }) => locate({ x, y: z })));
   const forms: IModelForm[] = [];
-  let before = ring(from);
-  for (const cut of cuts.slice(1)) {
-    const after = ring(cut);
-    for (const [i, piece] of before.entries())
-      forms.push(convexForm([...piece, ...after[i]!]));
-    before = after;
+  for (const { start, end, at } of pathCourse(table).pieces) {
+    if (end <= from || start >= to) continue;
+    const first: number = Math.max(0, (from - start) / (end - start));
+    const last: number = Math.min(1, (to - start) / (end - start));
+    let before: IAutoMovieVector3[][] = ring(at(first));
+    for (let i: number = 1; i <= segments; ++i) {
+      const share: number = i / segments;
+      if (share <= first) continue;
+      const after: IAutoMovieVector3[][] = ring(at(Math.min(share, last)));
+      for (const [j, part] of before.entries())
+        forms.push(convexForm([...part, ...after[j]!]));
+      if (share >= last) break;
+      before = after;
+    }
   }
   return forms;
-
-  function ring(distance: number): IAutoMovieVector3[][] {
-    const point = preparePoint(spatialFrame(table, distance));
-    return pieces.map((piece) => piece.map(({ x, z }) => point({ x, y: z, z: 0 })));
-  }
 }

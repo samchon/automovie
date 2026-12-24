@@ -11,7 +11,8 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
  */
 export interface IAutoMovieMotionSpatialPath {
   /**
-   * Metres. Consecutive points differ, including the closing edge of a loop.
+   * Metres, at least two different places. A point that is stated twice in a row
+   * adds no way. The path may turn back on itself, and keeps its upper side there.
    *
    * @minItems 2
    */

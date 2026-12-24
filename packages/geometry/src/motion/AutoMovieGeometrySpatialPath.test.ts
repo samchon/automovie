@@ -28,6 +28,42 @@ test("straight spans use metres and outgoing tangents at corners", () => {
   assert.equal(Path.prepare({ points: [a, b], tilt: [0] }), null);
 });
 
+test("a path that turns back on itself keeps its upper side, smooth or straight, open or closed", () => {
+  const read = (path: IAutoMovieGeometryPath, distance: number, z: number, along: number): void => {
+    const { position, rotation } = path.at(distance);
+    assert.ok(V.distance(position, { x: 0, y: 0, z }) <= 1e-9);
+    assert.ok(V.distance(Q.rotateVector(rotation, up), up) <= 1e-9);
+    assert.ok(V.distance(Q.rotateVector(rotation, b), { x: 0, y: 0, z: along }) <= 1e-9);
+  };
+  for (const join of ["smooth", "straight"] as const) {
+    const there = Path.prepare({ points: [a, { x: 0, y: 0, z: 2 }, b], join })!;
+    assert.ok(nclose(there.length, 3, 1e-9));
+    read(there, 0, 0, 1);
+    read(there, 2, 2, -1);
+    read(there, 3, 1, -1);
+    const shuttle = Path.prepare({ points: [a, { x: 0, y: 0, z: 2 }], join, closed: true })!;
+    assert.ok(nclose(shuttle.length, 4, 1e-9));
+    read(shuttle, 0, 0, 1);
+    read(shuttle, 2, 2, -1);
+    read(shuttle, 4, 0, 1);
+  }
+  // The way runs along X here, about which a half turn would lay it upside down.
+  const across = Path.prepare({ points: [a, { x: 2, y: 0, z: 0 }, a], join: "straight" })!;
+  assert.ok(V.distance(Q.rotateVector(across.at(3).rotation, up), up) <= 1e-9);
+});
+
+test("a point stated twice adds no way and may change the tilt at its place", () => {
+  const once = Path.prepare({ points: [a, b, c], closed: true })!;
+  const twice = Path.prepare({ points: [a, b, b, c, a], closed: true })!;
+  assert.equal(twice.length, once.length);
+  for (const share of [0, 0.3, 0.8]) assert.deepEqual(twice.at(share * twice.length), once.at(share * once.length));
+  const banked = Path.prepare({
+    points: [a, b, b, { x: 0, y: 0, z: 2 }], tilt: [0, 0, 90, 90], join: "straight",
+  })!;
+  assert.ok(nclose(Q.rotateVector(banked.at(0.5).rotation, up).y, 1, 1e-6));
+  assert.ok(nclose(Q.rotateVector(banked.at(1.5).rotation, up).x, -1, 1e-6));
+});
+
 test("a path without a declared guide begins in any direction", () => {
   for (const end of [
     up, V.scale(up, -1), { x: 1e-9, y: 1, z: 0 }, { x: 0, y: 1, z: -1e-9 }, { x: 0.4, y: 1, z: 0.3 }, b, c,
