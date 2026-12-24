@@ -70,7 +70,7 @@ export function buildHumanCaptureContactMatrix(figure: IHumanCaptureFigure, { re
   );
   const stood: IHumanCaptureAction[] = [];
   const faced: IHumanCaptureAction[] = [];
-  for (const action of poses.keys()) (action.sample.expression === null ? stood : faced).push(action);
+  for (const { action, of } of poses.values()) (of.includes("face") ? faced : stood).push(action);
   const preparing: number = performance.now();
   const contact: IHumanSelfContact = prepareHumanSelfContact(prepared);
   const preparation: number = performance.now() - preparing;
@@ -115,18 +115,10 @@ export function buildHumanCaptureContactMatrix(figure: IHumanCaptureFigure, { re
     if (measured !== undefined) return measured;
     const start: number = performance.now();
     const { action, declarations }: IHumanCaptureContactPose = poses.get(survey.shown().action)!;
-    // The probe resolves the original channels itself. Replace both
-    // halves together so a previous expression cannot enter this pose.
-    const update: IAutoMovieHumanSkinInstanceUpdateResult = probe.restore({
-      revision: probe.poseRevision,
-      pose: action.sample.pose,
-      expressionWeights: Object.fromEntries(
-        (action.sample.expression?.blendshapes ?? []).map(({ channel, weight }) => [channel, weight]),
-      ),
-    });
+    const update: IAutoMovieHumanSkinInstanceUpdateResult = probe.applyPose(action.pose);
     if (!update.success)
       throw new Error(`Contact pose ${action.name}: ${update.errors.map((e) => e.reason).join("; ")}`);
-    const restored: number = performance.now() - start;
+    const posing: number = performance.now() - start;
     const inspection: ReturnType<IHumanSelfContact["inspect"]> = contact.inspect(
       probe,
     );
@@ -134,7 +126,7 @@ export function buildHumanCaptureContactMatrix(figure: IHumanCaptureFigure, { re
       throw new Error("The contact pose belongs to a different preparation.");
     measured = {
       ...inspection,
-      placement: restored + inspection.placement,
+      placement: posing + inspection.placement,
       verdicts: judgeHumanSelfContact(
         inspection.measurement.pairs,
         declarations,

@@ -12,8 +12,10 @@ export function listHumanMovedRegions(
   return HUMAN_CAPTURE_REGIONS.map((region): IHumanCaptureGroup => {
     const own: ReadonlySet<string> = new Set([...region.bones ?? [], ...region.joints ?? []]);
     return {
-      actions: actions.filter(({ sample: { pose } }) =>
-        pose.joints.length === 0 || pose.joints.some(({ bone }) => own.has(bone))),
+      actions: actions.filter(({ pose: { values } }) => {
+        const turned = values.filter(({ coordinate }) => coordinate.axis !== undefined);
+        return turned.length === 0 || turned.some(({ coordinate }) => own.has(coordinate.of));
+      }),
       of: [region],
     };
   });

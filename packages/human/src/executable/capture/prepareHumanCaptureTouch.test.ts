@@ -1,19 +1,17 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import {
-  AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigPoseOperations as RigPose,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanInput,
-  IAutoMovieJointPose,
+  IAutoMovieRigPose,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { HUMANOID_JOINT_AXES } from "../../internal/humanoid-rom/HUMANOID_JOINT_AXES";
-import { HUMANOID_REST_FRAMES } from "../../internal/humanoid-rom/HUMANOID_REST_FRAMES";
 import { HUMAN_TEST_PEOPLE } from "../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { HUMAN_CAPTURE_TOUCHES } from "./HUMAN_CAPTURE_TOUCHES";
 import { prepareHumanCaptureTouch } from "./prepareHumanCaptureTouch";
@@ -26,19 +24,19 @@ const person: IAutoMovieHumanInput = {
 };
 const compiler: AutoMovieCompiler = new AutoMovieCompiler();
 const rig = compiler.model.product(person, { type: "rig" });
-const humanoid = compiler.model.product(person, { type: "humanoid" });
 compiler.close();
-assert.ok(rig.success && humanoid.success);
-const { skeleton } = humanoid.value;
+assert.ok(rig.success);
 const { sites } = rig.value;
-const resolve = AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, HUMANOID_JOINT_AXES, HUMANOID_REST_FRAMES);
+const poser: RigPose.IRigPoser = RigPose.prepareRigPoser({
+  rig: rig.value, root: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
+});
 const touch = prepareHumanCaptureTouch(HUMAN_TEST_PEOPLE.averageMan.params);
 
-/** A site on the shared skeleton, which knows nothing of the staging. */
-function siteOf(joints: readonly IAutoMovieJointPose[], id: string): { readonly point: IAutoMovieVector3; readonly normal: IAutoMovieVector3 } {
+/** A site on the rig alone, which knows nothing of the staging. */
+function siteOf(values: readonly IAutoMovieRigPose.IValue[], id: string): { readonly point: IAutoMovieVector3; readonly normal: IAutoMovieVector3 } {
   const { on } = sites!.find((site) => site.id === id)!;
   assert.ok(on.type === "link");
-  const { worldPosition, worldRotation } = resolve({ skeleton: skeleton.id, root: null, joints: [...joints] })
+  const { worldPosition, worldRotation } = RigPose.linkBones(poser.rig, poser.pose({ root: null, values }).frames)
     .find(({ bone }) => bone === on.id)!;
   return {
     point: V.add(worldPosition, Q.rotateVector(worldRotation, on.frame.position)),
@@ -48,8 +46,8 @@ function siteOf(joints: readonly IAutoMovieJointPose[], id: string): { readonly 
 
 test("a palm lies on the cheek and on the chest of its own body, face to face", (): void => {
   for (const shown of [HUMAN_CAPTURE_TOUCHES["hand-on-cheek"], HUMAN_CAPTURE_TOUCHES["arm-across-chest"]]) {
-    const joints = touch(shown);
-    const [on, by] = [siteOf(joints, shown.on), siteOf(joints, shown.by)];
+    const values = touch(shown);
+    const [on, by] = [siteOf(values, shown.on), siteOf(values, shown.by)];
     const gap: number = V.distance(on.point, by.point);
     assert.ok(gap <= NEAR, `${shown.by} is ${gap} m from ${shown.on}`);
     assert.ok(V.dot(on.normal, by.normal) < 0, shown.on);
@@ -58,17 +56,17 @@ test("a palm lies on the cheek and on the chest of its own body, face to face", 
 
 test("seated thighs meet at their inner sides and keep the bend of the seat", (): void => {
   const { on, by, from } = HUMAN_CAPTURE_TOUCHES["seated-thighs-together"];
-  const joints = touch(HUMAN_CAPTURE_TOUCHES["seated-thighs-together"]);
-  const [left, right] = [siteOf(joints, on), siteOf(joints, by)];
+  const values = touch(HUMAN_CAPTURE_TOUCHES["seated-thighs-together"]);
+  const [left, right] = [siteOf(values, on), siteOf(values, by)];
   assert.ok(Math.abs(V.dot(V.subtract(right.point, left.point), left.normal)) <= NEAR);
   for (const { of, value } of from) if (of.endsWith("LowerLeg")) {
-    const { flexion } = joints.find(({ bone }) => bone === of)!;
-    assert.ok(Math.abs(flexion! - value) <= 0.5, `${of} bends by ${flexion}`);
+    const bend: number = values.find(({ coordinate }) => coordinate.of === of && coordinate.axis === "flexion")!.value;
+    assert.ok(Math.abs(bend - value) <= 0.5, `${of} bends by ${bend}`);
   }
 });
 
 test("a place that no pose of the arm reaches still gives a pose", (): void => {
-  const joints = touch({ on: "rightForearm", by: "rightPalm", from: [], hold: {} });
-  assert.deepEqual(joints.map(({ bone }) => bone), ["rightHand"]);
-  assert.ok(Object.values(joints[0]!).every((value) => typeof value === "string" || Number.isFinite(value)));
+  const values = touch({ on: "rightForearm", by: "rightPalm", from: [], hold: {} });
+  assert.deepEqual([...new Set(values.map(({ coordinate }) => coordinate.of))], ["rightHand"]);
+  assert.ok(values.every(({ value }) => Number.isFinite(value)));
 });

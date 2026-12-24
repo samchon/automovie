@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanPreparedSkin, IAutoMovieJointPose } from "@automovie/interface";
+import type { IAutoMovieHumanPreparedSkin, IAutoMovieRigPose } from "@automovie/interface";
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import type * as THREE from "three";
 
@@ -25,7 +25,7 @@ export interface IHumanCaptureFigure {
   readonly raster: number;
 
   /** Gives the pose in which one place of this person lies on another. */
-  readonly touch: (touch: IHumanCaptureTouch) => IAutoMovieJointPose[];
+  readonly touch: (touch: IHumanCaptureTouch) => readonly IAutoMovieRigPose.IValue[];
 
   /** Let the key lamp cast shadows within a sphere about the centre, metres. */
   readonly light?: (radius: number) => void;

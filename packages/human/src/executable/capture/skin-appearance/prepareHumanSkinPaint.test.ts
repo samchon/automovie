@@ -10,6 +10,7 @@ import * as THREE from "three";
 import { test } from "vitest";
 
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
+import { createHumanClinicalRig } from "../../../internal/test/skin-rig/createHumanClinicalRig";
 import type { IHumanSkinPainter } from "./IHumanSkinPainter";
 import { prepareHumanSkinPaint } from "./prepareHumanSkinPaint";
 
@@ -67,12 +68,7 @@ test("skin and iris paint reach every drawn copy, refuse edits beneath another l
         geometry: { type: "mesh", mesh: globe },
       },
     ],
-    skeleton: { id: "rig", bones: [{
-      bone: "hips", parent: null, constraint: null, rest: {
-        translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
-        scale: { x: 1, y: 1, z: 1 },
-      },
-    }] },
+    skeleton: null, rig: createHumanClinicalRig({}),
   };
   const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(model);
   const instance: IAutoMovieRenderModelInstance = template.instantiate();

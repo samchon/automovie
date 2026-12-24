@@ -23,9 +23,10 @@ import { test } from "vitest";
 
 import { createHumanCaptureTubeFigure } from "../../internal/test/skin-rig/createHumanCaptureTubeFigure";
 import { prepareHumanSkinTube } from "../../internal/test/skin-rig/prepareHumanSkinTube";
-import { AutoMovieHumanSounds } from "../../skeleton/rig/AutoMovieHumanSounds";
 import { buildHumanCaptureContactMatrix } from "./buildHumanCaptureContactMatrix";
 import type { IHumanCaptureFigure } from "./IHumanCaptureFigure";
+import { faceHumanCaptureAction } from "./faceHumanCaptureAction";
+import { expressHumanCaptureSounds } from "./viseme/expressHumanCaptureSounds";
 
 interface IContactView {
   camera: THREE.PerspectiveCamera;
@@ -272,11 +273,9 @@ test("contact views place the measured jaw during speech and on return to rest",
       await matrix.seek(frame);
       if (name === "viseme_sil") matrix.marks!(frame);
       assert.ok(
-        probe.patch({
-          expressionWeights: Object.fromEntries(AutoMovieHumanSounds.aa.map(
-            ({ of, value }) => [of, name === "viseme_aa" ? value : 0],
-          )),
-        }).success,
+        probe.applyPose(
+          faceHumanCaptureAction(name, name === "viseme_aa" ? expressHumanCaptureSounds({ aa: 1 }) : {}).pose,
+        ).success,
       );
       const expected: IAutoMovieQuaternion = probe
         .resolvedBones()

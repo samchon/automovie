@@ -1,16 +1,15 @@
 import type {
   AutoMovieViseme,
   IAutoMovieInspectionDiagnostics,
-  IAutoMoviePose,
 } from "@automovie/interface";
 import type { IAutoMovieRenderDrawScene } from "@automovie/render";
 
-import type { IAutoMovieHumanJawArticulation } from "../../typings/IAutoMovieHumanJawArticulation";
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 import type { IHumanCaptureFigure } from "./IHumanCaptureFigure";
 import type { IHumanCaptureShot } from "./IHumanCaptureShot";
 import type { IHumanCaptureSurveyScene } from "./IHumanCaptureSurveyScene";
 import { buildHumanCaptureSurvey } from "./buildHumanCaptureSurvey";
+import { faceHumanCaptureAction } from "./faceHumanCaptureAction";
 import { listHumanCaptureShots } from "./listHumanCaptureShots";
 import { HUMAN_CAPTURE_VISEMES } from "./viseme/HUMAN_CAPTURE_VISEMES";
 import { expressHumanCaptureSounds } from "./viseme/expressHumanCaptureSounds";
@@ -26,17 +25,14 @@ import { prepareHumanVisemeInspection } from "./viseme/prepareHumanVisemeInspect
  */
 export function buildHumanCaptureVisemeMatrix(figure: IHumanCaptureFigure): IHumanCaptureSurveyScene {
   const { person, prepared, dispose }: IHumanCaptureFigure = figure;
-  const rest: IAutoMoviePose = { skeleton: prepared.skeleton.id, root: null, joints: [] };
   const sounds: ReadonlyMap<IHumanCaptureAction, AutoMovieViseme> = new Map(HUMAN_CAPTURE_VISEMES.map((sound) =>
-    [{ name: sound, sample: { pose: rest, expression: expressHumanCaptureSounds({ [sound]: 1 }) } }, sound]));
-  const flexion: IAutoMovieHumanJawArticulation["flexion"] =
-    prepared.skeleton.bones.find(({ bone }) => bone === "jaw")?.constraint?.flexion?.max ?? 0;
+    [faceHumanCaptureAction(sound, expressHumanCaptureSounds({ [sound]: 1 })), sound]));
   const opening: IHumanCaptureAction = {
     name: "maximum opening",
-    sample: { pose: { ...rest, joints: [{ bone: "jaw", flexion, abduction: null, twist: null }] }, expression: null },
+    pose: { root: null, values: [{ coordinate: { of: "jaw", axis: "flexion" }, value: prepared.jaw.flexionLimit }] },
   };
   const phrase: ReturnType<typeof prepareHumanCapturePhrase> = prepareHumanCapturePhrase();
-  const line: IHumanCaptureAction[] = listHumanPhraseActions(phrase, "phrase", rest);
+  const line: IHumanCaptureAction[] = listHumanPhraseActions(phrase, "phrase");
   const from: readonly string[] = ["front", "front-right", "right", "front-below"];
   const survey: IHumanCaptureSurveyScene = buildHumanCaptureSurvey(figure, listHumanCaptureShots([
     { actions: [...sounds.keys(), opening], of: ["mouth"], from },

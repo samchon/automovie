@@ -37,7 +37,7 @@ describe("prepareHumanUnderwearMount", (): void => {
     skin = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman);
     const template = AutoMovieRenderPreparedModel.prepare(skin.model);
     releases.push(() => template.dispose());
-    instance = template.instantiate(skin.jointAxes, skin.restFrames);
+    instance = template.instantiate();
     releases.push(() => instance.dispose());
     const body: THREE.Object3D | undefined = instance.model.parts.get("body");
     assert.ok(body instanceof THREE.SkinnedMesh);
@@ -150,7 +150,7 @@ function refuse(
   reason: RegExp,
 ): void {
   const template = AutoMovieRenderPreparedModel.prepare(skin.model);
-  const instance = template.instantiate(skin.jointAxes, skin.restFrames);
+  const instance = template.instantiate();
   try {
     assert.throws(() => prepareHumanUnderwearMount(skin, instance, choice).update(), reason);
     instance.model.object.traverse(({ name, visible }) =>

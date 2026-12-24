@@ -1,8 +1,8 @@
 import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import type {
-  IAutoMovieBone,
   IAutoMovieImplicitRegion,
   IAutoMovieMesh,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 /** Sides of each ring of the fold. */
@@ -16,7 +16,7 @@ const FOOT: number = -3;
 
 /**
  * Append to a synthetic figure's body an open tube of radius 0.2 m from 3 m to
- * 1 m below its origin, hinged at a new `spine` bone halfway up, whose halves
+ * 1 m below its origin, hinged at a new `spine` link halfway up, whose halves
  * are two implicit contact regions carried by `hips` and `spine`.
  *
  * The spine's weight rises by smoothstep across the half metre about the
@@ -30,14 +30,12 @@ const FOOT: number = -3;
  *   normals or texture coordinates; extended in place.
  * @param coordinates The body's owner coordinates, three per vertex;
  *   extended in place.
- * @param bones The skeleton's bones, with a `hips` root at the origin; the
- *   `spine` bone is appended.
+ * @returns The `spine` link that the figure's rig needs on its `hips` at the origin.
  */
 export function appendHumanContactFold(
   mesh: IAutoMovieMesh,
   coordinates: number[],
-  bones: IAutoMovieBone[],
-): void {
+): { readonly link: string; readonly parent: string; readonly at: IAutoMovieVector3; readonly most: number } {
   const { skin, indices }: IAutoMovieMesh = mesh;
   if (
     skin === null || indices === null || mesh.normals !== null || mesh.uvs !== null ||
@@ -87,14 +85,5 @@ export function appendHumanContactFold(
     return field;
   });
   mesh.contact = { regions, vertexRegions, carriers: ["hips", "spine"], pairs: [[0, 1]], clearance: 0.00025 };
-  bones.push({
-    bone: "spine",
-    parent: "hips",
-    constraint: null,
-    rest: {
-      translation: { x: 0, y: FOOT + 1, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    },
-  });
+  return { link: "spine", parent: "hips", at: { x: 0, y: FOOT + 1, z: 0 }, most: 150 };
 }

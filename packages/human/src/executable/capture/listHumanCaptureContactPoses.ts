@@ -5,6 +5,7 @@ import { AutoMovieHumanSounds } from "../../skeleton/rig/AutoMovieHumanSounds";
 import type { IHumanCaptureContactPose } from "./IHumanCaptureContactPose";
 import type { IHumanCaptureRegion } from "./IHumanCaptureRegion";
 import type { IHumanCaptureSurveyed } from "./IHumanCaptureSurveyed";
+import { faceHumanCaptureAction } from "./faceHumanCaptureAction";
 import type { HumanCapturePoseName } from "./prepareHumanCapturePoses";
 import { HUMAN_CAPTURE_VISEMES } from "./viseme/HUMAN_CAPTURE_VISEMES";
 
@@ -24,7 +25,7 @@ import { HUMAN_CAPTURE_VISEMES } from "./viseme/HUMAN_CAPTURE_VISEMES";
  * the hand on the face are touches, which no crossing satisfies.
  */
 export function listHumanCaptureContactPoses(
-  { prepared: { skeleton }, pose }: IHumanCaptureSurveyed,
+  { prepared: { model }, pose }: IHumanCaptureSurveyed,
 ): IHumanCaptureContactPose[] {
   const touch = (a: string, b: string): IHumanSelfContactDeclaration => ({ regions: [a, b], kind: "touch" });
   const press = (a: string, b: string): IHumanSelfContactDeclaration => ({ regions: [a, b], kind: "press" });
@@ -48,7 +49,7 @@ export function listHumanCaptureContactPoses(
   const both = (make: (side: Side) => IHumanSelfContactDeclaration[]): IHumanSelfContactDeclaration[] => [...make("left"), ...make("right")];
   const legs: IHumanSelfContactDeclaration[] = ["UpperLeg", "LowerLeg"].flatMap((left) =>
     ["UpperLeg", "LowerLeg"].map((right) => touch(`left${left}`, `right${right}`)));
-  const hand: string[] = skeleton.bones.map(({ bone }): string => bone)
+  const hand: string[] = model.rig!.rig.links.map(({ id }): string => id)
     .filter((bone) => /^right(?:Hand|Thumb|Index|Middle|Ring|Little)/u.test(bone));
   const laid = (regions: readonly string[]): IHumanSelfContactDeclaration[] =>
     regions.flatMap((region) => hand.map((part) => touch(part, region)));
@@ -66,16 +67,7 @@ export function listHumanCaptureContactPoses(
     channels: Readonly<Record<string, number>>,
     declarations: readonly IHumanSelfContactDeclaration[] = [],
   ): IHumanCaptureContactPose => ({
-    action: {
-      name,
-      sample: {
-        ...pose("neutral").sample,
-        expression: {
-          preset: "neutral", intensity: 1,
-          blendshapes: Object.entries(channels).map(([channel, weight]) => ({ channel, weight })),
-        },
-      },
-    },
+    action: faceHumanCaptureAction(name, channels, pose("neutral").pose),
     declarations: [...rest, ...declarations],
     of: ["face"], from: ["front", "front-right", "right"],
   });

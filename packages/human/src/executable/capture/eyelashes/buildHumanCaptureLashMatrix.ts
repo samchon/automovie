@@ -2,9 +2,7 @@ import type {
   IAutoMovieCaptureInstant,
   IAutoMovieHumanPreparedSkinEye,
   IAutoMovieMark,
-  IAutoMovieMotionSample,
 } from "@automovie/interface";
-import { AutoMovieRenderSceneMotion } from "@automovie/render";
 import * as THREE from "three";
 
 import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOutcome";
@@ -12,9 +10,7 @@ import type { IHumanLashSet } from "../../../internal/eyelashes/IHumanLashSet";
 import type { IHumanCaptureAction } from "../IHumanCaptureAction";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
 import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
-import type { IHumanCaptureSamples } from "../IHumanCaptureSamples";
 import { prepareHumanCaptureCamera } from "../prepareHumanCaptureCamera";
-import { prepareHumanCaptureSamples } from "../prepareHumanCaptureSamples";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import { requireHumanCaptureJoint } from "../requireHumanCaptureJoint";
 import type { IHumanLashFrame } from "./IHumanLashFrame";
@@ -51,13 +47,7 @@ export function buildHumanCaptureLashMatrix(
   const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(
     camera,
   );
-  const frames: IHumanLashFrame[] = listHumanLashFrames(prepared.skeleton.id);
-  const { samples, weights }: IHumanCaptureSamples = prepareHumanCaptureSamples(
-    prepared,
-    [
-      ...new Set(frames.map((frame: IHumanLashFrame): IHumanCaptureAction => frame.action)),
-    ],
-  );
+  const frames: IHumanLashFrame[] = listHumanLashFrames();
   const mount: IHumanLashMount = prepareHumanLashMount(
     prepared,
     instance,
@@ -74,7 +64,7 @@ export function buildHumanCaptureLashMatrix(
   let placed: IHumanCaptureAction | undefined;
   let applied: [IHumanLashFrame["lashPair"], IHumanLashFrame["representation"]] | undefined;
   return {
-    scene, camera, frames, samples, fps,
+    scene, camera, frames, fps,
     width: input.raster, height: input.raster,
     durationSeconds: frames.length / fps,
     instants: frames.map((
@@ -107,9 +97,7 @@ export function buildHumanCaptureLashMatrix(
         }));
       }
       if (placed !== action) {
-        const sample: IAutoMovieMotionSample = samples.get(action)!;
-        AutoMovieRenderSceneMotion.applyWeights(instance.model.object, weights.get(action)!);
-        instance.applyPose(sample.pose);
+        instance.applyPose(action.pose);
         root.updateMatrixWorld(true);
         placed = action;
       }

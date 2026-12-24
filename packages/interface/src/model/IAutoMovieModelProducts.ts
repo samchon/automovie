@@ -25,7 +25,7 @@ import type {
   IAutoMoviePhysicalProfile,
 } from "../physics";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
-import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
+import type { IAutoMovieRigPose } from "../rig/IAutoMovieRigPose";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { IAutoMovieRig } from "../rig/IAutoMovieRig";
 import type { IAutoMovieRigContents } from "../rig/IAutoMovieRigContents";
@@ -490,7 +490,7 @@ export namespace IAutoMovieModelProducts {
     /** The material and the fit the layer was authored with. */
     readonly support: Pick<IAutoMovieGarmentSupport, "fabric" | "clearance" | "stretch" | "fastened">;
     /** The dressing's stance, the pose that `surface` was fitted in. Empty at bind rest. */
-    readonly stance: readonly IAutoMovieJointPose[];
+    readonly stance: readonly IAutoMovieRigPose.IValue[];
     readonly cut: IAutoMovieGarmentCut;
     readonly surface: IAutoMovieSoftBodySurface;
   }

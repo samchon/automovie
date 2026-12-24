@@ -1,29 +1,31 @@
 import type { IAutoMovieHumanPreparedSkin, IAutoMovieResolvedBone } from "@automovie/interface";
 import * as THREE from "three";
 
+import { listLinkParents } from "../../internal/skin-rig/listLinkParents";
+import { AutoMovieHumanoidBoneParents } from "../../kinematics/skeleton/AutoMovieHumanoidBoneParents";
 import type { IHumanCaptureBone } from "./IHumanCaptureBone";
 
 /**
  * Measure how much skin each bone of one person moves.
  *
  * The weights tell it, so a picture of a hand or a knee is as large as the hand
- * or the knee of the person that is drawn. What a helper moves counts for its bone.
+ * or the knee of the person that is drawn. What a link that only carries skin moves counts for
+ * the bone that it hangs on.
  *
- * @param rest The bones of the empty pose.
+ * @param rest The links of the empty pose.
  */
 export function measureHumanCaptureBones(
-  { bodyMesh: { positions, skin }, skeleton }: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "skeleton">,
+  { bodyMesh: { positions, skin }, model }: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "model">,
   rest: readonly IAutoMovieResolvedBone[],
 ): ReadonlyMap<string, IHumanCaptureBone> {
   if (!skin) throw new Error("A capture needs a body whose skin follows its bones.");
-  const parents: ReadonlyMap<string, string | null> = new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent]));
-  const helpers: ReadonlyMap<string, string> = new Map((skeleton.helpers ?? []).map(({ bone, parent }) => [bone, parent]));
+  const parents: ReadonlyMap<string, string | null> = listLinkParents(model.rig!.rig);
   const names: readonly string[] = skin.joints.map((joint: string): string => {
     let name: string = joint;
-    for (let next = helpers.get(name); next !== undefined; next = helpers.get(name)) name = next;
+    for (let next = parents.get(name); next && !(name in AutoMovieHumanoidBoneParents); next = parents.get(name)) name = next;
     return name;
   });
-  const found: ReadonlyMap<string, IFound> = new Map(rest.map(({ bone, worldPosition: p, worldRotation: q }) => {
+  const found: ReadonlyMap<string, IFound> = new Map(rest.filter(({ bone }) => bone in AutoMovieHumanoidBoneParents).map(({ bone, worldPosition: p, worldRotation: q }) => {
     const joint: THREE.Vector3 = new THREE.Vector3(p.x, p.y, p.z);
     const out: THREE.Matrix4 = new THREE.Matrix4().compose(joint, new THREE.Quaternion(q.x, q.y, q.z, q.w), new THREE.Vector3(1, 1, 1));
     return [bone, { joint, out, into: out.clone().invert(), box: new THREE.Box3(), fold: 0 }];

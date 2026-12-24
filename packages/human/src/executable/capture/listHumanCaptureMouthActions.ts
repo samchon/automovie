@@ -1,12 +1,10 @@
-import type {
-  IAutoMovieHumanPreparedSkin,
-  IAutoMoviePose,
-} from "@automovie/interface";
+import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 
 import { AutoMovieHumanJawPose } from "../../skeleton/pose/AutoMovieHumanJawPose";
 import type { IAutoMovieHumanJawArticulation } from "../../typings/IAutoMovieHumanJawArticulation";
 import type { IAutoMovieHumanJawPose } from "../../typings/IAutoMovieHumanJawPose";
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
+import { faceHumanCaptureAction } from "./faceHumanCaptureAction";
 import { listHumanCaptureTongueActions } from "./listHumanCaptureTongueActions";
 
 /**
@@ -17,28 +15,15 @@ import { listHumanCaptureTongueActions } from "./listHumanCaptureTongueActions";
  * side as far as the person's goes. The labels name the asked millimetres.
  */
 export function listHumanCaptureMouthActions(
-  prepared: Pick<IAutoMovieHumanPreparedSkin, "skeleton" | "jaw" | "tongueMotions">,
+  prepared: Pick<IAutoMovieHumanPreparedSkin, "model" | "jaw" | "tongueMotions">,
 ): IHumanCaptureAction[] {
-  const { skeleton, jaw: metric }: typeof prepared = prepared;
-  const rest: IAutoMoviePose = { skeleton: skeleton.id, root: null, joints: [] };
-  const face = (
-    name: string,
-    pose: IAutoMoviePose,
-    channels: Readonly<Record<string, number>>,
-  ): IHumanCaptureAction => ({
-    name,
-    sample: {
-      pose,
-      expression: {
-        preset: "neutral", intensity: 1,
-        blendshapes: Object.entries(channels).map(([channel, weight]) => ({ channel, weight })),
-      },
-    },
-  });
+  const { jaw: metric }: typeof prepared = prepared;
   const jaw = (name: string, request: IAutoMovieHumanJawPose): IHumanCaptureAction => {
     const { flexion, jawForward, jawLeft, jawRight }: IAutoMovieHumanJawArticulation = AutoMovieHumanJawPose.read(prepared, request);
     return {
-      ...face(name, { ...rest, joints: [{ bone: "jaw", flexion, abduction: null, twist: null }] }, { jawForward, jawLeft, jawRight }),
+      ...faceHumanCaptureAction(name, { jawForward, jawLeft, jawRight }, {
+        root: null, values: [{ coordinate: { of: "jaw", axis: "flexion" }, value: flexion }],
+      }),
       jaw: request,
     };
   };
@@ -54,7 +39,7 @@ export function listHumanCaptureMouthActions(
     // ARKit's mouthClose is a seal of its own. The jaw stays open under it.
     // https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation/mouthclose
     ...([[0.5, 0.5], [1, 0.5], [1, 1]] as const).map(([jawOpen, mouthClose]) =>
-      face(`jawOpen ${jawOpen} mouthClose ${mouthClose}`, rest, { jawOpen, mouthClose })),
+      faceHumanCaptureAction(`jawOpen ${jawOpen} mouthClose ${mouthClose}`, { jawOpen, mouthClose })),
   ];
 }
 

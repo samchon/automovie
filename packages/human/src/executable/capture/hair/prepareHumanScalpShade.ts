@@ -21,7 +21,7 @@ import type { IHumanScalpShade } from "./IHumanScalpShade";
  */
 export function prepareHumanScalpShade(
   body: THREE.SkinnedMesh,
-  skin: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "skeleton">,
+  skin: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "model">,
   readSource: ReturnType<typeof prepareHumanDrawSource>,
 ): IHumanScalpShade {
   const held: Map<THREE.BufferAttribute, THREE.TypedArray> = new Map();

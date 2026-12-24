@@ -36,8 +36,8 @@ it("opens the fitting stance with one released skin instance and preserves the r
   assert.ok(neutral.success);
   assert.equal(instances.length, 0);
   const posed = poseGarmentWearer(skin, [
-    { bone: "leftUpperLeg", abduction: 10, flexion: null, twist: null },
-    { bone: "rightUpperLeg", abduction: 10, flexion: null, twist: null },
+    { coordinate: { of: "leftUpperLeg", axis: "abduction" }, value: 10 },
+    { coordinate: { of: "rightUpperLeg", axis: "abduction" }, value: 10 },
   ]);
   if (!posed.success) assert.fail(JSON.stringify(posed.errors));
   assert.equal(instances.length, 1);
@@ -46,9 +46,9 @@ it("opens the fitting stance with one released skin instance and preserves the r
   assert.ok(posed.value.joints.rightLowerLeg!.z > neutral.value.joints.rightLowerLeg!.z);
   assert.deepEqual(posed.value.indices, neutral.value.indices);
   assert.ok(Array.from(posed.value.positions).some((x, i) => x !== neutral.value.positions[i]));
-  // A stance past a limit is worn as asked, and that is told.
+  // A stance past a limit is worn at the limit, and that is told.
   const past = poseGarmentWearer(skin, [
-    { bone: "leftUpperLeg", abduction: 60, flexion: null, twist: null },
+    { coordinate: { of: "leftUpperLeg", axis: "abduction" }, value: 60 },
   ]);
   if (!past.success) assert.fail(JSON.stringify(past.errors));
   assert.ok(past.warnings?.some(({ severity, reason }) => severity === "warning" && reason.includes("leftUpperLeg")));
@@ -168,7 +168,7 @@ it("keeps a prior posed snapshot and rejects stale pose and skin generations", (
   const first = bound.value.pose(instance,0);
   assert.ok(first.success);
   const x: number = first.value.positions[0]!;
-  instance.patch({root:{translation:{x:1,y:0,z:0},rotation:{x:0,y:0,z:0,w:1},scale:{x:1,y:1,z:1}}});
+  instance.patch({root:{position:{x:1,y:0,z:0},rotation:{x:0,y:0,z:0,w:1}}});
   assert.ok(!bound.value.pose(instance,0).success);
   const next = bound.value.pose(instance,instance.poseRevision);
   assert.ok(next.success);
@@ -202,8 +202,7 @@ it("carries the transverse cut with the prepared skin even when the hips stack v
     assert.ok(middle.success && level.success);
     assert.ok(level.value.frontLeft < middle.value.frontLeft && level.value.backLeft > middle.value.backLeft);
     instance.patch({ root: {
-      translation: { x: 0, y: 0, z: 0 }, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
-      scale: { x: 1, y: 1, z: 1 },
+      position: { x: 0, y: 0, z: 0 }, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
     } });
     const pose = bound.value.pose(instance, instance.poseRevision);
     assert.ok(pose.success);

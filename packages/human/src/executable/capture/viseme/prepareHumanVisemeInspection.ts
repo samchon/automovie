@@ -18,8 +18,9 @@ import { HUMAN_MOUTH_CLOSED } from "../../../internal/head/mouth/HUMAN_MOUTH_CLO
 import type { IHumanMouthLining } from "../../../internal/skin-rig/IHumanMouthLining";
 import { pickHumanMouthLining } from "../../../internal/skin-rig/pickHumanMouthLining";
 import { readHumanMouthRimSides } from "../../../internal/skin-rig/readHumanMouthRimSides";
-import { AutoMovieHumanSounds } from "../../../skeleton/rig/AutoMovieHumanSounds";
+import { faceHumanCaptureAction } from "../faceHumanCaptureAction";
 import type { IHumanVisemeInspection } from "./IHumanVisemeInspection";
+import { expressHumanCaptureSounds } from "./expressHumanCaptureSounds";
 
 /**
  * Measure each isolated viseme on the posed mouth in body coordinates.
@@ -77,20 +78,15 @@ export function prepareHumanVisemeInspection(
     )
       to.push(from.at(-1)!);
   }
-  /** Every channel of the sounds at rest, so that no sound keeps the last one's. */
-  const rest: Record<string, number> = Object.fromEntries(
-    Object.values(AutoMovieHumanSounds).flat().map(({ of }) => [of, 0]),
-  );
   const probe: IAutoMovieHumanSkinInstance = prepared.instantiate();
   return {
     measure: (
       viseme: AutoMovieViseme,
       beside: Readonly<Record<string, number>> = {},
     ): IAutoMovieInspectionDiagnostics.IFinding[] => {
-      const expressionWeights: Record<string, number> = { ...rest };
-      for (const { of, value } of AutoMovieHumanSounds[viseme]) expressionWeights[of] = value;
-      Object.assign(expressionWeights, beside);
-      const update: IAutoMovieHumanSkinInstanceUpdateResult = probe.patch({ expressionWeights });
+      const update: IAutoMovieHumanSkinInstanceUpdateResult = probe.applyPose(
+        faceHumanCaptureAction(viseme, { ...expressHumanCaptureSounds({ [viseme]: 1 }), ...beside }).pose,
+      );
       if (!update.success)
         throw new Error(update.errors.map((e) => e.reason).join("; "));
       const posed: Float64Array = probe.positions();

@@ -58,8 +58,8 @@ export function test_sdk_underwear_wear(): void {
       ...dressing,
       // Measure the relaxed wearer, then open both legs for fitting.
       stance: [
-        { bone: "leftUpperLeg", abduction: 10, flexion: null, twist: null },
-        { bone: "rightUpperLeg", abduction: 10, flexion: null, twist: null },
+        { coordinate: { of: "leftUpperLeg", axis: "abduction" }, value: 10 },
+        { coordinate: { of: "rightUpperLeg", axis: "abduction" }, value: 10 },
       ],
       ...set,
     }, { type: "dressed", pose: {} });

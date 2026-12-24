@@ -4,6 +4,7 @@ import { HUMAN_CAPTURE_TOUCHES } from "./HUMAN_CAPTURE_TOUCHES";
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 import type { IHumanCaptureGroup } from "./IHumanCaptureGroup";
 import type { IHumanCaptureSurveyed } from "./IHumanCaptureSurveyed";
+import { faceHumanCaptureAction } from "./faceHumanCaptureAction";
 import { listHumanCaptureExpressionActions } from "./listHumanCaptureExpressionActions";
 import { listHumanCaptureMouthActions } from "./listHumanCaptureMouthActions";
 import { listHumanCaptureTongueActions } from "./listHumanCaptureTongueActions";
@@ -44,7 +45,7 @@ const group = (
 /** Every named pose, then each joint alone at its limits and halfway to them. */
 const bodyActions = ({ prepared, pose }: IHumanCaptureSurveyed): IHumanCaptureAction[] => [
   ...[...Object.keys(HUMAN_CAPTURE_STANCES), ...Object.keys(HUMAN_CAPTURE_TOUCHES)].map(pose),
-  ...sweepHumanCaptureJoints(prepared.skeleton).map(pose),
+  ...sweepHumanCaptureJoints(prepared.model.rig!).map(pose),
 ];
 
 /** The expression moves nothing but the head, so one view of the whole figure shows that the rest is still. */
@@ -57,8 +58,8 @@ const listReport = (person: IHumanCaptureSurveyed): IHumanCaptureGroup[] => [
   group(person, REPORT, ["body"], ["front", "front-right"]),
   group(person, ["fist", "hand-spread"], ["hand"], ["right"]),
   {
-    actions: [person.pose("neutral"), ...Object.entries(HUMAN_CAPTURE_FACES).map(([name, expression]): IHumanCaptureAction =>
-      ({ name, sample: { ...person.pose("neutral").sample, expression } }))],
+    actions: [person.pose("neutral"), ...Object.entries(HUMAN_CAPTURE_FACES).map(([name, weights]) =>
+      faceHumanCaptureAction(name, weights, person.pose("neutral").pose))],
     of: ["face"], from: ["front"],
   },
 ];
@@ -110,11 +111,11 @@ export const HUMAN_CAPTURE_SURVEYS = {
   },
   "hip-flexion": { list: (person) => [group(person, BENT_HIPS, ["body"], ["front", "right"])] },
   "blink-matrix": {
-    list: ({ prepared }) => faceGroups(listHumanCaptureExpressionActions(prepared.skeleton.id, [], "blink"), "face"),
+    list: () => faceGroups(listHumanCaptureExpressionActions([], "blink"), "face"),
   },
   "expression-matrix": {
     list: ({ prepared }) =>
-      faceGroups(listHumanCaptureExpressionActions(prepared.skeleton.id, listHumanUndrivenTargets(prepared.model)), "face"),
+      faceGroups(listHumanCaptureExpressionActions(listHumanUndrivenTargets(prepared.model)), "face"),
   },
   "mouth-matrix": { list: ({ prepared }) => faceGroups(listHumanCaptureMouthActions(prepared), "mouth") },
   "tongue-matrix": {
@@ -123,17 +124,15 @@ export const HUMAN_CAPTURE_SURVEYS = {
   "combined-matrix": {
     fps: PHRASE.fps,
     list: ({ pose }) => {
-      const faced = (name: string, stance: HumanCapturePoseName, face: IHumanCaptureAction["sample"]["expression"]): IHumanCaptureAction =>
-        ({ name, sample: { ...pose(stance).sample, expression: face } });
+      const faced = (name: string, stance: HumanCapturePoseName, weights: Readonly<Record<string, number>>): IHumanCaptureAction =>
+        faceHumanCaptureAction(name, weights, pose(stance).pose);
       const stills: IHumanCaptureAction[] = [
         faced("smiling squat", "deep-squat", HUMAN_CAPTURE_FACES.happy!),
-        faced("open jaw chin to chest", "chin-to-chest", {
-          preset: "neutral", intensity: 1, blendshapes: [{ channel: "jawOpen", weight: 1 }],
-        }),
+        faced("open jaw chin to chest", "chin-to-chest", { jawOpen: 1 }),
         faced("tilted head blink", "neck-side-bend", HUMAN_CAPTURE_FACES.blink!),
       ];
       const lines: IHumanCaptureAction[][] = (["arm-across-chest", "arm-overhead-abduction"] as const).map((name) =>
-        listHumanPhraseActions(PHRASE, `${name} phrase`, pose(name).sample.pose));
+        listHumanPhraseActions(PHRASE, `${name} phrase`, pose(name).pose));
       return [
         { actions: stills, of: ["body"] },
         { actions: stills, of: ["face"], from: FACE_VIEWS },

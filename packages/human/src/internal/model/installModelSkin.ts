@@ -9,7 +9,7 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieHumanPreparedSkin,
-  IAutoMovieJointPose,
+  IAutoMovieRigPose,
   IAutoMovieMeshSkin,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
@@ -240,7 +240,7 @@ export function installModelSkin(
     },
   });
   const posed = registry.register<
-    { preparation: IPreparation; stance: readonly IAutoMovieJointPose[] },
+    { preparation: IPreparation; stance: readonly IAutoMovieRigPose.IValue[] },
     IRegisteredWearer, IAutoMovieModelReader.Finding
   >({
     name: "human.posedWearer",
@@ -379,7 +379,7 @@ interface IQueries {
   wearer(
     context: IAutoMovieCompilerQueryContext,
     input: IPreparation,
-    stance?: readonly IAutoMovieJointPose[],
+    stance?: readonly IAutoMovieRigPose.IValue[],
   ): IResult<IRegisteredWearer>;
   wearerSkin(
     context: IAutoMovieCompilerQueryContext,

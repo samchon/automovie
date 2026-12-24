@@ -4,7 +4,7 @@ import type {
   IAutoMovieDressing,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanUnderwear,
-  IAutoMovieJointPose,
+  IAutoMovieRigPose,
 } from "@automovie/interface";
 
 import { AutoMovieHumanGarmentWearer } from "../../../generation/body/measurement/AutoMovieHumanGarmentWearer";
@@ -15,7 +15,7 @@ import { HUMAN_CAPTURE_KNIT } from "./HUMAN_CAPTURE_KNIT";
 export function declareHumanUnderwear(
   skin: IAutoMovieHumanPreparedSkin,
   underwear: IAutoMovieHumanUnderwear,
-  stance?: readonly IAutoMovieJointPose[],
+  stance?: readonly IAutoMovieRigPose.IValue[],
   fit?: AutoMovieArchetypeUnderwear.IParams["fit"],
 ): IAutoMovieDressing {
   const binding: ReturnType<typeof AutoMovieHumanGarmentWearer.prepare> = AutoMovieHumanGarmentWearer.prepare(skin);

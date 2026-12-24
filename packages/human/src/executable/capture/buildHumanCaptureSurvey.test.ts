@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
+import { listLinkParents } from "../../internal/skin-rig/listLinkParents";
 import { createHumanCaptureTubeFigure } from "../../internal/test/skin-rig/createHumanCaptureTubeFigure";
 import { prepareHumanSkinTube } from "../../internal/test/skin-rig/prepareHumanSkinTube";
+import { AutoMovieHumanoidBoneParents } from "../../kinematics/skeleton/AutoMovieHumanoidBoneParents";
 import { HUMAN_CAPTURE_REGIONS } from "./HUMAN_CAPTURE_REGIONS";
 import { HUMAN_CAPTURE_SURVEYS } from "./HUMAN_CAPTURE_SURVEYS";
 import type { IHumanCaptureActionScene } from "./IHumanCaptureActionScene";
@@ -15,6 +17,7 @@ import type { IHumanCaptureSurveyScene } from "./IHumanCaptureSurveyScene";
 import type { IHumanCaptureSurveyed } from "./IHumanCaptureSurveyed";
 import { buildHumanCaptureSurvey } from "./buildHumanCaptureSurvey";
 import { listHumanCaptureShots } from "./listHumanCaptureShots";
+import { listHumanClinicalJoints } from "./listHumanClinicalJoints";
 import { prepareHumanCapturePoses } from "./prepareHumanCapturePoses";
 import { sweepHumanCaptureJoints } from "./sweepHumanCaptureJoints";
 
@@ -84,12 +87,12 @@ test("a survey shows each asked pose, part and view once, under their names", ()
 test("each joint that a person can move is swept and seen from near on its own side", (): void => {
   const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(prepareHumanSkinTube(false).skin);
   try {
-    const { skeleton } = figure.prepared;
+    const swept: readonly string[] = sweepHumanCaptureJoints(figure.prepared.model.rig!).map(({ name }) => name);
     const groups: readonly IHumanCaptureGroup[] = HUMAN_CAPTURE_SURVEYS["body-closeups"].list(surveyedOf(figure));
     const missing: string[] = [];
-    for (const { bone, constraint } of skeleton.bones) {
-      if (constraint === null) continue;
-      const steps: string[] = sweepHumanCaptureJoints({ bones: skeleton.bones.filter((one) => one.bone === bone) }).map(({ name }) => name);
+    for (const { bone, axes } of listHumanClinicalJoints(figure.prepared.model.rig!)) {
+      if (axes.length === 0) continue;
+      const steps: string[] = swept.filter((name) => name.startsWith(`${bone}.`));
       const shown: ReadonlySet<string> = new Set(groups.flatMap(({ actions, of: [region] }) => {
         const { bones = [], joints = [] } = region as IHumanCaptureRegion;
         return [...bones, ...joints].includes(bone) ? actions.map(({ name }) => name) : [];
@@ -114,14 +117,12 @@ test("a region that the person lacks is told by its bone", async (): Promise<voi
   }
 });
 
-/** The share of each vertex that each bone moves, a helper counted for its bone. */
-function sharesOf({ bodyMesh: { skin, positions }, skeleton }: IAutoMovieHumanPreparedSkin): ReadonlyMap<string, number>[] {
+/** The share of each vertex that each bone moves, a link that only carries skin counted for its bone. */
+function sharesOf({ bodyMesh: { skin, positions }, model }: IAutoMovieHumanPreparedSkin): ReadonlyMap<string, number>[] {
   assert.ok(skin);
   const stride: number = skin.influences ?? 4;
-  const boneOf = (joint: string): string => {
-    const helper = (skeleton.helpers ?? []).find(({ bone }) => bone === joint);
-    return helper ? boneOf(helper.parent) : joint;
-  };
+  const parents: ReadonlyMap<string, string | null> = listLinkParents(model.rig!.rig);
+  const boneOf = (joint: string): string => joint in AutoMovieHumanoidBoneParents ? joint : boneOf(parents.get(joint)!);
   const names: readonly string[] = skin.joints.map(boneOf);
   return Array.from({ length: positions.length / 3 }, (_, vertex) => {
     const shares: Map<string, number> = new Map();
@@ -140,7 +141,7 @@ test("a picture holds the whole part that it names, on a child as on a giant", a
     const { prepared, camera, instance }: IHumanCaptureFigure = figure;
     const { pose }: IHumanCaptureSurveyed = surveyedOf(figure);
     const shares: readonly ReadonlyMap<string, number>[] = sharesOf(prepared);
-    const parents: ReadonlyMap<string, string | null> = new Map(prepared.skeleton.bones.map(({ bone, parent }) => [bone, parent]));
+    const parents: ReadonlyMap<string, string | null> = listLinkParents(prepared.model.rig!.rig);
     /** Whether a vertex belongs to a region: a bone moves it most, or a joint folds it. */
     const holds = ({ bones = [], joints = [] }: IHumanCaptureRegion, vertex: number): boolean => {
       const own: ReadonlyMap<string, number> = shares[vertex]!;
@@ -217,8 +218,13 @@ test("each picture stands by itself, whatever was drawn before", async (): Promi
     for (const active of [true, false]) {
       await seek(active ? "happy lookDown blink | face | right" : "neutral | body | front");
       assert.equal(eye.angleTo(ahead) > 1e-6, active);
-      for (const name of ["eyeBlinkLeft", "mouthSmileRight", "happy"])
+      for (const name of ["eyeBlinkLeft", "mouthSmileRight"])
         for (const weight of weightsOf(figure, name)) assert.ok(Math.abs(weight - Number(active)) < 1e-6, name);
+    }
+    // A shape that no channel of the face drives is shown alone.
+    for (const [label, share] of [["happy", 1], ["neutral", 0]] as const) {
+      await seek(`${label} | face | front`);
+      for (const weight of weightsOf(figure, "happy")) assert.ok(Math.abs(weight - share) < 1e-6);
     }
     await seek("jawOpen 1 | face | front");
     const full: number = closed.angleTo(jaw);
@@ -291,17 +297,18 @@ test("each step of the sweep turns its bone by the angle in its name", async ():
   const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(prepareHumanSkinTube(false).skin);
   const { pose }: IHumanCaptureSurveyed = surveyedOf(figure);
   const turned = ["head", "jaw", "rightEye", "leftEye"] as const;
-  const steps = sweepHumanCaptureJoints({ bones: figure.prepared.skeleton.bones.filter(({ bone }) => (turned as readonly string[]).includes(bone)) });
+  const steps = sweepHumanCaptureJoints(figure.prepared.model.rig!)
+    .filter(({ values }) => (turned as readonly string[]).includes(values[0]!.coordinate.of));
   const matrix: IHumanCaptureSurveyScene = buildHumanCaptureSurvey(figure, listHumanCaptureShots([
     { actions: [pose("neutral"), ...steps.map(pose)], of: ["face"], from: ["front"] },
   ]));
   try {
     await matrix.seek(0);
     const rest: ReadonlyMap<string, THREE.Quaternion> = new Map(turned.map((bone) => [bone, figure.instance.model.bones.get(bone)!.quaternion.clone()]));
-    for (const [index, { name, joints: [joint] }] of steps.entries()) {
+    for (const [index, { name, values }] of steps.entries()) {
       await matrix.seek(index + 1);
-      const { bone, flexion, abduction, twist } = joint!;
-      const angle: number = Math.hypot(flexion ?? 0, abduction ?? 0, twist ?? 0);
+      const bone: string = values[0]!.coordinate.of;
+      const angle: number = Math.hypot(...values.map(({ value }) => value));
       const now: THREE.Quaternion = figure.instance.model.bones.get(bone)!.quaternion;
       assert.ok(Math.abs(rest.get(bone)!.angleTo(now) - angle * Math.PI / 180) < 1e-6, name);
     }

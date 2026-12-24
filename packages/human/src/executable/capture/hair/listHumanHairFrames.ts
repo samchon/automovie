@@ -2,10 +2,11 @@ import type { AutoMovieHumanHairColor } from "@automovie/interface";
 
 import type { IHumanCaptureAction } from "../IHumanCaptureAction";
 import type { IHumanCaptureBodyView } from "../IHumanCaptureBodyView";
+import { faceHumanCaptureAction } from "../faceHumanCaptureAction";
 import type { IHumanHairFrame } from "./IHumanHairFrame";
 
 /** Fixed light, lens and crop. Isolate coverage, tint, projection and motion. */
-export function listHumanHairFrames(skeleton: string): IHumanHairFrame[] {
+export function listHumanHairFrames(): IHumanHairFrame[] {
   const d: number = Math.SQRT1_2;
   const front: IHumanCaptureBodyView = {
     name: "front",
@@ -20,10 +21,7 @@ export function listHumanHairFrames(skeleton: string): IHumanHairFrame[] {
     { name: "crown", direction: [0, 1, 0], up: [0, 0, -1] },
     { name: "grazing", direction: [0, d, d], up: [0, d, -d] },
   ];
-  const action: IHumanCaptureAction = {
-    name: "neutral",
-    sample: { pose: { skeleton, root: null, joints: [] }, expression: null },
-  };
+  const action: IHumanCaptureAction = faceHumanCaptureAction("neutral", {});
   const absent: IHumanHairFrame = {
     name: "absent",
     action,
@@ -78,26 +76,11 @@ export function listHumanHairFrames(skeleton: string): IHumanHairFrame[] {
     const t: number = i / 12;
     frames.push({
       ...crop,
-      action: {
-        name: "turn " + i,
-        sample: {
-          pose: {
-            skeleton,
-            root: null,
-            joints: [
-              { bone: "head", flexion: null, abduction: null, twist: 20 * t },
-            ],
-          },
-          expression: {
-            preset: "neutral",
-            intensity: 1,
-            blendshapes: [
-              { channel: "browOuterUpLeft", weight: t },
-              { channel: "eyeBlinkLeft", weight: 1 - Math.abs(2 * t - 1) },
-            ],
-          },
-        },
-      },
+      action: faceHumanCaptureAction(
+        "turn " + i,
+        { browOuterUpLeft: t, eyeBlinkLeft: 1 - Math.abs(2 * t - 1) },
+        { root: null, values: [{ coordinate: { of: "head", axis: "twist" }, value: 20 * t }] },
+      ),
     });
   }
   frames.push(crop, absent, { ...absent, name: "diffuse 18%", grayCard: true });

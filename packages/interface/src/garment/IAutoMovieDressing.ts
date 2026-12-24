@@ -9,7 +9,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieSuppliedModel,
 } from "../model";
-import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
+import type { IAutoMovieRigPose } from "../rig/IAutoMovieRigPose";
 import type { IAutoMovieDressingSurface } from "./IAutoMovieDressingSurface";
 import type { IAutoMovieGarmentCoverage } from "./IAutoMovieGarmentCoverage";
 import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaration";
@@ -22,11 +22,11 @@ export interface IAutoMovieDressing extends IAutoMovieCompilerNode {
   readonly type: "dressing";
   readonly wearer: IAutoMovieDressingSurface | IAutoMovieCompilerUse<IAutoMovieHumanInput | IAutoMovieHumanConstructionInput | IAutoMovieModelDeclaration | IAutoMovieSuppliedModel>;
   /**
-   * Registered Human articulation for fitting. A sparse set of joint angles
-   * opens the space needed for a garment without changing skin or cloth
+   * Articulation of a registered Human for fitting, by the rig of its skin. A few values
+   * open the space needed for a garment without changing skin or cloth
    * thickness. Omit for bind rest. A supplied surface already fixes the stance.
    */
-  readonly stance?: readonly IAutoMovieJointPose[];
+  readonly stance?: readonly IAutoMovieRigPose.IValue[];
   /** Innermost first. Empty removes all layers. */
   readonly layers: readonly IAutoMovieDressing.ILayer[];
   /** Regions and permitted standoff on this wearer. Omission requests no coverage judgement. */

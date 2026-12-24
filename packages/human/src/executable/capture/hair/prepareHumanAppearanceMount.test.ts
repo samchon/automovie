@@ -1,10 +1,10 @@
 import type {
-  IAutoMovieBone,
   IAutoMovieHumanScalpHair,
   IAutoMovieMesh,
   IAutoMovieModel,
-  IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieRigPose,
+  IAutoMovieSkinRig,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import {
@@ -17,7 +17,9 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
+import { DEFAULT_JOINT_AXES } from "../../../internal/humanoid-rom/DEFAULT_JOINT_AXES";
 import { appendHumanContactFold } from "../../../internal/test/skin-rig/appendHumanContactFold";
+import { createHumanHingeRig } from "../../../internal/test/skin-rig/createHumanHingeRig";
 import type { IHumanAppearanceChoice } from "./IHumanAppearanceChoice";
 import type { IHumanAppearanceMount } from "./IHumanAppearanceMount";
 import { prepareHumanAppearanceMount } from "./prepareHumanAppearanceMount";
@@ -36,15 +38,14 @@ interface IFigure {
 }
 
 const identity: IAutoMovieTransform["rotation"] = { x: 0, y: 0, z: 0, w: 1 };
-const unit: IAutoMovieTransform["scale"] = { x: 1, y: 1, z: 1 };
 const crop: IAutoMovieHumanScalpHair = {
   style: "crop", length: 18, curl: "I", hairline: "round", color: "brown",
 };
-const NEUTRAL: IAutoMoviePose = { skeleton: "rig", root: null, joints: [] };
+const NEUTRAL: IAutoMovieRigPose = { root: null, values: [] };
 
 /** The contact fold pressed shut. */
-const FOLDED: IAutoMoviePose = {
-  ...NEUTRAL, joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
+const FOLDED: IAutoMovieRigPose = {
+  root: null, values: [{ coordinate: { of: "spine", axis: "flexion" }, value: 150 }],
 };
 
 /**
@@ -108,13 +109,10 @@ function figure(revision: () => string = (): string => "figure", fold: boolean =
       weights: Array.from({ length: 4 * count }, (_: unknown, i: number): number => i % 4 === 0 ? 1 : 0),
     },
   };
-  const bones: IAutoMovieBone[] = [
-    { bone: "hips", parent: null, constraint: null,
-      rest: { translation: { x: 0, y: 0, z: 0 }, rotation: identity, scale: unit } },
-    { bone: "head", parent: "hips", constraint: null,
-      rest: { translation: { x: -0.125, y: -0.0625, z: 0 }, rotation: identity, scale: unit } },
-  ];
-  if (fold) appendHumanContactFold(bodyMesh, coordinates, bones);
+  const rig: IAutoMovieSkinRig = createHumanHingeRig("hips", DEFAULT_JOINT_AXES.flexion, [
+    { link: "head", parent: "hips", at: { x: -0.125, y: -0.0625, z: 0 } },
+    ...(fold ? [appendHumanContactFold(bodyMesh, coordinates)] : []),
+  ]);
   const model: IAutoMovieModel = {
     id: "appearance", name: null, origin: "generated", asset: null, body: null,
     materials: [{
@@ -125,12 +123,11 @@ function figure(revision: () => string = (): string => "figure", fold: boolean =
       id: "body", name: null, material: "skin", attachedBone: null, transform: null,
       geometry: { type: "mesh", mesh: bodyMesh },
     }],
-    skeleton: { id: "rig", bones },
+    skeleton: null, rig,
   };
   const skin: ISkin = {
     get revision(): string { return revision(); },
-    bodyMesh, coordinates: Float64Array.from(coordinates), owners, restBones,
-    skeleton: { id: "rig", bones },
+    bodyMesh, coordinates: Float64Array.from(coordinates), owners, restBones, model,
     // The cranial box ends at the chin.
     mouth: { menton: [0, -125] },
   };
@@ -432,9 +429,9 @@ test("an appearance outside its ranges is drawn and named, by one mount per live
       assert.throws((): void => next.apply({ hair: crop }), /Retired/u);
       revision = "figure";
       next.apply({ hair: crop });
-      instance.applyShape({ restTransforms: {
-        head: { translation: { x: -0.125, y: -0.05, z: 0 }, rotation: identity, scale: unit },
-      } });
+      instance.applyShape({ rig: createHumanHingeRig("hips", DEFAULT_JOINT_AXES.flexion, [
+        { link: "head", parent: "hips", at: { x: -0.125, y: -0.05, z: 0 } },
+      ]) });
       assert.throws((): void => next.apply({ hair: crop }), /rest shape/u);
     } finally {
       next.dispose();

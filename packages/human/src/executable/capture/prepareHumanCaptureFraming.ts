@@ -1,5 +1,5 @@
-import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
-import type { IAutoMovieHumanOralAnatomy, IAutoMoviePose, IAutoMovieResolvedBone } from "@automovie/interface";
+import { AutoMovieGeometryRigPoseOperations as RigPose } from "@automovie/geometry";
+import type { IAutoMovieHumanOralAnatomy, IAutoMovieResolvedBone, IAutoMovieRigPose } from "@automovie/interface";
 import * as THREE from "three";
 
 import { AutoMovieHumanJawPose } from "../../skeleton/pose/AutoMovieHumanJawPose";
@@ -23,27 +23,26 @@ import { requireHumanCaptureJoint } from "./requireHumanCaptureJoint";
  */
 export function prepareHumanCaptureFraming(
   { prepared, instance: { model }, camera, centre, size }: Pick<IHumanCaptureFigure, "prepared" | "instance" | "camera" | "centre" | "size">,
-  poses: readonly IAutoMoviePose[],
+  poses: readonly IAutoMovieRigPose[],
 ): {
   /** Radius of the sphere about the figure's centre that holds each of the poses, metres. */
   readonly radius: number;
 
   /** Frame what a shot shows in a pose. The tongue is read from the placed figure. */
-  read(region: IHumanCaptureShot["region"], pose: IAutoMoviePose): IHumanCaptureFraming;
+  read(region: IHumanCaptureShot["region"], pose: IAutoMovieRigPose): IHumanCaptureFraming;
 } {
-  const { skeleton, jointAxes, restFrames }: typeof prepared = prepared;
-  const resolve: (pose: IAutoMoviePose) => readonly IAutoMovieResolvedBone[] =
-    AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, jointAxes, restFrames);
-  const rest: readonly IAutoMovieResolvedBone[] = resolve({ skeleton: skeleton.id, root: null, joints: [] });
+  const poser: RigPose.IRigPoser = RigPose.prepareRigPoser(prepared.model.rig!);
+  const linksOf = ({ frames }: RigPose.IPosedRig): readonly IAutoMovieResolvedBone[] => RigPose.linkBones(poser.rig, frames);
+  const rest: readonly IAutoMovieResolvedBone[] = linksOf(poser.rest);
   const bones: ReadonlyMap<string, IHumanCaptureBone> = measureHumanCaptureBones(prepared, rest);
   const back: ReadonlyMap<string, THREE.Matrix4> = new Map(rest.map((bone) => [bone.bone, placeOf(bone).invert()]));
 
-  const known: WeakMap<IAutoMoviePose, ReadonlyMap<string, THREE.Matrix4>> = new WeakMap();
-  /** How far each bone has come from its rest. */
-  function motionsOf(pose: IAutoMoviePose): ReadonlyMap<string, THREE.Matrix4> {
+  const known: WeakMap<IAutoMovieRigPose, ReadonlyMap<string, THREE.Matrix4>> = new WeakMap();
+  /** How far each link has come from its rest. */
+  function motionsOf(pose: IAutoMovieRigPose): ReadonlyMap<string, THREE.Matrix4> {
     let motions: ReadonlyMap<string, THREE.Matrix4> | undefined = known.get(pose);
     if (motions === undefined) {
-      motions = new Map(resolve(pose).map((bone) => [bone.bone, placeOf(bone).multiply(back.get(bone.bone)!)]));
+      motions = new Map(linksOf(poser.pose(pose)).map((bone) => [bone.bone, placeOf(bone).multiply(back.get(bone.bone)!)]));
       known.set(pose, motions);
     }
     return motions;
@@ -57,20 +56,19 @@ export function prepareHumanCaptureFraming(
   const middle: THREE.Vector3 = model.object.worldToLocal(centre.clone());
   let radius: number = size / 2;
   for (const pose of poses)
-    for (const [name, motion] of motionsOf(pose))
-      for (const corner of bones.get(name)!.corners)
-        radius = Math.max(radius, corner.clone().applyMatrix4(motion).distanceTo(middle));
+    for (const [name, { corners }] of bones)
+      for (const corner of corners)
+        radius = Math.max(radius, corner.clone().applyMatrix4(motionsOf(pose).get(name)!).distanceTo(middle));
   const overview: number = humanCaptureSphereDistance(radius);
 
   const { mouth }: { mouth: IAutoMovieHumanOralAnatomy } = prepared;
-  const limit: number = skeleton.bones.find(({ bone }) => bone === "jaw")?.constraint?.flexion?.max ?? 0;
   // The mouth is as wide as half of its picture, whose middle lies halfway down the widest opening.
   const near: number = 2 * mouth.width / (1000 * Math.tan(camera.fov * Math.PI / 360));
   const lips: THREE.Vector3 = new THREE.Vector3(
-    mouth.front / 1000, (mouth.stomion - AutoMovieHumanJawPose.opening(prepared, limit) / 2) / 1000, 0,
+    mouth.front / 1000, (mouth.stomion - AutoMovieHumanJawPose.opening(prepared, prepared.jaw.flexionLimit) / 2) / 1000, 0,
   );
 
-  function regionOf({ bones: own = [], joints = [], fixed }: IHumanCaptureRegion, pose: IAutoMoviePose): IHumanCaptureFraming {
+  function regionOf({ bones: own = [], joints = [], fixed }: IHumanCaptureRegion, pose: IAutoMovieRigPose): IHumanCaptureFraming {
     const motions: ReadonlyMap<string, THREE.Matrix4> = motionsOf(pose);
     const shown: { readonly point: THREE.Vector3; readonly radius: number }[] = [
       ...own.flatMap((bone) => find(bones, bone).corners.map((corner) =>
@@ -93,12 +91,12 @@ export function prepareHumanCaptureFraming(
 
   return {
     radius,
-    read(region: IHumanCaptureShot["region"], pose: IAutoMoviePose): IHumanCaptureFraming {
+    read(region: IHumanCaptureShot["region"], pose: IAutoMovieRigPose): IHumanCaptureFraming {
       if (region === "body") return { centre, distance: overview };
       if (region === "mouth")
         return { centre: model.object.localToWorld(lips.clone().applyMatrix4(find(motionsOf(pose), "head"))), distance: near };
       if (region === "tongue")
-        return { centre: requireHumanCaptureJoint(model.helpers, "tongueBlade").getWorldPosition(new THREE.Vector3()), distance: near };
+        return { centre: requireHumanCaptureJoint(model.bones, "tongueBlade").getWorldPosition(new THREE.Vector3()), distance: near };
       return regionOf(region, pose);
     },
   };

@@ -5,6 +5,7 @@ import type {
 
 import type { IHumanCaptureAction } from "../IHumanCaptureAction";
 import type { IHumanCaptureBodyView } from "../IHumanCaptureBodyView";
+import { faceHumanCaptureAction } from "../faceHumanCaptureAction";
 import type { IHumanLashFrame } from "./IHumanLashFrame";
 
 /**
@@ -12,7 +13,7 @@ import type { IHumanLashFrame } from "./IHumanLashFrame";
  * representation, lid pose, gaze and view, one at a time, against one
  * standard pair, then repeat the first cell to show replay.
  */
-export function listHumanLashFrames(skeleton: string): IHumanLashFrame[] {
+export function listHumanLashFrames(): IHumanLashFrame[] {
   const d: number = Math.SQRT1_2;
   const front: IHumanCaptureBodyView = {
     name: "front",
@@ -27,33 +28,16 @@ export function listHumanLashFrames(skeleton: string): IHumanLashFrame[] {
   ];
   function action(
     name: string,
-    blendshapes: { channel: string; weight: number }[],
+    weights: Readonly<Record<string, number>>,
     twist: number = 0,
   ): IHumanCaptureAction {
-    return {
-      name,
-      sample: {
-        pose: {
-          skeleton,
-          root: null,
-          joints: twist === 0
-            ? []
-            : [{ bone: "head", flexion: null, abduction: null, twist }],
-        },
-        expression: blendshapes.length === 0
-          ? null
-          : { preset: "neutral", intensity: 1, blendshapes },
-      },
-    };
+    return faceHumanCaptureAction(name, weights, {
+      root: null,
+      values: twist === 0 ? [] : [{ coordinate: { of: "head", axis: "twist" }, value: twist }],
+    });
   }
-  function both(channel: "eyeBlink" | "eyeWide" | "eyeSquint", weight: number): {
-    channel: string;
-    weight: number;
-  }[] {
-    return [
-      { channel: `${channel}Left`, weight },
-      { channel: `${channel}Right`, weight },
-    ];
+  function both(channel: string, weight: number): Readonly<Record<string, number>> {
+    return { [`${channel}Left`]: weight, [`${channel}Right`]: weight };
   }
   function pair(
     left: number,
@@ -62,7 +46,7 @@ export function listHumanLashFrames(skeleton: string): IHumanLashFrame[] {
   ): IAutoMovieHumanAppearance["lashPair"] {
     return { left: { color, length: left }, right: { color, length: right } };
   }
-  const neutral: IHumanCaptureAction = action("neutral", []);
+  const neutral: IHumanCaptureAction = action("neutral", {});
   const bare: IHumanLashFrame = {
     name: "bare lids",
     representation: "card",
@@ -105,13 +89,10 @@ export function listHumanLashFrames(skeleton: string): IHumanLashFrame[] {
     { ...standard, action: action("squint", both("eyeSquint", 1)) },
   );
   for (const look of ["Up", "Down", "In", "Out"] as const)
-    frames.push({ ...standard, action: action(`look ${look.toLowerCase()}`, [
-      { channel: `eyeLook${look}Left`, weight: 1 },
-      { channel: `eyeLook${look}Right`, weight: 1 },
-    ]) });
+    frames.push({ ...standard, action: action(`look ${look.toLowerCase()}`, both(`eyeLook${look}`, 1)) });
   const wink: IHumanCaptureAction = action(
     "left wink, head turned",
-    [{ channel: "eyeBlinkLeft", weight: 1 }],
+    { eyeBlinkLeft: 1 },
     20,
   );
   frames.push(

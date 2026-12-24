@@ -81,7 +81,7 @@ export function buildPreparedPoseMatrix(
   phase("instance");
   let instance: IAutoMovieRenderModelInstance;
   try {
-    instance = template.instantiate(prepared.jointAxes, prepared.restFrames);
+    instance = template.instantiate();
   } catch (error) {
     template.dispose();
     throw error;

@@ -1,14 +1,15 @@
-import type { IAutoMovieHumanTonguePose, IAutoMovieMotionSample } from "@automovie/interface";
+import type { IAutoMovieHumanTonguePose, IAutoMovieRigPose } from "@automovie/interface";
 
 import type { IAutoMovieHumanJawPose } from "../../typings/IAutoMovieHumanJawPose";
 
 /** One authored input shared by every view of the same instant. */
 export interface IHumanCaptureAction {
   readonly name: string;
-  readonly sample: IAutoMovieMotionSample;
+
+  /** The pose of the skin's rig. The channels of the face and the shapes without one stand in it too. */
+  readonly pose: IAutoMovieRigPose;
+
   /** Requested excursions before conversion to the prepared rig. */
   readonly jaw?: IAutoMovieHumanJawPose;
   readonly tongue?: IAutoMovieHumanTonguePose;
-  /** An undriven shape outside the expression vocabulary. */
-  readonly target?: string;
 }

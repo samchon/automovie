@@ -115,7 +115,7 @@ function figure(person: IAutoMovieHumanPreparedSkin): IFigure {
     model: { ...person.model, parts },
   };
   const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(prepared.model);
-  const instance: IAutoMovieRenderModelInstance = template.instantiate(prepared.jointAxes, prepared.restFrames);
+  const instance: IAutoMovieRenderModelInstance = template.instantiate();
   const root: THREE.Group = new THREE.Group();
   root.rotation.y = -Math.PI / 2;
   root.add(instance.model.object);

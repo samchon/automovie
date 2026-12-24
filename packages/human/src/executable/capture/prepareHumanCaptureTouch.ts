@@ -1,28 +1,25 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import {
-  AutoMovieGeometryDefaultJointAxes,
-  AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigPoseOperations as RigPose,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieBone,
   IAutoMovieCompilerLocation,
   IAutoMovieFrameReference,
   IAutoMovieHumanInput,
   IAutoMovieHumanParameters,
-  IAutoMovieJointPose,
   IAutoMovieModelProducts,
-  IAutoMovieQuaternion,
+  IAutoMovieRigPose,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSampleBody,
   IAutoMovieStaging,
 } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 
-import { HUMANOID_JOINT_AXES } from "../../internal/humanoid-rom/HUMANOID_JOINT_AXES";
-import { HUMANOID_REST_FRAMES } from "../../internal/humanoid-rom/HUMANOID_REST_FRAMES";
+import { AutoMovieHumanoidBoneParents } from "../../kinematics/skeleton/AutoMovieHumanoidBoneParents";
 import { takeHumanProduct } from "../takeHumanProduct";
 import type { IHumanCaptureTouch } from "./IHumanCaptureTouch";
+import { nameHumanRigValues } from "./nameHumanRigValues";
 
 /**
  * Prepare the poses in which one place of a person's body lies on another one.
@@ -31,66 +28,41 @@ import type { IHumanCaptureTouch } from "./IHumanCaptureTouch";
  * pose as for any staging. A place out of reach gives the nearest pose, whose gap the survey
  * of the skin then shows.
  *
- * Only the joints between both places and those that the touch states are given, in the clinical
- * angles that the figure and its skin share. The skin keeps its own rest for every other joint,
+ * Only the joints between both places and those that the touch states are given, by the
+ * coordinates that the figure and its skin share. The skin keeps its own rest for every other joint,
  * and its contact with the soft surface comes after the pose.
  *
  * @param parameters The measures of the person. The rig is made at the first touch.
  */
 export function prepareHumanCaptureTouch(
   parameters: IAutoMovieHumanParameters,
-): (touch: IHumanCaptureTouch) => IAutoMovieJointPose[] {
-  let figure: IFigure | undefined;
-  return (touch): IAutoMovieJointPose[] => {
-    const { rig, bones }: IFigure = (figure ??= figureOf(parameters));
+): (touch: IHumanCaptureTouch) => readonly IAutoMovieRigPose.IValue[] {
+  let figure: IAutoMovieModelProducts["rig"] | undefined;
+  return (touch): readonly IAutoMovieRigPose.IValue[] => {
+    const rig: IAutoMovieModelProducts["rig"] = (figure ??= figureOf(parameters));
     const motion: IAutoMovieStagedMotion = compile(rig, touch);
-    const links: ReadonlyMap<string, number> = new Map(
-      motion.bodies[0]!.rig.links.map(({ id }, i): [string, number] => [id, i]),
-    );
+    const numbered: RigPose.INumberedRig = motion.bodies[0]!.rig;
     const sample: IAutoMovieStagedSampleBody = takeHumanProduct(
       `the pose of ${touch.by} on ${touch.on}`,
       AutoMovieKinematicsMotionPlaying.prepare({ motion }),
     ).read({ second: TOUCH }).bodies[0]!;
     if (sample.type !== "present") throw new Error("The person of a touch is always there.");
     const { frames } = sample;
-    const turnOf = (link: string): IAutoMovieQuaternion => {
-      const [x, y, z, w] = frames.subarray(7 * links.get(link)! + 3);
-      return { x: x!, y: y!, z: z!, w: w! };
-    };
     const given: ReadonlySet<string> = new Set([
       ...linksBetween(rig, touch), ...touch.from.map(({ of }) => of),
     ]);
-    return rig.joints!.flatMap(({ child, parent }): readonly IAutoMovieJointPose[] => {
-      const bone: IAutoMovieBone | undefined = bones.get(child);
-      if (bone === undefined || !given.has(child)) return [];
-      const name: string = bone.bone;
-      const read = AutoMovieGeometryKinematicsOperations.prepareDecomposeJointRotation(
-        bone.axes ?? HUMANOID_JOINT_AXES[name] ?? AutoMovieGeometryDefaultJointAxes,
-        HUMANOID_REST_FRAMES[name],
-        { bone: bone.bone, constraint: bone.constraint },
-      );
-      return [{ bone: bone.bone, ...read(Q.multiply(Q.inverse(turnOf(parent)), turnOf(child))) }];
-    });
+    return numbered.links.flatMap(({ id }, link) =>
+      given.has(id) && id in AutoMovieHumanoidBoneParents
+        ? nameHumanRigValues(numbered, RigPose.readJointValues(numbered, link, frames))
+        : []);
   };
 }
 
-/** What a touch needs of a person. */
-interface IFigure {
-  readonly rig: IAutoMovieModelProducts["rig"];
-
-  /** The bones of the shared skeleton by their names, which the links of the rig have too. */
-  readonly bones: ReadonlyMap<string, IAutoMovieBone>;
-}
-
-function figureOf(parameters: IAutoMovieHumanParameters): IFigure {
+function figureOf(parameters: IAutoMovieHumanParameters): IAutoMovieModelProducts["rig"] {
   const person: IAutoMovieHumanInput = { type: "human", id: PERSON, location: LOCATION, parameters };
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
-    const { skeleton } = takeHumanProduct("the person's skeleton", compiler.model.product(person, { type: "humanoid" }));
-    return {
-      rig: takeHumanProduct("the person's rig", compiler.model.product(person, { type: "rig" })),
-      bones: new Map(skeleton.bones.map((bone): [string, IAutoMovieBone] => [bone.bone, bone])),
-    };
+    return takeHumanProduct("the person's rig", compiler.model.product(person, { type: "rig" }));
   } finally {
     compiler.close();
   }

@@ -1,7 +1,6 @@
 import { AutoMovieFilmSound } from "@automovie/film";
 import type {
   AutoMovieViseme,
-  IAutoMovieExpression,
   IAutoMovieProductionViseme,
 } from "@automovie/interface";
 
@@ -36,7 +35,7 @@ export function prepareHumanCapturePhrase(): IHumanCapturePhrase {
   return {
     fps,
     frames,
-    at(frame: number): IAutoMovieExpression {
+    at(frame: number): Readonly<Record<string, number>> {
       const sounds: Partial<Record<AutoMovieViseme, number>> = {};
       for (const { viseme, startSample, endSample } of cues) {
         const share: number = done(frame, startSample) - done(frame, endSample);

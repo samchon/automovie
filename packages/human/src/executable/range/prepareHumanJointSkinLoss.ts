@@ -2,9 +2,10 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieMesh,
   IAutoMovieMeshSkin,
-  IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import type { ILinkTree } from "../../internal/skin-rig/ILinkTree";
+import { listLinkParents } from "../../internal/skin-rig/listLinkParents";
 import type { IHumanJointSkinLoss } from "./IHumanJointSkinLoss";
 
 /**
@@ -15,20 +16,21 @@ import type { IHumanJointSkinLoss } from "./IHumanJointSkinLoss";
  * it holds for a finger as for a hip.
  *
  * @param mesh The skin at rest, metres.
- * @param skeleton The rig whose bones and helpers the skin's joints name.
+ * @param rig The rig whose links the skin's joints name.
  * @param bone The joint to read.
  * @returns The loss at posed positions of the same vertices, or null when the
  *   joint bends no face.
  */
 export function prepareHumanJointSkinLoss(
   mesh: Pick<IAutoMovieMesh, "positions" | "indices"> & { readonly skin: IAutoMovieMeshSkin },
-  skeleton: Pick<IAutoMovieSkeleton, "bones" | "helpers">,
+  rig: ILinkTree,
   bone: string,
 ): ((posed: ArrayLike<number>) => IHumanJointSkinLoss) | null {
   const { positions, skin } = mesh;
   const count: number = positions.length / 3;
   const indices: ArrayLike<number> = mesh.indices ?? Array.from({ length: count }, (_, v) => v);
-  const beyond: boolean[] = skin.joints.map((joint) => rides(joint, bone, skeleton, skin));
+  const above: ReadonlyMap<string, string | null> = listLinkParents(rig);
+  const beyond: boolean[] = skin.joints.map((joint) => rides(joint, bone, above));
   const stride: number = skin.influences ?? 4;
   const bent: boolean[] = Array.from({ length: count }, (_, v): boolean => {
     let share: number = 0;
@@ -97,20 +99,10 @@ interface IFace {
   area: number;
 }
 
-/** Whether a joint of the skin is carried by the bone: the bone, its helpers or what follows it. */
-function rides(
-  joint: string,
-  bone: string,
-  skeleton: Pick<IAutoMovieSkeleton, "bones" | "helpers">,
-  skin: IAutoMovieMeshSkin,
-): boolean {
-  for (let at: string | null | undefined = joint; at; ) {
+/** Whether a link is the bone or hangs on it. */
+function rides(link: string, bone: string, above: ReadonlyMap<string, string | null>): boolean {
+  for (let at: string | null | undefined = link; at; at = above.get(at))
     if (at === bone) return true;
-    const name: string = at;
-    at = skeleton.bones.find((one) => one.bone === name)?.parent
-      ?? skeleton.helpers?.find((one) => one.bone === name)?.parent
-      ?? skin.rollHelpers?.find((one) => one.name === name)?.parent;
-  }
   return false;
 }
 

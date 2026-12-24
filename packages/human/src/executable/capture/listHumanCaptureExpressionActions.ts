@@ -1,82 +1,48 @@
-import type {
-  IAutoMovieBlendshapeChannel,
-  IAutoMovieExpression,
-  IAutoMoviePose,
-} from "@automovie/interface";
-
 import { HUMAN_EXPRESSIONS } from "../../internal/face-channels/HUMAN_EXPRESSIONS";
 import { HUMAN_FACE_BASE_NAMES } from "../../internal/face-channels/HUMAN_FACE_BASE_NAMES";
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
+import { faceHumanCaptureAction as face } from "./faceHumanCaptureAction";
+import { weighHumanFace } from "./weighHumanFace";
 
 /**
  * Preserve the full-strength sweep, then exercise partial and combined inputs.
  *
  * Blink and gaze are listed as the channels of their expressions.
+ *
+ * @param extra Shapes that no channel of the face drives. Each has a channel of its own name.
  */
 export function listHumanCaptureExpressionActions(
-  skeleton: string,
   extra: readonly string[],
   selection: "all" | "blink" = "all",
 ): IHumanCaptureAction[] {
-  const pose: IAutoMoviePose = { skeleton, root: null, joints: [] };
-  const actions: IHumanCaptureAction[] = [
-    { name: "neutral", sample: { pose, expression: null } },
+  const neutral: IHumanCaptureAction = face("neutral", {});
+  const blinks = (weights: readonly number[]): IHumanCaptureAction[] =>
+    weights.map((weight) => face(`blink ${weight}`, weighHumanFace("blink", weight)));
+  if (selection === "blink") return [neutral, ...blinks([0.25, 0.5, 0.75, 1])];
+  const sweep = (weight: number): IHumanCaptureAction[] =>
+    [...HUMAN_FACE_BASE_NAMES].map((channel) => face(`${channel} ${weight}`, { [channel]: weight }));
+  const blink: Readonly<Record<string, number>> = weighHumanFace("blink");
+  return [
+    neutral,
+    ...sweep(1),
+    ...extra.map((shape) => face(shape, { [shape]: 1 })),
+    ...Object.keys(HUMAN_EXPRESSIONS).map((name) => face(`preset ${name}`, weighHumanFace(name))),
+    ...sweep(0.5),
+    ...blinks([0.25, 0.5, 0.75]),
+    ...["Wide", "Squint"].map((field) =>
+      face(`bilateral ${field}`, { [`eye${field}Left`]: 1, [`eye${field}Right`]: 1 })),
+    ...EMOTIONS.map((emotion) => face(`${emotion} blink`, { ...weighHumanFace(emotion), ...blink })),
+    ...["lookUp", "lookDown", "lookLeft", "lookRight"].flatMap((gaze): IHumanCaptureAction[] => {
+      const direction: Readonly<Record<string, number>> = weighHumanFace(gaze);
+      return [
+        ...(gaze === "lookDown" ? [face("downward blink", { ...direction, ...blink })] : []),
+        ...EMOTIONS.flatMap((emotion) => [
+          face(`${emotion} ${gaze}`, { ...weighHumanFace(emotion), ...direction }),
+          face(`${emotion} ${gaze} blink`, { ...weighHumanFace(emotion), ...direction, ...blink }),
+        ]),
+      ];
+    }),
   ];
-  function add(
-    name: string,
-    preset: string,
-    blendshapes: IAutoMovieBlendshapeChannel[] | null,
-    intensity: number = 1,
-  ): void {
-    const expression: IAutoMovieExpression = { preset, intensity, blendshapes };
-    actions.push({ name, sample: { pose, expression } });
-  }
-  function sweep(weight: number): void {
-    for (const channel of HUMAN_FACE_BASE_NAMES)
-      add(`${channel} ${weight}`, "neutral", [{ channel, weight }]);
-  }
-  if (selection === "blink") {
-    for (const weight of [0.25, 0.5, 0.75, 1])
-      add(`blink ${weight}`, "blink", null, weight);
-    return actions;
-  }
-  sweep(1);
-  for (const target of extra)
-    actions.push({
-      name: target,
-      sample: { pose, expression: null },
-      target,
-    });
-  for (const preset of Object.keys(HUMAN_EXPRESSIONS))
-    add(`preset ${preset}`, preset, null);
-  sweep(0.5);
-  for (const weight of [0.25, 0.5, 0.75])
-    add(`blink ${weight}`, "blink", null, weight);
-  for (const field of ["Wide", "Squint"] as const)
-    add(`bilateral ${field}`, "neutral", [
-      { channel: `eye${field}Left`, weight: 1 },
-      { channel: `eye${field}Right`, weight: 1 },
-    ]);
-  const emotions: readonly string[] = [
-    "happy",
-    "angry",
-    "sad",
-    "relaxed",
-    "surprised",
-  ];
-  function channels(preset: string): IAutoMovieBlendshapeChannel[] {
-    return (HUMAN_EXPRESSIONS[preset] ?? []).map(([channel, weight]) => ({ channel, weight }));
-  }
-  const blink: IAutoMovieBlendshapeChannel[] = channels("blink");
-  for (const emotion of emotions) add(`${emotion} blink`, emotion, blink);
-  for (const gaze of ["lookUp", "lookDown", "lookLeft", "lookRight"] as const) {
-    const direction: IAutoMovieBlendshapeChannel[] = channels(gaze);
-    const closed: IAutoMovieBlendshapeChannel[] = [...direction, ...blink];
-    if (gaze === "lookDown") add("downward blink", "neutral", closed);
-    for (const emotion of emotions) {
-      add(`${emotion} ${gaze}`, emotion, direction);
-      add(`${emotion} ${gaze} blink`, emotion, closed);
-    }
-  }
-  return actions;
 }
+
+const EMOTIONS: readonly string[] = ["happy", "angry", "sad", "relaxed", "surprised"];

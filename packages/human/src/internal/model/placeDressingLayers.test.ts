@@ -44,7 +44,7 @@ test("flat charts keep their material points and cannot overlap another layer", 
 
   assert.deepEqual(result.value[0]!.support, { fabric: layer.fabric, clearance: 0.01, stretch: 0 });
   assert.deepEqual(result.value[0]!.stance, []);
-  const stance = [{ bone: "leftUpperArm", flexion: null, abduction: 30, twist: null }] as const;
+  const stance = [{ coordinate: { of: "leftUpperLeg", axis: "abduction" }, value: 30 }] as const;
   const open = placeDressingLayers(surface, [layer], [cut], {}, undefined, undefined, stance);
   assert.deepEqual(open.value?.[0]!.stance, stance);
   const overlap: ReturnType<typeof placeDressingLayers> = placeDressingLayers(
