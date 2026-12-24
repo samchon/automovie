@@ -3,6 +3,7 @@ export * from "./AutoMovieArchetypeBaseballBat";
 export * from "./AutoMovieArchetypeBowlingPin";
 export * from "./AutoMovieArchetypeCricketBat";
 export * from "./AutoMovieArchetypeCue";
+export * from "./AutoMovieArchetypeDart";
 export * from "./AutoMovieArchetypeDiscus";
 export * from "./AutoMovieArchetypeFieldHockeyStick";
 export * from "./AutoMovieArchetypeFootballFlag";

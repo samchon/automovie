@@ -1,0 +1,106 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { INHALER_BUILD } from "../../../internal/inhaler/INHALER_BUILD";
+import { INHALER_COLORS } from "../../../internal/inhaler/INHALER_COLORS";
+import { INHALER_REFERENCE } from "../../../internal/inhaler/INHALER_REFERENCE";
+import { INHALER_UNITS } from "../../../internal/inhaler/INHALER_UNITS";
+import { createInhalerArchetype } from "../../../internal/inhaler/createInhalerArchetype";
+
+/** Declares a metered-dose inhaler. */
+export namespace AutoMovieArchetypeInhaler {
+  /**
+   * A pressurized inhaler with its cap off.
+   *
+   * It stands on its foot at the origin, its mouthpiece toward `+Z`. A finger
+   * presses the `canister` down while the thumb holds against the `foot` and the
+   * lips close on the `mouthpiece`.
+   *
+   * @param params The mass, and any size, build or color the author states.
+   * @param seed No dimension is drawn; kept for a caller that seeds every model.
+   * @returns The model declaration.
+   */
+  export function create(
+    params: AutoMovieArchetypeInhaler.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeInhaler.Affordance,
+    AutoMovieArchetypeInhaler.Dimension
+  > {
+    return createInhalerArchetype(params, seed);
+  }
+
+  /**
+   * The affordance ids:
+   *
+   * - `canister`: the button on top, which goes down by `travel`.
+   * - `mouthpiece`: its open end, `+Y` out of it.
+   * - `foot`: the underside, `+Y` down, where the thumb holds against the press.
+   * - `grip`: the sleeve, held round.
+   */
+  export type Affordance = "canister" | "mouthpiece" | "foot" | "grip";
+
+  /**
+   * The free dimensions, metres unless stated:
+   *
+   * - `height`: from the foot to the canister's top.
+   * - `reach`: from the sleeve's back to the mouthpiece's end.
+   * - `width`: across the sleeve.
+   * - `travel`: how far the canister goes down.
+   * - `mass`: kilograms.
+   */
+  export type Dimension = "height" | "reach" | "width" | "travel" | "mass";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    INHALER_UNITS;
+
+  /** What a dimension is where the author states none. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    INHALER_REFERENCE;
+
+  /** How an inhaler is made, beside its sizes. */
+  export interface IBuild {
+    /** Height of the sleeve with its foot, of the inhaler's. */
+    sleeve: number;
+
+    /** Thickness of the plastic, of the sleeve's width. */
+    wall: number;
+
+    /** Diameter of the canister, of the sleeve's width. */
+    canister: number;
+
+    /** The mouthpiece: its diameter and its height above the foot, of that width. */
+    mouthpiece: { wide: number; above: number };
+  }
+
+  /** The build of an inhaler whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = INHALER_BUILD;
+
+  /** What has a color of its own: the `sleeve` with its mouthpiece, the `canister`. */
+  export type Colored = "sleeve" | "canister";
+
+  /** The color of each where the author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = INHALER_COLORS;
+
+  /** The parameters: the mass, and what the author states beside it. */
+  export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Kilograms, with what the canister holds. */
+    mass: number;
+
+    /** Where the production declares this model. */
+    location?: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `inhaler` when absent. */
+    id?: string;
+
+    /** What the inhaler is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+}

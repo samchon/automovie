@@ -21,6 +21,7 @@ export * from "./AutoMovieArchetypeHandcuffs";
 export * from "./AutoMovieArchetypeHat";
 export * from "./AutoMovieArchetypeHoseLine";
 export * from "./AutoMovieArchetypeInfant";
+export * from "./AutoMovieArchetypeInhaler";
 export * from "./AutoMovieArchetypeInfusionStand";
 export * from "./AutoMovieArchetypeLaceUpShoe";
 export * from "./AutoMovieArchetypeLantern";

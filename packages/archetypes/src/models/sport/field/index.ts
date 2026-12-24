@@ -9,5 +9,6 @@ export * from "./AutoMovieArchetypePuttingGreen";
 export * from "./AutoMovieArchetypeRaceRail";
 export * from "./AutoMovieArchetypeStartingBlock";
 export * from "./AutoMovieArchetypeStartingGate";
+export * from "./AutoMovieArchetypeTarget";
 export * from "./AutoMovieArchetypeThrowingCircle";
 export * from "./AutoMovieArchetypeWaterPoloGoal";

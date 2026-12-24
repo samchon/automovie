@@ -1,0 +1,117 @@
+import { AutoMovieArchetypeInhaler } from "../../models/props/equipment/AutoMovieArchetypeInhaler";
+import { AutoMovieArchetypeDart } from "../../models/sport/equipment/AutoMovieArchetypeDart";
+import { AutoMovieArchetypeTarget } from "../../models/sport/field/AutoMovieArchetypeTarget";
+import type { IArchetypeCase } from "./IArchetypeCase";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { facingPromise } from "./internal/facingPromise";
+import { faultyCases } from "./internal/faultyCases";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
+import { travelEndState } from "./internal/travelEndState";
+
+const target = (
+  kind: AutoMovieArchetypeTarget.Kind,
+  changes: Partial<AutoMovieArchetypeTarget.IParams> = {},
+) => AutoMovieArchetypeTarget.create({ kind, ...changes });
+const archery = (changes: Partial<AutoMovieArchetypeTarget.IParams> = {}) =>
+  target("archery", { mass: 45, ...changes });
+const inhaler = (changes: Partial<AutoMovieArchetypeInhaler.IParams> = {}) =>
+  AutoMovieArchetypeInhaler.create({ mass: 0.03, ...changes });
+const dart = AutoMovieArchetypeDart.REFERENCE;
+
+/** What a thrower, an archer and a patient need of a dart, a target and an inhaler. */
+export const markAndDoseCases: Readonly<Record<string, IArchetypeCase>> = {
+  "dart-rest": {
+    create: () => AutoMovieArchetypeDart.create(),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      facingPromise("point", "y", 0),
+      ...placedAt("point", { x: 0, y: dart.length, z: 0 }),
+      ...placedAt("grip", {
+        y: dart.length - dart.pointLength - dart.barrelLength / 2,
+      }),
+      partReaches("vane-0", "x", "max", dart.flightWidth / 2),
+    ],
+  },
+  ...faultyCases(
+    (changes: AutoMovieArchetypeDart.IParams) =>
+      AutoMovieArchetypeDart.create(changes),
+    {
+      "dart-flight-over-its-barrel-faulty": [
+        { flightWidth: 0.08 },
+        "The flight ends behind the barrel, where the hand holds it.",
+      ],
+    },
+  ),
+  "target-dartboard": {
+    create: () => target("dartboard"),
+    promises: [
+      MASS_PROMISE,
+      facingPromise("face", "z", 0),
+      ...placedAt("face", { x: 0, y: 1.73, z: 0.0381 }),
+      // The black sector of the twenty, at the top.
+      partReaches("ring5dark-0", "x", "center", 0),
+      partReaches("ring5dark-0", "y", "max", 1.73 + 0.162, 0.001),
+      partReaches("body", "z", "min", 0),
+    ],
+  },
+  "target-archery": {
+    create: () => archery(),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      ...placedAt("face", { x: 0, y: 1.3, z: 0.301 }),
+      {
+        name: "the outermost ring is as wide as the face",
+        read: { type: "extent", parts: ["ring5"], along: "x" },
+        equals: { read: { type: "dimension", id: "face" } },
+        within: 0.002,
+      },
+      {
+        name: "the butt stands on its ledge",
+        read: { type: "gap", from: ["body"], to: ["ledge"] },
+        most: 1e-6,
+      },
+    ],
+  },
+  ...faultyCases(archery, {
+    "target-face-wider-than-its-butt-faulty": [
+      { width: 1.1 },
+      "The scoring face lies on the target's width.",
+    ],
+    "target-below-the-floor-faulty": [
+      { middle: 0.5 },
+      "The target hangs above the floor.",
+    ],
+  }),
+  "inhaler-rest": {
+    create: () => inhaler(),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      facingPromise("mouthpiece", "z", 0),
+      ...placedAt("mouthpiece", { x: 0, z: 0.0275 }),
+      ...placedAt("canister", { x: 0, y: 0.075, z: 0 }),
+    ],
+  },
+  "inhaler-pressed": {
+    create: () => inhaler(),
+    state: travelEndState("canister"),
+    promises: [
+      partReaches("canister", "y", "max", 0.072),
+      {
+        name: "the pressed canister comes down onto the foot",
+        read: { type: "gap", from: ["canister"], to: ["foot"] },
+        most: 1e-6,
+      },
+    ],
+  },
+  ...faultyCases(inhaler, {
+    "inhaler-canister-lost-in-its-sleeve-faulty": [
+      { travel: 0.03 },
+      "The pressed canister still stands out of the sleeve.",
+    ],
+  }),
+};
