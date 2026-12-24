@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeDog {
    * Pet, Show and Sled supply the body, neck and foot measurements. The limbs
    * take their segment ratios and neutral angles from the dm_control dog
    * skeleton because the cohort's tape landmarks are on the surface. An
-   * optional collar surrounds the neck and adds a straight lead.
+   * optional collar surrounds the neck and adds a lead.
    *
    * Every proportion, size and joint range can be the author's own by `build`,
    * for another breed or a puppy.
@@ -38,12 +38,13 @@ export namespace AutoMovieArchetypeDog {
   }
 
   /**
-   * The joints, each under its bone's ID, and the contact `lead`, a rein grasp
-   * on the shaft of the fitted lead.
+   * The joints, each under its bone's ID, the contact `lead`, a rein grasp on
+   * the shaft of the fitted lead, and `leadRing`, where the lead is fast to the
+   * collar.
    */
-  export type Affordance = "lead" | AutoMovieArchetypeQuadrupedBody.Bone;
+  export type Affordance = "lead" | "leadRing" | AutoMovieArchetypeQuadrupedBody.Bone;
 
-  /** Dimensions in metres of the optional collar and straight lead. */
+  /** Dimensions in metres of the optional collar and lead. */
   export interface ICollar extends AutoMovieArchetypeQuadrupedLead.IParams {
     /** Height of the hand holding the middle of the lead. Omit for a level lead. */
     handHeight?: number;
@@ -74,7 +75,7 @@ export namespace AutoMovieArchetypeDog {
      * the place of the stock dog's limb chains.
      */
     build?: AutoMovieArchetypeQuadrupedBody.IBuild;
-    /** Authored neck fitting and straight lead. Omit it for a bare dog. */
+    /** Authored neck fitting and lead. Omit it for a bare dog. */
     collar?: ICollar;
   }
 

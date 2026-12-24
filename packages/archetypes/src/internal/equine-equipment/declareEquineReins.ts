@@ -50,7 +50,6 @@ export function declareEquineReins(
               id: `${side}Rein`,
               symmetry: "round",
               at: hand,
-              grip: "power",
               aperture: diameter,
               length: grip,
             },

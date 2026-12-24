@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
 import { quantity } from "../authored-measures/quantity";
 import { sum } from "../authored-measures/sum";
+import { weighedCordOf } from "../yielding-parts/weighedCordOf";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 
 /**
@@ -13,7 +14,8 @@ import type { IQuadrupedFragment } from "./IQuadrupedFragment";
  *
  * The neck's radius is the `neckRadius` of the animal's draw. The inner wall lies
  * on the neck at the middle of each of its flat faces. The lead keeps its length
- * and runs to the animal's left, level or up to a hand.
+ * and runs to the animal's left, level or up to a hand. With its author's
+ * `leadCord` it is a limp cord, fast to the collar.
  *
  * @param hand The height above the floor at which the lead's middle lies in a
  *   hand, metres. Absent, the lead runs level.
@@ -21,7 +23,7 @@ import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 export function declareQuadrupedLead(
   lead: Readonly<AutoMovieArchetypeQuadrupedLead.IParams>,
   hand?: number,
-): IQuadrupedFragment<"lead"> {
+): IQuadrupedFragment<"lead" | "leadRing"> {
   const neckRadius = quantity("neckRadius");
   const outer = sum(neckRadius, lead.thickness);
   const half: number = 0.5 * lead.width;
@@ -49,6 +51,7 @@ export function declareQuadrupedLead(
       {
         id: "lead",
         color: LEATHER,
+        ...weighedCordOf(lead.leadCord, ["leadRing"]),
         shape: {
           type: "strut",
           radius: lead.leadRadius,
@@ -93,6 +96,7 @@ export function declareQuadrupedLead(
         aperture: { part: "lead" },
         length: lead.leadLength,
       },
+      { id: "leadRing", at: from },
     ],
     carried: { neck: ["collar", "lead"] },
   };

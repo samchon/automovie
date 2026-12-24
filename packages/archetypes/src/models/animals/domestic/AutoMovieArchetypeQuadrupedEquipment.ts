@@ -19,13 +19,14 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
    * - `lead`: the middle of the lead rope's held run, where a handler's hand
    *   holds it; `AutoMovieArchetypeQuadrupedLead` fits the collar and lead that
    *   carry it.
+   * - `leadRing`: where that lead is fast to the collar.
    * - `leftLoad`, `rightLoad`: under a pack saddle, the middle of each side's pad
    *   on `+X` and `-X`, facing out, where a side load rests.
    * - `hitch`: on a yoke, the inner bearing surface of the U hook ahead of the
    *   crossbeam's middle, an upright frame (`+Y` up), where a cart's pole is
    *   held and its `coupling` is drawn from. It rides the neck with the yoke.
    */
-  export type Affordance = "lead" | "leftLoad" | "rightLoad" | "hitch";
+  export type Affordance = "lead" | "leadRing" | "leftLoad" | "rightLoad" | "hitch";
 
   /** An open-up U hook made from three real circular bars, all lengths metres. */
   export interface IHook {

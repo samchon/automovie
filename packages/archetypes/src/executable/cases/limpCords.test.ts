@@ -5,6 +5,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
 import { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
 import { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
@@ -12,6 +14,7 @@ import { AutoMovieArchetypeDiveMask } from "../../models/props/equipment/AutoMov
 import { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
 import { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
 import { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
+import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 
 const MATTER: IAutoMovieModelLine.IMatter = {
@@ -101,6 +104,27 @@ const CORDS: Readonly<
         collar,
       }),
     held: { band: ["knot"] },
+  },
+  "saddled horse": {
+    create: (matter) => {
+      const cord = matter && { matter, linearMass: 0.12 };
+      return AutoMovieArchetypeHorse.create({
+        ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment.saddle, reinCord: cord, leadCord: cord,
+      }, 91);
+    },
+    held: { "rein-left": ["leftBit"], "rein-right": ["rightBit"], lead: ["leadRing"] },
+  },
+  "dog on a lead": {
+    create: (matter) =>
+      AutoMovieArchetypeDog.create({
+        ...AutoMovieArchetypeDog.REFERENCE,
+        cohort: "pet",
+        collar: {
+          width: 0.03, thickness: 0.005, leadLength: 1.2, leadRadius: 0.005,
+          leadCord: matter && { matter, linearMass: 0.06 },
+        },
+      }),
+    held: { lead: ["leadRing"] },
   },
   "diving mask": {
     create: (matter) =>

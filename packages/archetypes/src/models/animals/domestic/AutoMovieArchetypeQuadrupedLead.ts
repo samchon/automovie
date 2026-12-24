@@ -1,5 +1,20 @@
-/** A collar round a four-legged animal's neck and the straight lead from it. */
+import type { IAutoMovieModelLine } from "@automovie/interface";
+
+/** A collar round a four-legged animal's neck and the lead from it. */
 export namespace AutoMovieArchetypeQuadrupedLead {
+  /** What was measured of a lead or a rein that hangs. */
+  export interface ICord {
+    /** How its whole cross section stretches, bends and twists. */
+    matter: IAutoMovieModelLine.IMatter;
+
+    /**
+     * Its mass, kilograms per metre.
+     *
+     * @exclusiveMinimum 0
+     */
+    linearMass: number;
+  }
+
   /** Sizes of the collar and the lead, metres. */
   export interface IParams {
     /**
@@ -29,5 +44,11 @@ export namespace AutoMovieArchetypeQuadrupedLead {
      * @exclusiveMinimum 0
      */
     leadRadius: number;
+
+    /**
+     * The measured lead. With it the lead is a limp cord that is fast to the collar
+     * and falls until a hand takes it. Absent, it is stiff and stays straight.
+     */
+    leadCord?: ICord;
   }
 }

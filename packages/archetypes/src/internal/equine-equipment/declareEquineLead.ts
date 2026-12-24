@@ -2,8 +2,14 @@ import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
+import { declareHeldCord } from "./declareHeldCord";
 
-/** A lead rope held beside the head on the equid's left, up to the halter. */
+/**
+ * A lead rope held beside the head on the equid's left, up to the halter.
+ *
+ * With its author's `leadCord` it is a limp cord, fast to the halter's ring.
+ * Without it, the held run stays where it is and the rope is drawn taut.
+ */
 export function declareEquineLead(
   d: IEquineTackProps<"saddle" | "both" | "double" | "trick" | "sidesaddle" | "pack" | "bareback">,
 ): IEquineTackForm {
@@ -16,21 +22,40 @@ export function declareEquineLead(
       z: ring.z * d.withersHeight,
     },
   };
+  const out = { x: 1, y: 0, z: 0 };
+  const held: IAutoMovieModelAnchor = {
+    ...nose,
+    offset: hand,
+    facing: { out, along: { to: halter } },
+  };
+  const fast = { id: "leadRing", at: halter } as const;
+  if (d.leadCord) {
+    const rope: IEquineTackForm = declareHeldCord({
+      id: "lead",
+      site: "lead",
+      held: fast.id,
+      cord: d.leadCord,
+      hand: held,
+      ring: halter,
+      out,
+      diameter,
+      grip: d.leadGrip,
+      color: ROPE,
+    });
+    return { ...rope, sites: [...(rope.sites ?? []), fast] };
+  }
   return {
     sites: [
       {
         id: "lead",
         symmetry: "round",
-        at: {
-          ...nose,
-          offset: hand,
-          facing: { out: { x: 1, y: 0, z: 0 }, along: { to: halter } },
-        },
+        at: held,
         aperture: diameter,
         length: d.leadGrip,
         // A handler holds it, so it does not turn with the head.
         rides: null,
       },
+      fast,
     ],
     lines: [
       {
@@ -42,9 +67,12 @@ export function declareEquineLead(
         },
         to: halter,
         radius: diameter / 2,
-        color: "#d8d2c4",
+        color: ROPE,
         share: 0,
       },
     ],
   };
 }
+
+/** The lead's cotton. */
+const ROPE: string = "#d8d2c4";

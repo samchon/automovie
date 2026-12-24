@@ -8,6 +8,7 @@ import { EQUINE_FITTINGS } from "../../../internal/equine-equipment/EQUINE_FITTI
 import { createEquidArchetype } from "../../../internal/equine-equipment/createEquidArchetype";
 import { HORSE_JENSEN_MEANS } from "../../../internal/quadruped-anatomy/HORSE_JENSEN_MEANS";
 import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedLead } from "../domestic/AutoMovieArchetypeQuadrupedLead";
 
 /** Equids face +Z with their left on +X. Lengths are metres and masses kilograms. */
 export namespace AutoMovieArchetypeEquine {
@@ -167,10 +168,25 @@ export namespace AutoMovieArchetypeEquine {
   export const FITTINGS: Readonly<IFittings> = EQUINE_FITTINGS;
 
   /** Lead and rein lengths refer to the runs held by the handler. */
-  export interface IBridle {
-    leadGrip: number;
+  export interface IBridle extends ILead {
     reinGrip: number;
     reinWidth: number;
+    /**
+     * One measured rein. With it each rein is a limp cord that is fast to the bit
+     * and falls until a hand takes it. Absent, it is drawn taut to the held run.
+     */
+    reinCord?: AutoMovieArchetypeQuadrupedLead.ICord;
+  }
+
+  /** The rope at the halter. */
+  export interface ILead {
+    leadGrip: number;
+    /**
+     * The measured rope. With it the lead is a limp cord that is fast to the
+     * halter's ring and falls until a hand takes it. Absent, it is drawn taut to
+     * the held run.
+     */
+    leadCord?: AutoMovieArchetypeQuadrupedLead.ICord;
   }
 
   /** The drop is measured to the tread in the chosen riding configuration. */
@@ -206,7 +222,7 @@ export namespace AutoMovieArchetypeEquine {
   }
 
   /** Full pad span across both sides and length along the spine. */
-  export interface IPack {
+  export interface IPack extends ILead {
     along: number;
     across: number;
     thickness: number;
@@ -216,7 +232,6 @@ export namespace AutoMovieArchetypeEquine {
     /** Facets of each pad down its flank, and of the cinch and the breeching. */
     segments: number;
     croupClearance: number;
-    leadGrip: number;
   }
 
   export interface IVault {
@@ -295,15 +310,17 @@ export namespace AutoMovieArchetypeEquine {
    *   `stirrupDrop`.
    * - `leftRein`, `rightRein`: the reins where the hands hold them above the
    *   withers, each frame at the middle of the held run, which runs forward to
-   *   the mouth.
+   *   the mouth. With `reinCord` it lies on the cord and goes where that goes.
    * - `lead`: the middle of the lead rope's held run beside the head on the
-   *   equid's left, running up to the halter.
+   *   equid's left, running up to the halter; with `leadCord` it lies on the cord.
+   *   `leadRing`: the halter's ring, where the rope is fast.
    * - `hitch`: in harness, the middle between the tugs at the driving saddle,
    *   where a cart's shafts are held and its `coupling` is drawn from.
    * - `leftDraft`, `rightDraft`: in harness, where a trace leaves the breast
-   *   collar; `leftBit`, `rightBit`, `leftRing`, `rightRing`, `leftTerret`,
-   *   `rightTerret`: the bit, the collar's ring and the saddle's terret each
-   *   driving line runs from and through.
+   *   collar; `leftRing`, `rightRing`, `leftTerret`, `rightTerret`: the collar's
+   *   ring and the saddle's terret that each driving line runs through.
+   * - `leftBit`, `rightBit`: in harness and under a bridle, the bit's ring where a
+   *   driving line or a rein is fast.
    * - `leftLoad`, `rightLoad`: under a pack saddle, the middle of each side's
    *   pad, facing out, where a load rests.
    * - `tie`: under a pack saddle, the pads' back on the spine, where a following
@@ -363,6 +380,7 @@ export namespace AutoMovieArchetypeEquine {
     | "leftRein"
     | "rightRein"
     | "lead"
+    | "leadRing"
     | "hitch"
     | "leftLoad"
     | "rightLoad"
