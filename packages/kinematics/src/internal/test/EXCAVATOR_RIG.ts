@@ -23,11 +23,11 @@ function box(id: string, mass: number, half: IAutoMovieRigidTransform["position"
   };
 }
 
-function driven(id: string, least: number, most: number, speed: number, moment: number): IAutoMovieRigJoint["motion"] {
+function driven(id: string, least: number, most: number, speed: number, moment: number, rest: number = 0): IAutoMovieRigJoint["motion"] {
   return {
     type: "axes",
     axes: [{
-      id, motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least, most }, rest: 0,
+      id, motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least, most }, rest,
       speed, acceleration: 40, strength: { raising: moment, lowering: moment },
     }],
   };
@@ -55,7 +55,7 @@ export const EXCAVATOR_RIG: IAutoMovieRig = {
       },
     },
     { id: "boom", parent: "house", child: "boom", frame: { position: { x: 0, y: 0.8, z: 0.9 }, rotation: still }, motion: driven("lift", -65, 45, 25, 400000) },
-    { id: "stick", parent: "boom", child: "stick", frame: { position: { x: 0, y: 0, z: 5 }, rotation: still }, motion: driven("lift", 20, 150, 30, 160000) },
+    { id: "stick", parent: "boom", child: "stick", frame: { position: { x: 0, y: 0, z: 5 }, rotation: still }, motion: driven("lift", 20, 150, 30, 160000, 90) },
     { id: "bucket", parent: "stick", child: "bucket", frame: { position: { x: 0, y: 0, z: 2.6 }, rotation: still }, motion: driven("curl", -40, 130, 60, 90000) },
   ],
   sites: [
@@ -81,6 +81,7 @@ export const EXCAVATOR_RIG: IAutoMovieRig = {
   ],
   ends: [{
     id: "digging", from: "house", site: "teeth",
-    rest: { position: { x: 0, y: 0, z: 5 }, rotation: still },
+    // The boom lies level and the stick hangs from its tip, 2.6 metres to the bucket and 0.8 more to the teeth.
+    rest: { position: { x: 0, y: 0.8 - 3.4, z: 0.9 + 5 }, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } },
   }],
 };

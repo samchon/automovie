@@ -83,6 +83,9 @@ describe("The pose of one moment", (): void => {
   });
 
   test("a place beyond the chain is missed by the distance that lacks", (): void => {
+    // The stick bends by 20 degrees at least, and the bucket lies on the line from the boom's hinge to its own.
+    const bend: number = (20 * Math.PI) / 180;
+    const longest: number = Math.hypot(5 + 2.6 * Math.cos(bend), 2.6 * Math.sin(bend)) + 0.8;
     const declared: IAutoMovieStaging = {
       ...EXCAVATOR_DIGS_STAGING,
       statements: [
@@ -91,7 +94,7 @@ describe("The pose of one moment", (): void => {
           type: "goal", id: "far", location: EXCAVATOR_DIGS_STAGING.location, when: { type: "moment", at: { type: "instant", id: "start" } },
           aim: {
             type: "frame", in: { type: "body", body: "excavator", frame: "house" }, frame: { type: "body", body: "excavator", frame: "teeth" },
-            hold: { x: { type: "open" }, y: { type: "held", value: 0.8 }, z: { type: "held", value: 0.9 + 5 + 2.6 + 0.8 + 1 }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+            hold: { x: { type: "open" }, y: { type: "held", value: 0.8 }, z: { type: "held", value: 0.9 + longest + 1 }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
           },
         },
       ],
