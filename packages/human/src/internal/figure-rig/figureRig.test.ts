@@ -492,7 +492,7 @@ describe("The rig of a person", (): void => {
     const assumed: readonly string[] = [
       "coco18", "coco-wholebody", "skin",
       "leftShoulder, rightShoulder", "leftLowerArm, rightLowerArm",
-      "leftUpperLeg.flexion, rightUpperLeg.flexion",
+      "leftUpperLeg.flexion, rightUpperLeg.flexion", "compression",
       "jawLeft, jawRight, jawForward", "mouth, chin, leftJaw, rightJaw", rounded!, rig.shares!.map(({ id }) => id).join(", "),
     ];
     const legs: string = ["left", "right"].flatMap((side) =>

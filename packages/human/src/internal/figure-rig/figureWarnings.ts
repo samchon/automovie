@@ -82,6 +82,10 @@ export function figureWarnings(
         "A contact that presses on the whole disc bears on more skin than it would, and resists a tilt that the round part would follow.",
       ),
     ] : []),
+    warning(
+      "compression", "a skin of the chest that gives way with the breastbone",
+      "The breastbone gives way on the simple figure alone. The realistic skin keeps its shape under the hands that press it, so they sink in by up to a fifth of the depth of the chest.",
+    ),
     ...(shares?.length ? [warning(
       shares.map(({ id }) => id).join(", "), "a measured division of the turns of trunk and head",
       "Each of two joints takes the part that its range has in the sum of both. Nobody measured that division.",
