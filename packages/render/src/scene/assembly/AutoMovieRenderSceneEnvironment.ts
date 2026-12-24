@@ -23,7 +23,10 @@ export namespace AutoMovieRenderSceneEnvironment {
     applySceneEnvironmentInternal(scene, environment, texture);
   }
 
-  /** Use the film density and linear working-space color for exponential fog. */
+  /**
+   * Use the declared medium along the ray, or the squared law of the density, and
+   * the linear working-space color of the fog.
+   */
   export function applySceneFog(
     scene: THREE.Scene,
     fog: IAutoMovieFog | null | undefined,
