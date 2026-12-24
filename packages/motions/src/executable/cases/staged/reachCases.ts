@@ -3,7 +3,6 @@ import type { IAutoMovieFrameReference, IAutoMovieVector3 } from "@automovie/int
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
-import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -18,6 +17,7 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { AutoMovieMotionGesture } from "../../../templates/expression/expressive/AutoMovieMotionGesture";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
+import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { feetStay } from "./feetStay";
@@ -43,8 +43,8 @@ export function reachCases(): readonly IStagedCase[] {
           statements: [
             AutoMovieMotionContact.hold({
               id: "takes", location: here(), from: at(STAGE_START.id, 0.3), arrives: 0.8, lasts: null,
-              // The fingers point down across the bar, and the hand may turn round it.
-              a: onPart("load", "right"), b: facing(onPart("a", "rightPalm")), lead: 0, hold: { turnY: { type: "held", value: -90 }, turnZ: { type: "open" } },
+              // The fingers lie across the bar, and the hand may turn round it.
+              ...barGrip.join("right", { on: onPart("load", "right"), radius: 0.018 }), lead: 0,
               stance: { ...UNSTATED, bearings: feetStay("a"), balanced: ["a"] },
             }),
             // The handle lies below a hand that hangs at the side.

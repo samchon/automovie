@@ -1,16 +1,13 @@
-import { AutoMovieArchetypeBench, AutoMovieArchetypeDumbbell, AutoMovieArchetypePlyoBox } from "@automovie/archetypes";
+import { AutoMovieArchetypeBench, AutoMovieArchetypePlyoBox } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieStagingStatement } from "@automovie/interface";
 
-import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
-import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/test/staging/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
-import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { FINGERS } from "./FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -19,6 +16,7 @@ import { footing } from "./footing";
 import { legSeen } from "./legSeen";
 import { promised } from "./promised";
 import { setCase } from "./setCase";
+import { weightHeld as weight } from "./weightHeld";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IBalance = AutoMovieMotionPassage.ICourse.IBalance;
@@ -249,18 +247,9 @@ function deadlift(side: AutoMovieHumanSide): IStagedCase {
   const low = { hips: { x: over, y: -0.04, z: -0.14 }, chest: { x: over, z: 0.14 }, arms: [lean, 0], feet: [footRaised(other, { y: 0.73, z: -1.12 })] } as const;
   return standing(`one-leg-single-leg-deadlift-${side}`, side, high, low, {
     fingers: FINGERS.gripped, bodies: ["a", "left", "right"],
-    beside: () => SIDES.map((hand): IPlacedModel => {
-      const { body: { id, location, rig }, ...placed } = placeModel({
-        declaration: AutoMovieArchetypeDumbbell.create({ location: here(), id: hand, kind: "fixed", handle: 0.13, diameter: 0.034, squat: 0.9, mass: 8 }, 1), at: { x: 0, y: 0, z: 0 },
-      });
-      // The hand that holds it places it.
-      return { ...placed, body: { id, location, rig } };
-    }),
+    beside: () => SIDES.map((hand) => weight.dumbbell(hand, 8)),
     also: [
-      ...SIDES.map((hand) => AutoMovieMotionContact.rest({
-        // The handle lies across the palm.
-        id: `${hand} holds`, location: here(), from: STAGE_START, lasts: null, a: onPart("a", `${hand}Palm`), b: onPart(hand, "grip"), hold: ACROSS, lead: 1, stance: UNSTATED,
-      })),
+      ...SIDES.map((hand) => weight.inHand(hand)),
       ...TWICE.flatMap((n) => [
         legSeen.bent(side, `set/low${n}`, 0, 30),
         promised(`the free leg is level at ${n}`, here(), at(`set/low${n}`), { type: "angle", a: { type: "world" }, axisA: UPWARD, b: { type: "aimed", from: onPart("a", `${other}UpperLeg`), axis: AHEAD, toward: onPart("a", `${other}Foot`) }, axisB: AHEAD }, { least: 75, most: 105 }),
@@ -386,4 +375,3 @@ const EDGE: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(1
 
 /** The ball is on the middle line of the bench, wherever along it, and the foot stands on its toes. */
 const ON_BENCH: IAutoMovieDirections = { x: ZERO, y: ZERO, z: bounded(0.3), turnX: OPEN, turnY: OPEN, turnZ: OPEN };
-const ACROSS: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: ZERO, turnY: { type: "held", value: 90 }, turnZ: ZERO };
