@@ -193,13 +193,21 @@ describe("A free body", (): void => {
     });
     const target = Quaternion.fromAxisAngleVector(vector(0.3, 0.4, -0.5));
     const curve = line("attitude", [target.x, target.y, target.z, target.w], []);
-    for (const turns of [null, { axis: vector(0, 0, 1), count: 1 }, { axis: vector(0, 0, 1), count: -2 }]) {
+    for (const turns of [null, { axis: vector(0, 0, 1), count: 1 }, { axis: vector(0, 0, 1), count: -1 }, { axis: vector(0, 0, 1), count: -2 }]) {
       const flight = fly({ body: { ...slab, shape }, interval: { start: 0, end: 1 }, start: { ...open(), velocity: zero, turning: null }, wishes: [{ type: "attitude", statement: 1, second: 1, at: curve, turns }] });
       near(apart(read(flight, 1).attitude, target), 0, Math3.radians(0.1));
-      // The turns about the axis, summed over the stored curve.
+      // The turns about the axis, summed over the stored curve. The body sways, so they miss a whole number.
       let angle: number = 0;
-      for (let second: number = 0.0005; second < 1; second += 0.001) angle += 0.001 * read(flight, second).turning.z;
-      near(angle, -0.5 + 2 * Math.PI * (turns?.count ?? 0), 1.5);
+      // The curve of the quaternion has no jump, so its sign at the end tells an odd number from an even one.
+      let side: number = 1;
+      for (let second: number = 0.0005; second < 1; second += 0.001) {
+        const [now, next] = [read(flight, second), read(flight, Math.min(1, second + 0.001))];
+        angle += 0.001 * now.turning.z;
+        side *= Math.sign(now.attitude.x * next.attitude.x + now.attitude.y * next.attitude.y + now.attitude.z * next.attitude.z + now.attitude.w * next.attitude.w);
+      }
+      const { x, y, z, w } = read(flight, 1).attitude;
+      near(angle, -0.5 + 2 * Math.PI * (turns?.count ?? 0), Math.PI);
+      assert.equal(side * Math.sign(x * target.x + y * target.y + z * target.z + w * target.w), (turns?.count ?? 0) % 2 === 0 ? 1 : -1);
     }
   });
 

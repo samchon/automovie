@@ -25,6 +25,9 @@ const SAMPLES: number = 32;
 /** Greatest number of halvings of one step. Below, its direction is no way down. */
 const HALVINGS: number = 6;
 
+/** Shares of the first guess by which further begins lie beside it. */
+const ASIDE: readonly number[] = [1 / 4, 1 / 2, 1];
+
 /** What a momentum leads to. */
 interface ITry {
   /** Momentum about the centre of mass, constant over the flight. */
@@ -39,6 +42,9 @@ interface ITry {
 
   /** Radians that it turned about the wanted axis. */
   readonly turned: number;
+
+  /** Whether the number of its whole turns is even or odd as that of the wanted ones. */
+  readonly even: boolean;
 }
 
 /**
@@ -50,7 +56,13 @@ interface ITry {
  * axis. Newton then uses how the attitude at the end follows from the momentum, which is
  * followed in time beside it.
  *
- * Where this fails, the shape is held at its mean and its change brought in by quarters.
+ * Where this fails, the shape is held at its mean and its change brought in by quarters, and
+ * then other begins around the first guess are tried.
+ *
+ * A body that is not turned about a principal axis sways, so what it turns about the wanted
+ * axis is no whole number of turns more than the shortest one. Two things tell the number
+ * then: that sum misses it by less than half a turn, and the quaternion comes to the wanted
+ * attitude with the sign of that number, which no swaying changes.
  *
  * @param angle Error of the attitude at the end, radians.
  * @returns Radians per second in the world.
@@ -72,6 +84,9 @@ export function solveTurn(
   const far: number = Vector.length(total);
   const axis: IAutoMovieVector3 = turns ? turns.axis : far === 0 ? total : Vector.scale(total, 1 / far);
   const wanted: number = Vector.dot(total, axis);
+  // After an odd number of whole turns a quaternion has the other sign.
+  const lifted: IAutoMovieQuaternion = Quaternion.multiply(Quaternion.fromAxisAngleVector(short), attitude);
+  const side: number = (turns?.count ?? 0) % 2 === 0 ? 1 : -1;
 
   const own: Float64Array = new Float64Array(15);
   const mean: Float64Array = new Float64Array(6);
@@ -123,7 +138,8 @@ export function solveTurn(
     path.read(end, last);
     const reached: IAutoMovieQuaternion = Quaternion.normalize({ x: last[0], y: last[1], z: last[2], w: last[3] });
     const rest: IAutoMovieVector3 = Rotation.rotationVectorLog(Quaternion.multiply(target, Quaternion.inverse(reached)));
-    return { momentum, rest, miss: Vector.length(rest), change: last.slice(4, 13), turned: last[13] };
+    const sign: number = side * (reached.x * lifted.x + reached.y * lifted.y + reached.z * lifted.z + reached.w * lifted.w);
+    return { momentum, rest, miss: Vector.length(rest), change: last.slice(4, 13), turned: last[13], even: sign > 0 };
   }
 
   /** The momentum with which the wanted turn is even in the mean. */
@@ -164,14 +180,22 @@ export function solveTurn(
       now = next;
     }
     if (now && share === 1 && (!best.reached || now.miss < best.reached.miss)) best.reached = now;
-    return now && now.miss <= angle && Math.abs(now.turned - wanted) < Math.PI ? now : null;
+    return now && now.miss <= angle && now.even && Math.abs(now.turned - wanted) < Math.PI ? now : null;
   }
 
-  let found: ITry | null = solve(guess(1), 1);
+  const first: readonly [number, number, number] = guess(1);
+  let found: ITry | null = solve(first, 1);
   if (!found && !body.firm) {
     let share: number = 0;
     for (found = solve(guess(0), 0); found && share < 1; found = solve(found.momentum, share)) share += 1 / 4;
   }
+  const size: number = Math.sqrt(first[0] ** 2 + first[1] ** 2 + first[2] ** 2);
+  for (const share of ASIDE)
+    for (let corner: number = 0; corner < 27 && !found; ++corner) {
+      const way: readonly number[] = [Math.floor(corner / 9) - 1, (Math.floor(corner / 3) % 3) - 1, (corner % 3) - 1];
+      const length: number = Math.sqrt(way.reduce((sum, one) => sum + one * one, 0));
+      if (length > 0) found = solve([0, 1, 2].map((k) => first[k] + (share * size * way[k]) / length) as [number, number, number], 1);
+    }
   if (!found) {
     const { reached } = best;
     const [left, turned]: [number, number] = reached ? [Math3.degrees(reached.miss), reached.turned / (2 * Math.PI)] : [Math3.degrees(far), 0];

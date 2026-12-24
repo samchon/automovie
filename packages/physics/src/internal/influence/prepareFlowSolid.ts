@@ -55,7 +55,7 @@ export function prepareFlowSolid(solid: IAutoMovieRigSolid, link: number): IFlow
   }
   if (solid.kind === "capsule" || solid.kind === "cylinder") {
     const { radius, halfLength } = solid;
-    const [sides, rings] = [24, 4].map((count) => count * 2 ** Math.max(0, Math.ceil(Math.log2(radius / ROUND) / 2)));
+    const [sides, rings] = [24, 4].map((count) => count * Math3.pow(2, Math.max(0, Math.ceil(Math.log2(radius / ROUND) / 2))));
     const ball: boolean = solid.kind === "capsule";
     const outline: (readonly [number, number])[] = ball
       ? Array.from({ length: 2 * rings + 2 }, (_, ring) => {

@@ -295,7 +295,7 @@ describe("Speeds after an impact", (): void => {
   });
 
   test("the arrival that a wish needs gives the wish, with a turning too", (): void => {
-    let asked: number = 0;
+    let [asked, parted]: [number, number] = [0, 0];
     for (let index: number = 0; index < 300; ++index) {
       const way = draws(3, index);
       const [radius, normal, centre] = [0.1, way.direction(), V.create(1)];
@@ -309,13 +309,28 @@ describe("Speeds after an impact", (): void => {
       const wanted: AutoMoviePhysicsImpact.IWanted = { touch: 0, linear: V.add(linear, change), angular: index % 3 ? null : V.add(angular, turn) };
       const result = ask({ bodies: [striker, target], touches, wanted });
       if (!result.success) {
-        // Only a push outside the friction is refused, by the angle that is missing.
-        const { friction } = touches[0].response!;
+        const { friction, restitution, stated } = touches[0].response!;
         const along: number = V.dot(change, normal);
         const lean: number = Math3.degrees(Math3.atan2(V.length(V.addScaled(change, normal, -along)), along) - Math3.atan2(friction, 1));
         assert.equal(result.errors[0]?.kind, "missed");
-        near(result.errors[0]?.value as number, lean, 1e-9);
-        assert.ok(lean > 0);
+        if (lean > 0) {
+          // A push outside the friction is refused by the angle that is missing.
+          near(result.errors[0]?.value as number, lean, 1e-9);
+          continue;
+        }
+        // Else friction drives the point of the striker away, so that they would part before they touch.
+        const push: Vector = V.scale(change, mass ?? 0);
+        const { bodies: [pushed] } = resolve({
+          bodies: [striker, target],
+          pushes: [{ on: side(0, striker.links.length - 1), point, impulse: V.scale(push, -1), moment: null }, { on: side(1), point, impulse: push, moment: null }],
+        });
+        const [old, now]: readonly Link[] = [striker.links[striker.links.length - 1], follow(striker, pushed)[striker.links.length - 1]];
+        const speedOf = ({ origin, linear: own, angular: turning }: Link): number => V.dot(V.add(own, V.cross(spin(turning), V.subtract(point, origin))), normal);
+        const gain: number = V.dot(V.add(change, V.cross(spin(turn), V.scale(normal, -radius))), normal) - speedOf(now) + speedOf(old);
+        assert.ok(gain <= 0 || !stated);
+        if (stated) near(result.errors[0]?.value as number, -gain / (1 + restitution), 1e-9);
+        assert.ok((result.errors[0]?.value as number) >= 0);
+        ++parted;
         continue;
       }
       ++asked;
@@ -326,7 +341,7 @@ describe("Speeds after an impact", (): void => {
       same(away?.linear, wanted.linear, 1e-10);
       if (wanted.angular) same(away?.angular, wanted.angular, 1e-7);
     }
-    assert.ok(asked > 100);
+    assert.ok(asked > 100 && parted < 10);
   });
 
   test("a wish that nothing gives is refused by name", (): void => {

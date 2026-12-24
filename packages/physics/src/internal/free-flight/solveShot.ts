@@ -1,3 +1,4 @@
+import type { ITangent } from "./ITangent";
 import { solveDense } from "./solveDense";
 
 /** Greatest number of steps. The digits double from a begin within half of the way in six. */
@@ -11,11 +12,6 @@ const HALVINGS: number = 4;
  * can be told from rounding. The end then does not follow the begin.
  */
 const LOOSE: number = 1_048_576;
-
-/** How the misses follow the numbers, row by row. It is kept from one solve to the next. */
-export interface ITangent {
-  matrix: Float64Array | null;
-}
 
 /**
  * Find the numbers of a begin that bring every miss of its end within 1.

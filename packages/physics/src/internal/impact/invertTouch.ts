@@ -19,6 +19,10 @@ import { solveSymmetric } from "./solveSymmetric";
  * normal from the friction at the end, along it from the push that stopped both, whose
  * own friction is known once the speed across is.
  *
+ * Where the other side carries mass far from the line of the push, friction may drive its
+ * point away along the normal. Then the surfaces would have to part already before a touch
+ * that ends in this push, and no arrival gives it.
+ *
  * @param target The body `b`, with what the declared pushes did to it.
  * @param axes Normal and the two directions across it.
  * @param origin The common point of moments of `b`, metres.
@@ -76,6 +80,12 @@ export function invertTouch(
   const closing: number = stated
     ? -(normal * along + coupling[0] * across[0] + coupling[1] * across[1]) / (1 + restitution)
     : -(normal * first + coupling[0] * held[0] + coupling[1] * held[1]);
+  if (!(closing < 0))
+    return refuseImpact(
+      "missed", closing, "A push that ends an approach",
+      `Before a touch that gives this departure the surfaces of touch ${wanted.touch} would part at ${closing.toPrecision(4)} m/s, so they never meet.`,
+      "Ask for a departure nearer to the normal of the touch, or strike with a link whose mass lies nearer behind the touch.",
+    );
   return {
     success: true,
     value: [closing, cosine * slip[0] - sine * slip[1], sine * slip[0] + cosine * slip[1]],

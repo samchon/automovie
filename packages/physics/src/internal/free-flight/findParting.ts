@@ -1,6 +1,7 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
+import { refuseInfluence } from "../influence/refuseInfluence";
 import type { IFlightCase } from "./IFlightCase";
 import { boundMove } from "./boundMove";
 import { readGap } from "./readGap";
@@ -15,7 +16,9 @@ const NEAR: number = 1 / 1_048_576;
  * Find the first second at which the body is so far from a solid.
  *
  * A gap grows no faster than both sides move. So each step goes as far as the missing part
- * of the gap allows, and the second is not passed over.
+ * of the gap allows, and the second is not passed over. The bound of a movement falls with
+ * the length of the step, so a step is halved until it holds and the next one tries twice
+ * its length.
  *
  * @param gap Metres.
  * @returns The second, or `null` when it stays nearer until `to`.
@@ -34,23 +37,25 @@ export function findParting(
     return radius + Math.sqrt(x * x + y * y + z * z);
   };
   const [own, other]: [number, number] = [reach(0), reach(solid + 1)];
-  let now: number = from;
+  let [now, tried]: [number, number] = [from, to - from];
   for (let count: number = 0; count < MOST; ++count) {
     const read = readGap(given, move, solid, now);
     if (!read.success) return read;
     const rest: number = gap - read.value.gap;
     if (rest <= NEAR * (gap + distance)) return { success: true, value: now };
-    if (now >= to) break;
-    let length: number = to - now;
+    if (now >= to) return { success: true, value: null };
+    let length: number = Math.min(to - now, tried);
     for (;;) {
       const [way, turn] = boundMove(move, now, now + length);
       const [side, tilt] = boundMove(solids[solid], now, now + length);
       const travel: number = way + own * turn + side + (tilt === 0 ? 0 : other * tilt);
       if (travel <= rest) break;
-      length = Math.min(length / 2, (length * rest) / travel);
+      length /= 2;
     }
     if (now + length === now) break;
+    tried = 2 * length;
     now = Math.min(to, now + length);
   }
-  return { success: true, value: null };
+  return refuseInfluence("AutoMoviePhysicsFlight.fly", "undecided", [solid, now], `a gap of ${gap} metres, or a proof that none opens`,
+    `Whether the body gets away from solid ${solid} after second ${now} is not known within ${MOST} poses.`, "Give the solid a simpler shape, or shorten the time.");
 }

@@ -7,10 +7,11 @@ import type { IAutoMovieQuaternion, IAutoMovieStagedCurve } from "@automovie/int
 
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlightWay } from "./IFlightWay";
+import type { ITangent } from "./ITangent";
 import { STATE } from "./STATE";
 import { prepareForcedWay } from "./prepareForcedWay";
 import { solveDense } from "./solveDense";
-import { type ITangent, solveShot } from "./solveShot";
+import { solveShot } from "./solveShot";
 import { writeRoot } from "./writeRoot";
 
 /**

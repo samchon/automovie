@@ -8,11 +8,12 @@ import { refuseInfluence } from "../influence/refuseInfluence";
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlightTouch } from "./IFlightTouch";
 import type { IFlown } from "./IFlown";
+import type { ITangent } from "./ITangent";
 import { STATE } from "./STATE";
 import { findRoots } from "./findRoots";
 import { holdRoot } from "./holdRoot";
 import { readGap } from "./readGap";
-import { type ITangent, solveShot } from "./solveShot";
+import { solveShot } from "./solveShot";
 import { walkFlight } from "./walkFlight";
 import { writeRoot } from "./writeRoot";
 

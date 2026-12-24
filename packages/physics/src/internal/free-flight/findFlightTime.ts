@@ -165,8 +165,9 @@ export function findFlightTime(
   const inside: readonly boolean[] = marks.slice(1).map((to, index) => admits(to === Infinity ? 2 * marks[index] + 1 : (marks[index] + to) / 2));
   let first: number = inside.indexOf(true);
   if (first < 0) {
-    // A range may be a single second, where the slowest begin has just the greatest speed.
-    const only: number | undefined = turns.find((seconds) => Math.abs(speed(seconds) - fast) <= ROUNDING * fast);
+    // A range may be a single second: that of the one speed which is asked, or the slowest begin.
+    const only: number | undefined = marks.find((seconds) => seconds > 0 && seconds < Infinity
+      && speed(seconds) >= slow * (1 - ROUNDING) && speed(seconds) <= fast * (1 + ROUNDING) && exact.every(({ holds }) => holds(seconds)));
     if (only !== undefined) return { success: true, value: { least: only, most: only, prefers: only } };
     const least: number = Math.min(...turns.map(speed));
     return refuse([...statements, least], `at most ${fast} metres per second`, `The place of statement ${target.statement} is reached with no less than ${least} metres per second.`, "Allow this speed, or bring the place nearer.");
