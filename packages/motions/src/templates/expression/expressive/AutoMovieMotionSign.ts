@@ -57,8 +57,8 @@ export namespace AutoMovieMotionSign {
     /** Its name, or a sign of the author's own. */
     readonly sign: Name | ISign;
 
-    /** The hand that leads, or the side to which the head goes first. The right one when absent. */
-    readonly side?: AutoMovieHumanSide;
+    /** The hand that leads, or the side to which the head goes first. Where both hands do the same, either one says it. */
+    readonly side: AutoMovieHumanSide;
 
     /** Whether the other hand does the same. As the sign has it when absent. */
     readonly both?: boolean;
@@ -117,8 +117,8 @@ export namespace AutoMovieMotionSign {
     /** What it is directed at. */
     readonly toward: IAutoMovieFrameReference;
 
-    /** The hand that points. The right one when absent. */
-    readonly side?: AutoMovieHumanSide;
+    /** The hand that points. */
+    readonly side: AutoMovieHumanSide;
 
     /** With what. The index when absent. */
     readonly with?: "index" | "palm" | "gun" | "thumb";
@@ -139,7 +139,7 @@ export namespace AutoMovieMotionSign {
    *
    * @returns The act with the moments `begin`, `stroke0`, `left0` and `end`.
    */
-  export function point({ body, toward, side = "right", with: by = "index", arrives = 0.5, lasts: stays = 0.5, back = 0.5, stood, ...start }: IPoint): IAutoMovieStagingGroup {
+  export function point({ body, toward, side, with: by = "index", arrives = 0.5, lasts: stays = 0.5, back = 0.5, stood, ...start }: IPoint): IAutoMovieStagingGroup {
     const palm: boolean = by === "palm";
     return AutoMovieMotionGesture.gesture({
       ...start, stance: UNSTATED, strokes: [{ arrives, lasts: stays, places: [], shakes: [], shape: AutoMovieMotionGrip.shape({ body, side }, POINTED[by]) }],
@@ -208,7 +208,7 @@ interface ISaid {
 
 function shown(props: IShow): IAutoMovieStagingGroup {
   const { location } = props;
-  return act(props, ({ body, signs, names, side = "right", toward, stood = at("begin") }) => {
+  return act(props, ({ body, signs, names, side, toward, stood = at("begin") }) => {
     const said: readonly ISaid[] = signs.map(posed);
     const back: number | null = said.at(-1)!.times.back ?? null;
     const from = (index: number): IAutoMovieInstantNamed => at(index === 0 ? "begin" : names.leaves(index - 1));

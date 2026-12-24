@@ -80,7 +80,7 @@ interface IRetreat {
 /** Both hands fly up before the chest, and the face is shocked. */
 function flinches(from: IAutoMovieInstantReference): readonly IAutoMovieStagingStatement[] {
   return [
-    AutoMovieMotionSign.give({ id: "wards", location: here(), from, body: "a", sign: "wardOff", stood: STAGE_START }),
+    AutoMovieMotionSign.give({ id: "wards", location: here(), from, body: "a", side: "left", sign: "wardOff", stood: STAGE_START }),
     ...SIDES.map((side) => seen.past(`${side}Palm`, "abdomen", seen.UP, "wards/shown", { least: limbs.arm(0.09) })),
   ];
 }

@@ -39,6 +39,7 @@ export function arrives(
       location,
       from: there,
       body: "ana",
+      side: "right",
       toward: {
         type: "offset",
         from: { type: "world" },

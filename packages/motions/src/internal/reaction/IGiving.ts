@@ -15,7 +15,7 @@ export interface IGiving {
   /** Degrees of further joints by `joint.axis`. */
   readonly bends?: IShown;
 
-  /** What both hands do meanwhile. Absent, further statements or nobody say it. */
+  /** A sign in which both hands do the same meanwhile. Absent, further statements or nobody say it. */
   readonly hands?: keyof typeof SIGNS;
 
   /** Weights of the face. */

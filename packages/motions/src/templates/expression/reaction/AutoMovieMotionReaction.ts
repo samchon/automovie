@@ -108,8 +108,9 @@ export namespace AutoMovieMotionReaction {
             id: "leans", location, from: at("goes/still"), body: bodyOf.id(body), pace: { type: "keyed" },
             keys: [{ when: 0, values: resting }, { when: at("goes/given"), values: given }, { when: at("goes/leaves"), values: given }, { when: at("goes/stands"), values: resting }],
           }),
+          // Both hands do the same, so either side says it.
           ...(hands === undefined ? [] : [AutoMovieMotionSign.give({
-            id: "hands", location, from: at("goes/still"), body, sign: hands, face: null, stood, times: { arrives: at("goes/given"), lasts: at("goes/leaves"), back: typeof back === "number" ? back : times[2] },
+            id: "hands", location, from: at("goes/still"), body, side: "left", sign: hands, face: null, stood, times: { arrives: at("goes/given"), lasts: at("goes/leaves"), back: typeof back === "number" ? back : times[2] },
           })]),
         ],
       };

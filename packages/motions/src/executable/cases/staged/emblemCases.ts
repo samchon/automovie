@@ -147,7 +147,7 @@ function spelling(): IStagedCase {
     },
   });
   return standingCase("expressive-fingerspell", 2.65, () => [
-    AutoMovieMotionSign.phrase({ id: "gesture", location: here(), from: at(STAGE_START.id, 0.3), body: "a", stood: STAGE_START, signs: [letter(0, 80, 0.6), letter(0, 0, 0.2), letter(80, 0, 0.2)] }),
+    AutoMovieMotionSign.phrase({ id: "gesture", location: here(), from: at(STAGE_START.id, 0.3), body: "a", side: "right", stood: STAGE_START, signs: [letter(0, 80, 0.6), letter(0, 0, 0.2), letter(80, 0, 0.2)] }),
   ]);
 }
 

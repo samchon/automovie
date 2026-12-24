@@ -29,7 +29,7 @@ export function signCase(name: string, sign: AutoMovieMotionSign.Name | AutoMovi
 }
 export namespace signCase {
   /** How the sign is given, with further acts and promises. */
-  export interface IGiven extends Pick<AutoMovieMotionSign.IGive, "side" | "both" | "times" | "face"> {
+  export interface IGiven extends Partial<Pick<AutoMovieMotionSign.IGive, "side" | "both" | "times" | "face">> {
     readonly also?: readonly IAutoMovieStagingStatement[];
   }
 }
