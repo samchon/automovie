@@ -14,9 +14,9 @@ Every place of the rim is a frame at the mouth moved by the author's metres, wit
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `dining-sip-hot-drink` checks the order of the stops, the distance of the rim from the mouth while it cools and at the lips, the pucker that is on before the drink and gone at the lips, an upright mug until it is at the lips, the tilt, the mug's return to where it stood and the hand that lets go. `dining-sip-cradled` checks that the left hand is on the mug from the breath to the pause after the sip. The swallow is not judged by a case.
+The case `dining-sip-hot-drink` checks the order of the stops, the distance of the rim from the mouth while it cools and at the lips, the pucker that is on before the drink and gone at the lips, an upright mug until it is at the lips, the tilt, a head that nods with the swallow and is up again after it, the mug's return to where it stood and the hand that lets go. `dining-sip-cradled` checks that the left hand is on the mug from the breath to the pause after the sip.
 
-Unproven: the cases are written, not run, and no case judges the swallow. Repair: judge a channel of the gulp and run the cases when the engine is finished.
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 

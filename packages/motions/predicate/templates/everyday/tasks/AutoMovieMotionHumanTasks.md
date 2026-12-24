@@ -220,9 +220,7 @@ The five places, the four lengths and the digits are parameters. Without keys of
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `task-sew-stitch` asks for the point at every stated place at its event and on the straight way between them.
-
-Broken: the keys of the fingers are given and not judged. Repair: promises on the pads that hold the needle.
+The case `task-sew-stitch` asks for the point at every stated place at its event and on the straight way between them, for the pads of the thumb and the index by the place that is held, and for a middle finger with the bend its key states at `pierced`.
 
 Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 
@@ -246,9 +244,7 @@ The five places, the four lengths and the digits are parameters. The resting nee
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `task-knit-stitch` asks for the working point at every place about the tip of the resting needle, which the other hand keeps where it is.
-
-Broken: the keys of the fingers are given and not judged. Repair: promises on the pads that hold the needle.
+The case `task-knit-stitch` asks for the working point at every place about the tip of the resting needle, which the other hand keeps where it is, for the pad of the thumb by the place that is held, and for an index with the bend its key states at `wrapped`.
 
 Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 

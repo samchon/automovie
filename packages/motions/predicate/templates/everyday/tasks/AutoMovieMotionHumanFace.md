@@ -212,9 +212,9 @@ Distances along the strip, the lean of the stick on it, the places of flame and 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `face-strike-match` and `face-strike-match-shielded` ask for the head 2 cm from the middle of the strip at both ends of the stroke, for at least 3.5 cm along it, for the head 9 to 11 cm from the mouth at `lit`, and for a hand that drops as it is shaken out. The second one asks for the left palm 5 to 10 cm from the flame. `face-flick-lighter` asks for the thumb by the wheel and then on the lever, which goes down at least 2.5 mm, with the flame before the mouth. The turn of the wheel is not judged. `face-puff` asks for the filter at the lips for 1.6 to 2.1 s, then for a hand at least 15 cm lower, a head tipped back and rounded lips. `face-tap-ash` asks for the lit end over the floor of the tray and under the filter, and for the index at the cigarette at both taps. How often the match is shaken is not judged.
+The cases `face-strike-match` and `face-strike-match-shielded` ask for the head 2 cm from the middle of the strip at both ends of the stroke, for at least 3.5 cm along it, for the head 9 to 11 cm from the mouth at `lit`, for a hand that drops, and for a head that goes out at least 2 cm and back twice while it is shaken. The second one asks for the left palm 5 to 10 cm from the flame. `face-flick-lighter` asks for a thumb by the wheel that goes at least 3 mm round with its rim and is then on the lever, which goes down at least 2.5 mm, with the flame before the mouth. `face-puff` asks for the filter at the lips for 1.6 to 2.1 s, then for a hand at least 15 cm lower, a head tipped back and rounded lips. `face-tap-ash` asks for the lit end over the floor of the tray and under the filter, and for the index at the cigarette at both taps.
 
-Unproven: the cases are written, not run, and none judges the turn of the lighter's wheel or how often the match is shaken. Repair: a swing of the head counted between `shaking` and `out` and the way of a site on the wheel, then run them.
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -234,9 +234,9 @@ The frame ahead of the lips is the author's and goes unchanged into the reach.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `face-light-cigarette` is played without a lighter and asks that the right palm is off the mouth at `atFlame` and that both hands end where they began. The suite `AutoMovieMotionHumanFace.test.ts` asks that no contact is declared.
+The case `face-light-cigarette` is played without a lighter and asks that the right palm is off the mouth at `atFlame` and that both hands end where they began. `face-light-cigarette-lighter` holds a lighter and asks for a flame that stands up 9 to 11 cm from the mouth until the release. The suite `AutoMovieMotionHumanFace.test.ts` asks that no contact is declared.
 
-Unproven: the cases are written, not run, and no case holds a lighter. Repair: play it with a held lighter whose flame stands off the lips by the authored way, then run them.
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 

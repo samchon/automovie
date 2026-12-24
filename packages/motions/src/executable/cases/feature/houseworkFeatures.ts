@@ -1,5 +1,5 @@
 import {
-  AutoMovieArchetypeBed, AutoMovieArchetypeBlanket, AutoMovieArchetypeCleaning, AutoMovieArchetypeGarmentStorage, AutoMovieArchetypeIroningSet,
+  AutoMovieArchetypeBed, AutoMovieArchetypeBlanket, AutoMovieArchetypeBroom, AutoMovieArchetypeCleaning, AutoMovieArchetypeGarmentStorage, AutoMovieArchetypeIroningSet,
   AutoMovieArchetypeMirror, AutoMovieArchetypeMop, AutoMovieArchetypePillow, AutoMovieArchetypeStageJacket, AutoMovieArchetypeTableware,
   AutoMovieArchetypeVacuumCleaner, AutoMovieArchetypeWateringCan, AutoMovieArchetypeWindow, AutoMovieArchetypeWindowCovering,
 } from "@automovie/archetypes";
@@ -22,7 +22,7 @@ export function houseworkFeatures(): readonly IMotionFeatureCase[] {
   return [
     dishes(), dishKept(), bed(), corner(), hang(), iron(), water(), waterHeld(), curtains("housework-curtains", "curtain"),
     curtains("housework-curtains-stated", { articulation: "track", handle: "leftDrawEdge", opposite: "rightDrawEdge" }), wand(), tilt(), lift(), sash(),
-    mirror(), columns(), mopping(), vacuuming(),
+    mirror(), columns(), wiped("mop"), wiped("sweep"), vacuuming(),
   ];
 }
 
@@ -524,18 +524,27 @@ function strokes(prop: string, site: string): readonly IMotionFeaturePromise[] {
   ];
 }
 
-function mopping(): IMotionFeatureCase {
-  const near = at(0, 0, 0, -35, X);
+/** A mop or a broom that stands ahead is taken by its shaft and goes over the floor under a leaning trunk. */
+function wiped(mode: "mop" | "sweep"): IMotionFeatureCase {
+  const size = { location: LOCATION, id: "tool", width: 0.3, shaftDiameter: 0.025, mass: 0.7 } as const;
   return workCase({
-    name: "housework-mop-way",
-    props: [loose("mop", AutoMovieArchetypeMop.create({
-      location: LOCATION, id: "mop", width: 0.3, length: 1.39, shaftDiameter: 0.025, mass: 0.7, upperGripHeight: 1.02, lowerGripHeight: 0.75,
-    }), at(0, 0, 0.55, -35, X))],
+    name: `housework-${mode}-way`,
+    props: [loose("tool", mode === "mop"
+      ? AutoMovieArchetypeMop.create({ ...size, length: 1.39, upperGripHeight: 1.02, lowerGripHeight: 0.75 })
+      : AutoMovieArchetypeBroom.create({ ...size, length: 1.56, upperGripHeight: 1.16, lowerGripHeight: 0.86 }), at(0, 0, 0.55, -35, X))],
     play: AutoMovieMotionHumanUtensilTasks.cleanFloorAlongPath({
-      mode: "mop", tool: "mop", grips: { left: "upperGrip", right: "lowerGrip" }, taken: true, near, far: at(0, 0, STROKE, -25, X),
-      passes: passes(0, 0.55), lift: 0.03, body: { gaze: { target: siteOf("mop", "face"), recruit: "head" } }, pace: { approach: 0.8, out: 0.8, back: 0.6 },
+      mode, tool: "tool", grips: { left: "upperGrip", right: "lowerGrip" }, taken: true, near: at(0, 0, 0, -35, X), far: at(0, 0, STROKE, -25, X),
+      passes: passes(0, 0.55), lift: 0.03, body: { lean: { degrees: 10, azimuth: 0 }, gaze: { target: siteOf("tool", "face"), recruit: "head" } },
+      pace: { approach: 0.8, out: 0.8, back: 0.6 },
     }),
-    promises: [...strokes("mop", "face"), gripsOn("left", "mop", "upperGrip", "pass1", "end"), gripsOn("right", "mop", "lowerGrip", "pass1", "end")],
+    promises: [
+      ...strokes("tool", "face"), gripsOn("left", "tool", "upperGrip", "pass1", "end"), gripsOn("right", "tool", "lowerGrip", "pass1", "end"),
+      // Ten degrees over the length of the trunk; upright, the head is over the hips.
+      {
+        type: "past", point: { type: "joint", bone: "head" }, of: { type: "joint", bone: "hips" }, along: AHEAD,
+        during: actingAt("pass1", "pass2"), minimum: 0.08,
+      },
+    ],
   });
 }
 

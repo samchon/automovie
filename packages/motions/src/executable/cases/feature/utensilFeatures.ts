@@ -461,6 +461,18 @@ function worked(stage: IUtensilStage): IMotionFeatureCase[] {
         moved({ type: "site", prop: "tool", site: "tip" }, at("feed"), at("fed")),
         stayed({ type: "site", prop: "tool", site: "tip" }, at("feed"), at("withdrawn")),
         gripping("right", "tool", at("withdrawn")),
+        // The trigger stands 45 mm ahead of the grip and goes in by 2 mm while the bit turns.
+        ...([[FILM_START, FILM_START, 0], [at("feed"), at("withdrawn"), 0.002], [FILM_END, FILM_END, 0]] as const).map(
+          ([from, to, pressed]): IMotionFeaturePromise => ({
+            type: "past", point: { type: "site", prop: "tool", site: "triggerPad" }, of: { type: "site", prop: "tool", site: "grip" },
+            along: { x: 0, y: 0, z: 1 }, during: from === to ? { type: "at", instants: [from] } : { type: "between", from, to },
+            minimum: 0.0445 - pressed, maximum: 0.0455 - pressed,
+          }),
+        ),
+        {
+          type: "meet", a: { type: "region", region: "indexPadRight" }, b: { type: "site", prop: "tool", site: "triggerPad" },
+          during: { type: "between", from: at("feed"), to: at("withdrawn") },
+        },
       ],
     },
     floorStroke("mop", "pushed", () => AutoMovieArchetypeMop.create(stage.mop ?? DEFAULT_MOP)),

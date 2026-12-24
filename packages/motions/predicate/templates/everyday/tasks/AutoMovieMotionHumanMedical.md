@@ -62,9 +62,7 @@ The tip, the region, the joint, the pad and the travel of the plunger, the swab 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `medical-injection` asks for the swab, its end, the injection and the release in order, for the tip on the upper arm and the thumb on the plunger from `inject` to `relax`, and for a plunger that goes 4 cm in between them. The strokes of the swab are not asked.
-
-Broken: no case asks for the wipes. Repair: a promise that counts them.
+The case `medical-injection` asks for the swab, its end, the injection and the release in order, for an index of the other hand on the upper arm that wipes at least 2 cm across it and back three times, for the tip on the upper arm and the thumb on the plunger from `inject` to `relax`, and for a plunger that goes 4 cm in between them.
 
 Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 
@@ -88,9 +86,9 @@ The kind, the lengths, the look and the support are parameters. The way to the s
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `medical-faint-drop` asks for the sway, the drop, the seat and the back on the floor in order, for a breastbone at least half a metre lower on the seat than at the drop, for shut lids and for a lying end. `medical-wall-slump` asks for the same down to the seat and for a seated end.
+The case `medical-faint-drop` asks for the sway, the drop, the seat and the back on the floor in order, for a breastbone at least half a metre lower on the seat than at the drop, for hips that are fastest on the way down and no faster than a free fall, for shut lids and for a lying end. `medical-wall-slump` asks for the same down to the seat and for a seated end.
 
-Broken: the speed of the fall is not asked, and the second case has no wall. Repair: a promise on the fastest moment of the hips, and the wall when the contact exists.
+Broken: the second case has no wall. Repair: the wall when the contact exists.
 
 Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 

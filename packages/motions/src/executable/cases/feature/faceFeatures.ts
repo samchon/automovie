@@ -309,6 +309,8 @@ function matches(): readonly IMotionFeatureCase[] {
       // The burning head is ahead of the fingers that hold it.
       { type: "past", point: siteAt("match", "head"), of: siteAt("match", "grip"), along: X, during: actingAt("lit"), minimum: 0.01 },
       goesTo("match", "head", "litLeft", "shaking", DOWN, 0.1),
+      // Out to the right and back, twice.
+      { type: "swings", point: siteAt("match", "head"), along: { x: -1, y: 0, z: 0 }, count: 2, least: 0.02, during: actingDuring("shaking", "out") },
       ...(windy
         ? [{ type: "apart" as const, a: region("palmLeft"), b: siteAt("match", "head"), during: actingAt("lit"), minimum: 0.05, maximum: 0.1 }]
         : []),
@@ -341,6 +343,8 @@ function lighting(): IMotionFeatureCase {
       { type: "meet", a: region("thumbPadRight"), b: siteAt("lighter", "valve"), during: actingDuring("burning", "shut") },
       goesTo("lighter", "valve", "sparked", "burning", DOWN, 0.0025),
       { type: "apart", a: region("thumbPadRight"), b: siteAt("lighter", "wheel"), during: actingAt("raised"), maximum: 0.01 },
+      // The thumb goes round with the rim, 60 degrees about a wheel of 4 mm, while the lighter stays before the mouth.
+      { type: "travel", point: region("thumbPadRight"), from: actingEvent("raised"), to: actingEvent("sparked"), minimum: 0.003 },
       { type: "apart", a: region("palmLeft"), b: siteAt("lighter", "flame"), during: actingAt("burning"), minimum: 0.05, maximum: 0.1 },
     ],
   });

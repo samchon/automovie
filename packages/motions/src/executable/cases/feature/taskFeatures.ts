@@ -155,6 +155,7 @@ function sewing(): IMotionFeatureCase {
     order: ["pierced", "underFabric", "emerged", "drawn"], seconds: 1.3,
     tool: () => craftTool("tool", "needle", "right"),
     place: (body) => ({ x: -0.05, y: body.shoulderHeight - body.upperArm, z: body.forearm }),
+    seen: [...pinched(["thumb", "index"], "start", "end"), bentAs("middle", "pierced", 8)],
     basis: { y: UP, z: AHEAD },
     points: [
       { x: 0, y: 0.02, z: 0 }, { x: 0, y: -0.003, z: 0.005 }, { x: 0, y: -0.006, z: 0.012 }, { x: 0, y: 0, z: 0.02 },
@@ -211,7 +212,25 @@ function knitting(): IMotionFeatureCase {
       within: AutoMovieGeometryFilmToleranceOperations.FILM_SLIP,
     },
     gripsOn("left", "resting", "grip", "start", "end"), gripsOn("right", "tool", "grip", "start", "end"),
+    // The thumb keeps the needle while the index is held to the yarn.
+    ...pinched(["thumb"], "start", "end"), bentAs("index", "wrapped", 10),
   ]);
+}
+
+/** These pads of the right hand lie by the place where it holds the tool. */
+function pinched(digits: readonly ("thumb" | "index")[], from: string, to: string): readonly IMotionFeaturePromise[] {
+  return digits.map((digit) => ({
+    type: "apart", a: region(`${digit}PadRight`), b: siteAt("tool", "grip"), during: actingDuring(from, to), maximum: 0.02,
+  }));
+}
+
+/** The first joint of a digit has the bend that the play states at its event. */
+function bentAs(digit: "index" | "middle", event: string, degrees: number): IMotionFeaturePromise {
+  const slack: number = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
+  return {
+    type: "bend", bone: digit === "index" ? "rightIndexProximal" : "rightMiddleProximal", axis: "flexion", during: actingAt(event),
+    minimum: degrees - slack, maximum: degrees + slack,
+  };
 }
 
 /** The brick comes down flat on its bed, stays there once the hand has let it go, and the hand goes. */

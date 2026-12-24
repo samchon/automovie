@@ -66,6 +66,8 @@ export function medicalFeatures(): readonly IMotionFeatureCase[] {
     }), ["swab", "swabbed", "inject", "relax"], {
       ...EXAMINATION, props: () => [{ ...instrument("syringe", "syringe", "flange"), travels: { plunger: DRAWN } }],
       seen: [
+        { type: "meet", a: region("indexPadLeft"), b: { type: "region", region: "upperArmLeft", subject: "b" }, during: actingAt("swab") },
+        { type: "swings", point: region("indexPadLeft"), along: { x: 0, y: 0, z: 1 }, count: 3, least: 0.02, during: actingDuring("swab", "swabbed") },
         { type: "meet", a: siteAt("syringe", "needleTip"), b: { type: "region", region: "upperArmLeft", subject: "b" }, during: actingDuring("inject", "relax") },
         { type: "meet", a: region("thumbPadRight"), b: siteAt("syringe", "plungerPad"), during: actingDuring("inject", "relax") },
         ...([["inject", 0], ["relax", DRAWN]] as const).map(([event, pushed]): IMotionFeaturePromise => ({
@@ -139,6 +141,8 @@ function fallen(event: string): readonly IMotionFeaturePromise[] {
   return [
     { type: "contact", part: "seat", open: true, during: actingAt(event) }, actingRises("sternum", "drop", event, { maximum: -0.5 }),
     actingShows("eyeBlinkLeft", event, 1),
+    // The hips are never faster than on the way down, and gravity alone gives a fall from hip height 4.2 m/s.
+    { type: "fastest", point: { type: "joint", bone: "hips" }, during: actingDuring("drop", event), maximum: 4.2 },
   ];
 }
 

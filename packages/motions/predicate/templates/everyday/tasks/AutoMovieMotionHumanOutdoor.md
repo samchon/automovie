@@ -14,9 +14,9 @@ The poses of the shovel, the tread, the share of the weight on it, the places of
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `outdoor-shovel-dig` asks, for each of two scoops, for the right sole on the shovel while the blade goes down at least 18 cm and off it afterwards, for a left sole that bears throughout, for a grip that is drawn back at least 20 cm, for a blade raised at least 45 cm and carried at least 60 cm to the left, and for a left knee bent at least 35 degrees. The roll that empties the blade is not judged. `outdoor-plant-seedling` asks for the way of the trowel down and up, for both hands on the plant while it goes down at least 18 cm, and for palms that close in at least 8 cm and then press down at least 12 mm.
+The case `outdoor-shovel-dig` asks, for each of two scoops, for the right sole on the shovel while the blade goes down at least 18 cm and off it afterwards, for a left sole that bears throughout, for a grip that is drawn back at least 20 cm, for a blade raised at least 45 cm and carried at least 60 cm to the left, for a back of the blade that looks within 47 degrees of straight down under the load and at least 60 degrees off it once it is tipped, and for a left knee bent at least 35 degrees. `outdoor-plant-seedling` asks for the way of the trowel down and up, for both hands on the plant while it goes down at least 18 cm, and for palms that close in at least 8 cm and then press down at least 12 mm.
 
-Broken: the soil stays where it is. Repair: matter that is parted and heaped at the instants of an action, which the engine lacks, as the tag at the function says. Unproven: the cases are written, not run. Repair: judge the roll of the blade, and run them when the engine is finished.
+Broken: the soil stays where it is. Repair: matter that is parted and heaped at the instants of an action, which the engine lacks, as the tag at the function says. Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 

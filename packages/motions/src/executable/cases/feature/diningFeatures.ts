@@ -2,10 +2,11 @@ import { AutoMovieArchetypeCleaning, AutoMovieArchetypeDrinkware, AutoMovieArche
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
+import { AutoMovieMotionHumanFaceAct } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanFaceAct";
 import { AutoMovieMotionHumanDining as Dining } from "../../../templates/everyday/household/AutoMovieMotionHumanDining";
 import { AutoMovieMotionHumanKitchen as Kitchen } from "../../../templates/everyday/household/AutoMovieMotionHumanKitchen";
 import { socialActCase } from "../internal/socialActCase";
-import { actingAt, actingDuring, actingEvent, actingOrder, actingRests, actingShows } from "./actingCase";
+import { actingAt, actingBends, actingDuring, actingEvent, actingOrder, actingRests, actingShows } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { AHEAD, BENCH, goesTo, gripsOn, owns, region, siteAt, TOP, touches, UP, workCase, X } from "./workCase";
@@ -18,6 +19,9 @@ export function diningFeatures(): readonly IMotionFeatureCase[] {
 }
 
 const DOWN = { x: 0, y: -1, z: 0 } as const;
+
+/** How strongly the sip is swallowed, from 0 to 1. */
+const SWALLOW = 0.8;
 
 /** A mug on a counter or in the hand; the lip that is drunk from is toward the performer. */
 function sip(cradled: boolean): IMotionFeatureCase {
@@ -38,7 +42,7 @@ function sip(cradled: boolean): IMotionFeatureCase {
         // The side of the mug away from its handle.
         ? { cradle: { type: "proportional", of: { type: "site", entity: "mug", site: "body" }, axes: "heading", x: { metres: 0.0445 }, facing: { y: X, z: UP } } }
         : { rest: { type: "rest", on: { type: "world", transform: stand } } }),
-      blow: { face: Kitchen.BLOW, seconds: 1.2 }, swallow: 0.8, body: { angles: { neck: [6, 0, 0] } },
+      blow: { face: Kitchen.BLOW, seconds: 1.2 }, swallow: SWALLOW, body: { angles: { neck: [6, 0, 0] } },
       pace: { reach: 0.8, raise: 1, near: 0.5, tilt: 0.4, sip: 0.8, pause: 0.6, lower: 0.9, withdraw: 0.5 },
     }),
     promises: [
@@ -51,6 +55,9 @@ function sip(cradled: boolean): IMotionFeatureCase {
       { type: "past", point: siteAt("mug", "body"), of: lip, along: AHEAD, during: actingAt("sipped", "sippedLeft"), minimum: 0.0525 },
       goesTo("mug", "lip", "sippedLeft", "righted", DOWN, 0.03),
       { type: "last", from: actingEvent("righted"), to: actingEvent("rightedLeft"), minimum: 0.4 },
+      // The head nods as it swallows and comes up again.
+      actingBends("head", "flexion", "swallowing", SWALLOW * AutoMovieMotionHumanFaceAct.ORAL_HABIT_GULP_HEAD_DIP, "righted"),
+      actingBends("head", "flexion", "rightedLeft", 0, "righted"),
       ...(cradled ? [
         touches("left", "mug", true, actingDuring("cooling", "rightedLeft")), owns("mug", actingDuring("cupTaken", "end")),
       ] : [

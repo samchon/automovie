@@ -1,4 +1,6 @@
-import { AutoMovieArchetypeCigarette, AutoMovieArchetypeMakeupItem, AutoMovieArchetypeTissue } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeCigarette, AutoMovieArchetypeLighter, AutoMovieArchetypeMakeupItem, AutoMovieArchetypeTissue,
+} from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
@@ -160,6 +162,26 @@ export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatur
           b: { type: "region", region: "mouth" },
           during: { type: "at", instants: ["atFlame"] },
           minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+        },
+      ],
+    ),
+    held(
+      "face-light-cigarette-lighter",
+      socialActCase.inHand("lighter", AutoMovieArchetypeLighter.create({
+        location: here(), id: "lighter", model: "J26",
+      }), "right", "grip", { wheel: 60, valve: 0 }),
+      () => AutoMovieMotionHumanFace.lightCigarette({
+        ...(stage.lightCigarette ?? DEFAULT_LIGHT_CIGARETTE), hand: "right", prop: "lighter", point: "flame",
+      }),
+      "atFlame",
+      [
+        {
+          type: "apart", a: { type: "site", prop: "lighter", site: "flame" }, b: { type: "region", region: "mouth" },
+          during: actingDuring("atFlame", "release"), minimum: 0.09, maximum: 0.11,
+        },
+        {
+          type: "faces", point: { type: "site", prop: "lighter", site: "flame" }, toward: { x: 0, y: 1, z: 0 },
+          during: actingDuring("atFlame", "release"), maximum: 10,
         },
       ],
     ),

@@ -254,9 +254,9 @@ The place of each pass, the two poses of the tool in it, the soles and all secon
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `housework-mop-way` and `housework-vacuum-way` check the order of two passes, the way of the head out and back, its height over the floor from the first stroke to the end, the step that goes with each stroke and the foot that then stays, and the grips. The vacuum case also checks the free hand.
+The cases `housework-mop-way` and `housework-vacuum-way` check the order of two passes, the way of the head out and back, its height over the floor from the first stroke to the end, the step that goes with each stroke and the foot that then stays, and the grips. The vacuum case also checks the free hand, and the mop case a head that is at least 8 cm ahead of the hips under a lean of 10 degrees. `housework-sweep-way` plays the same way with a broom.
 
-Unproven: the cases are written, not run, and no case judges the lean of the trunk or a broom. Repair: ask the mop case for the lean its `body` states, play the way with a broom, then run them.
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -342,8 +342,8 @@ The two points of the bit, their frame and the seconds are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `utensil-drill` checks the order, that the tip goes in and is back where it was, and the grip.
+The case `utensil-drill` checks the order, that the tip goes in and is back where it was, the grip, and a trigger that is out at the start, 2 mm in with the index on it from `feed` to `withdrawn` and out again at the end.
 
-Unproven: the cases are written, not run, and the travel of the trigger is not judged. Repair: ask the case for the way of `triggerPad` from the start to `feed` and back, then run them.
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false

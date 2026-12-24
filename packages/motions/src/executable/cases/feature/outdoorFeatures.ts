@@ -55,6 +55,9 @@ function dig(): IMotionFeatureCase {
         goesTo("shovel", "grip", `footBack${i}`, `pried${i}`, BACK, 0.2),
         goesTo("shovel", "face", `pried${i}`, `lifted${i}`, UP, 0.45),
         goesTo("shovel", "face", `lifted${i}`, `swung${i}`, X, 0.6),
+        // The back of the blade looks down under the load, 42 degrees off as the shaft slants, and 68 once it has rolled.
+        { type: "faces", point: siteAt("shovel", "shaft"), toward: DOWN, during: actingAt(`swung${i}`), maximum: 47 },
+        { type: "faces", point: siteAt("shovel", "shaft"), toward: DOWN, during: actingAt(`dumped${i}`), minimum: 60 },
         { type: "bend", bone: "leftLowerLeg", axis: "flexion", during: actingAt(`pried${i}`), minimum: 35 },
       ]),
       gripsOn("right", "shovel", "grip", "shovelHeld", "end"),
