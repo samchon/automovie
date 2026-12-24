@@ -273,20 +273,23 @@ describe("The rig of a person", (): void => {
       assert.ok(result.success);
       return (result.warnings ?? []).map(({ severity, value }) => [severity, value]);
     };
-    const [body, whole, skin, shoulder, elbow, hip, jaw, shares, legs, single] = named(person);
+    const [body, whole, skin, shoulder, girdle, elbow, hip, reach, shin, jaw, shares, legs, single] = named(person);
     assert.deepEqual(body, ["warning", "coco18"]);
     assert.deepEqual(whole, ["warning", "coco-wholebody"]);
     assert.deepEqual(skin, ["warning", "skin"]);
     assert.deepEqual(shoulder, ["warning", "leftUpperArm, rightUpperArm"]);
+    assert.deepEqual(girdle, ["warning", "leftShoulder, rightShoulder"]);
     assert.deepEqual(elbow, ["warning", "leftLowerArm, rightLowerArm"]);
     assert.deepEqual(hip, ["warning", "leftUpperLeg, rightUpperLeg"]);
+    assert.deepEqual(reach, ["warning", "leftUpperLeg.flexion, rightUpperLeg.flexion"]);
+    assert.deepEqual(shin, ["warning", "leftLowerLeg, rightLowerLeg"]);
     assert.deepEqual(jaw, ["warning", "jawOpen, jawLeft, jawRight, jawForward"]);
     assert.deepEqual(shares, ["warning", rig.shares!.map(({ id }) => id).join(", ")]);
     assert.deepEqual(legs, ["warning", ["left", "right"].flatMap((side) =>
       ["UpperLeg", "LowerLeg", "Foot"].map((bone) => `${side}${bone}.flexion`)).join(", ")]);
     assert.match(JSON.stringify(single), /leftUpperArm\.y.*leftLowerArm\.flexion.*leftUpperLeg\.abduction/u);
     // Nobody measured a strength without a weight, so none is assumed either.
-    assert.deepEqual(named(unweighed), [body, whole, skin, shoulder, elbow, hip, jaw, shares]);
+    assert.deepEqual(named(unweighed), [body, whole, skin, shoulder, girdle, elbow, hip, reach, shin, jaw, shares]);
     const blind: Rig = { ...rig, sites: rig.sites!.filter(({ id }) => id !== "eyes") };
     assert.deepEqual(figureWarnings(blind).map(({ value }) => value).slice(0, 4), ["eyes", "coco18", "coco-wholebody", "skin"]);
   });

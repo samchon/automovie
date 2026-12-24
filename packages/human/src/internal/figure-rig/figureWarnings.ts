@@ -38,12 +38,24 @@ export function figureWarnings({ joints, shares, sites }: IAutoMovieModelProduct
       "The skin has a measured border. The two differ between the axes, and an arm that hangs may go 30 degrees inward here and 3.25 there.",
     ),
     warning(
+      "leftShoulder, rightShoulder", "shoulder blades and collar bones that follow a raised arm",
+      "The rig has no part between chest and upper arm. The whole raise happens at one ball that stays in its place, so the trunk makes up for the way that a shoulder moves in a reach.",
+    ),
+    warning(
       "leftLowerArm, rightLowerArm", "the measured place of the elbow by the place of the hand",
       "The elbow is assumed to stay down and back. The direction says nothing for a hand high above the shoulder.",
     ),
     warning(
       "leftUpperLeg, rightUpperLeg", "a border of a hip over flexion and side lift together",
       "The skin bounds the whole swing of a hip. The rig bounds each of its axes alone, so it lets a thigh that is bent and lifted aside swing further.",
+    ),
+    warning(
+      "leftUpperLeg.flexion, rightUpperLeg.flexion", "how far this person raises a straight leg",
+      "The range is that of a hip whose knee is bent. The muscles behind the thigh stop most people earlier when the knee is straight, and training moves that limit, so no number is assumed.",
+    ),
+    warning(
+      "leftLowerLeg, rightLowerLeg", "the turn of a shin that comes with the bend of its knee",
+      "The rig bends a knee about one fixed axis. A real shin also turns about its length by some 15 degrees over the first 90 degrees of the bend.",
     ),
     warning(
       "jawOpen, jawLeft, jawRight, jawForward", "the hinge of the jaw and its range on this person",
