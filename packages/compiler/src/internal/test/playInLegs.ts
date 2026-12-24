@@ -4,19 +4,13 @@ import assert from "node:assert/strict";
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { createDatabase } from "../records/createDatabase";
 import type { ILegAsked } from "../staging-compilation/ILegAsked";
-import type { ILegPlayed } from "../staging-compilation/ILegPlayed";
 import type { ILegRead } from "../staging-compilation/ILegRead";
 import type { IOpenedLeg } from "../staging-compilation/IOpenedLeg";
-import type { IPassState } from "../staging-compilation/IPassState";
-import type { IPasses } from "../staging-compilation/IPasses";
 import type { IPlayedLegs } from "../staging-compilation/IPlayedLegs";
-import type { ITimed } from "../staging-compilation/ITimed";
-import { layWays } from "../staging-compilation/layWays";
+import { playLeg } from "../staging-compilation/playLeg";
 import { playLegs } from "../staging-compilation/playLegs";
-import { playSteps } from "../staging-compilation/playSteps";
 import { readDeclaration } from "../staging-compilation/readDeclaration";
 import { registerPasses } from "../staging-compilation/registerPasses";
-import { setTimes } from "../staging-compilation/setTimes";
 import { writeMovement } from "../staging-compilation/writeMovement";
 import { read } from "./read";
 
@@ -27,11 +21,7 @@ interface IInLegs extends IPlayedLegs {
 }
 
 /**
- * Play a staging without loose things through the loop over its legs, for a test of the loop.
- *
- * The player works every leg out from the begin of the staging and not from the state at its second.
- * The loop takes from it only what lies behind that second, for the bodies that begin there. So a body
- * can jump at the seam, and a test of what is steady there needs the player that is shipped.
+ * Play a staging without loose things through the loop over its legs, with the player that is shipped.
  */
 export function playInLegs(staging: IAutoMovieStaging): IInLegs {
   const db = createDatabase();
@@ -50,48 +40,21 @@ export function playInLegs(staging: IAutoMovieStaging): IInLegs {
       passes,
       read: readLeg,
       play: (asked) => {
-        const { opened, played } = playOne(asked);
-        legs.push({ second: asked.leg.second, bodies: [...opened.bodies].map((body) => played.timed.staging.bodies[body]!.id) });
-        return { success: true, value: played };
+        let bodies: readonly string[] = [];
+        const open: ILegAsked["open"] = (plan) => {
+          const opened: IOpenedLeg | null = asked.open(plan);
+          if (plan.world === null && opened !== null) bodies = [...opened.bodies].map((body) => plan.timed.staging.bodies[body]!.id);
+          return opened;
+        };
+        const played = playLeg({ ...asked, open });
+        legs.push({ second: asked.leg.second, bodies });
+        return played;
       },
       write: (timed, movement, loose, end) => writeMovement(timed, movement, { part: "", loose, ...(end === undefined ? {} : { end }) }),
     }));
   });
   db.close();
   return { ...answer, legs };
-}
-
-/** Play one leg to the end of the staging. */
-function playOne({ passes: services, staging, reads, leg, state: begun, open }: ILegAsked): { readonly opened: IOpenedLeg; readonly played: ILegPlayed } {
-  let told: IPasses.IFinding[] = [];
-  const passes: IPasses = { ...services, tell: (finding) => told.push(finding) };
-  const ways = valueOf(layWays({ passes, staging, reads }));
-  const solve = (state: IPassState): IAutoMovieStagingResult<ITimed> => setTimes({ passes, staging, reads, ways, state, leg });
-  const laid: readonly IPasses.IFinding[] = told;
-  let state: IPassState = begun;
-  let timed: ITimed = valueOf(solve(state));
-  for (;;) {
-    told = [];
-    const one = valueOf(playSteps(timed, state, solve));
-    if (one.type !== "played") {
-      ({ timed, state } = one);
-      continue;
-    }
-    const opened: IOpenedLeg | null = open({ world: null, timed: { ...one.timed, tracks: one.tracks }, requests: [] });
-    assert.ok(opened !== null, "The declared movement was not opened.");
-    return {
-      opened,
-      played: {
-        timed: one.timed,
-        state,
-        played: one,
-        loose: [],
-        done: new Set(one.timed.steps.keys()),
-        worlds: new Map(),
-        told: [...laid, ...told, ...one.timed.told].map((finding) => ({ finding, second: null })),
-      },
-    };
-  }
 }
 
 function valueOf<Value>(result: IAutoMovieStagingResult<Value, unknown>): Value {
