@@ -20,6 +20,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./cases": "./src/vitest/playCases.ts",
+    "./locate-sources": "./src/bundle/locateSources.ts",
     "./node-target": "./src/bundle/nodeTarget.ts",
     "./satisfied": "./src/evidence/checkSatisfiedLines.ts",
     "./sdk": "./src/sdk/checkSdk.ts",

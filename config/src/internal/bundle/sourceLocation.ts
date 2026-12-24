@@ -1,8 +1,8 @@
 import * as fs from "node:fs";
 import { pathToFileURL } from "node:url";
 
-import type { Esbuild } from "./Esbuild";
 import type { ILocationMarker } from "./ILocationMarker";
+import type { ISourceTransformer } from "./ISourceTransformer";
 import { defineLocations } from "./defineLocations.ts";
 
 /**
@@ -18,7 +18,7 @@ import { defineLocations } from "./defineLocations.ts";
  * @returns The source as JavaScript.
  */
 export async function sourceLocation(
-  esbuild: Esbuild,
+  esbuild: ISourceTransformer,
   file: string,
 ): Promise<string> {
   const url: string = JSON.stringify(pathToFileURL(file).href);
