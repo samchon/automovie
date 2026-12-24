@@ -10,13 +10,22 @@ type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Findin
  * a measurement.
  */
 export function figureWarnings({ joints, shares, sites }: IAutoMovieModelProducts["rig"]): readonly Finding[] {
-  const { SITES, SKIN } = AutoMovieHumanRigIds;
+  const { LANDMARKS, SITES, SKIN } =AutoMovieHumanRigIds;
   const strong: readonly string[] = (joints ?? []).filter(hasStrength).map(({ id }) => id);
   return [
     ...(sites?.some(({ id }) => id === SITES.eyes) ? [] : [warning(
       SITES.eyes, "both eyes among the measured joints",
-      "The figure has no measured eyes, so its head has neither the point between them nor an end that looks.",
+      "The figure has no measured eyes, so its head has neither the point between them nor an end that looks. " +
+      "Its keypoint pictures place the eyes by the proportions of one other head.",
     )]),
+    warning(
+      LANDMARKS.body, "a nose and ears measured on the person",
+      "The keypoint pictures place nose and ears by the proportions of one other head, in distances between the eyes.",
+    ),
+    warning(
+      LANDMARKS.wholeBody, "the points 40 to 90 of the inner face on the drawn skin",
+      "The rig has no skin, so this keypoint picture shows no lips, no brows and no outline of eyes and nose.",
+    ),
     warning(
       SKIN, "a coefficient of friction measured on the sole and on each other surface that touches",
       "One coefficient stands for all skin. It was measured on sliding palms against five materials, and the sole is assumed to hold alike.",

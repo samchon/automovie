@@ -60,6 +60,12 @@ export namespace AutoMovieHumanRigIds {
     headTurn: "headTurn",
   } as const;
 
+  /** Keypoint pictures: the body with its hands, and the same with toes. */
+  export const LANDMARKS = {
+    body: "coco18",
+    wholeBody: "coco-wholebody",
+  } as const;
+
   /** The map that changes left and right. */
   export const MIRROR = "mirror" as const;
 

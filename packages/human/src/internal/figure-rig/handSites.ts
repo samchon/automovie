@@ -7,6 +7,7 @@ import type { IHumanFigure } from "./IHumanFigure";
 import type { IRestingFace } from "./IRestingFace";
 import { figurePart } from "./figurePart";
 import { hullPoints } from "./hullPoints";
+import { jointTip } from "./jointTip";
 import { rectangle } from "./rectangle";
 import { restingFace } from "./restingFace";
 
@@ -29,9 +30,7 @@ export function handSites({ solids, joints }: Pick<IHumanFigure, "solids" | "joi
     },
     ...FIGURE_DIGITS.map((digit): IAutoMovieRigSite => {
       const { carrier } = figurePart(solids, `${side}${digit}Distal`);
-      const tip = joints.find(({ bone }) => bone === carrier.bone)?.tip;
-      if (!tip) throw new Error(`The figure has no measured tip of ${carrier.bone}.`);
-      const position: IAutoMovieVector3 = V.subtract({ x: tip[0], y: tip[1], z: tip[2] }, carrier.origin);
+      const position: IAutoMovieVector3 = V.subtract(jointTip(joints, `${side}${digit}Distal`), carrier.origin);
       return {
         id: SITES[`${side}${digit}Tip`], material: SKIN, surface: { type: "point" },
         on: {

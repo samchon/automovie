@@ -120,6 +120,61 @@ describe("The rig of a person", (): void => {
     }
   });
 
+  test("its keypoint pictures lie on the measured person, the left as the image of the right", (): void => {
+    const humanoid = compiler.model.product(person, { type: "humanoid" });
+    assert.ok(humanoid.success);
+    const measured = (bone: string, end: "position" | "tip" = "position"): IAutoMovieVector3 => {
+      const [x, y, z] = humanoid.value.joints.find((joint) => joint.bone === bone)![end]!;
+      const [a, b, c] = humanoid.value.joints.find((joint) => joint.bone === "hips")!.position;
+      return { x: x - a, y: y - b, z: z - c };
+    };
+    const frames = framesOf(rig, { leftUpperArm: { y: -90 }, rightUpperArm: { y: 90 } });
+    const [body, whole] = rig.landmarks!.map(({ points }) => new Map(points.map(({ id, source }): [string, IAutoMovieVector3] => [
+      id,
+      source.reduce((sum: IAutoMovieVector3, place): IAutoMovieVector3 => {
+        assert.ok(place.type === "joint");
+        const { on } = rig.sites!.find(({ id: site }) => site === place.joint) ?? { on: null };
+        const frame: IAutoMovieRigidTransform = on?.type === "link"
+          ? AutoMovieGeometryRigidTransform.prepareCompose(frames.get(on.id)!)(on.frame) : frames.get(place.joint)!;
+        const at = AutoMovieGeometryRigidTransform.preparePoint(frame)(place.offset ?? { x: 0, y: 0, z: 0 });
+        return V.add(sum, V.scale(at, place.weight));
+      }, { x: 0, y: 0, z: 0 }),
+    ])));
+    const same = (id: string, expected: IAutoMovieVector3): void => {
+      const gap: number = V.length(V.subtract(whole!.get(id)!, expected));
+      assert.ok(gap < 1e-9, `${id} is ${gap} m away`);
+    };
+    same("body.4", measured("rightHand"));
+    same("body.13", measured("leftFoot"));
+    same("body.15", measured("leftEye"));
+    same("leftHand.1", measured("leftThumbMetacarpal"));
+    same("leftHand.8", measured("leftIndexDistal", "tip"));
+    same("rightHand.20", measured("rightLittleDistal", "tip"));
+    same("toe.0", V.scale(V.add(measured("leftHalluxDistal", "tip"), measured("leftToe5Distal", "tip")), 0.5));
+
+    const image = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: -x, y, z });
+    for (const [right, left] of [[2, 5], [3, 6], [4, 7], [8, 11], [9, 12], [10, 13], [14, 15], [16, 17]] as const)
+      same(`body.${right}`, image(whole!.get(`body.${left}`)!));
+    for (let point: number = 0; point <= 20; ++point) same(`rightHand.${point}`, image(whole!.get(`leftHand.${point}`)!));
+    same("toe.1", image(whole!.get("toe.0")!));
+    for (const middle of ["body.0", "body.1"]) same(middle, image(whole!.get(middle)!));
+
+    // The nose is ahead of the eyes and below them, and an ear lies outside and behind.
+    const [nose, eye, ear] = ["body.0", "body.15", "body.17"].map((id) => whole!.get(id)!) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
+    assert.ok(nose.z > eye.z && nose.y < eye.y && ear.x > eye.x && ear.z < eye.z);
+    for (const [id, point] of body!) assert.deepEqual(point, whole!.get(id));
+  });
+
+  test("a keypoint picture draws every point that it has and no other", (): void => {
+    for (const { points, layers } of rig.landmarks!) {
+      const drawn: ReadonlySet<string> = new Set(layers.flat().flatMap((shape) => shape.type === "disc" ? [shape.at] : [shape.from, shape.to]));
+      assert.deepEqual([...drawn].sort(), points.map(({ id }) => id).sort());
+      // From the back to the front: the limbs, what caps them, and the hands.
+      assert.deepEqual(layers.map((layer) => [...new Set(layer.map(({ type }) => type))]), [["ellipse"], ["disc"], ["line", "disc"]]);
+      assert.ok(layers.flat().every(({ color }) => color.every((share) => share >= 0 && share <= 1) && Math.max(...color) > 0));
+    }
+  });
+
   test("a person whom nobody weighed has no mass and no strength", (): void => {
     const { massKg: _weight, ...unweighed } = person;
     const light: Rig = rigOf(unweighed);
@@ -137,7 +192,9 @@ describe("The rig of a person", (): void => {
       assert.ok(result.success);
       return (result.warnings ?? []).map(({ severity, value }) => [severity, value]);
     };
-    const [skin, shoulder, elbow, hip, shares, strength] = named(person);
+    const [body, whole, skin, shoulder, elbow, hip, shares, strength] = named(person);
+    assert.deepEqual(body, ["warning", "coco18"]);
+    assert.deepEqual(whole, ["warning", "coco-wholebody"]);
     assert.deepEqual(skin, ["warning", "skin"]);
     assert.deepEqual(shoulder, ["warning", "leftUpperArm, rightUpperArm"]);
     assert.deepEqual(elbow, ["warning", "leftLowerArm, rightLowerArm"]);
@@ -145,8 +202,8 @@ describe("The rig of a person", (): void => {
     assert.deepEqual(shares, ["warning", rig.shares!.map(({ id }) => id).join(", ")]);
     assert.match(JSON.stringify(strength), /leftLowerLeg/u);
     // Nobody measured a strength without a weight, so none is assumed either.
-    assert.deepEqual(named(unweighed), [skin, shoulder, elbow, hip, shares]);
+    assert.deepEqual(named(unweighed), [body, whole, skin, shoulder, elbow, hip, shares]);
     const blind: Rig = { ...rig, sites: rig.sites!.filter(({ id }) => id !== "eyes") };
-    assert.deepEqual(figureWarnings(blind).map(({ value }) => value).slice(0, 2), ["eyes", "skin"]);
+    assert.deepEqual(figureWarnings(blind).map(({ value }) => value).slice(0, 4), ["eyes", "coco18", "coco-wholebody", "skin"]);
   });
 });

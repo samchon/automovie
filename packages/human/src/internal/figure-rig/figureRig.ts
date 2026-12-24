@@ -7,6 +7,7 @@ import { eyeSite } from "./eyeSite";
 import { figureCouplings } from "./figureCouplings";
 import { figureEnds } from "./figureEnds";
 import { figureJoints } from "./figureJoints";
+import { figureLandmarks } from "./figureLandmarks";
 import { figureLinks } from "./figureLinks";
 import { figureMirror } from "./figureMirror";
 import { figureShares } from "./figureShares";
@@ -36,6 +37,7 @@ export function figureRig(id: string, figure: IHumanFigure): IAutoMovieModelProd
     carriers: [{ link: "hips", ends: [ENDS.leftHeel, ENDS.leftToes, ENDS.rightHeel, ENDS.rightToes] }],
     symmetries: [figureMirror([links, joints, sites, ends].flatMap((parts) => parts.map((part) => part.id)))],
     materials: [{ id: SKIN, friction: SKIN_FRICTION }],
+    landmarks: figureLandmarks(figure),
   };
 }
 
