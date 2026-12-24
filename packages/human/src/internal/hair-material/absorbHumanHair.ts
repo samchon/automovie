@@ -5,7 +5,7 @@ import { humanHairTint } from "./humanHairTint";
 /**
  * Linear colour of hair with an amount of either pigment.
  *
- * Both absorb in proportion to their amount, and hair without any keeps the measured
+ * Both absorb in proportion to their amount, and hair without any keeps the
  * colour of white hair.
  *
  * @reference [charbaby](https://github.com/directed-games/charbaby): the absorption of both

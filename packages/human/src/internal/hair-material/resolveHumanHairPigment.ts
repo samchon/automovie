@@ -9,7 +9,7 @@ import { humanHairTint } from "./humanHairTint";
  * Read what makes an authored hair colour. No other place turns the word or the record into
  * numbers.
  *
- * A label is the measured colour of a group of people. Gray hair is dark brown hair of
+ * A label is a colour of `HUMAN_HAIR_SWATCHES`. Gray hair is dark brown hair of
  * which a share has lost its pigment.
  *
  * @reference [charbaby](https://github.com/directed-games/charbaby): the share of white
