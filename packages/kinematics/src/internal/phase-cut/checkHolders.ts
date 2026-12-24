@@ -12,7 +12,7 @@ import type { IGroupSpan } from "./IGroupSpan";
 import type { IMomentGroups } from "./IMomentGroups";
 import { cutFinding } from "./cutFinding";
 import { frameNeeds } from "./frameNeeds";
-import { groupSpan } from "./groupSpan";
+import { holdingSpan } from "./holdingSpan";
 import { isMovedWithin } from "./isMovedWithin";
 
 /**
@@ -28,7 +28,7 @@ export function checkHolders(
   groups: IMomentGroups,
 ): readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] {
   const spans: readonly (IGroupSpan | null)[] = statements.map((statement: IAutoMovieResolvedStatement): IGroupSpan | null =>
-    groupSpan(groups, statement));
+    holdingSpan(groups, statement));
   const holders: readonly (readonly [statement: number, span: IGroupSpan])[][] = bodies.map(() => []);
   statements.forEach(({ statement, frames }: IAutoMovieResolvedStatement, index: number): void => {
     const span: IGroupSpan | null = spans[index];

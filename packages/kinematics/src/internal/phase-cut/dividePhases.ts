@@ -7,7 +7,7 @@ import type {
 
 import type { IGroupSpan } from "./IGroupSpan";
 import type { IMomentGroups } from "./IMomentGroups";
-import { groupSpan } from "./groupSpan";
+import { holdingSpan } from "./holdingSpan";
 
 /**
  * The phases between those groups at which a relation, a body or an influence begins or
@@ -26,11 +26,11 @@ export function dividePhases(
   const cut = (span: IGroupSpan | null): void => {
     if (span !== null) cuts.add(span.from).add(span.to);
   };
-  bodies.forEach((body: IAutoMovieResolvedBody): void => cut(groupSpan(groups, body)));
+  bodies.forEach((body: IAutoMovieResolvedBody): void => cut(holdingSpan(groups, body)));
   const relations: (readonly [statement: number, span: IGroupSpan])[] = [];
   statements.forEach((one: IAutoMovieResolvedStatement, index: number): void => {
     if (one.statement.type !== "relation" && one.statement.type !== "influence") return;
-    const span: IGroupSpan | null = groupSpan(groups, one);
+    const span: IGroupSpan | null = holdingSpan(groups, one);
     cut(span);
     if (span !== null && one.statement.type === "relation") relations.push([index, span]);
   });

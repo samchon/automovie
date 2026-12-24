@@ -4,7 +4,6 @@ import type {
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
-  IAutoMovieStagingResult,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -15,8 +14,11 @@ import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { readStaged } from "../internal/test/readStaged";
+import { missStaged } from "../internal/test/missStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { AutoMovieKinematicsPhaseCut } from "./AutoMovieKinematicsPhaseCut";
+
+type IAnswer = ReturnType<typeof AutoMovieKinematicsPhaseCut.cut>;
 
 /** What a case states of a staging: moments are numbers, and 0 and 1 are the begin and the end. */
 interface IStagingParts {
@@ -43,7 +45,7 @@ const holds = (id: string, from: number, to: number, a: number, b: number, more:
   stated(id, from, to, [a, b], { type: "relation", ...more });
 const push = (id: string, at: number, body: number): IAutoMovieResolvedStatement =>
   stated(id, at, at, [body, -1], { type: "influence", law: { type: "impulse" } });
-const divide = ({ bodies, statements, seconds }: IStagingParts): IAutoMovieStagingResult<IAutoMovieResolvedSchedule> => {
+const divide = ({ bodies, statements, seconds }: IStagingParts): IAnswer => {
   const staging = {
     staging: { tolerance: { distance: 0.005, angle: 0.5, time: 1e-3 } },
     bodies: bodies.map(({ id, fixed = false, from = 0, to = 1, driven = false }) => ({ id, fixed, from, to, start: null, rig: { coordinates: driven ? [{}] : [] } })),
@@ -71,7 +73,7 @@ describe("Phases between changes", (): void => {
       const name: string = moment.statement?.path.at(-1) ?? "";
       return moment.second ?? named[name] ?? end;
     });
-  const cut = (staging: IAutoMovieResolvedStaging, named: Readonly<Record<string, number>>, end: number): IAutoMovieStagingResult<IAutoMovieResolvedSchedule> =>
+  const cut = (staging: IAutoMovieResolvedStaging, named: Readonly<Record<string, number>>, end: number): IAnswer =>
     AutoMovieKinematicsPhaseCut.cut({ staging, seconds: seconds(staging, named, end), missed: [] });
 
   test("phases follow each other without a gap and differ in what holds", (): void => {
@@ -104,9 +106,14 @@ describe("Phases between changes", (): void => {
     assert.deepEqual(phases.map((phase) => phase.relations.length), [0, 2]);
   });
 
-  test("an interval that ends before it begins is refused", (): void => {
+  test("an interval that ends before it begins is in no phase, and the others stay", (): void => {
     const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(PERSON_LIFTS_STAGING));
     assert.ok(refuseStaged(cut(staging, { taken: 2, lifted: -1, raised: 3 }, 4)).length > 0);
+    const parts = { bodies: [ground, { id: "table" }, { id: "vase", from: 3, to: 2 }], seconds: [0, 4, 1, 3] };
+    const answer = divide({ ...parts, statements: [holds("stands", 0, 1, 0, 1), holds("back", 3, 2, 0, 1), holds("bears", 0, 1, 1, 2)] });
+    // The time of the vase is told once, and not again by what needs it.
+    assert.deepEqual(refuseStaged(answer).map(({ kind }) => kind), ["conflict", "conflict"]);
+    assert.deepEqual(missStaged(answer).value.phases, [{ interval: { start: 0, end: 4 }, from: 0, to: 1, relations: Int32Array.of(0, 2) }]);
   });
 
   test("moments that nearly agree get one second to the last bit", (): void => {
@@ -179,7 +186,7 @@ describe("Phases between changes", (): void => {
 
   test("stated shares of one load are 1 at most", (): void => {
     const share = (value: number): object => ({ load: { type: "share", share: value } });
-    const lift = (left: number, right: number): IAutoMovieStagingResult<IAutoMovieResolvedSchedule> => divide({
+    const lift = (left: number, right: number): IAnswer => divide({
       bodies: [ground, { id: "beam" }, { id: "crane" }, { id: "other crane" }], seconds: [0, 4],
       // Each crane stands on the ground with its whole load, which is not the one of the beam.
       statements: [
@@ -194,12 +201,13 @@ describe("Phases between changes", (): void => {
     assert.equal(errors[0].kind, "conflict");
     assert.ok(Math.abs(Number(errors[0].value) - 1.1) < 1e-12);
     for (const word of ["lifts", "other lifts", "beam"]) assert.ok(errors[0].reason.includes(word));
+    assert.deepEqual(relationsOf(missStaged(lift(0.6, 0.5)).value), [[0, 1, 2, 3]]);
   });
 
   test("a body that changes hands is never without one, unless its fall is meant", (): void => {
     const pass = (
       again: number, more: object = {}, others: readonly IAutoMovieResolvedStatement[] = [], driven = false,
-    ): IAutoMovieStagingResult<IAutoMovieResolvedSchedule> => divide({
+    ): IAnswer => divide({
       bodies: [ground, { id: "ball", driven }, { id: "thrower", driven: true }, { id: "catcher", driven: true }],
       seconds: [0, 3, 1, 1.13], statements: [holds("gives", 0, 2, 2, 1), holds("takes", again, 1, 3, 1, more), ...others],
     });
@@ -207,6 +215,7 @@ describe("Phases between changes", (): void => {
     const [error] = refuseStaged(pass(3));
     assert.equal(error.kind, "missing");
     for (const word of ["ball", "0.13 s", "gives", "takes"]) assert.ok(error.reason.includes(word));
+    assert.deepEqual(relationsOf(missStaged(pass(3)).value), [[0], [], [1]]);
     assert.deepEqual(relationsOf(acceptStaged(pass(3, { begin: { over: 0.1 } }))), [[0], [], [1]]);
     // A push at the moment of release means the flight, and one before it does not.
     acceptStaged(pass(3, {}, [push("throws", 2, 1)]));
@@ -222,6 +231,7 @@ describe("Phases between changes", (): void => {
     const [error] = refuseStaged(divide({ ...parts, statements: [holds("stands", 0, 1, 0, 1)] }));
     assert.equal(error.kind, "missing");
     for (const word of ["stands", "glass", "2 s", "3 s"]) assert.ok(error.reason.includes(word));
+    assert.deepEqual(relationsOf(missStaged(divide({ ...parts, statements: [holds("stands", 0, 1, 0, 1)] })).value), [[0], [0]]);
     assert.deepEqual(relationsOf(acceptStaged(divide({ ...parts, statements: [holds("stands", 0, 2, 0, 1)] }))), [[0], []]);
     // Where the glass stood at 1 s may be read after it has gone, and where it stood at 3 s may not.
     const held = (moment: number): IAutoMovieResolvedFrame => ({
@@ -254,12 +264,25 @@ describe("Phases between changes", (): void => {
     assert.deepEqual(cut(stated("reaches", 2, 2, [1], { type: "goal" })), [2]);
   });
 
-  test("a moment outside the staging is refused", (): void => {
+  test("what reaches out of the staging holds as far as it goes, and is told", (): void => {
+    const bodies = [ground, { id: "table" }];
     for (const second of [-1, 5]) {
-      const [error] = refuseStaged(divide({ bodies: [ground], seconds: [0, 4, second], statements: [] }));
+      const [error, ...others] = refuseStaged(divide({ bodies: [ground], seconds: [0, 4, second], statements: [] }));
       assert.equal(error.kind, "conflict");
+      assert.equal(others.length, 0);
       assert.ok(error.reason.includes(`${second} s`));
     }
+    // From before to 1 s, from 1 s to behind, over before the begin, begun behind the end, and all along.
+    const seconds = [0, 4, -1, 1, 5, -2, 6];
+    const statements = [holds("early", 2, 3, 0, 1), holds("late", 3, 4, 0, 1), holds("over", 5, 2, 0, 1), holds("never", 4, 6, 0, 1), holds("all", 2, 4, 0, 1)];
+    const answer = divide({ bodies, seconds, statements });
+    assert.equal(refuseStaged(answer).length, 4);
+    const { phases, seconds: kept } = missStaged(answer).value;
+    assert.deepEqual(phases.map(({ interval, relations }) => [interval.start, interval.end, ...relations]), [[0, 1, 0, 4], [1, 4, 1, 4]]);
+    assert.deepEqual([...kept], seconds);
+    // A still pose shows what holds at its one moment.
+    const still = divide({ bodies, seconds: [0, 0, -1, 1, 5, -2, 6], statements });
+    assert.deepEqual(relationsOf(missStaged(still).value), [[0, 4]]);
   });
 
   test("the pass that only measures the last one of a cycle may lie behind the end", (): void => {
@@ -267,14 +290,19 @@ describe("Phases between changes", (): void => {
     const times = Float64Array.from(staging.moments, ({ second, statement, side }, moment) => {
       const [name, pass] = [statement?.path.at(-1) ?? "", statement?.passes[0] ?? 0];
       if (moment === 0 || name === "start") return 0;
-      if (moment === 1 || name === "stop") return 3.5;
+      // The cycle ends with its last member, half a period after its last pass.
+      if (moment === 1 || name === "stop") return 3.9;
       const late: number = name.startsWith("fore-right") || name.startsWith("hind-left") ? 0.35 : 0;
       return second ?? 0.7 * pass + (side === "begin" ? 0 : late + (name.endsWith("-up") ? 0.3 : 0));
     });
-    const behind = [...times.keys()].filter((moment) => (times[moment] ?? 0) > 3.6);
+    // A share of a pass has a higher number than the two moments that it lies between.
+    staging.moments.forEach(({ between }, moment) => {
+      if (between !== null) times[moment] = (1 - between.share) * times[between.from] + between.share * times[between.to];
+    });
+    const behind = [...times.keys()].filter((moment) => (times[moment] ?? 0) > 4);
     assert.equal(behind.length, 1);
     const { phases, seconds } = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging, seconds: times, missed: [] }));
-    assert.equal(phases.at(-1)?.interval.end, 3.5);
+    assert.equal(phases.at(-1)?.interval.end, 3.9);
     assert.ok(Math.abs((seconds[behind[0] ?? 0] ?? 0) - 4.2) < 1e-9);
   });
 
@@ -283,7 +311,7 @@ describe("Phases between changes", (): void => {
       ...holds(id, 0, 1, holder, 1, { load: { type: "share", share: { keys: keys.map(([, value, rate]) => ({ at: null, value, ...(rate === undefined ? {} : { rate }) })) } } }),
       moments: Int32Array.of(0, 1, ...keys.map(([moment]) => moment)),
     });
-    const lift = (...shares: readonly IAutoMovieResolvedStatement[]): IAutoMovieStagingResult<IAutoMovieResolvedSchedule> => divide({
+    const lift = (...shares: readonly IAutoMovieResolvedStatement[]): IAnswer => divide({
       bodies: [ground, { id: "beam" }, { id: "crane" }, { id: "other crane" }], seconds: [0, 4, 2, Number.NaN], statements: shares,
     });
     const steady = (share: number): IAutoMovieResolvedStatement => holds("steady", 0, 1, 3, 1, { load: { type: "share", share } });
@@ -331,7 +359,7 @@ describe("Phases between changes", (): void => {
   });
 
   test("a body that is let go by a cut is without a holder from there", (): void => {
-    const pass = (more: object): IAutoMovieStagingResult<IAutoMovieResolvedSchedule> => divide({
+    const pass = (more: object): IAnswer => divide({
       bodies: [ground, { id: "crate" }, { id: "crane", driven: true }], seconds: [0, 4, 1, 3],
       statements: [{ ...holds("lifts", 0, 3, 2, 1), cuts: Int32Array.of(2) }, holds("lies", 3, 1, 0, 1, more)],
     });

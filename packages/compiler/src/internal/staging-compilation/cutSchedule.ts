@@ -25,8 +25,8 @@ export function cutSchedule(
   { seconds, missed }: Pick<AutoMovieKinematicsMomentTimes.ITimes, "seconds" | "missed">,
 ): IAutoMovieStagingResult<ICut> {
   const cut = (one: IAutoMovieResolvedStaging): IAutoMovieStagingResult<ICut> => {
-    const schedule: IAutoMovieStagingResult<IAutoMovieResolvedSchedule> = passes.cutPhases({ staging: one, seconds, missed });
-    return schedule.success ? { success: true, value: { staging: one, schedule: schedule.value } } : schedule;
+    const schedule: ReturnType<IPasses["cutPhases"]> = passes.cutPhases({ staging: one, seconds, missed });
+    return schedule.success ? { success: true, value: { staging: one, schedule: schedule.value } } : { ...schedule, value: null };
   };
   const whole: IAutoMovieStagingResult<ICut> = cut(staging);
   if (whole.success) return whole;

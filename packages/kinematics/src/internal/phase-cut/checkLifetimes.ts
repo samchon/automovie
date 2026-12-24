@@ -12,9 +12,15 @@ import type { IGroupSpan } from "./IGroupSpan";
 import type { IMomentGroups } from "./IMomentGroups";
 import { cutFinding } from "./cutFinding";
 import { groupSpan } from "./groupSpan";
+import { holdingSpan } from "./holdingSpan";
+import { isWithoutLength } from "./isWithoutLength";
 import { statementNeeds } from "./statementNeeds";
 
-/** One finding for each body that a statement needs while it does not exist. */
+/**
+ * One finding for each body that a statement needs while it does not exist.
+ *
+ * A body whose own time has no length is told once, by that time.
+ */
 export function checkLifetimes(
   { bodies, statements }: IAutoMovieResolvedStaging,
   groups: IMomentGroups,
@@ -22,11 +28,12 @@ export function checkLifetimes(
   const lives: readonly (IGroupSpan | null)[] = bodies.map((body: IAutoMovieResolvedBody): IGroupSpan | null =>
     groupSpan(groups, body));
   return statements.flatMap((statement: IAutoMovieResolvedStatement) => {
-    const span: IGroupSpan | null = groupSpan(groups, statement);
+    const span: IGroupSpan | null = holdingSpan(groups, statement);
     if (span === null || statement.from < 0) return [];
     const absent: Set<number> = new Set();
     for (const [body, moment] of statementNeeds(statement)) {
       const life: IGroupSpan | null = lives[body];
+      if (life !== null && isWithoutLength(groups, life)) continue;
       const [from, to]: readonly number[] = moment < 0 ? [span.from, span.to] : [groups.of[moment], groups.of[moment]];
       if (from >= 0 && (life === null || from < life.from || to > life.to)) absent.add(body);
     }

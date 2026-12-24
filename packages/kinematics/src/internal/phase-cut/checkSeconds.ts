@@ -31,7 +31,7 @@ export function checkSeconds(
       kind: "conflict",
       value: seconds[moment],
       expected: `A second from ${saySeconds(begin)} to ${saySeconds(end)}`,
-      reason: `At ${saySeconds(seconds[moment])} ${sayMoment(moments, moment)} lies outside the staging, which goes from ${saySeconds(begin)} to ${saySeconds(end)}.`,
+      reason: `At ${saySeconds(seconds[moment])} ${sayMoment(moments, moment)} lies outside the staging, which goes from ${saySeconds(begin)} to ${saySeconds(end)}. What holds there is played as far as the staging goes.`,
       fix: "Move the moment, or let the staging end later.",
     }));
 }
