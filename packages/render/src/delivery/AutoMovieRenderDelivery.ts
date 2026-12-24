@@ -10,6 +10,7 @@ import type {
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionPngPicture,
   IAutoMovieProductionPngProfile,
+  IAutoMovieProductionProfileFinding,
   IAutoMovieProductionVideoProfile,
   IAutoMovieRenderSpec,
   IAutoMovieResolveProductionPngProfileProps,
@@ -26,6 +27,8 @@ import { isUnresolvedRequiredCoverage } from "../internal/delivery-verification/
 import { assertProductionAacProfile } from "../internal/encoded-media/assertProductionAacProfile";
 import { assertProductionPngPicture } from "../internal/encoded-media/assertProductionPngPicture";
 import { assertProductionVideoProfile } from "../internal/encoded-media/assertProductionVideoProfile";
+import { compareProductionAacProfile } from "../internal/encoded-media/compareProductionAacProfile";
+import { compareProductionVideoProfile } from "../internal/encoded-media/compareProductionVideoProfile";
 import { orderDelivery } from "../internal/encoded-media/orderDelivery";
 import { readPngPicture } from "../internal/encoded-media/readPngPicture";
 import { resolveProductionPngProfile } from "../internal/encoded-media/resolveProductionPngProfile";
@@ -123,6 +126,20 @@ export class AutoMovieRenderDelivery {
   }
 
   private constructor() {}
+
+  /** List how a probed audio track differs from the production AAC profile. */
+  public static compareAacProfile(
+    actual: IAutoMovieProductionAudioProbe,
+  ): IAutoMovieProductionProfileFinding[] {
+    return compareProductionAacProfile(actual);
+  }
+
+  /** List how a probed video track differs from its expected delivery profile. */
+  public static compareVideoProfile(
+    props: IAutoMovieAssertProductionVideoProfileProps,
+  ): IAutoMovieProductionProfileFinding[] {
+    return compareProductionVideoProfile(props);
+  }
 
   /** Refuse a probed audio track that differs from the production AAC profile. */
   public static assertAacProfile(actual: IAutoMovieProductionAudioProbe): void {

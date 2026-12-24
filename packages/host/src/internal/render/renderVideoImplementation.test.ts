@@ -547,9 +547,9 @@ describe("render delivery", () => {
             renderDrawnVideo: render.AutoMovieRenderVideo.renderDrawnVideo,
           },
           AutoMovieRenderDelivery: {
-            assertAacProfile: render.AutoMovieRenderDelivery.assertAacProfile,
-            assertVideoProfile:
-              render.AutoMovieRenderDelivery.assertVideoProfile,
+            compareAacProfile: render.AutoMovieRenderDelivery.compareAacProfile,
+            compareVideoProfile:
+              render.AutoMovieRenderDelivery.compareVideoProfile,
             auditContent: render.AutoMovieRenderDelivery.auditContent,
             isBlockingInspectionFinding:
               render.AutoMovieRenderDelivery.isBlockingInspectionFinding,

@@ -57,6 +57,7 @@ export type * from "./IAutoMoviePlanVideoEncodingProps";
 export type * from "./IAutoMoviePlanVideoFramesProps";
 export type * from "./IAutoMoviePlanVideoSceneCutsProps";
 export type * from "./IAutoMoviePoseKeypointFrame";
+export type * from "./IAutoMovieProductionProfileFinding";
 export type * from "./IAutoMovieProductionVideoProfile";
 export type * from "./IAutoMovieRenderPassManifest";
 export type * from "./IAutoMovieRenderSoftPropFrame";

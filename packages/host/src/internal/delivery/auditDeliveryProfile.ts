@@ -14,15 +14,14 @@ import { readMp4File } from "./mp4/readMp4File";
  * is published.
  *
  * The file's boxes are read with `readMp4DeliveryProbe`. The video track is
- * asserted against `AutoMovieRenderDelivery.resolveVideoProfile` of the
+ * compared with `AutoMovieRenderDelivery.resolveVideoProfile` of the
  * subject's raster and the planned exact frame rate. With a soundtrack, the
- * audio track is asserted against the AAC profile; without one, the file must
+ * audio track is compared with the AAC profile; without one, the file must
  * hold no audio track, as the encoder's `-an` intends. The encoder writes one
  * track of each kind, so another number of them is a finding that lists their
- * codecs and languages. Each asserter stops at its first difference, so the
- * result holds at most one finding per kind; a file whose boxes cannot be read
- * gives one `probe` finding. The asserters and
- * the sRGB code points come from the production's own `render`, so the check
+ * codecs and languages. Every differing field is a finding; a file whose boxes
+ * cannot be read gives one `probe` finding. The comparisons and the sRGB code
+ * points come from the production's own `render`, so the check
  * is the one the production's package defines.
  *
  * @param props.render The production's render package.
@@ -55,25 +54,6 @@ export async function auditDeliveryProfile(
   }
 
   const findings: IDeliveryProfileFinding[] = [];
-  function check(media: "video" | "audio", task: () => void): void {
-    try {
-      task();
-    } catch (error) {
-      const message: string =
-        error instanceof Error ? error.message : String(error);
-      const parts: RegExpExecArray | null = REFUSAL.exec(message);
-      findings.push(
-        parts === null
-          ? { media, field: "probe", expected: "a check", observed: message }
-          : {
-              media,
-              field: parts[2]!,
-              expected: parts[3]!,
-              observed: parts[4]!,
-            },
-      );
-    }
-  }
   const pictures: IAutoMovieHostDeliveryProbe.ITrack[] = byHandler("vide");
   const sounds: IAutoMovieHostDeliveryProbe.ITrack[] = byHandler("soun");
   function byHandler(handler: string): IAutoMovieHostDeliveryProbe.ITrack[] {
@@ -91,8 +71,8 @@ export async function auditDeliveryProfile(
       observed: listTracks(pictures),
     });
   else
-    check("video", (): void =>
-      props.render.AutoMovieRenderDelivery.assertVideoProfile({
+    findings.push(
+      ...props.render.AutoMovieRenderDelivery.compareVideoProfile({
         expected: props.render.AutoMovieRenderDelivery.resolveVideoProfile({
           width: props.width,
           height: props.height,
@@ -120,8 +100,8 @@ export async function auditDeliveryProfile(
       observed: sounds.length === 1 ? audio.codec : listTracks(sounds),
     });
   else if (audio !== null)
-    check("audio", (): void =>
-      props.render.AutoMovieRenderDelivery.assertAacProfile(audio),
+    findings.push(
+      ...props.render.AutoMovieRenderDelivery.compareAacProfile(audio),
     );
   return findings;
 }
@@ -148,13 +128,3 @@ interface IAuditDeliveryProfileInput {
   frameRate: readonly [number, number];
   audio: boolean;
 }
-
-/**
- * The documented refusal form of both profile asserters.
- *
- * @todo `assertVideoProfile` and `assertAacProfile` of `render` only throw a
- *   sentence. Once they return their findings as `media`, `field`, `expected`
- *   and `observed`, the list is taken as it is and this expression goes.
- */
-const REFUSAL: RegExp =
-  /^unsupported-(video|audio)-profile\.([^:]+): expected ([\s\S]*), observed ([\s\S]*)\.$/u;

@@ -15,6 +15,7 @@ import type {
   IAutoMovieInspectionViewError,
   IAutoMovieLoudnessMeter,
   IAutoMovieProductionAudioProbe,
+  IAutoMovieProductionProfileFinding,
   IAutoMovieProductionVideoProfile,
   IAutoMovieRenderSpec,
   IAutoMovieResolveProductionVideoProfileProps,
@@ -412,20 +413,24 @@ export namespace AutoMovieHostRender {
   /** The delivery profile operations of `AutoMovieRenderDelivery`. */
   export interface IRenderVideoProfilePolicy {
     /**
-     * Refuse an audio track outside the production AAC profile.
+     * List how an audio track differs from the production AAC profile.
      *
      * @param actual The probed audio track.
+     * @returns The differing fields, empty for a conforming track.
      */
-    assertAacProfile(actual: IAutoMovieProductionAudioProbe): void;
+    compareAacProfile(
+      actual: IAutoMovieProductionAudioProbe,
+    ): IAutoMovieProductionProfileFinding[];
 
     /**
-     * Refuse a track that differs from its expected delivery profile.
+     * List how a track differs from its expected delivery profile.
      *
      * @param props The probed track and its expected profile.
+     * @returns The differing fields, empty for a conforming track.
      */
-    assertVideoProfile(
+    compareVideoProfile(
       props: IAutoMovieAssertProductionVideoProfileProps,
-    ): void;
+    ): IAutoMovieProductionProfileFinding[];
 
     /**
      * Resolve the fixed H.264-in-MP4 delivery profile.

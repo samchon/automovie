@@ -71,12 +71,10 @@ describe("auditDeliveryProfile", () => {
     ]);
   });
 
-  test("decomposes a documented refusal into its field, expectation and observation", async () => {
+  test("takes the findings of both comparisons as they are", async () => {
     const host: IHost = createHost({
-      video:
-        "unsupported-video-profile.frameRate: expected 24000/1001, observed 24/1.",
-      audio:
-        "unsupported-audio-profile.channels: expected 2, observed 1, mono.",
+      video: { field: "frameRate", expected: "24000/1001", observed: "24/1" },
+      audio: { field: "channels", expected: "2", observed: "1, mono" },
     });
     const bytes: Buffer = writeDeliveryMp4Header({
       movieTimescale: 24,
@@ -99,25 +97,6 @@ describe("auditDeliveryProfile", () => {
         },
       ]);
     });
-  });
-
-  test("keeps an undocumented refusal whole as a probe finding of its track", async () => {
-    const host: IHost = createHost({
-      video: "the profile table is unavailable",
-    });
-    await withFile(
-      writeDeliveryMp4Header({ movieTimescale: 24, video: VIDEO }),
-      async (file) => {
-        assert.deepEqual(await audit(host, file, false), [
-          {
-            media: "video",
-            field: "probe",
-            expected: "a check",
-            observed: "the profile table is unavailable",
-          },
-        ]);
-      },
-    );
   });
 
   test("requires an audio track exactly when a soundtrack was muxed", async () => {
@@ -183,8 +162,9 @@ describe("auditDeliveryProfile", () => {
       };
       // The profile's own check judges the codec, as every other fact.
       const refusing: IHost = createHost();
-      refusing.render.AutoMovieRenderDelivery.assertVideoProfile =
-        AutoMovieRenderDelivery.assertVideoProfile;
+      const policy = refusing.render.AutoMovieRenderDelivery;
+      policy.compareVideoProfile = (props) =>
+        AutoMovieRenderDelivery.compareVideoProfile(props).slice(0, 1);
       for (const [audio, expected] of [
         [true, "one audio track"],
         [false, "no audio track"],
@@ -259,10 +239,10 @@ describe("auditDeliveryProfile", () => {
       ],
       [
         [],
-        ["video.color.container.kind"],
+        ["video.color.container.kind", "video.color.resolved.kind"],
         ["video.trackMatrix"],
         ["video.presentation.edits"],
-        ["video.samples.firstCts"],
+        ["video.samples.firstCts", "video.samples.lastCts"],
       ],
     );
   });
@@ -270,7 +250,7 @@ describe("auditDeliveryProfile", () => {
   test("reports an unreadable file as one probe finding", async () => {
     // Refusing policies would add findings if any profile were checked.
     const host: IHost = createHost({
-      video: "unsupported-video-profile.width: expected 64, observed 0.",
+      video: { field: "width", expected: "64", observed: "0" },
     });
     await withFile(Buffer.from("not an mp4 file"), async (file) => {
       const [finding, ...rest]: IDeliveryProfileFinding[] = await audit(
@@ -290,8 +270,10 @@ interface IHost {
   resolved: IAutoMovieResolveProductionVideoProfileProps[];
 }
 
-/** A policy that records the profiles it resolves and refuses with the given messages. */
-function createHost(refuse: { video?: string; audio?: string } = {}): IHost {
+type IDifference = Omit<IDeliveryProfileFinding, "media">;
+
+/** A policy that records the profiles it resolves and finds the given differences. */
+function createHost(refuse: { video?: IDifference; audio?: IDifference } = {}): IHost {
   const host: IHost = {
     resolved: [],
     render: {
@@ -303,22 +285,21 @@ function createHost(refuse: { video?: string; audio?: string } = {}): IHost {
           host.resolved.push(props);
           return PROFILE;
         },
-        assertVideoProfile: (
+        compareVideoProfile: (
           props: IAutoMovieAssertProductionVideoProfileProps,
-        ): void => {
+        ): IDeliveryProfileFinding[] => {
           assert.equal(props.expected, PROFILE);
-          if (refuse.video !== undefined) throw new Error(refuse.video);
+          return refuse.video === undefined ? [] : [{ media: "video", ...refuse.video }];
         },
-        assertAacProfile: (): void => {
-          if (refuse.audio !== undefined) throw new Error(refuse.audio);
-        },
+        compareAacProfile: (): IDeliveryProfileFinding[] =>
+          refuse.audio === undefined ? [] : [{ media: "audio", ...refuse.audio }],
       },
     },
   };
   return host;
 }
 
-/** A real profile, compared by identity to prove the resolved one is asserted. */
+/** A real profile, compared by identity to prove the resolved one is compared. */
 const PROFILE: IAutoMovieProductionVideoProfile =
   AutoMovieRenderDelivery.resolveVideoProfile({
     width: 64,
