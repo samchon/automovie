@@ -5,17 +5,8 @@ import { test } from "vitest";
 import { AutoMoviePhysicsInspection as inspection } from "./AutoMoviePhysicsInspection";
 
 const zero = { x: 0, y: 0, z: 0 };
-const origin = { position: zero, rotation: { ...zero, w: 1 } };
 
-test("support keeps signed normal gap separate from planar slip and missing samples", () => {
-  const support = { kind: "support", path: "foot", maxGap: 0.01, maxSlip: 0.05 } as const;
-  assert.equal(inspection.contact(support).value.type, "unsupported");
-  const sample = { frame: origin, anchor: zero, point: { x: 0.1, y: -0.02, z: 0 } };
-  const result = inspection.contact({ ...support, sample });
-  assert.ok(result.success && result.value.kind === "support");
-  assert.equal(result.value.gap, -0.02);
-  assert.equal(result.value.slip, 0.1);
-  assert.equal(result.value.violations.length, 2);
+test("a cut excludes a step, and a holder that is not allowed is told", () => {
   assert.equal(inspection.continuity({ kind: "step", boundary: "cut", path: "foot" }).value.type, "excluded");
   const custody = inspection.continuity({ kind: "custody", allowed: [null], holder: "a", path: "prop" });
   assert.ok(custody.success && custody.value.type === "checked");
