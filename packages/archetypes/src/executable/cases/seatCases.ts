@@ -24,7 +24,7 @@ type Change = Partial<Record<AutoMovieArchetypeSeat.AuthoredDimension, number>>;
 
 /** A one-place seat with a change laid over its display specimen. */
 const single =
-  (kind: "dining" | "office" | "armchair" | "barStool") =>
+  (kind: "dining" | "office" | "armchair" | "stool" | "barStool" | "bench") =>
   (change: Change = {}) =>
     AutoMovieArchetypeSeat.create({
       location,
@@ -359,6 +359,17 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("back", "y", "min", 0.19),
     ],
   },
+  "seat-stool-own-sizes": {
+    create: () =>
+      single("stool")({ seatHeight: 0.62, seatWidth: 0.36, slab: 0.03, leg: 0.03 }),
+    promises: [
+      RESTING_PROMISE,
+      standsOnFloor("leg-"),
+      partReaches("seat", "y", "min", 0.59),
+      partReaches("seat", "x", "max", 0.18),
+      MASS_PROMISE,
+    ],
+  },
   "seat-bench-eight-places": {
     create: () =>
       AutoMovieArchetypeSeat.create({
@@ -398,6 +409,12 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
     "seat-armchair-arms-past-the-front": [
       { armLength: 0.6 },
       "The arms end before the seat's front edge.",
+    ],
+  }),
+  ...refusalCases(single("bench"), {
+    "seat-bench-grips-past-each-other": [
+      { gripOffset: 0.3 },
+      "The front and the rear grips of a side lie apart.",
     ],
   }),
   ...refusalCases(single("barStool"), {
