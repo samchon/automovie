@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { FILM_SAMPLE_UNIFORM } from "../environment-lighting/FILM_SAMPLE_UNIFORM";
 import { FILM_RESPONSE_SHADERS } from "../film-compositing/FILM_RESPONSE_SHADERS";
 import { createScreenPlane } from "../raster-processing/createScreenPlane";
 import type { ISubsurfaceStage } from "./ISubsurfaceStage";
@@ -49,6 +50,7 @@ export function prepareSubsurfaceStage(
       uProjection: { value: new THREE.Matrix4() },
       uInverseProjection: { value: new THREE.Matrix4() },
       uView: { value: new THREE.Vector4() },
+      automovieFilmSample: FILM_SAMPLE_UNIFORM,
     },
   });
   const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial> =

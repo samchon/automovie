@@ -41,6 +41,7 @@ describe("drawWithSubsurface", (): void => {
       setClearColor: (): void => {},
       render: (drawn: THREE.Object3D): void => {
         if (drawn !== scene) return;
+        if (scene.matrixWorldAutoUpdate) scene.updateMatrixWorld();
         passes.push({ mode: SUBSURFACE_UNIFORMS.subsurfaceMode.value, listed: visible(), casting: [] });
         if (renderer.shadowMap.autoUpdate) renderer.shadowMap.render();
       },
@@ -68,6 +69,22 @@ describe("drawWithSubsurface", (): void => {
     disposeSubsurfaceStage(set.gl);
   });
 
+  test.each([0.01, 0.0001])("brings the matrices up to date once for a radius of %d", (radius: number): void => {
+    const set = harness(radius);
+    const update = set.scene.updateMatrixWorld.bind(set.scene);
+    let updates: number = 0;
+    set.scene.updateMatrixWorld = (...props: Parameters<typeof update>): void => {
+      ++updates;
+      update(...props);
+    };
+    set.ball.position.x = 0.1;
+    drawWithSubsurface(set.gl, set.scene, set.camera, (): void => set.gl.render(set.scene, set.camera));
+    assert.equal(updates, 1);
+    assert.equal(set.ball.matrixWorld.elements[12], 0.1);
+    assert.equal(set.scene.matrixWorldAutoUpdate, true);
+    disposeSubsurfaceStage(set.gl);
+  });
+
   test("puts the scene back when the first pass fails", (): void => {
     const set = harness(0.01);
     const failure: Error = new Error("lost");
@@ -75,6 +92,7 @@ describe("drawWithSubsurface", (): void => {
     assert.throws((): void => drawWithSubsurface(set.gl, set.scene, set.camera, (): void => {}), failure);
     assert.ok(set.scene.children.every(({ layers }) => layers.mask === 1));
     assert.equal(SUBSURFACE_UNIFORMS.subsurfaceMode.value, 0);
+    assert.equal(set.scene.matrixWorldAutoUpdate, true);
     disposeSubsurfaceStage(set.gl);
   });
 

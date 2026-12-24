@@ -14,7 +14,9 @@ import { readSubsurfaceRadius } from "./readSubsurfaceRadius";
  * The scattering surfaces are drawn first, alone but under the shadows of
  * everything, into a target of the picture's size. Their light is spread there
  * and `draw` then reads it. The shadow maps of that first pass serve `draw`
- * too. A scene whose radii all stay under half a pixel only runs `draw`.
+ * too. A scene whose radii all stay under half a pixel only runs `draw`. The
+ * matrices of a scene with scattering surfaces are brought up to date once, and
+ * no draw does it again.
  *
  * Everything changed on the scene and the renderer is put back before it
  * returns or throws.
@@ -43,7 +45,8 @@ export function drawWithSubsurface(
   // Scattering materials exist only on a real renderer's scene from here on.
   const gl: THREE.WebGLRenderer = renderer as THREE.WebGLRenderer;
   const view: THREE.Vector4 = gl.getCurrentViewport(new THREE.Vector4());
-  if (scene.matrixWorldAutoUpdate) scene.updateMatrixWorld();
+  const follows: boolean = scene.matrixWorldAutoUpdate;
+  if (follows) scene.updateMatrixWorld();
   if (camera.parent === null && camera.matrixWorldAutoUpdate) camera.updateMatrixWorld();
   const seen: Set<THREE.Object3D> = new Set(
     meshes.filter(
@@ -57,7 +60,12 @@ export function drawWithSubsurface(
     ),
   );
   if (seen.size === 0) {
-    draw();
+    scene.matrixWorldAutoUpdate = false;
+    try {
+      draw();
+    } finally {
+      scene.matrixWorldAutoUpdate = follows;
+    }
     return;
   }
 
@@ -72,6 +80,7 @@ export function drawWithSubsurface(
   const shadows: THREE.WebGLShadowMap = gl.shadowMap;
   const autoUpdate: boolean = shadows.autoUpdate;
   try {
+    scene.matrixWorldAutoUpdate = false;
     spread();
     shadows.autoUpdate = false;
     SUBSURFACE_UNIFORMS.subsurfaceMode.value = 2;
@@ -79,6 +88,7 @@ export function drawWithSubsurface(
     gl.setRenderTarget(target, face, level);
     draw();
   } finally {
+    scene.matrixWorldAutoUpdate = follows;
     shadows.autoUpdate = autoUpdate;
     SUBSURFACE_UNIFORMS.subsurfaceMode.value = 0;
     SUBSURFACE_UNIFORMS.subsurfaceLight.value = null;
