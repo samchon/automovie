@@ -106,7 +106,7 @@ function presented(name: string, carriage: ICarriage): IStagedCase {
   });
 }
 
-/** The shot breaks. The momentum of the bullet, shown or not, throws the muzzle up, the slide cycles, and the sights come back. */
+/** The shot breaks. The muzzle is thrown up, the slide cycles, and the sights come back. */
 function fired(name: string, shown: boolean): IStagedCase {
   const launch: IAutoMovieInstantReference = at("fires/launch");
   return companyCase(name, {
@@ -116,7 +116,8 @@ function fired(name: string, shown: boolean): IStagedCase {
       AutoMovieMotionShooting.shoot({
         id: "fires", location: here(), from: at("raises/shown"), keeps: [], trigger: triggerPulled({ thing: "gun", travel: TRIGGER }), breaks: 0.3, lock: LOCK, drives: [],
         shots: shown ? [{ grip: null, thing: onPart("round", "body"), leaves: null }] : [],
-        kicks: shown ? [] : [{ at: MUZZLE, in: MUZZLE, impulse: { x: 0, y: -BULLET.mass * BULLET.speed, z: 0 } }],
+        // The pistol goes back, and its muzzle goes up.
+        kicks: [{ on: [{ type: "frame", frame: SIGHT, in: { type: "world" }, move: { x: 0, y: 0.01, z: -0.02 }, turn: { x: -8, y: 0, z: 0 } }], rises: 0.05, holds: null, returns: 0.25 }],
         springs: [], recovers: [propAct.comes(SIGHT, sighted(AIM.at, AIM.rise), 0.32, propAct.within(2))], stance: UNSTATED,
       }),
       ...(shown ? [chargedShot({ shot: "round", muzzle: MUZZLE, radius: BULLET.diameter / 2, speed: BULLET.speed, leaves: launch })] : []),

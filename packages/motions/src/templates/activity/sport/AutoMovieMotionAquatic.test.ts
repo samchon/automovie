@@ -48,7 +48,8 @@ function tread(stature: number, sign: 1 | -1 = 1) {
   return playActs({
     seconds: 4, bodies: [placeSwimmer(stature)],
     statements: [AutoMovieMotionAquatic.treadWater({
-      id: "treads", location, from: STAGE_START, body: "swimmer", cycles: 5, ramp: 0.3, water: null, stays: null,
+      id: "treads", location, from: STAGE_START, body: "swimmer", cycles: 5, ramp: 0.3,
+      stays: { frame: onPart("swimmer", "crown"), in: { type: "world" }, place: { x: 0, y: stature, z: 0 }, spread: { distance: 0.01, angle: 5 } },
       period: { type: "pendulum", as: "time", length: { type: "length", from: onPart("swimmer", "soles"), to: onPart("swimmer", "crown"), share: 1 }, share: AutoMovieMotionAquatic.CYCLE },
       limbs: [limb("left", 0, KICK), limb("right", 0.5, KICK), limb("leftArm", 0, SCULL), limb("rightArm", 0, SCULL)],
     })],
@@ -62,7 +63,7 @@ describe("A body that swims", (): void => {
       seconds: 2.5,
       bodies: [placeReacher({ id: "arm", length: 0.3, at: { x: 2, y: 0, z: 0 } }), placeBox({ id: "trunk", half: { x: 0.2, y: 0.1, z: 0.5 }, mass: 30, at: { x: 0, y: 1, z: 0 } })],
       statements: [AutoMovieMotionAquatic.swim({
-        id: "swims", location, from: STAGE_START, bodies: ["arm", "trunk"], water: null,
+        id: "swims", location, from: STAGE_START,
         strokes: { period: { least: 1, most: 1 }, count: 2, parts: [{ id: "arm", phase: 0, positions: [], contacts: [], joints: [{ body: "arm", pace: { type: "keyed" }, keys: [turn(0, 0), turn(0.5, 40), turn(1, 0)] }] }] },
         carrier: {
           pace: { type: "even", ramp: 0 },

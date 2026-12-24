@@ -152,7 +152,12 @@ function fires(soldier: ISoldier, id: string, from: IAutoMovieInstantReference, 
     AutoMovieMotionShooting.shoot({
       id, location: here(), from, keeps: [], trigger: triggerPulled({ thing, travel: TRIGGER, person, side }), breaks: 0.3, lock: LOCK, drives: [{ coordinate: { body: thing, of: "cock" }, value: 0 }],
       shots: shot === "shown" ? [{ grip: null, thing: onPart(ballId, "body"), leaves: null }] : [],
-      kicks: shot === "heard" ? [{ at: muzzle, in: muzzle, impulse: { x: 0, y: -BALL.mass * BALL.speed, z: 0 } }] : [], springs: [],
+      // The rifle goes back into the shoulder, its muzzle rises, and the chest follows.
+      kicks: shot === "none" ? [] : [{
+        on: [{ type: "frame", frame: onPart(thing, "grip"), in: { type: "world" }, move: { x: 0, y: 0, z: -0.02 }, turn: { x: -3, y: 0, z: 0 } }, { type: "coordinate", coordinate: { body: person, of: "chest", axis: "flexion" }, factor: -2, delay: 0.03 }],
+        rises: 0.05, holds: null, returns: 0.28,
+      }],
+      springs: [],
       recovers: shot === "none" ? [back(0.12, -4)] : [back(0.33)], stance: UNSTATED,
     }),
     AutoMovieMotionReach.bring({ ...back(shot === "none" ? 0.24 : 0.1), id: `${id} stays`, location: here(), from: at(`${id}/end`), stays: null, stance: UNSTATED }),

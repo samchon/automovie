@@ -108,6 +108,17 @@ describe("Things that are shot", (): void => {
     assertNear(played.frame("gun", null, 1).position.y, 1 - 0.5 * 0.5, "the weapon", 0.03);
   });
 
+  test("what holds the weapon gives way at the launch by the stated size and comes back", (): void => {
+    const played = playActs({
+      seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [AutoMovieMotionShooting.shoot({
+        ...alone, id: "shoots", location, from: STAGE_START, breaks: 0.4, lock: 0.1,
+        kicks: [{ on: [{ type: "coordinate", coordinate: { body: "arm", of: "turn" }, factor: 8 }], rises: 0.1, holds: null, returns: 0.3 }],
+      })],
+    });
+    for (const [second, value] of [[0.3, 0], [0.5, 0], [0.6, 8], [0.9, 0], [1.3, 0]] as const) assertNear(played.value("arm", "turn", second), value, `at ${second}`, 0.05);
+  });
+
   test("a member pulls until it gives, nothing leaves, and an end comes back", (): void => {
     const back: IAutoMovieVector3 = { x: 0.5, y: 1, z: 0.5 };
     const played = playActs({

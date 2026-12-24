@@ -26,7 +26,7 @@ import type { IAutoMovieMotionJoin } from "../../primitives/act/IAutoMovieMotion
 import type { IAutoMovieMotionStance } from "../../primitives/act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionContact } from "../../primitives/contact/AutoMovieMotionContact";
-import { AutoMovieMotionForce } from "../../primitives/outside/AutoMovieMotionForce";
+import { AutoMovieMotionYield } from "../../primitives/outside/AutoMovieMotionYield";
 import { AutoMovieMotionPosture } from "../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionStrike } from "../../primitives/target/AutoMovieMotionStrike";
@@ -160,11 +160,10 @@ export namespace AutoMovieMotionShooting {
     readonly shots: readonly IShoot.IShot[];
 
     /**
-     * Momentum at `launch` of what is not shown, such as the gas of a charge or a shot that is
-     * only heard. A shown shot kicks by itself where a charge parts it from the weapon. The
-     * grips, the arms and the trunk answer both. Empty, none.
+     * How weapon, hands, shoulder and trunk give way from `launch` on, each by a stated size,
+     * whether the shot is shown or only heard. Empty, nothing does.
      */
-    readonly kicks: readonly Omit<AutoMovieMotionForce.IJolt, keyof IAutoMovieMotionStart>[];
+    readonly kicks: readonly Omit<AutoMovieMotionYield.IYield, keyof IAutoMovieMotionStart>[];
 
     /** Joints that go on from `launch`, such as a slide that comes back or a string that comes to rest. */
     readonly springs: readonly Pick<AutoMovieMotionPosture.IShow, "bends" | "arrives">[];
@@ -209,8 +208,9 @@ export namespace AutoMovieMotionShooting {
        * What holds it until then, such as the string at the nock or the barrel, `a`. `null`, a
        * statement of the author that ends at `launch`.
        *
-       * A charge parts both by the `speed` of its `end`, along the normal of `a`. Their masses
-       * share the momentum, and a rider's own speed stays in it.
+       * A charge parts both by the `speed` of its `end`, along the normal of `a`, and a rider's
+       * own speed stays in it. A weapon that lies loose goes back by its mass. How one in the
+       * hands goes back is stated in `kicks`.
        */
       readonly grip: IAutoMovieMotionJoin | null;
 
@@ -269,7 +269,7 @@ export namespace AutoMovieMotionShooting {
           ...kicks.map((
             kick: IShoot["kicks"][number],
             index: number,
-          ): StatementDraft => AutoMovieMotionForce.jolt({ ...kick, id: `kicks${index}`, location, from: at("launch") })),
+          ): StatementDraft => AutoMovieMotionYield.give({ ...kick, id: `kicks${index}`, location, from: at("launch") })),
           ...springs.map((
             spring: IShoot["springs"][number],
             index: number,

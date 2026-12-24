@@ -17,12 +17,10 @@ import { still } from "../../../internal/expression/still";
 import { swimWay } from "./swimWay";
 
 /**
- * Swimmers in water that bears them and resists every limb: strokes that go on, strokes against a
- * flow that keep the place, treading, floating at the surface and below it, and one who loses the
- * rhythm.
+ * Swimmers whose hips go a stated way at the surface or below it, while the limbs move on it:
+ * strokes that go on, strokes on the spot, treading, floating, and one who loses the rhythm.
  *
- * All places, degrees and seconds are chosen unless a source stands beside them. The way of the
- * hips is stated too, and the report tells how much of it the strokes do not carry.
+ * All places, degrees and seconds are chosen unless a source stands beside them.
  */
 export function swimCases(): readonly IStagedCase[] {
   return [crawls("swim-frontCrawl", 3, false), crawls("swim-surface-in-place-frontCrawl", 2, true), flies(), treads("swim-treadWater", 3), treads("swim-tread-water", 2), floats(), falters(), drifts(), pulls()];
@@ -58,8 +56,6 @@ function crawls(name: string, count: number, inPlace: boolean): IStagedCase {
   return companyCase(name, {
     seconds: total, persons: [], things: (person) => [swimWay.placed(person, "prone", deep)],
     does: () => [
-      // Somebody who swims in place has the water flow toward them as fast as they swim.
-      swimWay.water(inPlace ? stride / cycles.seconds : 0),
       swimWay.goes("prone", [
         { at: 0, deep }, { at: cycles.begins, deep, roll: -0.5 * roll },
         ...Array.from({ length: count }, (_, cycle) => [[0.2, -roll], [0.7, roll], [1, -0.5 * roll]].map(([share, degrees]) => ({ at: cycles.begins + (cycle + share!) * cycles.seconds, z: z(cycle + share!), deep, roll: degrees! }))).flat(),
@@ -90,7 +86,6 @@ function flies(): IStagedCase {
   return companyCase("swim-butterfly", {
     seconds: total, persons: [], things: (person) => [swimWay.placed(person, "prone", deep)],
     does: () => [
-      swimWay.water(),
       swimWay.goes("prone", [
         { at: 0, deep }, { at: cycles.begins, deep, pitch: -6 },
         ...Array.from({ length: cycles.count }, (_, cycle) => [[0.12, 0.08, -14], [0.4, 0.2, 4], [0.65, 0.16, 16], [1, 0.16, -6]].map(([share, below, pitch]) => ({ at: cycles.begins + (cycle + share!) * cycles.seconds, z: (cycle + share!) * stride, deep: below!, pitch: pitch! }))).flat(),
@@ -134,7 +129,7 @@ function treads(name: string, count: number): IStagedCase {
   return companyCase(name, {
     seconds: total, persons: [], things: (person) => [swimWay.placed(person, "upright", deep)],
     does: () => [
-      swimWay.water(), swimWay.goes("upright", [{ at: 0, deep }, { at: total, deep }]), grooves.run({ id: "kicks", from: at(STAGE_START.id, begins), seconds, count: cycles.count }, [round("left"), round("right")]),
+      swimWay.goes("upright", [{ at: 0, deep }, { at: total, deep }]), grooves.run({ id: "kicks", from: at(STAGE_START.id, begins), seconds, count: cycles.count }, [round("left"), round("right")]),
       // The palms look a little to where they go.
       ...swimWay.strokes([palm(0.25, 0.4, -0.3), palm(0.5, 0.3, 0), palm(0.75, 0.4, 0.3), palm(1, 0.51, 0)], cycles),
       knee("left", 0, { most: 90 }), knee("right", 0, { least: 90 }), knee("left", 0.5, { least: 90 }), knee("right", 0.5, { most: 90 }),
@@ -143,13 +138,14 @@ function treads(name: string, count: number): IStagedCase {
   });
 }
 
-/** On the back with both arms out. No way is stated, and the water alone bears the body. */
+/** On the back with both arms out. The hips go up and down a little in quiet water. */
 function floats(): IStagedCase {
   const seconds: number = 4;
+  const [high, low] = [0.1, 0.14] as const;
   return companyCase("swim-floating", {
     seconds, persons: [], things: (person) => [swimWay.placed(person, "supine", 0.12)],
     does: () => [
-      swimWay.water(), playRows("spreads", 0.1, [[0, still(SPREAD)], [0.8, SPREAD], [seconds - 0.9, SPREAD]]),
+      swimWay.goes("supine", [{ at: 0, deep: 0.12 }, { at: 0.25 * seconds, deep: high }, { at: 0.75 * seconds, deep: low }, { at: seconds, deep: 0.12 }]), playRows("spreads", 0.1, [[0, still(SPREAD)], [0.8, SPREAD], [seconds - 0.9, SPREAD]]),
       propAct.brings("arms go out", at(STAGE_START.id, 0.1), both((side) => propAct.comes(onPart("a", `${side}Palm`), handAt(side, { out: 0.62, up: 0.3, ahead: 0, fingers: { x: 1, y: 0.2, z: 0 }, palm: AXES.ahead }), 1, propAct.nearly(30))), seconds - 1.1),
       promised("the nose stays over the water", here(), { type: "interval", from: at(STAGE_START.id, 1), to: at(STAGE_START.id, seconds) }, { type: "distance", from: SURFACE, to: onPart("a", "nose"), along: AXES.up }, { least: 0 }), immersed(seconds),
     ],
@@ -165,7 +161,6 @@ function falters(): IStagedCase {
   return companyCase("swim-surface-in-place-falter", {
     seconds: total, persons: [], things: (person) => [swimWay.placed(person, "upright", 0.6)],
     does: () => [
-      swimWay.water(),
       swimWay.goes("upright", [
         { at: 0, deep: 0.6 }, { at: cycles.begins, deep: 0.6, pitch: 5 },
         ...Array.from({ length: cycles.count }, (_, cycle) => [[0.35, 0.8, 12], [0.7, 0.54, 4], [1, 0.62, 6]].map(([share, deep, pitch]) => ({ at: cycles.begins + (cycle + share!) * cycles.seconds, deep: deep!, pitch: pitch!, roll: share === 0.35 ? 6 : -4 }))).flat(),
@@ -183,12 +178,12 @@ function falters(): IStagedCase {
   });
 }
 
-/** On the front below the surface with loose limbs. The water alone bears the body. */
+/** On the front below the surface with loose limbs. The body rises a little. */
 function drifts(): IStagedCase {
   return companyCase("swim-immersed-float", {
     seconds: 1, persons: [], things: (person) => [swimWay.placed(person, "prone", 0.8)],
     does: () => [
-      swimWay.water(), propAct.brings("arms go ahead", STAGE_START, both((side) => propAct.comes(onPart("a", `${side}Palm`), handAt(side, { out: 0.3, up: 0.45, ahead: 0.36, fingers: { x: 0.2, y: 1, z: 0.7 }, palm: { x: 0, y: -0.6, z: 1 } }), 0.8, propAct.nearly(40))), 0.2), ...below(1),
+      swimWay.goes("prone", [{ at: 0, deep: 0.8 }, { at: 1, deep: 0.77 }]), propAct.brings("arms go ahead", STAGE_START, both((side) => propAct.comes(onPart("a", `${side}Palm`), handAt(side, { out: 0.3, up: 0.45, ahead: 0.36, fingers: { x: 0.2, y: 1, z: 0.7 }, palm: { x: 0, y: -0.6, z: 1 } }), 0.8, propAct.nearly(40))), 0.2), ...below(1),
     ],
   });
 }
@@ -202,7 +197,7 @@ function pulls(): IStagedCase {
   return companyCase("swim-immersed-breaststroke", {
     seconds: total, persons: [], things: (person) => [swimWay.placed(person, "prone", deep)],
     does: () => [
-      swimWay.water(), swimWay.goes("prone", [{ at: 0, deep }, { at: cycles.begins, deep }, { at: cycles.begins + 0.4, deep, z: 0.34 }, { at: cycles.begins + 0.65, deep, z: 0.46 }, { at: total, deep, z: stride }]),
+      swimWay.goes("prone", [{ at: 0, deep }, { at: cycles.begins, deep }, { at: cycles.begins + 0.4, deep, z: 0.34 }, { at: cycles.begins + 0.65, deep, z: 0.46 }, { at: total, deep, z: stride }]),
       ...swimWay.strokes([
         { share: 0.2, out: 0.42, up: 0.5, ahead: 0.16, fingers: { x: 0.6, y: 1, z: 0.3 }, palm: { x: 0.6, y: -0.6, z: 0.8 } }, { share: 0.4, out: 0.2, up: 0.1, ahead: 0.38, fingers: { x: -0.3, y: 0.2, z: 1 }, palm: { x: -0.6, y: -1, z: 0 } },
         { share: 0.55, out: 0.06, up: 0.16, ahead: 0.3, fingers: { x: 0, y: 1, z: 0.4 }, palm: { x: -1, y: 0, z: 0 } }, { share: 0.85, out: 0.06, up: 0.72, ahead: 0.06, fingers: { x: 0, y: 1, z: 0 }, palm: AXES.ahead }, { share: 1, out: 0.06, up: 0.74, ahead: 0.04, fingers: { x: 0, y: 1, z: 0 }, palm: AXES.ahead },

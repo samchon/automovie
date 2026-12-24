@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeHat, AutoMovieArchetypeUmbrella } from "@automovie/archetypes";
-import type { IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -10,7 +10,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
-import { AutoMovieMotionForce } from "../../../primitives/outside/AutoMovieMotionForce";
+import { AutoMovieMotionYield } from "../../../primitives/outside/AutoMovieMotionYield";
 import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -38,7 +38,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
 /**
  * People in the rain with an umbrella, in the cold, in the heat and in the wind.
  *
- * All places, degrees, newtons and seconds are chosen.
+ * All places, degrees and seconds are chosen.
  *
  * @todo The coat and the cloth of the collar wait for woven matter, so a hand takes the place of each on the skin.
  */
@@ -214,18 +214,15 @@ function vents(): IStagedCase {
   });
 }
 
-/** A gust that comes on top of the wind, grows, stays and dies down, for 1.3 s. */
-function gust(id: string, from: number, force: IAutoMovieVector3): readonly IAutoMovieStagingGroup[] {
-  return [[0, 1.3, 0.5], [0.15, 1, 0.5]].map(([after, lasts, share], index) => AutoMovieMotionForce.push({
-    id: `${id} ${index}`, location: here(), from: at(STAGE_START.id, from + after!), at: onPart("a", "chest"), in: { type: "world" }, force: { x: force.x * share!, y: 0, z: force.z * share! }, lasts: lasts!,
-  }));
+/** A gust on top of the wind, to which the trunk gives way by some degrees, the chest a little after the spine, for 1.3 s. */
+function gust(from: number, axis: "flexion" | "abduction", degrees: number): IAutoMovieStagingGroup {
+  return AutoMovieMotionYield.give({
+    id: "gust", location: here(), from: at(STAGE_START.id, from), rises: 0.25, holds: 0.55, returns: 0.5,
+    on: ["spine", "chest"].map((of, index) => ({ type: "coordinate", coordinate: { body: "a", of, axis }, factor: degrees / 2, delay: 0.05 * index })),
+  });
 }
 
-function wind(force: IAutoMovieVector3): IAutoMovieStagingGroup {
-  return AutoMovieMotionForce.push({ id: "wind", location: here(), from: STAGE_START, at: onPart("a", "chest"), in: { type: "world" }, force, lasts: null });
-}
-
-/** Fifty newtons from ahead. The gust drives the right foot back. */
+/** The wind comes from ahead, and the body leans into it. The gust drives the right foot back. */
 function standsInWind(): IStagedCase {
   const back: number = -0.3;
   const holds = { arms: [15, 15], hands: { left: { fingers: FINGERS.fist } }, meets: [["leftPalm", facing(shifted(onPart("a", "sternum"), { y: 0.03 })), tilted(45)]] } as const;
@@ -243,13 +240,13 @@ function standsInWind(): IStagedCase {
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "gust" }, { bodies: ["a"], from: "bears", to: null }],
     also: [
-      wind({ x: 0, y: 0, z: -50 }), ...gust("gust", 1.4, { x: 0, y: 0, z: -30 }), playRows("turns away", 0.3, [[0, still(face)], [0.6, face], [3.4, face]]),
+      gust(1.4, "flexion", -8), playRows("turns away", 0.3, [[0, still(face)], [0.6, face], [3.4, face]]),
       seen.past("sternum", onPart("a"), seen.AHEAD, ["set/leans", "set/gust"], { least: limbs.leg(0.05) }),
     ],
   });
 }
 
-/** Forty newtons from the left, against which the body leans while a hand keeps the hat on. */
+/** The wind comes from the left, against which the body leans while a hand keeps the hat on. */
 function goesInWind(): IStagedCase {
   const walk = { step: 0.56, steps: 13, seconds: 0.55 } as const;
   const face: playRows.IShown = { ...FACES.strained, "chest.abduction": -5, "head.twist": -14, "head.flexion": 6 };
@@ -262,7 +259,7 @@ function goesInWind(): IStagedCase {
     does: () => [
       // The place that rests on the head runs ahead along its own first axis.
       inHand.holds("hat", { a: shifted(onPart("hat", "wear"), undefined, turnedBy("y", 90)), b: facing(onPart("a", "crown")) }),
-      goesAlong({ id: "walk", from: STAGE_START, ...walk }), wind({ x: -40, y: 0, z: 0 }), ...gust("gust", 2.4, { x: -30, y: 0, z: 0 }),
+      goesAlong({ id: "walk", from: STAGE_START, ...walk }), gust(2.4, "abduction", 8),
       propAct.shapes("spreads", STAGE_START, "right", FINGERS.cupped, 0.6, null),
       propAct.keeps("keeps the hat", STAGE_START, propAct.comes(onPart("a", "rightPalm"), facing(onPart("hat", "crownTop")), 0.7, propAct.nearly(20))),
       playRows("leans", 0, [[0, still(face)], [0.7, face], [seconds - 0.8, face]]),

@@ -1,12 +1,12 @@
 import type { AutoMovieHumanSide, IAutoMovieStagingInstant } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
+import { during } from "../../../internal/statement/during";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { worldAt } from "../../../internal/test/staging/worldAt";
-import { AutoMovieMotionForce } from "../../../primitives/outside/AutoMovieMotionForce";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
@@ -85,7 +85,7 @@ function salto(way: "front" | "back", ahead: number): IStagedCase {
   });
 }
 
-/** Off the edge with both arms up, half round, and into the water hands first. Nothing leads the body after `lined`. */
+/** Off the edge with both arms up, half round, and into the water hands first, where a stated way brings it to rest. */
 function dive(): IStagedCase {
   /** Metres from the ground to the water and from there to the platform. */
   const [water, platform] = [5, 10] as const;
@@ -102,7 +102,12 @@ function dive(): IStagedCase {
     // Its edge is under the balls of the feet.
     boxes: [placeBox({ id: "platform", half: { x: 1, y: 0.15, z: 1 }, mass: null, at: { x: 0, y: water + platform - 0.15, z: -0.8 } })],
     does: () => [
-      enters, AutoMovieMotionForce.immerse({ id: "water", location: here(), from: STAGE_START, lasts: null, fluid: { on: { bodies: ["a"] }, surface, bounded: true, density: 998, viscosity: 0.001, flow: { x: 0, y: 0, z: 0 } } }),
+      enters,
+      // From the first touch on the water brakes it to rest below the surface.
+      {
+        type: "path", id: "sinks", location: here(), during: during(at("enters"), at(STAGE_START.id, still + sinks + pushes + turns + stops)), pace: { type: "eased" },
+        course: { type: "points", frame: onPart("a"), in: { type: "world" }, points: [{ place: { x: 0, y: water - 2.5, z: 2.1 } }], attitude: { type: "free" } },
+      },
       AutoMovieMotionPassage.course({
         id: "dives", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "low" }],
         beats: [

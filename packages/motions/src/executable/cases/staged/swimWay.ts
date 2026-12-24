@@ -9,7 +9,6 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
-import { AutoMovieMotionForce } from "../../../primitives/outside/AutoMovieMotionForce";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { goesWay } from "./goesWay";
 import { handAt } from "./handAt";
@@ -36,13 +35,6 @@ export namespace swimWay {
   export function placed(person: Parameters<typeof placePerson>[0]["person"], lying: ILying, deep: number, values: Parameters<typeof placePerson>[0]["values"] = []): IPlacedModel {
     const { body, ...model } = placePerson({ id: "a", person, at: { x: 0, y: 0, z: 0 }, values });
     return { ...model, body: { ...body, start: { in: { type: "world" }, place: { position: { x: 0, y: WATER - deep, z: 0 }, rotation: turned(lying) }, values } } };
-  }
-
-  /** Fresh water, which may flow toward the swimmer by some metres per second. */
-  export function water(against: number = 0): IAutoMovieStagingGroup {
-    return AutoMovieMotionForce.immerse({
-      id: "water", location: here(), from: STAGE_START, lasts: null, fluid: { on: { bodies: ["a"] }, surface: SURFACE, bounded: true, density: 998, viscosity: 0.001, flow: { x: 0, y: 0, z: -against } },
-    });
   }
 
   /** Where the hips are at a second: metres ahead and below the surface, and how the body then lies. */

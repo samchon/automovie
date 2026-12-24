@@ -2,7 +2,6 @@ import type {
   IAutoMovieCoordinateReference,
   IAutoMovieStagingAdditionWave,
   IAutoMovieStagingGroup,
-  IAutoMovieStagingInfluenceFluid,
   IAutoMovieStagingNumber,
   IAutoMovieStagingValue,
 } from "@automovie/interface";
@@ -16,11 +15,15 @@ import { settled } from "../../../internal/statement/settled";
 import type { IAutoMovieMotionCarrier } from "../../../primitives/act/IAutoMovieMotionCarrier";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
-import { AutoMovieMotionForce } from "../../../primitives/outside/AutoMovieMotionForce";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 
-/** Actions of a body in water. */
+/**
+ * Actions of a body in water.
+ *
+ * Where the body goes or stays is stated, and the limbs move on that. No force of the water is
+ * asked for. What is loose, such as hair or a cape, floats by `AutoMovieMotionForce.immerse`.
+ */
 export namespace AutoMovieMotionAquatic {
   /** Treading water. */
   export interface ITreadWater extends IAutoMovieMotionStart {
@@ -56,14 +59,11 @@ export namespace AutoMovieMotionAquatic {
      */
     readonly ramp: number;
 
-    /** The water. `null`, a statement of the author surrounds the swimmer with it. */
-    readonly water: Omit<IAutoMovieStagingInfluenceFluid, "type" | "on"> | null;
-
     /**
-     * Where a frame of the swimmer stays, such as the head above the surface. `null`, the
-     * forces or further wishes decide it.
+     * Where a frame of the swimmer stays, such as the head above the surface. In the frame of a
+     * surface that moves, it goes up and down with the waves.
      */
-    readonly stays: IAutoMovieMotionPlacing | null;
+    readonly stays: IAutoMovieMotionPlacing;
   }
   export namespace ITreadWater {
     /** A limb of the cycle. */
@@ -115,7 +115,7 @@ export namespace AutoMovieMotionAquatic {
   export function treadWater(props: ITreadWater): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, (
-      { body, period, limbs: [limb, ...others], cycles, ramp, water, stays },
+      { body, period, limbs: [limb, ...others], cycles, ramp, stays },
     ) => {
       const from = at("begin");
       const limbs: readonly ITreadWater.ILimb[] = [limb, ...others];
@@ -136,8 +136,7 @@ export namespace AutoMovieMotionAquatic {
                 index: number,
               ) => ({ ...sine, phase: sine.phase + (index + 1) * phase })) },
             })])),
-          ...(water === null ? [] : [AutoMovieMotionForce.immerse({ id: "water", location, from, lasts: at("holds/end"), fluid: { ...water, on: { bodies: [body] } } })]),
-          ...(stays === null ? [] : [settled("stays", during(from, at("holds/end")), stays)]),
+          settled("stays", during(from, at("holds/end")), stays),
         ],
       };
     });
@@ -145,9 +144,6 @@ export namespace AutoMovieMotionAquatic {
 
   /** A body that goes through water. */
   export interface ISwim extends IAutoMovieMotionStart {
-    /** The bodies in the water, such as the swimmer. */
-    readonly bodies: readonly string[];
-
     /**
      * The strokes: a part for each limb, with its phase, its joints over the pass and the
      * positions through which it leads its end. The trunk that rolls and the head that turns to
@@ -155,27 +151,25 @@ export namespace AutoMovieMotionAquatic {
      */
     readonly strokes: Omit<AutoMovieMotionPassage.IRepeat, keyof IAutoMovieMotionStart>;
 
-    /** The water. `null`, a statement of the author surrounds the bodies with it. */
-    readonly water: Omit<IAutoMovieStagingInfluenceFluid, "type" | "on"> | null;
-
-    /** The way of the swimmer. `null`, the strokes and the water give it. */
-    readonly carrier: IAutoMovieMotionCarrier | null;
+    /** The way of the swimmer, such as that of the hips at the surface or below it. */
+    readonly carrier: IAutoMovieMotionCarrier;
   }
 
   /**
    * Swim with strokes that come again.
    *
    * Crawl, backstroke, breaststroke, butterfly, a kick under water, a dog paddle and the strokes
-   * of a fish or a turtle are other parts and phases. To float is
-   * `AutoMovieMotionForce.immerse` with a pose. A dive is `AutoMovieMotionPassage.course` into
-   * the water. Rowing is `AutoMovieMotionWorkout.workout` in a boat that `immerse` surrounds.
+   * of a fish or a turtle are other parts and phases. Somebody who swims on the spot has a way
+   * that stays there. To float is a pose with a frame that stays at the surface. A dive is
+   * `AutoMovieMotionPassage.course` and then a way below the surface. Rowing is
+   * `AutoMovieMotionWorkout.workout` in a boat that goes its own way.
    *
    * @returns The act with the moments `begin` and `end`. A position `reach` of a part comes at
    *   the moments `way/strokes/way/reach0` and so on.
    */
   export function swim(props: ISwim): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ bodies, strokes, water, carrier }) => ({
+    return act(props, ({ strokes, carrier }) => ({
       moments: [after("end", at("way/strokes/end"), 0)],
       way: [
         AutoMovieMotionPassage.repeat({
@@ -184,8 +178,7 @@ export namespace AutoMovieMotionAquatic {
           location,
           from: at("begin"),
         }),
-        ...(water === null ? [] : [AutoMovieMotionForce.immerse({ id: "water", location, from: at("begin"), lasts: at("strokes/end"), fluid: { ...water, on: { bodies } } })]),
-        ...(carrier === null ? [] : [{ ...carrier, type: "path", id: "carries", during: during(at("begin"), at("strokes/end")) } satisfies StatementDraft]),
+        { ...carrier, type: "path", id: "carries", during: during(at("begin"), at("strokes/end")) } satisfies StatementDraft,
       ],
     }));
   }
