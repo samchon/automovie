@@ -17,7 +17,7 @@ For local package and test type checks, reuse this checkout's one test ttsc watc
 
 Prioritize type errors in each repair batch. Read `type.watch.log` for a completed pass that began after the last relevant edit. Match its inputs to the reported revision, including uncommitted changes. The watch checks the working tree, so its pass covers a commit only when no other uncommitted change reaches the committed files. Take type evidence for a pushed head from CI `test-build.yml`.
 
-Check which files the [test program](../../../../test/tsconfig.json) reaches through roots and imports. Verify executable entries separately, including CLI binaries and `test/src/executable/`, which the roots exclude. Report uncovered files, including checkout tools and Markdown examples.
+The [test program](../../../../test/tsconfig.json) reaches only its roots and their imports. Check executable entries, such as CLI binaries, separately and report every uncovered file, including checkout tools and Markdown examples.
 
 ## E2E tests
 

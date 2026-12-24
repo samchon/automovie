@@ -13,7 +13,7 @@ When the producer can compute what would work, give it in the author's terms: a 
 
 Mark a finding as a warning only when the requested result is still usable.
 
-Return all independent findings of the first refusing stage in the [static error order](../../../../../.agents/skills/development/public-sdk.md). Preserve their occurrence and current source location on repeated reads. Keep execution counters and store diagnostics separate from authored events and findings.
+Return all independent findings of the first refusing stage in the [static error order](../../../../../.agents/skills/development/convention.md#static-errors). Preserve their occurrence and current source location on repeated reads. Keep execution counters and store diagnostics separate from authored events and findings.
 
 ## Causes
 

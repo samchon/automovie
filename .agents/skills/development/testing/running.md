@@ -29,7 +29,7 @@ Check path filters and the candidate revision. Check every job of a workflow. Di
 | [build.yml](../../../../.github/workflows/build.yml) | Package builds with their correctness lint rules |
 | [test-build.yml](../../../../.github/workflows/test-build.yml) | Types and [lint](../../../../test/lint.config.ts) of the test program, SDK roots and workspace source imports |
 | [evidence.yml](../../../../.github/workflows/evidence.yml) | The contract statement of every function that a package's `evidence.config.ts` selects |
-| [test-run.yml](../../../../.github/workflows/test-run.yml) | Workspace unit suites and the reference-hand grip check. Its `cases` job, for the `test:cases` suites, is switched off, so report those suites as not run in CI. |
+| [test-run.yml](../../../../.github/workflows/test-run.yml) | Workspace unit suites and the reference-hand grip check. `cases` runs the `test:cases` suites: motion feature cases and gallery full-scene simulations. |
 | [e2e.yml](../../../../.github/workflows/e2e.yml) | `recipients`: the native export scenario in Blender and Godot. `host`: the other workspace scenarios, the Human `test:e2e` suite, published SDK declarations and the [installed SDK](../../../../scripts/e2e-template.ts). |
 | [motion-profile.yml](../../../../.github/workflows/motion-profile.yml) | `profile`: the cost of motion trials and scene takes. `report`: coverage, slow work and, on a pull request, each case against the branch's previous report. |
 | [website.yml](../../../../.github/workflows/website.yml) | Site types and export, the gallery bake, browser smoke tests, scene checks and site unit tests |

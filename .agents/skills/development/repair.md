@@ -2,9 +2,7 @@
 
 ## Before editing
 
-Read the implementation, callers, contracts and tests to identify the invariants it owns. Reproduce failures at their owning entry points. Keep the inputs and acceptance criteria fixed when comparing causes.
-
-Locate the first stage that violates the contract. Check an observation that could disprove the suspected cause. If it does, revisit the stage's inputs, outputs and algorithm assumptions before changing parameters. If a reference implementation informs the repair, cite its revision and symbol and identify which of its assumptions apply.
+Reproduce a failure at its owning entry point. Locate the first stage that violates its contract, and check an observation that could disprove the suspected cause before changing anything.
 
 When a round returns a cause to research, check the design of the stage that holds it, and simplify or revert that design before another fix.
 
