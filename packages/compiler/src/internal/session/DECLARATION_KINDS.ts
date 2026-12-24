@@ -39,6 +39,7 @@ const KINDS: { readonly [Type in IAutoMovieDeclaration["type"]]: IStatedKind<Typ
       points: { type: "point", choice: PRESENCE },
       runs: { type: "run", choice: PRESENCE, rows: { notches: { type: "notch" } } },
       innerDarts: { type: "inner-dart", choice: PRESENCE },
+      openings: { type: "opening", choice: PRESENCE },
     } },
     seams: { type: "seam" },
     overlays: { type: "overlay", choice: PRESENCE },
