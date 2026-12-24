@@ -15,15 +15,15 @@ import { soleSphere } from "./soleSphere";
  * there and is not named. A limp part and a line name their own losses where they are laid
  * out.
  *
+ * What drives, slows and springs a wheel is stated for its coordinate in the `rig` of the
+ * declaration, and what turns together by the couplings there.
+ *
  * @param links The links of the rig, with what they state about a stream.
- * @todo The warning on what drives, slows and springs wheels waits for joints of a model that state a damping,
- *   a stiffness and a strength, as a freedom of a rig does. Then these go into the freedoms, and the running
- *   gear is not read here any more.
  */
 export function modelLosses(
   source: Pick<
     IModelSource,
-    "affordances" | "beams" | "drag" | "entity" | "gear" | "joints" | "outcome" | "solids" | "statedRig" | "yields"
+    "affordances" | "beams" | "drag" | "entity" | "joints" | "outcome" | "solids" | "statedRig" | "yields"
   >,
   links: readonly IAutoMovieRigLink[],
 ): readonly IRigFinding[] {
@@ -43,12 +43,6 @@ export function modelLosses(
   const hollow: readonly string[] = Object.entries(source.yields)
     .filter(([part, give]) => give.type === "squeeze" && (source.solids[part] ?? []).length === 0)
     .map(([part]) => part);
-  const { gear } = source;
-  const drive: readonly string[] = gear === null
-    ? []
-    : (["belts", "chain", "resistance", "suspension"] as const).filter((name) =>
-        Object.hasOwn(gear, name),
-      );
   return [
     rigLoss(
       source.affordances
@@ -71,6 +65,5 @@ export function modelLosses(
         : "The body shows nothing to the side on which its drag was measured. It is pushed as a body without a measurement.",
     ),
     rigLoss(struck, "What an impact does to the body is stated by the staging and not by the rig."),
-    rigLoss(drive, "How the wheels are driven, slowed and sprung is no part of the rig. Wheels that turn together state at their joints what they follow."),
   ].filter((finding) => finding !== null);
 }

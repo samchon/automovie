@@ -51,7 +51,6 @@ export function readModelSource(
   const substances = take(model.product(key, { type: "substances" }), {});
   const frictions = take(model.product(key, { type: "frictions" }), {});
   const statedRig = take(model.product(key, { type: "statedRig" }), null);
-  const gear = take(model.product(key, { type: "runningGear" }), null);
   const source: IModelSource = {
     id: key.id,
     joints,
@@ -74,7 +73,6 @@ export function readModelSource(
     outcome,
     restitution,
     statedRig,
-    gear,
   };
   return rigAnswer(source, queryErrors(asked), []);
 
