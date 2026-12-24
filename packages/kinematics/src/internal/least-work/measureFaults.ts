@@ -53,10 +53,12 @@ export function measureFaults(
   };
   const faults: IFault[] = [];
   let missing: string | null = null;
+  let sampled: boolean = false;
   for (
-    const { interval: part, miss, missing: lacks, value } of
+    const { interval: part, miss, missing: lacks, value, by } of
     judged.ask(interval)
   ) {
+    if (by === "samples") sampled = true;
     if (lacks !== null || value === null) {
       missing ??= lacks;
       continue;
@@ -82,5 +84,5 @@ export function measureFaults(
       ),
     });
   }
-  return { faults: joinFaults(faults), missing };
+  return { faults: joinFaults(faults), missing, sampled };
 }

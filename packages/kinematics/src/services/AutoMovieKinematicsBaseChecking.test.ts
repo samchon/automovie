@@ -23,6 +23,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { FRAME_STEP } from "../internal/motion-measuring/FRAME_STEP";
 import { EXCAVATOR_RIG } from "../internal/test/EXCAVATOR_RIG";
 import { FOUR_LEGGED_RIG } from "../internal/test/FOUR_LEGGED_RIG";
 import { GROUND_RIG } from "../internal/test/GROUND_RIG";
@@ -677,7 +678,7 @@ describe("What is asked between two frames", (): void => {
     }));
     const met = reach(0.35);
     assert.deepEqual([met.violations.length, met.untested.length], [0, 0]);
-    assert.deepEqual(met.holds.map(({ interval, by }) => [interval, by]), [[{ start: 20, end: 40 }, "proof"]]);
+    assert.deepEqual(met.holds.map(({ interval, by }) => [interval, by]), [[{ start: 20, end: 40 }, "samples"]]);
     assertCells(missesOf(stand({
       out: 0.4,
       statements: [{
@@ -687,8 +688,10 @@ describe("What is asked between two frames", (): void => {
     })).filter((one) => one.of.type === "statement"));
     const { violations: [before, behind, ...others] } = reach(0.39);
     assert.ok(before !== undefined && behind !== undefined && others.length === 0);
-    assert.ok(before.interval.start === 20 && Math.abs(before.interval.end - passes(0.385)) < 0.002 && before.interval.end >= passes(0.385) - 1e-6);
-    assert.ok(behind.interval.end === 40 && Math.abs(behind.interval.start - (60 - passes(0.385))) < 0.002);
+    // A miss reaches to the next reading that holds, which is one step of the pictures away at most.
+    assert.ok(before.interval.start === 20 && behind.interval.end === 40);
+    for (const beyond of [before.interval.end - passes(0.385), 60 - passes(0.385) - behind.interval.start])
+      assert.ok(beyond >= -1e-6 && beyond <= FRAME_STEP + 1e-6, `${beyond}`);
     assert.ok(before.worst === 20 && Math.abs(before.remains.value - (0.4 * (80 / 90) - 0.39)) < 1e-6);
   });
 
@@ -743,8 +746,8 @@ describe("What is asked between two frames", (): void => {
     // It slows down to 0 at 30 seconds and is as fast the other way at 40.
     const { violations: [before, behind, ...others], untested } = speed(during(20, 40), 0, 0.005);
     assert.ok(before !== undefined && behind !== undefined && others.length === 0 && untested.length === 0);
-    near(before.interval.end, passesSpeed(0.005), 0.002);
-    near(behind.interval.start, passesSpeed(-0.005), 0.002);
+    near(before.interval.end, passesSpeed(0.005), FRAME_STEP + 1e-6);
+    near(behind.interval.start, passesSpeed(-0.005), FRAME_STEP + 1e-6);
   });
 
   test("a turning speed is compared in degrees", (): void => {
@@ -766,7 +769,8 @@ describe("What is asked between two frames", (): void => {
         type: "goal", id: "keeps", location, when: during(20, 25), aim: { type: "measure", measure: { type: "rate", of: measure }, within: { least: 0.005 }, tolerance: 1e-4 },
       });
       assert.ok(found !== undefined && others.length === 0 && untested.length === 0);
-      near(found.interval.start, passesSpeed(0.0049), 0.002);
+      // The rate of a coordinate is a cubic and told exactly. That of a distance is read at the steps of the pictures.
+      near(found.interval.start, passesSpeed(0.0049), measure.type === "distance" ? FRAME_STEP + 1e-6 : 1e-6);
       assert.equal(found.interval.end, 25);
       near(found.remains.value, speedAt(25) - 0.005, 1e-9);
     }
@@ -1070,7 +1074,8 @@ describe("What a ball bounds together", (): void => {
     assert.equal(spans[0]!.unknowns[0]!.coordinates.length, 2);
     // The smooth step leaves 50 degrees, passed by the allowance, at the share (50 + PAST) / 60 of the way.
     const u: number = (found.interval.start - 20) / 10;
-    assert.ok(Math.abs(3 * u * u - 2 * u ** 3 - (50 + PAST) / 60) < 1e-3);
+    // It is told from the step of the pictures before, and the smooth step rises by 1.5 of its way at most.
+    assert.ok(Math.abs(3 * u * u - 2 * u ** 3 - (50 + PAST) / 60) < (1.5 * FRAME_STEP) / 10);
     assert.deepEqual(swing([[across!, 0], [along!, 90]], rig).violations.map(field).sort(), ["border", "range"]);
   });
 

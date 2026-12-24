@@ -55,7 +55,8 @@ function answer(
   { of, statement, bodies, reads, test }: IRequirement,
   window: IAutoMovieMotionInterval,
 ): IFindings {
-  const { faults, elsewhere = [], missing }: IFaults = test(window);
+  const { faults, elsewhere = [], missing, sampled }: IFaults = test(window);
+  const by = sampled ? "samples" : "proof";
   const violations: readonly IFinding[] = faults.map(
     (fault): IFinding => ({
       of,
@@ -75,10 +76,10 @@ function answer(
     .sort((a: IAutoMovieMotionInterval, b: IAutoMovieMotionInterval): number => a.start - b.start);
   for (const { start, end } of broken) {
     if (start > from)
-      holds.push({ of, interval: { start: from, end: start }, by: "proof" });
+      holds.push({ of, interval: { start: from, end: start }, by });
     from = Math.max(from, end);
   }
   if (from < window.end || broken.length === 0)
-    holds.push({ of, interval: { start: from, end: window.end }, by: "proof" });
+    holds.push({ of, interval: { start: from, end: window.end }, by });
   return { violations, holds, untested: [] };
 }

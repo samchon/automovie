@@ -102,11 +102,13 @@ export function couplingRequirements(
     if (coupling.type === "rod" || coupling.type === "swing") {
       const { follower } = coupling;
       const led: ILedCoordinate = { coupling, follower, leaders: AutoMovieGeometryRigRoomOperations.leadersOf(coupling, follower) };
+      const one: IRequirement = add(coupling.type === "rod" ? "rod" : "rows", 0, (
+        stretch: IJointStretch,
+      ): readonly IFault[] =>
+        ledFaults(rig, led, stretch, near(follower)), [follower, ...led.leaders]);
       return [{
-        ...add(coupling.type === "rod" ? "rod" : "rows", 0, (
-          stretch: IJointStretch,
-        ): readonly IFault[] =>
-          ledFaults(rig, led, stretch, near(follower), staging.staging.tolerance.time), [follower, ...led.leaders]),
+        ...one,
+        test: (asked: IAutoMovieMotionInterval): IFaults => ({ ...one.test(asked), sampled: true }),
         of: limitOf(id, name, coupling.type === "rod" ? "rod" : "rows", 0, rig.coordinates[follower]!.unit),
       }];
     }

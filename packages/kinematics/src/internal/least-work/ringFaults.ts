@@ -19,7 +19,7 @@ import { wholeBody } from "./wholeBody";
  * Find where two frames of one rig do not stay joined as its ring says.
  *
  * The ring is asked as a goal over the whole time between both of its frames, so it is read
- * and bounded as every other statement is. A rig has no clock, so a value that needs one
+ * as every other statement is. A rig has no clock, so a value that needs one
  * leaves it untested.
  */
 export function ringFaults(

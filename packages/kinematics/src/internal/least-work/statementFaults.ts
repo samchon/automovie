@@ -5,15 +5,11 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IFaults } from "./IFaults";
-import type { IRowBound } from "./IRowBound";
 import type { ISampled } from "./ISampled";
 import type { IStatementLook } from "./IStatementLook";
-import { carriedRelations } from "./carriedRelations";
 import { comparedFrames } from "./comparedFrames";
-import { encloseRows } from "./encloseRows";
 import { followRound } from "./followRound";
-import { movementCuts } from "./movementCuts";
-import { rowBounds } from "./rowBounds";
+import { movementParts } from "./movementParts";
 import { sampleStatement } from "./sampleStatement";
 import { searchFaults } from "./searchFaults";
 import { statementBounds } from "./statementBounds";
@@ -38,34 +34,17 @@ export function statementFaults(
     bounds: statementBounds(one, schedule.seconds),
     rolled: followRound(props, number),
   };
-  const frames = comparedFrames(one, wanted);
   return searchFaults({
-    seconds: movementCuts(
+    parts: movementParts(
       props,
       one,
-      frames,
+      comparedFrames(one, wanted),
       wanted === null ? [] : [wanted.place, wanted.attitude],
+      look.bounds.values(),
       interval,
     ),
-    shortest: staging.staging.tolerance.time,
     side: one.from === one.to ? "left" : "right",
     read: (second, side): ISampled | string =>
       sampleStatement(props, look, second, side),
-    enclose: (first, last) => {
-      const relations = carriedRelations(
-        props,
-        frames,
-        (first.second + last.second) / 2,
-      );
-      const bounds: readonly IRowBound[] | string = rowBounds(
-        props,
-        look,
-        relations,
-        [first, last],
-      );
-      return typeof bounds === "string"
-        ? bounds
-        : encloseRows(first, last, bounds);
-    },
   });
 }

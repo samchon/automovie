@@ -1,21 +1,17 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedStatement,
   IAutoMovieStagingAimFrame,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
-import { AutoMovieKinematicsFrameVariation } from "../../services/AutoMovieKinematicsFrameVariation";
+import { seenSeconds } from "../motion-measuring/seenSeconds";
 import type { IFaults } from "./IFaults";
+import type { IMovementPart } from "./IMovementPart";
 import type { IPlaceState } from "./IPlaceState";
-import { carriedRelations } from "./carriedRelations";
-import { movementCuts } from "./movementCuts";
+import { movementParts } from "./movementParts";
 import { searchFaults } from "./searchFaults";
 import { seeFrame } from "./seeFrame";
 import { sizeRow } from "./sizeRow";
@@ -25,10 +21,8 @@ import { weighRows } from "./weighRows";
  * Find whether a frame has turned as often on its way to a wish as the wish says.
  *
  * Two attitudes do not tell it, so the turning speed along the stated axis is summed up from
- * the second at which nothing held the body any more. A sum of trapezoids over parts of the
- * length `h` errs by at most `h * h / 12` for each second and each unit of the second rate of
- * that speed. That bound gives the number of parts, so the sum is known to a share of the
- * tolerance.
+ * the second at which nothing held the body any more, by trapezoids between the steps of the
+ * pictures. Half a turn lies between two counts, which is far more than such a sum errs.
  *
  * What remains beside the whole turns is at most half a turn to either side. A part turn of
  * exactly half belongs to both counts.
@@ -42,7 +36,7 @@ export function turnCountFaults(
   since: number,
   second: number,
 ): IFaults {
-  const { staging, pieces } = props;
+  const { staging } = props;
   const { angle } = staging.staging.tolerance;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
   const frames: readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame] = [
@@ -64,65 +58,36 @@ export function turnCountFaults(
       ? seen
       : AutoMovieGeometryVector3.dot(axis, seen.velocity.angular);
   };
-  const turnDuring = (interval: IAutoMovieMotionInterval): number | string => {
-    const found = AutoMovieKinematicsFrameVariation.bound({
-      staging,
-      pieces,
-      tracks: props.tracks ?? [],
-      frame: frames[1],
-      in: frames[0],
-      interval,
-      relations: carriedRelations(
-        props,
-        frames,
-        (interval.start + interval.end) / 2,
-      ),
-    });
-    if (!found.success) return found.errors[0]!.reason;
-    const { axes } = found.value;
-    const bend: number = (axes[2]! +
-      3 * axes[0]! * axes[1]!) *
-      AutoMovieGeometryMath.degrees(1);
-    if (bend === Infinity)
-      return "How evenly this frame turns has no bound here, so its turns are not counted.";
-    const seconds: number = interval.end - interval.start;
-    const parts: number = Math.max(
-      1,
-      Math.ceil(
-        seconds * Math.sqrt((bend * (second - since)) / (12 * SHARE * angle)),
-      ),
-    );
-    let sum: number = 0;
-    for (let index: number = 0; index <= parts; ++index) {
+  const turnDuring = (part: IMovementPart): number | string => {
+    if (part.still) return 0;
+    const seconds: readonly number[] = seenSeconds(part, []);
+    let turned: number = 0;
+    let before: number = 0;
+    for (const [index, at] of seconds.entries()) {
       const speed: number | string = speedAt(
-        index === parts
-          ? interval.end
-          : interval.start + (seconds * index) / parts,
-        index === parts ? "left" : "right",
+        at,
+        at < part.end ? "right" : "left",
       );
       if (typeof speed === "string") return speed;
-      sum += index === 0 || index === parts ? speed / 2 : speed;
+      if (index > 0)
+        turned += ((before + speed) / 2) * (at - seconds[index - 1]!);
+      before = speed;
     }
-    return (sum * seconds) / parts;
+    return turned;
   };
 
   return searchFaults({
-    seconds: [second],
-    shortest: 0,
+    parts: [{ start: second, end: second, still: true }],
     side: "left",
     read: () => {
-      const cuts: readonly number[] = movementCuts(props, one, frames, [], {
-        start: since,
-        end: second,
-      });
       let turned: number = 0;
-      for (let index: number = 1; index < cuts.length; ++index) {
-        const part: number | string = turnDuring({
-          start: cuts[index - 1]!,
-          end: cuts[index]!,
-        });
-        if (typeof part === "string") return part;
-        turned += part;
+      for (
+        const part of
+        movementParts(props, one, frames, [], [], { start: since, end: second })
+      ) {
+        const turn: number | string = turnDuring(part);
+        if (typeof turn === "string") return turn;
+        turned += turn;
       }
       return weighRows(second, [
         sizeRow(
@@ -134,9 +99,5 @@ export function turnCountFaults(
         ),
       ]);
     },
-    enclose: (): string => "The number of turns belongs to one second.",
   });
 }
-
-/** Share of the tolerance to which the whole turn is known. */
-const SHARE: number = 0.1;

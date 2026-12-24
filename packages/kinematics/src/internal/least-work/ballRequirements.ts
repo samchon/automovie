@@ -69,7 +69,8 @@ export function ballRequirements(
       ) => ({
         faults: joinFaults(stretches.flatMap((
           one: IJointStretch,
-        ): readonly IFault[] => borderFaults(motion, one, past(first), time))),
+        ): readonly IFault[] => borderFaults(motion, one, past(first)))),
+        sampled: true,
       }));
     else if (
       ranges.every(({ least, most }: IAutoMovieRigRange): boolean => [-least, most].some((

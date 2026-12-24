@@ -45,8 +45,7 @@ export function touchFaults(
     rolled: followRound(props, number),
   };
   return searchFaults({
-    seconds: [second],
-    shortest: 0,
+    parts: [{ start: second, end: second, still: true }],
     side: edge === "begin" ? "left" : "right",
     read: (when, side): ISampled | string => {
       const seen: ISampled | string = sampleStatement(props, look, when, side);
@@ -63,6 +62,5 @@ export function touchFaults(
         sizeRow(`${edge}.speed`, "m/s", row.change, [asked, asked], tolerance),
       ]);
     },
-    enclose: (): string => "The speed of a touch belongs to one second.",
   });
 }
