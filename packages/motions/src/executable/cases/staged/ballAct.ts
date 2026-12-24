@@ -2,6 +2,7 @@ import { AutoMovieArchetypeBall } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { keptFrom } from "../../../internal/statement/keptFrom";
@@ -181,6 +182,29 @@ export namespace ballAct {
       }),
       ...hands.map(({ side, lies: { x, y, z } }) => bodyWish.looks(`${id} ${side} palm looks at the ball`, person, `${side}Palm`, { at: contact, from }, { x: -x, y: -y, z: -z })),
       ...hands.flatMap(({ side }) => ["contact", "end"].map((when) => seen.apart(middle, onPart(person, `${side}Palm`), `${id}/${when}`, { most: RADIUS[kind] + 0.02 }))),
+    ];
+  }
+
+  /** Both palms at the sides of a ball, a little on its far side, as they take it. */
+  export const BOTH: readonly [IHand, IHand] = [{ side: "left", lies: { x: 1, y: -0.1, z: -0.5 } }, { side: "right", lies: { x: -1, y: -0.1, z: -0.5 } }];
+
+  /** Both palms behind a ball that they push away. */
+  export const PUSHES: readonly [IHand, IHand] = [{ side: "left", lies: { x: 0.9, y: 0, z: -0.7 } }, { side: "right", lies: { x: -0.9, y: 0, z: -0.7 } }];
+
+  /** A speed ahead that rises by so many degrees. */
+  export function aimedUp(speed: number, degrees: number): IAutoMovieVector3 {
+    const angle: number = (degrees * Math.PI) / 180;
+    return { x: 0, y: speed * Math.sin(angle), z: speed * Math.cos(angle) };
+  }
+
+  /** The ball leaves a throw as many degrees over the level as asked: the moment `<id> soon` a twentieth of a second later. */
+  export function rises(id: string, degrees: number): readonly IAutoMovieStagingStatement[] {
+    const middle = onPart("ball", "grip");
+    const moment = `${id} soon`;
+    const [fast, falls] = [Math.tan((degrees * Math.PI) / 180), 0.02];
+    return [
+      { ...after(moment, at(`${id}/release`), 0.05), location: here() }, seen.moved(middle, `${id}/release`, moment, { least: 0.1 }, seen.AHEAD),
+      seen.moved(middle, `${id}/release`, moment, { least: 0.1 * fast - falls }, seen.UP),
     ];
   }
 

@@ -1,0 +1,113 @@
+import { AutoMovieArchetypeRelayBaton } from "@automovie/archetypes";
+import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieStagingStatement } from "@automovie/interface";
+
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { at } from "../../../internal/statement/at";
+import { facing } from "../../../internal/statement/facing";
+import { here } from "../../../internal/test/here";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { onPart } from "../../../internal/test/staging/onPart";
+import { placeModel } from "../../../internal/test/staging/placeModel";
+import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { AutoMovieMotionExchange } from "../../../templates/interaction/handling/AutoMovieMotionExchange";
+import type { IStagedCase } from "./IStagedCase";
+import { barGrip } from "./barGrip";
+import { bodySeen as seen } from "./bodySeen";
+import { bodyWish } from "./bodyWish";
+import { companyCase } from "./companyCase";
+import { digitBends } from "./digitBends";
+import { graspOf } from "./graspOf";
+import { inHand } from "./inHand";
+import { propAct } from "./propAct";
+import { runWay } from "./runWay";
+import { standsUntil } from "./standsUntil";
+
+/**
+ * One runner comes up behind another one, who has begun to run, and passes something into the hand
+ * that is held back: the touch alone, and a baton.
+ *
+ * Both run with the same steps. The second one begins four steps later, so that both have the same
+ * speed and the same foot on the ground when their hands meet.
+ */
+export function relayCases(): readonly IStagedCase[] {
+  return [
+    relay("sport-relay-pass", [], () => [
+      propAct.brings("holds back", at(STAGE_START.id, REACHES), [propAct.comes(onPart("b", "leftPalm"), behind({ x: 0, y: -0.2, z: -1 }, { x: 0, y: -1, z: 0.2 }), ARRIVES, ABOUT)], DWELL),
+      AutoMovieMotionContact.hold({ id: "hands", location: here(), from: at(STAGE_START.id, REACHES), a: onPart("b", "leftPalm"), b: facing(onPart("a", "rightPalm")), hold: TOUCHES, arrives: ARRIVES, lasts: DWELL, stance: UNSTATED }),
+      seen.apart(onPart("a", "rightPalm"), onPart("b", "leftPalm"), "hands/contact", { most: 0.05 }), seen.apart(onPart("a", "rightPalm"), onPart("b", "leftPalm"), "a goes/land15", { least: 0.2 }),
+    ]),
+    relay("sport-relay-pass-baton", [inHand.placed(placeModel({ declaration: AutoMovieArchetypeRelayBaton.create({ location: here(), id: "baton", mass: 0.05 }, 1), at: { x: 0, y: 0, z: 0 } }))], baton),
+  ];
+}
+
+/** The baton points ahead and down, and its front end comes into the palm of the one ahead. */
+function baton(): readonly IAutoMovieStagingStatement[] {
+  const grip = onPart("baton", "grip");
+  const taken = propAct.worked(barGrip.join("left", { person: "b", on: grip, radius: BATON, x: 0.08, turn: 180 }));
+  return [
+    inHand.round("right", "baton", "grip", BATON, { x: -0.08 }, at("hands/leaves")),
+    AutoMovieMotionExchange.handOver({
+      id: "hands", location: here(), from: at(STAGE_START.id, REACHES), grip: null, dwell: DWELL, receives: UNSTATED, bearings: [], balanced: [], returns: [],
+      offers: propAct.comes(grip, behind({ x: 0, y: 1, z: 1 }, { x: -1, y: 0, z: 0 }), ARRIVES, ALONG),
+      answer: { type: "takes", grip: taken, closes: graspOf({ person: "b", side: "left", on: "baton" }), opens: { bends: digitBends("a", "right", "eased"), arrives: 0.12 }, holds: null },
+    }),
+    seen.apart(grip, onPart("a", "rightPalm"), "hands/offered", { most: 0.11 }), seen.apart(grip, onPart("b", "leftPalm"), "a goes/land15", { most: 0.11 }), seen.apart(grip, onPart("a", "rightPalm"), "a goes/land15", { least: 0.2 }),
+  ];
+}
+
+function relay(name: string, things: ReturnType<NonNullable<companyCase.ICompany["things"]>>, does: () => readonly IAutoMovieStagingStatement[]): IStagedCase {
+  return companyCase(name, {
+    seconds: START + runWay.lasts({ steps: STEPS }), things: () => things,
+    persons: [{ id: "a", at: { x: 0.42, y: 0, z: -LATER * CRUISES[0] - GAP }, moves: true }, { id: "b", person: "f-average", moves: true }],
+    does: () => [
+      ...runner("a", 0), ...runner("b", LATER), ...does(),
+      // Neither slows down.
+      seen.moved(onPart("a"), "hands/begin", "a goes/land15", { least: 5 }, seen.AHEAD), seen.moved(onPart("b"), "hands/begin", "a goes/land15", { least: 5 }, seen.AHEAD),
+    ],
+  });
+}
+
+/** One runner, who begins some steps later and whose near hand does not swing while it reaches for the other one. */
+function runner(person: "a" | "b", later: number): readonly IAutoMovieStagingStatement[] {
+  const [id, busy] = [`${person} goes`, person === "a" ? "right" : "left"];
+  const from = at(STAGE_START.id, START + later * (CRUISES[1] + CRUISES[2]));
+  const [first, ...others] = STEPS.slice(0, STEPS.length - later);
+  return [
+    standsUntil(person, from),
+    runWay.runs({ person, id, from, steps: [first!, ...others], heels: false, swings: (side, step) => side !== busy || step + later < 9 || step + later > 13 }),
+  ];
+}
+
+/** A place behind the left hip of the runner ahead. */
+function behind(normal: Parameters<typeof bodyWish.turnTo>[0], along: Parameters<typeof bodyWish.turnTo>[1]): IAutoMovieFrameOffset {
+  return { type: "offset", from: onPart("b"), by: { position: { x: 0.24, y: 0.05, z: -0.33 }, rotation: bodyWish.turnTo(normal, along) } };
+}
+
+/** Metres of a step at full speed, and seconds on the ground and in the air. */
+const CRUISES = [1.5, 0.14, 0.115] as const;
+
+/** The runner gains speed over five steps. */
+const STEPS = runWay.paced([[0.8, 0.2, 0.04], [1, 0.18, 0.06], [1.2, 0.16, 0.08], [1.35, 0.15, 0.1], [1.45, 0.14, 0.11], ...Array.from({ length: 10 }, () => CRUISES)]);
+
+/** Steps by which the one ahead begins later, and seconds at which the first one begins. */
+const LATER: number = 4;
+const START: number = 0.3;
+
+/** Metres from the hips of the one to those of the other at the pass. */
+const GAP: number = 0.92;
+
+/** Seconds at which both reach for each other, in the ninth step of the first one, until the hands meet, and for which they stay together. */
+const REACHES: number = 2.85;
+const ARRIVES: number = 0.55;
+const DWELL: number = 0.15;
+
+/** Metres from the middle line of the baton to a palm. */
+const BATON: number = 0.02;
+
+const SOME = { type: "bounded", least: -15, most: 15 } as const;
+const MUCH = { type: "bounded", least: -30, most: 30 } as const;
+const OPEN = { type: "open" } as const;
+const ZERO = { type: "held", value: 0 } as const;
+const ALONG: IAutoMovieDirections = { turnX: OPEN, turnY: SOME, turnZ: SOME };
+const ABOUT: IAutoMovieDirections = { turnX: MUCH, turnY: MUCH, turnZ: MUCH };
+const TOUCHES: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: MUCH, turnY: OPEN, turnZ: MUCH };

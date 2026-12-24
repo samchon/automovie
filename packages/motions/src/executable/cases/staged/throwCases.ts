@@ -196,21 +196,6 @@ function swung(style: keyof typeof STYLES, side: AutoMovieHumanSide): readonly I
   }
 }
 
-/** The ball leaves as many degrees over the level as asked. */
-function rises(id: string, degrees: number): readonly IAutoMovieStagingStatement[] {
-  const middle = onPart("ball", "grip");
-  const moment = `${id} soon`;
-  const [fast, falls] = [Math.tan((degrees * Math.PI) / 180), 0.02];
-  return [
-    { ...after(moment, at(`${id}/release`), 0.05), location: here() }, seen.moved(middle, `${id}/release`, moment, { least: 0.1 }, seen.AHEAD),
-    seen.moved(middle, `${id}/release`, moment, { least: 0.1 * fast - falls }, seen.UP),
-  ];
-}
-
-function aimedUp(speed: number, degrees: number): IAutoMovieVector3 {
-  const angle: number = (degrees * Math.PI) / 180;
-  return { x: 0, y: speed * Math.sin(angle), z: speed * Math.cos(angle) };
-}
 
 function partner(distance: number): companyCase.IPerson {
   return { id: "b", at: { x: 0, y: 0, z: distance }, facing: 180 };
@@ -227,7 +212,7 @@ const BALL: number = ballAct.RADIUS.handball;
 
 const BOUNCES = { type: "solid" } as const;
 
-/** Both palms at the sides of the ball, a little on the far side of it, and one palm behind it. */
-const BOTH: readonly [ballAct.IHand, ballAct.IHand] = [{ side: "left", lies: { x: 1, y: -0.1, z: -0.5 } }, { side: "right", lies: { x: -1, y: -0.1, z: -0.5 } }];
-const PUSHES: readonly [ballAct.IHand, ballAct.IHand] = [{ side: "left", lies: { x: 0.9, y: 0, z: -0.7 } }, { side: "right", lies: { x: -0.9, y: 0, z: -0.7 } }];
+const { BOTH, PUSHES, aimedUp, rises } = ballAct;
+
+/** One palm behind the ball. */
 const FRONT: IAutoMovieVector3 = { x: 0, y: -0.2, z: -1 };

@@ -1,0 +1,145 @@
+import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+
+import { facing } from "../../../internal/statement/facing";
+import { held } from "../../../internal/statement/held";
+import { shifted } from "../../../internal/statement/shifted";
+import { here } from "../../../internal/test/here";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { onPart } from "../../../internal/test/staging/onPart";
+import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
+import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { beat } from "./beat";
+
+/**
+ * A person who stands breaks into a run over stated footfalls, with a flight in every step.
+ *
+ * Step `n`, counted from 1, leaves the ground at `leaves<n>` and lands at `land<n>`, and the body
+ * is over that foot at `mid<n>`. The parts of the run are open, so that a jump, a slide or a stop
+ * can follow in the same course.
+ */
+export namespace runWay {
+  /** One footfall. Metres and degrees count from where the feet stood, to the left and ahead. */
+  export interface IStep {
+    readonly x?: number;
+    readonly z: number;
+    readonly turn?: number;
+
+    /** Seconds for which the foot before it bears, and seconds in the air. */
+    readonly stands: number;
+    readonly flies: number;
+  }
+
+  /** A run. */
+  export interface IRun {
+    /** The person `a` when absent. */
+    readonly person?: string;
+    readonly steps: readonly [IStep, ...IStep[]];
+
+    /** The foot that goes first. The right one when absent. */
+    readonly first?: AutoMovieHumanSide;
+
+    /** Seconds until the first foot leaves. */
+    readonly leans?: number;
+
+    /** Metres by which the swinging foot is up as it passes the other one. */
+    readonly lifts?: number;
+
+    /** Whether a hand swings along with a step. Both do when absent. */
+    readonly swings?: (side: AutoMovieHumanSide, step: number) => boolean;
+
+    /** Whether the heels come down too. They do when absent, and stay up in a sprint. */
+    readonly heels?: boolean;
+  }
+
+  /** What a course takes of a run. */
+  export interface IParts {
+    /** The last one is the last landing. */
+    readonly beats: readonly AutoMovieMotionPassage.ICourse.IBeat[];
+
+    /** All feet but the last one. */
+    readonly contacts: readonly AutoMovieMotionPassage.ICourse.IContact[];
+
+    /** The foot that lands last, and its contact from then until a beat. */
+    readonly last: AutoMovieHumanSide;
+    readonly on: (to: string | null) => readonly AutoMovieMotionPassage.ICourse.IContact[];
+  }
+
+  /** The beats and the contacts of a run. */
+  export function parts({ person = "a", steps, first = "right", leans = 0.35, lifts = 0.3, swings = () => true, heels = true }: IRun): IParts {
+    const footed = (index: number): AutoMovieHumanSide => ((index % 2 === 1) === (first === "left") ? "left" : "right");
+    const placeOf = (index: number): Required<Pick<IStep, "x" | "z" | "turn">> => {
+      const { x = 0, z, turn = 0 } = index <= 0 ? { z: 0 } : steps[index - 1]!;
+      return { x, z, turn };
+    };
+    /** Metres that the hips go on from over a foot until it leaves, at the speed of the step. */
+    const beyond = (index: number): number => {
+      const { stands, flies } = steps[index - 1]!;
+      const [from, to] = [placeOf(index - 1), placeOf(index)];
+      return (Math.hypot(to.x - from.x, to.z - from.z) * stands) / 2 / (stands + flies);
+    };
+    const hips = (index: number, ahead: number, y: number): IAutoMovieMotionPlacing => {
+      const [{ x, z, turn }, next] = [placeOf(index), placeOf(Math.min(index + 1, steps.length))];
+      const far: number = Math.hypot(next.x - x, next.z - z) || 1;
+      return { frame: onPart(person), in: held(onPart(person), STAGE_START), place: { x: x + (ahead * (next.x - x)) / far, y, z: z + (ahead * (next.z - z)) / far }, facing: turn, spread: { distance: 0.05, angle: 12 } };
+    };
+    /** The arm of the foot that pushes swings ahead, and the other one back. */
+    const hands = (step: number): readonly IAutoMovieMotionPlacing[] => (["left", "right"] as const).filter((side) => swings(side, step)).map((side) => {
+      const out: number = side === "left" ? 1 : -1;
+      return { frame: onPart(person, `${side}Palm`), in: onPart(person), place: side === footed(step - 1) ? { x: 0.14 * out, y: 0.38, z: 0.32 } : { x: 0.27 * out, y: 0.1, z: -0.2 }, spread: { distance: 0.06, angle: 40 } };
+    });
+    const passes = (index: number): IAutoMovieMotionPlacing => {
+      const sole = onPart(person, `${footed(index + 1)}Sole`);
+      const { x, z } = placeOf(index);
+      return { frame: sole, in: facing(held(sole, STAGE_START)), place: { x, y: lifts, z: z - 0.15 }, spread: { distance: 0.06, angle: 40 } };
+    };
+    const on = (index: number, side: AutoMovieHumanSide, from: string, to: string | null, middle: string | null): readonly AutoMovieMotionPassage.ICourse.IContact[] => {
+      const { x, z, turn } = placeOf(index);
+      return ["Heel", "ToePads"].filter((part) => heels || part !== "Heel").map((part) => {
+        const place = held(onPart(person, `${side}${part}`), STAGE_START);
+        // The outward normal of a sole looks down, so its axes run and turn the other way round.
+        return { a: facing(shifted(place, { x: -x, y: 0, z }, turnedBy("y", -turn))), b: onPart(person, `${side}${part}`), hold: part === "Heel" ? HEEL : TOES, from, to: part === "Heel" ? middle : to, sets: null };
+      });
+    };
+    const each: readonly number[] = steps.map((_, index) => index + 1);
+    return {
+      beats: [
+        beat("leans", leans, { root: hips(0, 0.1, -0.05), sets: "begin" }),
+        ...each.flatMap((index) => {
+          const { stands, flies } = steps[index - 1]!;
+          return [
+            beat(`leaves${index}`, index === 1 ? stands : stands / 2, { root: hips(index - 1, index === 1 ? 0.34 : beyond(index), -0.03), named: hands(index) }), beat(`land${index}`, flies),
+            ...(index === each.length ? [] : [beat(`mid${index}`, steps[index]!.stands / 2, { root: hips(index, 0, -0.06), named: [passes(index)] })]),
+          ];
+        }),
+      ],
+      contacts: [
+        ...on(0, footed(1), "begin", "leans", "leans"), ...on(0, footed(0), "begin", "leaves1", "leans"),
+        ...each.slice(0, -1).flatMap((index) => on(index, footed(index), `land${index}`, `leaves${index + 1}`, `mid${index}`)),
+      ],
+      last: footed(steps.length), on: (to) => on(steps.length, footed(steps.length), `land${steps.length}`, to, to),
+    };
+  }
+
+  /** The run alone. It ends in the last landing, on which the foot stays. */
+  export function runs({ id = "goes", from = STAGE_START, ...run }: IRun & { readonly id?: string; readonly from?: IAutoMovieInstantReference }): IAutoMovieStagingGroup {
+    const { beats: [first, ...others], contacts, on } = parts(run);
+    return AutoMovieMotionPassage.course({ id, location: here(), from, beats: [first!, ...others], contacts: [...contacts, ...on(null)], balanced: [{ bodies: [run.person ?? "a"], from: "begin", to: "leans" }] });
+  }
+
+  /** Even footfalls after some that gain speed. Each entry is metres, seconds on the ground and seconds in the air. */
+  export function paced(rows: readonly (readonly [metres: number, stands: number, flies: number])[]): readonly [IStep, ...IStep[]] {
+    const [first, ...others] = rows.map(([, stands, flies], index): IStep => ({ z: rows.slice(0, index + 1).reduce((sum, [metres]) => sum + metres, 0), stands, flies }));
+    return [first!, ...others];
+  }
+
+  /** Seconds from the begin to the last landing. */
+  export function lasts({ steps, leans = 0.35 }: Pick<IRun, "steps" | "leans">): number {
+    return steps.reduce((sum, { stands, flies }) => sum + stands + flies, leans);
+  }
+}
+
+const ZERO = { type: "held", value: 0 } as const;
+const bounded = (degrees: number) => ({ type: "bounded", least: -degrees, most: degrees }) as const;
+const HEEL: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: { type: "open" }, turnY: bounded(15), turnZ: bounded(10) };
+const TOES: IAutoMovieDirections = { ...HEEL, turnX: bounded(20) };
