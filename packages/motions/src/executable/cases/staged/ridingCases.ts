@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBicycle, AutoMovieArchetypeHorse, AutoMovieArchetypeMotorcycle } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieRigidTransform, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieRigidTransform, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -42,7 +42,7 @@ import { upright } from "./upright";
 
 /**
  * Riders of a motorcycle, a scooter, a bicycle, a horse at the trot and a barrel that bucks, somebody
- * who mounts a motorcycle, and somebody on a board that is towed.
+ * who mounts a motorcycle, somebody on a board that is towed, and somebody on two skates.
  *
  * All places, degrees and seconds are chosen.
  *
@@ -56,7 +56,7 @@ export function ridingCases(): readonly IStagedCase[] {
     twoWheeled("riding-motorcycle", { machine: motorcycle, seat: { back: 0.18, sole: 0.445 }, feet: (side) => ({ a: onPart("machine", `${side}Footrest#contact`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), grip: MACHINE_GRIP }),
     twoWheeled("riding-scooter", { machine: scooter, seat: { back: 0.18, sole: 0.488, ahead: 20 }, feet: (side) => ({ a: onPart("machine", `${side}Floorboard`), b: onPart("a", `${side}Sole`), hold: propAct.nearly(20) }), grip: MACHINE_GRIP }),
     twoWheeled("riding-bicycle", { machine: bicycle, site: "saddle", seat: { back: 0.1, sole: 0.65 }, feet: (side) => ({ a: onPart("machine", `${side}Pedal#contact`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), grip: 0.0115, crank: 500 }),
-    mounted(), trotted(), bucked(), towed(),
+    mounted(), trotted(), bucked(), towed(), skated(),
   ];
 }
 
@@ -218,8 +218,34 @@ function towed(): IStagedCase {
   });
 }
 
-function bears(part: string): IAutoMovieMotionJoin {
-  return { a: onPart("board", "top"), b: onPart("a", part), hold: keptFrom(STAGE_START) };
+/** Each foot stays on its own skate. The left one pushes out and comes back, then the right one, and both coast. */
+function skated(): IStagedCase {
+  const [half, speed, wide, seconds] = [0.04, 1.5, 0.26, 5] as const;
+  const [first, second, takes] = [0.4, 2.1, 1.5] as const;
+  const goes = (side: AutoMovieHumanSide, pushes: number) => {
+    const sign: number = side === "left" ? 1 : -1;
+    const mark = (when: number, out: number = 0, behind: number = 0, turned: number = 0, up: number = 0): goesWay.IMark =>
+      ({ at: when, place: { x: sign * out, y: up - half, z: speed * when - behind }, turned: turnedBy("y", sign * turned), ...(out === 0 ? { speed } : {}) });
+    return goesWay(`${side}Skate`, facing(held(onPart("a", `${side}Sole`), STAGE_START)), [mark(0), mark(pushes), mark(pushes + 0.7, wide, 0.18, 20), mark(pushes + 1.1, 0.12, 0.12, 8, 0.05), mark(pushes + takes), mark(seconds)]);
+  };
+  const apart = (along: IAutoMovieVector3) => ({ type: "distance", from: onPart("a", "rightSole"), to: onPart("a", "leftSole"), along }) as const;
+  return companyCase("riding-roller-skates", {
+    seconds, persons: [{ id: "a", at: { x: 0, y: 2 * half, z: -4 }, moves: true }],
+    boxes: (["left", "right"] as const).map((side) => stick.loose(placeBox({ id: `${side}Skate`, half: { x: 0.04, y: half, z: 0.15 }, mass: 1.2, at: { x: 0, y: half, z: 0 } }))),
+    does: () => [
+      goes("left", first), goes("right", second),
+      AutoMovieMotionContact.bear({
+        id: "a stands", location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED,
+        ends: [bears("leftHeel", "leftSkate"), bears("leftToePads", "leftSkate"), bears("rightHeel", "rightSkate"), bears("rightToePads", "rightSkate")],
+      }),
+      ...[first, second].map((pushes, turn) => promised(`push ${turn} is wide`, here(), at(STAGE_START.id, pushes + 0.7), apart(AXES.left), { least: wide })),
+      promised("both skates coast side by side", here(), at(STAGE_START.id, seconds - 0.1), apart(AXES.ahead), { least: -0.05, most: 0.05 }),
+    ],
+  });
+}
+
+function bears(part: string, thing: string = "board"): IAutoMovieMotionJoin {
+  return { a: onPart(thing, "top"), b: onPart("a", part), hold: keptFrom(STAGE_START) };
 }
 
 /** The rider is on the seat from the begin on, and leans as the arms ask for it. */

@@ -114,6 +114,7 @@ import { swimCases } from "./swimCases";
 import { talkCases } from "./talkCases";
 import { taskCases } from "./taskCases";
 import { techCases } from "./techCases";
+import { textileCases } from "./textileCases";
 import { toolCases } from "./toolCases";
 import { transitCases } from "./transitCases";
 import { tumblingCases } from "./tumblingCases";
@@ -143,7 +144,7 @@ export function listStagedCases(): readonly IStagedCase[] {
     ...activityCases(), ...aerialCases(), ...archeryCases(), ...cannonCases(), ...crossbowCases(), ...firearmCases(), ...gymnasticsCases(), ...highJumpCases(), ...rifleCases(), ...swimCases(), ...tumblingCases(), ...weaponCases(),
     ...cabinCases(), ...carCases(), ...luggageCases(), ...pushedCases(), ...transitCases(), ...wheelchairCases(),
     ...caneCases(), ...leadCases(), ...ridingCases(), ...besideVehicleCases(),
-    ...bedCases(), ...craftCases(), ...householdCases(), ...houseworkCases(), ...utensilCases(), ...kitchenCases(), ...logisticsCases(), ...medicalCases(), ...officeCases(), ...outdoorCases(),
+    ...bedCases(), ...craftCases(), ...householdCases(), ...houseworkCases(), ...utensilCases(), ...textileCases(), ...kitchenCases(), ...logisticsCases(), ...medicalCases(), ...officeCases(), ...outdoorCases(),
     ...dressCases(), ...groomingCases(), ...jacketCases(), ...wardrobeCases(),
     ...propCueCases(), ...serviceCases(), ...taskCases(), ...techCases(),
     ...accessCases(), ...ageCases(), ...animalCareCases(), ...careCases(), ...carryingCases(), ...companyWayCases(), ...distressCases(),

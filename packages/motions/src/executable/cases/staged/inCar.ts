@@ -113,5 +113,5 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const HIP: number = 0.38;
 /** Hands that hang would be inside the door and the console. */
 const OVER_LAP: readonly IAutoMovieStagingValue[] = SIDES.flatMap((side) => [
-  { of: `${side}UpperArm`, axis: "flexion", value: 15 }, { of: `${side}LowerArm`, axis: "flexion", value: 75 },
+  { of: `${side}UpperArm`, axis: "x", value: 15 }, { of: `${side}LowerArm`, axis: "flexion", value: 75 },
 ]);
