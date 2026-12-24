@@ -86,6 +86,7 @@ describe("Two bodies that touch", (): void => {
   test("every contact and demand is met, and no field stays unread", (): void => {
     for (const staging of REACHED) {
       const reader = open(staging);
+      assert.deepEqual(reader.findings, [], staging.id);
       // What a group states that was not taken has no row.
       for (const { statement: { path }, unread, answers } of reader.compiled.report.statements) {
         const statement = reader.statements.get(path.at(-1) ?? "");

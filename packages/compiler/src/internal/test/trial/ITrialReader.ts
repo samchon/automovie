@@ -16,6 +16,9 @@ export interface ITrialReader {
   /** Motion and report. */
   readonly compiled: IAutoMovieStagingCompilation;
 
+  /** What is not as it was asked, each finding as JSON text. Empty for a success. */
+  readonly findings: readonly string[];
+
   /** Each declared statement by its id, also those inside a cycle. */
   readonly statements: ReadonlyMap<string, IAutoMovieStagingStatement>;
 

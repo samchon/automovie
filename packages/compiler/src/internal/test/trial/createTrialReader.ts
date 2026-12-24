@@ -24,7 +24,12 @@ import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 /** Write what was found, one finding to a line, with everything it states. */
 const linesOf = (findings: readonly object[]): string => findings.map((finding) => JSON.stringify(finding)).join("\n");
 
-/** Compile a staging of the trial in a session of its own and open what it gives. */
+/**
+ * Compile a staging of the trial in a session of its own and open what it gives.
+ *
+ * A staging with a fault is drawn all the same, and `findings` names the fault. Only one that
+ * gives no motion at all cannot be opened.
+ */
 export function createTrialReader(staging: IAutoMovieStaging): ITrialReader {
   const db = createDatabase();
   const run = AutoMovieCompilerStagingCompilation.install({
@@ -33,8 +38,10 @@ export function createTrialReader(staging: IAutoMovieStaging): ITrialReader {
   });
   const compiled = read(db, (context) => run(context, { staging }));
   db.close();
-  if (!compiled.success) assert.fail(`${staging.id} is refused:\n${linesOf(compiled.errors)}`);
-  const motion: IAutoMovieStagedMotion = compiled.value.motion;
+  const findings: readonly object[] = compiled.success ? [] : compiled.errors;
+  const { value } = compiled;
+  if (value === null) assert.fail(`${staging.id} gives no motion:\n${linesOf(findings)}`);
+  const motion: IAutoMovieStagedMotion = value.motion;
   const prepared = AutoMovieKinematicsMotionPlaying.prepare({ motion });
   if (!prepared.success) assert.fail(`${staging.id} cannot be played:\n${linesOf(prepared.errors)}`);
   const player: IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample> = prepared.value;
@@ -78,7 +85,7 @@ export function createTrialReader(staging: IAutoMovieStaging): ITrialReader {
     .sort((one, two) => one.start - two.start);
 
   return {
-    staging, compiled: compiled.value, end: motion.interval.end, spans, frame,
+    staging, compiled: value, findings: findings.map((finding) => JSON.stringify(finding)), end: motion.interval.end, spans, frame,
     statements: new Map(listStatements(staging.statements).map((statement) => [statement.id, statement])),
     moment: (id, pass) => {
       const second = motion.instants.find(({ statement }) =>
