@@ -1,6 +1,7 @@
 import { STATE } from "../free-flight/STATE";
 import { writeRoot } from "../free-flight/writeRoot";
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
 import type { IRigidMomentum } from "./IRigidMomentum";
@@ -14,6 +15,7 @@ import { readMomentum } from "./readMomentum";
  * The change of the outside forces and of the inertia with the place is left out of the
  * system. That changes the number of rounds and not the answer.
  *
+ * @param outside Forces beside weight on each of them.
  * @param states Thirteen numbers for each rigid body at the present places, speeds too.
  * @param from The state at the begin of the step.
  * @param near Share of it in what lies behind.
@@ -24,6 +26,7 @@ import { readMomentum } from "./readMomentum";
 export function writeRigids(
   { props: { gravity }, rigids }: ILooseCase,
   system: ILooseSystem,
+  outside: ILooseSpan["outside"],
   states: Float64Array,
   from: ILooseState,
   near: number,
@@ -34,7 +37,8 @@ export function writeRigids(
   const { right, elimination: { starts } } = system;
   const pull: readonly number[] = [gravity.x, gravity.y, gravity.z];
   for (const [number, rigid] of rigids.entries()) {
-    const { mass, shape, outside } = rigid;
+    const { mass, shape } = rigid;
+    const acting = outside[number];
     const node: number = system.rigids[number];
     const to: number = starts[node];
     const at: number = STATE * number;
@@ -51,9 +55,9 @@ export function writeRigids(
     right[to + 3] += state[1] * change[5] - state[2] * change[4];
     right[to + 4] += state[2] * change[3] - state[0] * change[5];
     right[to + 5] += state[0] * change[4] - state[1] * change[3];
-    if (outside) {
+    if (acting) {
       const force: Float64Array = new Float64Array(6);
-      outside.read(second, writeRoot(shape, second, state, 1), force);
+      acting.read(second, writeRoot(shape, second, state, 1), force);
       const [x, y, z] = arm;
       const [u, v, w, a, b, c] = force;
       for (const [k, value] of [u, v, w, a + y * w - z * v, b + z * u - x * w, c + x * v - y * u].entries()) right[to + k] += value;

@@ -10,6 +10,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMoviePhysicsInfluencePreparing } from "./AutoMoviePhysicsInfluencePreparing";
 import { AutoMoviePhysicsLooseSimulation } from "./AutoMoviePhysicsLooseSimulation";
 
 type IProps = AutoMoviePhysicsLooseSimulation.IProps;
@@ -343,6 +344,23 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     assert.equal(told({ ...props, led: [plate(0, unknown)] }, ["missing"]).end[0].speeds[1], leaves(plate(0, layer), []));
   });
 
+  test("a ball that spins on matter that gives way is braked by its patch, and on something firm it spins on", (): void => {
+    const [mass, radius, friction, compliance, spin]: [number, number, number, number, number] = [5, 0.1, 0.5, 1e-5, 6];
+    const inertia: number = 0.4 * mass * radius * radius;
+    const ball: IBody = free(0, mass, [inertia, inertia, inertia], [{ kind: "sphere", id: "ball", material: "wood", radius, transform: { position: zero, rotation: still } }]);
+    const start = [at(0, [0, radius, 0], 0, [0, 0, 0, 0, (spin * 180) / Math.PI, 0])];
+    function spins(give: number | null, seconds: number): number {
+      const contact: AutoMoviePhysicsLooseSimulation.IContact = { ...answers(friction), response: { friction, restitution: 0, stated: true, compliance: give } };
+      return (simulate({ bodies: [ball], led: [plate()], contacts: [contact], start, interval: { start: 0, end: seconds } }).end[0].speeds[4] * Math.PI) / 180;
+    }
+    // The patch is a disk whose radius follows from the depth under the weight.
+    const press: number = mass * G;
+    const brake: number = ((2 / 3) * friction * press * Math.sqrt(2 * radius * press * compliance)) / inertia;
+    near(spins(compliance, 0.5), spin - 0.5 * brake, 0.03 * 0.5 * brake, "speed after half a second");
+    near(spins(compliance, 1), 0, 0.001, "speed after it has stopped");
+    near(spins(null, 0.5), spin, 0.001, "speed on something firm");
+  });
+
   test("a ball rolls down a slope, and stops on level ground by the length that its matter tells", (): void => {
     const [mass, radius, tilt, ahead]: [number, number, number, number] = [0.5, 0.05, 0.1, 0.01];
     const inertia: number = 0.4 * mass * radius * radius;
@@ -519,6 +537,33 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     const falls = hang(G);
     near(last(falls, 1)[1], -length - 0.1 - (G * 0.25) / 2, 0.01, "height after the break");
     assert.deepEqual(falls.events.map(({ kind, statement }) => [kind, statement]), [["parted", 3]]);
+  });
+
+  test("a tie of a free body that is pulled too hard lets go, and stays so in a request that goes on", (): void => {
+    // Two metres long, it pulls 250 newtons for each metre more, and lets go at 40: 0.16 metres deeper.
+    const body: IBody = crate(0, 5, [0.1, 0.1, 0.1]);
+    const interval = { start: 0, end: 0.5 };
+    const tied = AutoMoviePhysicsInfluencePreparing.prepare({
+      gravity: { x: 0, y: -G, z: 0 }, interval, body: { body: 0, links: [{ mass: 5, centre: zero, solids: [box("crate", [0.1, 0.1, 0.1])], flow: null, moves: null }] },
+      laws: [{
+        statement: 9, during: always, size: null, type: "tie", a: { type: "moves", move: move([0, 3, 0]) }, over: [],
+        b: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } }, length: curve("scalar", [2]), stretch: 500, damping: 0, breaks: 40,
+      }],
+    });
+    assert.ok(tied.success);
+    const props = { bodies: [body], outside: [tied.value] };
+    const found = simulate({ ...props, start: [at(0, [0, 1, 0])] });
+    assert.deepEqual(found.events.map(({ kind, statement, b }) => [kind, statement, b]), [["parted", 9, null]]);
+    const [{ second, point }] = found.events;
+    near(point.y, 1 - 0.16, 0.002, "height at which it lets go");
+    // What the weight did less what the tie took is its speed there, and from there on it falls.
+    const speed: number = Math.sqrt(2 * G * 0.16 - (250 * 0.16 * 0.16) / 5);
+    const later: number = 0.5 - second;
+    near(last(found)[1], point.y - speed * later - (G * later * later) / 2, 0.005, "height at the end");
+    const first = simulate({ ...props, start: [at(0, [0, 1, 0])], interval: { start: 0, end: 0.4 } });
+    const rest = simulate({ ...props, start: first.end, interval: { start: 0.4, end: 0.5 } });
+    assert.deepEqual(rest.events, []);
+    near(last(rest)[1], last(found)[1], 1e-6, "height of the request that goes on");
   });
 
   test("a request that goes on gives the bits of one long request", (): void => {

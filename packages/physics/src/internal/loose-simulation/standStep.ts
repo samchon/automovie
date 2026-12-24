@@ -10,6 +10,6 @@ export function standStep(one: ILooseCase, from: ILooseState, second: number, en
   readTies(one, end, "left", places, null);
   return {
     second: end, length: end - second, state: stopState(one, { ...from, places }, end), touches: [], hits: [], strikes: [], loads: [], pushes: [],
-    changed: true, error: 0, way: 0, depth: 0, parted: [], loosened: [], freed: [], work: 0,
+    changed: true, error: 0, way: 0, depth: 0, parted: [], snapped: [], loosened: [], freed: [], work: 0,
   };
 }

@@ -7,4 +7,7 @@ export interface ILoosePressed extends ILooseSunken {
 
   /** Square metres by which that area grows for each metre of depth. */
   readonly growth: number;
+
+  /** Radius with which both curve apart there, metres. 0 for a flat piece, an edge and a sharp corner. */
+  readonly round: number;
 }

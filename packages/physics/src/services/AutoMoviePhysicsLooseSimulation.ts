@@ -326,10 +326,10 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** One side. */
     readonly a: IPart;
 
-    /** The other side. */
-    readonly b: IPart;
+    /** The other side, or `null` for a tie among the forces `outside`, whose statement names it. */
+    readonly b: IPart | null;
 
-    /** Where, metres in the world. */
+    /** Where, metres in the world. For such a tie it is the centre of mass of `a`. */
     readonly point: IAutoMovieVector3;
 
     /** Push on `b`, newton seconds. */

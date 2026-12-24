@@ -183,6 +183,7 @@ function readMemory({ cords, masses, solids, holds, gives, rigids: bodies, group
     }
     // Every memory holds the same of the holds, so the last one counts.
     for (const [hold, { statement }] of holds.entries()) state.parted[hold] = Number(parted.has(statement));
+    state.gone = [...parted].filter((statement) => holds.every((hold) => hold.statement !== statement));
     state.bonds.set(bonds);
     state.pulls.set(pulls, gives.length);
   }

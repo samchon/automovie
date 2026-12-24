@@ -111,6 +111,9 @@ export interface ILooseState {
   /** Whether each hold has let go. */
   parted: Uint8Array;
 
+  /** Statements of the ties of rigid bodies that parted, in the order in which they did. */
+  gone: readonly number[];
+
   /** Places from which no point has gone far since `since`. */
   rest: Float64Array;
 

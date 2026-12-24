@@ -80,7 +80,7 @@ const EVEN: readonly number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
  *   the state in which two bodies meet.
  * @param held Where something that sticks came in touch in this step, by pair. It is kept
  *   over the rounds.
- * @returns What pushes, the points that overlap without a push, and what holds back a rolling.
+ * @returns What pushes, the points that overlap without a push, and what holds back a turn.
  * @reference Cundall and Strack, A discrete numerical model for granular assemblies,
  *   Géotechnique 29, 1979: the shear force from the slip that is added up.
  */
@@ -191,9 +191,11 @@ export function writeMeets(
     const blow: IBlow | null = isSoft(rule) ? readBlow(meet, borne) : null;
     const pushed: readonly ILooseHit[] = borne.map((point) => push(meet, point, give, blow));
     hits.push(...pushed);
-    if (rule.rolling === 0) continue;
+    // A firm surface has no patch. The give that stands for it belongs to the steps and to no matter.
+    const wides: readonly number[] = borne.map(({ contact: { round }, depth }) => (isSoft(rule) ? Math.min(round, Math.sqrt(2 * round * depth)) : 0));
+    if (rule.rolling === 0 && (rule.friction === 0 || wides.every((wide) => wide === 0))) continue;
     const { reach: lever } = rigids[solids[a].rigid];
-    const roll: ILooseRoll | null = writeRoll(system, meet, pushed, gripsAt(meet, [0, 0, 0]), frames, give / (lever * lever), own.find(({ kind }) => kind === "rolls"));
+    const roll: ILooseRoll | null = writeRoll(system, meet, pushed, wides, gripsAt(meet, [0, 0, 0]), frames, give / (lever * lever), own.find(({ kind }) => kind === "rolls"));
     if (roll) rolls.push(roll);
   }
   return { hits, lying, rolls };

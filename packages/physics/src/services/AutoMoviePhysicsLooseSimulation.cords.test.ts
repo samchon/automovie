@@ -427,9 +427,10 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
       else high = middle;
     }
     const height: number = (low / integrals(low)[0]) * length;
-    const found = last(simulate({
+    // It could rest on any side as well, so the choice is told.
+    const found = last(told({
       bodies: [body(row(count, length), [], { bend: 0.01, twist: 0.01, fixed: [{ link: "root", points: Uint32Array.of(0, count), at: Float64Array.of(0, 0, 0, chord, 0, 0) }] })], gravity: zero,
-    }));
+    }, ["missing"]));
     // A stored place has 32 bits.
     near(found[3 * count], Math.fround(chord), 1e-9, "end");
     near(Math.sqrt(found[3 * (count / 2) + 1] ** 2 + found[3 * (count / 2) + 2] ** 2), height, 0.01 * height, "height");

@@ -1,3 +1,4 @@
+import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { ILooseCoupling } from "./ILooseCoupling";
 import type { ILooseMeet } from "./ILooseMeet";
 import type { ILoosePair } from "./ILoosePair";
@@ -25,6 +26,9 @@ export interface ILooseSpan {
 
   /** Every solid of a rigid body with every solid that it may meet. */
   readonly meets: readonly ILooseMeet[];
+
+  /** Forces beside weight on each rigid body, without the ties that parted. */
+  readonly outside: readonly (AutoMoviePhysicsInfluencePreparing.IReader | null)[];
 
   /** Rest places of all points at a second. */
   readonly base: (second: number) => Float64Array;

@@ -26,7 +26,7 @@ interface IEnd extends ILooseSunken {
  */
 export function pressLine(ends: readonly IEnd[], radius: number): readonly ILoosePressed[] {
   function press({ place, normal, depth }: ILooseSunken, edge: number, round: number): readonly ILoosePressed[] {
-    return depth > 0 && edge + round > 0 ? [{ place, normal, depth, ...areaOfContact({ edge, round, radius }, depth) }] : [];
+    return depth > 0 && edge + round > 0 ? [{ place, normal, depth, ...areaOfContact({ edge, round, radius }, depth), round: round > 0 ? radius : 0 }] : [];
   }
   if (ends.length === 0) return [];
   const [a, b]: readonly IEnd[] = ends;

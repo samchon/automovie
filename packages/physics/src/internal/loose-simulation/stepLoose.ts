@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 
 import { STATE } from "../free-flight/STATE";
+import { writeRoot } from "../free-flight/writeRoot";
 import { HELD } from "./HELD";
 import { ROUNDS } from "./ROUNDS";
 import type { ILooseCase } from "./ILooseCase";
@@ -165,7 +166,7 @@ export function stepLoose(
     writePulls(one, system, places, lengths, pulls, late);
     writeBends(one, system, places);
     const turned: readonly ILooseLoad[] = writeCurls(one, system, places, attitudes, late);
-    writeRigids(one, system, states, from, near, far, reach, stop);
+    writeRigids(one, system, span.outside, states, from, near, far, reach, stop);
     const kept = writeHolds(one, system, places, states, from, pulls, end);
     const joined = writeJoints(one, system, states, from, turns, swung, reach, stop, pulls);
     ({ turns, grips } = joined);
@@ -248,6 +249,12 @@ export function stepLoose(
     for (let row: number = 0; 3 * row < directions.length; ++row) square += pulls[gives.length + HELD * hold + row] ** 2;
     return Math.sqrt(square) > breaks ? [hold] : [];
   });
+  const snapped: { readonly statement: number; readonly rigid: number }[] = [];
+  for (const [rigid, outside] of span.outside.entries())
+    for (const { type, statement, over } of outside?.limits ?? []) {
+      if (type !== "parts" || from.gone.includes(statement) || snapped.some((one) => one.statement === statement)) continue;
+      if (over(stop, writeRoot(rigids[rigid].shape, stop, states.subarray(STATE * rigid, STATE * (rigid + 1)), 1)) > 0) snapped.push({ statement, rigid });
+    }
   const sums: Map<number, [number, number, number]> = new Map();
   function gather(key: number, force: readonly [number, number, number]): void {
     const sum: [number, number, number] = sums.get(key) ?? [0, 0, 0];
@@ -278,7 +285,7 @@ export function stepLoose(
     return [...new Set(all.filter((spot) => spot.kind !== "lies" && isPoint(spot)).map(({ a, b }) => a * solids.length + b))].sort((a, b) => a - b).join();
   }
 
-  const changed: boolean = parted.length > 0 || loosened.length > 0 || freed.length > 0 || pairsOf(spots) !== pairsOf(from.spots)
+  const changed: boolean = parted.length > 0 || snapped.length > 0 || loosened.length > 0 || freed.length > 0 || pairsOf(spots) !== pairsOf(from.spots)
     || marks.some((mark, slot) => (mark % 2 > 0) !== (from.marks[slot] % 2 > 0));
   // A step that looks back over one place has no jump behind it, only a lower order.
   const calm: number = jumps ? -1 : changed || from.calm < 0 ? 0 : ratio === 0 ? CALM - 2 : Math.min(CALM, from.calm + 1);
@@ -317,11 +324,11 @@ export function stepLoose(
   const gone: Uint8Array = from.parted.slice();
   for (const hold of parted) gone[hold] = 1;
   return {
-    second: end, length, touches, hits, strikes: [], loads, pushes: [], changed, error, depth, parted, loosened, freed,
+    second: end, length, touches, hits, strikes: [], loads, pushes: [], changed, error, depth, parted, snapped, loosened, freed,
     way: measureWay(one, listed, from, { places, rigids: states }, frames),
     work,
     state: {
-      ...from, places, speeds, lengths: lasting, attitudes, attitudesBefore: from.attitudes, pulls, marks, anchors, sunk, rates, calm, step: caught ? 0 : length, parted: gone,
+      ...from, places, speeds, lengths: lasting, attitudes, attitudesBefore: from.attitudes, pulls, marks, anchors, sunk, rates, calm, step: caught ? 0 : length, parted: gone, gone: [...from.gone, ...snapped.map(({ statement }) => statement)],
       before: from.places, past: from.speeds, rigids: states, rigidsBefore: from.rigids, gains, turns, turnsBefore: from.turns, grips, spots, loosed,
       momenta: readMomenta(rigids, states, stop), momentaBefore: from.momenta,
     },

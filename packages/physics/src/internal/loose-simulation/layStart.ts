@@ -21,7 +21,7 @@ import { readTies } from "./readTies";
  * long as it is, and what is behind the last hold keeps its shape. One that resists a bend hangs
  * in an arc of a circle, because two halves folded on each other have no side to which they could
  * spread. Only the place of rest is wanted. A cord without a resistance to a bend has a single one.
- * A stiff one that is pressed has several, and gets that on the side of the weight.
+ * A stiff one that is pressed has several, and gets that on the side of the weight, which is told.
  */
 export function layStart(one: ILooseCase, second: number): Pick<ILooseState, "places" | "speeds" | "rigids" | "turns"> {
   const { report, cords, props: { bodies, gravity }, masses, holds, lengths, distance, groups, joints, coordinates } = one;
@@ -57,7 +57,7 @@ export function layStart(one: ILooseCase, second: number): Pick<ILooseState, "pl
     spots.set(loose.points[0], readEnd(one, firm, places, rigids, second).place);
   }
 
-  for (const { first, count, start, cord } of cords) {
+  for (const { index, first, count, start, cord } of cords) {
     const own: readonly number[] = Array.from({ length: count }, (_, point) => first + point).filter((point) => spots.has(point));
     function miss(point: number): number {
       return Math.sqrt([0, 1, 2].reduce((sum, axis) => sum + (spots.get(point)![axis] - places[3 * point + axis]) ** 2, 0));
@@ -85,6 +85,8 @@ export function layStart(one: ILooseCase, second: number): Pick<ILooseState, "pl
       const deep: number = Math.sqrt(Math.max(0, whole * whole - apart * apart)) / 2;
       const down: readonly number[] = sag(chord, apart, [gravity.x, gravity.y, gravity.z]);
       const arc = cord.bend > 0 ? layArc(whole, apart) : null;
+      if (arc && deep > distance && to < from + count)
+        report.tell("missing", [bodies[index].body, to - from], "a state at the begin, where several rests are possible", `Cord "${cord.id}" of body ${bodies[index].body} resists a bend, and between points ${from - first} and ${(to - first) % count} it is ${whole - apart} metres longer than its holds are apart. It may rest on more than one side. That to which the weight pulls is taken, or any where the weight pulls along it.`, "Give the state at the begin on the side that is wanted.");
       const ahead: readonly number[] = apart > 0 ? chord.map((one) => one / apart) : sag(down, 1, [0, 0, 0]);
       let way: number = 0;
       for (let point: number = from; point < to; ++point) {

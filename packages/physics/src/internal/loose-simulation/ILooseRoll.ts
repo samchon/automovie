@@ -1,7 +1,7 @@
 import type { ILooseMeet } from "./ILooseMeet";
 import type { ILooseSpot } from "./ILooseSpot";
 
-/** What holds back a body that rolls on another one. */
+/** What holds back the turn of a body on another one. */
 export interface ILooseRoll {
   /** The pair. */
   readonly meet: ILooseMeet;
@@ -12,6 +12,6 @@ export interface ILooseRoll {
   /** Middle of the push, metres in the world. */
   readonly place: readonly [number, number, number];
 
-  /** What both keep of it: by how much the first has turned without rolling on. */
+  /** What both keep of it: by how much the first has turned without going on. */
   readonly spot: ILooseSpot;
 }

@@ -14,7 +14,7 @@ import { readBase } from "./readBase";
 /**
  * Write the state of each cord, free root and part of loose joints as the contract hands it on.
  *
- * Every memory begins with ten numbers, the statements of the holds that let go, and what the
+ * Every memory begins with ten numbers, the statements of the holds and ties that let go, and what the
  * holds keep and pull. The same head stands in each of them, so that each part tells of what
  * request it is.
  *
@@ -36,7 +36,7 @@ export function packMemory(
   const { cords, masses, solids, holds, gives, rigids: bodies, groups } = one;
   const shape: Float64Array = readBase(one, state.bases, second);
   const count: number = solids.length;
-  const gone: readonly number[] = holds.flatMap(({ statement }, hold) => (state.parted[hold] > 0 ? [statement] : []));
+  const gone: readonly number[] = holds.flatMap(({ statement }, hold) => (state.parted[hold] > 0 ? [statement] : [])).concat(state.gone);
   const joined: number = gives.length + HELD * holds.length;
   const head: readonly number[] = [
     state.step, state.calm, state.level, state.give, state.since, count, holds.length, gone.length, masses.length, bodies.length,

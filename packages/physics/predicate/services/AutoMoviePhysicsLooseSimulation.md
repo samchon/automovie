@@ -16,7 +16,7 @@ For what is written the methods are:
 - Places and pulls in one sparse system after Deul, Kugelstadt, Weiler and Bender 2018, eliminated in the order of Tinney and Walker 1967. What keeps light points between heavy ones stable is the geometric stiffness of Tournier, Nesme, Gilles and Faure 2015.
 - The bend of a straight rod by Bergou and others 2008, section 4.2.
 - What is firm takes all speed of a cord by a damper that only pushes, with the ratio of Schwager and Pöschel 2007.
-- Friction as a spring that slips, Cundall and Strack 1979. Distances come from `AutoMoviePhysicsClearanceReading`.
+- Friction as a spring that slips, Cundall and Strack 1979. A round body that spins about the normal is held back by the friction of an even disk, two thirds of its radius times the push, with the radius that the depth gives. Distances come from `AutoMoviePhysicsClearanceReading`.
 - Drag by the formula of Sucker and Brauer in `pushRod`. The mass of the fluid that moves along by Lamb 1932, article 68.
 - Rest by the greatest energy of motion, Barnes 1999.
 - A begin is brought to its firm lengths by the fast projection of Goldenthal and others 2007.

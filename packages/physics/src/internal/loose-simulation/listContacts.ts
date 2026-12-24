@@ -53,7 +53,7 @@ export function listContacts(
   };
   const round: number = a && b ? (a.radius * b.radius) / (a.radius + b.radius || 1) : (a ?? b)?.radius ?? 0;
   const single: readonly ILooseContact[] = levels
-    ? numberPressed(pressLine([{ ...nearest, ends: true }], round)) : [{ ...nearest, id: -1, area: 0, growth: 0, part: 1 }];
+    ? numberPressed(pressLine([{ ...nearest, ends: true }], round)) : [{ ...nearest, id: -1, area: 0, growth: 0, part: 1, round }];
   if (!a || !b) return single;
   const [first, second]: readonly IFaced[] = [findFace(a, from, way, 1), findFace(b, to, way, -1)];
   const [base, top, side]: readonly [IFaced, IFaced, 1 | -1] = second.even >= 1 - FACE ? [second, first, -1] : [first, second, 1];
@@ -102,7 +102,7 @@ export function listContacts(
   const found: readonly ILooseContact[] = clip(top).map(({ corner, before, behind, place, normal: up, depth }) => {
     const code: number = corner >= 0 ? corner
       : top.core.count + (top.face * (base.core.starts.length - 1) + base.face) * all * all + before * all + behind;
-    return { id: 2 * code + (side > 0 ? 1 : 0), depth, normal: up, place, area: 0, growth: 0, part: 1 };
+    return { id: 2 * code + (side > 0 ? 1 : 0), depth, normal: up, place, area: 0, growth: 0, part: 1, round: top.core.radius };
   });
   return found.some(({ depth }) => depth >= -distance - NEAR) ? found : [...found, ...single];
 }

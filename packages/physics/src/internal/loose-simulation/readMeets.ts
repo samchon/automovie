@@ -104,7 +104,7 @@ export function readMeets(
       const single: readonly ILooseContact[] = listed.some(({ depth }) => depth >= -reading.distance - 2 * CORNER) ? []
         : contacts.filter(({ normal: [x, y, z] }) => !listed.some(({ normal }, corner) => sides?.through[corner] && normal[0] * x + normal[1] * y + normal[2] * z < 0));
       contacts = levels ? numberPressed([...single, ...pressCorners(core, frame, listed, head ? 1 : -1, levels)])
-        : [...single, ...listed.map((own, corner) => ({ ...own, id: 2 * corner, area: 0, growth: 0, part: 1 }))];
+        : [...single, ...listed.map((own, corner) => ({ ...own, id: 2 * corner, area: 0, growth: 0, part: 1, round: core.radius }))];
     }
     found.push({ meet, gap: reading.distance, contacts, side });
   }

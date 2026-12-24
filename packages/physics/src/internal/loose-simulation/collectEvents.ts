@@ -1,4 +1,5 @@
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import { STATE } from "../free-flight/STATE";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseFrame } from "./ILooseFrame";
@@ -62,7 +63,7 @@ export function collectEvents(
 
   // While everything rests the same steps stand for each frame, and nothing happens in them.
   for (const steps of new Set(frames.map((frame) => frame.steps)))
-    for (const { second, length, touches, hits, strikes, parted, loosened, freed, state } of steps) {
+    for (const { second, length, touches, hits, strikes, parted, snapped, loosened, freed, state } of steps) {
       for (const { pair: { cord, solid, rule }, load: { point } } of touches) {
         const [a, b]: readonly AutoMoviePhysicsLooseSimulation.IPart[] = [cords[cord].part, solids[solid].part];
         const key: string = keyOf(a, b);
@@ -100,6 +101,11 @@ export function collectEvents(
         const { statement, a, b } = holds[hold];
         const [x, y, z] = readEnd(one, a, state.places, state.rigids, second).place;
         events.push({ second, statement, kind: "parted", a: side(a), b: side(b), point: { x, y, z }, impulse: none });
+      }
+      for (const { statement, rigid } of snapped) {
+        const { body, link } = rigids[rigid];
+        const [x, y, z] = state.rigids.subarray(STATE * rigid, STATE * rigid + 3);
+        events.push({ second, statement, kind: "parted", a: { body, link, loose: null }, b: null, point: { x, y, z }, impulse: none });
       }
       for (const { cord, solid, statement } of loosened) {
         const [x, y, z] = touches.find(({ pair }) => pair.cord === cord && pair.solid === solid)!.load.point;

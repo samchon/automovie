@@ -17,6 +17,7 @@ import { stepLoose } from "./stepLoose";
 import { stopState } from "./stopState";
 import { strikeRigids } from "./strikeRigids";
 import { tellGuesses } from "./tellGuesses";
+import { tellInside } from "./tellInside";
 
 /** Most halvings of a sixtieth of a second: steps of 1/7680 second. */
 const FINEST: number = 7;
@@ -122,7 +123,7 @@ export function stepFrame(
         if (next < energy) state = stopState(one, state, step.second);
         energy = next < energy ? 0 : next;
       }
-      if (step.parted.length > 0) {
+      if (step.parted.length > 0 || step.snapped.length > 0) {
         span = prepareSpan(one, span.start, span.end, state);
         state = { ...state, step: 0 };
       }
@@ -153,7 +154,10 @@ export function stepFrame(
         continue;
       }
     }
-    for (const step of steps) tellGuesses(one, step);
+    for (const step of steps) {
+      tellGuesses(one, step);
+      tellInside(one, step);
+    }
     whole.report.join(one.report);
     const lies: number = state.sunk.reduce((deepest, own) => Math.max(deepest, own), Math.max(0, ...state.spots.map(({ sunk }) => sunk)));
     const spare: boolean = !kept && level > 0 && error < SPARE * most && steps.every(({ changed, way }) => !changed && way < 1 / 2);

@@ -17,14 +17,15 @@ import { readLooseRule } from "./readLooseRule";
  * A point that something led carries meets nothing, because nothing could move it away.
  *
  * @param parted Whether each hold has let go.
+ * @param gone Statements of the ties that parted.
  */
 export function prepareSpan(
   one: ILooseCase,
   start: number,
   end: number,
-  { parted, bases }: Pick<ILooseState, "parted" | "bases">,
+  { parted, gone, bases }: Pick<ILooseState, "parted" | "gone" | "bases">,
 ): ILooseSpan {
-  const { props: { contacts, changes }, cords, solids, holds, masses, pieces, ties } = one;
+  const { props: { contacts, changes }, cords, solids, holds, masses, pieces, ties, rigids } = one;
   const middle: number = (start + end) / 2;
   const fixed: Set<number> = new Set(ties.map(({ point }) => point));
   const pairs: ILoosePair[] = [];
@@ -61,5 +62,6 @@ export function prepareSpan(
     if (key !== last.key) last = { key, system: prepareSystem(one, acts, couplings) };
     return last.system;
   }
-  return { start, end, pairs, meets: listMeets(one, middle), base, shape: shaped ? shape : null, system, arrange };
+  const outside = rigids.map((rigid) => gone.reduce((reader, statement) => reader && reader.release(statement), rigid.outside));
+  return { start, end, pairs, meets: listMeets(one, middle), outside, base, shape: shaped ? shape : null, system, arrange };
 }

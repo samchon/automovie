@@ -49,6 +49,9 @@ export interface ILooseStep {
   /** Numbers of the holds whose pull exceeded their bound. */
   readonly parted: readonly number[];
 
+  /** Ties of rigid bodies whose pull exceeded their bound, once for each statement. */
+  readonly snapped: readonly { readonly statement: number; readonly rigid: number }[];
+
   /** Pairs of a cord and a solid that stuck and let go, with their statement. */
   readonly loosened: readonly { readonly cord: number; readonly solid: number; readonly statement: number }[];
 

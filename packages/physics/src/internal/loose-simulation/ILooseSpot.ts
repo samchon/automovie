@@ -12,7 +12,7 @@ export interface ILooseSpot {
   /**
    * `touches`, `sticks` when both stay together there, `passes` while one goes through the
    * other, `lies` when both overlap by no more than they may and do not press, `rolls` for what
-   * holds back the rolling of the whole pair, or `side` for a corner whose side of an open surface
+   * holds back the turn of the whole pair, or `side` for a corner whose side of an open surface
    * is known, whose number is the id.
    */
   readonly kind: "touches" | "sticks" | "passes" | "lies" | "rolls" | "side";
