@@ -34,7 +34,6 @@ import { bindDressingFit } from "./bindDressingFit";
 import { dressingCuts } from "./dressingCuts";
 import { dressingScene } from "./dressingScene";
 import { humanAnthropometry } from "./humanAnthropometry";
-import { humanDriveFindings } from "./humanDriveFindings";
 import { measureGarmentWearer } from "../garment-wearer/measureGarmentWearer";
 import { figureRig } from "../figure-rig/figureRig";
 import { figureWarnings } from "../figure-rig/figureWarnings";
@@ -59,6 +58,7 @@ import { humanMeasureInput } from "./humanMeasureInput";
 import { humanMotionMeasure } from "./humanMotionMeasure";
 import { humanObservedPaths } from "./humanObservedPaths";
 import { humanObservedSkeleton } from "./humanObservedSkeleton";
+import { humanPhysicalProfile } from "./humanPhysicalProfile";
 import { humanPosePaths } from "./humanPosePaths";
 import { humanPolygon } from "./humanPolygon";
 import { humanPolygonBind } from "./humanPolygonBind";
@@ -227,6 +227,22 @@ export function installHumanModel(
             error instanceof Error ? error.message : "Invalid figure.")],
         };
       }
+    },
+  });
+  const profile: IQuery<IDriven, "profile"> = registry.register<
+    IDriven, IAutoMovieModelProducts["profile"], IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.profile", keying: "content",
+    execute: (context, key) => {
+      const { rig, bones, observations, massKg, sex, stature } = key.input;
+      const person = humanoid(context, { type: "content", input: rig });
+      if (!person.success) return person;
+      const weighed = segments(context, { type: "content", input: { rig, bones, observations, massKg, prior: undefined } });
+      if (!weighed.success) return weighed;
+      return humanPhysicalProfile({
+        joints: person.value.joints, bones, segments: weighed.value, sex,
+        stature: stature === undefined ? undefined : stature / 1000,
+      });
     },
   });
   const modules: IQuery<IModules, "polygonModules"> = registry.register<
@@ -835,11 +851,23 @@ export function installHumanModel(
               return result.success ? { success: true, value: { ...result.value, id: member.id } } : result;
             },
             profile: (): IProjection<"profile"> => {
-              const joints: IProjection<"jointTable"> = results.jointTable!();
-              if (!joints.success) return joints;
-              const errors: ReturnType<typeof humanDriveFindings> = humanDriveFindings(joints.value);
-              if (errors.length) return { success: false, value: null, errors };
-              return unavailable("profile", "sourced joint controller gains and skin contact material responses");
+              const member = find(context, source);
+              if (!member) return unavailable("profile", "a registered Human");
+              const rig = results.skeleton!();
+              if (!rig.success) return rig;
+              const bones = bind(context, { type: "content", input: drawing(member, rig.value) });
+              if (!bones.success) return bones;
+              const observations = member.field("segmentMasses")?.value;
+              const anatomy = member.child("parameters")?.child("body")?.child("anatomy");
+              const stature = anatomy?.child("stature")?.value;
+              const prior = member.field("prior")?.value;
+              const made = profile(context, { type: "content", input: {
+                rig: rig.value, bones: bones.value, sex: anatomy?.child("sex")?.value, stature,
+                observations: observations?.length ? observations : undefined,
+                massKg: member.field("massKg")?.value ?? (prior?.type !== "bmi" ? prior?.massKg
+                  : stature === undefined ? undefined : prior.bmi * (stature / 1000) ** 2),
+              } });
+              return made.success ? { ...made, value: { ...made.value, id: member.id } } : made;
             },
             control: (): IProjection<"control"> => {
               if (demand.type !== "control") return unavailable("control", "a channel");
@@ -939,6 +967,8 @@ interface IFigure extends Pick<ISegments, "rig" | "bones"> {
   readonly sex: IAutoMovieHumanBodyAnatomy["sex"];
   readonly stature: number | undefined;
 }
+
+interface IDriven extends Omit<ISegments, "prior">, Pick<IFigure, "sex" | "stature"> {}
 
 interface IPose {
   readonly rig: IAutoMovieHumanSharedSkeleton;
