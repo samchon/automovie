@@ -7,7 +7,7 @@ description: Builds and queries curves, surfaces, solids, garment cuts and model
 
 ## Construction
 
-- Keep the generating law as the source of truth. A mesh, sampled ring or hull is a view for one consumer, and loses the trim, orientation or exact position the law still holds.
+- Keep the generating law as the source of truth. A mesh, sampled ring or hull is a view for one consumer, and loses the trim, orientation or exact position the law still holds. A sample of an untrimmed source proves nothing about the surface after a join or trim.
 - Apply operators in authored order. A join depends on every face it can intersect, including faces published after its last run. A rejected join leaves no vertex, seam or extreme behind.
 - Combine solids that can run tangent or coincide by signed distance, because no intersection curve exists there to trace.
 - Measure each dropped sample against the chord that replaces it, because an angular limit alone misses a shallow ridge.
