@@ -30,6 +30,7 @@ import { goesHome } from "./goesHome";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
+import { limbs } from "./limbs";
 import { metBy } from "./metBy";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
@@ -100,7 +101,7 @@ function spannedByHand(name: string, both: boolean): IStagedCase {
         ? [propAct.shapes("left hooks", BEGIN, "left", FINGERS.claw, 0.5, at("spans/end")), ...propAct.steadies("left spans", "left", at("steps/land1"), propAct.worked(hooks("left")), 0.9, "spans/end")]
         : propAct.steadies("left steadies", "left", at("steps/land1"), propAct.worked(gripOf({ side: "left", on: BUTT, before: { y: 0, z: 0.02 }, hold: propAct.nearly(25) })), 0.7, "spans/end")),
       seen.apart("leftSole", onPart("crossbow", "stirrup"), ["steps/land1", spanned], { most: 0.02 }), seen.apart("rightPalm", NOCK, spanned, { most: 0.13 }),
-      ...(both ? [seen.apart("leftPalm", NOCK, spanned, { most: 0.13 })] : []), seen.past("head", "hips", seen.AHEAD, "spans/contact", { least: 0.15 }),
+      ...(both ? [seen.apart("leftPalm", NOCK, spanned, { most: 0.13 })] : []), seen.past("head", "hips", seen.AHEAD, "spans/contact", { least: limbs.leg(0.162) }),
     ],
   });
 }

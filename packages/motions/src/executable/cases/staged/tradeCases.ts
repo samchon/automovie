@@ -14,6 +14,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { fightAct } from "./fightAct";
+import { limbs } from "./limbs";
 import { tilted } from "../../../internal/whole-body/tilted";
 
 type ITurn = AutoMovieMotionStriking.IExchange.ITurn;
@@ -40,7 +41,7 @@ export function tradeCases(): readonly IStagedCase[] {
         ],
       }),
       seen.apart(fightAct.knuckles("left"), onPart("b", "chin"), "trade/contact0", { least: 0.06 }), seen.apart(onPart("b", "leftPalm"), onPart("b", "chin"), "trade/answer1x0/arrival", { most: 0.34 }),
-      seen.apart(onPart("a", "leftHandBack"), onPart("a", "leftCheek"), "trade/answer2x0/arrival", { most: 0.06 }),
+      seen.apart(onPart("a", "leftHandBack"), onPart("a", "leftCheek"), "trade/answer2x0/arrival", { most: limbs.arm(0.103) }),
     ],
   })];
 }

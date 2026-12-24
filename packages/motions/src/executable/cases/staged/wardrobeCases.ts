@@ -87,7 +87,7 @@ function sock(way: "on" | "off"): IStagedCase {
       { ...rests, meets: [ankle], hands: onSides({ fingers: FINGERS.eased }), name: "handsBack", arrives: 0.6 }, { ...rests, feet: [footRaised("left", limbs.legs({ y: 0.38, z: 0.11 }))], name: "comes down", arrives: 0.3 }, { ...rests, chest: {}, name: "footDown", arrives: 0.4 },
     ],
     contacts: footOff("loads", "footDown"), balanced: [],
-    also: [seen.moved("leftSole", "set/begin", "set/atHeel", { least: limbs.leg(0.22) }, seen.UP), ...SIDES.map((side) => seen.apart("leftHeel", `${side}IndexPad`, "set/atHeel", { most: 0.12 }))],
+    also: [seen.moved("leftSole", "set/begin", "set/atHeel", { least: limbs.leg(0.22) }, seen.UP), ...SIDES.map((side) => seen.apart("leftHeel", `${side}IndexPad`, "set/atHeel", { most: limbs.arm(0.206) }))],
   })), { seconds: 0, boxes: [stocking(way)], does: () => led });
 }
 
@@ -95,7 +95,7 @@ function sock(way: "on" | "off"): IStagedCase {
 function shoe(way: "on" | "off"): IStagedCase {
   const heel = onPart("a", "leftHeel");
   const worn = { hips: {}, chest: limbs.legs({ z: 0.33 }), arms: HANGING, hands: { left: {}, right: {} } } as const;
-  const [raised, low] = [footRaised("left", limbs.legs({ y: 0.22, z: 0.13 })), footRaised("left", { y: way === "on" ? 0.012 : 0.05, z: 0 })];
+  const [raised, low] = [footRaised("left", limbs.legs({ y: 0.22, z: 0.13 })), footRaised("left", limbs.legs({ y: way === "on" ? 0.013 : 0.054, z: 0 }))];
   const works: number = way === "on" ? 1.9 : 1.6;
   const grip = barGrip.join("right", { on: onPart("shoe", "hold"), radius: 0.013 });
   // Ahead of the foot, with the toe lower than the heel.

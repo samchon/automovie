@@ -429,7 +429,7 @@ function rinses(): IStagedCase {
     seconds: 0.3 + COMES + 4 + BACK + 0.4, things: () => [shower()],
     does: () => [
       propAct.brings("rinses", BEGIN, [before("left"), before("right")], 4), ...SIDES.map((side) => propAct.home(at("rinses/end"), side, BACK)), playRows("tips", 0.3, [[0, still(tips)], [COMES, tips], [4, tips], [BACK, still(tips)]]),
-      ...SIDES.map((side) => seen.apart(`${side}Palm`, `${side}Cheek`, ["rinses/brought", "rinses/end"], { most: 0.06 })),
+      ...SIDES.map((side) => seen.apart(`${side}Palm`, `${side}Cheek`, ["rinses/brought", "rinses/end"], { most: limbs.arm(0.103) })),
     ],
   });
 }
@@ -450,7 +450,7 @@ function washesLegs(): IStagedCase {
     seconds: 6.6, things: () => [basin()],
     does: () => [
       wets("wets", BEGIN), ...rubsBoth(at("wets/end"), thigh, { way: { z: 0.05 }, count: 4, seconds: 2, arrives: 0.5 }), wets("rinses", at("right rubs/end"), 0.8, 0.5), ...SIDES.map((side) => propAct.home(at("rinses/end"), side, BACK)),
-      ...SIDES.map((side) => seen.apart(`${side}Palm`, `${side}ThighFront`, `${side} rubs/begin`, { most: 0.01 })),
+      ...SIDES.map((side) => seen.apart(`${side}Palm`, `${side}ThighFront`, `${side} rubs/begin`, { most: limbs.arm(0.017) })),
     ],
   });
 }

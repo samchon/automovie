@@ -23,6 +23,7 @@ import { floorTool } from "./floorTool";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
+import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
@@ -67,7 +68,7 @@ function snips(): IStagedCase {
       propAct.keeps("comes", BEGIN, propAct.comes(onPart("scissors"), outAt({ x: -0.12, y: -0.12, z: 0.35 }, AXES.left, AXES.ahead, CHEST), 0.7, within(10))),
       jointKept("scissors", "pivot", 0, { until: at("snips/contact") }),
       propAct.drives({ id: "snips", from: at("comes/arrival"), join: { a: thumb, b: facing(onPart("a", "rightThumbPad")), hold: ANYHOW }, joint: ["scissors", "pivot"], arrives: 0.2, values: [[25, 0.3], [25, 0.1], [0, 0.3]], lasts: 0.2 }),
-      seen.apart(finger, thumb, "snips/value0", { least: 0.05 }), seen.apart(finger, thumb, "snips/value2", { most: 0.035 }), seen.moved("rightPalm", "snips/contact", "snips/value2", { most: 0.02 }),
+      seen.apart(finger, thumb, "snips/value0", { least: 0.05 }), seen.apart(finger, thumb, "snips/value2", { most: 0.035 }), seen.moved("rightPalm", "snips/contact", "snips/value2", { most: limbs.arm(0.034) }),
     ],
   });
 }

@@ -29,6 +29,7 @@ import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
 import { laidOn } from "./laidOn";
+import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { propAct } from "./propAct";
 import { seated } from "./seated";
@@ -96,7 +97,7 @@ function painted(): IStagedCase {
         ],
       }),
       looks("appraises", at("backs/back"), canvas, 1.6), AutoMovieMotionPosture.show({ id: "tilts", location: here(), from: at("backs/back"), bends: [{ coordinate: { body: "a", of: "head", axis: "abduction" }, value: 8, spread: 3 }], arrives: 0.5, lasts: 1.2 }),
-      ...(["left", "right"] as const).map((side) => seen.moved(`${side}Sole`, "backs/begin", "backs/stood", { most: 0.02 })), seen.past("leftEar", "rightEar", AXES.down, "tilts/arrival", { least: 0.01 }),
+      ...(["left", "right"] as const).map((side) => seen.moved(`${side}Sole`, "backs/begin", "backs/stood", { most: limbs.leg(0.021) })), seen.past("leftEar", "rightEar", AXES.down, "tilts/arrival", { least: limbs.leg(0.011) }),
     ],
   });
 }
@@ -141,7 +142,7 @@ function thrown(): IStagedCase {
       const way = side === "left" ? AXES.left : AXES.right;
       return [
         ...["centres", "shapes"].map((act) => seen.past(`${side}Palm`, middle, way, `${side} ${act}/arrival0`, { least: OUT - 0.005, most: OUT + 0.008 })), seen.past(`${side}ThumbPad`, middle, way, `${side} opens/arrival0`, { least: 0.01, most: 0.02 }),
-        seen.moved(`${side}MiddlePad`, `${side} pulls/arrival0`, `${side} pulls/end`, { least: 0.065, most: 0.075 }, AXES.up),
+        seen.moved(`${side}MiddlePad`, `${side} pulls/arrival0`, `${side} pulls/end`, { least: limbs.arm(0.113), most: limbs.arm(0.129) }, AXES.up),
       ];
     }),
     seen.moved(raised, "rises/key1", "rises/end", { least: 0.069 }, AXES.up),
@@ -230,7 +231,7 @@ function sawn(): IStagedCase {
       danceWay.steps({ steps: [{ name: "back", at: 1.1, side: "right", foot: { z: -0.3 }, rises: -0.054 }, { name: "home", at: done + 0.6, side: "right", foot: {} }], lift: 0.043 }),
       // The teeth stay in the plane of the cut and go the whole stroke, and no part of the thumb comes near them.
       seen.past(teeth, onPart("plank", "cutLine"), AXES.left, ["comes/end", "saws/end"], { least: -0.003, most: 0.003 }), seen.past("leftThumbTip", teeth, AXES.left, ["comes/end", "saws/end"], { least: 0.12 }),
-      seen.past("head", "hips", AXES.ahead, "comes/end", { least: 0.2 }), seen.moved("rightSole", "dances/begin", "dances/stood", { most: 0.02 }),
+      seen.past("head", "hips", AXES.ahead, "comes/end", { least: limbs.leg(0.216) }), seen.moved("rightSole", "dances/begin", "dances/stood", { most: limbs.leg(0.021) }),
     ],
   });
 }
@@ -250,7 +251,7 @@ function sanded(): IStagedCase {
       propAct.rounds({ id: "sands", from: at("comes/end"), end: grit, places: [[on(0.2), 0.5], [on(-0.02), 1]], count, seconds: cycle }), propAct.home(at("sands/end"), "right", 0.7), looks("sees the work", STAGE_START, wood, done),
       AutoMovieMotionContact.hold({ a: onPart("a", "leftPalm"), b: facing(shifted(surface, { x: 0.33 })), hold: tilted(20), id: "steadies", location: here(), from: BEGIN, arrives: 0.8, lead: 1, lasts: at("sands/end"), stance: UNSTATED }),
       propAct.slides({ id: "sweeps", from: at("sands/end"), on: surface, end: onPart("a", "leftPalm"), arrives: 0.8, points: [[0.02, 0], [0.36, 0, 0.7]] }), propAct.home(at("sweeps/end"), "left", 0.6),
-      seen.past(grit, onPart("plank", "top"), AXES.up, ["comes/end", "sands/end"], { least: -0.002, most: 0.002 }), seen.moved("leftPalm", "sweeps/contact", "sweeps/end", { least: 0.33 }, AXES.left),
+      seen.past(grit, onPart("plank", "top"), AXES.up, ["comes/end", "sands/end"], { least: -0.002, most: 0.002 }), seen.moved("leftPalm", "sweeps/contact", "sweeps/end", { least: limbs.arm(0.569) }, AXES.left),
     ],
   });
 }

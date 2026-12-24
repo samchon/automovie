@@ -28,6 +28,7 @@ import { companyCase } from "./companyCase";
 import { goesAlong } from "./goesAlong";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
@@ -126,7 +127,7 @@ function scrolls(): IStagedCase {
       ...[0, 1].flatMap((count) => pads.map(([digit, x]) => propAct.slides({
         id: `slides${count} ${digit}`, from: count === 0 ? BEGIN : at("slides0 Index/end"), on: onPart("laptop", "trackpad"), end: onPart("a", `right${digit}Pad`), arrives: count === 0 ? 0.6 : 0.2, tilt: 60, points: [[x, 0.012], [x, -0.012, 0.35]],
       }))),
-      propAct.home(at("slides1 Index/end")), seen.moved("rightIndexPad", "slides0 Index/contact", "slides0 Index/end", { least: 0.018 }, seen.AHEAD),
+      propAct.home(at("slides1 Index/end")), seen.moved("rightIndexPad", "slides0 Index/contact", "slides0 Index/end", { least: limbs.arm(0.032) }, seen.AHEAD),
     ],
   });
 }

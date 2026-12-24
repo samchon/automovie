@@ -119,7 +119,7 @@ function hops(foot: AutoMovieHumanSide, person: "f-small" | "m-tall"): IStagedCa
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "gather" }, { bodies: ["a"], from: "stood", to: null }],
     also: [
-      ...[1, 2, 3].map((n) => promised(`hop ${n} leaves the ground`, here(), at(`set/leave${n}`, 0.12), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${foot}Sole`), along: seen.UP }, { least: 0.03 })),
+      ...[1, 2, 3].map((n) => promised(`hop ${n} leaves the ground`, here(), at(`set/leave${n}`, 0.12), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${foot}Sole`), along: seen.UP }, { least: limbs.leg(0.033) })),
       seen.bent(`${other}LowerLeg`, ["set/leave1", "set/land3"], 55, 130),
     ],
   }), person), name: `age-hop-${foot}` };

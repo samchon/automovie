@@ -26,6 +26,7 @@ import { goesHome } from "./goesHome";
 import { goesWay } from "./goesWay";
 import { graspOf } from "./graspOf";
 import { jointKept } from "./jointKept";
+import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { rollsOn } from "./rollsOn";
@@ -118,7 +119,7 @@ function hoisted(): IStagedCase {
         grip: take("right"), closes: graspOf({ side: "right", on: "suitcase" }), others: [{ grip: take("left"), closes: graspOf({ side: "left", on: "suitcase" }) }],
         arrives: 0.9, loads: 0.2, holds: at("sets in/leaves"), carry: comesTo(onPart("suitcase"), lying({ x: 0.275, y: 1.2, z: 0.45 }), 1), stays: 0,
         // The hips go down for it.
-        stance: { ...UNSTATED, root: { frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: { y: -0.25 }, spread: { distance: 0.06, angle: 40 } } },
+        stance: { ...UNSTATED, root: { frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: limbs.legs({ y: -0.269 }), spread: { distance: 0.06, angle: 40 } } },
       }),
       stepsTo({ id: "steps in", from: at("lifts/end"), seconds: 0.6, steps: [{ side: "right", to: worldAt({ x: -0.1, y: 0, z: 0.25 }) }] }),
       propAct.passes("comes to the opening", at("lifts/end"), [comesTo(onPart("suitcase"), lying({ x: 0.275, y: shelf + 0.03, z: 0.5 }), 0.9)]),

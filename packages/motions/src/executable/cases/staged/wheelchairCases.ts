@@ -27,6 +27,7 @@ import { companyCase } from "./companyCase";
 import { goesWay } from "./goesWay";
 import { handHangs } from "./handHangs";
 import { jointKept } from "./jointKept";
+import { limbs } from "./limbs";
 import { placeOnSeat } from "./placeOnSeat";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
@@ -63,7 +64,7 @@ function propelled(): IStagedCase {
         id: "pushes", location: here(), from: BEGIN, balanced: [],
         beats: [
           beat("catch1", 0.8), beat("release1", 0.8), beat("low1", 0.7, below("release1")), beat("catch2", 0.7), beat("release2", 0.46), beat("low2", 0.7, below("release2")), beat("catch3", 0.7), beat("release3", 0.46),
-          beat("rested", 0.7, { sets: "release3", named: SIDES.map((side) => ({ frame: onPart("a", `${side}Palm`), in: onPart("a"), place: { x: side === "left" ? 0.17 : -0.17, y: 0.08, z: 0.28 }, spread: { distance: 0.04, angle: 40 } })) }),
+          beat("rested", 0.7, { sets: "release3", named: SIDES.map((side) => ({ frame: onPart("a", `${side}Palm`), in: onPart("a"), place: limbs.arms({ x: side === "left" ? 0.293 : -0.293, y: 0.138, z: 0.483 }), spread: { distance: 0.04, angle: 40 } })) }),
         ],
         // A whole turn of the wheel later the same place of the rim comes under the hand.
         contacts: [1, 2, 3].flatMap((count) => SIDES.map((side) => rim(side, -30, { from: `catch${count}`, to: `release${count}`, sets: count === 1 ? "begin" : null }))),

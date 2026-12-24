@@ -113,7 +113,7 @@ function plants(): IStagedCase {
     const palm = (x: number, y: number): IAutoMovieFrameReference => outAt({ x: out * x, y, z: bed }, { x: -out * 0.5, y: -0.87, z: 0 }, AXES.ahead);
     return [
       propAct.shapes(`${side} cups`, at("sets/end"), side, FINGERS.cupped, 0.4, at(`${side} firms/arrival2`)), propAct.leads(`${side} firms`, at("sets/end"), onPart("a", `${side}Palm`), [[palm(0.18, 0.04), 0.4], [palm(0.08, 0.04), 0.7], [palm(0.08, 0.02), 0.4]], nearly(25)),
-      seen.moved(`${side}Palm`, `${side} firms/arrival0`, `${side} firms/arrival1`, { least: 0.08 }), seen.moved(`${side}Palm`, `${side} firms/arrival1`, `${side} firms/arrival2`, { most: -0.012 }, seen.UP),
+      seen.moved(`${side}Palm`, `${side} firms/arrival0`, `${side} firms/arrival1`, { least: limbs.arm(0.138) }), seen.moved(`${side}Palm`, `${side} firms/arrival1`, `${side} firms/arrival2`, { most: limbs.arm(-0.021) }, seen.UP),
     ];
   };
   return knelt("outdoor-plant-seedling", "both", {

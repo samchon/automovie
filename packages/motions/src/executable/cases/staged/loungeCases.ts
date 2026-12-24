@@ -91,8 +91,8 @@ function sits(name: string, place: IPlace, { bears = [], beside, ...idle }: idle
 }
 
 function seatedMoods(): readonly IStagedCase[] {
-  const laid = SIDES.map((side) => seen.apart(`${side}Palm`, `${side}ThighFront`, ["set/settled", "set/kept"], { most: 0.03 }));
-  const joined = seen.apart("leftPalm", "rightPalm", ["set/settled", "set/kept"], { most: 0.12 });
+  const laid = SIDES.map((side) => seen.apart(`${side}Palm`, `${side}ThighFront`, ["set/settled", "set/kept"], { most: limbs.arm(0.051) }));
+  const joined = seen.apart("leftPalm", "rightPalm", ["set/settled", "set/kept"], { most: limbs.arm(0.206) });
   const dull: playRows.IShown = pair({ eyeDroop: 0.45, mouthPress: 0.2 });
   const low = clasped(limbs.arm(-0.35), limbs.arm(0.45));
   const glance = (neck: number, head: number): playRows.IShown => ({ "neck.twist": neck, "head.twist": head });
@@ -110,13 +110,13 @@ function seatedMoods(): readonly IStagedCase[] {
         { id: "rests", rest: { "chest.flexion": 6, ...FACES.worried } }, { id: "darts", rest: glance(0, 0), stirs: [...stir(glance(0, 0), glance(10, 16), [0.8, 0.2, 0.3, 0.2]), ...stir(glance(0, 0), glance(-10, -16), [0.9, 0.2, 0.3, 0.2])] },
         { id: "bounces", rest: { "rightFoot.flexion": 0 }, stirs: beats({ "rightFoot.flexion": 0 }, { "rightFoot.flexion": -12 }, { after: 0, count: 17, seconds: 60 / 215 }) },
       ],
-      also: [joined, seen.moved("rightHeel", "bounces/key1", "bounces/key2", { least: 0.01 }, seen.UP), seen.moved("leftSole", "set/begin", "set/home", { most: 0.002 })],
+      also: [joined, seen.moved("rightHeel", "bounces/key1", "bounces/key2", { least: limbs.leg(0.011) }, seen.UP), seen.moved("leftSole", "set/begin", "set/home", { most: limbs.leg(0.002) })],
     }),
     // The chin on the right hand, whose elbow is over the thigh.
     sits("idle-seated-bored", DINING, {
       pose: { chest: limbs.legs({ z: 0.1 }), hands: onSides({ fingers: FINGERS.eased }), meets: [lies("rightPalm", "chin", 70), lies("leftPalm", "leftThighFront")] },
       plays: [{ id: "rests", rest: { "spine.flexion": 14, "neck.flexion": 4, ...dull } }, { id: "sighs", rest: lifted(10, 0), stirs: stir(lifted(10, 0), lifted(6, 8), [2.2, 0.8, 0.2, 0.9]) }],
-      also: [seen.apart("rightPalm", "chin", ["set/settled", "set/kept"], { most: 0.03 })],
+      also: [seen.apart("rightPalm", "chin", ["set/settled", "set/kept"], { most: limbs.arm(0.051) })],
     }),
     sits("idle-seated-formal", DINING, { pose: low, plays: [{ id: "rests", rest: { "chest.flexion": -4 } }], also: [joined, seen.bent("chest", "set/settled", -7, -2)] }),
     sits("idle-seated-exhausted", DINING, {
@@ -193,8 +193,8 @@ function hugsKnees(chin: boolean): IStagedCase {
     plays: [{ id: "bows", rest: { "spine.flexion": 12, "chest.flexion": 10 } }],
     legs: { sides: SIDES, through: SIDES.map((side) => footRaised(side, limbs.legs({ y: 0.02, z: -0.05 }))), on: SIDES.flatMap(inward) },
     also: [
-      seen.moved("leftKnee", "set/begin", "set/settled", { least: 0.02 }, seen.UP), seen.apart("leftPalm", "rightShin", ["set/settled", "set/kept"], { most: 0.03 }), seen.apart("rightPalm", "leftShin", ["set/settled", "set/kept"], { most: 0.03 }),
-      ...(chin ? [seen.apart("chin", "leftKnee", ["set/settled", "set/kept"], { most: 0.03 })] : []),
+      seen.moved("leftKnee", "set/begin", "set/settled", { least: limbs.leg(0.022) }, seen.UP), seen.apart("leftPalm", "rightShin", ["set/settled", "set/kept"], { most: limbs.arm(0.051) }), seen.apart("rightPalm", "leftShin", ["set/settled", "set/kept"], { most: limbs.arm(0.051) }),
+      ...(chin ? [seen.apart("chin", "leftKnee", ["set/settled", "set/kept"], { most: limbs.leg(0.032) })] : []),
     ],
   }));
 }
@@ -214,7 +214,7 @@ function lying(): readonly IStagedCase[] {
   return [
     // The head rolls once to the side and back.
     lain("asleep", [{ id: "rests", rest: sleeps }, { id: "rolls", rest, stirs: stir(rest, rolled(8, 10), [1.6, 0.8, 0.4, 0.8]) }], [seen.turned("head", "chest", "rolls/key3", { least: 10, most: 25 })]),
-    lain("awakeCalm", [{ id: "rests", rest: FACES.content }], [seen.moved("crown", "rests/key0", ["rests/key1", "rests/key2"], { most: 0.02 })]),
+    lain("awakeCalm", [{ id: "rests", rest: FACES.content }], [seen.moved("crown", "rests/key0", ["rests/key1", "rests/key2"], { most: limbs.leg(0.021) })]),
     // To both sides, and one deep breath.
     lain("awakeRestless", [
       { id: "rolls", rest, stirs: [...stir(rest, rolled(14, 18), [0.3, 0.5, 0.2, 0.4]), ...stir(rest, rolled(-14, -18), [0.3, 0.5, 0.2, 0.4])] }, { id: "sighs", rest: lifted(0, 0), stirs: stir(lifted(0, 0), lifted(-4, 6), [2.9, 0.8, 0.2, 0.8]) },
@@ -243,7 +243,7 @@ function lounges(): IStagedCase {
       ...SIDES.flatMap((side) => [propAct.shapes(`${side} hand`, BEGIN, side, FINGERS.eased, 0.6, until), propAct.home(until, side, 0.8)]),
       AutoMovieMotionContact.rest({ id: "crosses", location: here(), from: BEGIN, a: shifted(onPart("a", "rightShin"), limbs.legs({ z: -0.15 })), b: ankle, hold: tilted(60), arrives: 0.9, lasts: until, stance: UNSTATED }),
       AutoMovieMotionContact.rest({ id: "uncrosses", location: here(), from: until, a: ground, b: onPart("a", "leftHeel"), hold: { ...keptFrom(STAGE_START), turnX: OPEN, turnZ: OPEN }, arrives: 0.8, lasts: null, stance: UNSTATED }),
-      ...SIDES.map((side) => seen.apart(`${side}Palm`, "headBack", ["reclines/brought", "reclines/end"], { most: 0.12 })), seen.moved("leftHeel", "crosses/begin", "crosses/contact", { least: 0.03 }, seen.UP), seen.past("leftHeel", "leftKnee", AXES.right, "crosses/contact", { least: 0 }),
+      ...SIDES.map((side) => seen.apart(`${side}Palm`, "headBack", ["reclines/brought", "reclines/end"], { most: limbs.arm(0.206) })), seen.moved("leftHeel", "crosses/begin", "crosses/contact", { least: limbs.leg(0.033) }, seen.UP), seen.past("leftHeel", "leftKnee", AXES.right, "crosses/contact", { least: 0 }),
     ],
   });
 }
@@ -283,7 +283,7 @@ function swivels(): IStagedCase {
       propAct.brings("reaches back", BEGIN, [propAct.comes(onPart("a", "leftPalm"), behind("left"), 0.6, tilted(50)), propAct.comes(onPart("a", "rightPalm"), behind("right"), 0.6, tilted(50))], 4.8),
       ...SIDES.map((side) => propAct.shapes(`${side} hand`, BEGIN, side, FINGERS.eased, 0.6, at("reaches back/end"))),
       ...SIDES.map((side) => propAct.home(at("reaches back/end"), side, 0.6)),
-      seen.moved("sternum", "reaches back/begin", "reaches back/brought", { most: -0.02 }, seen.AHEAD),
+      seen.moved("sternum", "reaches back/begin", "reaches back/brought", { most: limbs.leg(-0.022) }, seen.AHEAD),
       // The back of the chair stands behind the axis, so it goes the other way.
       seen.moved(onPart(SEAT, "back"), "swivels/key1", "swivels/key2", { most: -0.04 }, seen.LEFT), seen.moved(onPart(SEAT, "back"), "swivels/key3", "swivels/key4", { least: 0.08 }, seen.LEFT),
     ],

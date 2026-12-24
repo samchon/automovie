@@ -113,7 +113,7 @@ function bounces(): IStagedCase {
       floorWay.tucked("left", 0, { from: "begin", to: null, sets: null }),
     ],
     balanced: [],
-    also: [playRows("bounces", setCase.BEGIN, pulsed(down, [{ "leftFoot.flexion": -15 }], { count, seconds: 1 / cadence })), seen.moved("leftHeel", "bounces/key0", "bounces/key1", { least: 0.02 }, seen.UP)],
+    also: [playRows("bounces", setCase.BEGIN, pulsed(down, [{ "leftFoot.flexion": -15 }], { count, seconds: 1 / cadence })), seen.moved("leftHeel", "bounces/key0", "bounces/key1", { least: limbs.leg(0.022) }, seen.UP)],
   }));
 }
 

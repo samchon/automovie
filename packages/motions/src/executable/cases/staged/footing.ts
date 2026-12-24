@@ -9,6 +9,6 @@ export function footing(part: string, place: foothold.IGoes, span: Pick<AutoMovi
   return standsOn({ body: "a", stood: STAGE_START }).footing(part, place, span);
 }
 export namespace footing {
-  /** Metres of the scene to the left, up and ahead. */
-  export interface IShift extends sized.IPlace {}
+  /** To the left, up and ahead, in metres of the scene or in lengths of the body. */
+  export interface IShift extends sized.IShift {}
 }

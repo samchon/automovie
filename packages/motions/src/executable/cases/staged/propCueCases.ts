@@ -27,6 +27,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { floorWay } from "./floorWay";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { placeOnSeat } from "./placeOnSeat";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
@@ -67,7 +68,7 @@ const vessel = (): IPlacedModel => inHand.loose(AutoMovieArchetypePourVessel.cre
 function shown(name: string, seconds: number, does: () => readonly IAutoMovieStagingStatement[]): IStagedCase {
   return companyCase(name, {
     seconds, persons: [{ id: "a", moves: true }, { id: "b", at: { x: 0, y: 0, z: 2 }, facing: 180 }], things: () => [vessel()],
-    does: () => [...shows("b", BEGIN, shifted(held(onPart("b"), STAGE_START), { x: -0.2, y: 0.38, z: 0.4 })), ...does(), seen.moved("hips", STAGE_START.id, [STAGE_START.id, "shows/brought"], { most: 0.01 })],
+    does: () => [...shows("b", BEGIN, shifted(held(onPart("b"), STAGE_START), { x: -0.2, y: 0.38, z: 0.4 })), ...does(), seen.moved("hips", STAGE_START.id, [STAGE_START.id, "shows/brought"], { most: limbs.leg(0.01) })],
   });
 }
 
@@ -96,7 +97,7 @@ function left(): IStagedCase {
   const step = (side: AutoMovieHumanSide, far: number, degrees: number): stepsTo.IStep => ({ side, to: shifted(worldAt({ x: -far, y: 0, z: 0 }), { x: 0, z: side === "left" ? 0.1 : -0.1 }, turnedBy("y", degrees)) });
   const way: Pick<stepsTo.IWay, "steps" | "seconds"> = { steps: [step("right", 0.2, -60), step("left", 0.65, -90), step("right", 1.15, -90), step("left", 1.65, -90), step("right", 1.65, -90)], seconds: 0.55 };
   return shown("scene-prop-cue-exit", SHOWN + stepsTo.lasts(way) + 0.5, () => [
-    standsUntil("a", at("shows/brought")), stepsTo({ id: "leaves", from: at("shows/brought"), ...way }), seen.moved("hips", "shows/brought", "leaves/land5", { least: 1.45, most: 1.75 }, AXES.right), seen.turned("hips", { type: "world" }, "leaves/end", { least: -110, most: -70 }),
+    standsUntil("a", at("shows/brought")), stepsTo({ id: "leaves", from: at("shows/brought"), ...way }), seen.moved("hips", "shows/brought", "leaves/land5", { least: limbs.leg(1.56), most: limbs.leg(1.881) }, AXES.right), seen.turned("hips", { type: "world" }, "leaves/end", { least: -110, most: -70 }),
   ]);
 }
 
@@ -107,7 +108,7 @@ function startled(): IStagedCase {
   const from: IAutoMovieInstantReference = at("shows/brought", latency);
   return shown("scene-prop-cue-react", SHOWN + 2.6, () => [
     standsStill("a", here()), playRows("starts", SHOWN + latency, [[0, still(start)], [0.2, start], [0.6, start], [0.7, still(start)]]), AutoMovieMotionAttention.eyes({ body: "a", id: "sees", location: here(), from, toward: onPart("cup", "grip"), arrives: 0.2, lasts: 1 }),
-    AutoMovieMotionReach.look({ id: "head follows", location: here(), from, frame: onPart("a", "head"), axis: AXES.ahead, toward: cup, within: 20, arrives: 0.25, lasts: 1 }), seen.past("sternum", "hips", AXES.back, "starts/key1", { least: -0.09 }),
+    AutoMovieMotionReach.look({ id: "head follows", location: here(), from, frame: onPart("a", "head"), axis: AXES.ahead, toward: cup, within: 20, arrives: 0.25, lasts: 1 }), seen.past("sternum", "hips", AXES.back, "starts/key1", { least: limbs.leg(-0.096) }),
   ]);
 }
 
@@ -117,7 +118,7 @@ function sitsOn(seat: IAutoMovieFrameReference, feet: (side: AutoMovieHumanSide)
     AutoMovieMotionContact.bear({ id: "a sits", location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED, ends: [{ a: seat, b: onPart("a", "seat"), hold: placeOnSeat.LEANS }] }),
     ...(["left", "right"] as const).map((side) => AutoMovieMotionContact.hold({ ...facesOf(feet(side)), id: `${side} foot rests`, location: here(), from: STAGE_START, arrives: 0.3, lead: 1, lasts: null, stance: UNSTATED })),
     ...propAct.steadies("left hand holds on", "left", STAGE_START, hand, 0.3, null),
-    seen.moved("leftPalm", "shows/brought", ["shows/brought", "shows/end"], { most: 0.01 }), seen.moved("seat", "shows/brought", ["shows/brought", "shows/end"], { most: 0.01 }),
+    seen.moved("leftPalm", "shows/brought", ["shows/brought", "shows/end"], { most: limbs.arm(0.017) }), seen.moved("seat", "shows/brought", ["shows/brought", "shows/end"], { most: limbs.leg(0.01) }),
   ];
 }
 

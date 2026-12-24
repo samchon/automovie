@@ -17,6 +17,7 @@ import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { hitAct } from "./hitAct";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { metBy } from "./metBy";
 import { propAct } from "./propAct";
 import { strideWay } from "./strideWay";
@@ -48,7 +49,7 @@ function drive(): IStagedCase {
       // The trunk stays bent over the ball while it turns.
       bodyWish.goes("the trunk is bent", "a", "chest", { at: at("hit/contact"), from: at("hit/turn") }, { z: 0.1 }), bodyWish.goes("the hips are behind", "a", undefined, { at: at("hit/contact"), from: at("hit/turn") }, { z: -0.13 }),
       seen.past(FACE, "crown", seen.UP, "hit/turn", { least: 0.1 }), seen.past(FACE, "crown", seen.UP, "hit/finish", { least: 0.1 }), seen.past(FACE, "sternum", seen.LEFT, "hit/turn", { most: -0.5 }), seen.past(FACE, "sternum", seen.LEFT, "hit/finish", { least: 0.5 }),
-      seen.past("crown", "hips", seen.AHEAD, "hit/contact", { least: 0.2 }), ...onGrass(), metBy(["club"], ["tee"], { type: "pass" }), metBy(["ball"], ["tee"], { type: "solid" }),
+      seen.past("crown", "hips", seen.AHEAD, "hit/contact", { least: limbs.leg(0.216) }), ...onGrass(), metBy(["club"], ["tee"], { type: "pass" }), metBy(["ball"], ["tee"], { type: "solid" }),
     ],
   });
 }
@@ -65,7 +66,7 @@ function putt(): IStagedCase {
         stands: { part: GRIP, turns: [held(v(0.93, -0.35, 0), v(-0.35, -0.93, 0.1)), held(v(1, 0, 0), v(0, -0.995, 0.1)), held(v(0.93, 0.35, 0), v(0.35, -0.93, 0.1))] },
         chest: [-8, 0, 8], leaves: 1.4, preparation: 0.5, delivery: 0.32, finish: 0.35,
       }),
-      seen.moved(FACE, "hit/turn", "hit/contact", { least: 0.1, most: 0.4 }), seen.past(FACE, onPart("ground", "top"), seen.UP, ["hit/turn", "hit/finish"], { most: 0.2 }), seen.past("crown", "hips", seen.AHEAD, "hit/contact", { least: 0.25 }), ...onGrass(),
+      seen.moved(FACE, "hit/turn", "hit/contact", { least: 0.1, most: 0.4 }), seen.past(FACE, onPart("ground", "top"), seen.UP, ["hit/turn", "hit/finish"], { most: 0.2 }), seen.past("crown", "hips", seen.AHEAD, "hit/contact", { least: limbs.leg(0.269) }), ...onGrass(),
     ],
   });
 }
@@ -80,8 +81,8 @@ function address(): IStagedCase {
       ...stands({ ...BALL, x: behind.x + ballAct.RADIUS.golf }), propAct.leads("waggles", at("goes/over"), FACE, [back, there, back, there], propAct.ANYHOW),
       ...["goes/over", "waggles/arrival1", "waggles/arrival3"].map((when) => seen.apart(FACE, bodyWish.spot("a", behind), when, { most: 0.05 })), ...["waggles/arrival0", "waggles/arrival2"].map((when) => seen.moved(FACE, "goes/over", when, { most: -0.1 }, seen.LEFT)),
       // The hands hang under the shoulders of a trunk that leans by 25 to 45 degrees.
-      seen.leans("hips", "neck", seen.UP, "goes/over", { least: 25, most: 45 }), ...(["left", "right"] as const).map((side) => seen.past(`${side}Hand`, `${side}UpperArm`, seen.AHEAD, "goes/over", { least: -0.1, most: 0.15 })),
-      seen.past("leftSole", "rightSole", seen.LEFT, "goes/plants", { least: 0.41, most: 0.47 }), ...onGrass(),
+      seen.leans("hips", "neck", seen.UP, "goes/over", { least: 25, most: 45 }), ...(["left", "right"] as const).map((side) => seen.past(`${side}Hand`, `${side}UpperArm`, seen.AHEAD, "goes/over", { least: limbs.arm(-0.172), most: limbs.arm(0.258) })),
+      seen.past("leftSole", "rightSole", seen.LEFT, "goes/plants", { least: limbs.leg(0.441), most: limbs.leg(0.505) }), ...onGrass(),
     ],
   });
 }

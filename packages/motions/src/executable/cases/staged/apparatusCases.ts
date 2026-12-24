@@ -26,6 +26,7 @@ import { companyCase } from "./companyCase";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { handAt } from "./handAt";
+import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { placeSitter } from "./placeSitter";
 import { promised } from "./promised";
@@ -43,7 +44,7 @@ type IPose = Omit<setCase.IPosition, "name" | "arrives">;
  * Bodies on what gives, swings or slides under them: jumps on a trampoline, a swing on a rope, a
  * way hand over hand along a bar, and two rowers in a double scull.
  *
- * All metres, degrees and seconds are chosen for the grown person of the cases, whose hips stand
+ * All lengths, degrees and seconds are chosen, whose hips stand
  * 0.93 m high.
  */
 export function apparatusCases(): readonly IStagedCase[] {
@@ -96,7 +97,7 @@ function trampoline(): IStagedCase {
       }),
       rises(1, low), rises(2, high),
       ...([1, 2, 3] as const).flatMap((n) => SIDES.map((side) => seen.past(onPart("bed", `${side}Foot`), onPart("ground", "top"), seen.UP, `jumps/sunk${n}`, { least: 0.1, most: height - 0.05 }))),
-      seen.moved("hips", "jumps/still", "jumps/stood", { most: 0.05 }), seen.leans("hips", "neck", seen.UP, "jumps/stood", { most: 15 }),
+      seen.moved("hips", "jumps/still", "jumps/stood", { most: limbs.leg(0.053) }), seen.leans("hips", "neck", seen.UP, "jumps/stood", { most: 15 }),
     ],
   });
 }
@@ -146,10 +147,10 @@ function ropeSwing(): IStagedCase {
       }),
       ...SIDES.flatMap((side) => [
         propAct.shapes(`${side} closes`, at("swings/still"), side, FINGERS.gripped, 0.6, at("swings/releases")), propAct.shapes(`${side} opens`, at("swings/releases"), side, FINGERS.eased, 0.15, 0.4),
-        seen.past(`${side}Sole`, onPart("ground", "top"), seen.UP, ["swings/leaves", "swings/releases"], { least: 0.1 }),
+        seen.past(`${side}Sole`, onPart("ground", "top"), seen.UP, ["swings/leaves", "swings/releases"], { least: limbs.leg(0.108) }),
       ]),
-      seen.moved("hips", "swings/leaves", "swings/middle", { least: 0.5 }, { x: 0, y: -1, z: 0 }), seen.moved("hips", "swings/middle", "swings/releases", { least: 0.15 }, seen.UP),
-      seen.moved("hips", "swings/releases", "swings/lands", { least: 0.7 }, seen.AHEAD), seen.leans("hips", "neck", seen.UP, "swings/stood", { most: 15 }),
+      seen.moved("hips", "swings/leaves", "swings/middle", { least: limbs.leg(0.538) }, { x: 0, y: -1, z: 0 }), seen.moved("hips", "swings/middle", "swings/releases", { least: limbs.leg(0.162) }, seen.UP),
+      seen.moved("hips", "swings/releases", "swings/lands", { least: limbs.leg(0.753) }, seen.AHEAD), seen.leans("hips", "neck", seen.UP, "swings/stood", { most: 15 }),
     ],
   });
 }
@@ -183,8 +184,8 @@ function handOverHand(): IStagedCase {
       })),
     ],
     also: [
-      seen.moved("hips", "set/hang", "set/held", { least: 0.65, most: 0.85 }, seen.AHEAD), seen.past("rightPalm", "leftPalm", seen.AHEAD, "set/takes2", { least: 0.15 }), seen.past("leftPalm", "rightPalm", seen.AHEAD, "set/takes3", { least: 0.15 }), seen.past("rightPalm", "leftPalm", seen.AHEAD, "set/takes4", { least: 0.15 }),
-      ...SIDES.map((side) => seen.past(`${side}ToePads`, onPart("ground", "top"), seen.UP, ["set/hang", "set/held"], { least: 0.01 })),
+      seen.moved("hips", "set/hang", "set/held", { least: limbs.leg(0.699), most: limbs.leg(0.913) }, seen.AHEAD), seen.past("rightPalm", "leftPalm", seen.AHEAD, "set/takes2", { least: limbs.arm(0.259) }), seen.past("leftPalm", "rightPalm", seen.AHEAD, "set/takes3", { least: limbs.arm(0.259) }), seen.past("rightPalm", "leftPalm", seen.AHEAD, "set/takes4", { least: limbs.arm(0.259) }),
+      ...SIDES.map((side) => seen.past(`${side}ToePads`, onPart("ground", "top"), seen.UP, ["set/hang", "set/held"], { least: limbs.leg(0.011) })),
     ],
   });
 }

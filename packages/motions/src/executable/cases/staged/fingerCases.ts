@@ -26,6 +26,7 @@ import { graspOf } from "./graspOf";
 import { gripOf } from "./gripOf";
 import { handAt } from "./handAt";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { stick } from "./stick";
 import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
@@ -179,7 +180,7 @@ function types(): readonly IStagedCase[] {
 function raises(side: AutoMovieHumanSide): IAutoMovieStagingGroup {
   return AutoMovieMotionHandling.bring({
     id: "raises", location: here(), from: at(STAGE_START.id, BEGIN), stays: 0,
-    brings: [{ end: onPart("a", `${side}Palm`), target: handAt(side, { out: 0.1, up: -0.05, ahead: 0.32, fingers: { x: -0.4, y: 0, z: 1 }, palm: { x: -1, y: 0, z: -0.4 } }), arrives: 0.6, hold: tilted(20), stance: UNSTATED }],
+    brings: [{ end: onPart("a", `${side}Palm`), target: handAt(side, { ...limbs.reach(0.172, -0.086, 0.552), fingers: { x: -0.4, y: 0, z: 1 }, palm: { x: -1, y: 0, z: -0.4 } }), arrives: 0.6, hold: tilted(20), stance: UNSTATED }],
   });
 }
 

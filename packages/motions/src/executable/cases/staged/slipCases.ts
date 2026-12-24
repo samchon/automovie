@@ -132,7 +132,7 @@ function falls(side: AutoMovieHumanSide, walks: boolean, brace: "palms" | "forea
     ],
     balanced: [],
     seen: () => [
-      seen.past("seat", onPart("ground", "top"), seen.UP, "set/slid", { least: limbs.leg(0.11) }), seen.past("seat", onPart("ground", "top"), seen.UP, ["set/struck", "set/lies"], { most: 0.03 }),
+      seen.past("seat", onPart("ground", "top"), seen.UP, "set/slid", { least: limbs.leg(0.11) }), seen.past("seat", onPart("ground", "top"), seen.UP, ["set/struck", "set/lies"], { most: limbs.leg(0.032) }),
       ...SIDES.map((arm) => seen.past(brace === "palms" ? `${arm}Palm` : `${arm}Elbow`, onPart("ground", "top"), seen.UP, ["set/struck", "set/lies"], { most: 0.03 })),
       ...(brace === "palms" ? SIDES.map((arm) => seen.past(`${arm}Palm`, "sternum", seen.AHEAD, "set/rested", { most: limbs.leg(-0.055) })) : []),
     ],

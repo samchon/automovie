@@ -16,6 +16,7 @@ import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { metBy } from "./metBy";
 import { propAct } from "./propAct";
 
@@ -33,8 +34,8 @@ function thrown(side: AutoMovieHumanSide): IStagedCase {
   return dart(side, side, {
     windup: { type: "place", release: bodyWish.spot("a", { ...RELEASE, x: RELEASE.x * out }), turn: { x: -0.02 * out, y: 0.03, z: -0.28 } },
     shows: [
-      seen.bent(`${side}LowerArm`, "throw/turn", 90, 150), seen.past(`${side}Hand`, `${side}UpperArm`, seen.UP, "throw/turn", { least: 0.08 }), seen.apart(`${side}Hand`, "head", "throw/turn", { most: 0.35 }),
-      seen.moved(`${side}Hand`, "throw/turn", "throw/release", { least: 0.1 }, seen.AHEAD), seen.bent(`${side}LowerArm`, "throw/finish", -5, 50), seen.past(`${side}Hand`, `${side}UpperArm`, seen.UP, "throw/finish", { least: 0 }),
+      seen.bent(`${side}LowerArm`, "throw/turn", 90, 150), seen.past(`${side}Hand`, `${side}UpperArm`, seen.UP, "throw/turn", { least: limbs.arm(0.138) }), seen.apart(`${side}Hand`, "head", "throw/turn", { most: limbs.arm(0.603) }),
+      seen.moved(`${side}Hand`, "throw/turn", "throw/release", { least: limbs.arm(0.173) }, seen.AHEAD), seen.bent(`${side}LowerArm`, "throw/finish", -5, 50), seen.past(`${side}Hand`, `${side}UpperArm`, seen.UP, "throw/finish", { least: 0 }),
     ],
   });
 }

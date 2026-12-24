@@ -68,7 +68,7 @@ function ran(name: string, rows: Parameters<typeof runWay.paced>[0], heels: bool
     goes: wayCase.runs({ steps, by: "leg", heels }),
     also: () => [
       // Neither sole is on the ground in the middle of a flight.
-      ...(["left", "right"] as const).map((side) => promised(`the ${side} sole is off the ground`, here(), at("goes/leaves5", steps[4]!.flies / 2), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}Sole`), along: seen.UP }, { least: 0.01 })),
+      ...(["left", "right"] as const).map((side) => promised(`the ${side} sole is off the ground`, here(), at("goes/leaves5", steps[4]!.flies / 2), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}Sole`), along: seen.UP }, { least: limbs.leg(0.011) })),
       seen.moved(onPart("a"), "goes/land4", "goes/land6", { least: limbs.leg(0.9 * (steps[5]!.z - steps[3]!.z)) }, seen.AHEAD), ...plays,
     ],
   });

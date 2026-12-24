@@ -18,6 +18,7 @@ import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
@@ -163,7 +164,7 @@ function kneads(): IStagedCase {
         rounds({ id: `${side} kneads`, from: at(`${side} comes/arrival0`), end: onPart("a", `${side}Palm`), count: 2, seconds, hold: nearly(20), places: [[palm(side, 0.03, 0.55, 0.05), 0.385], [palm(side, 0.06, 0.41, 0.05), 0.69], [palm(side, 0.06, 0.42, 0.09), 1]] }),
         propAct.home(at(`${side} kneads/end`), side, 0.6),
       ]),
-      playRows("leans", 0.9, pulsed(still(leans), [leans], { count: 2, seconds, rise: 0.5 })), seen.moved("sternum", "left comes/arrival0", "leans/key1", { least: 0.04 }, seen.AHEAD),
+      playRows("leans", 0.9, pulsed(still(leans), [leans], { count: 2, seconds, rise: 0.5 })), seen.moved("sternum", "left comes/arrival0", "leans/key1", { least: limbs.leg(0.044) }, seen.AHEAD),
     ],
   });
 }

@@ -98,7 +98,7 @@ function callsWalking(): IStagedCase {
     seconds: 0.3 + goesAlong.lasts(gait) + 0.8, persons: [{ id: "a", moves: true }], things: () => [phone()],
     does: () => [
       standsUntil("a", at("walks/begin")), goesAlong({ ...gait, id: "walks", from: BEGIN }), inHand.pinched("phone", ON_BACK), ...called(ALONG.mouth, at("listens/brought", 2)), says("says", "a", at("listens/brought"), 2), propAct.passes("hangs", at("hangs up/end"), [handHangs("right", 0.6)]),
-      seen.moved(onPart("a"), "listens/brought", "listens/end", { least: 1.5 }, seen.AHEAD),
+      seen.moved(onPart("a"), "listens/brought", "listens/end", { least: limbs.leg(1.613) }, seen.AHEAD),
     ],
   });
 }

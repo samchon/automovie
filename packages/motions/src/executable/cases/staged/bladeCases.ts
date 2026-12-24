@@ -17,6 +17,7 @@ import { companyCase } from "./companyCase";
 import { fightAct } from "./fightAct";
 import { footRaised } from "./footRaised";
 import { goesHome } from "./goesHome";
+import { limbs } from "./limbs";
 import { lungeWay } from "./lungeWay";
 import { metBy } from "./metBy";
 import { propAct } from "./propAct";
@@ -223,8 +224,8 @@ function thrust(name: string, { kind = "sword", side = "right", on, spares, step
       seen.past(point, onPart(kind, "grip"), seen.AHEAD, "blow/contact", { least: 0.9 * (bladeAct.REACH[kind].ends - 0.04) }),
       ...(spares === undefined ? [] : [seen.apart(point, worldAt({ ...FAR, x: side === "left" ? -FAR.x : FAR.x }), ["blow/begin", "blow/end"], { least: spares })]),
       ...(step === undefined ? [] : [
-        seen.moved("rightSole", "blow/begin", "goes/plants", { least: step.metres - 0.05 }, seen.AHEAD), seen.moved("leftToePads", "blow/begin", "goes/plants", { most: 0.02 }),
-        seen.moved("rightSole", "blow/begin", "goes/stands", step.returns ? { most: 0.03 } : { least: step.metres - 0.05 }), ...(step.returns ? [] : [seen.moved("leftSole", "goes/plants", "goes/stands", { least: 0.15 }, seen.AHEAD)]),
+        seen.moved("rightSole", "blow/begin", "goes/plants", { least: step.metres - 0.05 }, seen.AHEAD), seen.moved("leftToePads", "blow/begin", "goes/plants", { most: limbs.leg(0.021) }),
+        seen.moved("rightSole", "blow/begin", "goes/stands", step.returns ? { most: 0.03 } : { least: step.metres - 0.05 }), ...(step.returns ? [] : [seen.moved("leftSole", "goes/plants", "goes/stands", { least: limbs.leg(0.162) }, seen.AHEAD)]),
       ]),
     ],
   });

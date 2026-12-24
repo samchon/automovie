@@ -21,6 +21,7 @@ import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { feetStay } from "./feetStay";
+import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { standingCase } from "./standingCase";
@@ -50,7 +51,7 @@ export function reachCases(): readonly IStagedCase[] {
             // The handle lies below a hand that hangs at the side.
             promised("the hips sink", here(), at("takes/contact"), {
               type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a"), along: { x: 0, y: 1, z: 0 },
-            }, { most: -0.02 }),
+            }, { most: limbs.leg(-0.022) }),
           ],
         };
       },
@@ -104,12 +105,12 @@ export function reachCases(): readonly IStagedCase[] {
     // From near to a place where the arm alone is too short, and back again, over feet that stay.
     standingCase("reach-near-and-far", 3.2, () => [
       propAct.passes("reaches", at(STAGE_START.id, 0.3), [propAct.comes(PALM, NEAR, 0.6), propAct.comes(PALM, fromChest({ x: -0.2, y: 0, z: 0.85 }), 0.8), propAct.comes(PALM, NEAR, 0.8)]),
-      seen.moved("chest", "reaches/arrival0", "reaches/arrival1", { least: 0.05 }, seen.AHEAD), seen.moved("chest", "reaches/arrival1", "reaches/arrival2", { most: -0.05 }, seen.AHEAD),
+      seen.moved("chest", "reaches/arrival0", "reaches/arrival1", { least: limbs.leg(0.054) }, seen.AHEAD), seen.moved("chest", "reaches/arrival1", "reaches/arrival2", { most: limbs.leg(-0.054) }, seen.AHEAD),
     ]),
     // The palm comes down to the ground beside the toes.
     standingCase("reach-floor", 2.8, () => [
       propAct.passes("reaches", at(STAGE_START.id, 0.3), [propAct.comes(PALM, worldAt({ x: -0.2, y: 0.03, z: 0.4 }), 1.1)]), propAct.home(at("reaches/end", 0.2), "right", 1),
-      seen.moved("hips", STAGE_START.id, "reaches/arrival0", { most: -0.05 }, seen.UP),
+      seen.moved("hips", STAGE_START.id, "reaches/arrival0", { most: limbs.leg(-0.054) }, seen.UP),
     ]),
     // The arm goes round somebody who stands before the person and looks the same way.
     companyCase("reach-round-from-behind", {

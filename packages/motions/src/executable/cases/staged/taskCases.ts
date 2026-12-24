@@ -258,7 +258,7 @@ function placesPalms(): IStagedCase {
       propAct.brings("places", from, [
         comesTo(onPart("a", "leftPalm"), outAt({ x: 0, y: 0.6, z: 0 }, AXES.down, AXES.ahead), 0.7), propAct.comes(onPart("a", "rightPalm"), facing(onPart("a", "leftHandBack")), 0.7, propAct.nearly(25)),
       ], 0.8),
-      seen.past("rightPalm", "leftPalm", seen.UP, ["places/brought", "places/end"], { least: 0.015 }),
+      seen.past("rightPalm", "leftPalm", seen.UP, ["places/brought", "places/end"], { least: limbs.arm(0.026) }),
     ],
   });
 }

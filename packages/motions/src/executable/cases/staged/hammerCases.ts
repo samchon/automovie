@@ -20,6 +20,7 @@ import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { propAct } from "./propAct";
 import { stanceWay } from "./stanceWay";
 
@@ -46,9 +47,9 @@ function turns(name: string, pivot: AutoMovieHumanSide, count: number, throws: b
   };
   // Long arms before the breastbone, unless the hammer draws them.
   const arms: readonly IAutoMovieMotionPlacing[] = throws ? [] : SIDES.map((side) => ({
-    frame: onPart("a", `${side}Palm`), in: onPart("a", "chest"), place: { x: side === "left" ? 0.04 : -0.04, y: 0.08, z: 0.52 }, spread: { distance: 0.04, angle: 60 },
+    frame: onPart("a", `${side}Palm`), in: onPart("a", "chest"), place: limbs.arms({ x: side === "left" ? 0.069 : -0.069, y: 0.138, z: 0.897 }), spread: { distance: 0.04, angle: 60 },
   }));
-  const passing: IAutoMovieMotionPlacing = { frame: onPart("a", `${free}Sole`), in: onPart("a"), place: { x: -0.1 * way, y: -0.6, z: -0.05 }, spread: { distance: 0.08, angle: 50 } };
+  const passing: IAutoMovieMotionPlacing = { frame: onPart("a", `${free}Sole`), in: onPart("a"), place: limbs.legs({ x: -0.108 * way, y: -0.645, z: -0.054 }), spread: { distance: 0.08, angle: 50 } };
   const rounds = each.flatMap((n) => {
     const quicker: number = 0.88 ** (n - 1);
     const step = (id: string, seconds: number, share: number, degrees: number, up: boolean) =>
@@ -78,10 +79,10 @@ function turns(name: string, pivot: AutoMovieHumanSide, count: number, throws: b
         balanced: [{ bodies: ["a"], from: "begin", to: "still" }, { bodies: ["a"], from: "recovers", to: null }],
       }),
       ...(throws ? released(count) : []),
-      seen.moved(`${pivot}Heel`, "set/heel1", "set/ball1", { most: 0.03 }), seen.moved(`${pivot}ToePads`, "set/ball1", "set/plant1", { most: 0.03 }),
+      seen.moved(`${pivot}Heel`, "set/heel1", "set/ball1", { most: limbs.leg(0.032) }), seen.moved(`${pivot}ToePads`, "set/ball1", "set/plant1", { most: limbs.leg(0.032) }),
       // A quarter turn in, the left shoulder is where the way takes it.
-      seen.past("leftUpperArm", "rightUpperArm", seen.AHEAD, "set/round1", way === 1 ? { most: -0.25 } : { least: 0.25 }), seen.past(`${free}Sole`, onPart("ground", "top"), seen.UP, "set/round1", { least: 0.05 }),
-      ...each.map((n) => seen.past("leftSole", "rightSole", seen.LEFT, `set/turn${n}`, { least: 0.12, most: 0.3 })),
+      seen.past("leftUpperArm", "rightUpperArm", seen.AHEAD, "set/round1", way === 1 ? { most: -0.25 } : { least: 0.25 }), seen.past(`${free}Sole`, onPart("ground", "top"), seen.UP, "set/round1", { least: limbs.leg(0.054) }),
+      ...each.map((n) => seen.past("leftSole", "rightSole", seen.LEFT, `set/turn${n}`, { least: limbs.leg(0.13), most: limbs.leg(0.322) })),
       // The thrower crosses the circle backward.
       seen.moved(`${pivot}Heel`, "set/heel1", finish, { least: -0.5 * count, most: -0.25 * count }, seen.AHEAD),
     ],

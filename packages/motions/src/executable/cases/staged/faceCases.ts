@@ -70,7 +70,7 @@ function skin(): readonly IStagedCase[] {
     const stroke = (x: number, arrives: number, lasts?: number): handCase.IStroke => ({ arrives, ...(lasts === undefined ? {} : { lasts }), hands: { right: { fingers: FINGERS.one } }, meets: [["rightIndexPad", lid(x), tilted(60)]] });
     return handCase(`face-${name}`, {
       strokes: [stroke(-out, COMES), stroke(out, 0.25), stroke(-out, 0.25), stroke(out, 0.25), stroke(-out, 0.25, STAYS)], back: BACK, wears: { [eye === "left" ? "eyeBlinkLeft" : "eyeBlinkRight"]: 1 },
-      also: [seen.moved("rightIndexPad", "gesture/stroke0", "gesture/stroke1", { least: 0.015 })],
+      also: [seen.moved("rightIndexPad", "gesture/stroke0", "gesture/stroke1", { least: limbs.arm(0.026) })],
     });
   };
   const goes = (name: string, hands: skinWay.IHands, stops: Parameters<typeof skinWay.through>[1], more: Partial<handCase.IShown> = {}): IStagedCase => handCase(name, { strokes: skinWay.through(hands, stops), back: BACK, ...more });
@@ -79,14 +79,14 @@ function skin(): readonly IStagedCase[] {
   return [
     rubs("rub-eyes", "right"), rubs("rub-other-eye", "left"),
     goes("face-apply-cream", { ...palm, sides: ["left", "right"] }, [{ ...cheek, arrives: COMES }, ...skinWay.rubs(cheek, { on: "Cheek", shift: { z: 0.03 } }, 2, 0.6), { ...cheek, arrives: 0.1, lasts: STAYS }], {
-      also: (["left", "right"] as const).map((side) => seen.moved(`${side}Palm`, "gesture/stroke0", "gesture/stroke1", { least: 0.02 }, seen.UP)),
+      also: (["left", "right"] as const).map((side) => seen.moved(`${side}Palm`, "gesture/stroke0", "gesture/stroke1", { least: limbs.arm(0.035) }, seen.UP)),
     }),
     goes("face-blow-nose", { ...palm, tilt: 70 }, [{ on: "nose", arrives: COMES, lasts: STAYS }], { wears: { "head.flexion": 20, ...BREATH_FACES.sniffle } }),
     goes("face-apply-lipstick", { sides: RIGHT, end: "IndexTip", fingers: FINGERS.one, tilt: 60 }, [{ on: "mouth", arrives: COMES }, { on: "mouth", shift: { x: -0.03 }, arrives: 0.225 }, { on: "mouth", arrives: 0.225, lasts: STAYS }]),
     goes("hand-face-touch-nose", { sides: RIGHT, end: "IndexTip", fingers: FINGERS.one, tilt: 60 }, [{ on: "nose", arrives: 0.5, lasts: STAYS }], { back: 0.5 }),
     goes("hand-face-cover-mouth", { ...palm, sides: ["left"] }, [{ on: "mouth", arrives: 0.5, lasts: STAYS }], { back: 0.5 }),
     // The palm goes to its own side and never leaves the skin.
-    goes("hand-face-wipe-mouth", palm, [{ on: "mouth", arrives: 0.5 }, { on: "mouth", shift: { x: 0.045 }, arrives: 0.5, lasts: STAYS }], { back: 0.5, also: [seen.moved("rightPalm", "gesture/stroke0", "gesture/stroke1", { most: -0.035 }, seen.LEFT)] }),
+    goes("hand-face-wipe-mouth", palm, [{ on: "mouth", arrives: 0.5 }, { on: "mouth", shift: { x: 0.045 }, arrives: 0.5, lasts: STAYS }], { back: 0.5, also: [seen.moved("rightPalm", "gesture/stroke0", "gesture/stroke1", { most: limbs.arm(-0.061) }, seen.LEFT)] }),
   ];
 }
 

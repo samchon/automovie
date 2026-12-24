@@ -29,6 +29,7 @@ import { graspOf } from "./graspOf";
 import { handShown } from "./handShown";
 import { inHand } from "./inHand";
 import { laidOn } from "./laidOn";
+import { limbs } from "./limbs";
 import { palmsMeet } from "./palmsMeet";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
@@ -87,7 +88,7 @@ const CLASPED: IHolds = [{ grip: palmsMeet(onPart("b", "rightPalm"), onPart("a",
 function risesFromSeat(): IStagedCase {
   const rose = seated(setCase("rises", {
     positions: [
-      { name: "clasped", arrives: 0.7, hips: {}, chest: { z: 0.1 }, arms: HANGING, hands: { right: {} } }, { ...seatWay.gathered(0.32), hands: { right: {} }, name: "seatOff", arrives: 0.6 },
+      { name: "clasped", arrives: 0.7, hips: {}, chest: limbs.legs({ z: 0.108 }), arms: HANGING, hands: { right: {} } }, { ...seatWay.gathered(0.32), hands: { right: {} }, name: "seatOff", arrives: 0.6 },
       { ...seatWay.rising(), hands: { right: {} }, name: "halfway", arrives: 0.6 }, { ...seatWay.risen(), hands: { right: {} }, name: "standing", arrives: 0.6 }, { ...seatWay.risen(), name: "stands", arrives: 0.7 },
     ],
     contacts: [...seatWay.feet(), seatWay.bears({ from: "begin", to: "seatOff", sets: null })], balanced: [{ bodies: ["a"], from: "standing", to: null }],
@@ -101,8 +102,8 @@ function risesFromFloor(): IStagedCase {
   const pulled = { arms: HANGING, hands: { left: {}, right: {} } } as const;
   const rose = setCase("rises", {
     positions: [
-      ...down.positions, { ...floorWay.sitting(), hips: { y: -0.82, z: -0.38 }, chest: { z: -0.28 }, name: "clasped", arrives: 0.8 }, { ...pulled, name: "gathered", arrives: 0.5, hips: { y: -0.7, z: -0.3 }, chest: { z: 0.02 } },
-      { ...pulled, name: "halfway", arrives: 0.6, hips: { y: -0.35, z: -0.18 }, chest: { z: 0.1 } }, { ...pulled, name: "standing", arrives: 0.6, hips: {} }, { name: "stands", arrives: 0.7, hips: {}, arms: HANGING },
+      ...down.positions, { ...floorWay.sitting(), hips: limbs.legs({ y: -0.882, z: -0.409 }), chest: limbs.legs({ z: -0.301 }), name: "clasped", arrives: 0.8 }, { ...pulled, name: "gathered", arrives: 0.5, hips: limbs.legs({ y: -0.753, z: -0.323 }), chest: limbs.legs({ z: 0.022 }) },
+      { ...pulled, name: "halfway", arrives: 0.6, hips: limbs.legs({ y: -0.376, z: -0.194 }), chest: limbs.legs({ z: 0.108 }) }, { ...pulled, name: "standing", arrives: 0.6, hips: {} }, { name: "stands", arrives: 0.7, hips: {}, arms: HANGING },
     ],
     contacts: [
       ...down.contacts, down.on("seat", "clasped"), ...["leftHeel", "leftToePads", "rightHeel", "rightToePads"].map((part) => down.on(part, null)),
@@ -118,7 +119,7 @@ function offers(): IStagedCase {
     (person) => [placePerson({ id: "b", person, at: { x: -0.5, y: 0, z: 0.87 }, facing: 180 })], () => [
       standsStill("b", here()), AutoMovieMotionReach.look({ id: "turns", location: here(), from: at(STAGE_START.id, 0.3), frame: onPart("a", "chest"), axis: AXES.ahead, toward: onPart("b", "chest"), within: 12, arrives: 0.7, lasts: 1.2 }),
       playRows("nods", 1.1, [[0, { "head.flexion": 0 }], [0.3, { "head.flexion": 8 }], [0.3, { "head.flexion": 0 }]]),
-      promised("there is room for an arm", here(), at("touch0/contact"), { type: "distance", from: onPart("a", "rightElbow"), to: onPart("a", "rightRibs") }, { least: 0.08 }),
+      promised("there is room for an arm", here(), at("touch0/contact"), { type: "distance", from: onPart("a", "rightElbow"), to: onPart("a", "rightRibs") }, { least: limbs.arm(0.138) }),
     ]);
 }
 

@@ -26,6 +26,7 @@ import { dribbles } from "./dribbles";
 import { goesAlong } from "./goesAlong";
 import type { handAt } from "./handAt";
 import { jumpWay } from "./jumpWay";
+import { limbs } from "./limbs";
 import { metBy } from "./metBy";
 import { onSides } from "./onSides";
 import { propAct } from "./propAct";
@@ -44,8 +45,8 @@ export function courtCases(): readonly IStagedCase[] {
   return [
     ...SIDES.flatMap((side) => [bounced(side), jumpShot(side), layup(side)]), rebound(), chestPass(), contest(),
     // The arms stay wide of the shoulders, so that nobody comes by.
-    stood("court-box-out", { hips: { y: -0.22, z: -0.14 }, chest: { z: 0.06 }, arms: [0, 0], hands: onSides({ at: WIDE, fingers: FINGERS.five }) }, [seen.apart("leftPalm", "rightPalm", "set/kept", { least: 0.9 })], 0.18),
-    stood("court-ready", { hips: { y: -0.15, z: -0.1 }, chest: { z: 0.06 }, arms: [40, 60] }, SIDES.map((side) => seen.past(`${side}Palm`, "sternum", seen.AHEAD, "set/kept", { least: 0.1 })), 0.12),
+    stood("court-box-out", { hips: limbs.legs({ y: -0.237, z: -0.151 }), chest: limbs.legs({ z: 0.065 }), arms: [0, 0], hands: onSides({ at: WIDE, fingers: FINGERS.five }) }, [seen.apart("leftPalm", "rightPalm", "set/kept", { least: limbs.arm(1.552) })], 0.194),
+    stood("court-ready", { hips: limbs.legs({ y: -0.161, z: -0.108 }), chest: limbs.legs({ z: 0.065 }), arms: [40, 60] }, SIDES.map((side) => seen.past(`${side}Palm`, "sternum", seen.AHEAD, "set/kept", { least: limbs.arm(0.173) })), 0.129),
     ring("court-rim-hand", { left: 0.375, right: 0.25 }), ring("court-rim-pair", { left: 0.375, right: 0.125 }), ring("court-rim-own", { left: 0.45, right: 0.05 }), guard(),
   ];
 }
@@ -87,8 +88,8 @@ function shot(name: string, side: AutoMovieHumanSide, { jump, release: [x, y, z]
         leaves: { target: worldAt(v(0, 3.05, rim)), arrives: flies }, preparation: at("goes/low"), delivery: at("goes/air"), returns: (jump.step?.z ?? 0) + (jump.ahead ?? 0),
       }),
       ...(follows ? [bodyWish.looks("the wrist turns over", "a", palm, { at: at("throw/finish"), from: at("throw/release") }, v(0, -0.57, 0.82))] : []),
-      ...SIDES.map((foot) => seen.past(`${foot}ToePads`, onPart("ground", "top"), seen.UP, "throw/release", { least: 0.05 })), seen.past(palm, "crown", seen.UP, "throw/release", { least: 0.1 }), seen.past(palm, guides, seen.UP, "throw/finish", { least: 0 }),
-      seen.apart(BALL, guides, "throw/turn", { most: ballAct.RADIUS.basketball + 0.02 }), seen.moved("hips", STAGE_START.id, "throw/release", { least: 0.1 }, seen.UP), GROUND,
+      ...SIDES.map((foot) => seen.past(`${foot}ToePads`, onPart("ground", "top"), seen.UP, "throw/release", { least: limbs.leg(0.054) })), seen.past(palm, "crown", seen.UP, "throw/release", { least: 0.1 }), seen.past(palm, guides, seen.UP, "throw/finish", { least: 0 }),
+      seen.apart(BALL, guides, "throw/turn", { most: ballAct.RADIUS.basketball + 0.02 }), seen.moved("hips", STAGE_START.id, "throw/release", { least: limbs.leg(0.108) }, seen.UP), GROUND,
     ],
   });
 }
@@ -101,7 +102,7 @@ function rebound(): IStagedCase {
     does: () => [
       jumpWay({ flight }), ...ballAct.catches({ person: "a", from: at("goes/still"), kind: "basketball", hands: ballAct.BOTH, arrives: at("goes/air"), gives: v(0, 1.4, 0.32), yields: 0.6 }),
       ...SIDES.flatMap((side) => [
-        seen.past(`${side}Palm`, "crown", seen.UP, "catch/contact", { least: 0.2 }), seen.past(`${side}Palm`, "chin", seen.UP, "catch/end", { most: 0.02 }), seen.past(`${side}ToePads`, onPart("ground", "top"), seen.UP, "catch/contact", { least: 0.05 }),
+        seen.past(`${side}Palm`, "crown", seen.UP, "catch/contact", { least: limbs.arm(0.345) }), seen.past(`${side}Palm`, "chin", seen.UP, "catch/end", { most: limbs.arm(0.034) }), seen.past(`${side}ToePads`, onPart("ground", "top"), seen.UP, "catch/contact", { least: limbs.leg(0.054) }),
       ]),
     ],
   });
@@ -113,7 +114,7 @@ function chestPass(): IStagedCase {
     seconds: 2.4, things: () => [ballAct.ball("basketball")],
     does: () => [
       ...ballAct.throws({ kind: "basketball", hands: ballAct.PUSHES, release: v(0, 1.36, 0.5), back: v(0, -0.06, -0.27), leaves: { target: worldAt(v(0, 1.2, 3)), arrives: 0.45 }, preparation: 0.5, delivery: 0.2, finish: 0.3 }),
-      ...SIDES.flatMap((side) => [seen.apart(`${side}Palm`, `${side}UpperArm`, "throw/turn", { most: 0.42 }), seen.apart(`${side}Palm`, `${side}UpperArm`, "throw/release", { least: 0.44 })]), GROUND,
+      ...SIDES.flatMap((side) => [seen.apart(`${side}Palm`, `${side}UpperArm`, "throw/turn", { most: limbs.arm(0.724) }), seen.apart(`${side}Palm`, `${side}UpperArm`, "throw/release", { least: limbs.arm(0.759) })]), GROUND,
     ],
   });
 }
@@ -125,15 +126,15 @@ function contest(): IStagedCase {
     seconds: 2.4,
     does: () => [
       propAct.brings("contests", at(STAGE_START.id, 0.3), [places[0]!, places[1]!], 0.8), propAct.passes("the hands hang", at("contests/end"), [ballAct.hangs("a", "left", 0), { ...ballAct.hangs("a", "right", 0), arrives: 0 }]),
-      ...SIDES.map((side) => seen.past(`${side}Palm`, "crown", seen.UP, ["contests/brought", "contests/end"], { least: 0.1 })),
+      ...SIDES.map((side) => seen.past(`${side}Palm`, "crown", seen.UP, ["contests/brought", "contests/end"], { least: limbs.arm(0.173) })),
     ],
   });
 }
 
 /** Both feet step a little apart, the hips sink, and the body stays so. */
 function stood(name: string, pose: stanceWay.IStance["pose"], also: readonly IAutoMovieStagingStatement[], wider: number): IStagedCase {
-  const { positions, contacts, on, balanced } = stanceWay.into({ left: { x: wider }, right: { x: -wider }, pose });
-  return setCase(name, { positions: [...positions, { ...pose, name: "kept", arrives: 0.8 }], contacts: [...contacts, ...on(null)], balanced, also: [seen.moved("hips", STAGE_START.id, "set/kept", { most: -0.08 }, seen.UP), ...also] });
+  const { positions, contacts, on, balanced } = stanceWay.into({ by: limbs.legOf("a"), left: { x: wider }, right: { x: -wider }, pose });
+  return setCase(name, { positions: [...positions, { ...pose, name: "kept", arrives: 0.8 }], contacts: [...contacts, ...on(null)], balanced, also: [seen.moved("hips", STAGE_START.id, "set/kept", { most: limbs.leg(-0.087) }, seen.UP), ...also] });
 }
 
 /** Two hands lie over a ring that hangs before the chest, at shares of a turn from its left side toward the person. */
@@ -168,7 +169,7 @@ function guard(): IStagedCase {
         arrives: lasts, lasts: null, steps: null, looks: AutoMovieMotionAttention.parts("a", onPart("b", "sternum")), stance: UNSTATED,
         raises: [propAct.comes(onPart("a", "leftPalm"), bodyWish.spot("b", v(-0.45, 1.25, 0.6)), 0.5)],
       }),
-      seen.apart(onPart("a"), onPart("b"), "guards/arrival", { least: 0.9, most: 1.1 }), seen.moved(onPart("a"), STAGE_START.id, "guards/arrival", { least: 0.6 }, seen.LEFT),
+      seen.apart(onPart("a"), onPart("b"), "guards/arrival", { least: 0.9, most: 1.1 }), seen.moved(onPart("a"), STAGE_START.id, "guards/arrival", { least: limbs.leg(0.646) }, seen.LEFT),
     ],
   });
 }
@@ -186,7 +187,7 @@ const BALL = onPart("ball", "grip");
 const GROUND = metBy(["ball"], ["ground"], { type: "solid" });
 
 /** The arms of who keeps somebody behind the back. */
-const WIDE: handAt.IPlace = { out: 0.54, up: 0.02, ahead: 0.12, fingers: { x: 0.6, y: 0.5, z: 0.6 }, palm: { x: 0, y: -0.5, z: 0.8 } };
+const WIDE: handAt.IPlace = { ...limbs.reach(0.931, 0.034, 0.207), fingers: { x: 0.6, y: 0.5, z: 0.6 }, palm: { x: 0, y: -0.5, z: 0.8 } };
 
 /** Metres from the middle of the ring to the middle line of its metal and from there to the skin, by the rules, and ahead to the plane of the board. */
 const RIM = { ring: 0.234, bar: 0.009, behind: 0.93 } as const;

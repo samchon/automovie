@@ -15,6 +15,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { propAct } from "./propAct";
 
 /**
@@ -145,7 +146,7 @@ function sleevesIn(): IStagedCase {
       }),
       threads("right arm", at("puts/end"), "right", "in"), propAct.home(at("right arm/arrival1"), "right", 0.4), threads("left arm", at("right arm/arrival1", 0.4), "left", "in"), propAct.home(at("left arm/arrival1"), "left", 0.4),
       seen.apart(onPart("jacket", "wear"), onPart("a", "chest"), ["puts/contact", "left arm/arrival1"], { most: 0.17 }),
-      ...SIDES.map((side) => seen.moved(`${side}Palm`, `${side} arm/arrival0`, `${side} arm/arrival1`, { most: -0.3 }, seen.UP)),
+      ...SIDES.map((side) => seen.moved(`${side}Palm`, `${side} arm/arrival0`, `${side} arm/arrival1`, { most: limbs.arm(-0.518) }, seen.UP)),
     ],
   });
 }
@@ -156,7 +157,7 @@ function sleeveOut(): IStagedCase {
     seconds: 3.8, things: () => [inHand.loose(jacket())],
     does: () => [
       worn(), threads("goes in", BEGIN, "right", "in"), threads("comes out", at("goes in/arrival1", 0.4), "right", "out"), propAct.home(at("comes out/arrival1"), "right", 0.6),
-      seen.moved("rightPalm", "comes out/arrival0", "comes out/arrival1", { least: 0.3 }, seen.UP),
+      seen.moved("rightPalm", "comes out/arrival0", "comes out/arrival1", { least: limbs.arm(0.518) }, seen.UP),
     ],
   });
 }

@@ -12,6 +12,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { digitBends } from "./digitBends";
 import { goesHome } from "./goesHome";
 import { handAt } from "./handAt";
+import { limbs } from "./limbs";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { signCase } from "./signCase";
@@ -46,11 +47,11 @@ function blown(side: AutoMovieHumanSide): IStagedCase {
   return standingCase(side === "right" ? "touch-blown-kiss" : "touch-blown-kiss-left", BEGIN + 0.4 + 0.25 + 0.35 + 0.25 + 0.4 + 0.3, () => [
     AutoMovieMotionTouch.blownKiss({
       id: "blows", location: here(), from: at(STAGE_START.id, BEGIN), touch: { a: onPart("a", "mouth"), b: onPart("a", `${side}IndexPad`), hold: tilted(60) }, arrives: 0.4, dwell: 0.25,
-      sends: { end: onPart("a", `${side}Palm`), target: handAt(side, { from: "world", out: 0.1, up: 1.5, ahead: 0.5, fingers: AXES.ahead, palm: AXES.up }), arrives: 0.35, hold: tilted(20), stance: UNSTATED },
+      sends: { end: onPart("a", `${side}Palm`), target: handAt(side, { from: "world", out: limbs.leg(0.108), up: limbs.leg(1.613), ahead: limbs.leg(0.538), fingers: AXES.ahead, palm: AXES.up }), arrives: 0.35, hold: tilted(20), stance: UNSTATED },
       opens: { bends: digitBends("a", side, "flat"), arrives: 0.2 }, stays: 0.25, returns: goesHome({ side, arrives: 0.4 }), stance: UNSTATED,
     }),
     playRows("puckers", BEGIN, [[0, { mouthPucker: 0 }], [0.4, { mouthPucker: 0.7 }], [0.25, { mouthPucker: 0.5 }], [0.35, { mouthPucker: 0 }]]),
-    promised("the kiss goes ahead", here(), at("blows/sent"), { type: "distance", from: onPart("a", "mouth"), to: onPart("a", `${side}Palm`), along: AXES.ahead }, { least: 0.2 }),
+    promised("the kiss goes ahead", here(), at("blows/sent"), { type: "distance", from: onPart("a", "mouth"), to: onPart("a", `${side}Palm`), along: AXES.ahead }, { least: limbs.arm(0.345) }),
   ]);
 }
 

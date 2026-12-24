@@ -97,7 +97,7 @@ function waves(): readonly IStagedCase[] {
 
 /** The hand is up for as long as stated: over the head, by the ear, for a taxi or against somebody. */
 function raised(): readonly IStagedCase[] {
-  const over = promised("the hand is over the head", here(), at("gesture/shown"), { type: "distance", from: onPart("a", "head"), to: onPart("a", "rightPalm"), along: UP }, { least: 0.35 });
+  const over = promised("the hand is over the head", here(), at("gesture/shown"), { type: "distance", from: onPart("a", "head"), to: onPart("a", "rightPalm"), along: UP }, { least: limbs.arm(0.604) });
   return [
     signCase("gesture-raise-classroom", "raiseHand", { also: [over] }), signCase("gesture-raise-tired", "raiseTired", { side: "left" }), signCase("gesture-raise-tentative", "raiseTimid", { side: "left" }),
     signCase("gesture-raise-hailTaxi", "hail"), signCase("gesture-stop-palm", "stop", { side: "left" }),
@@ -123,7 +123,7 @@ function curtsy(depth: "light" | "formal", behind: AutoMovieHumanSide): IStagedC
     strokes: [{ arrives: sinks.steps + sinks.lowers, lasts: sinks.stays, hands: onSides({ fingers: FINGERS.eased, at: { out: limbs.arm(0.59), up: limbs.arm(-0.38), ahead: limbs.arm(0.16), fingers: { x: 0.6, y: -1, z: 0.3 }, palm: { x: -0.4, y: -0.2, z: -1 } } }) }],
     wears: { "head.flexion": nods }, back: sinks.rises + sinks.steps + 0.3,
     also: [promised("the swinging foot leaves the ground", here(), { type: "between", from: at("curtsy/still"), to: at("curtsy/placed"), share: 0.5 },
-      { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${behind}Heel`), along: UP }, { least: 0.005 })],
+      { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${behind}Heel`), along: UP }, { least: limbs.leg(0.006) })],
   });
 }
 

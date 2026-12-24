@@ -18,6 +18,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { propAct } from "./propAct";
 import { tableAt } from "./tableAt";
@@ -140,7 +141,7 @@ function packs(): IStagedCase {
       propAct.shapes("flat", at("lays/arrival6"), "left", FINGERS.flat, 0.4, at("smooths/end")),
       propAct.slides({ id: "smooths", from: at("lays/arrival6"), on: worldAt({ x: 0, y: LID, z: Z }), end: onPart("a", "leftPalm"), arrives: 0.5, tilt: 20, points: [[0.12, 0], [-0.12, 0, 0.8]] }), propAct.home(at("smooths/end"), "left", 0.5),
       seen.moved(roller, "lays/arrival2", "lays/arrival3", { most: -0.35 }, seen.LEFT), seen.moved(roller, "lays/arrival0", "lays/arrival1", { least: 0.075 }, seen.UP), seen.moved(roller, "lays/arrival4", "lays/arrival5", { most: -0.045 }, seen.UP),
-      seen.moved("leftPalm", "smooths/contact", "smooths/end", { most: -0.22 }, seen.LEFT),
+      seen.moved("leftPalm", "smooths/contact", "smooths/end", { most: limbs.arm(-0.38) }, seen.LEFT),
     ],
   });
 }

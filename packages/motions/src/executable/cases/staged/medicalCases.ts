@@ -216,7 +216,7 @@ function slidesDownWall(): IStagedCase {
 function slumpsInChair(): IStagedCase {
   const slumped = { ...pair({ eyeBlink: 1 }), jawOpen: 0.2, "head.abduction": 8, "head.flexion": 30, "chest.flexion": 30 };
   return seated(companyCase("medical-chair-slump", {
-    seconds: 4.2, does: () => [playRows("slumps", 0.8, [[0, still(slumped)], [1.2, slumped], [2, slumped]]), seen.moved("sternum", "slumps/key0", "slumps/key1", { least: limbs.leg(0.09) }, seen.AHEAD), seen.moved("sternum", "slumps/key1", "slumps/key2", { most: 0.01 })],
+    seconds: 4.2, does: () => [playRows("slumps", 0.8, [[0, still(slumped)], [1.2, slumped], [2, slumped]]), seen.moved("sternum", "slumps/key0", "slumps/key1", { least: limbs.leg(0.09) }, seen.AHEAD), seen.moved("sternum", "slumps/key1", "slumps/key2", { most: limbs.leg(0.01) })],
   }));
 }
 

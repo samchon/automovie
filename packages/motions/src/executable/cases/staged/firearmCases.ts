@@ -31,6 +31,7 @@ import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
+import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { triggerPulled } from "./triggerPulled";
@@ -48,8 +49,8 @@ import { triggerPulled } from "./triggerPulled";
 export function firearmCases(): readonly IStagedCase[] {
   return [
     drawn(), holstered(), presented("aim", AIM), presented("highReady", HIGH), presented("lowReady", LOW), fired("firearm-fire", false), fired("firearm-fire-round", true),
-    givesUp("firearm-surrender", { x: 0.09, y: 1.76, z: -0.02 }, { x: -0.6, y: -0.8, z: 0 }, { x: -0.8, y: 0.6, z: 0 }, [seen.apart("leftPalm", "crown", "gives up/brought", { most: 0.16 }), seen.apart("rightPalm", "crown", "gives up/brought", { most: 0.16 })]),
-    givesUp("firearm-surrender-hands-up", { x: 0.36, y: 1.75, z: 0.18 }, AXES.ahead, AXES.up, [seen.past("leftPalm", "mouth", seen.UP, "gives up/brought", { least: 0.04 }), seen.past("rightPalm", "mouth", seen.UP, "gives up/brought", { least: 0.04 })]),
+    givesUp("firearm-surrender", { x: 0.09, y: 1.76, z: -0.02 }, { x: -0.6, y: -0.8, z: 0 }, { x: -0.8, y: 0.6, z: 0 }, [seen.apart("leftPalm", "crown", "gives up/brought", { most: limbs.arm(0.275) }), seen.apart("rightPalm", "crown", "gives up/brought", { most: limbs.arm(0.275) })]),
+    givesUp("firearm-surrender-hands-up", { x: 0.36, y: 1.75, z: 0.18 }, AXES.ahead, AXES.up, [seen.past("leftPalm", "mouth", seen.UP, "gives up/brought", { least: limbs.arm(0.069) }), seen.past("rightPalm", "mouth", seen.UP, "gives up/brought", { least: limbs.arm(0.069) })]),
   ];
 }
 

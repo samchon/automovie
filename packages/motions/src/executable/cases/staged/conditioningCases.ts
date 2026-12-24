@@ -20,6 +20,7 @@ import { floorWay } from "./floorWay";
 import { footing } from "./footing";
 import type { handAt } from "./handAt";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { satCase } from "./satCase";
 import { seatWay } from "./seatWay";
@@ -33,7 +34,7 @@ type IPose = Omit<setCase.IPosition, "name" | "arrives">;
  * Work that raises the breath: a skip with high knees, an exercise bike, a rowing machine and a
  * jump rope.
  *
- * All metres, degrees and seconds are chosen for the grown person of the cases.
+ * All lengths, degrees and seconds are chosen.
  */
 export function conditioningCases(): readonly IStagedCase[] {
   return [...SIDES.map(aSkip), cycling(), rowing(), jumpRope()];
@@ -67,8 +68,8 @@ function aSkip(lead: AutoMovieHumanSide): IStagedCase {
     also: turns.flatMap((side) => {
       const [n, other]: readonly [string, AutoMovieHumanSide] = [named(side), otherOf(side)];
       return [
-        ...SIDES.map((foot) => seen.past(`${foot}ToePads`, onPart("ground", "top"), seen.UP, `set/apex${n}`, { least: 0.01 })), seen.moved("hips", `set/loaded${n}`, `set/apex${n}`, { least: 0.02 }, seen.UP),
-        seen.past(`${side}Foot`, onPart("ground", "top"), seen.UP, `set/landed${n}`, { least: 0.1 }), seen.past(`${other}Palm`, `${side}Palm`, seen.AHEAD, `set/takeoff${n}`, { least: 0.2 }),
+        ...SIDES.map((foot) => seen.past(`${foot}ToePads`, onPart("ground", "top"), seen.UP, `set/apex${n}`, { least: limbs.leg(0.011) })), seen.moved("hips", `set/loaded${n}`, `set/apex${n}`, { least: limbs.leg(0.022) }, seen.UP),
+        seen.past(`${side}Foot`, onPart("ground", "top"), seen.UP, `set/landed${n}`, { least: limbs.leg(0.108) }), seen.past(`${other}Palm`, `${side}Palm`, seen.AHEAD, `set/takeoff${n}`, { least: limbs.arm(0.345) }),
         seen.bent(`${side}UpperLeg`, `set/takeoff${n}`, 72, 88), seen.bent(`${side}LowerLeg`, `set/takeoff${n}`, 82, 98),
       ];
     }),
@@ -96,10 +97,10 @@ function cycling(): IStagedCase {
     }), [{ of: "crank", value: 90 }])],
     also: [
       // Both arms of the crank lie level as the feet come to them.
-      turning("machine", "crank", [[0, 90], [1.7, 90], [0.5, 270], [0.5, 450], [0.5, 630], [0.5, 810]]), seen.moved("hips", "set/drive1", ride, { most: 0.03 }),
+      turning("machine", "crank", [[0, 90], [1.7, 90], [0.5, 270], [0.5, 450], [0.5, 630], [0.5, 810]]), seen.moved("hips", "set/drive1", ride, { most: limbs.leg(0.032) }),
       ...SIDES.flatMap((side) => {
         const pedal = onPart("machine", `${side}Pedal`);
-        return [seen.moved(pedal, "set/drive1", "set/half1", { least: 2 * CRANK - 0.03, most: 2 * CRANK + 0.03 }), seen.apart(`${side}FootTop`, pedal, ride, { most: 0.15 }), seen.moved(`${side}Foot`, "set/drive1", "set/half1", { least: 0.25 })];
+        return [seen.moved(pedal, "set/drive1", "set/half1", { least: 2 * CRANK - 0.03, most: 2 * CRANK + 0.03 }), seen.apart(`${side}FootTop`, pedal, ride, { most: 0.15 }), seen.moved(`${side}Foot`, "set/drive1", "set/half1", { least: limbs.leg(0.269) })];
       }),
     ],
   });
@@ -169,7 +170,7 @@ function jumpRope(): IStagedCase {
       // Behind the heels at first, then over the head and down before the feet.
       turning("rope", "ropeTurn", [[0, 250], [1.3, 250], [0.7, 540], [0.6, 900], [0.6, 1260], [0.5, 1400]]),
       ...THRICE.flatMap((n) => SIDES.map((side) => seen.past(`${side}Sole`, onPart("rope", "cordTop"), seen.UP, `set/ropeUnder${n}`, { least: 0 }))),
-      ...THRICE.map((n) => seen.past(onPart("rope", "cordTop"), "hips", seen.UP, `set/ropeUnder${n}`, { most: -0.7 })), ...THRICE.map((n) => seen.moved("hips", `set/low${n}`, `set/ropeUnder${n}`, { least: 0.08 }, seen.UP)),
+      ...THRICE.map((n) => seen.past(onPart("rope", "cordTop"), "hips", seen.UP, `set/ropeUnder${n}`, { most: -0.7 })), ...THRICE.map((n) => seen.moved("hips", `set/low${n}`, `set/ropeUnder${n}`, { least: limbs.leg(0.087) }, seen.UP)),
     ],
   });
 }

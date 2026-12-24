@@ -27,6 +27,7 @@ import { graspOf } from "./graspOf";
 import { handShown } from "./handShown";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
+import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
@@ -75,7 +76,7 @@ function clapped(): IStagedCase {
       propAct.keeps("lowers", at("claps/end"), comesTo(onPart("slate"), shifted(onPart("a", "chest"), { x: -0.12, y: -0.4, z: 0.32 }), 0.5)),
       stepsTo({ id: "goes out", from: at(STAGE_START.id, lowered), ...goes }), playRows("bends", lowered - 0.3, [[0, upright], [0.5, bends], [lasts - 0.7, bends], [0.7, upright]]),
       promised("the stick opens", here(), at("claps/value0"), { type: "distance", from: held(stickOf, at("claps/contact")), to: stickOf, along: AXES.up }, { least: 0.15 }),
-      seen.moved("sternum", "goes out/begin", "goes out/end", { least: 1.3 }, AXES.left), seen.moved("crown", "goes out/begin", "goes out/land3", { most: -0.05 }, AXES.up),
+      seen.moved("sternum", "goes out/begin", "goes out/end", { least: limbs.leg(1.398) }, AXES.left), seen.moved("crown", "goes out/begin", "goes out/land3", { most: limbs.leg(-0.054) }, AXES.up),
     ],
   });
 }
@@ -147,7 +148,7 @@ function boomedOnWay(): IStagedCase {
       ...(["left", "right"] as const).map((side) => handShown({ side, shape: "gripped", from: STAGE_START, lasts: null })),
       propAct.leads("aims", STAGE_START, onPart("boom"), [[aimed(gone(0), near), 0], [aimed(gone(0.45), near), 1.7], [aimed(gone(1.4), far), 1.7]]),
       standsUntil("a", at("walks/begin")), goesAlong({ id: "walks", from: at(STAGE_START.id, 0.6), ...walk }),
-      ...heard("aims/arrival1", near), ...heard("aims/arrival2", far), seen.moved("sternum", "walks/begin", "walks/end", { least: 1.3 }, AXES.right),
+      ...heard("aims/arrival1", near), ...heard("aims/arrival2", far), seen.moved("sternum", "walks/begin", "walks/end", { least: limbs.leg(1.398) }, AXES.right),
     ],
   });
 }

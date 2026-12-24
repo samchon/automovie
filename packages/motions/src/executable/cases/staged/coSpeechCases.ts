@@ -39,7 +39,7 @@ function pointing(): readonly IStagedCase[] {
   return [
     ...(["right", "left"] as const).flatMap((side) => ([["index", "index"], ["openPalm", "palm"]] as const).map(([form, by]) => standingCase(`co-speech-deictic-${form}-${side}`, 2.1, () => [
       AutoMovieMotionSign.point({ id: "gesture", location: here(), from: at(STAGE_START.id, 0.3), body: "a", side, with: by, toward: worldAt({ x: side === "left" ? 2 : -2, y: 1.4, z: 2 }), stood: STAGE_START }),
-      promised("the arm is raised", here(), at("gesture/stroke0"), { type: "distance", from: onPart("a"), to: onPart("a", `${side}Palm`), along: UP }, { least: 0.2 }),
+      promised("the arm is raised", here(), at("gesture/stroke0"), { type: "distance", from: onPart("a"), to: onPart("a", `${side}Palm`), along: UP }, { least: limbs.arm(0.345) }),
     ]))),
     // Oneself is the breastbone or the heart.
     signCase("co-speech-deictic-self", "pointAtSelf", { side: "left" }), signCase("co-speech-deictic-self-heart", "handOnHeart"),
@@ -58,9 +58,9 @@ function sized(name: string, size: Pick<AutoMovieMotionSign.ISize, "metres" | "t
 function shapes(): readonly IStagedCase[] {
   return [
     sized("iconic-small-ball", { metres: 0.12, fingers: "rounded" }), sized("iconic-span", { metres: 0.4 }), sized("iconic-sphere", { metres: 0.4, fingers: "cupped" }),
-    handCase("co-speech-iconic-height", { strokes: [{ ...STANDS, hands: { right: { fingers: FINGERS.flat, at: { from: "world", out: 0.23, up: 1.1, ahead: 0.26, fingers: AHEAD, palm: DOWN } } } }] }),
+    handCase("co-speech-iconic-height", { strokes: [{ ...STANDS, hands: { right: { fingers: FINGERS.flat, at: { from: "world", out: limbs.leg(0.247), up: limbs.leg(1.183), ahead: limbs.leg(0.28), fingers: AHEAD, palm: DOWN } } } }] }),
     signCase("co-speech-iconic-tiny", "tiny", {
-      also: [promised("a small gap is left", here(), at("gesture/shown"), { type: "distance", from: onPart("a", "rightThumbTip"), to: onPart("a", "rightIndexTip") }, { least: 0.004, most: 0.055 })],
+      also: [promised("a small gap is left", here(), at("gesture/shown"), { type: "distance", from: onPart("a", "rightThumbTip"), to: onPart("a", "rightIndexTip") }, { least: limbs.arm(0.007), most: limbs.arm(0.094) })],
     }),
     // The fingertip draws a corner in the air.
     handCase("co-speech-iconic-path", {
@@ -93,7 +93,7 @@ function thoughts(): readonly IStagedCase[] {
 /** One more finger at each point, or one more finger that is touched. */
 function counting(): readonly IStagedCase[] {
   const FROM_THUMB = [FINGERS.thumbUp, FINGERS.gun, FINGERS.thumbAndTwo, FINGERS.thumbAndThree, FINGERS.five] as const;
-  const up: handAt.IPlace = { out: 0.16, up: 0.09, ahead: 0.25, fingers: { x: 0, y: 1, z: 0.2 }, palm: { x: -0.6, y: 0, z: -1 } };
+  const up: handAt.IPlace = { ...limbs.reach(0.276, 0.155, 0.431), fingers: { x: 0, y: 1, z: 0.2 }, palm: { x: -0.6, y: 0, z: -1 } };
   const counted = (side: AutoMovieHumanSide, shapesOf: readonly fingerBends.IFingers[]): readonly handCase.IStroke[] =>
     shapesOf.map((fingers) => ({ arrives: 0.2, lasts: 0.3, hands: { [side]: { fingers, at: up } } }));
   const begun = ([first, ...others]: readonly handCase.IStroke[]): handCase.IShown["strokes"] => [{ ...first!, arrives: 0.5 }, ...others];
@@ -103,7 +103,7 @@ function counting(): readonly IStagedCase[] {
     return digits.map((digit) => ({
       arrives: 0.2, lasts: 0.3, meets: [[`${other}IndexTip`, onPart("a", `${side}${digit}Tip`)]],
       hands: {
-        [side]: { fingers: FINGERS.five, at: { out: 0.06, up: -0.03, ahead: 0.26, fingers: { x: -0.8, y: 0.5, z: 0.6 }, palm: { x: -0.2, y: 0.6, z: -1 } } },
+        [side]: { fingers: FINGERS.five, at: { ...limbs.reach(0.103, -0.052, 0.448), fingers: { x: -0.8, y: 0.5, z: 0.6 }, palm: { x: -0.2, y: 0.6, z: -1 } } },
         [other]: { fingers: FINGERS.one },
       },
     }));

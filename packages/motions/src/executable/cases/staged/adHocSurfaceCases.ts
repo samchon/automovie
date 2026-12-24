@@ -18,6 +18,7 @@ import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
@@ -60,7 +61,7 @@ function squeezed(tucked: boolean): IStagedCase {
     goes, things: () => [wall("left wall", half + 0.15), wall("right wall", -half - 0.15)],
     also: () => [
       // Between the walls the right shoulder goes ahead of the left one.
-      seen.past("rightUpperArm", "leftUpperArm", seen.AHEAD, ["goes/land5", "goes/land9"], { least: 0.3 }),
+      seen.past("rightUpperArm", "leftUpperArm", seen.AHEAD, ["goes/land5", "goes/land9"], { least: limbs.leg(0.323) }),
       ...(tucked ? SIDES.flatMap((side) => propAct.steadies(`${side} hand tucks`, side, at(STAGE_START.id, 0.1), chest(side), 0.6, goes.ends)) : SIDES.map((side) => seen.past(onPart("a"), `${side}Palm`, seen.UP, ["goes/land3", "goes/land9"], { least: 0 }))),
     ],
   });
@@ -148,7 +149,7 @@ function propped(foot: AutoMovieHumanSide, bends: boolean): IStagedCase {
     beside: () => [inHand.lying(AutoMovieArchetypePlyoBox.create({ location: here(), id: "step", kind: "wood", height: BOX, width: 0.7, depth: 0.55, mass: 19 }), { at: { x: 0, y: 0, z: 0.5 }, fixed: true })],
     also: [
       seen.past(`${foot}Sole`, onPart("step", "top"), seen.UP, ["set/placed", "set/relax"], { least: -0.02, most: 0.02 }),
-      bends ? seen.apart(`${foot}Forearm`, `${foot}ThighFront`, ["set/rest", "set/relax"], { most: 0.05 }) : seen.past("chest", onPart("a"), seen.AHEAD, ["set/rest", "set/relax"], { most: 0.08 }),
+      bends ? seen.apart(`${foot}Forearm`, `${foot}ThighFront`, ["set/rest", "set/relax"], { most: limbs.leg(0.053) }) : seen.past("chest", onPart("a"), seen.AHEAD, ["set/rest", "set/relax"], { most: limbs.leg(0.086) }),
     ],
   });
 }

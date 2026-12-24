@@ -14,6 +14,7 @@ import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { hitAct } from "./hitAct";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { metBy } from "./metBy";
 import { strideWay } from "./strideWay";
 
@@ -107,7 +108,7 @@ const STROKES = {
     shows: together((side) => [
       seen.past("sternum", FACE, outOf(side), "hit/contact", { least: 0.3 }), seen.past(FACE, "sternum", seen.AHEAD, "hit/contact", { least: 0.2 }), seen.past(FACE, "sternum", outOf(side), "hit/finish", { least: 0.2 }),
       // The back of the hand leads.
-      seen.past(`${side}Hand`, `${side}Palm`, seen.AHEAD, "hit/contact", { least: 0.005 }),
+      seen.past(`${side}Hand`, `${side}Palm`, seen.AHEAD, "hit/contact", { least: limbs.arm(0.009) }),
     ], stepped(true, 0.2)),
   },
   tennisVolley: {
@@ -119,7 +120,7 @@ const STROKES = {
     racket: "badminton", meets: v(-0.25, 0.75, 1.4), toward: v(0, 0.88, 0.47), speed: 7, back: v(-0.38, 0.5, 1.02), through: v(-0.2, 1.1, 1.36),
     faces: [v(0, 0.7, 0.7), v(0, 0.9, 0.35), v(0, 0.95, -0.2)], heads: [v(-0.2, -0.5, 0.75), v(0, -0.3, 0.95), v(0, 0.3, 0.95)], chest: [-15, -10, 0], step: { own: true, z: 0.85, sinks: 0.28 }, delivery: 0.2,
     shows: together((side) => [
-      seen.bent(`${side}LowerLeg`, "hit/contact", 65, 110), seen.moved("hips", "goes/still", "hit/contact", { most: -0.2 }, seen.UP), seen.past(FACE, `${side}Knee`, seen.AHEAD, "hit/contact", { least: 0.2 }),
+      seen.bent(`${side}LowerLeg`, "hit/contact", 65, 110), seen.moved("hips", "goes/still", "hit/contact", { most: limbs.leg(-0.216) }, seen.UP), seen.past(FACE, `${side}Knee`, seen.AHEAD, "hit/contact", { least: 0.2 }),
       seen.past(FACE, GRIP, seen.AHEAD, "hit/contact", { least: 0.2 }), seen.moved(FACE, "hit/turn", "hit/finish", { least: 0.1 }, seen.UP),
     ], stepped(true, 0.6)),
   },

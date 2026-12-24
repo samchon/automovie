@@ -11,6 +11,7 @@ import { companyCase } from "./companyCase";
 import { fightAct } from "./fightAct";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
+import { limbs } from "./limbs";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
 
@@ -77,7 +78,7 @@ function going(name: string, { lead = "left", steps, along, metres, hands = true
       seen.past(`${lead}Sole`, `${rear}Sole`, seen.AHEAD, "goes/guard", { least: STANCE - 0.04, most: STANCE + 0.04 }),
       ...(steps === 0 ? [] : SIDES.map((side) => seen.moved(`${side}Sole`, "goes/guard", `goes/lands${steps}`, { least: steps * metres - 0.03, most: steps * metres + 0.03 }, { x: way.x, y: 0, z: way.z }))),
       ...(hands ? SIDES.flatMap((side) => [
-        seen.past(`${side}Palm`, `${side}Jaw`, seen.AHEAD, "goes/guard", { least: 0.02 }), seen.past(`${side}Palm`, `${side}UpperArm`, seen.UP, steps === 0 ? "goes/guard" : ["goes/guard", `goes/lands${steps}`], { least: 0.05 }),
+        seen.past(`${side}Palm`, `${side}Jaw`, seen.AHEAD, "goes/guard", { least: limbs.arm(0.035) }), seen.past(`${side}Palm`, `${side}UpperArm`, seen.UP, steps === 0 ? "goes/guard" : ["goes/guard", `goes/lands${steps}`], { least: limbs.arm(0.087) }),
       ]) : []),
     ],
   });

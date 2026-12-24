@@ -16,6 +16,7 @@ import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovie
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
+import { limbs } from "./limbs";
 import { promised } from "./promised";
 
 /** A leap leaves one foot, rises to its height and lands with both on its mark. */
@@ -70,10 +71,10 @@ function leap(name: string, { foot, box }: { readonly foot: "left" | "right"; re
             ],
           }),
           promised("the other foot is up", here(), { type: "between", from: at("jump/low"), to: at("jump/takeoff"), share: 0.95 },
-            { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${free}Sole`), along: UP }, { least: 0.005 }),
+            { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${free}Sole`), along: UP }, { least: limbs.leg(0.006) }),
           promised("it rises to its height", here(), at("jump/apex"), rises(at("jump/takeoff"), mass), { least: apex - 0.06, most: apex + 0.06 }),
           ...(["left", "right"] as const).flatMap((side) => [`${side}Sole`, `${side}ToePads`]).map((part) =>
-            promised(`${part} is in the air`, here(), at("jump/apex"), { type: "distance", from: onPart("ground", "top"), to: onPart("a", part), along: UP }, { least: 0.02 })),
+            promised(`${part} is in the air`, here(), at("jump/apex"), { type: "distance", from: onPart("ground", "top"), to: onPart("a", part), along: UP }, { least: limbs.leg(0.022) })),
           promised("it ends standing", here(), at("jump/end"), { type: "distance", from: onPart("ground", "top"), to: onPart("a"), along: UP }, { least: ground + 0.92 * placed.height }),
         ],
       };

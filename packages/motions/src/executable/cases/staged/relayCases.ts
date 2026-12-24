@@ -21,6 +21,7 @@ import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
 import { graspOf } from "./graspOf";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { propAct } from "./propAct";
 import { runWay } from "./runWay";
 import { standsUntil } from "./standsUntil";
@@ -65,7 +66,7 @@ function relay(name: string, things: ReturnType<NonNullable<companyCase.ICompany
     does: () => [
       ...runner("a", 0), ...runner("b", LATER), ...does(),
       // Neither slows down.
-      seen.moved(onPart("a"), "hands/begin", "a goes/land15", { least: 5 }, seen.AHEAD), seen.moved(onPart("b"), "hands/begin", "a goes/land15", { least: 5 }, seen.AHEAD),
+      seen.moved(onPart("a"), "hands/begin", "a goes/land15", { least: limbs.leg(5.377) }, seen.AHEAD), seen.moved(onPart("b"), "hands/begin", "a goes/land15", { least: 5 }, seen.AHEAD),
     ],
   });
 }

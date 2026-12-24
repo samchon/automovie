@@ -17,6 +17,7 @@ import { floorWay } from "./floorWay";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import type { handAt } from "./handAt";
+import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { setCase } from "./setCase";
 
@@ -26,33 +27,33 @@ type IPose = Omit<setCase.IPosition, "name" | "arrives">;
 /**
  * Exercises on a mat. The person goes down from standing, does each of them twice and stays down.
  *
- * All metres, degrees and seconds are chosen for the grown person of the cases.
+ * All lengths, degrees and seconds are chosen.
  */
 export function matCases(): readonly IStagedCase[] {
   return [
-    pushUp("standard", { low: { hips: { y: -0.68, z: 0.07 }, chest: { z: 0.375 }, arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(0.3)] } }),
+    pushUp("standard", { low: { hips: limbs.legs({ y: -0.731, z: 0.075 }), chest: limbs.legs({ z: 0.403 }), arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(limbs.leg(0.323))] } }),
     pushUp("wide", {
-      way: { palms: (side, span) => floorWay.palm(side, { x: 0.36, z: 0.5 }, span) },
-      low: { hips: { y: -0.7, z: 0.07 }, chest: { z: 0.375 }, arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(0.28)] }, spread: 0.6,
+      way: { palms: (side, span) => floorWay.palm(side, limbs.legs({ x: 0.387, z: 0.538 }), span) },
+      low: { hips: limbs.legs({ y: -0.753, z: 0.075 }), chest: limbs.legs({ z: 0.403 }), arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(limbs.leg(0.301))] }, spread: 0.6,
     }),
     // The hips stay high, and the head goes down between the hands.
     pushUp("pike", {
-      way: { back: -0.45, passes: { hips: { y: -0.18, z: -0.1 }, chest: { z: 0.09 } }, pose: { hips: { z: -0.07 }, chest: { z: 0.09 }, arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(0.66)] } },
-      low: { hips: { y: -0.13, z: 0.13 }, chest: { z: 0.23 }, arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(0.52)] },
+      way: { back: -0.45, passes: { hips: limbs.legs({ y: -0.194, z: -0.108 }), chest: limbs.legs({ z: 0.097 }) }, pose: { hips: limbs.legs({ z: -0.075 }), chest: limbs.legs({ z: 0.097 }), arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(limbs.leg(0.71))] } },
+      low: { hips: limbs.legs({ y: -0.14, z: 0.14 }), chest: limbs.legs({ z: 0.247 }), arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(limbs.leg(0.559))] },
     }),
     pushUp("incline", {
       way: {
-        folds: { hips: { y: -0.12, z: 0 }, chest: { z: 0.25 } }, back: -0.32, passes: { hips: { y: -0.18, z: 0.25 }, chest: { z: 0.5 } }, palms: (side, span) => floorWay.palm(side, { x: 0, z: 0 }, span, onBench(side, 0.22)),
-        pose: { hips: { y: -0.25, z: 0.38 }, chest: { z: 0.6 }, arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(0.89)] },
+        folds: { hips: limbs.legs({ y: -0.129, z: 0 }), chest: limbs.legs({ z: 0.269 }) }, back: -0.32, passes: { hips: limbs.legs({ y: -0.194, z: 0.269 }), chest: limbs.legs({ z: 0.538 }) }, palms: (side, span) => floorWay.palm(side, { x: 0, z: 0 }, span, onBench(side, 0.22)),
+        pose: { hips: limbs.legs({ y: -0.269, z: 0.409 }), chest: limbs.legs({ z: 0.645 }), arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(limbs.leg(0.957))] },
       },
-      low: { hips: { y: -0.4, z: 0.5 }, chest: { z: 0.77 }, arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(0.68)] }, bench: 0.75,
+      low: { hips: limbs.legs({ y: -0.43, z: 0.538 }), chest: limbs.legs({ z: 0.828 }), arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(limbs.leg(0.731))] }, bench: 0.75,
     }),
     pushUp("decline", {
       way: {
-        lift: 0.55, passes: { hips: { y: -0.4, z: -0.02 }, chest: { z: 0.28 } }, toes: (side, span) => ({ a: onBench(side, 0.09), b: onPart("a", `${side}ToePads`), hold: TIPPED, ...span }),
-        pose: { hips: { y: -0.35, z: -0.01 }, chest: { z: 0.3 }, arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(0.58)] },
+        lift: 0.55, passes: { hips: limbs.legs({ y: -0.43, z: -0.022 }), chest: limbs.legs({ z: 0.301 }) }, toes: (side, span) => ({ a: onBench(side, 0.09), b: onPart("a", `${side}ToePads`), hold: TIPPED, ...span }),
+        pose: { hips: limbs.legs({ y: -0.376, z: -0.011 }), chest: limbs.legs({ z: 0.323 }), arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(limbs.leg(0.624))] },
       },
-      low: { hips: { y: -0.51, z: -0.02 }, chest: { z: 0.285 }, arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(0.37)] }, bench: -0.82,
+      low: { hips: limbs.legs({ y: -0.548, z: -0.022 }), chest: limbs.legs({ z: 0.306 }), arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(limbs.leg(0.398))] }, bench: -0.82,
     }),
     ...SIDES.map(sidePlank), sunSalutation(), plank(), mountainClimber(), crunch(), sitUp(), bicycleCrunch(), lyingLegRaise(), gluteBridge(), russianTwist(), birdDog(),
   ];
@@ -88,20 +89,20 @@ function sidePlank(side: AutoMovieHumanSide): IStagedCase {
   const [out, other]: readonly [number, AutoMovieHumanSide] = side === "left" ? [1, "right"] : [-1, "left"];
   const down: floorWay.IWay = floorWay.plank();
   const pose: IPose = {
-    hips: null, chest: { x: 0.2 * out, z: 0.31 }, arms: [0, 5],
-    hands: { [side]: {}, [other]: { fingers: FINGERS.flat, at: { out: 0.76, up: 0.2, ahead: 0, fingers: { x: 1, y: 0, z: 0 }, palm: { x: 0, y: 0, z: 1 } } } },
-    feet: [floorWay.raised("hips", { x: 0.17 * out, y: 0.5, z: 0.01 }), floorWay.chestUp(0.66), floorWay.raised(`${side}UpperArm`, { y: 0.55 }), floorWay.raised(`${other}UpperArm`, { y: 0.93 })],
+    hips: null, chest: limbs.legs({ x: 0.215 * out, z: 0.333 }), arms: [0, 5],
+    hands: { [side]: {}, [other]: { fingers: FINGERS.flat, at: { ...limbs.reach(1.31, 0.345, 0), fingers: { x: 1, y: 0, z: 0 }, palm: { x: 0, y: 0, z: 1 } } } },
+    feet: [floorWay.raised("hips", limbs.legs({ x: 0.183 * out, y: 0.538, z: 0.011 })), floorWay.chestUp(limbs.leg(0.71)), floorWay.raised(`${side}UpperArm`, limbs.legs({ y: 0.591 })), floorWay.raised(`${other}UpperArm`, limbs.legs({ y: 1 }))],
   };
   return setCase(`mat-side-plank-${side}`, {
     positions: [...down.positions, { ...pose, name: "sided", arrives: 0.7 }, { ...pose, name: "held", arrives: 2 }],
     contacts: [
       ...down.contacts, down.on(`${side}Palm`, null), down.on(`${other}Palm`, "plank"), down.on(`${other}ToePads`, "plank"), down.on(`${side}ToePads`, "plank"),
       // The lower foot rolls onto its edge.
-      { ...floorWay.tucked(side, BACK, { from: "plank", to: null, sets: null }), hold: TIPPED },
+      { ...floorWay.tucked(side, limbs.leg(BACK), { from: "plank", to: null, sets: null }), hold: TIPPED },
     ],
     balanced: [...down.balanced, { bodies: ["a"], from: "sided", to: null }],
     also: [
-      seen.past(`${other}UpperArm`, `${side}UpperArm`, seen.UP, HELD, { least: 0.3 }), seen.past(`${other}Palm`, `${other}UpperArm`, seen.UP, HELD, { least: 0.4 }),
+      seen.past(`${other}UpperArm`, `${side}UpperArm`, seen.UP, HELD, { least: limbs.leg(0.323) }), seen.past(`${other}Palm`, `${other}UpperArm`, seen.UP, HELD, { least: limbs.arm(0.69) }),
       ...SIDES.map((leg) => seen.bent(`${leg}LowerLeg`, HELD, -2, 20)), seen.leans("neck", "hips", seen.UP, HELD, { least: 90, most: 125 }),
     ],
   });
@@ -110,17 +111,17 @@ function sidePlank(side: AutoMovieHumanSide): IStagedCase {
 /** Hands up, fold, front support, down, chest up, hips up, feet back to the hands, and up again. */
 function sunSalutation(): IStagedCase {
   const down: floorWay.IWay = floorWay.plank();
-  const reach: IPose = { hips: { z: -0.02 }, arms: [170, 5], hands: onSides({ fingers: FINGERS.flat }) };
-  const folded: IPose = { hips: { y: -0.18, z: -0.12 }, chest: { z: 0.02 }, arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(0.48)] };
-  const between: IPose = { hips: { y: -0.36, z: -0.15 }, chest: { z: 0.12 }, arms: LOOSE, hands: FREE };
+  const reach: IPose = { hips: limbs.legs({ z: -0.022 }), arms: [170, 5], hands: onSides({ fingers: FINGERS.flat }) };
+  const folded: IPose = { hips: limbs.legs({ y: -0.194, z: -0.129 }), chest: limbs.legs({ z: 0.022 }), arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(limbs.leg(0.516))] };
+  const between: IPose = { hips: limbs.legs({ y: -0.387, z: -0.161 }), chest: limbs.legs({ z: 0.129 }), arms: LOOSE, hands: FREE };
   return setCase("mat-sun-salutation", {
     positions: [
       { ...reach, name: "raised", arrives: 0.6 }, ...down.positions,
-      { hips: { y: -0.68, z: 0.07 }, chest: { z: 0.375 }, arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(0.3)], name: "lowered", arrives: 0.6 },
-      { hips: { y: -0.73, z: 0.12 }, chest: { z: 0.35 }, arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(0.46)], name: "upward", arrives: 0.6 },
-      { hips: { y: -0.13, z: -0.24 }, chest: { z: -0.02 }, arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(0.57)], name: "downward", arrives: 0.8 },
-      { ...between, name: "rightIn", arrives: 0.3, feet: [footRaised("right", { y: 0.1, z: BACK / 2 })] }, { ...between, name: "rightBy", arrives: 0.3 },
-      { ...between, name: "leftIn", arrives: 0.3, feet: [footRaised("left", { y: 0.1, z: BACK / 2 })] }, { ...folded, name: "folded", arrives: 0.4 },
+      { hips: limbs.legs({ y: -0.731, z: 0.075 }), chest: limbs.legs({ z: 0.403 }), arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(limbs.leg(0.323))], name: "lowered", arrives: 0.6 },
+      { hips: limbs.legs({ y: -0.785, z: 0.129 }), chest: limbs.legs({ z: 0.376 }), arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(limbs.leg(0.495))], name: "upward", arrives: 0.6 },
+      { hips: limbs.legs({ y: -0.14, z: -0.258 }), chest: limbs.legs({ z: -0.022 }), arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(limbs.leg(0.613))], name: "downward", arrives: 0.8 },
+      { ...between, name: "rightIn", arrives: 0.3, feet: [footRaised("right", limbs.legs({ y: 0.108, z: BACK / 2 }))] }, { ...between, name: "rightBy", arrives: 0.3 },
+      { ...between, name: "leftIn", arrives: 0.3, feet: [footRaised("left", limbs.legs({ y: 0.108, z: BACK / 2 }))] }, { ...folded, name: "folded", arrives: 0.4 },
       { ...reach, name: "reached", arrives: 0.8 }, { name: "rest", arrives: 0.6, hips: {}, arms: LOOSE },
     ],
     contacts: [
@@ -130,8 +131,8 @@ function sunSalutation(): IStagedCase {
     ],
     balanced: [...down.balanced, { bodies: ["a"], from: "folded", to: null }],
     also: [
-      ...SIDES.flatMap((side) => ["set/raised", "set/reached"].map((when) => seen.past(`${side}Palm`, "head", seen.UP, when, { least: 0.1 }))),
-      seen.past("neck", "hips", seen.UP, "set/upward", { least: 0.2 }), seen.past("hips", "neck", seen.UP, "set/downward", { least: 0.2 }), seen.past("hips", "neck", seen.UP, "set/folded", { least: 0.1 }),
+      ...SIDES.flatMap((side) => ["set/raised", "set/reached"].map((when) => seen.past(`${side}Palm`, "head", seen.UP, when, { least: limbs.arm(0.173) }))),
+      seen.past("neck", "hips", seen.UP, "set/upward", { least: limbs.leg(0.216) }), seen.past("hips", "neck", seen.UP, "set/downward", { least: limbs.leg(0.216) }), seen.past("hips", "neck", seen.UP, "set/folded", { least: limbs.leg(0.108) }),
     ],
   });
 }
@@ -150,7 +151,7 @@ function plank(): IStagedCase {
 function mountainClimber(): IStagedCase {
   const down: floorWay.IWay = floorWay.plank();
   const top: IPose = floorWay.front();
-  const drawn = (side: AutoMovieHumanSide): IPose => ({ ...top, feet: [floorWay.chestUp(0.52), footRaised(side, { y: 0.18, z: -0.3 })] });
+  const drawn = (side: AutoMovieHumanSide): IPose => ({ ...top, feet: [floorWay.chestUp(limbs.leg(0.559)), footRaised(side, limbs.legs({ y: 0.194, z: -0.323 }))] });
   const legs = TWICE.flatMap((n) => SIDES.map((side) => ({ side, in: `${side}${n}`, back: `${side}Back${n}` })));
   return setCase("mat-mountainClimber", {
     positions: [...down.positions, ...legs.flatMap(({ side, in: ahead, back }) => [{ ...drawn(side), name: ahead, arrives: 0.5 }, { ...top, name: back, arrives: 0.5 }])],
@@ -160,29 +161,29 @@ function mountainClimber(): IStagedCase {
         const [first, second] = legs.flatMap((leg, index) => leg.side === side ? [{ leaves: index === 0 ? "plank" : legs[index - 1]!.back, back: leg.back }] : []);
         return [
           // The left foot leaves again as soon as it has come back.
-          ...(side === "left" ? [] : [down.on(`${side}ToePads`, first!.leaves)]), floorWay.tucked(side, BACK, { from: first!.back, to: second!.leaves, sets: null }),
-          floorWay.tucked(side, BACK, { from: second!.back, to: null, sets: null }),
+          ...(side === "left" ? [] : [down.on(`${side}ToePads`, first!.leaves)]), floorWay.tucked(side, limbs.leg(BACK), { from: first!.back, to: second!.leaves, sets: null }),
+          floorWay.tucked(side, limbs.leg(BACK), { from: second!.back, to: null, sets: null }),
         ];
       }),
     ],
     balanced: down.balanced,
-    also: legs.map(({ side, in: ahead, back }) => seen.moved(`${side}LowerLeg`, `set/${ahead}`, `set/${back}`, { least: 0.2 })),
+    also: legs.map(({ side, in: ahead, back }) => seen.moved(`${side}LowerLeg`, `set/${ahead}`, `set/${back}`, { least: limbs.leg(0.216) })),
   });
 }
 
 /** The shoulders curl off the ground while the lower back stays. */
 function crunch(): IStagedCase {
-  const curled: IPose = { hips: { y: -0.83, z: -0.5 }, chest: { z: -0.77 }, arms: [70, 5], feet: [floorWay.chestUp(0.17)] };
+  const curled: IPose = { hips: limbs.legs({ y: -0.892, z: -0.538 }), chest: limbs.legs({ z: -0.828 }), arms: [70, 5], feet: [floorWay.chestUp(limbs.leg(0.183))] };
   return risen("mat-crunch", ["curl", "lower"], curled, 0.6, ["upperBack", "headBack"], TWICE.flatMap((n) => [
-    seen.moved("neck", "set/supine", `set/curl${n}`, { least: 0.05 }, seen.UP), seen.moved(onPart("a"), `set/curl${n}`, `set/lower${n}`, { most: 0.03 }),
+    seen.moved("neck", "set/supine", `set/curl${n}`, { least: limbs.leg(0.054) }, seen.UP), seen.moved(onPart("a"), `set/curl${n}`, `set/lower${n}`, { most: limbs.leg(0.032) }),
   ]));
 }
 
 /** The trunk comes up toward the knees. */
 function sitUp(): IStagedCase {
-  const up: IPose = { hips: { y: -0.82, z: -0.5 }, chest: { z: -0.5 }, arms: [70, 5], feet: [floorWay.chestUp(0.41)] };
+  const up: IPose = { hips: limbs.legs({ y: -0.882, z: -0.538 }), chest: limbs.legs({ z: -0.538 }), arms: [70, 5], feet: [floorWay.chestUp(limbs.leg(0.441))] };
   return risen("mat-sitUp", ["up", "down"], up, 1, ["lowerBack", "upperBack", "headBack"], TWICE.flatMap((n) => [
-    seen.moved("neck", "set/supine", `set/up${n}`, { least: 0.25 }, seen.UP), seen.leans(onPart("a"), "neck", seen.UP, `set/up${n}`, { most: 35 }),
+    seen.moved("neck", "set/supine", `set/up${n}`, { least: limbs.leg(0.269) }, seen.UP), seen.leans(onPart("a"), "neck", seen.UP, `set/up${n}`, { most: 35 }),
   ]));
 }
 
@@ -192,10 +193,10 @@ function bicycleCrunch(): IStagedCase {
   const turned = (side: AutoMovieHumanSide): IPose => {
     const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
     return {
-      hips: { y: -0.82, z: -0.5 }, chest: { z: -0.77 }, arms: LOOSE, hands: onSides({ fingers: FINGERS.eased, at: BEHIND_HEAD }),
+      hips: limbs.legs({ y: -0.882, z: -0.538 }), chest: limbs.legs({ z: -0.828 }), arms: LOOSE, hands: onSides({ fingers: FINGERS.eased, at: BEHIND_HEAD }),
       feet: [
-        floorWay.raised(`${other}UpperArm`, { y: 0.38 }), floorWay.raised(`${side}UpperArm`, { y: 0.2 }), floorWay.raised(`${side}LowerLeg`, { y: 0.51, z: -0.35 }), floorWay.raised(`${side}Foot`, { y: 0.5 }),
-        floorWay.raised(`${other}Foot`, { y: 0.3, z: 0.33 }),
+        floorWay.raised(`${other}UpperArm`, limbs.legs({ y: 0.409 })), floorWay.raised(`${side}UpperArm`, limbs.legs({ y: 0.215 })), floorWay.raised(`${side}LowerLeg`, limbs.legs({ y: 0.548, z: -0.376 })), floorWay.raised(`${side}Foot`, limbs.legs({ y: 0.538 })),
+        floorWay.raised(`${other}Foot`, limbs.legs({ y: 0.323, z: 0.355 })),
       ],
     };
   };
@@ -207,8 +208,8 @@ function bicycleCrunch(): IStagedCase {
     also: turns.flatMap(({ side, name }) => {
       const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
       return [
-        seen.past(`${other}UpperArm`, `${side}UpperArm`, seen.UP, `set/${name}`, { least: 0.1 }), seen.past(`${other}LowerLeg`, `${side}LowerLeg`, seen.AHEAD, `set/${name}`, { least: 0.1 }),
-        ...SIDES.map((leg) => seen.past(`${leg}Foot`, GROUND_TOP, seen.UP, `set/${name}`, { least: 0.12 })),
+        seen.past(`${other}UpperArm`, `${side}UpperArm`, seen.UP, `set/${name}`, { least: limbs.leg(0.108) }), seen.past(`${other}LowerLeg`, `${side}LowerLeg`, seen.AHEAD, `set/${name}`, { least: limbs.leg(0.108) }),
+        ...SIDES.map((leg) => seen.past(`${leg}Foot`, GROUND_TOP, seen.UP, `set/${name}`, { least: limbs.leg(0.13) })),
       ];
     }),
   });
@@ -217,25 +218,25 @@ function bicycleCrunch(): IStagedCase {
 /** Both straight legs go up until they stand square to the ground, and come down to a hand over it. */
 function lyingLegRaise(): IStagedCase {
   const down: floorWay.IWay = floorWay.supine();
-  const legs = (y: number, z: number): IPose => ({ ...floorWay.lying(), feet: [floorWay.chestUp(0.11), ...SIDES.map((side) => floorWay.raised(`${side}Foot`, { y, z }))] });
+  const legs = (y: number, z: number): IPose => ({ ...floorWay.lying(), feet: [floorWay.chestUp(limbs.leg(0.118)), ...SIDES.map((side) => floorWay.raised(`${side}Foot`, limbs.legs({ y, z })))] });
   return setCase("mat-lyingLegRaise", {
     positions: [
-      ...down.positions, { ...legs(0.12, 0.35), name: "straight", arrives: 0.8 },
-      ...TWICE.flatMap((n) => [{ ...legs(0.96, -0.48), name: `raise${n}`, arrives: 1 }, { ...legs(0.96, -0.48), name: `held${n}`, arrives: 0.3 }, { ...legs(0.12, 0.35), name: `lower${n}`, arrives: 1.2 }]),
+      ...down.positions, { ...legs(0.129, 0.376), name: "straight", arrives: 0.8 },
+      ...TWICE.flatMap((n) => [{ ...legs(1.032, -0.516), name: `raise${n}`, arrives: 1 }, { ...legs(1.032, -0.516), name: `held${n}`, arrives: 0.3 }, { ...legs(0.129, 0.376), name: `lower${n}`, arrives: 1.2 }]),
     ],
     contacts: [...down.contacts, ...LAIN.map((part) => down.on(part, null)), ...FEET.map((part) => down.on(part, "supine"))],
     balanced: down.balanced,
     also: TWICE.flatMap((n) => SIDES.flatMap((side) => [
-      seen.moved(`${side}Foot`, `set/lower${n}`, `set/raise${n}`, { least: 0.5 }), seen.leans(`${side}UpperLeg`, `${side}Foot`, seen.UP, `set/raise${n}`, { most: 12 }), seen.bent(`${side}LowerLeg`, `set/raise${n}`, -2, 15),
+      seen.moved(`${side}Foot`, `set/lower${n}`, `set/raise${n}`, { least: limbs.leg(0.538) }), seen.leans(`${side}UpperLeg`, `${side}Foot`, seen.UP, `set/raise${n}`, { most: 12 }), seen.bent(`${side}LowerLeg`, `set/raise${n}`, -2, 15),
     ])),
   });
 }
 
 /** The hips go up into one line with the thighs over feet and shoulders that stay. */
 function gluteBridge(): IStagedCase {
-  const bridged: IPose = { hips: { y: -0.6, z: -0.53 }, chest: { z: -0.78 }, arms: LOOSE, feet: [floorWay.chestUp(0.24)] };
+  const bridged: IPose = { hips: limbs.legs({ y: -0.645, z: -0.57 }), chest: limbs.legs({ z: -0.839 }), arms: LOOSE, feet: [floorWay.chestUp(limbs.leg(0.258))] };
   return risen("mat-gluteBridge", ["bridge", "lower"], bridged, 0.7, ["seat", "lowerBack"], TWICE.flatMap((n) => [
-    seen.moved(onPart("a"), "set/supine", `set/bridge${n}`, { least: 0.1 }, seen.UP),
+    seen.moved(onPart("a"), "set/supine", `set/bridge${n}`, { least: limbs.leg(0.108) }, seen.UP),
     ...SIDES.map((side) => seen.leans("neck", `${side}LowerLeg`, seen.AHEAD, `set/bridge${n}`, { most: 40 })),
   ]));
 }
@@ -246,15 +247,15 @@ function russianTwist(): IStagedCase {
   const turned = (side: AutoMovieHumanSide): IPose => {
     const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
     return {
-      hips: { y: -0.82, z: -0.5 }, chest: { z: -0.65 }, arms: LOOSE, hands: onSides({ fingers: FINGERS.eased, at: { out: 0.04, up: 0, ahead: 0.35, fingers: { x: 0, y: 0, z: 1 }, palm: { x: -1, y: 0, z: 0 } } }),
-      feet: [floorWay.raised(`${other}UpperArm`, { z: -0.61 }), floorWay.raised(`${side}UpperArm`, { z: -0.86 })],
+      hips: limbs.legs({ y: -0.882, z: -0.538 }), chest: limbs.legs({ z: -0.699 }), arms: LOOSE, hands: onSides({ fingers: FINGERS.eased, at: { ...limbs.reach(0.069, 0, 0.603), fingers: { x: 0, y: 0, z: 1 }, palm: { x: -1, y: 0, z: 0 } } }),
+      feet: [floorWay.raised(`${other}UpperArm`, limbs.legs({ z: -0.656 })), floorWay.raised(`${side}UpperArm`, limbs.legs({ z: -0.925 }))],
     };
   };
   const turns = TWICE.flatMap((n) => SIDES.map((side) => ({ side, name: `${side}${n}` })));
   return onFloor("mat-russianTwist", down, ["seat", ...FEET], turns.map(({ side, name }) => ({ ...turned(side), name, arrives: 0.7 })), {
     also: [
-      ...turns.map(({ side, name }) => seen.past(`${side === "left" ? "right" : "left"}UpperArm`, `${side}UpperArm`, seen.AHEAD, `set/${name}`, { least: 0.1 })),
-      ...TWICE.map((n) => seen.moved(onPart("a"), `set/left${n}`, `set/right${n}`, { most: 0.03 })),
+      ...turns.map(({ side, name }) => seen.past(`${side === "left" ? "right" : "left"}UpperArm`, `${side}UpperArm`, seen.AHEAD, `set/${name}`, { least: limbs.leg(0.108) })),
+      ...TWICE.map((n) => seen.moved(onPart("a"), `set/left${n}`, `set/right${n}`, { most: limbs.leg(0.032) })),
     ],
   });
 }
@@ -269,14 +270,14 @@ function birdDog(): IStagedCase {
     part === `${hand}Palm` || part.startsWith(foot) && !part.endsWith("Palm") ? [[index === 0 ? "fours" : reaches[index - 1]!.back, back] as const] : []);
   const placed = (part: string, span: Pick<IContact, "from" | "to" | "sets">): IContact => {
     const side: AutoMovieHumanSide = part.startsWith("left") ? "left" : "right";
-    return part.endsWith("Palm") ? floorWay.palm(side, { x: 0.18, z: 0.5 }, span) : part.endsWith("Knee") ? floorWay.knee(side, 0.02, span) : floorWay.tucked(side, -0.49, span);
+    return part.endsWith("Palm") ? floorWay.palm(side, limbs.legs({ x: 0.194, z: 0.538 }), span) : part.endsWith("Knee") ? floorWay.knee(side, limbs.leg(0.022), span) : floorWay.tucked(side, limbs.leg(-0.527), span);
   };
   return setCase("mat-birdDog", {
     positions: [
       ...down.positions,
       ...reaches.flatMap(({ hand, foot, out, held, back }): readonly setCase.IPosition[] => {
         const pose: IPose = {
-          ...rests, hands: { left: {}, right: {}, [hand]: { fingers: FINGERS.flat, at: OVERHEAD } }, feet: [floorWay.raised(`${foot}Foot`, { y: 0.5, z: -0.8 })],
+          ...rests, hands: { left: {}, right: {}, [hand]: { fingers: FINGERS.flat, at: OVERHEAD } }, feet: [floorWay.raised(`${foot}Foot`, limbs.legs({ y: 0.538, z: -0.86 }))],
         };
         return [{ ...pose, name: out, arrives: 0.8 }, { ...pose, name: held, arrives: 0.4 }, { ...rests, name: back, arrives: 0.8 }];
       }),
@@ -292,8 +293,8 @@ function birdDog(): IStagedCase {
     ],
     balanced: [...down.balanced, { bodies: ["a"], from: "fours", to: null }],
     also: reaches.flatMap(({ hand, foot, out, back }) => [
-      seen.moved(`${hand}Palm`, `set/${out}`, `set/${back}`, { least: 0.25 }), seen.moved(`${foot}Foot`, `set/${out}`, `set/${back}`, { least: 0.2 }),
-      seen.past(`${hand}Palm`, "head", seen.AHEAD, `set/${out}`, { least: 0.1 }), seen.bent(`${foot}LowerLeg`, `set/${out}`, -2, 20),
+      seen.moved(`${hand}Palm`, `set/${out}`, `set/${back}`, { least: limbs.arm(0.432) }), seen.moved(`${foot}Foot`, `set/${out}`, `set/${back}`, { least: limbs.leg(0.216) }),
+      seen.past(`${hand}Palm`, "head", seen.AHEAD, `set/${out}`, { least: limbs.arm(0.173) }), seen.bent(`${foot}LowerLeg`, `set/${out}`, -2, 20),
     ]),
   });
 }
@@ -338,13 +339,13 @@ const GROUND_TOP: IAutoMovieFrameReference = onPart("ground", "top");
 const FREE = { left: {}, right: {} } as const;
 const LOOSE = [0, 5] as const;
 
-/** Metres by which the feet go back into the front support, and from the ground to the top of the bench. */
-const BACK: number = -0.86;
+/** Legs by which the feet go back into the front support, and metres from the ground to the top of the bench. */
+const BACK: number = -0.925;
 const BENCH: number = 0.43;
 
 /** The ball of the foot stays, however the foot stands over it. */
 const TIPPED: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: OPEN, turnY: OPEN, turnZ: OPEN };
 
 /** An arm beside the head, and a hand that holds the head from behind. */
-const OVERHEAD: handAt.IPlace = { out: 0.15, up: 0.76, ahead: 0.05, fingers: { x: 0, y: 1, z: 0 }, palm: { x: -1, y: 0, z: 0 } };
-const BEHIND_HEAD: handAt.IPlace = { from: "head", out: 0.08, up: 0.08, ahead: -0.1, fingers: { x: -0.8, y: 0.6, z: 0 }, palm: { x: 0, y: 0, z: 1 } };
+const OVERHEAD: handAt.IPlace = { ...limbs.reach(0.259, 1.31, 0.086), fingers: { x: 0, y: 1, z: 0 }, palm: { x: -1, y: 0, z: 0 } };
+const BEHIND_HEAD: handAt.IPlace = { from: "head", ...limbs.reach(0.138, 0.138, -0.172), fingers: { x: -0.8, y: 0.6, z: 0 }, palm: { x: 0, y: 0, z: 1 } };

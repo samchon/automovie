@@ -89,7 +89,7 @@ function raises(): readonly IStagedCase[] {
     // The fist rises from beside the chest to the height of the face at every pump.
     handCase("self-fist-pump", {
       back: 0.35, strokes: [{ arrives: 0.45, hands: { right: pumped(0.63) } }, ...[0, 1].flatMap((): readonly handCase.IStroke[] => [{ arrives: 0.25, hands: { right: pumped(0.17) } }, { arrives: 0.25, hands: { right: pumped(0.63) } }]), { arrives: 0.25, hands: { right: pumped(0.17) } }],
-      also: [0, 2, 4].map((stroke) => promised(`the fist is up at ${stroke}`, here(), at(`gesture/stroke${stroke}`), { type: "distance", from: onPart("a", "sternum"), to: onPart("a", "rightPalm"), along: UP }, { least: 0.15 })),
+      also: [0, 2, 4].map((stroke) => promised(`the fist is up at ${stroke}`, here(), at(`gesture/stroke${stroke}`), { type: "distance", from: onPart("a", "sternum"), to: onPart("a", "rightPalm"), along: UP }, { least: limbs.arm(0.259) })),
     }),
   ];
 }

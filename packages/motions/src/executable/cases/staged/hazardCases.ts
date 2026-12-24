@@ -102,7 +102,7 @@ function hopped(name: string, { x, z, turn }: IRetreat, sees: boolean = false): 
         balanced: [{ bodies: ["a"], from: "begin", to: "still" }, { bodies: ["a"], from: "calming", to: null }],
       }),
       ...flinches(at("goes/still")), ...(sees ? [...looks("fright", at("goes/still"), place, 0.45, null), ...watches("the fright", place, "goes/calming")] : []),
-      ...SIDES.map((side) => promised(`the ${side} sole is in the air`, here(), at("goes/leap", 0.09), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}Sole`), along: seen.UP }, { least: 0.01 })),
+      ...SIDES.map((side) => promised(`the ${side} sole is in the air`, here(), at("goes/leap", 0.09), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}Sole`), along: seen.UP }, { least: limbs.leg(0.011) })),
       seen.moved(onPart("a"), "goes/still", "goes/calm", { least: limbs.leg(0.32), most: limbs.leg(0.43) }),
     ],
   });
@@ -116,7 +116,7 @@ function steppedBack(lead: AutoMovieHumanSide): IStagedCase {
     rest: 1.8, goes: wayCase.walks({ steps: [{ ...place, side: lead }, { ...place, side: lead === "left" ? "right" : "left" }], by: "leg", seconds: 0.32, loads: 0.12, leans: -0.045, arms: null }),
     also: () => [
       ...flinches(at("goes/still")), ...looks("fright", at("goes/still"), toward, 0.45, null), ...watches("the fright", toward, "goes/land2"),
-      seen.moved(`${lead}Sole`, "goes/still", "goes/land1", { least: limbs.leg(0.32) }), seen.moved(`${lead === "left" ? "right" : "left"}Sole`, "goes/still", "goes/land1", { most: 0.04 }),
+      seen.moved(`${lead}Sole`, "goes/still", "goes/land1", { least: limbs.leg(0.32) }), seen.moved(`${lead === "left" ? "right" : "left"}Sole`, "goes/still", "goes/land1", { most: limbs.leg(0.043) }),
     ],
   });
 }
@@ -195,7 +195,7 @@ function onStairs(): readonly IStagedCase[] {
       goes: wayCase.walks({ ...climb, still: 0.8, arms: null, carries, ...(leans === undefined ? {} : { leans }) }),
     });
   };
-  const rails = (hand: AutoMovieHumanSide): readonly IAutoMovieStagingStatement[] => [...stairWay.rails(hand, at(STAGE_START.id, 0.2), null), seen.moved(`${hand}Palm`, "goes/land1", "goes/land4", { least: 0.6 })];
+  const rails = (hand: AutoMovieHumanSide): readonly IAutoMovieStagingStatement[] => [...stairWay.rails(hand, at(STAGE_START.id, 0.2), null), seen.moved(`${hand}Palm`, "goes/land1", "goes/land4", { least: limbs.arm(1.035) })];
   const boxed = (down: boolean) => ({ leans: down ? -0.055 : 0.045, carries: ["box"], persons: [], things: () => [box()], also: () => bears() });
   const reads = (railed: boolean) => ({
     things: () => [inHand.loose(AutoMovieArchetypePhone.create({ location: here(), id: "phone", model: "iphone16" }))], also: () => [...phoned(), ...(railed ? rails("left") : [])],

@@ -17,6 +17,7 @@ import { armAt } from "./armAt";
 import type { fingerBends } from "./fingerBends";
 import type { handAt } from "./handAt";
 import type { handCase } from "./handCase";
+import { limbs } from "./limbs";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { walkCase } from "./walkCase";
@@ -39,7 +40,7 @@ function handsOn(): readonly IStagedCase[] {
   const both = (part: string): walkCase.IStyle["meets"] => SIDES.map((side) => [`${side}Palm`, facing(onPart("a", `${side}${part}`)), tilted(50)]);
   const eased = { hands: () => ({ fingers: FINGERS.eased }) } as const;
   const stays = (part: string, on: string): IAutoMovieStagingStatement =>
-    promised(`the ${part} stays on the ${on}`, here(), during(at("walk/land2"), at("walk/land4")), { type: "distance", from: onPart("a", on), to: onPart("a", part) }, { most: 0.05 });
+    promised(`the ${part} stays on the ${on}`, here(), during(at("walk/land2"), at("walk/land4")), { type: "distance", from: onPart("a", on), to: onPart("a", part) }, { most: limbs.leg(0.053) });
   const each = (part: string): readonly IAutoMovieStagingStatement[] => SIDES.map((side) => stays(`${side}Palm`, `${side}${part}`));
   return [
     walkCase("hands-in-pockets", { step: 0.6, seconds: 0.62, ...eased, meets: both("PocketFront"), wears: { ...FACES.content, "chest.flexion": 4 }, also: each("PocketFront") }),
@@ -56,10 +57,10 @@ function quiet(): readonly IStagedCase[] {
   const stroll = { step: 0.55, seconds: 0.67 };
   const timid = { step: 0.42, seconds: 0.52, steps: 7 };
   const retreat = { step: 0.38, seconds: 0.46 };
-  const low: handAt.IPlace = { out: 0.23, up: -0.19, ahead: 0.21, fingers: { x: 0.2, y: 0.1, z: 1 }, palm: { x: 0, y: -1, z: 0 } };
+  const low: handAt.IPlace = { ...limbs.reach(0.397, -0.328, 0.362), fingers: { x: 0.2, y: 0.1, z: 1 }, palm: { x: 0, y: -1, z: 0 } };
   return [
     walkCase("tiptoe", {
-      step: 0.46, seconds: 0.57, balls: true, rises: 0.04, hands: swings([5, 12, 3], { out: 0.24 }), wears: { ...FACES.alert, "neck.flexion": 4 }, also: heelsUp(),
+      step: 0.46, seconds: 0.57, balls: true, rises: 0.04, hands: swings([5, 12, 3], { out: 0.414 }), wears: { ...FACES.alert, "neck.flexion": 4 }, also: heelsUp(),
     }),
     walkCase("stroll", {
       ...stroll, hands: swings([12, 15, 5]), wears: { ...FACES.content, "chest.flexion": -2 },
@@ -86,12 +87,12 @@ function quiet(): readonly IStagedCase[] {
     // Sideways along a wall behind the back, the palms turned to it.
     walkCase("sneak-along-wall", {
       way: "left", step: 0.35, seconds: 0.42, steps: 6, shared: 0.45, balls: true, rises: -0.03, bobs: 0,
-      hands: () => ({ fingers: FINGERS.flat, at: { out: 0.31, up: -0.29, ahead: -0.05, fingers: { x: 0.5, y: -1, z: 0 }, palm: { x: 0, y: 0, z: -1 } } }),
+      hands: () => ({ fingers: FINGERS.flat, at: { ...limbs.reach(0.534, -0.5, -0.086), fingers: { x: 0.5, y: -1, z: 0 }, palm: { x: 0, y: 0, z: -1 } } }),
       wears: { ...FACES.alert, "chest.flexion": -3 }, also: heelsUp(),
     }),
     // Backward, with the eyes on what stands ahead and the open hands between.
     walkCase("retreat", {
-      ...retreat, way: "back", wide: 0.03, hands: () => ({ fingers: FINGERS.eased, at: { out: 0.2, up: 0.03, ahead: 0.29, fingers: { x: 0.1, y: 1, z: 0.2 }, palm: { x: 0, y: 0, z: 1 } } }),
+      ...retreat, way: "back", wide: 0.03, hands: () => ({ fingers: FINGERS.eased, at: { ...limbs.reach(0.345, 0.052, 0.5), fingers: { x: 0.1, y: 1, z: 0.2 }, palm: { x: 0, y: 0, z: 1 } } }),
       wears: { ...FACES.worried, "chest.flexion": 4 }, also: [AutoMovieMotionAttention.eyes({ body: "a", id: "watches", location: here(), from: at(STAGE_START.id, 0.3), toward: worldAt({ x: 0, y: 1.5, z: 3 }), arrives: 0.3, lasts: 5 * retreat.seconds })],
     }),
   ];
@@ -103,7 +104,7 @@ function brisk(): readonly IStagedCase[] {
     walkCase("hurry", { step: 0.8, seconds: 0.47, hands: swings([18, 55, 10]), wears: { ...FACES.strained, "spine.flexion": 5, "neck.flexion": 4 } }),
     walkCase("power-walk", { step: 0.83, seconds: 0.48, hands: swings([25, 85, 10]), wears: { ...FACES.determined, "spine.flexion": 7 } }),
     // The chest out and the arms clear of the ribs.
-    walkCase("swagger", { step: 0.81, seconds: 0.54, wide: 0.02, hands: swings([20, 10, 5], { out: 0.27 }), wears: { ...FACES.smirk, "chest.flexion": -6, "head.flexion": -5 } }),
+    walkCase("swagger", { step: 0.81, seconds: 0.54, wide: 0.02, hands: swings([20, 10, 5], { out: 0.466 }), wears: { ...FACES.smirk, "chest.flexion": -6, "head.flexion": -5 } }),
     walkCase("angry-march", { step: 0.78, seconds: 0.45, hands: swings([20, 40, 12], { fingers: FINGERS.fist }), wears: { ...FACES.scowling, "spine.flexion": 8, "neck.flexion": 6 } }),
     // Erect, with straight arms.
     walkCase("parade-march", { step: 0.75, seconds: 0.5, hands: swings([38, 4, 0], { fingers: FINGERS.flat }), wears: { ...FACES.stern, "chest.flexion": -3, "neck.flexion": -2 } }),
@@ -111,7 +112,7 @@ function brisk(): readonly IStagedCase[] {
     walkCase("runway", { step: 0.8, seconds: 0.53, wide: -0.07, passes: 0.05, hands: swings([16, 12, 5]), wears: { ...FACES.smirk, "chest.flexion": -4 } }),
     walkCase("joyful-bounce", {
       step: 0.76, seconds: 0.51, lift: 0.12, rises: 0.01, bobs: 0.054, hands: swings([22, 20, 10]), wears: { ...FACES.smile, "chest.flexion": -4 },
-      also: [promised("the hips go up between the landings", here(), at("walk/mid3"), { type: "distance", from: held(onPart("a"), at("walk/land2")), to: onPart("a"), along: UP }, { least: 0.02 })],
+      also: [promised("the hips go up between the landings", here(), at("walk/mid3"), { type: "distance", from: held(onPart("a"), at("walk/land2")), to: onPart("a"), along: UP }, { least: limbs.leg(0.022) })],
     }),
   ];
 }
@@ -157,7 +158,7 @@ function unsteady(): readonly IStagedCase[] {
   return [
     // The arms are out for balance, and the trunk sways.
     walkCase("intoxicated", {
-      ...drunk, wide: 0.05, strays: [[0.08, 0.04], [0.14, -0.06], [0.05, 0.05], [-0.08, -0.04], [-0.13, 0.05], [-0.04, -0.03]], hands: swings([9, 22, 4], { out: 0.33 }),
+      ...drunk, wide: 0.05, strays: [[0.08, 0.04], [0.14, -0.06], [0.05, 0.05], [-0.08, -0.04], [-0.13, 0.05], [-0.04, -0.03]], hands: swings([9, 22, 4], { out: 0.569 }),
       wears: { ...FACES.bleary, "neck.flexion": 6, "head.flexion": 4 },
       also: [playRows("sways", begins, [
         [0, { "spine.abduction": 0, "head.abduction": 0 }],
@@ -183,7 +184,7 @@ function glances(begins: number, seconds: number, twists: readonly number[]): IA
 
 /** Neither heel comes down before the walk is over. */
 function heelsUp(): readonly IAutoMovieStagingStatement[] {
-  return SIDES.map((side) => promised(`the ${side} heel stays up`, here(), during(at("walk/land1"), at("walk/land4")), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}Heel`), along: UP }, { least: 0.01 }));
+  return SIDES.map((side) => promised(`the ${side} heel stays up`, here(), during(at("walk/land1"), at("walk/land4")), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}Heel`), along: UP }, { least: limbs.leg(0.011) }));
 }
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

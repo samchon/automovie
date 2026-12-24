@@ -28,6 +28,7 @@ import { gripOf } from "./gripOf";
 import { handAt } from "./handAt";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
+import { limbs } from "./limbs";
 import { metBy } from "./metBy";
 import { outAt } from "./outAt";
 import { propAct } from "./propAct";
@@ -152,7 +153,7 @@ function overhand(): IStagedCase {
     does: () => [
       // The bottom of the deck is on the palm, and the way of the upper half goes up to the thumb.
       inHand.holds("deck", { a: onPart("deck"), b: shifted(palm, { z: 0.03 }, turnedBy("y", 180)) }), propAct.shapes("left holds", STAGE_START, "left", FINGERS.cupped, 0.2, null), jointKept("deck", "fanPivot", 0),
-      propAct.keeps("left raises it", BEGIN, propAct.comes(palm, handAt("left", { out: 0.05, up: -0.12, ahead: 0.3, fingers: { x: -0.3, y: 0, z: 1 }, palm: { x: -1, y: 0, z: 0 } }), 0.6, STEADY)),
+      propAct.keeps("left raises it", BEGIN, propAct.comes(palm, handAt("left", { ...limbs.reach(0.086, -0.207, 0.517), fingers: { x: -0.3, y: 0, z: 1 }, palm: { x: -1, y: 0, z: 0 } }), 0.6, STEADY)),
       jointKept("deck", "cut", 0, { until: at("draws/contact") }), jointKept("deck", "cut", 0, { from: at("draws/end") }),
       propAct.drives({ id: "draws", from: at("left raises it/arrival"), join: propAct.worked(grip), joint: ["deck", "cut"], arrives: 0.6, values: [first!, ...others], lasts: 0.3 }), propAct.home(at("draws/end"), "right", 0.6), looks(onPart("deck", "leftHalf")),
       // Each packet comes up off the rest of the deck by its own length.

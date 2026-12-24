@@ -18,6 +18,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { legSeen } from "./legSeen";
+import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { setCase } from "./setCase";
 import { weightHeld as weight } from "./weightHeld";
@@ -29,7 +30,7 @@ type IBalance = AutoMovieMotionPassage.ICourse.IBalance;
  * Exercises in which one leg carries most of the body. Position `low<n>` is the lowest one of
  * repetition `n`, counted from 1, `held<n>` the end of the rest there and `high<n>` the highest.
  *
- * All metres, degrees and seconds are chosen for the grown person of the cases. The ankle bends up
+ * All lengths, degrees and seconds are chosen. The ankle bends up
  * by 13 degrees alone, so with a flat foot the hips go back about as far as a thigh is long.
  */
 export function oneLegCases(): readonly IStagedCase[] {
@@ -39,7 +40,7 @@ export function oneLegCases(): readonly IStagedCase[] {
       splitSquat(side), stepUp(`step-up-${side}`, [side, side]), pistolSquat(side), deadlift(side),
     ]),
     // The author says how deep it goes, and the exercise does not.
-    reverseLunge("reverse-lunge-shallow", ["right", "right"], { sinks: 0.17, knee: [35, 75] }),
+    reverseLunge("reverse-lunge-shallow", ["right", "right"], { sinks: 0.183, knee: [35, 75] }),
     reverseLunge("reverse-lunge-alternate", ["right", "left"]),
     stepUp("step-up-alternate", ["right", "left"]),
     // Nothing holds the body at the bottom or at the top.
@@ -48,14 +49,14 @@ export function oneLegCases(): readonly IStagedCase[] {
 }
 
 /** The other foot steps back, its knee goes down toward the ground, and the front foot drives the body up again. */
-function reverseLunge(name: string, sides: readonly AutoMovieHumanSide[], { sinks = 0.38, knee = [75, 105] }: { readonly sinks?: number; readonly knee?: readonly [number, number] } = {}): IStagedCase {
-  const apart: footing.IShift = { y: -0.12, z: -0.36 };
+function reverseLunge(name: string, sides: readonly AutoMovieHumanSide[], { sinks = 0.409, knee = [75, 105] }: { readonly sinks?: number; readonly knee?: readonly [number, number] } = {}): IStagedCase {
+  const apart: footing.IShift = limbs.legs({ y: -0.129, z: -0.387 });
   return setCase(`one-leg-${name}`, {
     positions: [
       ...sides.flatMap((side, index): readonly setCase.IPosition[] => {
         const [n, over] = [index + 1, { x: 0.07 * outward(side) }];
-        const low = { hips: { y: -sinks, z: -0.38 }, chest: { z: -0.33 }, arms: [10, 5] } as const;
-        const swing = { hips: { ...over, y: -0.03, z: -0.05 }, arms: HANGING, feet: [footRaised(otherOf(side), { y: 0.06, z: -STRIDE / 2 })] } as const;
+        const low = { hips: limbs.legs({ y: -sinks, z: -0.409 }), chest: limbs.legs({ z: -0.355 }), arms: [10, 5] } as const;
+        const swing = { hips: { ...over, ...limbs.legs({ y: -0.032, z: -0.054 }) }, arms: HANGING, feet: [footRaised(otherOf(side), limbs.legs({ y: 0.065, z: -STRIDE / 2 }))] } as const;
         return [
           { name: `load${n}`, arrives: n === 1 ? LOAD : REST, hips: over, arms: HANGING }, { ...swing, name: `out${n}`, arrives: STEP / 2 }, { name: `apart${n}`, arrives: STEP / 2, hips: apart, arms: HANGING },
           { ...low, name: `low${n}`, arrives: DOWN }, { ...low, name: `held${n}`, arrives: PAUSE }, { name: `high${n}`, arrives: UP, hips: apart, arms: HANGING },
@@ -66,23 +67,23 @@ function reverseLunge(name: string, sides: readonly AutoMovieHumanSide[], { sink
     ],
     contacts: SIDES.flatMap((foot) => stepping(foot, sides.flatMap((side, index) => {
       const n: number = index + 1;
-      return foot === side ? [] : [{ leaves: `load${n}`, comes: `home${n}`, between: [footing(`${foot}ToePads`, { z: -STRIDE }, { from: `apart${n}`, to: `high${n}`, sets: null })] }];
+      return foot === side ? [] : [{ leaves: `load${n}`, comes: `home${n}`, between: [footing(`${foot}ToePads`, limbs.legs({ z: -STRIDE }), { from: `apart${n}`, to: `high${n}`, sets: null })] }];
     }))),
     balanced: [...sides.map((_, index): IBalance => ({ bodies: ["a"], from: index === 0 ? "begin" : `home${index}`, to: `load${index + 1}` })), ...sides.map((_, index): IBalance => apartSpan(index + 1)), { bodies: ["a"], from: `home${sides.length}`, to: null }],
     also: sides.flatMap((side, index) => [
-      legSeen.bent(side, `set/low${index + 1}`, ...knee), ...(sinks < 0.3 ? [] : lunged(side, `set/low${index + 1}`)),
+      legSeen.bent(side, `set/low${index + 1}`, ...knee), ...(sinks < 0.323 ? [] : lunged(side, `set/low${index + 1}`)),
     ]),
   });
 }
 
 /** One foot steps out to its side and bends there, while the other leg stays straight and rolls onto the inner edge of its foot. */
 function lateralLunge(side: AutoMovieHumanSide): IStagedCase {
-  const [out, wide] = [outward(side), 0.6];
+  const [out, wide] = [outward(side), 0.645];
   const other: AutoMovieHumanSide = otherOf(side);
-  const over: footing.IShift = { x: -0.07 * out };
-  const apart: footing.IShift = { x: 0.3 * out, y: -0.08 };
-  const low = { hips: { x: 0.525 * out, y: -0.24, z: -0.27 }, chest: { x: 0.525 * out, z: -0.11 }, arms: [80, 30] } as const;
-  const swing = { hips: { y: -0.02 }, arms: HANGING, feet: [footRaised(side, { x: (wide / 2) * out, y: 0.06 })] } as const;
+  const over: footing.IShift = limbs.legs({ x: -0.075 * out });
+  const apart: footing.IShift = limbs.legs({ x: 0.323 * out, y: -0.086 });
+  const low = { hips: limbs.legs({ x: 0.565 * out, y: -0.258, z: -0.29 }), chest: limbs.legs({ x: 0.565 * out, z: -0.118 }), arms: [80, 30] } as const;
+  const swing = { hips: limbs.legs({ y: -0.022 }), arms: HANGING, feet: [footRaised(side, limbs.legs({ x: (wide / 2) * out, y: 0.065 }))] } as const;
   return setCase(`one-leg-lateral-lunge-${side}`, {
     positions: [
       ...TWICE.flatMap((n): readonly setCase.IPosition[] => [
@@ -93,7 +94,7 @@ function lateralLunge(side: AutoMovieHumanSide): IStagedCase {
       RESTS,
     ],
     contacts: [
-      ...stepping(side, TWICE.map((n) => ({ leaves: `load${n}`, comes: `home${n}`, between: stood(side, { x: wide * out }, { from: `apart${n}`, to: `high${n}`, sets: null }) }))),
+      ...stepping(side, TWICE.map((n) => ({ leaves: `load${n}`, comes: `home${n}`, between: stood(side, limbs.legs({ x: wide * out }), { from: `apart${n}`, to: `high${n}`, sets: null }) }))),
       ...stepping(other, TWICE.map((n) => ({
         leaves: `apart${n}`, comes: `high${n}`, lowers: `held${n}`, between: [{ ...footing(`${other}ToePads`, {}, { from: `apart${n}`, to: `high${n}`, sets: null }), hold: EDGE }],
       }))),
@@ -101,7 +102,7 @@ function lateralLunge(side: AutoMovieHumanSide): IStagedCase {
     balanced: [{ bodies: ["a"], from: "begin", to: "load1" }, ...TWICE.map(apartSpan), { bodies: ["a"], from: "home2", to: null }],
     also: TWICE.flatMap((n) => [
       legSeen.bent(side, `set/low${n}`, 60, 105), legSeen.bent(other, `set/low${n}`, -2, 25),
-      promised(`both soles are far apart at ${n}`, here(), at(`set/low${n}`), { type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a", `${side}Sole`), along: { x: out, y: 0, z: 0 } }, { least: 0.5 }),
+      promised(`both soles are far apart at ${n}`, here(), at(`set/low${n}`), { type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a", `${side}Sole`), along: { x: out, y: 0, z: 0 } }, { least: limbs.leg(0.538) }),
     ]),
   });
 }
@@ -114,18 +115,18 @@ function walkingLunge(name: string, first: AutoMovieHumanSide, { rest, pause }: 
       ...TWICE.flatMap((n): readonly setCase.IPosition[] => {
         const [lead, base] = [worked(n), (n - 1) * STRIDE];
         const out: number = outward(lead);
-        const apart: setCase.IPosition["hips"] = { y: -0.13, z: base + 0.43 };
-        const low = { hips: { y: -0.38, z: base + 0.48 }, chest: { z: base + 0.53 }, arms: [10, 5] } as const;
+        const apart: setCase.IPosition["hips"] = limbs.legs({ y: -0.14, z: base + 0.462 });
+        const low = { hips: limbs.legs({ y: -0.409, z: base + 0.516 }), chest: limbs.legs({ z: base + 0.57 }), arms: [10, 5] } as const;
         return [
-          ...(n > 1 && rest === 0 ? [] : [{ name: `load${n}`, arrives: n === 1 ? LOAD : rest, hips: { x: -0.07 * out, z: base }, arms: HANGING }]),
-          { name: `out${n}`, arrives: STEP / 2, hips: { x: -0.06 * out, y: -0.03, z: base + 0.15 }, arms: HANGING, feet: [footRaised(lead, { y: 0.06, z: base + STRIDE / 2 })] },
+          ...(n > 1 && rest === 0 ? [] : [{ name: `load${n}`, arrives: n === 1 ? LOAD : rest, hips: limbs.legs({ x: -0.075 * out, z: base }), arms: HANGING }]),
+          { name: `out${n}`, arrives: STEP / 2, hips: limbs.legs({ x: -0.065 * out, y: -0.032, z: base + 0.161 }), arms: HANGING, feet: [footRaised(lead, limbs.legs({ y: 0.065, z: base + STRIDE / 2 }))] },
           { name: `apart${n}`, arrives: STEP / 2, hips: apart, arms: HANGING }, { ...low, name: `low${n}`, arrives: DOWN }, ...(pause === 0 ? [] : [{ ...low, name: `held${n}`, arrives: pause }]),
           { name: `high${n}`, arrives: UP, hips: apart, arms: HANGING },
-          { name: `up${n}`, arrives: STEP / 2, hips: { x: 0.06 * out, y: -0.03, z: base + 0.76 }, arms: HANGING, feet: [footRaised(otherOf(lead), { y: 0.06, z: base + STRIDE / 2 })] },
-          { name: `home${n}`, arrives: STEP / 2, hips: { x: 0.07 * out, z: base + STRIDE }, arms: HANGING },
+          { name: `up${n}`, arrives: STEP / 2, hips: limbs.legs({ x: 0.065 * out, y: -0.032, z: base + 0.817 }), arms: HANGING, feet: [footRaised(otherOf(lead), limbs.legs({ y: 0.065, z: base + STRIDE / 2 }))] },
+          { name: `home${n}`, arrives: STEP / 2, hips: limbs.legs({ x: 0.075 * out, z: base + STRIDE }), arms: HANGING },
         ];
       }),
-      { ...RESTS, hips: { z: TWICE.length * STRIDE } },
+      { ...RESTS, hips: limbs.legs({ z: TWICE.length * STRIDE }) },
     ],
     contacts: SIDES.flatMap((foot) => {
       let [since, z] = ["begin", 0];
@@ -133,14 +134,14 @@ function walkingLunge(name: string, first: AutoMovieHumanSide, { rest, pause }: 
         ...TWICE.flatMap((n): readonly IContact[] => {
           const leads: boolean = worked(n) === foot;
           const loaded: string = n > 1 && rest === 0 ? `home${n - 1}` : `load${n}`;
-          const place: footing.IShift = { z };
+          const place: footing.IShift = limbs.legs({ z });
           const left: readonly IContact[] = leads ? stood(foot, place, { from: since, to: loaded, sets: null })
             // The heel comes up as the hips go ahead, and the ball bears on.
             : [footing(`${foot}Heel`, place, { from: since, to: `out${n}`, sets: null }), footing(`${foot}ToePads`, place, { from: since, to: `high${n}`, sets: null })];
           [since, z] = [leads ? `apart${n}` : `home${n}`, n * STRIDE];
           return left.filter(({ from, to }) => from !== to);
         }),
-        ...stood(foot, { z }, { from: since, to: null, sets: null }),
+        ...stood(foot, limbs.legs({ z }), { from: since, to: null, sets: null }),
       ];
     }),
     balanced: [{ bodies: ["a"], from: "begin", to: "load1" }, ...TWICE.map(apartSpan), { bodies: ["a"], from: "home2", to: null }],
@@ -151,10 +152,10 @@ function walkingLunge(name: string, first: AutoMovieHumanSide, { rest, pause }: 
 /** The rear foot lies with its upper side on a bench behind, and the front leg lowers and lifts the body. */
 function splitSquat(side: AutoMovieHumanSide): IStagedCase {
   const rear: AutoMovieHumanSide = otherOf(side);
-  const over: footing.IShift = { x: 0.07 * outward(side), z: -0.05 };
-  const lifted = { hips: over, arms: HANGING, feet: [footRaised(rear, { y: BENCH + 0.12, z: -0.55 })] } as const;
-  const high = { hips: { x: 0.02 * outward(side), y: -0.04, z: -0.2 }, arms: HANGING } as const;
-  const low = { hips: { x: 0.02 * outward(side), y: -0.38, z: -0.38 }, chest: { z: -0.26 }, arms: [25, 5] } as const;
+  const over: footing.IShift = limbs.legs({ x: 0.075 * outward(side), z: -0.054 });
+  const lifted = { hips: over, arms: HANGING, feet: [footRaised(rear, { y: BENCH + 0.12, z: limbs.leg(-0.591) })] } as const;
+  const high = { hips: limbs.legs({ x: 0.022 * outward(side), y: -0.043, z: -0.215 }), arms: HANGING } as const;
+  const low = { hips: limbs.legs({ x: 0.022 * outward(side), y: -0.409, z: -0.409 }), chest: limbs.legs({ z: -0.28 }), arms: [25, 5] } as const;
   return setCase(`one-leg-bulgarian-split-squat-${side}`, {
     positions: [
       { name: "load", arrives: 0.4, hips: over, arms: HANGING }, { ...lifted, name: "lifts", arrives: 0.4 }, { ...high, name: "on", arrives: 0.4 },
@@ -173,7 +174,7 @@ function splitSquat(side: AutoMovieHumanSide): IStagedCase {
       // It lies across the way.
       at: { x: 0, y: 0, z: -0.85 }, facing: 90, fixed: true,
     })],
-    also: TWICE.flatMap((n) => [legSeen.bent(side, `set/low${n}`, 75, 105), legSeen.levelThigh(side, `set/low${n}`, 20), seen.past(`${rear}Sole`, `${rear}FootTop`, seen.UP, `set/low${n}`, { least: 0.02 })]),
+    also: TWICE.flatMap((n) => [legSeen.bent(side, `set/low${n}`, 75, 105), legSeen.levelThigh(side, `set/low${n}`, 20), seen.past(`${rear}Sole`, `${rear}FootTop`, seen.UP, `set/low${n}`, { least: limbs.leg(0.022) })]),
   });
 }
 
@@ -230,10 +231,10 @@ function stepUp(name: string, sides: readonly AutoMovieHumanSide[]): IStagedCase
 
 /** A squat on one leg while the other one stays straight ahead, with the arms ahead too. */
 function pistolSquat(side: AutoMovieHumanSide): IStagedCase {
-  const [over, lean] = [0.09 * outward(side), 50];
+  const [over, lean] = [0.097 * outward(side), 50];
   const other: AutoMovieHumanSide = otherOf(side);
-  const high = { hips: { x: over, z: -0.02 }, arms: [90, 0], feet: [footRaised(other, { y: 0.16, z: 0.46 })] } as const;
-  const low = { hips: { x: over, y: -0.5, z: -0.32 }, chest: { x: over, z: -0.1 }, arms: [90 + lean, 0], feet: [footRaised(other, { y: 0.42, z: 0.53 })] } as const;
+  const high = { hips: limbs.legs({ x: over, z: -0.022 }), arms: [90, 0], feet: [footRaised(other, limbs.legs({ y: 0.172, z: 0.495 }))] } as const;
+  const low = { hips: limbs.legs({ x: over, y: -0.538, z: -0.344 }), chest: limbs.legs({ x: over, z: -0.108 }), arms: [90 + lean, 0], feet: [footRaised(other, limbs.legs({ y: 0.452, z: 0.57 }))] } as const;
   return standing(`one-leg-pistol-squat-${side}`, side, high, low, {
     also: TWICE.flatMap((n) => [
       legSeen.bent(side, `set/low${n}`, 100, 130), legSeen.bent(other, `set/low${n}`, -2, 35),
@@ -245,10 +246,10 @@ function pistolSquat(side: AutoMovieHumanSide): IStagedCase {
 
 /** The trunk tips ahead over one leg until it makes one level line with the other leg. A dumbbell hangs from each hand. */
 function deadlift(side: AutoMovieHumanSide): IStagedCase {
-  const [over, lean] = [0.09 * outward(side), 80];
+  const [over, lean] = [0.097 * outward(side), 80];
   const other: AutoMovieHumanSide = otherOf(side);
-  const high = { hips: { x: over }, arms: HANGING, feet: [footRaised(other, { y: 0.05, z: -0.05 })] } as const;
-  const low = { hips: { x: over, y: -0.04, z: -0.14 }, chest: { x: over, z: 0.14 }, arms: [lean, 0], feet: [footRaised(other, { y: 0.73, z: -1.12 })] } as const;
+  const high = { hips: limbs.legs({ x: over }), arms: HANGING, feet: [footRaised(other, limbs.legs({ y: 0.054, z: -0.054 }))] } as const;
+  const low = { hips: limbs.legs({ x: over, y: -0.043, z: -0.151 }), chest: limbs.legs({ x: over, z: 0.151 }), arms: [lean, 0], feet: [footRaised(other, limbs.legs({ y: 0.785, z: -1.204 }))] } as const;
   return standing(`one-leg-single-leg-deadlift-${side}`, side, high, low, {
     fingers: FINGERS.gripped, bodies: ["a", "left", "right"],
     beside: () => SIDES.map((hand) => weight.dumbbell(hand, 8)),
@@ -257,7 +258,7 @@ function deadlift(side: AutoMovieHumanSide): IStagedCase {
       ...TWICE.flatMap((n) => [
         legSeen.bent(side, `set/low${n}`, 0, 30),
         promised(`the free leg is level at ${n}`, here(), at(`set/low${n}`), { type: "angle", a: { type: "world" }, axisA: UPWARD, b: { type: "aimed", from: onPart("a", `${other}UpperLeg`), axis: AHEAD, toward: onPart("a", `${other}Foot`) }, axisB: AHEAD }, { least: 75, most: 105 }),
-        ...SIDES.map((hand) => promised(`the ${hand} weight goes down at ${n}`, here(), at(`set/low${n}`), { type: "distance", from: held(onPart("a", `${hand}Palm`), STAGE_START), to: onPart("a", `${hand}Palm`) }, { least: 0.25 })),
+        ...SIDES.map((hand) => promised(`the ${hand} weight goes down at ${n}`, here(), at(`set/low${n}`), { type: "distance", from: held(onPart("a", `${hand}Palm`), STAGE_START), to: onPart("a", `${hand}Palm`) }, { least: limbs.arm(0.432) })),
       ]),
     ],
   });
@@ -268,7 +269,7 @@ function standing(
   name: string, side: AutoMovieHumanSide, high: Omit<setCase.IPosition, "name" | "arrives">, low: Omit<setCase.IPosition, "name" | "arrives">,
   { bodies = ["a"], ...more }: { readonly bodies?: readonly [string, ...string[]] } & Pick<setCase.ISet, "fingers" | "beside" | "also">,
 ): IStagedCase {
-  const over = { hips: { x: 0.08 * outward(side) }, arms: HANGING } as const;
+  const over = { hips: limbs.legs({ x: 0.086 * outward(side) }), arms: HANGING } as const;
   return setCase(name, {
     ...more,
     positions: [
@@ -334,7 +335,7 @@ function lunged(front: AutoMovieHumanSide, moment: string): readonly IAutoMovieS
   const rear: AutoMovieHumanSide = otherOf(front);
   return [
     legSeen.levelThigh(front, moment, 20),
-    promised(`the ${rear} knee is low at ${moment.split("/").at(-1)}`, here(), at(moment), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${rear}LowerLeg`), along: UPWARD }, { least: 0.05, most: 0.25 }),
+    promised(`the ${rear} knee is low at ${moment.split("/").at(-1)}`, here(), at(moment), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${rear}LowerLeg`), along: UPWARD }, { least: limbs.leg(0.054), most: limbs.leg(0.268) }),
   ];
 }
 
@@ -362,8 +363,8 @@ const UP: number = 1;
 const REST: number = 0.4;
 const RESTS: setCase.IPosition = { name: "rest", arrives: 0.4, hips: {}, arms: HANGING };
 
-/** Metres of a step on which both knees of a lunge bend square, the length of a leg. */
-const STRIDE: number = 0.86;
+/** Legs of a step on which both knees of a lunge bend square. */
+const STRIDE: number = 0.925;
 
 /** Metres from the ground to the top of the bench and of the box, and ahead to the middle of the box. */
 const BENCH: number = 0.43;

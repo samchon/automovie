@@ -8,6 +8,7 @@ import { companyCase } from "./companyCase";
 import { fightAct } from "./fightAct";
 import { fightWay } from "./fightWay";
 import { jumpWay } from "./jumpWay";
+import { limbs } from "./limbs";
 
 /**
  * Blows with fists, elbows, the head, knees and feet at a partner who stands ahead and faces back.
@@ -124,13 +125,13 @@ function struck(name: string, stated: IBlow, lead: AutoMovieHumanSide): IStagedC
       }),
       ...(kicks && !["leftFootTop", "rightFootTop", "leftFoot", "rightFoot"].includes(on) ? [liftedAt(side, "blow/contact")] : []),
       // Half way round, the back looks at the partner.
-      ...(spins ? [seen.past("upperBack", "sternum", seen.AHEAD, "blow/turn", { least: 0.05 }), seen.past("sternum", "upperBack", seen.AHEAD, "goes/lands", { least: 0.05 })] : []),
+      ...(spins ? [seen.past("upperBack", "sternum", seen.AHEAD, "blow/turn", { least: limbs.leg(0.054) }), seen.past("sternum", "upperBack", seen.AHEAD, "goes/lands", { least: limbs.leg(0.054) })] : []),
     ],
   });
 }
 
 function liftedAt(side: AutoMovieHumanSide, when: string): IAutoMovieStagingStatement {
-  return seen.past(`${side}Sole`, onPart("ground", "top"), seen.UP, when, { least: 0.05 });
+  return seen.past(`${side}Sole`, onPart("ground", "top"), seen.UP, when, { least: limbs.leg(0.054) });
 }
 
 /** The partner is five metres away, so the fist stops where the arm ends and the report says so. */

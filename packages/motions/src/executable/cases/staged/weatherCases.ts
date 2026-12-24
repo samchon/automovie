@@ -111,7 +111,7 @@ function carriedAlong(): IStagedCase {
       // The shaft leans by 15 degrees, and so do the fingers that are square to it.
       propAct.keeps("covers", STAGE_START, palm({ ...ALOFT, fingers: { x: 0, y: -0.26, z: 0.97 } }, 0.5)),
       seen.past(onPart("umbrella", "canopy"), "crown", seen.UP, ["covers/arrival", "walk/end"], { least: 0.1 }),
-      seen.moved("sternum", "covers/arrival", "walk/end", { least: 2 }, seen.AHEAD),
+      seen.moved("sternum", "covers/arrival", "walk/end", { least: limbs.leg(2.151) }, seen.AHEAD),
     ],
   });
 }
@@ -186,7 +186,7 @@ function goesCold(): IStagedCase {
   const seconds: number = goesAlong.lasts(walk) + 0.5;
   const shown = feltCase("weather-cold-walk", {
     approach: 0.7, lasts: seconds - 2, recover: 0.6, wears: HUNCHED, touches: ARMS_CROSSED,
-    also: [shivers("shivers", 1.8, 0.75), shivers("shivers again", 4.4, 1), seen.moved("sternum", "touch0/contact", "walk/end", { least: 6 }, seen.AHEAD)],
+    also: [shivers("shivers", 1.8, 0.75), shivers("shivers again", 4.4, 1), seen.moved("sternum", "touch0/contact", "walk/end", { least: limbs.leg(6.452) }, seen.AHEAD)],
   });
   return {
     name: shown.name,
@@ -224,19 +224,19 @@ function gust(from: number, axis: "flexion" | "abduction", degrees: number): IAu
 
 /** The wind comes from ahead, and the body leans into it. The gust drives the right foot back. */
 function standsInWind(): IStagedCase {
-  const back: number = -0.3;
+  const back: number = -0.323;
   const holds = { arms: [15, 15], hands: { left: { fingers: FINGERS.fist } }, meets: [["leftPalm", facing(shifted(onPart("a", "sternum"), { y: 0.03 })), tilted(45)]] } as const;
   const leans = { ...holds, hips: limbs.legs({ z: -0.02 }), chest: limbs.legs({ z: 0.08 }) } as const;
-  const braced = { ...holds, hips: { y: -0.07, z: back / 2 + 0.05 }, chest: { z: back / 2 + 0.2 } } as const;
+  const braced = { ...holds, hips: limbs.legs({ y: -0.075, z: back / 2 + 0.054 }), chest: limbs.legs({ z: back / 2 + 0.215 }) } as const;
   const face: playRows.IShown = { ...FACES.strained, "neck.flexion": 8, "head.flexion": 8, "head.twist": -16 };
   return setCase("weather-wind-stand", {
     positions: [
-      { ...leans, name: "leans", arrives: 0.6 }, { ...leans, name: "gust", arrives: 0.5 }, { ...braced, name: "drives", arrives: 0.18, feet: [footRaised("right", { y: 0.05, z: back / 2 })] },
+      { ...leans, name: "leans", arrives: 0.6 }, { ...leans, name: "gust", arrives: 0.5 }, { ...braced, name: "drives", arrives: 0.18, feet: [footRaised("right", limbs.legs({ y: 0.054, z: back / 2 }))] },
       { ...braced, name: "braced", arrives: 0.17 }, { ...braced, name: "bears", arrives: 0.5 }, { ...braced, name: "eased", arrives: 0.5 }, { ...braced, name: "kept", arrives: 1.2 },
     ],
     contacts: [
       ...["leftHeel", "leftToePads"].map((part) => footing(part, {}, { from: "begin", to: null, sets: null })), ...["rightHeel", "rightToePads"].map((part) => footing(part, {}, { from: "begin", to: "gust", sets: null })),
-      ...["rightHeel", "rightToePads"].map((part) => footing(part, { z: back }, { from: "braced", to: null, sets: null })),
+      ...["rightHeel", "rightToePads"].map((part) => footing(part, limbs.legs({ z: back }), { from: "braced", to: null, sets: null })),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "gust" }, { bodies: ["a"], from: "bears", to: null }],
     also: [
@@ -263,7 +263,7 @@ function goesInWind(): IStagedCase {
       propAct.shapes("spreads", STAGE_START, "right", FINGERS.cupped, 0.6, null),
       propAct.keeps("keeps the hat", STAGE_START, propAct.comes(onPart("a", "rightPalm"), facing(onPart("hat", "crownTop")), 0.7, propAct.nearly(20))),
       playRows("leans", 0, [[0, still(face)], [0.7, face], [seconds - 0.8, face]]),
-      seen.moved("sternum", "keeps the hat/arrival", "walk/end", { least: 6 }, seen.AHEAD),
+      seen.moved("sternum", "keeps the hat/arrival", "walk/end", { least: limbs.leg(6.452) }, seen.AHEAD),
     ],
   });
 }

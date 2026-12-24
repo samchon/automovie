@@ -33,6 +33,7 @@ import { companyCase } from "./companyCase";
 import { goesWay } from "./goesWay";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { placeOnSeat } from "./placeOnSeat";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
@@ -113,7 +114,7 @@ function mounted(): IStagedCase {
         id: "mounts", location: here(), from: STAGE_START, body: "a", on: shifted(seat, { z: -0.18 }), side: "left", holds: [handle("left", MACHINE_GRIP), handle("right", MACHINE_GRIP)], step: null,
         rests: { a: { type: "projected", from: shifted(seat, { x: -0.3, z: -0.12 }), onto: ["ground"] }, b: onPart("a", "rightSole"), hold: LEVEL },
       }),
-      seen.moved("rightSole", "mounts/holds", "mounts/planted", { most: -0.4 }, seen.LEFT),
+      seen.moved("rightSole", "mounts/holds", "mounts/planted", { most: limbs.leg(-0.431) }, seen.LEFT),
     ],
   });
 }
@@ -130,14 +131,14 @@ function horsed(): readonly IStagedCase[] {
   return [
     companyCase("riding-mount-horse", {
       seconds: 4.6, persons: [], things: (person) => [stands(), besideSeat(person, seat, 0.65, 0.05)],
-      does: () => [...closes(), AutoMovieMotionMount.mount({ ...astride, id: "mounts", from: STAGE_START }), seen.moved(onPart("a"), "mounts/holds", "mounts/rises", { least: 0.3 }, seen.UP), seen.moved(onPart("a"), "mounts/rises", "mounts/seated", { most: -0.1 }, seen.LEFT)],
+      does: () => [...closes(), AutoMovieMotionMount.mount({ ...astride, id: "mounts", from: STAGE_START }), seen.moved(onPart("a"), "mounts/holds", "mounts/rises", { least: limbs.leg(0.323) }, seen.UP), seen.moved(onPart("a"), "mounts/rises", "mounts/seated", { most: limbs.leg(-0.108) }, seen.LEFT)],
     }),
     companyCase("riding-dismount-horse", {
       seconds: 5, persons: [], things: (person) => [stands(), placeOnSeat({ person, seat, back: 0.22, sole: 0.68, values: ASTRIDE })],
       does: () => [
         sits(seat, at("holds on/end")), ...closes(),
         AutoMovieMotionPassage.ride({ id: "holds on", location: here(), from: STAGE_START, arrives: 0.5, lasts: 0.1, balanced: [], pose: UNSTATED, carrier: null, seats: [astride.step, astride.rests, ...astride.holds] }),
-        AutoMovieMotionMount.dismount({ ...astride, id: "dismounts", from: at("holds on/end"), onto: ["ground"] }), seen.moved(onPart("a"), "dismounts/begin", "dismounts/stands", { most: -0.4 }, seen.UP),
+        AutoMovieMotionMount.dismount({ ...astride, id: "dismounts", from: at("holds on/end"), onto: ["ground"] }), seen.moved(onPart("a"), "dismounts/begin", "dismounts/stands", { most: limbs.leg(-0.431) }, seen.UP),
       ],
     }),
   ];

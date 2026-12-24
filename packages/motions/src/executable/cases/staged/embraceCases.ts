@@ -21,6 +21,7 @@ import { goesAlong } from "./goesAlong";
 import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
 import { laidOn } from "./laidOn";
+import { limbs } from "./limbs";
 import { palmsMeet } from "./palmsMeet";
 import { partnerCase } from "./partnerCase";
 import { promised } from "./promised";
@@ -185,7 +186,7 @@ function rested(): readonly IStagedCase[] {
     // The other one lays an arm round the far shoulder and the own cheek on the head.
     partnerCase("social-act-head-on-shoulder", {
       partner, back: 0.6, touches: [{ arrives: 0.7, lasts: 1.2, ends: [cheek, { who: "b", end: "leftPalm", on: "leftShoulderTop", tilt: 60, fingers: "eased" }, { who: "b", end: "leftCheek", on: "crown", tilt: 75 }] }],
-      also: () => [promised("the trunk leans over", here(), at("touch0/contact"), { type: "distance", from: held(onPart("a", "head"), STAGE_START), to: onPart("a", "head"), along: AXES.right }, { least: 0.05 })],
+      also: () => [promised("the trunk leans over", here(), at("touch0/contact"), { type: "distance", from: held(onPart("a", "head"), STAGE_START), to: onPart("a", "head"), along: AXES.right }, { least: limbs.leg(0.054) })],
     }),
   ];
 }

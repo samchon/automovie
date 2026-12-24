@@ -46,7 +46,7 @@ function snaps(): readonly IStagedCase[] {
     return handCase(`gesture-snap-${manner}`, {
       strokes: [first!, ...others], wears,
       also: Array.from({ length: count }, (_, index) => promised(`the finger has left the thumb at snap ${index}`, here(), at(`gesture/stroke${2 * index + 1}`),
-        { type: "distance", from: onPart("a", `${side}ThumbTip`), to: onPart("a", `${side}MiddleTip`) }, { least: 0.03 })),
+        { type: "distance", from: onPart("a", `${side}ThumbTip`), to: onPart("a", `${side}MiddleTip`) }, { least: limbs.arm(0.052) })),
     });
   };
   const near = limbs.reach(0.33, 0.16, 0.4);
@@ -76,7 +76,7 @@ function stretches(): readonly IStagedCase[] {
     return signCase(`gesture-stretch-${name}`, "stretch", {
       times, face, also: [
         playRows("sways", 0.3 + 0.6 + cycle / 2, [[0, { "spine.abduction": 0 }], [lasts / 4, { "spine.abduction": 5 }], [lasts / 2, { "spine.abduction": -5 }], [lasts / 4, { "spine.abduction": 0 }]]),
-        ...SIDES.map((side) => promised(`the ${side} palm is over the head`, here(), at("gesture/leaves"), { type: "distance", from: held(onPart("a", "head"), STAGE_START), to: onPart("a", `${side}Palm`), along: UP }, { least: 0.3 })),
+        ...SIDES.map((side) => promised(`the ${side} palm is over the head`, here(), at("gesture/leaves"), { type: "distance", from: held(onPart("a", "head"), STAGE_START), to: onPart("a", `${side}Palm`), along: UP }, { least: limbs.arm(0.518) })),
       ],
     });
   };

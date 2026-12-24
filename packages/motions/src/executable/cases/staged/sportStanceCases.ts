@@ -14,6 +14,7 @@ import { companyCase } from "./companyCase";
 import { footing } from "./footing";
 import { hitAct } from "./hitAct";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
@@ -82,18 +83,18 @@ function splitStep(): IStagedCase {
   const arms = [35, 65] as const;
   return setCase("sport-racket-splitStep", {
     positions: [
-      { name: "low", arrives: 0.3, hips: { y: -0.09, z: -0.05 }, chest: { z: 0.07 }, arms }, { name: "takeoff", arrives: 0.2, hips: null, arms },
+      { name: "low", arrives: 0.3, hips: limbs.legs({ y: -0.097, z: -0.054 }), chest: limbs.legs({ z: 0.075 }), arms }, { name: "takeoff", arrives: 0.2, hips: null, arms },
       { name: "air", arrives: FLIGHT / 2, hips: null, arms }, { name: "land", arrives: FLIGHT / 2, hips: null, arms },
-      { name: "absorbed", arrives: 0.2, hips: { y: -0.17, z: -0.09 }, chest: { z: 0.1 }, arms, sets: "land" }, { name: "stood", arrives: 0.3, hips: { y: -0.08, z: -0.03 }, chest: { z: 0.06 }, arms },
+      { name: "absorbed", arrives: 0.2, hips: limbs.legs({ y: -0.183, z: -0.097 }), chest: limbs.legs({ z: 0.108 }), arms, sets: "land" }, { name: "stood", arrives: 0.3, hips: limbs.legs({ y: -0.086, z: -0.032 }), chest: limbs.legs({ z: 0.065 }), arms },
     ],
     contacts: SIDES.flatMap((side) => [
       footing(`${side}Heel`, {}, { from: "begin", to: "low", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: "takeoff", sets: null }),
-      stanceWay.placed(side, { x: side === "left" ? WIDER : -WIDER }, { from: "land", to: null, sets: "takeoff" }),
+      stanceWay.placed(side, { x: side === "left" ? WIDER : -WIDER }, { from: "land", to: null, sets: "takeoff" }, limbs.legOf("a")),
     ]),
     balanced: [{ bodies: ["a"], from: "begin", to: "low" }, { bodies: ["a"], from: "absorbed", to: null }],
     also: [
-      ...SIDES.flatMap((side) => [seen.past(`${side}ToePads`, onPart("ground", "top"), seen.UP, "set/air", { least: 0.005 }), seen.bent(`${side}LowerLeg`, "set/absorbed", 35, 90)]),
-      seen.past("leftSole", "rightSole", seen.LEFT, ["set/land", "set/stood"], { least: 0.66, most: 0.74 }), seen.moved("hips", "set/land", "set/absorbed", { most: -0.02 }, seen.UP),
+      ...SIDES.flatMap((side) => [seen.past(`${side}ToePads`, onPart("ground", "top"), seen.UP, "set/air", { least: limbs.leg(0.006) }), seen.bent(`${side}LowerLeg`, "set/absorbed", 35, 90)]),
+      seen.past("leftSole", "rightSole", seen.LEFT, ["set/land", "set/stood"], { least: limbs.leg(0.71), most: limbs.leg(0.795) }), seen.moved("hips", "set/land", "set/absorbed", { most: limbs.leg(-0.022) }, seen.UP),
     ],
   });
 }
@@ -105,9 +106,9 @@ function v(x: number, y: number, z: number): IAutoMovieVector3 {
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const READY: string = "goes/over";
 
-/** Seconds in the air, and metres by which each foot comes down farther out. */
+/** Seconds in the air, and legs by which each foot comes down farther out. */
 const FLIGHT: number = 0.18;
-const WIDER: number = 0.26;
+const WIDER: number = 0.28;
 
 const SOME = { type: "bounded", least: -12, most: 12 } as const;
 const NEARLY: IAutoMovieDirections = { turnX: SOME, turnY: SOME, turnZ: SOME };

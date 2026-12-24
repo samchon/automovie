@@ -22,6 +22,7 @@ import { footRaised } from "./footRaised";
 import { goesWay } from "./goesWay";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
+import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { rollsOn } from "./rollsOn";
 import { setCase } from "./setCase";
@@ -77,7 +78,7 @@ function framed(): IStagedCase {
       aidWay.sets({ id: "sets", thing: "frame", walk, stops: rounds.map((n) => [2 * n, place(n + 1)]), moves: 0.5, rest: 0.6, hold: LEVEL }),
       ...rounds.map((n) => promised(`the frame stands at ${n + 1}`, here(), at(`sets/contact${n}`), { type: "distance", from: worldAt(place(n + 1)), to: onPart("frame", "tip") }, { most: 0.03 })),
       // Neither foot moves before the frame stands.
-      ...SIDES.map((side) => seen.moved(`${side}Sole`, "goes/land2", "sets/contact1", { most: 0.03 })),
+      ...SIDES.map((side) => seen.moved(`${side}Sole`, "goes/land2", "sets/contact1", { most: limbs.leg(0.032) })),
     ],
   });
 }
@@ -90,7 +91,7 @@ function fourPoint(): IStagedCase {
   });
   return wayCase("locomotion-crutches-fourPoint", {
     goes: wayCase.walks(walk), things: () => SIDES.map(crutch),
-    also: () => [...SIDES.map(taken), sets("right", 0), sets("left", 1), ...SIDES.map((side) => seen.moved(`${side}Sole`, "goes/begin", "right sets/contact0", { most: 0.03 }))],
+    also: () => [...SIDES.map(taken), sets("right", 0), sets("left", 1), ...SIDES.map((side) => seen.moved(`${side}Sole`, "goes/begin", "right sets/contact0", { most: limbs.leg(0.032) }))],
   });
 }
 
@@ -132,7 +133,7 @@ function swings(mode: "swingTo" | "swingThrough", step: number, before: number):
         ],
       }),
       promised("the body goes along", here(), at("goes/stood2"), { type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a"), along: seen.AHEAD }, { least: 2 * step - 0.08, most: 2 * step + 0.08 }),
-      seen.past("leftSole", onPart("ground", "top"), seen.UP, ["goes/tipsDown1", "goes/stood2"], { least: 0.05 }),
+      seen.past("leftSole", onPart("ground", "top"), seen.UP, ["goes/tipsDown1", "goes/stood2"], { least: limbs.leg(0.054) }),
     ],
   });
 }

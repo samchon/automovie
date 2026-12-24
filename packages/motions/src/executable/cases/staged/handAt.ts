@@ -9,7 +9,7 @@ export function handAt(side: AutoMovieHumanSide, { from = "chest", ...place }: h
 }
 export namespace handAt {
   /**
-   * @template Length What it is stated in: metres of the scene or lengths of the body, and `number` where a case counts on with the metres.
+   * @template Length What it is stated in: metres of the scene or lengths of the body, or one of them alone where a case counts on with it.
    */
   export interface IPlace<Length extends sized.ILength = sized.ILength> extends Omit<AutoMovieMotionGrip.IPlace, "body" | "side" | "from" | "out" | "up" | "ahead"> {
     /** Link whose joint and axes the place is measured in. The chest when absent. */

@@ -16,6 +16,7 @@ import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { goesAlong } from "./goesAlong";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { metBy } from "./metBy";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
@@ -56,7 +57,7 @@ function shown(): IStagedCase {
     seconds: 2.6, things: () => [sword()],
     does: () => [
       ...inRightHand(null), propAct.brings("shows", BEGIN, [propAct.comes(HILT, bodyWish.aimed("a", { x: -0.2, y: 1.4, z: 0.35 }, AXES.up), 0.6, propAct.nearly(8))], 0.8), propAct.home(at("shows/end"), "right", 0.6),
-      seen.past(onPart("sword", "tip"), HILT, seen.UP, "shows/brought", { least: 0.6 }), seen.past("rightPalm", "hips", seen.UP, "shows/brought", { least: 0.3 }),
+      seen.past(onPart("sword", "tip"), HILT, seen.UP, "shows/brought", { least: 0.6 }), seen.past("rightPalm", "hips", seen.UP, "shows/brought", { least: limbs.arm(0.518) }),
     ],
   });
 }

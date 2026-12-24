@@ -27,6 +27,7 @@ import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { standsUntil } from "./standsUntil";
 import { stick } from "./stick";
@@ -242,7 +243,7 @@ function pressed(): IStagedCase {
       stays(null),
       AutoMovieMotionPropActs.pushPull({
         id: "presses", location: here(), from: at(STAGE_START.id, 0.3), handles: [handle("right"), handle("left")], arrives: 0.6, work: { type: "presses", lasts: 1.5 },
-        stance: { ...UNSTATED, named: [{ frame: onPart("a", "chest"), in: held(onPart("a", "chest"), STAGE_START), place: { z: 0.1 }, spread: { distance: 0.03, angle: 15 } }] },
+        stance: { ...UNSTATED, named: [{ frame: onPart("a", "chest"), in: held(onPart("a", "chest"), STAGE_START), place: limbs.legs({ z: 0.108 }), spread: { distance: 0.03, angle: 15 } }] },
         returns: [goesHome(), goesHome({ side: "left" })], recovers: 0.5,
       }),
     ],

@@ -15,6 +15,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { fingerBends } from "./fingerBends";
 import { handAt } from "./handAt";
+import { limbs } from "./limbs";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
@@ -31,7 +32,7 @@ import { signCase } from "./signCase";
  */
 export function selfTouchCases(): readonly IStagedCase[] {
   return [
-    ...hushes(), ...listens(), ...taps(), kiss("chefs-kiss", "right", { out: 0.35, up: 0.1, ahead: 0.3 }), kiss("chefs-kiss-high", "left", { out: 0.3, up: 0.3, ahead: 0.2 }),
+    ...hushes(), ...listens(), ...taps(), kiss("chefs-kiss", "right", { ...limbs.reach(0.603, 0.172, 0.517) }), kiss("chefs-kiss-high", "left", { ...limbs.reach(0.517, 0.517, 0.345) }),
     ...strokes(), ...tips(), ...faces(), ...aches(), ...blessings(),
   ];
 }
@@ -91,7 +92,7 @@ function kiss(name: string, side: AutoMovieHumanSide, to: Pick<handAt.IPlace, "o
         returns: { end: palm, target: held(palm, STAGE_START), arrives: back, stance: UNSTATED },
       }),
       playRows("wears", 0.3, [[0, none], [arrives, first], [dwell, first], [moves, second], [stays, second], [back, none]]),
-      promised(`the ${other} hand stays`, here(), at("kiss/contact"), { type: "distance", from: held(onPart("a", `${other}Palm`), STAGE_START), to: onPart("a", `${other}Palm`) }, { most: 0.05 }),
+      promised(`the ${other} hand stays`, here(), at("kiss/contact"), { type: "distance", from: held(onPart("a", `${other}Palm`), STAGE_START), to: onPart("a", `${other}Palm`) }, { most: limbs.arm(0.086) }),
     ];
   });
 }
@@ -107,7 +108,7 @@ function strokes(): readonly IStagedCase[] {
 /** The face is struck, pinched or buried. */
 function faces(): readonly IStagedCase[] {
   const struck: playRows.IShown = { "head.flexion": 12, ...FACES.exasperated };
-  const sinks = promised("the head sinks", here(), at("gesture/shown"), { type: "distance", from: held(onPart("a", "crown"), STAGE_START), to: onPart("a", "crown"), along: UP }, { most: -0.02 });
+  const sinks = promised("the head sinks", here(), at("gesture/shown"), { type: "distance", from: held(onPart("a", "crown"), STAGE_START), to: onPart("a", "crown"), along: UP }, { most: limbs.leg(-0.022) });
   return [
     signCase("gesture-facepalm", "handOverFace"),
     // The palm is dragged from the forehead over the nose to the mouth.

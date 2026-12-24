@@ -28,7 +28,7 @@ export function locomotionCases(): readonly IStagedCase[] {
   const aside = walkWay.along({ points: [{ z: 4.3 }], step: 0.45, first: "left", faces: 90, closes: true });
   const back = walkWay.along({ points: [{ z: -2.15 }], step: 0.43, faces: 0 });
   return [
-    travelled("walk", { steps: four, seconds: 0.6, still: 0.5 }, () => [seen.moved(onPart("a"), "goes/begin", "goes/still", { most: 0.03 })], 0.7),
+    travelled("walk", { steps: four, seconds: 0.6, still: 0.5 }, () => [seen.moved(onPart("a"), "goes/begin", "goes/still", { most: limbs.leg(0.032) })], 0.7),
     wayCase("locomotion-travel-run", {
       goes: wayCase.runs({ by: "leg", steps: runWay.paced([[0.54, 0.28, 0.04], [0.75, 0.27, 0.06], ...Array.from({ length: 6 }, () => [0.91, 0.26, 0.09] as const), [0.81, 0.27, 0.06], [0.59, 0.28, 0.04], [0.43, 0.28, 0.03]]) }),
       also: () => [seen.moved(onPart("a"), "goes/land4", "goes/land6", { least: limbs.leg(1.5) }, seen.AHEAD)],

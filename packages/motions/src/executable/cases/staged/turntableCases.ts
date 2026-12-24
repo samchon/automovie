@@ -16,6 +16,7 @@ import { barGrip } from "./barGrip";
 import { companyCase } from "./companyCase";
 import { handAt } from "./handAt";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
@@ -65,7 +66,7 @@ function mixed(): IStagedCase {
         id: "scratches", from: at(STAGE_START.id, bar(1) - 0.35), join: { a: onPart("deck", "rightPlatter"), b: facing(onPart("a", "rightMiddlePad")), hold: propAct.nearly(50) }, joint: ["deck", "rightPlatter"], arrives: 0.35, lasts: 0.05, values: [[20, 0.1], ...back.slice(0, 7)],
       }),
       works("right", "channelFaderRight", bar(2) + beat, [[-0.02, 0.1], [0.02, 1.5 * beat], [0.02, 0.5 * beat]]), propAct.home(at("left works crossfader/end"), "left"), pumps(at("right works channelFaderRight/end"), 4, beat),
-      promised("the hand is up on the drop", here(), at("pumps/arrival2"), { type: "distance", from: onPart("a", "rightShoulderTop"), to: onPart("a", "rightPalm"), along: AXES.up }, { least: 0.15 }),
+      promised("the hand is up on the drop", here(), at("pumps/arrival2"), { type: "distance", from: onPart("a", "rightShoulderTop"), to: onPart("a", "rightPalm"), along: AXES.up }, { least: limbs.arm(0.259) }),
     ],
   });
 }
@@ -98,7 +99,7 @@ function ownStage(): IStagedCase {
     seconds: lead + 4 * beat + 1, things: () => [deck()],
     does: () => [
       nods(lead, 4, beat), works("left", "eqMidRight", lead + beat, [[-60, beat], [0, beat]]), propAct.home(at("left works eqMidRight/end"), "left"), pumps(at(STAGE_START.id, lead), 3, beat),
-      promised("the hand is up", here(), at("pumps/arrival2"), { type: "distance", from: onPart("a", "rightShoulderTop"), to: onPart("a", "rightPalm"), along: AXES.up }, { least: 0.15 }),
+      promised("the hand is up", here(), at("pumps/arrival2"), { type: "distance", from: onPart("a", "rightShoulderTop"), to: onPart("a", "rightPalm"), along: AXES.up }, { least: limbs.arm(0.259) }),
     ],
   });
 }

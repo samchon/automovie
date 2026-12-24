@@ -11,6 +11,7 @@ import type { AutoMovieMotionSign } from "../../../templates/expression/expressi
 import { FACES } from "../../../internal/expression/FACES";
 import { SIGNS } from "../../../internal/sign/SIGNS";
 import type { IStagedCase } from "./IStagedCase";
+import { limbs } from "./limbs";
 import type { playRows } from "./playRows";
 import { promised } from "./promised";
 import { signCase } from "./signCase";
@@ -31,7 +32,7 @@ function palms(): readonly IStagedCase[] {
 
 /** A slump and its opposite. */
 function bearings(): readonly IStagedCase[] {
-  const lower = (moment: string) => promised("the head is lower", here(), at(moment), { type: "distance", from: held(onPart("a", "head"), STAGE_START), to: onPart("a", "head"), along: UP }, { most: -0.005 });
+  const lower = (moment: string) => promised("the head is lower", here(), at(moment), { type: "distance", from: held(onPart("a", "head"), STAGE_START), to: onPart("a", "head"), along: UP }, { most: limbs.leg(-0.006) });
   const { face: _, ...bare } = SIGNS.slump;
   const { near: { bends } } = SIGNS.squareShoulders;
   return [
@@ -40,7 +41,7 @@ function bearings(): readonly IStagedCase[] {
     signCase("gesture-defeated-slump", "slumpDeep", { times: { back: null }, also: [...SIDES.map((side) => hangs(side, 1.7, 2)), lower("gesture/shown")] }),
     // The hands close at the sides.
     signCase("gesture-square-shoulders", "squareShoulders", {
-      also: SIDES.map((side) => promised(`the ${side} hand is closed`, here(), at("gesture/shown"), { type: "distance", from: onPart("a", `${side}MiddleTip`), to: onPart("a", `${side}Palm`) }, { most: 0.05 })),
+      also: SIDES.map((side) => promised(`the ${side} hand is closed`, here(), at("gesture/shown"), { type: "distance", from: onPart("a", `${side}MiddleTip`), to: onPart("a", `${side}Palm`) }, { most: limbs.arm(0.086) })),
     }),
     signCase("gesture-square-shoulders-open", { near: { bends }, times: { arrives: 0.45, lasts: 0.8, back: null } }),
   ];

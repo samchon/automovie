@@ -12,6 +12,8 @@ import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { legSeen } from "./legSeen";
 import { promised } from "./promised";
+import { limbs } from "./limbs";
+import type { sized } from "../../../internal/whole-body/sized";
 import { setCase } from "./setCase";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
@@ -26,9 +28,9 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
  */
 export function plyometricCases(): readonly IStagedCase[] {
   return [
-    ...SIDES.map(boxJump), broadJump(), tuckJump("tuck-jump", { flight: 0.55, dips: 0.2, knee: [50, 95] }),
+    ...SIDES.map(boxJump), broadJump(), tuckJump("tuck-jump", { flight: 0.55, dips: 0.215, knee: [50, 95] }),
     // The author says how deep the dip is.
-    tuckJump("tuck-jump-deep-dip", { flight: 0.45, dips: 0.33, knee: [80, 110] }),
+    tuckJump("tuck-jump-deep-dip", { flight: 0.45, dips: 0.355, knee: [80, 110] }),
   ];
 }
 
@@ -36,17 +38,17 @@ export function plyometricCases(): readonly IStagedCase[] {
 function boxJump(side: AutoMovieHumanSide): IStagedCase {
   const [out, last] = [side === "left" ? 1 : -1, side === "left" ? "right" : "left"] as const;
   const clears = (foot: AutoMovieHumanSide) => [footRaised(foot, { y: BOX + 0.08, z: 0.28 })];
-  const lowered = { hips: { x: -0.04 * out, y: 0.02, z: 0.26 }, arms: HANGING } as const;
+  const lowered = { hips: limbs.legs({ x: -0.043 * out, y: 0.022, z: 0.28 }), arms: HANGING } as const;
   const on = (foot: AutoMovieHumanSide, n: number, to: string): IContact =>
     ({ a: shifted(onPart("box", "top"), { x: foot === "left" ? 0.09 : -0.09 }), b: onPart("a", `${foot}Sole`), from: `land${n}`, to, sets: null });
   return setCase(`plyometric-box-jump-${side}`, {
     positions: [
       ...TWICE.flatMap((n): readonly setCase.IPosition[] => [
-        ...jumped(n, { from: 0, flight: FLIGHT, dips: 0.2, feet: SIDES.map((foot) => footRaised(foot, { y: BOX + 0.09, z: 0.33 })), lands: { y: BOX, z: ON } }),
+        ...jumped(n, { from: 0, flight: FLIGHT, dips: 0.215, feet: SIDES.map((foot) => footRaised(foot, { y: BOX + 0.09, z: 0.33 })), lands: { y: BOX, z: ON } }),
         // It stands before a foot leaves the box again.
-        { name: `over${n}`, arrives: 0.3, hips: { x: -0.07 * out, y: BOX, z: ON }, arms: HANGING },
-        { name: `lowers${n}`, arrives: STEP / 2, hips: { x: -0.07 * out, y: BOX - 0.15, z: ON - 0.1 }, arms: HANGING, feet: clears(side) }, { ...lowered, name: `down${n}`, arrives: STEP / 2 },
-        { name: `follows${n}`, arrives: STEP / 2, hips: { x: 0.05 * out, z: 0.08 }, arms: HANGING, feet: clears(last) }, { name: `home${n}`, arrives: STEP / 2, hips: {}, arms: HANGING },
+        { name: `over${n}`, arrives: 0.3, over: { y: BOX, z: ON }, hips: limbs.legs({ x: -0.075 * out }), arms: HANGING },
+        { name: `lowers${n}`, arrives: STEP / 2, over: { y: BOX, z: ON }, hips: limbs.legs({ x: -0.075 * out, y: -0.161, z: -0.108 }), arms: HANGING, feet: clears(side) }, { ...lowered, name: `down${n}`, arrives: STEP / 2 },
+        { name: `follows${n}`, arrives: STEP / 2, hips: limbs.legs({ x: 0.054 * out, z: 0.086 }), arms: HANGING, feet: clears(last) }, { name: `home${n}`, arrives: STEP / 2, hips: {}, arms: HANGING },
         { name: `rest${n}`, arrives: PAUSE, hips: {}, arms: HANGING },
       ]),
     ],
@@ -69,18 +71,18 @@ function boxJump(side: AutoMovieHumanSide): IStagedCase {
   });
 }
 
-/** As far ahead as stated, and on from there. */
+/** As many legs ahead as stated, and on from there. */
 function broadJump(): IStagedCase {
   return setCase("plyometric-broad-jump", {
     positions: TWICE.flatMap((n): readonly setCase.IPosition[] => {
       const from: number = (n - 1) * FAR;
       return [
-        ...jumped(n, { from, flight: FLIGHT, dips: 0.22, feet: SIDES.map((foot) => footRaised(foot, { y: 0.2, z: from + FAR / 2 })), lands: { z: from + FAR } }),
-        { name: `rest${n}`, arrives: PAUSE, hips: { z: from + FAR }, arms: HANGING },
+        ...jumped(n, { from: limbs.leg(from), flight: FLIGHT, dips: 0.237, feet: SIDES.map((foot) => footRaised(foot, limbs.legs({ y: 0.215, z: from + FAR / 2 }))), lands: limbs.legs({ z: from + FAR }) }),
+        { name: `rest${n}`, arrives: PAUSE, hips: limbs.legs({ z: from + FAR }), arms: HANGING },
       ];
     }),
     contacts: SIDES.flatMap((foot) => [
-      ...TWICE.flatMap((n) => leaving(foot, n, (n - 1) * FAR, n === 1 ? { heel: "begin", toes: "begin" } : { heel: "land1", toes: "land1" })), ...ends(foot, TWICE.length * FAR, { heel: "land2", toes: "land2" }),
+      ...TWICE.flatMap((n) => leaving(foot, n, limbs.leg((n - 1) * FAR), n === 1 ? { heel: "begin", toes: "begin" } : { heel: "land1", toes: "land1" })), ...ends(foot, limbs.leg(TWICE.length * FAR), { heel: "land2", toes: "land2" }),
     ]),
     balanced: [{ bodies: ["a"], from: "begin", to: "low1" }, { bodies: ["a"], from: "stood1", to: "rest1" }, { bodies: ["a"], from: "stood2", to: null }],
     also: TWICE.flatMap((n) => [
@@ -96,7 +98,7 @@ function tuckJump(name: string, { flight, dips, knee }: { readonly flight: numbe
   const tucked: number = (9.81 * flight ** 2) / 8 + 0.31;
   return setCase(`plyometric-${name}`, {
     positions: TWICE.flatMap((n): readonly setCase.IPosition[] => [
-      ...jumped(n, { from: 0, flight, dips, feet: SIDES.map((foot) => footRaised(foot, { y: tucked, z: 0.22 })), lands: {} }), { name: `rest${n}`, arrives: PAUSE, hips: {}, arms: HANGING },
+      ...jumped(n, { from: 0, flight, dips, feet: SIDES.map((foot) => footRaised(foot, { y: tucked, z: limbs.leg(0.237) })), lands: {} }), { name: `rest${n}`, arrives: PAUSE, hips: {}, arms: HANGING },
     ]),
     contacts: SIDES.flatMap((foot) => [
       ...TWICE.flatMap((n) => leaving(foot, n, 0, n === 1 ? { heel: "begin", toes: "begin" } : { heel: "land1", toes: "land1" })), ...ends(foot, 0, { heel: "land2", toes: "land2" }),
@@ -107,29 +109,28 @@ function tuckJump(name: string, { flight, dips, knee }: { readonly flight: numbe
 }
 
 /** One jump from a place to the next one, up to the stand there. The arms swing up with the push. */
-function jumped(n: number, { from, flight, dips, feet, lands }: { readonly from: number; readonly flight: number; readonly dips: number; readonly feet: NonNullable<setCase.IPosition["feet"]>; readonly lands: footing.IShift }): readonly setCase.IPosition[] {
-  const { y = 0, z = 0 } = lands;
+function jumped(n: number, { from, flight, dips, feet, lands }: { readonly from: sized.ILength; readonly flight: number; readonly dips: number; readonly feet: NonNullable<setCase.IPosition["feet"]>; readonly lands: footing.IShift }): readonly setCase.IPosition[] {
   return [
     // The deeper the dip, the farther the hips go back and the trunk ahead.
-    { name: `low${n}`, arrives: 0.5, hips: { y: -dips, z: from - 0.8 * dips }, chest: { z: from + 0.1 - 0.3 * dips }, arms: [-35, 10] },
+    { name: `low${n}`, arrives: 0.5, over: { z: from }, hips: limbs.legs({ y: -dips, z: -0.8 * dips }), chest: limbs.legs({ z: 0.108 - 0.3 * dips }), arms: [-35, 10] },
     { name: `takeoff${n}`, arrives: 0.3, hips: null, arms: [150, 10] },
     { name: `air${n}`, arrives: flight / 2, hips: null, feet, arms: [115, 10], sets: `takeoff${n}` }, { name: `land${n}`, arrives: flight / 2, hips: null, arms: [80, 10] },
-    { name: `absorbed${n}`, arrives: 0.3, hips: { y: y - 0.24, z: z - 0.18 }, chest: { z: z + 0.02 }, arms: [80, 10], sets: `land${n}` },
-    { name: `stood${n}`, arrives: 0.6, hips: { y, z }, arms: HANGING },
+    { name: `absorbed${n}`, arrives: 0.3, over: lands, hips: limbs.legs({ y: -0.258, z: -0.194 }), chest: limbs.legs({ z: 0.022 }), arms: [80, 10], sets: `land${n}` },
+    { name: `stood${n}`, arrives: 0.6, over: lands, hips: {}, arms: HANGING },
   ];
 }
 
 /** A foot that stood since some moments, whose heel comes up in the dip and whose ball gives the last push. */
-function leaving(foot: AutoMovieHumanSide, n: number, z: number, since: ISince): readonly IContact[] {
+function leaving(foot: AutoMovieHumanSide, n: number, z: sized.ILength, since: ISince): readonly IContact[] {
   return borne(foot, z, since, [`low${n}`, `takeoff${n}`]);
 }
 
 /** A foot that stands to the end. */
-function ends(foot: AutoMovieHumanSide, z: number, since: ISince): readonly IContact[] {
+function ends(foot: AutoMovieHumanSide, z: sized.ILength, since: ISince): readonly IContact[] {
   return borne(foot, z, since, [null, null]);
 }
 
-function borne(foot: AutoMovieHumanSide, z: number, { heel, toes }: ISince, [heelTo, toesTo]: readonly [string | null, string | null]): readonly IContact[] {
+function borne(foot: AutoMovieHumanSide, z: sized.ILength, { heel, toes }: ISince, [heelTo, toesTo]: readonly [string | null, string | null]): readonly IContact[] {
   // A heel that comes later than its toes goes down over them.
   return [footing(`${foot}Heel`, { z }, { from: heel, to: heelTo, sets: heel === toes ? null : toes }), footing(`${foot}ToePads`, { z }, { from: toes, to: toesTo, sets: null })];
 }
@@ -144,8 +145,8 @@ interface ISince {
 function seen(n: number, [least, most]: readonly [number, number]): readonly IAutoMovieStagingStatement[] {
   return SIDES.flatMap((side) => [
     legSeen.bent(side, `set/low${n}`, least, most), legSeen.bent(side, `set/takeoff${n}`, -2, 30), legSeen.bent(side, `set/absorbed${n}`, 50, 105),
-    promised(`the ${side} hand is over the head at ${n}`, here(), at(`set/takeoff${n}`), { type: "distance", from: onPart("a", "head"), to: onPart("a", `${side}Palm`), along: UPWARD }, { least: 0.1 }),
-    promised(`the ${side} foot is in the air at ${n}`, here(), at(`set/air${n}`), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}ToePads`), along: UPWARD }, { least: 0.05 }),
+    promised(`the ${side} hand is over the head at ${n}`, here(), at(`set/takeoff${n}`), { type: "distance", from: onPart("a", "head"), to: onPart("a", `${side}Palm`), along: UPWARD }, { least: limbs.arm(0.173) }),
+    promised(`the ${side} foot is in the air at ${n}`, here(), at(`set/air${n}`), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}ToePads`), along: UPWARD }, { least: limbs.leg(0.054) }),
   ]);
 }
 
@@ -160,7 +161,9 @@ const FLIGHT: number = 0.45;
 const STEP: number = 0.7;
 const PAUSE: number = 0.6;
 
-/** Metres from the ground to the top of the box, ahead to its middle, and of a jump for distance by who does not train for it. */
+/** Metres from the ground to the top of the box and ahead to its middle. */
 const BOX: number = 0.4;
 const ON: number = 0.58;
-const FAR: number = 1.3;
+
+/** Legs of a jump for distance by who does not train for it. */
+const FAR: number = 1.398;

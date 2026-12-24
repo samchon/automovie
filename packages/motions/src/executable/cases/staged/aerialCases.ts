@@ -21,7 +21,7 @@ import { limbs } from "./limbs";
  */
 export function aerialCases(): readonly IStagedCase[] {
   return [
-    jumps("jump-up", {}, seen.moved("hips", "goes/still", "goes/stood", { least: -0.05, most: 0.05 }, AXES.ahead)), jumps("jump-to-spot", { ahead: SPOT }, seen.moved("hips", "goes/still", "goes/stood", { least: SPOT - 0.05, most: SPOT + 0.05 }, AXES.ahead)), deep(),
+    jumps("jump-up", {}, seen.moved("hips", "goes/still", "goes/stood", { least: limbs.leg(-0.053), most: limbs.leg(0.053) }, AXES.ahead)), jumps("jump-to-spot", { ahead: SPOT }, seen.moved("hips", "goes/still", "goes/stood", { least: SPOT - 0.05, most: SPOT + 0.05 }, AXES.ahead)), deep(),
     jumps("jump-arms", {}, ...SIDES.map((side) => seen.past(`${side}Palm`, "sternum", AXES.up, "goes/takeoff", { least: 0 }))),
     twists(), wheels(), ...SIDES.map(lands), sinks(), boards(),
   ];
@@ -68,8 +68,8 @@ function lands(side: AutoMovieHumanSide): IStagedCase {
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
   return jumps(`land-${side}-foot`, { feet: [side], gives: 0.17 },
     // The heel comes down after the ball of the foot.
-    seen.past(`${side}Heel`, onPart("ground", "top"), AXES.up, "goes/land", { least: 0.01 }), seen.past(`${side}Heel`, onPart("ground", "top"), AXES.up, "goes/stood", { least: -0.01, most: 0.01 }),
-    seen.past(`${other}Sole`, onPart("ground", "top"), AXES.up, ["goes/land", "goes/stood"], { least: 0.03 }));
+    seen.past(`${side}Heel`, onPart("ground", "top"), AXES.up, "goes/land", { least: limbs.leg(0.011) }), seen.past(`${side}Heel`, onPart("ground", "top"), AXES.up, "goes/stood", { least: limbs.leg(-0.01), most: limbs.leg(0.01) }),
+    seen.past(`${other}Sole`, onPart("ground", "top"), AXES.up, ["goes/land", "goes/stood"], { least: limbs.leg(0.033) }));
 }
 
 /** The hips go far down on both feet and come up again. */

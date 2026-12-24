@@ -17,6 +17,7 @@ import { ballGrip } from "./ballGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { handAt } from "./handAt";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { propAct } from "./propAct";
 import { standingCase } from "./standingCase";
 
@@ -90,9 +91,9 @@ const BALL: number = 0.033;
 
 /** Each palm looks up. It throws and catches at these places and swings low between them. */
 const UPWARD = { fingers: { x: 0, y: 0, z: 1 }, palm: { x: 0, y: 1, z: 0 } } as const;
-const OUTER: handAt.IPlace = { out: 0.24, up: -0.12, ahead: 0.32, ...UPWARD };
-const INNER: handAt.IPlace = { out: 0.1, up: -0.12, ahead: 0.32, ...UPWARD };
-const LOW: handAt.IPlace = { out: 0.17, up: -0.17, ahead: 0.32, ...UPWARD };
+const OUTER: handAt.IPlace = { ...limbs.reach(0.414, -0.207, 0.552), ...UPWARD };
+const INNER: handAt.IPlace = { ...limbs.reach(0.172, -0.207, 0.552), ...UPWARD };
+const LOW: handAt.IPlace = { ...limbs.reach(0.293, -0.293, 0.552), ...UPWARD };
 
 const SOME = { type: "bounded", least: -20, most: 20 } as const;
 const LEVEL: IAutoMovieDirections = { turnX: SOME, turnY: SOME, turnZ: SOME };

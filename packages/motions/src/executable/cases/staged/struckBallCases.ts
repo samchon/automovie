@@ -14,6 +14,7 @@ import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { hitAct } from "./hitAct";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { metBy } from "./metBy";
 import { oneFootWay } from "./oneFootWay";
 import { strideWay } from "./strideWay";
@@ -32,7 +33,7 @@ function header(): IStagedCase {
         end: onPart("a", "forehead"), striker: { bodies: ["a"] }, struck: FOOTBALL, meets: v(0, 1.66, 0.32), toward: AHEAD, back: v(0, 1.58, -0.1), through: v(0, 1.6, 0.27), leaves: 8, preparation: 0.55, delivery: 0.16, finish: 0.25,
       }),
       bodyWish.looks("the forehead looks at the ball", "a", "forehead", { at: at("hit/contact"), from: at("hit/turn") }, v(0, 0.2, 1), 30), bodyWish.goes("hips stay", "a", undefined, { at: at("hit/contact"), from: at("hit/turn") }, { z: -0.04 }),
-      seen.past("head", "hips", seen.AHEAD, "hit/turn", { most: 0 }), seen.moved("forehead", "hit/turn", "hit/contact", { least: 0.25 }, seen.AHEAD), GRASS,
+      seen.past("head", "hips", seen.AHEAD, "hit/turn", { most: 0 }), seen.moved("forehead", "hit/turn", "hit/contact", { least: limbs.leg(0.269) }, seen.AHEAD), GRASS,
     ],
   });
 }
@@ -79,7 +80,7 @@ function thighTrap(): IStagedCase {
         back: v(-0.09, 0.95, 0.36), through: v(-0.09, 0.82, 0.3), leaves: 0.6, preparation: 0.35, delivery: at("chest/arrival"), finish: 0.2,
       }),
       bodyWish.looks("the thigh looks up", "a", "rightThighFront", { at: at("thigh/contact"), from: at("thigh/turn") }, normal, 30), bodyWish.bends("the shank hangs", "a", "rightLowerLeg", { at: at("thigh/contact"), from: at("thigh/turn") }, 75),
-      seen.moved(FOOTBALL.frame, "chest/contact", "thigh/contact", { most: -0.2 }, seen.UP), seen.past("rightSole", onPart("ground", "top"), seen.UP, "thigh/contact", { least: 0.1 }), GRASS,
+      seen.moved(FOOTBALL.frame, "chest/contact", "thigh/contact", { most: -0.2 }, seen.UP), seen.past("rightSole", onPart("ground", "top"), seen.UP, "thigh/contact", { least: limbs.leg(0.108) }), GRASS,
     ],
   });
 }

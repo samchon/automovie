@@ -32,7 +32,7 @@ function braces(kind: "push" | "impact"): IStagedCase {
   return setCase(`standing-brace-${kind}`, {
     positions: [...way.positions, { ...pose, name: "holds", arrives: 1.5 }], contacts: [...way.contacts, ...way.on(null)],
     balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: null }],
-    also: [seen.moved("rightSole", "gesture/begin", "set/stance", { least: limbs.leg(0.33) }), seen.moved(onPart("a"), "gesture/begin", "set/stance", { most: -0.04 }, seen.UP)],
+    also: [seen.moved("rightSole", "gesture/begin", "set/stance", { least: limbs.leg(0.33) }), seen.moved(onPart("a"), "gesture/begin", "set/stance", { most: limbs.leg(-0.044) }, seen.UP)],
   });
 }
 

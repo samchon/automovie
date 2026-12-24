@@ -172,7 +172,7 @@ function pets(z: number, begins?: IAutoMovieInstantReference): Omit<goesOn.IMore
           id: `strokes ${n}`, from: n === 1 ? (begins ?? from) : at(`strokes ${n - 1}/end`), on: worldAt({ x: 0, y: BACK, z }), end: onPart("a", "rightPalm"),
           arrives: n === 1 ? 0.9 : OVER, points: [[withers, 0], [loin, 0, ALONG]],
         }),
-        seen.moved("rightPalm", `strokes ${n}/contact`, `strokes ${n}/end`, { least: 0.4 }, seen.LEFT),
+        seen.moved("rightPalm", `strokes ${n}/contact`, `strokes ${n}/end`, { least: limbs.arm(0.69) }, seen.LEFT),
       ]),
       propAct.home(at(`strokes ${STROKES}/end`), "right", 0.9),
     ],
@@ -189,7 +189,7 @@ function scratches(): IStagedCase {
       propAct.shapes("curls", from, "right", FINGERS.cupped, 0.6, at("scratches/end")),
       propAct.passes("scratches", from, [spot(0.02, 0.8), ...Array.from({ length: count }).flatMap(() => [spot(0.045, cycle / 2), spot(0.02, cycle / 2)])]),
       propAct.home(at("scratches/end"), "right", 0.8),
-      seen.moved("rightMiddlePad", "scratches/arrival0", "scratches/arrival1", { least: 0.02 }),
+      seen.moved("rightMiddlePad", "scratches/arrival0", "scratches/arrival1", { least: limbs.arm(0.035) }),
     ],
   });
 }

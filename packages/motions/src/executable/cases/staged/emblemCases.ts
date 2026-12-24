@@ -57,7 +57,7 @@ function pulses(): readonly IStagedCase[] {
 /** Signs that two hands make together: one is formed and the other one comes to it. */
 function joined(): readonly IStagedCase[] {
   // The heart is open between the palms.
-  const open = promised("it is open", here(), at("gesture/shown"), { type: "distance", from: onPart("a", "leftPalm"), to: onPart("a", "rightPalm") }, { least: 0.05 });
+  const open = promised("it is open", here(), at("gesture/shown"), { type: "distance", from: onPart("a", "leftPalm"), to: onPart("a", "rightPalm") }, { least: limbs.arm(0.087) });
   return [signCase("gesture-heart-twoHandHeart", "heart", { also: [open] }), signCase("gesture-heart-overheadHeart", "heartHigh", { also: [open] }), signCase("gesture-time-out", "timeOut")];
 }
 
@@ -84,13 +84,13 @@ function cuts(): readonly IStagedCase[] {
 
 /** Both hands are rolled to tubes before the eyes, the thumbs at the face, and look for something from the left to the right. */
 function binoculars(): IStagedCase {
-  const tube: handCase.IHand = { fingers: FINGERS.cupped, at: { from: "head", out: 0.055, up: 0.06, ahead: 0.13, fingers: { x: -0.3, y: 1, z: 0 }, palm: { x: -1, y: -0.3, z: 0 } } };
+  const tube: handCase.IHand = { fingers: FINGERS.cupped, at: { from: "head", ...limbs.reach(0.095, 0.103, 0.224), fingers: { x: -0.3, y: 1, z: 0 }, palm: { x: -1, y: -0.3, z: 0 } } };
   const level: playRows.IShown = { "neck.twist": 0, "head.twist": 0 };
   return handCase("gesture-binoculars", {
     strokes: [{ arrives: 0.7, lasts: 2.4, hands: { left: tube, right: tube } }],
     also: [
       playRows("searches", 1, [[0, level], [0.6, { "neck.twist": 12, "head.twist": 12 }], [1.1, { "neck.twist": -12, "head.twist": -12 }], [0.6, level]]),
-      ...(["left", "right"] as const).map((side) => promised(`the ${side} hand is before the eye`, here(), at("gesture/stroke0"), { type: "distance", from: onPart("a", "crown"), to: onPart("a", `${side}Palm`), along: { x: 0, y: 0, z: 1 } }, { least: 0.08 })),
+      ...(["left", "right"] as const).map((side) => promised(`the ${side} hand is before the eye`, here(), at("gesture/stroke0"), { type: "distance", from: onPart("a", "crown"), to: onPart("a", `${side}Palm`), along: { x: 0, y: 0, z: 1 } }, { least: limbs.arm(0.138) })),
     ],
   });
 }
@@ -153,7 +153,7 @@ function spelling(): IStagedCase {
 /** A palm comes to a wall that is not there, stays on it and goes away. */
 function walls(): readonly IStagedCase[] {
   return (["left", "right"] as const).map((side) => handCase(`expressive-mime-wall-${side}`, {
-    back: 0.8, strokes: [{ arrives: 0.8, lasts: 1, hands: { [side]: { fingers: FINGERS.flat, at: { from: "world", out: 0.18, up: 1.42, ahead: 0.34, fingers: UP, palm: AHEAD } } } }],
+    back: 0.8, strokes: [{ arrives: 0.8, lasts: 1, hands: { [side]: { fingers: FINGERS.flat, at: { from: "world", out: limbs.leg(0.194), up: limbs.leg(1.527), ahead: limbs.leg(0.366), fingers: UP, palm: AHEAD } } } }],
   }));
 }
 
@@ -166,7 +166,7 @@ function over(side: AutoMovieHumanSide, way: 1 | -1): IAutoMovieStagingCondition
 
 /** The two fingers make a V. */
 function spread(side: AutoMovieHumanSide): IAutoMovieStagingCondition {
-  return promised("the fingers are spread", here(), at("gesture/shown"), { type: "distance", from: onPart("a", `${side}IndexTip`), to: onPart("a", `${side}MiddleTip`) }, { least: 0.03 });
+  return promised("the fingers are spread", here(), at("gesture/shown"), { type: "distance", from: onPart("a", `${side}IndexTip`), to: onPart("a", `${side}MiddleTip`) }, { least: limbs.arm(0.052) });
 }
 
 const UP = { x: 0, y: 1, z: 0 };

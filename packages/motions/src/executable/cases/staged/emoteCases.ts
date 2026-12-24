@@ -77,12 +77,12 @@ function joys(): readonly IStagedCase[] {
     return handCase(`emote-jump-for-joy-${manner}`, {
       stands: () => hopping({ still: BEGIN, sinks: crouch, dips, pushes: push, apex }), back: recover,
       strokes: [
-        { arrives: crouch, hands: onSides({ fingers: FINGERS.eased, at: { out: 0.28, up: -0.3, ahead: -0.27, fingers: { x: 0.1, y: -0.8, z: -0.6 }, palm: { x: -1, y: 0, z: 0 } } }) },
-        { arrives: push, lasts: flies, hands: onSides({ fingers: FINGERS.five, at: { out: 0.4, up: 0.72, ahead: 0.08, fingers: { x: 0.3, y: 1, z: 0 }, palm: { x: -0.2, y: 0, z: 1 } } }) },
+        { arrives: crouch, hands: onSides({ fingers: FINGERS.eased, at: { ...limbs.reach(0.483, -0.517, -0.466), fingers: { x: 0.1, y: -0.8, z: -0.6 }, palm: { x: -1, y: 0, z: 0 } } }) },
+        { arrives: push, lasts: flies, hands: onSides({ fingers: FINGERS.five, at: { ...limbs.reach(0.69, 1.241, 0.138), fingers: { x: 0.3, y: 1, z: 0 }, palm: { x: -0.2, y: 0, z: 1 } } }) },
       ],
       also: [
         playRows("rejoices", BEGIN, [[0, still(wears)], [crouch, still(wears)], [push, wears], [flies, wears], [recover, still(wears)]]),
-        ...SIDES.map((side) => promised(`the ${side} hand is behind the hips`, here(), at("gesture/stroke0"), { type: "distance", from: onPart("a"), to: onPart("a", `${side}Palm`), along: AHEAD }, { most: -0.08 })),
+        ...SIDES.map((side) => promised(`the ${side} hand is behind the hips`, here(), at("gesture/stroke0"), { type: "distance", from: onPart("a"), to: onPart("a", `${side}Palm`), along: AHEAD }, { most: limbs.arm(-0.138) })),
         ...over("stroke1", 0.15),
       ],
     });
@@ -106,7 +106,7 @@ function rages(): readonly IStagedCase[] {
       also: [
         playRows("rages", BEGIN, [[0, still(level)], [arrives, level], [count * cycle + load, level], ...each.flatMap((): readonly playRows.IRow[] => [[stamp, thrown], [rest, level]]), [hold, level], [back, still(level)]]),
         ...each.map((index) => promised(`the head is thrown ahead at stamp ${index}`, here(), at(`stamps/tap${index}`),
-          { type: "distance", from: held(onPart("a", "head"), at(index === 0 ? "stamps/over" : `stamps/rested${index - 1}`)), to: onPart("a", "head"), along: AHEAD }, { least: 0.005 })),
+          { type: "distance", from: held(onPart("a", "head"), at(index === 0 ? "stamps/over" : `stamps/rested${index - 1}`)), to: onPart("a", "head"), along: AHEAD }, { least: limbs.leg(0.006) })),
       ],
       stands: () => [AutoMovieMotionStance.tap({
         id: "stamps", location: here(), from: STAGE_START, body: "a", side, with: "sole", count: stamps, cycle: stamp, rests: rest, still: BEGIN + arrives + count * cycle, loads: load, settles: hold, lifts: lift,
@@ -118,12 +118,12 @@ function rages(): readonly IStagedCase[] {
   return [
     // Beside oneself.
     raged("stamping", "right", {
-      near: { ...raised, out: 0.24, up: 0.09, fingers: { x: 0, y: 1, z: 0.1 } }, far: { ...raised, out: 0.24, up: 0.05, ahead: 0.22, fingers: { x: 0, y: 1, z: 0.35 } },
+      near: { ...raised, out: limbs.arm(0.414), up: limbs.arm(0.155), fingers: { x: 0, y: 1, z: 0.1 } }, far: { ...raised, ...limbs.reach(0.414, 0.086, 0.379), fingers: { x: 0, y: 1, z: 0.35 } },
       shakes: [4, 0.22], arrives: 0.3, stamps: 3, lift: 0.19, load: 0.22, stamp: 0.32, rest: 0.12, thrust: 14, leans: [6, 10], hold: 0.6, back: 0.7,
     }),
     // Held in, with the fists at the sides.
     raged("seething", "left", {
-      near: { ...low, out: 0.29, up: -0.35, fingers: { x: 0.1, y: -1, z: 0.1 } }, far: { ...low, out: 0.31, up: -0.34, fingers: { x: 0.15, y: -1, z: 0.1 } },
+      near: { ...low, out: limbs.arm(0.5), up: limbs.arm(-0.603), fingers: { x: 0.1, y: -1, z: 0.1 } }, far: { ...low, out: limbs.arm(0.534), up: limbs.arm(-0.586), fingers: { x: 0.15, y: -1, z: 0.1 } },
       shakes: [6, 0.16], arrives: 0.35, stamps: 1, lift: 0.13, load: 0.25, stamp: 0.34, rest: 0.2, thrust: 10, leans: [0, 6], hold: 0.8, back: 0.8,
     }),
   ];
@@ -161,8 +161,8 @@ interface IRage {
 
 /** The left foot steps ahead and the arms open to a guest, on whom the eyes stay. */
 function welcomes(): readonly IStagedCase[] {
-  const chest: handAt.IPlace = { out: 0.38, up: -0.03, ahead: 0.23, fingers: { x: 0.4, y: 0.1, z: 1 }, palm: { x: -0.3, y: 1, z: 0.4 } };
-  const wide: handAt.IPlace = { out: 0.54, up: 0.08, ahead: 0.21, fingers: { x: 0.9, y: 0.2, z: 0.6 }, palm: { x: -0.5, y: 0.4, z: 0.9 } };
+  const chest: handAt.IPlace = { ...limbs.reach(0.655, -0.052, 0.397), fingers: { x: 0.4, y: 0.1, z: 1 }, palm: { x: -0.3, y: 1, z: 0.4 } };
+  const wide: handAt.IPlace = { ...limbs.reach(0.931, 0.138, 0.362), fingers: { x: 0.9, y: 0.2, z: 0.6 }, palm: { x: -0.5, y: 0.4, z: 0.9 } };
   const guest: playRows.IShown = { ...FACES.smile, "spine.flexion": 4, "head.flexion": -3, "head.abduction": 5 };
   const welcomed = (name: string, place: handAt.IPlace, wears: playRows.IShown, eyes: number, { arrives, holds, back, step, share }: { readonly arrives: number; readonly holds: number; readonly back: number | null; readonly step: number; readonly share: number }): IStagedCase =>
     handCase(`emote-welcome-${name}`, {
@@ -172,20 +172,20 @@ function welcomes(): readonly IStagedCase[] {
         promised("the body comes along", here(), at("steps/landed"), { type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a"), along: AHEAD }, { least: 0.6 * share * step }),
       ],
     });
-  const steps = { arrives: 0.6, holds: 1.2, back: 0.7, step: 0.25, share: 0.5 };
+  const steps = { arrives: 0.6, holds: 1.2, back: 0.7, step: 0.27, share: 0.5 };
   return [
     welcomed("guest", chest, guest, 1.6, steps),
     // The arms stay open for an embrace.
-    welcomed("longLost", wide, { ...FACES.grin, "spine.flexion": 6, "chest.flexion": -6, "head.flexion": -4 }, 1.6, { arrives: 0.7, holds: 1, back: null, step: 0.34, share: 0.6 }),
+    welcomed("longLost", wide, { ...FACES.grin, "spine.flexion": 6, "chest.flexion": -6, "head.flexion": -4 }, 1.6, { arrives: 0.7, holds: 1, back: null, step: 0.366, share: 0.6 }),
     // The hands are low enough for a child to run into, on whom head and eyes look down.
-    welcomed("low", { ...chest, up: -0.31, ahead: 0.31 }, { ...guest, "head.flexion": 10 }, 0.9, steps),
+    welcomed("low", { ...chest, up: limbs.arm(-0.534), ahead: limbs.arm(0.534) }, { ...guest, "head.flexion": 10 }, 0.9, steps),
   ];
 }
 
-/** The act `steps`: the left foot goes ahead by a step, the hips by a share of it, and back again if stated. */
+/** The act `steps`: the left foot goes ahead by a step, counted in legs, the hips by a share of it, and back again if stated. */
 function stepping({ arrives, holds, back, step, share }: { readonly arrives: number; readonly holds: number; readonly back: number | null; readonly step: number; readonly share: number }): IAutoMovieStagingStatement {
   const root = held(onPart("a"), STAGE_START);
-  const hips = (x: number, z: number): IAutoMovieMotionPlacing => ({ frame: onPart("a"), in: root, place: { x, z }, facing: 0, spread: { distance: 0.03, angle: 5 } });
+  const hips = (x: number, z: number): IAutoMovieMotionPlacing => ({ frame: onPart("a"), in: root, place: limbs.legs({ x, z }), facing: 0, spread: { distance: 0.03, angle: 5 } });
   const swing: number = (arrives - LOAD) / 2;
   const parts = ["leftHeel", "leftToePads"];
   return AutoMovieMotionPassage.course({
@@ -193,17 +193,17 @@ function stepping({ arrives, holds, back, step, share }: { readonly arrives: num
     // It may fall a little into the step.
     balanced: [{ bodies: ["a"], from: "begin", to: "loaded" }, { bodies: ["a"], from: "landed", to: back === null ? null : "left" }, ...(back === null ? [] : [{ bodies: ["a"] as const, from: "home", to: null }])],
     beats: [
-      beat("still", BEGIN), beat("loaded", LOAD, { root: hips(-0.05, 0), sets: "still" }),
-      beat("lifted", swing, { named: [footRaised("left", { x: 0, y: 0.05, z: step / 2 })], sets: "loaded" }), beat("landed", swing, { root: hips(0, share * step), sets: "loaded" }),
+      beat("still", BEGIN), beat("loaded", LOAD, { root: hips(-0.054, 0), sets: "still" }),
+      beat("lifted", swing, { named: [footRaised("left", limbs.legs({ x: 0, y: 0.054, z: step / 2 }))], sets: "loaded" }), beat("landed", swing, { root: hips(0, share * step), sets: "loaded" }),
       beat("left", holds, { root: hips(0, share * step) }),
       ...(back === null ? [] : [
-        beat("raised", back / 2, { named: [footRaised("left", { x: 0, y: 0.05, z: step / 2 })], sets: "left" }), beat("home", back / 2, { root: hips(0, 0), sets: "left" }),
+        beat("raised", back / 2, { named: [footRaised("left", limbs.legs({ x: 0, y: 0.054, z: step / 2 }))], sets: "left" }), beat("home", back / 2, { root: hips(0, 0), sets: "left" }),
       ]),
     ],
     contacts: [
       ...["rightHeel", "rightToePads"].map((part) => ({ a: onPart("ground", "top"), b: onPart("a", part), hold: keptFrom(STAGE_START), from: "begin", to: null, sets: null })),
       ...parts.map((part) => ({ a: onPart("ground", "top"), b: onPart("a", part), hold: keptFrom(STAGE_START), from: "begin", to: "loaded", sets: null })),
-      ...parts.map((part) => footing(part, { z: step }, { from: "landed", to: back === null ? null : "left", sets: null })),
+      ...parts.map((part) => footing(part, limbs.legs({ z: step }), { from: "landed", to: back === null ? null : "left", sets: null })),
       ...(back === null ? [] : parts.map((part) => footing(part, {}, { from: "home", to: null, sets: null }))),
     ],
   });
