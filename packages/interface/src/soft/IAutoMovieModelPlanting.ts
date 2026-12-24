@@ -24,7 +24,7 @@ export namespace IAutoMovieModelPlanting {
     plan: IAutoMoviePlantingMeshPlan;
 
     /**
-     * One part for each part of the plan that holds a triangle. An instance set
+     * One part for each part of the plan that holds a triangle. A population
      * with the placements of an arrangement as its explicit layout draws a bed of
      * it, with the models of coarser levels as its levels of detail.
      */

@@ -39,6 +39,16 @@ export interface IAutoMovieInstanceVariation {
    */
   tint?: boolean;
 
+  /**
+   * Share of its cycle over which the members spread the start of the motion that
+   * their model repeats: 1 when absent, so no two keep step but by chance, and 0
+   * for members that all begin together.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
+  phase?: number;
+
   /** Named bounded numeric traits regenerated from seed and slot. */
   traits: Array<IAutoMovieInstanceVariation.ITrait>;
 }

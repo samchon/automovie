@@ -13,8 +13,6 @@ export type AutoMovieRenderViewerSubjectKind =
   | "prototype"
   | "mesh"
   | "primitive"
-  | "formation"
+  | "population"
   | "slot"
-  | "instance-set"
-  | "instance"
   | (string & {});

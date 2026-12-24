@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieInstanceSetPlacement, IAutoMovieInstanceVariation } from "@automovie/interface";
+import type { IAutoMoviePopulationMembers, IAutoMovieInstanceVariation } from "@automovie/interface";
 
 import { prepareSeededInstanceRotation } from "./prepareSeededInstanceRotation";
 
 // A uniform unit scale with no palette or traits, so only the rotation range varies.
-function placement(rotation: Pick<IAutoMovieInstanceVariation, "rotationDeg">): IAutoMovieInstanceSetPlacement {
+function placement(rotation: Pick<IAutoMovieInstanceVariation, "rotationDeg">): IAutoMoviePopulationMembers {
   const variation: IAutoMovieInstanceVariation = { scale: { min: 1, max: 1 }, palette: [], traits: [], ...rotation };
-  return { seed: 9, variation } as IAutoMovieInstanceSetPlacement;
+  return { seed: 9, variation } as IAutoMoviePopulationMembers;
 }
 
 describe("prepareSeededInstanceRotation", () => {

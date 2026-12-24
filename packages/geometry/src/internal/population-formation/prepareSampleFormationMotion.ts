@@ -1,6 +1,6 @@
 import type {
   IAutoMovieFormationMotion,
-  IAutoMovieFormationPlacement,
+  IAutoMoviePopulationPlacement,
   IAutoMovieFormationReform,
   IAutoMovieSampledFormationMotion,
 } from "@automovie/interface";
@@ -92,7 +92,7 @@ export function prepareSampleFormationMotion(
     {
       sample,
       prepareSlots: (
-        design: IAutoMovieFormationPlacement,
+        design: IAutoMoviePopulationPlacement,
       ): AutoMovieGeometryPopulationFormation.IFormationSlots =>
         prepareReformSlots(design, layouts),
     },

@@ -14,7 +14,7 @@ export namespace IAutoMovieSummarizeCompiledSlotChunks {
    * Each slot from zero through count - 1 is sampled exactly once in ascending
    * order and folded into its chunk and the whole population. Bounds are exact
    * component extrema of placement points, excluding model geometry and later
-   * motion; centroids are order-dependent running means. Formation heroes are
+   * motion; centroids are order-dependent running means. Heroes are
    * included here, before materialization adds anonymous counts. Population
    * callers admit positive integer count/chunkSize. A zero count produces no
    * chunks and an infinite-sentinel whole bound with zero centroid, not an

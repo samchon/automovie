@@ -1,36 +1,30 @@
 import type {
-  IAutoMovieFormationPlacement,
+  IAutoMoviePopulationPlacement,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareReadGroundHeight } from "../world-surface-height/prepareReadGroundHeight";
-import type { ILocalFormationPoint } from "./ILocalFormationPoint";
-import { prepareWorldFormationPoint } from "./prepareWorldFormationPoint";
+import { preparePopulationFrame } from "./preparePopulationFrame";
 
+/**
+ * Prepare the way from the frame of a population to the world. Over the ground
+ * that carries it a point rises by the ground there above that at the anchor.
+ */
 export function prepareGroundedFormationPoint(
-  formation: IAutoMovieFormationPlacement,
-): (point: ILocalFormationPoint) => IAutoMovieVector3 {
-  const ground = formation.ground;
-  const height =
-    ground === undefined || ground.length === 0
-      ? undefined
-      : prepareReadGroundHeight(ground);
-  const datum = height?.(formation.anchor) ?? null;
-  if (datum === null) {
-    const radians: number = (formation.facingDeg * Math.PI) / 180;
-    const cosine: number = Math.cos(radians);
-    const sine: number = Math.sin(radians);
-    const ax: number = formation.anchor.x;
-    const ay: number = formation.anchor.y;
-    const az: number = formation.anchor.z;
-    return (point: ILocalFormationPoint): IAutoMovieVector3 => ({
-      x: ax + point.x * cosine + point.z * sine,
-      y: ay,
-      z: az - point.x * sine + point.z * cosine,
-    });
-  }
-  return prepareWorldFormationPoint(formation, (point): number => {
-    const here = height!(point);
-    return here === null ? 0 : here - datum;
+  population: IAutoMoviePopulationPlacement,
+): (point: IAutoMovieVector3) => IAutoMovieVector3 {
+  const { world } = preparePopulationFrame(population);
+  const ground = population.ground;
+  if (ground === undefined || ground.length === 0) return world;
+  const height = prepareReadGroundHeight(ground);
+  const datum: number | null = height({
+    x: population.anchor.x,
+    z: population.anchor.z,
   });
+  if (datum === null) return world;
+  return (point): IAutoMovieVector3 => {
+    const at: IAutoMovieVector3 = world(point);
+    const here: number | null = height({ x: at.x, z: at.z });
+    return here === null ? at : { ...at, y: at.y + (here - datum) };
+  };
 }

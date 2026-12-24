@@ -2,7 +2,7 @@ import type { IAutoMovieFormationMotion } from "./IAutoMovieFormationMotion";
 import type { IAutoMovieFormationSlotState } from "./IAutoMovieFormationSlotState";
 
 /**
- * One source-authored exception naming members inside one compiled formation.
+ * One source-authored exception naming members inside one population.
  *
  * Unit-level cues move the whole formation; this sparse channel names
  * individual slot exceptions. Stored cue data grows with authored cues and slot
@@ -24,12 +24,12 @@ export interface IAutoMovieFormationSlotMotion {
   /** Stable cue id, unique inside one shot. */
   id: string;
 
-  /** Participating compiled formation id. */
+  /** Id of the population. */
   formation: string;
 
   /**
    * Nonempty list of unique zero-based safe integer slot indices below the
-   * compiled formation's count. Each index names an anonymous member.
+   * population's count. Each index names an anonymous member.
    *
    * Several slots share one cue when the same thing happens to each of them at
    * the same time; a member that needs its own timing gets its own cue.

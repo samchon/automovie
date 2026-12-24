@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieFormationPlacement,
+  IAutoMoviePopulationPlacement,
   IAutoMovieGroundQueryPoint,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -19,13 +19,13 @@ import { prepareReadGroundSample } from "../world-surface-height/prepareReadGrou
  * ground and where the ground has no normal.
  */
 export function prepareFormationSlotRotation(
-  formation: Pick<IAutoMovieFormationPlacement, "facingDeg" | "lean" | "ground">,
+  formation: Pick<IAutoMoviePopulationPlacement, "facingDeg" | "lean" | "ground">,
 ): (point: IAutoMovieGroundQueryPoint) => IAutoMovieQuaternion {
   const upright: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle(
     UP,
   )(formation.facingDeg);
   const lean: number = formation.lean ?? 0;
-  const ground: IAutoMovieFormationPlacement["ground"] = formation.ground;
+  const ground: IAutoMoviePopulationPlacement["ground"] = formation.ground;
   if (lean === 0 || ground === undefined || ground.length === 0)
     return (): IAutoMovieQuaternion => ({ ...upright });
   const sample: ReturnType<typeof prepareReadGroundSample> =

@@ -2,9 +2,8 @@ import type { IAutoMovieBuiltEnvironment } from "../../architecture/IAutoMovieBu
 import type { IAutoMovieFlameCue } from "../../cinematics/IAutoMovieFlameCue";
 import type { IAutoMovieSurfaceGraphicTrack } from "../../cinematics/IAutoMovieSurfaceGraphicTrack";
 import type { IAutoMovieModel } from "../../model/IAutoMovieModel";
-import type { IAutoMovieCompiledFormation } from "../../production/formation/IAutoMovieCompiledFormation";
+import type { IAutoMovieCompiledPopulation } from "../../production/population/IAutoMovieCompiledPopulation";
 import type { IAutoMovieCompiledEffect } from "../../production/scene/IAutoMovieCompiledEffect";
-import type { IAutoMovieCompiledInstanceSet } from "../../production/subject/IAutoMovieCompiledInstanceSet";
 import type { IAutoMovieSceneDisplay } from "../../scene/IAutoMovieSceneDisplay";
 import type { IAutoMovieFontSource } from "../../typography/IAutoMovieFontSource";
 import type { IAutoMovieRenderTextureResidency } from "../material/IAutoMovieRenderTextureResidency";
@@ -36,16 +35,11 @@ export interface IAutoMovieRenderSubject {
   /** Structured buildings retained by the compiled shot, if any. */
   environments?: readonly IAutoMovieBuiltEnvironment[];
 
-  /** Compact general instance runtimes placed by the production world. */
-  instanceSets?: readonly IAutoMovieCompiledInstanceSet[];
-
   /**
-   * Compact character formations drawn as camera-selected instanced batches.
-   *
-   * Heroes already occur as ordinary scene nodes; this list carries the
-   * anonymous population that no node expansion is allowed to materialize.
+   * Compiled populations, drawn as instanced batches that the camera selects. The
+   * heroes of a population are nodes of the scene; the other members are none.
    */
-  formations?: readonly IAutoMovieCompiledFormation[];
+  populations?: readonly IAutoMovieCompiledPopulation[];
 
   /** Bounded builder-owned particle effects drawn as instanced billboards. */
   effects?: readonly IAutoMovieCompiledEffect[];

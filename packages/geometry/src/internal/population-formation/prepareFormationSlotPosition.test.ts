@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieFormationLayout, IAutoMovieFormationPlacement } from "@automovie/interface";
+import type { IAutoMoviePopulationLayout, IAutoMoviePopulationPlacement } from "@automovie/interface";
 
 import { prepareFormationSlotPosition } from "./prepareFormationSlotPosition";
 
 // Two files 2 m apart about the anchor; the column puts slot 1 3 m ahead.
-const LINE: IAutoMovieFormationLayout = { kind: "line", files: 2, ranks: 1, spacing: { lateral: 2, depth: 1 } };
-const COLUMN: IAutoMovieFormationLayout = { kind: "column", files: 1, ranks: 2, spacing: { lateral: 1, depth: 3 } };
-const FORMATION: IAutoMovieFormationPlacement = {
+const LINE: IAutoMoviePopulationLayout = { kind: "grid", rows: 1, columns: 2, spacing: { x: 2, z: 1 } };
+const COLUMN: IAutoMoviePopulationLayout = { kind: "grid", order: "columns", rows: 2, columns: 1, spacing: { x: 1, z: 3 } };
+const FORMATION: IAutoMoviePopulationPlacement = {
   id: "unit",
   count: 2,
   layout: LINE,

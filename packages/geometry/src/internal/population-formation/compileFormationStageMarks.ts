@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieFormationDesign,
-  IAutoMovieFormationPlacement,
   IAutoMovieFormationSlotMotion,
   IAutoMovieFormationSlotState,
   IAutoMovieFormationStageMarkSet,
+  IAutoMoviePopulationDesign,
+  IAutoMoviePopulationPlacement,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -11,7 +11,7 @@ import { IAutoMovieGeometryIdentityFormationSlotState } from "../../constants/IA
 import type { TellPopulation } from "../population-runtime/TellPopulation";
 import { refusePopulation } from "../population-runtime/refusePopulation";
 import type { IFormationStageMarkSlot } from "./IFormationStageMarkSlot";
-import { prepareFormationSlotPosition } from "./prepareFormationSlotPosition";
+import { prepareFormationPlacement } from "./prepareFormationPlacement";
 
 /**
  * Compile the marks that can be played. A set that begins too early begins where
@@ -20,26 +20,20 @@ import { prepareFormationSlotPosition } from "./prepareFormationSlotPosition";
  * the first fault throws.
  */
 export function compileFormationStageMarks(
-  design: IAutoMovieFormationDesign,
+  design: IAutoMoviePopulationPlacement &
+    Pick<IAutoMoviePopulationDesign, "heroes">,
   sets: readonly IAutoMovieFormationStageMarkSet[],
   tell: TellPopulation = refusePopulation,
 ): IAutoMovieFormationSlotMotion[] {
-  const local: IAutoMovieFormationPlacement = {
-    id: design.id,
-    count: design.count,
-    layout: design.layout,
-    blocks: design.blocks,
-    seed: design.seed,
-    anchor: { x: 0, y: 0, z: 0 },
-    facingDeg: 0,
-  };
   const heroes: Set<number> = new Set(
-    design.heroOverrides.map((hero) => hero.slot),
+    design.heroes?.map((hero) => hero.slot),
   );
   const slots: Map<number, IFormationStageMarkSlot> = new Map();
   const ids: Set<string> = new Set();
   const motions: IAutoMovieFormationSlotMotion[] = [];
-  const place = prepareFormationSlotPosition(local);
+  // Marks are in the frame of the population, where its members rest before
+  // heading and ground.
+  const place = prepareFormationPlacement(design, (point) => point);
   let end: number = 0;
   for (const [index, set] of sets.entries()) {
     const path: string = `sets[${index}]`;

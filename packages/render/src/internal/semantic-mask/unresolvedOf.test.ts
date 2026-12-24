@@ -14,8 +14,8 @@ function entry(id: string, kind: string, nodes: string[]): IAutoMovieSemanticMas
 
 function mask(entries: IAutoMovieSemanticMaskEntry[]): IAutoMovieSemanticMask {
   return {
-    version: 2,
-    protocol: "automovie.semantic-mask.v2",
+    version: 3,
+    protocol: "automovie.semantic-mask.v3",
     background: "#000000",
     entries,
     unaddressed: [],
@@ -29,14 +29,14 @@ describe("unresolvedOf", (): void => {
     const source: IAutoMovieSemanticMask = mask([
       entry("door", "opening", ["door"]),
       resolved,
-      entry("crowd", "instance-set", ["crowd"]),
+      entry("crowd", "population", ["crowd"]),
       entry("chair", "node", ["chair"]),
     ]);
     assert.deepEqual(unresolvedOf(source, new Map([[new THREE.Object3D(), resolved]])), ["door", "crowd", "chair"]);
   });
 
   test("ignores an entry with no nodes, whatever its kind", (): void => {
-    assert.deepEqual(unresolvedOf(mask([entry("room", "space", []), entry("crowd", "instance-set", [])]), new Map()), []);
+    assert.deepEqual(unresolvedOf(mask([entry("room", "space", []), entry("crowd", "population", [])]), new Map()), []);
   });
 
   test("matches resolution by entry id, not by entry identity", (): void => {

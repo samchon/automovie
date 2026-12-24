@@ -1,6 +1,5 @@
 import {
   IAutoMovieConstraintError,
-  IAutoMovieFormationDesign,
   IAutoMovieFormationMotion,
   IAutoMovieFormationSlotMotion,
   IAutoMovieFormationSlotState,
@@ -10,18 +9,16 @@ import {
   type IAutoMovieFormationBounds,
   type IAutoMovieFormationCadenceSegment,
   type IAutoMovieFormationGroundRelief,
-  type IAutoMovieFormationGrounding,
   type IAutoMovieFormationLodInput,
   type IAutoMovieFormationLodSelection,
   type IAutoMovieFormationMotionState,
-  type IAutoMovieFormationPlacement,
   type IAutoMovieFormationReform,
-  type IAutoMovieFormationSlot,
   type IAutoMovieFormationSlotPlacement,
-  type IAutoMovieFormationSlotRecord,
   type IAutoMovieFormationStageMarkSet,
   type IAutoMovieGroundQueryPoint,
   type IAutoMoviePlaceFormationSlot,
+  type IAutoMoviePopulationDesign,
+  type IAutoMoviePopulationPlacement,
   type IAutoMovieQuaternion,
   type IAutoMovieSampledFormationMotion,
   type IAutoMovieTransform,
@@ -35,14 +32,8 @@ import {
   formationGroundRelief as formationGroundReliefImplementation,
 } from "../internal/population-formation/formationGroundRelief";
 import {
-  formationSlot as formationSlotImplementation,
-} from "../internal/population-formation/formationSlot";
-import {
   formationSlotPosition as formationSlotPositionImplementation,
 } from "../internal/population-formation/formationSlotPosition";
-import {
-  formationSlotRecord as formationSlotRecordImplementation,
-} from "../internal/population-formation/formationSlotRecord";
 import {
   prepareComposeFormationHeroTransform as prepareComposeFormationHeroTransformImplementation,
 } from "../internal/population-formation/prepareComposeFormationHeroTransform";
@@ -109,7 +100,8 @@ export namespace AutoMovieGeometryPopulationFormation {
    *   `[0, design.count)`.
    */
   export function compileFormationStageMarks(
-    design: IAutoMovieFormationDesign,
+    design: IAutoMoviePopulationPlacement &
+      Pick<IAutoMoviePopulationDesign, "heroes">,
     sets: readonly IAutoMovieFormationStageMarkSet[],
   ): IAutoMovieResult<IAutoMovieFormationSlotMotion[], IAutoMovieConstraintError, IAutoMovieFormationSlotMotion[]> {
     return gatherPopulations((tell) =>
@@ -242,36 +234,11 @@ export namespace AutoMovieGeometryPopulationFormation {
   }
 
   /**
-   * Regenerate one exact formation slot from its design, in constant memory.
+   * Where one member of a population stands at rest, in world space.
    *
-   * Measurement scripts call this on loaded design records. The compiled path,
-   * `compiledFormationSlot` behind the source oracle, hands the same
-   * {@link formationSlotRecord} identity law and {@link formationSlotPosition}
-   * placement a compiled formation, so a slot asked of a design grounded on the
-   * compiled terrain snapshot equals the slot the viewer draws. Without
-   * `ground`, the member stands at the anchor's height. No filesystem or
-   * project state is consulted. Throws a `RangeError` for a slot outside `[0,
-   * count)`.
-   */
-  export function formationSlot(
-    formation: IAutoMovieFormationDesign & IAutoMovieFormationGrounding,
-    slot: number,
-  ): IAutoMovieFormationSlot {
-    return formationSlotImplementation(formation, slot);
-  }
-
-  /**
-   * Where one slot of a formation stands at rest, in world space.
-   *
-   * The position half of `formationSlot`, taken on its own because a consumer
-   * that only asks where a member is should not have to hold the hero overrides
-   * and model group that name it. The compiled formation carries exactly this
-   * much, so the builder, the overlap and ground gates, the geometry
-   * measurement and the viewer all place a member through this one function,
-   * and a gate and a renderer cannot disagree about where a unit is standing.
-   *
-   * The slot is laid out in the unit's own frame by its layout and dressing,
-   * rotated by `facingDeg` about the anchor, and raised by
+   * Every reader places a member through this one law. The slot is laid out in
+   * the frame of the population by its layout and dressing, turned by `facingDeg`
+   * about the anchor, and raised by
    * {@link formationGroundRelief}: the ground under the member, not the ground
    * under the group. With a `reform`, the previous completed layout's point (or
    * the designed point when fromLayout is absent) and target local point are
@@ -281,14 +248,15 @@ export namespace AutoMovieGeometryPopulationFormation {
    *
    * A design laid in blocks (`blocks`) places a slot by its block's layout,
    * turned by the block's facing and moved by its offset in the unit's frame,
-   * before the same heading and relief; a re-form reads the one layout and is
-   * not applied to blocks.
+   * before the same heading and relief. A re-form carries it from there to the
+   * layout of the cue. Where that layout has no place for the slot, the member
+   * stays where it comes from.
    *
-   * The slot must be a safe integer in `[0, formation.count)`. An invalid index
-   * throws a `RangeError` before layout or terrain is read.
+   * An index outside `[0, formation.count)` and a slot for which the design has
+   * no place throw a `RangeError`.
    */
   export function formationSlotPosition(
-    formation: IAutoMovieFormationPlacement,
+    formation: IAutoMoviePopulationPlacement,
     slot: number,
     reform: IAutoMovieFormationReform | null = null,
   ): IAutoMovieVector3 {
@@ -297,7 +265,7 @@ export namespace AutoMovieGeometryPopulationFormation {
 
   /** Prepare fixed terrain and heading for all of a formation's slots. */
   export function prepareFormationSlotPosition(
-    formation: IAutoMovieFormationPlacement,
+    formation: IAutoMoviePopulationPlacement,
   ): (
     slot: number,
     reform?: IAutoMovieFormationReform | null,
@@ -313,29 +281,9 @@ export namespace AutoMovieGeometryPopulationFormation {
    * ground and where the ground has no normal.
    */
   export function prepareFormationSlotRotation(
-    formation: Pick<IAutoMovieFormationPlacement, "facingDeg" | "lean" | "ground">,
+    formation: Pick<IAutoMoviePopulationPlacement, "facingDeg" | "lean" | "ground">,
   ): (point: IAutoMovieGroundQueryPoint) => IAutoMovieQuaternion {
     return prepareFormationSlotRotationImplementation(formation);
-  }
-
-  /**
-   * The member record one formation slot regenerates to.
-   *
-   * A design and a compiled formation share this identity law and differ only
-   * in what they hand it: where a promoted hero is spelled, and the terrain the
-   * slot's position is placed on. A hero slot is named by its actor and an
-   * anonymous slot by `formation:<id>:slot:<six-digit slot>`; every member
-   * carries the base model and the designed heading; and its motion phase in
-   * `[0, 1)` is seeded by the formation seed and the slot under the phase
-   * domain constant, whichever actor or position it is handed. The slot index
-   * is not range-checked here; the caller's placement already refused it.
-   */
-  export function formationSlotRecord(
-    formation: IAutoMovieFormationSlotRecord.IFormation,
-    slot: number,
-    member: IAutoMovieFormationSlotRecord.IMember,
-  ): IAutoMovieFormationSlot {
-    return formationSlotRecordImplementation(formation, slot, member);
   }
 
   /**
@@ -460,7 +408,7 @@ export namespace AutoMovieGeometryPopulationFormation {
     /** The motion and its selected arrangement at second `t`. */
     sample: (t: number) => IFormationMotionSample;
     /** Prepare the members' slot readers for a designed placement. */
-    prepareSlots: (design: IAutoMovieFormationPlacement) => IFormationSlots;
+    prepareSlots: (design: IAutoMoviePopulationPlacement) => IFormationSlots;
   }
 
   /** The unit's designed placement and its member-specific reform readers. */

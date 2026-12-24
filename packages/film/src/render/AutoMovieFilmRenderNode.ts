@@ -16,10 +16,6 @@ export namespace AutoMovieFilmRenderNode {
     return `effect:${zone}:${effect}`;
   }
 
-  /** Name of the viewer group drawing the members of one formation. */
-  export function autoMovieFormationNodeName(formation: string): string {
-    return `formation:${formation}`;
-  }
 
   /** Name of the viewer object drawing one fluid domain's free surface. */
   export function autoMovieFluidSurfaceNodeName(domain: string): string {
@@ -27,11 +23,11 @@ export namespace AutoMovieFilmRenderNode {
   }
 
   /**
-   * Name of the viewer group drawing the members of one instance set, which is
-   * also its semantic mask id.
+   * Name of the viewer group drawing the members of one population, which is also
+   * its semantic mask id.
    */
-  export function autoMovieInstanceSetNodeName(instanceSet: string): string {
-    return `instance-set:${instanceSet}`;
+  export function autoMoviePopulationNodeName(population: string): string {
+    return `population:${population}`;
   }
 
   /**

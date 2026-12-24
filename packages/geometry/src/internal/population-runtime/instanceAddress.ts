@@ -1,15 +1,17 @@
-import type {
-  IAutoMovieCompiledInstanceSet,
-  IAutoMovieExplicitInstanceTransform,
-} from "@automovie/interface";
+import type { IAutoMoviePopulationPlacement } from "@automovie/interface";
 
+import { statedPopulationMember } from "./statedPopulationMember";
+
+/** The id of one member among all members of all populations. */
 export function instanceAddress(
-  set: IAutoMovieCompiledInstanceSet,
+  population: Pick<IAutoMoviePopulationPlacement, "id" | "layout" | "blocks">,
   slot: number,
 ): string {
-  const explicit: IAutoMovieExplicitInstanceTransform | undefined =
-    set.layout.kind === "explicit" ? set.layout.transforms[slot] : undefined;
-  return explicit === undefined
-    ? `instance:${set.id}:slot:${String(slot).padStart(6, "0")}`
-    : `instance:${set.id}:${explicit.id}`;
+  const stated: string | undefined = statedPopulationMember(
+    population,
+    slot,
+  )?.id;
+  return stated === undefined
+    ? `population:${population.id}:slot:${String(slot).padStart(6, "0")}`
+    : `population:${population.id}:${stated}`;
 }

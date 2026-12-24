@@ -52,7 +52,7 @@ export interface IAutoMovieProductionSoundEvent {
 
   /**
    * How many individual sources the event's subjects contain: one for a scene
-   * node, the member count for a formation or an instance set, summed over
+   * node, the member count for a population, summed over
    * every subject the event names.
    *
    * This is what makes a mass sound like a mass. A group used to contribute
@@ -63,7 +63,7 @@ export interface IAutoMovieProductionSoundEvent {
 
   /**
    * Square root of the modeled source variance in metres about emitter.
-   * Formations and instance sets use a uniform-box approximation from compiled
+   * Populations use a uniform-box approximation from compiled
    * position bounds, rather than measuring every member.
    *
    * Zero for a single node. A crowd has a radius, and a source with a radius is

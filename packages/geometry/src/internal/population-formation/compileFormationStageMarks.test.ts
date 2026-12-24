@@ -1,20 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieFormationDesign, IAutoMovieFormationStageMarkSet } from "@automovie/interface";
+import type { IAutoMoviePopulationDesign, IAutoMovieFormationStageMarkSet } from "@automovie/interface";
 
 import { compileFormationStageMarks } from "./compileFormationStageMarks";
 
 // Two files 2 m apart and two ranks 3 m apart: slot 0 rests at (-1, 0) and
 // slot 2 at (-1, 3) in the unit's own axes, wherever the unit stands.
-const DESIGN: IAutoMovieFormationDesign = {
+const DESIGN: IAutoMoviePopulationDesign = {
   id: "unit",
   model: "walker",
   count: 4,
-  layout: { kind: "line", files: 2, ranks: 2, spacing: { lateral: 2, depth: 3 } },
+  layout: { kind: "grid", rows: 2, columns: 2, spacing: { x: 2, z: 3 } },
   anchor: { x: 100, y: 0, z: -50 },
   facingDeg: 45,
   seed: 1,
-  heroOverrides: [{ slot: 3, actor: "hero" }],
+  heroes: [{ slot: 3, actor: "hero" }],
 };
 
 function set(

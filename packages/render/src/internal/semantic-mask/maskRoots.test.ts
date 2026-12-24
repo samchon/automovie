@@ -17,8 +17,8 @@ function entry(id: string, kind: string, nodes: string[]): IAutoMovieSemanticMas
 
 function mask(entries: IAutoMovieSemanticMaskEntry[]): IAutoMovieSemanticMask {
   return {
-    version: 2,
-    protocol: "automovie.semantic-mask.v2",
+    version: 3,
+    protocol: "automovie.semantic-mask.v3",
     background: "#000000",
     entries,
     unaddressed: [],
@@ -68,7 +68,7 @@ describe("maskRoots", (): void => {
     scene.add(new THREE.Group().add(crowd, leaf));
     const roots: Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> = maskRoots({
       scene,
-      mask: mask([entry("crowd", "instance-set", ["crowd"]), entry("slab", "element", ["tower/loft-slab"])]),
+      mask: mask([entry("crowd", "population", ["crowd"]), entry("slab", "element", ["tower/loft-slab"])]),
     });
     assert.deepEqual(
       [...roots].map(([object, bound]): [string, string] => [object.name, bound.id]),

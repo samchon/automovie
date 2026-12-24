@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieFormationSlot } from "../formation/IAutoMovieFormationSlot";
-import type { IAutoMovieInstanceSlot } from "../subject/IAutoMovieInstanceSlot";
+import type { IAutoMoviePopulationSlot } from "../population/IAutoMoviePopulationSlot";
 
 /**
  * Deterministic geometry and compact-member helpers exposed to a shot source
@@ -21,17 +20,11 @@ export interface IAutoMovieSourceOracle {
   groundHeight(point: IAutoMovieSourceOracle.IGroundHeightPoint): number;
 
   /**
-   * Regenerate one compiled formation slot without expanding its population;
-   * missing ids or out-of-range indices throw RangeError.
+   * Prepare one compiled population and return a reader that regenerates a slot
+   * without expanding it. A missing id throws RangeError at the preparation and
+   * an index out of range at the read.
    */
-  formationSlot(formation: string, slot: number): IAutoMovieFormationSlot;
-
-  /**
-   * Prepare one compiled general-instance set and return a reader that
-   * regenerates a slot without expanding its population; a missing id throws
-   * RangeError at the preparation and an out-of-range index at the read.
-   */
-  instanceSlot(instanceSet: string): (slot: number) => IAutoMovieInstanceSlot;
+  populationSlot(population: string): (slot: number) => IAutoMoviePopulationSlot;
 }
 
 /** Named shapes of `IAutoMovieSourceOracle`. */

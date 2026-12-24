@@ -15,7 +15,7 @@ export function filmEffectWorld(): IAutoMovieWorldDesign {
     landmarks: [],
     surfaces: [],
     routes: [],
-    instanceSets: [],
+    populations: [],
     effectRecipes: [filmEffectRecipe()],
     effectZones: [
       filmEffectZone("yard"),

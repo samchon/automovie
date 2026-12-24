@@ -1,0 +1,16 @@
+export type * from "./IAutoMovieCompiledPopulation";
+export type * from "./IAutoMovieMaterializeCompiledPopulation";
+export type * from "./IAutoMoviePopulationBlock";
+export type * from "./IAutoMoviePopulationChunk";
+export type * from "./IAutoMoviePopulationDesign";
+export type * from "./IAutoMoviePopulationDressing";
+export type * from "./IAutoMoviePopulationLayout";
+export type * from "./IAutoMoviePopulationLayoutAlongRoute";
+export type * from "./IAutoMoviePopulationLayoutArc";
+export type * from "./IAutoMoviePopulationLayoutExplicit";
+export type * from "./IAutoMoviePopulationLayoutGrid";
+export type * from "./IAutoMoviePopulationLayoutScatter";
+export type * from "./IAutoMoviePopulationLayoutWedge";
+export type * from "./IAutoMoviePopulationMembers";
+export type * from "./IAutoMoviePopulationPlacement";
+export type * from "./IAutoMoviePopulationSlot";

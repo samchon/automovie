@@ -1,5 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieInstanceSetDesign } from "../production/subject/IAutoMovieInstanceSetDesign";
+import type { IAutoMoviePopulationDesign } from "../production/population/IAutoMoviePopulationDesign";
 
 /**
  * One compact population of repeated members standing in one logical space.
@@ -7,7 +7,7 @@ import type { IAutoMovieInstanceSetDesign } from "../production/subject/IAutoMov
  * A population pairs a logical-space id with the thing itself, as
  * {@link IAutoMovieBuiltSurface} does. It is a building fact with an owner, not
  * a world fact that overlaps a building. The set is held by value and lowered
- * to the production world as the same instance set. One placement law therefore
+ * to the production world as the same population. One placement law therefore
  * serves both the render and every building query, with no second record of the
  * world extent.
  */
@@ -51,7 +51,7 @@ export interface IAutoMovieBuiltPopulation {
    * Every layout may be used. The route or the terrain that one names belongs to
    * the production world, which resolves it and tells a missing one.
    */
-  set: IAutoMovieInstanceSetDesign;
+  set: IAutoMoviePopulationDesign;
 }
 
 /** Bounds shared by a population's prototypes. */

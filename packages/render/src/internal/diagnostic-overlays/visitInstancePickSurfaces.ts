@@ -39,21 +39,15 @@ export function visitInstancePickSurfaces(
   );
   if (source === undefined) return "unbound";
   const { geometry, parts, explicit } = source;
-  const formation: AutoMovieRenderCollisionSource.IInstances | undefined =
-    source.prototype === undefined
-      ? readBoundCollisionInstances(mesh)
-      : undefined;
-  // Formation slots belong to the collision binding of the selected tier.
-  // General sets already publish their slot order for the semantic mask.
-  const slots: readonly number[] | undefined = source.prototype === undefined
-    ? formation?.slots
-    : mesh.userData.automovieSlots;
+  const bound: AutoMovieRenderCollisionSource.IInstances | undefined =
+    readBoundCollisionInstances(mesh);
+  const slots: readonly number[] | undefined = bound?.slots;
   if (
     mesh.parent !== source.root ||
     mesh.geometry !== geometry ||
     !matchesTopologyInput(parts.input, geometry, "buffers") ||
     geometry.groups.length !== parts.ranges.length ||
-    slots === undefined || mesh.count > slots.length ||
+    bound === undefined || slots === undefined || mesh.count > slots.length ||
     (explicit !== undefined && mesh.count > explicit.length) ||
     mesh.morphTexture !== null ||
     mesh.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender ||
@@ -90,7 +84,7 @@ export function visitInstancePickSurfaces(
     !bounds.equals(geometry.boundingBox)
   )
     return "stale";
-  const root: string = formation?.id ?? source.root.name;
+  const root: string = bound.id;
   const local: THREE.Matrix4 = new THREE.Matrix4();
   const world: THREE.Matrix4 = new THREE.Matrix4();
   const box: THREE.Box3 = new THREE.Box3();

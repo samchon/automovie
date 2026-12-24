@@ -1,4 +1,4 @@
-import type { IAutoMovieInstanceSetDesign } from "../subject/IAutoMovieInstanceSetDesign";
+import type { IAutoMoviePopulationDesign } from "../population/IAutoMoviePopulationDesign";
 import type { IAutoMovieEffectRecipe } from "./IAutoMovieEffectRecipe";
 import type { IAutoMovieWorldEffectZone } from "./IAutoMovieWorldEffectZone";
 import type { IAutoMovieWorldLandmark } from "./IAutoMovieWorldLandmark";
@@ -31,6 +31,6 @@ export interface IAutoMovieWorldDesign {
   /** Deterministic effect regions bound to recipes. */
   effectZones: IAutoMovieWorldEffectZone[];
 
-  /** Compact non-formation instance sets such as civilians, trees, or debris. */
-  instanceSets: IAutoMovieInstanceSetDesign[];
+  /** Populations such as a herd, a crowd, trees or debris. */
+  populations: IAutoMoviePopulationDesign[];
 }

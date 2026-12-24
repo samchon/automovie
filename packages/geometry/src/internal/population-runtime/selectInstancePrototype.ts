@@ -7,7 +7,7 @@ import type { TellPopulation } from "./TellPopulation";
 import { prepareSelectInstancePrototype } from "./prepareSelectInstancePrototype";
 
 export function selectInstancePrototype<T extends Pick<IAutoMovieCompiledInstancePrototype, "id" | "model" | "weight">>(
-  source: IAutoMovieSelectInstancePrototype.IInstanceSet<T>, slot: number, explicit?: string, tell?: TellPopulation,
+  source: IAutoMovieSelectInstancePrototype.IPopulation<T>, slot: number, explicit?: string, tell?: TellPopulation,
 ): T {
   return prepareSelectInstancePrototype(source, tell)(slot, explicit);
 }

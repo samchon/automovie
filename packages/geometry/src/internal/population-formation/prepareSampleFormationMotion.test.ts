@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieFormationLayout,
+  IAutoMoviePopulationLayout,
   IAutoMovieFormationMotion,
   IAutoMovieFormationMotionState,
 } from "@automovie/interface";
@@ -12,15 +12,15 @@ function state(x: number, facingOffsetDeg: number, lateral: number): IAutoMovieF
   return { translation: { x, y: 0, z: 0 }, facingOffsetDeg, spacingScale: { lateral, depth: 1 } };
 }
 
-const COLUMN: IAutoMovieFormationLayout = { kind: "column", files: 1, ranks: 4, spacing: { lateral: 1, depth: 1 } };
-const WEDGE: IAutoMovieFormationLayout = { kind: "wedge", depth: 2, spacing: { lateral: 1, depth: 1 } };
+const COLUMN: IAutoMoviePopulationLayout = { kind: "grid", order: "columns", rows: 4, columns: 1, spacing: { x: 1, z: 1 } };
+const WEDGE: IAutoMoviePopulationLayout = { kind: "wedge", spacing: { x: 1, z: 1 } };
 
 function cue(
   id: string,
   start: number,
   from: IAutoMovieFormationMotionState,
   to: IAutoMovieFormationMotionState,
-  layout?: IAutoMovieFormationLayout,
+  layout?: IAutoMoviePopulationLayout,
 ): IAutoMovieFormationMotion {
   return {
     id,

@@ -15,7 +15,7 @@ function install(scene: THREE.Scene, mode: AutoMovieGuidePass | "inverse" | "sem
     return applySceneSemanticMask({
       scene, design: { ...sceneFixture(), nodes: [] },
       mask: {
-        version: 2, protocol: "automovie.semantic-mask.v2", background: "#000000",
+        version: 3, protocol: "automovie.semantic-mask.v3", background: "#000000",
         entries: [{ id: "card", kind: "node", label: null, color: "#00ff00", owner: null, nodes: ["card"], slot: null }],
         unaddressed: [], digest: "digest",
       },

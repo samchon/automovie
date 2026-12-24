@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieInstanceSetDesign,
   IAutoMovieInstanceVariation,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
@@ -9,7 +8,7 @@ import { ordered } from "./ordered";
 import { validateBuiltPopulationPositive } from "./validateBuiltPopulationPositive";
 
 export function validateVariation(
-  variation: IAutoMovieInstanceSetDesign["variation"],
+  variation: IAutoMovieInstanceVariation,
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
@@ -32,7 +31,7 @@ export function validateVariation(
     "population scale range",
     collector,
   );
-  const scale3: IAutoMovieInstanceSetDesign["variation"]["scale3"] =
+  const scale3: IAutoMovieInstanceVariation["scale3"] =
     variation.scale3;
   if (scale3 !== undefined)
     for (const axis of VALIDATE_BUILT_POPULATION_AXES) {
@@ -56,7 +55,7 @@ export function validateVariation(
         collector,
       );
     }
-  const rotation: IAutoMovieInstanceSetDesign["variation"]["rotationDeg"] =
+  const rotation: IAutoMovieInstanceVariation["rotationDeg"] =
     variation.rotationDeg;
   if (rotation !== undefined)
     for (const axis of VALIDATE_BUILT_POPULATION_AXES) {

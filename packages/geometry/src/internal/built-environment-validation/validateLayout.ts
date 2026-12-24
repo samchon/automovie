@@ -1,6 +1,6 @@
 import type {
   IAutoMovieExplicitInstanceTransform,
-  IAutoMovieInstanceSetDesign,
+  IAutoMoviePopulationLayout,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
@@ -10,97 +10,87 @@ import { unitQuaternion } from "./unitQuaternion";
 import { validateBuiltPopulationPositive } from "./validateBuiltPopulationPositive";
 
 export function validateLayout(
-  set: IAutoMovieInstanceSetDesign,
+  layout: IAutoMoviePopulationLayout,
+  count: number,
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
-  const layout: IAutoMovieInstanceSetDesign["layout"] = set.layout;
-  // The world that holds the route resolves it and tells a missing one.
-  if (layout.kind === "along-route") return;
-  if (layout.kind === "scatter") {
+  function positive(value: number, at: string, name: string): void {
     validateBuiltPopulationPositive(
-      layout.radius,
-      `${path}.radius`,
-      "population scatter radius",
+      value,
+      `${path}.${at}`,
+      `population ${name}`,
       collector,
     );
-    return;
   }
-  if (layout.kind === "explicit") {
-    if (layout.transforms.length < set.count)
-      collector.push(
-        "range",
-        `${path}.transforms`,
-        `an explicit population needs one transform per slot, but ${layout.transforms.length} were stated for ${set.count} slots`,
-        layout.transforms.length,
-      );
-    layout.transforms.forEach(
-      (transform: IAutoMovieExplicitInstanceTransform, index: number): void => {
-        const at: string = `${path}.transforms[${index}]`;
-        unitQuaternion(
-          transform.rotation,
-          `${at}.rotation`,
-          "population slot rotation",
-          collector,
+  switch (layout.kind) {
+    // The world that holds the route resolves it and tells a missing one.
+    case "along-route":
+      return;
+    case "scatter":
+      positive(layout.radius, "radius", "scatter radius");
+      return;
+    case "arc":
+      positive(layout.radius, "radius", "arc radius");
+      positive(layout.arcDegrees, "arcDegrees", "arc angle");
+      return;
+    case "wedge":
+      positive(layout.spacing.x, "spacing.x", "layout x spacing");
+      positive(layout.spacing.z, "spacing.z", "layout z spacing");
+      return;
+    case "explicit":
+      if (layout.transforms.length < count)
+        collector.push(
+          "range",
+          `${path}.transforms`,
+          `an explicit population needs one transform per slot, but ${layout.transforms.length} were stated for ${count} slots`,
+          layout.transforms.length,
         );
-        for (const axis of VALIDATE_BUILT_POPULATION_AXES)
-          validateBuiltPopulationPositive(
-            transform.scale[axis],
-            `${at}.scale.${axis}`,
-            `population slot ${axis} scale`,
+      layout.transforms.forEach(
+        (
+          transform: IAutoMovieExplicitInstanceTransform,
+          index: number,
+        ): void => {
+          unitQuaternion(
+            transform.rotation,
+            `${path}.transforms[${index}].rotation`,
+            "population slot rotation",
             collector,
           );
-      },
-    );
-    return;
+          for (const axis of VALIDATE_BUILT_POPULATION_AXES)
+            positive(
+              transform.scale[axis],
+              `transforms[${index}].scale.${axis}`,
+              `slot ${axis} scale`,
+            );
+        },
+      );
+      return;
+    case "grid": {
+      const layers: number = layout.layers ?? 1;
+      for (const [at, value] of [
+        ["rows", layout.rows],
+        ["columns", layout.columns],
+        ["layers", layers],
+      ] as const)
+        positiveInteger(
+          value,
+          `${path}.${at}`,
+          `population layout ${at}`,
+          collector,
+        );
+      positive(layout.spacing.x, "spacing.x", "layout x spacing");
+      positive(layout.spacing.z, "spacing.z", "layout z spacing");
+      if (layers > 1)
+        positive(layout.spacing.y ?? 0, "spacing.y", "layout y spacing");
+      const capacity: number = layout.rows * layout.columns * layers;
+      if (capacity < count)
+        collector.push(
+          "range",
+          path,
+          `a grid population's own lattice holds ${capacity} slots, which cannot carry its ${count}`,
+          capacity,
+        );
+    }
   }
-  positiveInteger(
-    layout.rows,
-    `${path}.rows`,
-    "population layout rows",
-    collector,
-  );
-  positiveInteger(
-    layout.columns,
-    `${path}.columns`,
-    "population layout columns",
-    collector,
-  );
-  validateBuiltPopulationPositive(
-    layout.spacing.x,
-    `${path}.spacing.x`,
-    "population layout x spacing",
-    collector,
-  );
-  validateBuiltPopulationPositive(
-    layout.spacing.z,
-    `${path}.spacing.z`,
-    "population layout z spacing",
-    collector,
-  );
-  if (layout.kind === "lattice") {
-    positiveInteger(
-      layout.layers,
-      `${path}.layers`,
-      "population layout layers",
-      collector,
-    );
-    validateBuiltPopulationPositive(
-      layout.spacing.y,
-      `${path}.spacing.y`,
-      "population layout y spacing",
-      collector,
-    );
-  }
-  const capacity: number =
-    layout.kind === "lattice"
-      ? layout.rows * layout.columns * layout.layers
-      : layout.rows * layout.columns;
-  if (capacity < set.count)
-    collector.push(
-      "range",
-      path,
-      `a ${layout.kind} population's own lattice holds ${capacity} slots, which cannot carry its ${set.count}`,
-      capacity,
-    );
 }

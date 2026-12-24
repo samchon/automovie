@@ -9,7 +9,7 @@ import type { IClaim } from "./IClaim";
 import { environmentClaims } from "./environmentClaims";
 
 /*
- * Every entity-level claim in the subject, excluding instanced slots.
+ * Every entity-level claim in the subject, without the members of populations.
  */
 export function collectClaims(subject: IAutoMovieRenderSubject): IClaim[] {
   const claims: IClaim[] = [];
@@ -39,16 +39,7 @@ export function collectClaims(subject: IAutoMovieRenderSubject): IClaim[] {
       nodes: [AutoMovieFilmSemanticMaskSpaceNode],
       slot: null,
     });
-  for (const instanceSet of subject.instanceSets ?? [])
-    claims.push({
-      id: `instance-set:${instanceSet.id}`,
-      kind: "instance-set",
-      label: null,
-      owner: null,
-      // The viewer draws every batch of the set under one group of this name.
-      nodes: [`instance-set:${instanceSet.id}`],
-      slot: null,
-    });
+
   for (const { id, kind, label, owner, nodes } of listFrameDrawables(subject))
     claims.push({ id, kind, label, owner, nodes: [...nodes], slot: null });
   return claims;

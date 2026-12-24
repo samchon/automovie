@@ -1,4 +1,4 @@
-import type { IAutoMovieInstanceSetPlacement } from "@automovie/interface";
+import type { IAutoMoviePopulationMembers } from "@automovie/interface";
 
 /**
  * Supply the existing two-thousand-member arrangement for instance variation
@@ -20,14 +20,12 @@ import type { IAutoMovieInstanceSetPlacement } from "@automovie/interface";
  * retains no result, starts no host and installs no replacement method.
  */
 export function createInstanceVariationPlacement(
-  overrides: Partial<IAutoMovieInstanceSetPlacement> = {},
-): IAutoMovieInstanceSetPlacement {
+  overrides: Partial<IAutoMoviePopulationMembers> = {},
+): IAutoMoviePopulationMembers {
   return {
     id: "crowd",
     count: COUNT,
-    model: "body",
     layout: { kind: "grid", rows: 50, columns: 40, spacing: { x: 1, z: 1 } },
-    route: null,
     anchor: { x: 0, y: 0, z: 0 },
     facingDeg: 0,
     seed: 12_345,

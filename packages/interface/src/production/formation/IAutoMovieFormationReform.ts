@@ -1,4 +1,4 @@
-import type { IAutoMovieFormationDesign } from "./IAutoMovieFormationDesign";
+import type { IAutoMoviePopulationLayout } from "../population/IAutoMoviePopulationLayout";
 
 /**
  * The arrangement a unit is travelling toward, and how far along it is.
@@ -17,10 +17,10 @@ import type { IAutoMovieFormationDesign } from "./IAutoMovieFormationDesign";
  */
 export interface IAutoMovieFormationReform {
   /** The arrangement the unit is in when the cue ends, in the unit's own frame. */
-  layout: IAutoMovieFormationDesign["layout"];
+  layout: IAutoMoviePopulationLayout;
 
-  /** Previous completed arrangement; absent starts at the formation design. */
-  fromLayout?: IAutoMovieFormationDesign["layout"];
+  /** Previous completed arrangement; absent starts at the design. */
+  fromLayout?: IAutoMoviePopulationLayout;
 
   /**
    * Eased fraction of the way there: 0 at the cue's start, 1 at its end, and

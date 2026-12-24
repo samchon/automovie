@@ -54,8 +54,8 @@ describe("finishControlChannels", (): void => {
     assert.deepEqual(finishControlChannels(ramp)[0]?.convention, { pass: "mask", kind: "by-name" });
     const semantic: IControlChannelWriter = open();
     semantic.reports[0]!.mask = {
-      version: 2,
-      protocol: "automovie.semantic-mask.v2",
+      version: 3,
+      protocol: "automovie.semantic-mask.v3",
       background: "#000000",
       entries: [],
       unaddressed: [],

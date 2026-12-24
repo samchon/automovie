@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieInstanceSetDesign,
+  IAutoMoviePopulationDesign,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
@@ -8,7 +8,7 @@ import { validateLayout } from "./validateLayout";
 import { validateVariation } from "./validateVariation";
 
 export function validateSet(
-  set: IAutoMovieInstanceSetDesign,
+  set: IAutoMoviePopulationDesign,
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
@@ -18,6 +18,17 @@ export function validateSet(
     "population slot count",
     collector,
   );
-  validateVariation(set.variation, `${path}.variation`, collector);
-  validateLayout(set, `${path}.layout`, collector);
+  if (set.variation !== undefined)
+    validateVariation(set.variation, `${path}.variation`, collector);
+  if (set.blocks === undefined || set.blocks.length === 0)
+    return validateLayout(set.layout, set.count, `${path}.layout`, collector);
+  set.blocks.forEach(({ layout, count }, index): void => {
+    positiveInteger(
+      count,
+      `${path}.blocks[${index}].count`,
+      "population block count",
+      collector,
+    );
+    validateLayout(layout, count, `${path}.blocks[${index}].layout`, collector);
+  });
 }

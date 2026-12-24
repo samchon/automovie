@@ -75,22 +75,22 @@ export function verifySemanticMaskSchema(
         );
     if (
       entry.slot !== null &&
-      (!exactSemanticMaskKeys(entry.slot, ["instanceSet", "index"]) ||
-        typeof entry.slot.instanceSet !== "string" ||
+      (!exactSemanticMaskKeys(entry.slot, ["population", "index"]) ||
+        typeof entry.slot.population !== "string" ||
         typeof entry.slot.index !== "number")
     )
       return invalidSemanticMask(
         `${path}.slot`,
         entry.slot,
-        "Null or a slot with a string instanceSet and numeric index.",
+        "Null or a slot with a string population and numeric index.",
       );
   }
 
   const gaps: unknown[] = mask.unaddressed;
   for (const [index, gap] of gaps.entries())
     if (
-      !exactSemanticMaskKeys(gap, ["instanceSet", "slots", "reason", "remedy"]) ||
-      typeof gap.instanceSet !== "string" ||
+      !exactSemanticMaskKeys(gap, ["population", "slots", "reason", "remedy"]) ||
+      typeof gap.population !== "string" ||
       typeof gap.slots !== "number" ||
       typeof gap.reason !== "string" ||
       typeof gap.remedy !== "string"
@@ -98,7 +98,7 @@ export function verifySemanticMaskSchema(
       return invalidSemanticMask(
         `$input.unaddressed[${index}]`,
         gap,
-        "A gap with a string instanceSet, numeric slots and string reason and remedy.",
+        "A gap with a string population, numeric slots and string reason and remedy.",
       );
   return null;
 }

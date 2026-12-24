@@ -31,7 +31,7 @@ export function canonicalSemanticMaskPayload(
             entry.slot === null
               ? null
               : {
-                  instanceSet: entry.slot.instanceSet,
+                  population: entry.slot.population,
                   index: entry.slot.index,
                 },
         }),
@@ -42,13 +42,13 @@ export function canonicalSemanticMaskPayload(
           left: IAutoMovieSemanticMask["unaddressed"][number],
           right: IAutoMovieSemanticMask["unaddressed"][number],
         ): number =>
-          compareCodeUnits(left.instanceSet, right.instanceSet),
+          compareCodeUnits(left.population, right.population),
       )
       .map(
         (
           gap: IAutoMovieSemanticMask["unaddressed"][number],
         ): IAutoMovieSemanticMask["unaddressed"][number] => ({
-          instanceSet: gap.instanceSet,
+          population: gap.population,
           slots: gap.slots,
           reason: gap.reason,
           remedy: gap.remedy,

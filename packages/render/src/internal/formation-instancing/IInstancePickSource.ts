@@ -7,9 +7,9 @@ export interface IInstancePickSource {
   readonly root: THREE.Group;
   readonly geometry: THREE.BufferGeometry;
   readonly parts: IRigidPartRanges;
-  /** Stable authored names for explicit instance sets only. */
+  /** The names of the members, where the layout states each place. */
   readonly explicit?: readonly string[];
   readonly tier: string;
   readonly runtimeModel: string;
-  readonly prototype?: string;
+  readonly prototype: string;
 }

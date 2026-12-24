@@ -1,41 +1,53 @@
 import type {
-  IAutoMovieFormationPlacement,
   IAutoMovieFormationReform,
+  IAutoMoviePopulationLayout,
+  IAutoMoviePopulationPlacement,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { ILocalFormationPoint } from "./ILocalFormationPoint";
+import type { PopulationPointReader } from "./PopulationPointReader";
 import { assertFormationSlot } from "./assertFormationSlot";
-import { blendLocalPoints } from "./blendLocalPoints";
-import { localFormationPoint } from "./localFormationPoint";
-import { prepareBlockPoint } from "./prepareBlockPoint";
+import { prepareDesignedPoint } from "./prepareDesignedPoint";
+import { prepareFormationVectorBlend } from "./prepareFormationVectorBlend";
+import { prepareLocalPopulationPoint } from "./prepareLocalPopulationPoint";
 
+/**
+ * Prepare where each member stands, at rest or on its way to another layout. A
+ * member for which that layout has no place stays where it comes from.
+ */
 export function prepareFormationPlacement(
-  formation: IAutoMovieFormationPlacement,
-  world: (point: ILocalFormationPoint) => IAutoMovieVector3,
+  population: IAutoMoviePopulationPlacement,
+  world: (point: IAutoMovieVector3) => IAutoMovieVector3,
 ): (
   slot: number,
   reform?: IAutoMovieFormationReform | null,
 ) => IAutoMovieVector3 {
-  const block = formation.blocks !== undefined && formation.blocks.length !== 0
-    ? prepareBlockPoint(formation, formation.blocks)
-    : undefined;
+  const designed: PopulationPointReader = prepareDesignedPoint(population);
+  const layouts: Map<IAutoMoviePopulationLayout, PopulationPointReader> =
+    new Map();
+  function layoutPoint(
+    layout: IAutoMoviePopulationLayout,
+    slot: number,
+  ): IAutoMovieVector3 | null {
+    let read: PopulationPointReader | undefined = layouts.get(layout);
+    if (read === undefined)
+      layouts.set(
+        layout,
+        (read = prepareLocalPopulationPoint(population, layout)),
+      );
+    return read(slot);
+  }
   return (slot, reform = null): IAutoMovieVector3 => {
-    assertFormationSlot(formation, slot);
-    // Blocks place the slot in the design's frame before heading and terrain.
-    const blocked = block?.(slot) ?? null;
-    const origin: ILocalFormationPoint = blocked ?? localFormationPoint(
-      formation,
-      slot,
-      reform?.fromLayout ?? formation.layout,
-    );
-    const point = reform === null || blocked !== null
-      ? origin
-      : blendLocalPoints(
-          origin,
-          localFormationPoint(formation, slot, reform.layout),
-          reform.progress,
-        );
-    return world(point);
+    assertFormationSlot(population, slot);
+    const rest: IAutoMovieVector3 | null = designed(slot);
+    if (rest === null)
+      throw new RangeError(
+        `Population "${population.id}" slot ${slot} has no place in its layout.`,
+      );
+    if (reform === null) return world(rest);
+    const from: IAutoMovieVector3 =
+      (reform.fromLayout && layoutPoint(reform.fromLayout, slot)) ?? rest;
+    const to: IAutoMovieVector3 = layoutPoint(reform.layout, slot) ?? from;
+    return world(prepareFormationVectorBlend(from, to)(reform.progress));
   };
 }

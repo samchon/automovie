@@ -81,7 +81,7 @@ export function readFramePicks(
       restSurface: digest,
       material: null,
     };
-    if (source.prototype !== undefined) inputs.prototype = source.prototype;
+    inputs.prototype = source.prototype;
     if (mesh.instanceColor !== null) {
       const color: THREE.Color = new THREE.Color();
       mesh.getColorAt(index, color);

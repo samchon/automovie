@@ -1,9 +1,8 @@
 import type { IAutoMovieModel } from "../../model/IAutoMovieModel";
-import type { IAutoMovieCompiledFormation } from "../formation/IAutoMovieCompiledFormation";
 import type { IAutoMovieFormationMotion } from "../formation/IAutoMovieFormationMotion";
 import type { IAutoMovieFormationSlotMotion } from "../formation/IAutoMovieFormationSlotMotion";
+import type { IAutoMovieCompiledPopulation } from "../population/IAutoMovieCompiledPopulation";
 import type { IAutoMovieCompiledEffect } from "../scene/IAutoMovieCompiledEffect";
-import type { IAutoMovieCompiledInstanceSet } from "../subject/IAutoMovieCompiledInstanceSet";
 import type { IAutoMovieShotSourceOutput } from "./IAutoMovieShotSourceOutput";
 
 /**
@@ -15,11 +14,8 @@ export interface IAutoMovieCompiledShotSource extends IAutoMovieShotSourceOutput
   /** Models required by this shot. */
   models: IAutoMovieModel[];
 
-  /** Compact formation runtimes required by this shot. */
-  formations: IAutoMovieCompiledFormation[];
-
-  /** Compact general instance runtimes placed by the production world. */
-  instanceSets: IAutoMovieCompiledInstanceSet[];
+  /** Compiled populations that this shot shows. */
+  populations: IAutoMovieCompiledPopulation[];
 
   /**
    * Compact formation-level cues; the composing host supplies an empty list for

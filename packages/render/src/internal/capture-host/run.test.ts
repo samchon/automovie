@@ -11,7 +11,7 @@ import type {
   IAutoMovieCapturePlan,
   IAutoMovieCaptureStorage,
   IAutoMovieCaptureSubject,
-  IAutoMovieCompiledInstanceSet,
+  IAutoMovieCompiledPopulation,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieModel,
   IAutoMovieRunCaptureProps,
@@ -19,8 +19,8 @@ import type {
 
 import * as THREE from "three";
 
-import { AutoMovieRenderInstanceSet } from "../../scene/formation/AutoMovieRenderInstanceSet";
-import type { IAutoMovieRenderInstanceSetViewerObject } from "../../scene/formation/IAutoMovieRenderInstanceSetViewerObject";
+import { AutoMovieRenderPopulation } from "../../scene/formation/AutoMovieRenderPopulation";
+import type { IAutoMovieRenderPopulationObject } from "../../scene/formation/IAutoMovieRenderPopulationObject";
 import { readFramePicks } from "../draw-session/readFramePicks";
 import { createModel } from "../test/engine/createModel";
 import { AutoMovieRenderCapture } from "../../capture/AutoMovieRenderCapture";
@@ -267,10 +267,10 @@ describe("run", (): void => {
   test("retains picked part inputs through merge reorder and equal-pixel geometry changes", async (): Promise<void> => {
     const memory: createCaptureMemory.IMemory = createCaptureMemory();
     // Two boxes side by side; the picked point lies on the one at the centre.
-    const boxes: IAutoMovieCompiledInstanceSet =
-      AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+    const boxes: IAutoMovieCompiledPopulation =
+      AutoMovieGeometryPopulationRuntime.materializeCompiledPopulation({
         projectionRadii: new Map([["box", 0.5]]),
-        instanceSet: {
+        population: {
           id: "boxes",
           model: "box",
           count: 2,
@@ -288,10 +288,9 @@ describe("run", (): void => {
             })),
           },
         },
-        world: { routes: [] },
       });
     const runtimeModel: string = boxes.prototypes[0]!.lod[0]!.runtimeModel;
-    const path: string = "instance-set:boxes/member/centre/part/part-1";
+    const path: string = "population:boxes/member/centre/part/part-1";
     async function sample(round: string, reorder: boolean, width: number): Promise<IAutoMovieCaptureCompleteRecord> {
       const plain: IAutoMovieModel = createModel(null);
       const box: IAutoMovieModel["parts"][number] = { ...plain.parts[0]!, name: "same display name" };
@@ -309,9 +308,9 @@ describe("run", (): void => {
         materials: [plain.materials[0]!, { ...plain.materials[0]!, id: "mat-2" }],
         parts: reorder ? [...parts].reverse() : parts,
       };
-      const runtime: IAutoMovieRenderInstanceSetViewerObject =
-        AutoMovieRenderInstanceSet.buildInstancedInstanceSet({
-          instanceSet: boxes,
+      const runtime: IAutoMovieRenderPopulationObject =
+        AutoMovieRenderPopulation.buildPopulation({
+          population: boxes,
           models: new Map([[runtimeModel, model]]),
         });
       const scene: THREE.Scene = new THREE.Scene();

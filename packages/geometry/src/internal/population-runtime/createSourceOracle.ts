@@ -1,15 +1,13 @@
 import type {
   IAutoMovieCreateSourceOracle,
-  IAutoMovieFormationSlot,
   IAutoMovieGroundQueryPoint,
-  IAutoMovieInstanceSlot,
+  IAutoMoviePopulationSlot,
   IAutoMovieSourceOracle,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareReadGroundHeight } from "../world-surface-height/prepareReadGroundHeight";
-import { compiledFormationSlot } from "./compiledFormationSlot";
-import { prepareInstanceSlot } from "./prepareInstanceSlot";
+import { preparePopulationSlot } from "./preparePopulationSlot";
 
 export function createSourceOracle(
   props: IAutoMovieCreateSourceOracle.IProps,
@@ -21,17 +19,12 @@ export function createSourceOracle(
       Math.hypot(left.x - right.x, left.y - right.y, left.z - right.z),
     groundHeight: (point: IAutoMovieGroundQueryPoint): number =>
       ground(point) ?? 0,
-    formationSlot: (id: string, slot: number): IAutoMovieFormationSlot => {
-      if (Object.hasOwn(props.formationRuntime, id) === false)
-        throw new RangeError(`Formation "${id}" is unavailable.`);
-      return compiledFormationSlot(props.formationRuntime[id]!, slot);
-    },
-    instanceSlot: (
+    populationSlot: (
       id: string,
-    ): ((slot: number) => IAutoMovieInstanceSlot) => {
-      if (Object.hasOwn(props.instanceSetRuntime, id) === false)
-        throw new RangeError(`Instance set "${id}" is unavailable.`);
-      return prepareInstanceSlot(props.instanceSetRuntime[id]!);
+    ): ((slot: number) => IAutoMoviePopulationSlot) => {
+      if (Object.hasOwn(props.populations, id) === false)
+        throw new RangeError(`Population "${id}" is unavailable.`);
+      return preparePopulationSlot(props.populations[id]!);
     },
   };
 }

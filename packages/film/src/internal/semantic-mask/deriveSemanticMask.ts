@@ -45,10 +45,12 @@ export function deriveSemanticMask(
       };
     claimed.add(claim.id);
   }
-  const capacity = admitSemanticMaskCapacity(claims.length + [
-    ...(subject.instanceSets ?? []).map(({ count }): number => count),
-    ...(subject.formations ?? []).map(({ count, heroes }): number => count - heroes.length),
-  ].reduce((sum, members): number => sum + members, 0));
+  const capacity = admitSemanticMaskCapacity(
+    (subject.populations ?? []).reduce(
+      (sum, { count, heroes }): number => sum + count - heroes.length,
+      claims.length,
+    ),
+  );
   if (!capacity.success) return capacity;
   const entries: IAutoMovieSemanticMaskEntry[] = allocate([
     ...claims,

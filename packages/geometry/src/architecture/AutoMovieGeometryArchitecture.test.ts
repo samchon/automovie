@@ -6,7 +6,7 @@ import type {
   IAutoMovieBuiltOpening,
   IAutoMovieBuiltPopulation,
   IAutoMovieConstraintViolation,
-  IAutoMovieInstanceSetDesign,
+  IAutoMoviePopulationDesign,
   IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
@@ -38,7 +38,7 @@ test("two openings on one boundary cannot share interior area", (): void => {
 
 describe("AutoMovieGeometryArchitecture.validateBuiltEnvironment population refusals", (): void => {
   function population(
-    input: Partial<IAutoMovieInstanceSetDesign> = {},
+    input: Partial<IAutoMoviePopulationDesign> = {},
     space: string = "place",
     prototypeBounds: IAutoMovieBuiltPopulation["prototypeBounds"] = {
       min: { x: -0.5, y: 0, z: -0.5 },
@@ -391,7 +391,7 @@ describe("AutoMovieGeometryArchitecture.validateBuiltEnvironment population refu
                   [
                     population({
                       layout: {
-                        kind: "lattice",
+                        kind: "grid",
                         rows: 2,
                         columns: 2,
                         layers: -1,
@@ -409,7 +409,7 @@ describe("AutoMovieGeometryArchitecture.validateBuiltEnvironment population refu
                   [
                     population({
                       layout: {
-                        kind: "lattice",
+                        kind: "grid",
                         rows: 2,
                         columns: 2,
                         layers: 2,
@@ -428,7 +428,7 @@ describe("AutoMovieGeometryArchitecture.validateBuiltEnvironment population refu
                     population({
                       count: 9,
                       layout: {
-                        kind: "lattice",
+                        kind: "grid",
                         rows: 2,
                         columns: 2,
                         layers: 2,
@@ -439,7 +439,7 @@ describe("AutoMovieGeometryArchitecture.validateBuiltEnvironment population refu
                   "populations[0].set.layout",
                 ),
             ],
-          ]), { layers: true, rise: true, capacityTooSmall: true }, "a lattice's extra axis is checked with the rest");
+          ]), { layers: true, rise: true, capacityTooSmall: true }, "the layers of a grid is checked with the rest");
     }
     {
         assert.deepEqual(namedFacts([

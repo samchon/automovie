@@ -1,23 +1,24 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieFormationPlacement, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMoviePopulationPlacement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareFormationPlacement } from "./prepareFormationPlacement";
 
-const LINE: IAutoMovieFormationPlacement["layout"] = {
-  kind: "line",
-  files: 2,
-  ranks: 1,
-  spacing: { lateral: 2, depth: 1 },
+const LINE: IAutoMoviePopulationPlacement["layout"] = {
+  kind: "grid",
+  columns: 2,
+  rows: 1,
+  spacing: { x: 2, z: 1 },
 };
-const COLUMN: IAutoMovieFormationPlacement["layout"] = {
-  kind: "column",
-  files: 1,
-  ranks: 2,
-  spacing: { lateral: 1, depth: 4 },
+const COLUMN: IAutoMoviePopulationPlacement["layout"] = {
+  kind: "grid",
+  order: "columns",
+  columns: 1,
+  rows: 2,
+  spacing: { x: 1, z: 4 },
 };
 
-function placement(blocks?: IAutoMovieFormationPlacement["blocks"]): IAutoMovieFormationPlacement {
+function placement(blocks?: IAutoMoviePopulationPlacement["blocks"]): IAutoMoviePopulationPlacement {
   return {
     id: "unit",
     count: 2,
@@ -45,16 +46,17 @@ describe("prepareFormationPlacement", () => {
     );
   });
 
-  test("places blocked slots by their block and ignores a reform", () => {
+  test("places blocked slots by their block and carries them from there to a reform", () => {
     const place = prepareFormationPlacement(
-      placement([{ count: 2, layout: COLUMN, offset: { lateral: 3, depth: 0 } }]),
+      placement([{ count: 2, layout: COLUMN, offset: { x: 3, z: 0 } }]),
       flat,
     );
     assert.deepEqual(place(1), { x: 3, y: 0, z: 4 });
-    assert.deepEqual(place(1, { layout: LINE, progress: 1 }), { x: 3, y: 0, z: 4 });
+    assert.deepEqual(place(1, { layout: LINE, progress: 0.5 }), { x: 2, y: 0, z: 2 });
+    assert.deepEqual(place(1, { layout: LINE, progress: 1 }), { x: 1, y: 0, z: 0 });
   });
 
-  test("refuses a slot outside the formation before placing it", () => {
+  test("refuses a slot outside the population before placing it", () => {
     let placed: number = 0;
     const place = prepareFormationPlacement(placement(), (point) => {
       ++placed;

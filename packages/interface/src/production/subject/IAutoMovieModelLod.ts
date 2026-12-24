@@ -1,7 +1,7 @@
 /**
  * One level of detail of a population's members.
  *
- * A formation, an instance set or an instance prototype declares any number of
+ * A population or one of its prototypes declares any number of
  * levels, finest first. The picture shows the first level that a member is large
  * enough for. Compilation binds each level to its model group's digest without
  * materializing models; ordinary scene nodes keep their selected model.

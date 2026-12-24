@@ -3,7 +3,7 @@ import type { IAutoMovieCreateSourceOracle } from "@automovie/interface";
 import { evaluateConstraint } from "../validation-diagnostics/evaluateConstraint";
 import { createSourceOracle } from "./createSourceOracle";
 
-/** Bind the world once and report unknown sets or invalid indices at their use. */
+/** Bind the world once and report unknown populations or invalid indices at their use. */
 export function preparePopulationQueries(
   input: IAutoMovieCreateSourceOracle.IProps,
 ) {
@@ -12,13 +12,9 @@ export function preparePopulationQueries(
     return {
       distance: oracle.distance,
       groundHeight: oracle.groundHeight,
-      formationSlot: (id: string, slot: number) =>
-        evaluateConstraint("$input.formationRuntime", () =>
-          oracle.formationSlot(id, slot),
-        ),
-      instanceSlot: (id: string) =>
-        evaluateConstraint("$input.instanceSetRuntime", () => {
-          const read = oracle.instanceSlot(id);
+      populationSlot: (id: string) =>
+        evaluateConstraint("$input.populations", () => {
+          const read = oracle.populationSlot(id);
           return (slot: number) =>
             evaluateConstraint("$input.slot", () => read(slot));
         }),

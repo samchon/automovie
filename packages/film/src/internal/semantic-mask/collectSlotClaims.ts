@@ -4,35 +4,26 @@ import { AutoMovieFilmRenderNode } from "../../render/AutoMovieFilmRenderNode";
 import type { IClaim } from "./IClaim";
 
 /**
- * One claim for each member of each instanced set and of each formation.
- *
- * A hero of a formation is a node of the scene, whose colour it has.
+ * One claim for each member of each population. A hero is a node of the scene,
+ * whose colour it has.
  */
 export function collectSlotClaims(subject: IAutoMovieRenderSubject): IClaim[] {
-  const claims: IClaim[] = [];
-  function claim(
-    kind: string,
-    set: string,
-    owner: string,
-    index: number,
-  ): void {
-    claims.push({
-      id: `${kind}:${set}#${index}`,
-      kind,
-      label: null,
-      owner,
-      nodes: [],
-      slot: { instanceSet: set, index },
-    });
-  }
-  for (const { id, count } of subject.instanceSets ?? [])
-    for (let index: number = 0; index < count; ++index)
-      claim("instance-slot", id, `instance-set:${id}`, index);
-  for (const { id, count, heroes } of subject.formations ?? []) {
-    const nodes: Set<number> = new Set(heroes.map(({ slot }): number => slot));
+  return (subject.populations ?? []).flatMap(({ id, count, heroes }): IClaim[] => {
+    const nodes: ReadonlySet<number> = new Set(
+      heroes.map(({ slot }): number => slot),
+    );
+    const owner: string = AutoMovieFilmRenderNode.autoMoviePopulationNodeName(id);
+    const claims: IClaim[] = [];
     for (let index: number = 0; index < count; ++index)
       if (!nodes.has(index))
-        claim("formation-slot", id, AutoMovieFilmRenderNode.autoMovieFormationNodeName(id), index);
-  }
-  return claims;
+        claims.push({
+          id: `population-slot:${id}#${index}`,
+          kind: "population-slot",
+          label: null,
+          owner,
+          nodes: [],
+          slot: { population: id, index },
+        });
+    return claims;
+  });
 }
