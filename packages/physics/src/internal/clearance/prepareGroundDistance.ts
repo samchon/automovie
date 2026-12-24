@@ -6,7 +6,7 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentGroundGeometry,
-  IAutoMoviePlanarPoint,
+  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -27,12 +27,12 @@ export function prepareGroundDistance(
     y: 1 / length,
     z: -z / length,
   };
-  const rings: IAutoMoviePlanarPoint[][] = [ground.boundary, ...ground.holes]
+  const rings: IAutoMovieVector2[][] = [ground.boundary, ...ground.holes]
     .map((loop) => loop.map((p) => ({ x: p.x, y: p.z })));
   const edges: IAutoMovieVector3[][] = rings.map((ring) => ring.map((p) =>
     ({ x: p.x, z: p.y, y: height + x * p.x + z * p.y })));
   function inside(p: IAutoMovieVector3): boolean {
-    const point: IAutoMoviePlanarPoint = { x: p.x, y: p.z };
+    const point: IAutoMovieVector2 = { x: p.x, y: p.z };
     for (let i: number = 0; i < rings.length; i++)
       if (
         AutoMovieGeometryPlanarGeometry.pointInPolygon(point, rings[i]!) !==

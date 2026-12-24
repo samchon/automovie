@@ -2,20 +2,16 @@ import type { IAutoMoviePoseKeypointFrame } from "../capture/IAutoMoviePoseKeypo
 import type { IAutoMoviePoseKeypointMiss } from "./IAutoMoviePoseKeypointMiss";
 
 /**
- * The per-frame pose-keypoint sidecar of one sequence render: each performing
- * actor's humanoid bone heads projected to the frame, keyed by bone name, as
- * the caption sidecar accompanies the beauty frames.
+ * The per-frame pose-keypoint sidecar of one sequence render: the joints of each
+ * body projected to the frame, each under its id in the body's rig, as the
+ * caption sidecar accompanies the beauty frames.
  *
- * These are bones, not the OpenPose COCO-18 joints the `pose` guide pass draws
- * (`leftShoulder` is the clavicle; there is no nose, eye, ear or finger
- * keypoint), so a host that conditions on COCO-18 reads the rendered pass. A
- * host can read the sidecar frame for frame to place, follow or check actors
- * on screen. `planPoseKeypointSidecar` builds it and
+ * These are joints, not the landmarks that a rig declares and the `pose` guide
+ * pass draws, so a host that conditions on a set of landmarks reads the rendered
+ * pass. A host can read the sidecar frame for frame to place, follow or check
+ * bodies on screen. `planPoseKeypointSidecar` builds it and
  * `AutoMovieRenderPoseKeypointSidecar.render` serializes it for the host to
  * write; this declaration does not implement that external host.
- *
- * @todo Waits for the engine to read every joint and named frame of any rig.
- *   Then their projected positions replace the human keypoints here.
  */
 export interface IAutoMoviePoseKeypointSidecar {
   /** Id of the sequence the sidecar tracks. */
@@ -31,7 +27,7 @@ export interface IAutoMoviePoseKeypointSidecar {
   frames: IAutoMoviePoseKeypointFrame[];
 
   /**
-   * What the frames leave out, by its first frame. A performer without joints is
+   * What the frames leave out, by its first frame. A body without joints is
    * missing from `actors` and stands here; the others are written all the same.
    */
   misses: IAutoMoviePoseKeypointMiss[];

@@ -9,8 +9,8 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanReach,
-  IAutoMoviePlanarPoint,
   IAutoMovieResult,
+  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -87,7 +87,7 @@ export function measureHumanThreadOpening(
   )
     return refuse(null, "the projected material rim has a collapsed or crossing edge");
 
-  const centre: IAutoMoviePlanarPoint = polygon.outlineCentroid(projected);
+  const centre: IAutoMovieVector2 = polygon.outlineCentroid(projected);
   if (!polygon.pointInPolygon(centre, projected))
     return refuse(null, "the projected centroid lies outside the material opening");
   const point: IAutoMovieVector3 = { ...centre, z: 0 };

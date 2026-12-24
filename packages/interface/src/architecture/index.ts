@@ -29,7 +29,6 @@ export type * from "./IAutoMovieOpeningProfile";
 export type * from "./IAutoMovieOperationState";
 export type * from "./IAutoMoviePanelValue";
 export type * from "./IAutoMoviePatternTextureTransform";
-export type * from "./IAutoMoviePlanarPoint";
 export type * from "./IAutoMoviePolygonBounds";
 export type * from "./IAutoMovieSpaceObservationStation";
 export type * from "./IAutoMovieSpaceShell";

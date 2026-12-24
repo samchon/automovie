@@ -1,6 +1,4 @@
-import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieCompilerFilm,
   IAutoMovieDeliveryCrop,
   IAutoMovieFilmView,
@@ -41,11 +39,7 @@ export function keypoints(
     const joint: string = frame.path.join("/");
     if (emitted.has(joint)) continue;
     emitted.add(joint);
-    result.push({
-      joint,
-      ...(Object.hasOwn(AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX, joint) ? { bone: joint as AutoMovieHumanoidBone } : {}),
-      ...project(frame.world.translation),
-    });
+    result.push({ joint, ...project(frame.world.translation) });
   }
   if (!result.length) return refuse("film.keypoints", "framing", ["performer"], performer, "A performer with joints",
     "The view holds no joint of this performer, so it has no pose hint.", "Choose a performer whose model declares a skeleton.");

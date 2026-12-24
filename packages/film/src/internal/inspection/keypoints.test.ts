@@ -29,7 +29,7 @@ test("projects the joints of any body, each once and under its own path", (): vo
     { joint: "left/wheel", x: 0.25, y: 0.5, inFrame: true },
     { joint: "right/wheel", x: 0.75, y: 0.5, inFrame: true },
     { joint: "tail", x: NaN, y: NaN, inFrame: false },
-    { joint: "head", bone: "head", x: 0.5, y: 0.5, inFrame: true },
+    { joint: "head", x: 0.5, y: 0.5, inFrame: true },
   ]);
 });
 
