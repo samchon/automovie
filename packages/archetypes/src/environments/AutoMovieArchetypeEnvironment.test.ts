@@ -124,6 +124,43 @@ function resolve(key: string, views: Views): THREE.Camera {
   }).camera;
 }
 
+describe("AutoMovieArchetypeEnvironment doors", (): void => {
+  test("tells the turn at which a door meets a wall before it, and not the wall that holds it", (): void => {
+    const block = (id: string, z: number): IAutoMovieEnvironmentDeclaration["entries"][number] => ({
+      id, type: "place", content: {
+        type: "mass", outline: { type: "rectangle", x: 1.5, z, width: 2, depth: 0.1 }, height: 1, finish: { color: "#c1b7a5" },
+      },
+    });
+    const met = (blocks: IAutoMovieEnvironmentDeclaration["entries"]) => requireArchetypeFixture(
+      environmentCompiler.environment.clearances(requireArchetypeFixture(compileEnvironment({
+        id: "set",
+        entries: [
+          { id: "house", type: "place", content: AutoMovieArchetypeEnvironment.building(undefined, {
+            color: "#c1b7a5",
+            wallThickness: 0.15,
+            slabThickness: 0.18,
+            levels: [{
+              id: "ground",
+              height: 2.8,
+              rooms: { living: { type: "rectangle", value: { x: 0, z: 0, width: 5, depth: 4 } } },
+              openings: [{ id: "front", kind: "door", door: { hinge: "right", hardware: "lever" }, between: { from: "living", to: null },
+                offset: 0, edge: { from: { x: 0, z: 0 }, to: { x: 5, z: 0 } } }],
+            }],
+          }) },
+          ...blocks,
+        ],
+      }))));
+    assert.deepEqual(met([]), []);
+    // One stands on either side, so the door meets one of them whichever way it opens.
+    const rows = met([block("outside", -0.5), block("inside", 0.4)]);
+    assert.ok(rows.length > 0);
+    for (const row of rows) {
+      assert.match(row.node, /^set\/(outside|inside)\/facade$/);
+      assert.ok(row.basis === "exact" && Math.abs(row.blockedAt) > 0 && Math.abs(row.blockedAt) < 90, JSON.stringify(row));
+    }
+  });
+});
+
 describe("AutoMovieArchetypeEnvironment room views", (): void => {
   const fixture = Object.freeze(prepare());
 

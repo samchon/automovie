@@ -487,8 +487,15 @@ export function environmentLayout(
       anchored: true,
       anchoredParts: scene.parts.map((part) => part.id),
     });
-    for (const shape of shapes)
-      state.collisions.push(environmentShape(id, shape.id, 0, frame, shape, true, material ?? null));
+    for (const shape of shapes) {
+      const solid = environmentShape(id, shape.id, 0, frame, shape, true, material ?? null);
+      state.collisions.push(solid);
+      state.sweeps.obstacles.push({
+        node: id,
+        bounds: solid.bounds,
+        box: shape.kind === "box" ? { ...shape, transform: solid.frame } : null,
+      });
+    }
     state.drawings.push({ placement: id, model: scene });
   }
 }

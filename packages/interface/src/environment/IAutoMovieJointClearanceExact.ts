@@ -6,7 +6,7 @@ import type { IAutoMovieJointClearance } from "./IAutoMovieJointClearance";
  * A leaf that turns about a vertical world axis sweeps about its hinge between its
  * base and its top, and one that slides along a horizontal world axis crosses the
  * plan. The thing is its box at rest where it stands, read in plan as the convex hull
- * of its eight corners over their vertical range. Touching counts as meeting.
+ * of its eight corners over their vertical range. Touching in plan counts as meeting.
  */
 export interface IAutoMovieJointClearanceExact
   extends IAutoMovieJointClearance.IBase {

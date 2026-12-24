@@ -11,7 +11,8 @@ import type { IAutoMovieJointClearanceExact } from "./IAutoMovieJointClearanceEx
  *
  * It is exact where the leaf hangs from the frame of its model and turns about a
  * vertical world axis or slides along a horizontal one. Any other leaf, such as one
- * that hangs from another leaf, is judged by boxes.
+ * that hangs from another leaf, is judged by boxes. So is a built solid that is no box,
+ * such as a mass of many corners.
  */
 export type IAutoMovieJointClearance =
   | IAutoMovieJointClearanceExact
@@ -25,7 +26,11 @@ export namespace IAutoMovieJointClearance {
     /** The joint of its model. */
     joint: string;
 
-    /** The placed thing that the leaf on the joint meets. */
+    /**
+     * The placement that the leaf on the joint meets: a placed thing, or a solid that
+     * the place builds, such as a wall. The walls that hold the leaf do not count, nor
+     * does what only touches its foot or its head.
+     */
     node: string;
   }
 }

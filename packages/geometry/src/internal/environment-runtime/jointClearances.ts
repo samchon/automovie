@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { sweepPlanLeaf } from "../model-sweep/sweepPlanLeaf";
 import { preparePoint } from "../rigid-transforms/rigidTransform";
 import { rotateVector } from "../rotation/quaternion";
@@ -10,13 +11,21 @@ import { prepareLowestSinusoid } from "../swivel-arcs/prepareLowestSinusoid";
 import { add, cross, dot, length, scale, subtract } from "../vectors/vector3";
 import type { IEnvironmentState } from "./IEnvironmentState";
 
+/**
+ * Tell what each leaf meets over the range of its joint, once for each joint and thing.
+ *
+ * The walls that hold a leaf do not count, and neither does what only touches its foot
+ * or its head, as the floor under a door does. A thing of several solids is met where
+ * the first of them is, and by boxes where one of those that count is no box.
+ */
 export function jointClearances(
   { leaves, obstacles }: IEnvironmentState.ISweeps,
 ): IAutoMovieJointClearance[] {
   type V = IAutoMovieVector3;
   const axes = ["x", "y", "z"] as const;
   const result: IAutoMovieJointClearance[] = [];
-  for (const { placement, leaf, frame, carriers = [] } of leaves) {
+  for (const { placement, leaf, frame, carriers = [], within = [] } of leaves) {
+    const met: Map<string, IAutoMovieJointClearance> = new Map();
     const world = preparePoint(frame);
     const { height, width } = leaf;
     const [low, high] = leaf.range;
@@ -82,11 +91,16 @@ export function jointClearances(
     for (const { node, bounds, box } of obstacles) {
       if (axes.some((k) => max[k] < bounds.min[k] || min[k] > bounds.max[k]))
         continue;
+      if (Math.min(max.y, bounds.max.y) - Math.max(min.y, bounds.min.y) <=
+        placeWeldDistance([min, max, bounds.min, bounds.max])) continue;
+      if (within.some((wall) => node === wall || node.startsWith(wall + "/"))) continue;
       const pair = { placement, joint: leaf.id, node };
-      if (!exact) {
-        result.push({ ...pair, basis: "bounds", blockedAt: null });
+      if (!exact || !box) {
+        met.set(node, { ...pair, basis: "bounds", blockedAt: null });
         continue;
       }
+      const known: IAutoMovieJointClearance | undefined = met.get(node);
+      if (known?.basis === "bounds") continue;
       let first: number | null = null;
       for (const travel of [high, low]) {
         if (!travel && high !== low) continue;
@@ -106,9 +120,10 @@ export function jointClearances(
         if (first === null || Math.abs(hit) < Math.abs(first)) first = hit;
         if (!first) break;
       }
-      if (first !== null)
-        result.push({ ...pair, basis: "exact", blockedAt: first });
+      if (first === null || known && Math.abs(known.blockedAt) <= Math.abs(first)) continue;
+      met.set(node, { ...pair, basis: "exact", blockedAt: first });
     }
+    result.push(...met.values());
   }
   return result;
 }

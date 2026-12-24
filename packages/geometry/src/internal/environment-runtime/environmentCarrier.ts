@@ -400,7 +400,7 @@ export function environmentCarrier(
       emit.push(() => {
         builder.place([...key, "doors"], door, model);
         for (const leaf of leafSweeps(fill.leaves, inside))
-          state.sweeps.leaves.push({ placement: qualify([...key, "doors"]), ...leaf });
+          state.sweeps.leaves.push({ placement: qualify([...key, "doors"]), within: [qualify([id, "walls"])], ...leaf });
       });
     }
     const fitted = new Set<string>(["landing", "doors", "opening", "approach"]);

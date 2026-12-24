@@ -51,8 +51,11 @@ export namespace IEnvironmentState {
       placement: string; leaf: IOpeningLeaf; frame: IAutoMovieRigidTransform;
       /** The leaves that carry it, the nearest first, each in its frame at rest. */
       carriers?: readonly { readonly leaf: IOpeningLeaf; readonly frame: IAutoMovieRigidTransform }[];
+      /** The placements of the walls that hold it, whose pieces lie below them. It slides into these or lies on them. */
+      within?: readonly string[];
     }[];
-    readonly obstacles: { node: string; bounds: IAutoMovieWorldBounds; box: IAutoMoviePhysicalShapeBox }[];
+    /** The solids that a leaf can meet, where one placement may have several; `box` is `null` for one of another form. */
+    readonly obstacles: { node: string; bounds: IAutoMovieWorldBounds; box: IAutoMoviePhysicalShapeBox | null }[];
   }
   export interface ITerrain {
     readonly placement: string;

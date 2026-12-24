@@ -200,6 +200,33 @@ describe("a lift of the stock elevator", (): void => {
       }
   });
 
+  test("tells how far a landing door opens before it meets a wall beside it", (): void => {
+    const content = lift();
+    const free = compile(content);
+    assert.deepEqual(requireArchetypeFixture(environmentCompiler.environment.clearances(free)), []);
+    const [car] = content.cars;
+    assert.ok(car?.model.type === "model");
+    const { door } = requireArchetypeFixture(environmentCompiler.model.product(car.model, { type: "dimensions" }));
+    const { x, z } = environmentAnchor(free, "lift", "stops", "lobby").position;
+    // The wall is lower than the next stop and stands 0.2 m beside the closed leaf.
+    const walled = requireArchetypeFixture(compileEnvironment({
+      id: "yard",
+      entries: [
+        { id: "lift", type: "place", content },
+        { id: "wall", type: "place", content: {
+          type: "mass",
+          outline: { type: "rectangle", x: x + door! / 2 + 0.2, z: z - 1, width: 0.3, depth: 2 },
+          height: 2,
+          finish: { color: "#c1b7a5" },
+        } },
+      ],
+    }));
+    const [met, ...others] = requireArchetypeFixture(environmentCompiler.environment.clearances(walled));
+    assert.equal(others.length, 0);
+    assert.deepEqual([met?.placement, met?.joint, met?.node], ["yard/lift/stops/lobby/doors", "leftDoor", "yard/wall/facade"]);
+    assert.ok(met?.basis === "exact" && nclose(met.blockedAt, 0.2, 1e-9), JSON.stringify(met));
+  });
+
   test("reports a gap under the car leaf's depth", (): void => {
     const errors = faultsOf(lift({ gap: 0.02 }));
     assert.ok(errors.some(({ path }) => path.endsWith(".gap")), JSON.stringify(errors));

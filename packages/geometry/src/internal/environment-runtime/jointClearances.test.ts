@@ -29,6 +29,19 @@ test("a swing reports the first corner contact, ignores vertical separation and 
   assert.equal(result[1]!.blockedAt, 0);
 });
 
+test("a leaf meets a built solid once, but not the walls that hold it nor the floor under it", () => {
+  const door = { placement: "house/door", leaf: swing, frame: environmentFrame(), within: ["house/walls/1"] };
+  const floor = { ...obstacle("house/floor", { x: 0.5, y: -0.1, z: -0.5 }) };
+  const [near, far] = [obstacle("house/walls/12", { x: 0.5, y: 1, z: -0.5 }), obstacle("house/walls/12", { x: 0.3, y: 1, z: -0.8 })];
+  const obstacles = [obstacle("house/walls/1/0", { x: 0.5, y: 1, z: 0 }), floor, far, near,
+    { ...obstacle("house/round", { x: 0.5, y: 1, z: -0.5 }), box: null }];
+  const [wall, round, ...others] = jointClearances({ leaves: [door], obstacles });
+  assert.equal(others.length, 0);
+  assert.ok(wall?.node === "house/walls/12" && wall.basis === "exact");
+  assert.ok(Math.abs(wall.blockedAt * Math.PI / 180 - Math.atan2(0.4, 0.6)) < 1e-12);
+  assert.deepEqual([round?.node, round?.basis, round?.blockedAt], ["house/round", "bounds", null]);
+});
+
 test("a leaf on another leaf is bounded over the travel of both", () => {
   const riding = { placement: "house/door", leaf: { ...swing, id: "far", carrier: "leaf" }, frame: environmentFrame({ x: 1, y: 0, z: 0 }),
     carriers: [{ leaf: swing, frame: environmentFrame() }] };

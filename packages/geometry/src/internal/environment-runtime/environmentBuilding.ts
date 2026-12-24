@@ -354,8 +354,9 @@ export function environmentBuilding(
         builder.sites(path, base, staged);
         emit.push(() => {
           builder.place(path, base, staged);
+          const within: string[] = runs.map((run) => qualify([id, level.id, "walls", String(plan.walls.indexOf(run))]));
           for (const leaf of leafSweeps(leaves, local))
-            state.sweeps.leaves.push({ placement: key, ...leaf });
+            state.sweeps.leaves.push({ placement: key, within, ...leaf });
         });
         layer.elements.push({ id: name, kind: opening.kind, space: from });
       }
