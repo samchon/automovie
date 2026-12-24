@@ -21,21 +21,20 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieModel,
   IAutoMovieModelProducts,
-  IAutoMoviePerformanceReader,
   IAutoMovieResult,
   IAutoMovieModelPart,
   IAutoMovieTrack,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanGait,
-} from "@automovie/motions";
 import assert from "node:assert/strict";
 
 import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
 import { exportSource } from "./internal/exportSource";
 import { sdkBody } from "./internal/sdkBody";
+import { sdkFrames } from "./internal/sdkFrames";
+import { sdkPlay } from "./internal/sdkPlay";
+import { sdkStage } from "./internal/sdkStage";
+import { sdkWalk } from "./internal/sdkWalk";
 
 /**
  * Reload an edited person, verify the resulting eye spacing and walk the rig.
@@ -100,7 +99,7 @@ export async function test_sdk_human_export(): Promise<void> {
   const subject: string = "walker";
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const location: IAutoMovieCompilerLocation = {
-    file: "test_sdk_human_export.ts", line: 99, column: 3,
+    file: "test_sdk_human_export.ts", line: 101, column: 3,
   };
   const edited: IAutoMovieHumanInput = {
     ...sdkBody(subject), location, parameters: restored.value.parameters,
@@ -130,24 +129,16 @@ export async function test_sdk_human_export(): Promise<void> {
     compiler.model.product(edited, { type: "humanoid" });
   if (!person.success) assert.fail(JSON.stringify(person.errors));
   assert.ok(person.value.skeleton);
-  const take: ReturnType<typeof compiler.motion.author.prepare> = compiler.motion.author.prepare({
-    type: "performance", id: "sdk-human-export", location,
-    performers: [{
-      id: subject, location, seed: "sdk-human-export",
-      source: {
-        type: "spawn", subject: edited,
-        frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      },
-      profile: { proficiency: { type: "level", level: "trained" } },
-      actions: AutoMovieMotionHumanChain.subject(subject).play({
-        id: "cross", location,
-        ...AutoMovieMotionHumanGait.walk({ to: { x: 0, y: 0, z: 2 } }),
-      }).actions,
-    }],
-  });
-  if (!take.success) assert.fail(JSON.stringify(take.errors));
-  const performance: IAutoMoviePerformanceReader = take.value;
-  const duration: number = performance.interval.end;
+  const played: sdkPlay.IPlayed = sdkPlay("an edited person walks", compiler, sdkStage(compiler, {
+    id: "sdk-human-export", location, end: sdkFrames.moment("crosses/end"),
+    people: [{ human: edited, at: { x: 0, z: 0 } }],
+    statements: [sdkWalk({
+      id: "crosses", person: subject, location, from: sdkFrames.moment("start"),
+      at: { x: 0, z: 0 }, metres: 2, steps: 4, seconds: 0.6,
+      within: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+    })],
+  }));
+  const duration: number = played.motion.interval.end;
   assert.ok(Number.isFinite(duration) && duration > 0);
   // The authored clip is the piecewise-linear root path through these frames.
   // Its export budget excludes any difference from the continuous gait law.
@@ -156,13 +147,7 @@ export async function test_sdk_human_export(): Promise<void> {
   const values: number[] = [];
   for (let frame: number = 0; frame <= intervals; ++frame) {
     const seconds: number = duration * (frame / intervals);
-    const sample: IAutoMovieResult<
-      IAutoMoviePerformanceReader.ISample,
-      IAutoMovieCompilerFinding,
-      null
-    > = performance.read({ filmSecond: seconds });
-    if (!sample.success) assert.fail(JSON.stringify(sample.errors));
-    const position: IAutoMovieVector3 = sample.value.performers[0]!.root.position;
+    const { position }: { position: IAutoMovieVector3 } = played.place(subject, null, seconds);
     times.push(seconds);
     values.push(position.x, position.y, position.z);
   }
@@ -213,7 +198,7 @@ export async function test_sdk_human_export(): Promise<void> {
   const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, IAutoMovieModel | null> = compiler.model.product({
     type: "supplied-model",
     id: subject,
-    location: { file: "test_sdk_human_export.ts", line: 184, column: 3 },
+    location: { file: "test_sdk_human_export.ts", line: 198, column: 3 },
     source: { type: "asset", model: asset },
   }, { type: "scene" });
   compiler.close();

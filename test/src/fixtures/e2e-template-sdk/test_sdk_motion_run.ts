@@ -2,78 +2,67 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
-  IAutoMovieMotionPerformance,
-  IAutoMoviePerformanceReader,
+  IAutoMovieStaging,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanEveryday,
-  AutoMovieMotionHumanGait,
-} from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { sdkAssertTake } from "./internal/sdkAssertTake";
 import { sdkBody } from "./internal/sdkBody";
+import { sdkFrames } from "./internal/sdkFrames";
+import { sdkPlay } from "./internal/sdkPlay";
+import { sdkStage } from "./internal/sdkStage";
+import { sdkStand } from "./internal/sdkStand";
+import { sdkWalk } from "./internal/sdkWalk";
 
 /** Play the installed stand and walk declarations without a scene or a film. */
 export function test_sdk_motion_run(): void {
+  const { moment } = sdkFrames;
   const location: IAutoMovieCompilerLocation = {
-    file: "test_sdk_motion_run.ts", line: 19, column: 1,
+    file: "test_sdk_motion_run.ts", line: 18, column: 1,
   };
-  const input = (
-    actions: readonly IAutoMovieMotionPerformance.IAction[],
-  ): IAutoMovieMotionPerformance => ({
-    type: "performance",
-    id: "sdk-run",
-    location,
-    performers: [{
-      id: "a",
-      location,
-      seed: "sdk-run",
-      source: {
-        type: "spawn",
-        subject: sdkBody("a-body"),
-        frame: {
-          position: { x: 0, y: 0, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-        },
-      },
-      profile: { proficiency: { type: "level", level: "trained" } },
-      actions,
-    }],
-  });
+  const goal: IAutoMovieVector3 = { x: 0, y: 0, z: 2 };
+  const within: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
-    const started: number = performance.now();
-    const played: ReturnType<typeof compiler.motion.author.prepare> =
-      compiler.motion.author.prepare(input(AutoMovieMotionHumanChain.subject("a")
-        .play({ id: "wait", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 0.5 }) })
-        .play({ id: "cross", location, ...AutoMovieMotionHumanGait.walk({ to: { x: 0, y: 0, z: 2 } }) })
-        .play({ id: "arrive", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 0.5 }) })
-        .actions), { shapes: ["a"], keypoints: ["a"], mass: ["a"] });
-    const prepared: number = performance.now() - started;
-    if (!played.success) assert.fail(JSON.stringify(played.errors));
-    const take: IAutoMoviePerformanceReader = played.value;
-    assert.deepEqual(take.actions.map(({ program }) => program), ["stand", "walk", "stand"]);
-    const terminal: ReturnType<typeof take.read> = take.read({ filmSecond: take.interval.end });
-    if (!terminal.success) assert.fail(JSON.stringify(terminal.errors));
-    const end: IAutoMovieVector3 = terminal.value.performers[0]!.root.position;
-    assert.ok(
-      Math.hypot(end.x, end.z - 2) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
-      `The walk ends away from its goal at ${JSON.stringify(end)}`,
-    );
-    sdkAssertTake("stand, walk, stand", compiler, take, ["a"], prepared);
+    const staging: IAutoMovieStaging = sdkStage(compiler, {
+      id: "sdk-run", location, end: moment("crosses/end", 0.5),
+      people: [{ human: sdkBody("a"), at: { x: 0, z: 0 } }],
+      statements: [
+        sdkStand("a", location, moment("crosses/begin")),
+        sdkWalk({
+          id: "crosses", person: "a", location, from: moment("start", 0.5),
+          at: { x: 0, z: 0 }, metres: goal.z, steps: 4, seconds: 0.6, within,
+        }),
+      ],
+    });
+    const played: sdkPlay.IPlayed = sdkPlay("stand, walk, stand", compiler, staging);
+    const end: number = played.motion.interval.end;
+    assert.ok(played.second("crosses/begin") < played.second("crosses/land1"));
+    assert.ok(played.second("crosses/land4") < played.second("crosses/end"));
+    for (const second of [played.second("crosses/end"), end]) {
+      const { position } = played.place("a", null, second);
+      assert.ok(
+        Math.hypot(position.x - goal.x, position.z - goal.z) <= within,
+        `The walk ends away from its goal at ${JSON.stringify(position)}`,
+      );
+    }
 
-    const refused: ReturnType<typeof compiler.motion.author.prepare> =
-      compiler.motion.author.prepare(input(AutoMovieMotionHumanChain.subject("a")
-        .play({ id: "wait", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 1, sway: -0.01 }) })
-        .actions));
-    assert.ok(!refused.success);
-    assert.ok(refused.errors.some((error) =>
-      error.kind === "parameter" && "axis" in error && error.axis === "sway" &&
-      "fix" in error && error.fix.length > 0,
-    ), JSON.stringify(refused.errors));
+    // A site that the body does not have is named, and what is sound still plays.
+    const missing = compiler.staging.compile({
+      staging: {
+        ...staging,
+        statements: [...staging.statements, {
+          type: "goal", id: "lost", location, when: { type: "moment", at: moment("start", 0.2) },
+          aim: { type: "frame", in: { type: "world" }, frame: sdkFrames.on("a", "leftFin") },
+        }],
+      },
+    });
+    assert.ok(!missing.success);
+    assert.ok(missing.value);
+    const finding = missing.errors.find(({ kind }) => kind === "reference");
+    assert.ok(finding, JSON.stringify(missing.errors));
+    assert.deepEqual(finding.sources[0], location);
+    assert.ok(finding.fix.length > 0);
   } finally {
     compiler.close();
   }
