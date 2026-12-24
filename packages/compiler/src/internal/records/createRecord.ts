@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerRegistry } from "@automovie/interface";
+import type { IAutoMovieCompilerContentKey } from "@automovie/interface";
 
 import type { IQuery } from "./IQuery";
 import type { IRecord } from "./IRecord";
@@ -10,7 +10,7 @@ export function createRecord(
   query: IQuery,
   entry: string,
   version: string,
-  key: IAutoMovieCompilerRegistry.IKey<unknown>,
+  key: IAutoMovieCompilerContentKey<unknown>,
 ): IRecord {
   return {
     query,

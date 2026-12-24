@@ -106,8 +106,8 @@ describe("Versions of one identity", (): void => {
     const db: IDatabase = createDatabase();
     const runs: string[] = [];
     db.submit("", [sequence("x", "1")]);
-    const scaled = db.register<number, number, never, "content">({
-      name: "scaled", keying: "content", identity: () => "one",
+    const scaled = db.register<number, number, never>({
+      name: "scaled", identity: () => "one",
       execute(context, { input }) {
         runs.push(`scaled ${input}`);
         return { success: true, value: input * numberOf(context, "x") };
@@ -116,7 +116,7 @@ describe("Versions of one identity", (): void => {
     const sum: ReturnType<typeof query<number>> = query(db, "sum", (context) => {
       runs.push("sum");
       let total: number = 0;
-      for (const input of [3, 4, 4, 3, 4]) total += scaled(context, { type: "content", input }).value!;
+      for (const input of [3, 4, 4, 3, 4]) total += scaled(context, { input }).value!;
       return total;
     });
     assert.equal(read(db, (context) => sum(context, "")), 18);
@@ -133,8 +133,8 @@ describe("Versions of one identity", (): void => {
     const db: IDatabase = createDatabase();
     const runs: string[] = [];
     // It reads no declaration, so no edge names its answers.
-    const square = db.register<number, number, never, "content">({
-      name: "square", keying: "content", identity: () => "one",
+    const square = db.register<number, number, never>({
+      name: "square", identity: () => "one",
       execute(_context, { input }) {
         runs.push(`square ${input}`);
         return { success: true, value: input * input };
@@ -143,7 +143,7 @@ describe("Versions of one identity", (): void => {
     const sum: ReturnType<typeof query<number>> = query(db, "sum", (context) => {
       runs.push("sum");
       let total: number = numberOf(context, "x");
-      for (const input of total % 2 === 0 ? [3, 4, 5] : [5, 4, 3]) total += square(context, { type: "content", input }).value!;
+      for (const input of total % 2 === 0 ? [3, 4, 5] : [5, 4, 3]) total += square(context, { input }).value!;
       return total;
     });
     for (const x of [1, 2, 3]) {
@@ -153,10 +153,10 @@ describe("Versions of one identity", (): void => {
     assert.deepEqual(runs.splice(0), ["sum", "square 5", "square 4", "square 3", "sum", "sum"]);
 
     // A request for another version alone leaves room for that one only.
-    assert.equal(read(db, (context) => square(context, { type: "content", input: 6 }).value), 36);
+    assert.equal(read(db, (context) => square(context, { input: 6 }).value), 36);
     assert.equal(db.store.beside.size, 0);
     assert.equal(db.store.records.size, 2);
-    assert.equal(read(db, (context) => square(context, { type: "content", input: 4 }).value), 16);
+    assert.equal(read(db, (context) => square(context, { input: 4 }).value), 16);
     assert.deepEqual(runs, ["square 6", "square 4"]);
     db.close();
   });
@@ -219,8 +219,8 @@ describe("Seconds", (): void => {
   } {
     const db: IDatabase = createDatabase();
     const runs: string[] = [];
-    const samples = db.register<null, readonly ISample[], never, "content">({
-      name: "samples", keying: "content",
+    const samples = db.register<null, readonly ISample[], never>({
+      name: "samples",
       execute(context) {
         runs.push("samples");
         return { success: true, value: [0, 1, 2, 3].map((second) => ({ second, value: numberOf(context, `at${second}`) })) };
@@ -231,7 +231,7 @@ describe("Seconds", (): void => {
     });
     const total: ReturnType<typeof query<number>> = query(db, "total", (context) => {
       runs.push("total");
-      const part = samples(context, { type: "content", input: null }, seconds);
+      const part = samples(context, { input: null }, seconds);
       assert.ok(part.success);
       assert.ok(part.value.every(({ second }) => seconds.start <= second && second <= seconds.end));
       return part.value.reduce((sum, { value }) => sum + value, 0);
@@ -270,13 +270,13 @@ describe("Seconds", (): void => {
 
   test("a computation that cannot give a part refuses to be asked for one", (): void => {
     const db: IDatabase = createDatabase();
-    const whole = db.register<null, number, never, "content">({
-      name: "whole", keying: "content", execute: () => ({ success: true, value: 1 }),
+    const whole = db.register<null, number, never>({
+      name: "whole", execute: () => ({ success: true, value: 1 }),
     });
     assert.throws(() => read(db, (context) =>
-      whole(context, { type: "content", input: null }, { start: 0, end: 1 })), /No part/);
-    assert.throws(() => db.register<null, number, never, "content">({
-      name: "half", keying: "content", execute: () => ({ success: true, value: 1 }), within: (answer) => answer,
+      whole(context, { input: null }, { start: 0, end: 1 })), /No part/);
+    assert.throws(() => db.register<null, number, never>({
+      name: "half", execute: () => ({ success: true, value: 1 }), within: (answer) => answer,
     }), /changes are told/);
   });
 });

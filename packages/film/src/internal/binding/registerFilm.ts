@@ -21,9 +21,8 @@ export function registerFilm<Input, Output>(
     context: IAutoMovieCompilerQueryContext,
     key: IAutoMovieCompilerContentKey<Input>,
   ) => IAutoMovieResult<Output, IAutoMovieCompilerRegistry.IRelative<AutoMovieFilmFindingKind>, null> =
-    registry.register<Input, Output, AutoMovieFilmFindingKind, "content">({
+    registry.register<Input, Output, AutoMovieFilmFindingKind>({
       name,
-      keying: "content",
       execute: (
         context: IAutoMovieCompilerQueryContext,
         key: IAutoMovieCompilerContentKey<Input>,
@@ -65,7 +64,7 @@ export function registerFilm<Input, Output>(
       ? request.run<Output, AutoMovieFilmFindingKind>(
           {},
           (context: IAutoMovieCompilerQueryContext) =>
-            query(context, { type: "content", input }),
+            query(context, { input }),
         )
-      : query(request, { type: "content", input });
+      : query(request, { input });
 }

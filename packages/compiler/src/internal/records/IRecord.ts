@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerContentKey,
   IAutoMovieMotionInterval,
 } from "@automovie/interface";
 
@@ -22,7 +22,7 @@ export interface IRecord {
   version: string;
 
   /** The input: a copy, except the parts that are kept answers. */
-  key: IAutoMovieCompilerRegistry.IKey<unknown>;
+  key: IAutoMovieCompilerContentKey<unknown>;
 
   /** What was read, in order. Empty: right for every state of the declarations. */
   edges: readonly IEdge[];

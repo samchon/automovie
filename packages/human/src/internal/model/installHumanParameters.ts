@@ -35,26 +35,23 @@ export function installHumanParameters(
 ): IQueries {
   const stations = registry.register<
     { rows: readonly IAutoMovieHumanInput.IBone[]; posture: "T" | "bind" },
-    readonly IAutoMovieHumanInput.IObservation[], IAutoMovieModelReader.Finding, "content"
+    readonly IAutoMovieHumanInput.IObservation[], IAutoMovieModelReader.Finding
   >({
     name: "human.boneObservations",
-    keying: "content",
     execute: (_context, key) =>
       humanBoneObservations(key.input.rows, key.input.posture),
   });
   const place = registry.register<
-    placeHumanRig.IInput, IHumanRigPlacement, IAutoMovieModelReader.Finding, "content"
+    placeHumanRig.IInput, IHumanRigPlacement, IAutoMovieModelReader.Finding
   >({
     name: "human.rigPlacement",
-    keying: "content",
     execute: (_context, key) => placeHumanRig(key.input),
   });
   const generate = registry.register<
     IHumanRigPlacement, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"],
-    IAutoMovieModelReader.Finding, "content"
+    IAutoMovieModelReader.Finding
   >({
     name: "human.parameterRig",
-    keying: "content",
     execute: (_context, key) => humanParameterRig(key.input),
   });
   return {
@@ -72,23 +69,23 @@ export function installHumanParameters(
       if (observed?.some((item) => item.posture === posture))
         return { success: false, value: null, errors: [humanFinding("human.skeleton", "duplicate",
           ["bones", posture], "one registration per posture", "Both absolute and relative landmarks were supplied.")] };
-      return stations(context, { type: "content", input: { posture, rows } });
+      return stations(context, { input: { posture, rows } });
     },
     generate(context, parameters) {
       // The calibration is found again by all that it reads, so it runs anew for
       // exactly the measures that move a joint or a section.
       const placed: ReturnType<typeof placeHumanRig> = place(context, {
-        type: "content", input: parameters,
+        input: parameters,
       });
       return placed.success
-        ? generate(context, { type: "content", input: placed.value }) : placed;
+        ? generate(context, { input: placed.value }) : placed;
     },
     admit(context, member) {
       const parameters = member.child("parameters");
       if (!parameters?.child("body"))
         return { success: false, value: null, errors: [humanFinding("human.skinPreparation", "unsupported",
           ["parameters"], "body parameters", "This product needs surface measurements.")] };
-      const anatomy = body(context, { type: "content", input: {
+      const anatomy = body(context, { input: {
         anatomy: parameters.child("body")!.child("anatomy")!.value,
         prior: member.field("prior")?.value,
       } });

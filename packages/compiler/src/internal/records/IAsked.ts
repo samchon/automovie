@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerRegistry } from "@automovie/interface";
+import type { IAutoMovieCompilerContentKey } from "@automovie/interface";
 
 /** The input of one call. */
 export interface IAsked {
@@ -9,5 +9,5 @@ export interface IAsked {
   readonly identity: string;
 
   /** Copy the input, for a computation that will run with it. */
-  readonly own: () => IAutoMovieCompilerRegistry.IKey<unknown>;
+  readonly own: () => IAutoMovieCompilerContentKey<unknown>;
 }

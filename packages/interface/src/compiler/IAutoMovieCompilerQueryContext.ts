@@ -1,7 +1,5 @@
-import type { IAutoMovieResult } from "../errors";
 import type { IChild, IChildren, IKey, IName } from "../internal/projection";
 import type { IAutoMovieCompilerOwner } from "./IAutoMovieCompilerOwner";
-import type { IAutoMovieCompilerRegistry } from "./IAutoMovieCompilerRegistry";
 import type { IAutoMovieCompilerRequest } from "./IAutoMovieCompilerRequest";
 import type { IAutoMovieDeclaration } from "./IAutoMovieDeclaration";
 
@@ -31,9 +29,6 @@ export interface IAutoMovieCompilerQueryContext {
     scope?: readonly IAutoMovieCompilerOwner[],
   ): readonly IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, Record<"type", Type>>>[];
 
-  /** Make external observations request-local, even without an intervening edit. */
-  untracked(): void;
-
   /** Record a non-memoized service invocation without changing the query key. */
   service<Input, Output>(
     name: string,
@@ -43,20 +38,6 @@ export interface IAutoMovieCompilerQueryContext {
 
   /** Time a named stage through the session's observer without changing the query key. */
   observe?<T>(name: string, operation: () => T): T;
-
-  /** Intern an immutable object under its stable digest so composite query keys hash it in O(1). */
-  intern?<T extends object>(key: string, value: T): T;
-
-  /**
-   * Pre-populate a registered content-keyed query memo with a result derived from
-   * the current query's tracked reads so multi-output queries publish independently
-   * backdated child memos.
-   */
-  specify?<Key, Value, Kind extends string>(
-    name: string,
-    input: Key,
-    result: IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>,
-  ): void;
 
   /** Re-entrant read-only access to sibling compiler families on the same request snapshot. */
   readonly request?: IAutoMovieCompilerRequest;

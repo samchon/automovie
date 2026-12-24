@@ -44,7 +44,6 @@ export function prepareHumanSurface(
   };
   const rig = human.child("bones") || human.child("observations")?.child(0)
     ? skeleton(context, {
-        type: "content",
         input: humanRigObservations(rest.value, "T"),
       })
     : undefined;

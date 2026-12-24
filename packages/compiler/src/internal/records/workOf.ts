@@ -12,6 +12,5 @@ export function workOf(
     name: record.query.name,
     entry: record.entry,
     revision,
-    ...(record.key.occurrence && { occurrence: structuredClone(record.key.occurrence) }),
   };
 }

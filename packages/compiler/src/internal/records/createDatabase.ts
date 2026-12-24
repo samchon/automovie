@@ -311,9 +311,9 @@ export function createDatabase(
     store.peak = 0;
   }
 
-  function install<Key, Value, Kind extends string, Mode extends "content" | "occurrence", Fallback>(
-    definition: IDefinition<Key, Value, Kind, Mode, Fallback>,
-  ): ReturnType<typeof register<Key, Value, Kind, Mode, Fallback>> {
+  function install<Key, Value, Kind extends string, Fallback>(
+    definition: IDefinition<Key, Value, Kind, Fallback>,
+  ): ReturnType<typeof register<Key, Value, Kind, Fallback>> {
     if (writing) idle();
     // A family may be asked for the first time after the session closed. Its request
     // tells that before anything is called.
@@ -350,7 +350,7 @@ export function createDatabase(
         store,
         query,
         frame,
-        readInput(store, query, { type: "content", input }),
+        readInput(store, query, { input }),
       );
     if (!record) throw new Error("Nothing was computed: " + name);
     return collectInputs(record);
@@ -367,7 +367,7 @@ export function createDatabase(
     const answer: IAnswer | undefined = props.answer();
     if (!answer) return false;
     placeAnswer(request, query, frame, {
-      asked: readInput(store, query, { type: "content", input: props.input }),
+      asked: readInput(store, query, { input: props.input }),
       answer,
       reads: props.reads,
     });

@@ -1,5 +1,6 @@
 import type {
   AutoMovieCompilerFindingKind,
+  IAutoMovieCompilerContentKey,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
@@ -52,11 +53,11 @@ export interface IDatabase {
    * Make a computation callable. A call that names seconds gets only this part of
    * the answer and is left alone by a change outside them.
    */
-  register<Key, Value, Kind extends string, Mode extends "content" | "occurrence", Fallback = null>(
-    definition: IDefinition<Key, Value, Kind, Mode, Fallback>,
+  register<Key, Value, Kind extends string, Fallback = null>(
+    definition: IDefinition<Key, Value, Kind, Fallback>,
   ): (
     context: IAutoMovieCompilerQueryContext,
-    key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
+    key: IAutoMovieCompilerContentKey<Key>,
     seconds?: IAutoMovieMotionInterval,
   ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
 

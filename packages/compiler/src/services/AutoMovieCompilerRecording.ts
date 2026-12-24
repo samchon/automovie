@@ -38,14 +38,13 @@ export namespace AutoMovieCompilerRecording {
     context: IAutoMovieCompilerQueryContext,
     input: Input,
   ) => IAutoMovieResult<Output, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback> {
-    const fetch = registry.register<Input, Output, Kind, "content", Fallback>({
+    const fetch = registry.register<Input, Output, Kind, Fallback>({
       name: definition.name,
-      keying: "content",
       ...(definition.opaque === undefined ? {} : { opaque: definition.opaque }),
       ...(definition.identity === undefined ? {} : { identity: definition.identity }),
       ...(definition.differs === undefined ? {} : { differs: definition.differs }),
       execute: (context, key) => definition.compute(context, key.input),
     });
-    return (context, input) => fetch(context, { type: "content", input });
+    return (context, input) => fetch(context, { input });
   }
 }

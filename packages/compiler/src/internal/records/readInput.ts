@@ -1,7 +1,7 @@
 import { AutoMovieGeometryPicture } from "@automovie/geometry";
-import type { IAutoMovieCompilerRegistry } from "@automovie/interface";
+import type { IAutoMovieCompilerContentKey } from "@automovie/interface";
 
-import { digest, encode } from "../content";
+import { encode } from "../content";
 import type { IAsked } from "./IAsked";
 import type { IQuery } from "./IQuery";
 import type { IStore } from "./IStore";
@@ -11,16 +11,13 @@ import { ownInput } from "./ownInput";
 export function readInput(
   store: IStore,
   query: IQuery,
-  key: IAutoMovieCompilerRegistry.IKey<unknown>,
+  key: IAutoMovieCompilerContentKey<unknown>,
 ): IAsked {
-  const occurrence: string = key.occurrence === undefined
-    ? ""
-    : `|${digest(key.occurrence)}`;
-  const version: string = versionOf(store, key.input) + occurrence;
+  const version: string = versionOf(store, key.input);
   return {
     version,
-    identity: query.identity ? query.identity(key.input) + occurrence : version,
-    own: () => ({ ...key, input: ownInput(store, key.input) }),
+    identity: query.identity ? query.identity(key.input) : version,
+    own: () => ({ input: ownInput(store, key.input) }),
   };
 }
 

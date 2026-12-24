@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerContentKey,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieMotionInterval,
@@ -24,13 +25,13 @@ import { testRecord } from "./testRecord";
 import { workOf } from "./workOf";
 
 /** Make a computation callable. Only this function can call it, so its types stay true. */
-export function register<Key, Value, Kind extends string, Mode extends "content" | "occurrence", Fallback>(
+export function register<Key, Value, Kind extends string, Fallback>(
   store: IStore,
   active: () => IRequest | undefined,
-  definition: IDefinition<Key, Value, Kind, Mode, Fallback>,
+  definition: IDefinition<Key, Value, Kind, Fallback>,
 ): (
   context: IAutoMovieCompilerQueryContext,
-  key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
+  key: IAutoMovieCompilerContentKey<Key>,
   seconds?: IAutoMovieMotionInterval,
 ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback> {
   const query: IQuery = enter(store, definition);
@@ -42,12 +43,6 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
       store.queries.get(query.name) !== query
     )
       throw new Error("Foreign or expired compiler context");
-    if (
-      key.type !== query.keying ||
-      (key.type ===
-      "occurrence") !== !!key.occurrence
-    )
-      throw new Error("Wrong query key mode");
     if (seconds && !query.within)
       throw new Error("No part of this answer can be read: " + query.name);
     const frame: IFrame = request.frame;
@@ -63,9 +58,9 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
   };
 }
 
-function enter<Key, Value, Kind extends string, Mode extends "content" | "occurrence", Fallback>(
+function enter<Key, Value, Kind extends string, Fallback>(
   store: IStore,
-  definition: IDefinition<Key, Value, Kind, Mode, Fallback>,
+  definition: IDefinition<Key, Value, Kind, Fallback>,
 ): IQuery {
   const previous: IQuery | undefined = store.queries.get(definition.name);
   if (previous && previous.definition !== definition)
@@ -75,7 +70,6 @@ function enter<Key, Value, Kind extends string, Mode extends "content" | "occurr
     throw new Error("A part can be read only when changes are told: " + definition.name);
   const query: IQuery = {
     name: definition.name,
-    keying: definition.keying,
     definition,
     opaque: definition.opaque ?? false,
     ...(definition.identity && { identity: definition.identity as IQuery["identity"] }),

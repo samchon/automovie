@@ -40,7 +40,6 @@ const context: IAutoMovieCompilerQueryContext = {
   member: () => assert.fail(),
   index: () => assert.fail(),
   service: () => assert.fail(),
-  untracked: () => assert.fail(),
 };
 
 // Exercise the same isolation boundary as a top-level compiler read. A

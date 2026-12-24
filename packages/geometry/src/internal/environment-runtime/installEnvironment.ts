@@ -13,7 +13,7 @@ import type {
   IAutoMovieEnvironmentWalkable,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
-  IAutoMovieOpeningClearance,
+  IAutoMovieJointClearance,
   IAutoMoviePassageObstacle,
   IAutoMovieResult,
   IAutoMovieRouteError,
@@ -48,7 +48,7 @@ import { environmentScene } from "./environmentScene";
 import { environmentShape } from "./environmentShape";
 import { environmentStates } from "./environmentStates";
 import { firstBlock } from "./firstBlock";
-import { openingClearances } from "./openingClearances";
+import { jointClearances } from "./jointClearances";
 import { roomFaces } from "./roomFaces";
 import { roomViews } from "./roomViews";
 import { sameImage } from "./sameImage";
@@ -69,9 +69,9 @@ export function installEnvironment(
     readonly placements: IAutoMovieCompiledEnvironment["placements"];
   }
   const retained: WeakMap<IAutoMovieCompiledEnvironment, IRetained> = new WeakMap();
-  const layout = registry.register<IEnvironmentInput, IEnvironmentState, AutoMovieEnvironmentFindingKind, "content",
+  const layout = registry.register<IEnvironmentInput, IEnvironmentState, AutoMovieEnvironmentFindingKind,
     IEnvironmentState | null>({
-    name: "environment.layout", keying: "content",
+    name: "environment.layout",
     execute(context, { input }) {
       const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] =
         finiteInputs("environment.layout", input.source);
@@ -99,10 +99,9 @@ export function installEnvironment(
   });
   const navigation = registry.register<Pick<IEnvironmentState, "patches" | "portals"> &
     { spaceId: string; agent: IAutoMovieEnvironmentWalkable.IAgent }, IAutoMovieEnvironmentWalkable,
-    AutoMovieEnvironmentFindingKind, "content", IAutoMovieEnvironmentWalkable | null>(
+    AutoMovieEnvironmentFindingKind, IAutoMovieEnvironmentWalkable | null>(
     {
       name: "environment.walkable",
-      keying: "content",
       execute(_, { input }) {
         return environmentAttempt("environment.walkable", (tell) =>
           walkableRegions(input, input.spaceId, input.agent, tell),
@@ -111,10 +110,9 @@ export function installEnvironment(
     },
   );
   const report = registry.register<Parameters<typeof environmentReport>[0], IAutoMovieSetPieceSupport[],
-    AutoMovieEnvironmentFindingKind, "content", IAutoMovieSetPieceSupport[] | null>(
+    AutoMovieEnvironmentFindingKind, IAutoMovieSetPieceSupport[] | null>(
     {
       name: "environment.supportReport",
-      keying: "content",
       execute(_, { input }) {
         return environmentAttempt("environment.supportReport", (tell) =>
           environmentReport(input, tell),
@@ -122,23 +120,21 @@ export function installEnvironment(
       },
     },
   );
-  const sweeps = registry.register<IEnvironmentState.ISweeps, IAutoMovieOpeningClearance[],
-    AutoMovieEnvironmentFindingKind, "content", IAutoMovieOpeningClearance[] | null>(
+  const sweeps = registry.register<IEnvironmentState.ISweeps, IAutoMovieJointClearance[],
+    AutoMovieEnvironmentFindingKind, IAutoMovieJointClearance[] | null>(
     {
       name: "environment.clearances",
-      keying: "content",
       execute(_, { input }) {
         return environmentAttempt("environment.clearances", () =>
-          openingClearances(input),
+          jointClearances(input),
         );
       },
     },
   );
   const terrain = registry.register<IEnvironmentState.ITerrain, IAutoMovieCompilerEnvironment.IDraw,
-    AutoMovieEnvironmentFindingKind, "content", IAutoMovieCompilerEnvironment.IDraw | null>(
+    AutoMovieEnvironmentFindingKind, IAutoMovieCompilerEnvironment.IDraw | null>(
     {
       name: "environment.terrain",
-      keying: "content",
       execute(_, { input }) {
         return environmentAttempt("environment.terrain", (tell) =>
           terrainDrawing(input, tell),
@@ -147,8 +143,8 @@ export function installEnvironment(
     },
   );
   const passage = registry.register<IAutoMovieCompilerEnvironment.IPassage, IAutoMoviePassageObstacle.IBlock | null,
-    AutoMovieEnvironmentFindingKind, "content", IAutoMoviePassageObstacle.IBlock | null>({
-    name: "environment.passage", keying: "content",
+    AutoMovieEnvironmentFindingKind, IAutoMoviePassageObstacle.IBlock | null>({
+    name: "environment.passage",
     execute(context, { input }) {
       const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] =
         finiteInputs("environment.passage", input);
@@ -165,8 +161,8 @@ export function installEnvironment(
     },
   });
   const touch = registry.register<IAutoMovieCompilerEnvironment.ITravel, IAutoMovieCompilerEnvironment.ITouch | null,
-    AutoMovieEnvironmentFindingKind, "content", IAutoMovieCompilerEnvironment.ITouch | null>({
-    name: "environment.touch", keying: "content",
+    AutoMovieEnvironmentFindingKind, IAutoMovieCompilerEnvironment.ITouch | null>({
+    name: "environment.touch",
     execute(context, { input }) {
       const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] =
         finiteInputs("environment.touch", input);
@@ -184,10 +180,9 @@ export function installEnvironment(
   });
   // A refused plan is a value here, since its error names a placement and no authored line.
   const way = registry.register<IAutoMovieRoutePlan.IProps, ReturnType<typeof planRoute>,
-    AutoMovieEnvironmentFindingKind, "content", ReturnType<typeof planRoute> | null>(
+    AutoMovieEnvironmentFindingKind, ReturnType<typeof planRoute> | null>(
     {
       name: "environment.route",
-      keying: "content",
       execute(context, { input }) {
         const { scene: _, ...asked } = input;
         const errors = finiteInputs("environment.route", asked);
@@ -203,11 +198,11 @@ export function installEnvironment(
   ): IAutoMovieCompilerEnvironment => {
     return {
       compile,
-      firstBlock: (input) => request.run({}, (context) => passage(context, { type: "content", input })),
-      firstTouch: (input) => request.run({}, (context) => touch(context, { type: "content", input })),
+      firstBlock: (input) => request.run({}, (context) => passage(context, { input })),
+      firstTouch: (input) => request.run({}, (context) => touch(context, { input })),
       anchor: ({ environment, path }) => read(environment, (state) => find(state.anchors, path)),
       anchors: (key) => read(key, (state) => state.anchors),
-      architecture: (key) => read(key, (state) => state.buildings),
+      spaceLayers: (key) => read(key, (state) => state.layers),
       instances: (key) => ask(key, ({ instances }) => environmentAttempt("environment.instances", () =>
         instances.map(({ prototypes, ...set }) =>
           ({ ...structuredClone(set), prototypes: prototypes.map((
@@ -221,7 +216,7 @@ export function installEnvironment(
         const drawings = new Map(state.drawings.map((row) => [row.placement, row]));
         const errors: Told[] = [];
         for (const input of state.terrain) {
-          const draw = request.run({}, (context) => terrain(context, { type: "content", input }));
+          const draw = request.run({}, (context) => terrain(context, { input }));
           if (draw.value !== null) drawings.set(input.placement, draw.value);
           if (!draw.success) errors.push(...draw.errors);
         }
@@ -234,10 +229,9 @@ export function installEnvironment(
       supportReport: (key) => ask(key, (
         { state: { layout, patches, drawings, terrain, mounts, props } },
       ) =>
-        request.run({}, (context) => report(context, { type: "content",
-          input: { layout, patches, drawings, terrain, mounts, props } }))),
+        request.run({}, (context) => report(context, { input: { layout, patches, drawings, terrain, mounts, props } }))),
       clearances: (key) => ask(key, ({ state }) =>
-        request.run({}, (context) => sweeps(context, { type: "content", input: state.sweeps }))),
+        request.run({}, (context) => sweeps(context, { input: state.sweeps }))),
       lights: (key) => read(key, (state, _, tell) => {
         const images = state.sets.flatMap((set) => set.image ? [set.image] : []);
         if (images.some((image) => !sameImage(image, images[0]!)))
@@ -286,7 +280,7 @@ export function installEnvironment(
         });
         const input = selected.value;
         if (input === null) return unanswered(selected);
-        return request.run({}, (context) => navigation(context, { type: "content", input }));
+        return request.run({}, (context) => navigation(context, { input }));
       }),
       routeGraph: (key) => read(key, (state) => ({ portals: state.portals, links: state.links })),
       route({ environment, at = 0, states = [], ...asked }) {
@@ -309,7 +303,7 @@ export function installEnvironment(
         }
         // The scene holds the second already, so equal scenes share one plan.
         const scene = environmentScene(state, at, moved);
-        const plan = request.run({}, (context) => way(context, { type: "content", input: { ...asked, scene } }));
+        const plan = request.run({}, (context) => way(context, { input: { ...asked, scene } }));
         // The planner tells what is wrong in its own answer, so a plan without one gave nothing.
         const answer = plan.success ? plan.value : { ...plan, value: null };
         return errors.length ? beside<IAutoMovieRoutePlan.IRoute, Told | IAutoMovieRouteError>(
@@ -346,7 +340,7 @@ export function installEnvironment(
         return { success: false, value: null, errors: data.success ? [] : data.errors };
       const input = data.value;
       const result = bound.run({ selection }, (context) =>
-        layout(context, { type: "content", input }),
+        layout(context, { input }),
       );
       const errors = [
         ...data.success ? [] : data.errors,

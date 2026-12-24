@@ -24,7 +24,6 @@ export type * from "./IAutoMovieCompilerMotionAudit";
 export type * from "./IAutoMovieCompilerMotionPhysics";
 export type * from "./IAutoMovieCompilerMotionQuery";
 export type * from "./IAutoMovieCompilerNode";
-export type * from "./IAutoMovieCompilerOccurrenceKey";
 export type * from "./IAutoMovieCompilerOwner";
 export type * from "./IAutoMovieCompilerQueryContext";
 export type * from "./IAutoMovieCompilerReader";

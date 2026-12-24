@@ -16,9 +16,9 @@ import { shot } from "../test/shot";
 test("report the current authored field for a shared relative finding", (): void => {
   const db: IDatabase = createDatabase();
   let calls: number = 0;
-  const refusal: ReturnType<typeof db.register<string, never, "range", "content">> =
-    db.register<string, never, "range", "content">({
-      keying: "content", name: "constraint",
+  const refusal: ReturnType<typeof db.register<string, never, "range">> =
+    db.register<string, never, "range">({
+      name: "constraint",
       execute() {
         ++calls;
         return { success: false, value: null, errors: [{
@@ -31,7 +31,7 @@ test("report the current authored field for a shared relative finding", (): void
   for (const name of ["x", "y"]) {
     db.submit("", [sequence("same", name)]);
     const result: ReturnType<IBinding> = db.bind("", [])({ selection: { target: "sequence", id: "same" } },
-      (ctx) => refusal(ctx, { type: "content", input: "short" }));
+      (ctx) => refusal(ctx, { input: "short" }));
     assert.ok(!result.success);
     assert.equal(result.errors[0].value, name);
   }
@@ -79,9 +79,9 @@ test.each([
   const db: IDatabase = createDatabase(props);
   let calls: number = 0;
   let reads: number = 0;
-  const inspect: ReturnType<typeof db.register<string, string[], "range", "content">> =
-    db.register<string, string[], "range", "content">({
-      keying: "content", name: "inspect",
+  const inspect: ReturnType<typeof db.register<string, string[], "range">> =
+    db.register<string, string[], "range">({
+      name: "inspect",
       execute(ctx, key) {
         ++calls;
         const reason: string = ctx.member("sequence", key.input)!.field("name")!.value!;
@@ -92,8 +92,8 @@ test.each([
         }] };
       },
     });
-  const parent: typeof inspect = db.register<string, string[], "range", "content">({
-    keying: "content", name: "events",
+  const parent: typeof inspect = db.register<string, string[], "range">({
+    name: "events",
     execute(ctx, key) {
       ++reads;
       return inspect(ctx, key);
@@ -103,7 +103,7 @@ test.each([
     assert.ok(db.submit("", [sequence("p", reason)]).success);
     for (let i: number = 0; i < 2; ++i) {
       const result: ReturnType<IBinding> = db.bind("", [])({ selection: { target: "sequence", id: "p" } },
-        (ctx) => parent(ctx, { type: "content", input: "p" }));
+        (ctx) => parent(ctx, { input: "p" }));
       assert.deepEqual(result.value, ["start"]);
       assert.equal(result.warnings![0].reason, reason);
     }
@@ -123,9 +123,9 @@ test.each([
     expected: "A selected output", reason: "Output omitted", fix: "Select the output.",
   };
   let runs: number = 0;
-  const call: ReturnType<typeof db.register<string, string[], "range", "content">> =
-    db.register<string, string[], "range", "content">({
-      keying: "content", name: "toy",
+  const call: ReturnType<typeof db.register<string, string[], "range">> =
+    db.register<string, string[], "range">({
+      name: "toy",
       execute() {
         ++runs;
         return { success: true, value: ["event", "event"], warnings: [warn, {
@@ -142,7 +142,7 @@ test.each([
     db.submit("", [outer, shot("target", "same", line)]);
     const result: ReturnType<IBinding> = db.bind("", [])({
       selection: { target: "sequence", id: "outer" }, segments: ["a/b"], iterations: [line],
-    }, (ctx) => call(ctx, { type: "content", input: "" }));
+    }, (ctx) => call(ctx, { input: "" }));
     assert.deepEqual(result.value, ["event", "event"]);
     const first: IAutoMovieCompilerFinding = result.warnings![0];
     assert.equal(first.path, '$["a/b"].outputs[2]');

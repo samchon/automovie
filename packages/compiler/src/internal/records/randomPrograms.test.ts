@@ -66,8 +66,8 @@ function open(plan: readonly (readonly Step[])[], capacity: number = Infinity): 
   function valueOf(context: IAutoMovieCompilerQueryContext, index: number): number {
     return Number(context.member("sequence", `p${index % SEQUENCES}`)?.field("name")?.value ?? "4");
   }
-  const samples = db.register<null, readonly ISample[], never, "content">({
-    name: "samples", keying: "content",
+  const samples = db.register<null, readonly ISample[], never>({
+    name: "samples",
     execute(context) {
       ++runs;
       return { success: true, value: [0, 1, 2, 3].map((second) => ({ second, value: valueOf(context, second) })) };
@@ -79,8 +79,8 @@ function open(plan: readonly (readonly Step[])[], capacity: number = Infinity): 
   });
   type Call = (context: IAutoMovieCompilerQueryContext, input: number) => number;
   const calls: readonly Call[] = plan.map((steps, own): Call => {
-    const fetch = db.register<number, number, never, "content">({
-      name: `f${own}`, keying: "content",
+    const fetch = db.register<number, number, never>({
+      name: `f${own}`,
       // Some keep one place for all their inputs.
       ...(own % 3 === 0 && { identity: (): string => "one" }),
       execute(context, { input }) {
@@ -89,7 +89,7 @@ function open(plan: readonly (readonly Step[])[], capacity: number = Infinity): 
       },
     });
     return (context, input) => {
-      const result: ReturnType<typeof fetch> = fetch(context, { type: "content", input });
+      const result: ReturnType<typeof fetch> = fetch(context, { input });
       assert.ok(result.success);
       return result.value;
     };
@@ -102,7 +102,7 @@ function open(plan: readonly (readonly Step[])[], capacity: number = Infinity): 
       case "sample": {
         const second: number = (step.shift + met) % SEQUENCES;
         const part: ReturnType<typeof samples> =
-          samples(context, { type: "content", input: null }, { start: second, end: second });
+          samples(context, { input: null }, { start: second, end: second });
         assert.ok(part.success);
         return part.value[0]!.value;
       }

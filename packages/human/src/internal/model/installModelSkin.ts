@@ -35,17 +35,15 @@ import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
 export function installModelSkin(
   registry: IAutoMovieCompilerRegistry,
 ): IQueries {
-  const surface = registry.register<IPreparation, IRegisteredHumanConstruction.IPacked, IAutoMovieModelReader.Finding, "content">(
+  const surface = registry.register<IPreparation, IRegisteredHumanConstruction.IPacked, IAutoMovieModelReader.Finding>(
     {
       name: "human.skinSurface",
-      keying: "content",
       execute: (_current, key) => prepareHumanSkinSurface(key.input),
     },
   );
-  const query = registry.register<IPreparation, IRegisteredArchive, IAutoMovieModelReader.Finding, "content">(
+  const query = registry.register<IPreparation, IRegisteredArchive, IAutoMovieModelReader.Finding>(
     {
       name: "human.skin",
-      keying: "content",
       execute: (current, key) => {
         const source = surface(current, key);
         return source.success ? compile(key.input, source.value) : source;
@@ -63,10 +61,10 @@ export function installModelSkin(
     );
     return attachRegisteredSkinTopology(prepared);
   }
-  const bake = registry.register<IAppearanceInput, IAutoMovieModelProducts.IAppearance, IAutoMovieModelReader.Finding, "content">({
-    name: "human.appearance", keying: "content",
+  const bake = registry.register<IAppearanceInput, IAutoMovieModelProducts.IAppearance, IAutoMovieModelReader.Finding>({
+    name: "human.appearance",
     execute: (context, { input: { preparation, author, size } }) => {
-      const result = query(context, { type: "content", input: preparation });
+      const result = query(context, { input: preparation });
       if (!result.success) return result;
       const prepared = restore(result.value.archive, preparation);
       try {
@@ -119,7 +117,6 @@ export function installModelSkin(
     const sized: boolean = Number.isSafeInteger(asked) && asked >= 1;
     const size: number = sized ? asked : IMAGE_EDGE;
     const result = bake(context, {
-      type: "content",
       input: { preparation: input, author, size },
     });
     if (!result.success) return result;
@@ -138,7 +135,6 @@ export function installModelSkin(
     input: IPreparation,
   ): IResult<IAutoMovieModelProducts.ISkin> {
     const result: IResult<IRegisteredArchive> = query(context, {
-      type: "content",
       input,
     });
     if (!result.success) return result;
@@ -178,7 +174,6 @@ export function installModelSkin(
           "the current preparation identity", "The resolved skin inputs have changed.")],
       };
     const result: IResult<IRegisteredArchive> = query(context, {
-      type: "content",
       input,
     });
     if (!result.success) return {
@@ -189,10 +184,10 @@ export function installModelSkin(
     const { identity, archive } = result.value;
     return { success: true, value: { identity, archive } };
   }
-  const wearer = registry.register<IPreparation, IRegisteredWearer, IAutoMovieModelReader.Finding, "content">({
-    name: "human.skinWearer", keying: "content",
+  const wearer = registry.register<IPreparation, IRegisteredWearer, IAutoMovieModelReader.Finding>({
+    name: "human.skinWearer",
     execute: (current, { input }) => {
-      const result = surface(current, { type: "content", input });
+      const result = surface(current, { input });
       if (!result.success) return result;
       const { mesh, skeleton, bind } = result.value;
       const rig = registeredHumanSkinRig(skeleton, bind, input.identity);
@@ -248,11 +243,11 @@ export function installModelSkin(
   });
   const posed = registry.register<
     { preparation: IPreparation; stance: readonly IAutoMovieJointPose[] },
-    IRegisteredWearer, IAutoMovieModelReader.Finding, "content"
+    IRegisteredWearer, IAutoMovieModelReader.Finding
   >({
-    name: "human.posedWearer", keying: "content",
+    name: "human.posedWearer",
     execute: (current, { input: { preparation, stance } }) => {
-      const registered = query(current, { type: "content", input: preparation });
+      const registered = query(current, { input: preparation });
       if (!registered.success) return registered;
       const result = poseGarmentWearer(restore(registered.value.archive, preparation), stance);
       if (!result.success) return {
@@ -271,12 +266,11 @@ export function installModelSkin(
       }) };
     },
   });
-  const contact = registry.register<IPreparation, IWearerContact, IAutoMovieModelReader.Finding, "content">(
+  const contact = registry.register<IPreparation, IWearerContact, IAutoMovieModelReader.Finding>(
     {
       name: "human.wearerContact",
-      keying: "content",
       execute: (current, { input }) => {
-        const registered = query(current, { type: "content", input });
+        const registered = query(current, { input });
         if (!registered.success) return registered;
         const { positions, indices } = restore(registered.value.archive, input).bodyMesh;
         return {
@@ -288,11 +282,11 @@ export function installModelSkin(
   );
   const wearerSkin: IQueries["wearerSkin"] = (current, input) => {
     const preparation = withCharts(current, input);
-    const surface = contact(current, { type: "content", input: preparation });
+    const surface = contact(current, { input: preparation });
     if (!surface.success) return surface;
-    const neutral = wearer(current, { type: "content", input: preparation });
+    const neutral = wearer(current, { input: preparation });
     if (!neutral.success) return neutral;
-    const registered = query(current, { type: "content", input: preparation });
+    const registered = query(current, { input: preparation });
     if (!registered.success) return registered;
     const { bodyMesh, restBones, skeleton } = restore(
       registered.value.archive,
@@ -313,7 +307,7 @@ export function installModelSkin(
   // The legs carry the skin of the hips. Below the crotch they part into two
   // outlines, which no torso reading accepts.
   const sections: IQueries["sections"] = (context, input) => {
-    const result = surface(context, { type: "content", input });
+    const result = surface(context, { input });
     if (!result.success) return result;
     const { positions, indices, coordinates, owners } = result.value.mesh;
     return {
@@ -338,8 +332,8 @@ export function installModelSkin(
     wearer: (current, input, stance) => {
       const preparation = withCharts(current, input);
       return stance?.length
-        ? posed(current, { type: "content", input: { preparation, stance } })
-        : wearer(current, { type: "content", input: preparation });
+        ? posed(current, { input: { preparation, stance } })
+        : wearer(current, { input: preparation });
     },
   };
 }

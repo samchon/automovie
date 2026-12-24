@@ -23,12 +23,10 @@ test("registerFilm turns a throwing service into a typed finding and supports ac
     size: (): number => 0,
     member: (): undefined => undefined,
     index: (): readonly never[] => [],
-    untracked: (): void => {},
     service<Input, Output>(name: string, fn: (input: Input) => Output, input: Input): Output {
       calls.push(name);
       return fn(input);
     },
-    intern: <T extends object>(_key: string, value: T): T => value,
   };
   const request: IAutoMovieCompilerRequest = {
     model: {} as IAutoMovieCompilerModel,

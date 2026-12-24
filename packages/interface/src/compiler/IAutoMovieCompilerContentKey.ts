@@ -1,6 +1,4 @@
-/** A request whose result is independent of the calling occurrence. */
+/** What a computation is asked with. It holds no place of the caller, so all who ask alike share one answer. */
 export interface IAutoMovieCompilerContentKey<Key> {
-  readonly type: "content";
   readonly input: Key;
-  readonly occurrence?: never;
 }

@@ -1,8 +1,6 @@
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
 import type { IAutoMovieMotionInterval } from "../motion/schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieCompilerContentKey } from "./IAutoMovieCompilerContentKey";
-import type { IAutoMovieCompilerOccurrenceKey } from "./IAutoMovieCompilerOccurrenceKey";
-import type { IAutoMovieCompilerOwner } from "./IAutoMovieCompilerOwner";
 import type { IAutoMovieCompilerQueryContext } from "./IAutoMovieCompilerQueryContext";
 
 /** Injected into domain installers. It grants no access to sessions or edits. */
@@ -12,29 +10,15 @@ export interface IAutoMovieCompilerRegistry {
    *
    * Reject name collisions and foreign or expired contexts before executing any domain code.
    */
-  register<Key, Value, Kind extends string, Mode extends "content" | "occurrence", Fallback = null>(
-    definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Mode, Fallback>,
+  register<Key, Value, Kind extends string, Fallback = null>(
+    definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Fallback>,
   ): (
     context: IAutoMovieCompilerQueryContext,
-    key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
+    key: IAutoMovieCompilerContentKey<Key>,
   ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
 }
 
 export namespace IAutoMovieCompilerRegistry {
-  /**
-   * Content requests never carry a call site.
-   *
-   * Occurrence requests retain the full lexical and repeat identity. Reject a mismatch with the
-   * registered definition before invoking the service.
-   */
-  export type IKey<Key> = IAutoMovieCompilerContentKey<Key> | IAutoMovieCompilerOccurrenceKey<Key>;
-
-  export interface IOccurrence {
-    readonly owners: readonly IAutoMovieCompilerOwner[];
-    readonly calls: readonly string[];
-    readonly iterations: readonly number[];
-  }
-
   /**
    * Only a path relative to the evaluated node may enter a shared memo.
    *
@@ -82,12 +66,9 @@ export namespace IAutoMovieCompilerRegistry {
     Key,
     Value,
     Kind extends string,
-    Mode extends "content" | "occurrence",
     Fallback = null,
   > {
     readonly name: string;
-    /** Placement keys include enclosing calls and each repeat ordinal. */
-    readonly keying: Mode;
     /**
      * The identity of an input. Inputs with one identity are versions of one
      * thing, so an edit replaces the old answer. Absent, the content of the input is
@@ -115,7 +96,7 @@ export namespace IAutoMovieCompilerRegistry {
      */
     readonly execute: (
       context: IAutoMovieCompilerQueryContext,
-      key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
+      key: IAutoMovieCompilerContentKey<Key>,
     ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
   }
 }

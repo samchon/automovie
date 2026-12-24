@@ -102,11 +102,6 @@ export function createContext(
       check();
       return encode(value).bytes.length;
     },
-    untracked(): never {
-      throw new Error(
-        "A computation may read only declarations and other answers",
-      );
-    },
     service<Input, Output>(
       name: string,
       fn: (input: Input) => Output,

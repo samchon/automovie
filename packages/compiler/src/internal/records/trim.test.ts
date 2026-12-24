@@ -53,16 +53,16 @@ test("a kept answer that is an input again holds one buffer, and serves every en
   const db: IDatabase = createDatabase({ capacity: roomFor(1, length) });
   let calls: number = 0;
   const form: ReturnType<typeof query<Uint8Array>> = query(db, "form", () => new Uint8Array(length).fill(5));
-  const score: ReturnType<typeof db.register<Uint8Array, number, never, "content">> =
-    db.register<Uint8Array, number, never, "content">({
-      name: "score", keying: "content",
+  const score: ReturnType<typeof db.register<Uint8Array, number, never>> =
+    db.register<Uint8Array, number, never>({
+      name: "score",
       execute(_context, key) {
         ++calls;
         return { success: true, value: key.input[0]! };
       },
     });
   const use: ReturnType<typeof query<number | null>> = query(db, "use", (context, id) =>
-    score(context, { type: "content", input: form(context, id) }).value);
+    score(context, { input: form(context, id) }).value);
   read(db, (context) => use(context, "left"));
   assert.ok(db.store.bytes >= length && db.store.bytes < 2 * length, String(db.store.bytes));
   for (const entry of ["first", "second"])
@@ -82,12 +82,12 @@ test("everything is dropped before an observer ends the request", (): void => {
       if (event.type === "evict") throw new Error("cancelled");
     },
   });
-  const fetch: ReturnType<typeof db.register<Uint8Array, number, never, "content">> =
-    db.register<Uint8Array, number, never, "content">({
-      name: "byte", keying: "content", execute: (_context, key) => ({ success: true, value: key.input[0]! }),
+  const fetch: ReturnType<typeof db.register<Uint8Array, number, never>> =
+    db.register<Uint8Array, number, never>({
+      name: "byte", execute: (_context, key) => ({ success: true, value: key.input[0]! }),
     });
   assert.throws(() => read(db, (context) => {
-    for (const byte of [1, 2]) fetch(context, { type: "content", input: bufferOf(byte, length) });
+    for (const byte of [1, 2]) fetch(context, { input: bufferOf(byte, length) });
   }), /cancelled/);
   assert.equal(db.store.bytes, 0);
   assert.equal(db.store.records.size + db.store.charges.size, 0);
@@ -262,13 +262,13 @@ test("an answer that is asked for again and again outlives a scan over others", 
 
 test("a thousand versions of one identity take the room of one", (): void => {
   const db: IDatabase = createDatabase();
-  const last = db.register<{ readonly id: string; readonly v: number }, Float64Array, never, "content">({
-    name: "last", keying: "content", identity: (input) => input.id,
+  const last = db.register<{ readonly id: string; readonly v: number }, Float64Array, never>({
+    name: "last", identity: (input) => input.id,
     execute: (_context, key) => ({ success: true, value: Float64Array.from({ length: 64 }, (_, i) => key.input.v + i) }),
   });
   let second: number = 0;
   for (let v: number = 1; v <= 1000; ++v) {
-    const { value } = read(db, (context) => last(context, { type: "content", input: { id: "x", v } }));
+    const { value } = read(db, (context) => last(context, { input: { id: "x", v } }));
     assert.equal(value?.[0], v);
     if (v === 2) second = db.store.bytes;
   }

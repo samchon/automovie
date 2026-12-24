@@ -95,10 +95,9 @@ export function installHumanModel(
   const registered: ReturnType<typeof installModelSkin> = installModelSkin(
     registry,
   );
-  const body: IQuery<IBody, "anthropometry"> = registry.register<IBody, IAutoMovieModelProducts.IAnthropometry, IAutoMovieModelReader.Finding, "content">(
+  const body: IQuery<IBody, "anthropometry"> = registry.register<IBody, IAutoMovieModelProducts.IAnthropometry, IAutoMovieModelReader.Finding>(
     {
       name: "human.anthropometry",
-      keying: "content",
       execute: (
         _context: IAutoMovieCompilerQueryContext,
         key: IAutoMovieCompilerContentKey<IBody>,
@@ -110,10 +109,9 @@ export function installHumanModel(
     },
   );
   const calibration = installHumanParameters(registry, body);
-  const skeleton: IQuery<readonly IAutoMovieHumanInput.IObservation[], "skeleton"> = registry.register<readonly IAutoMovieHumanInput.IObservation[], IAutoMovieHumanSharedSkeleton, IAutoMovieModelReader.Finding, "content">(
+  const skeleton: IQuery<readonly IAutoMovieHumanInput.IObservation[], "skeleton"> = registry.register<readonly IAutoMovieHumanInput.IObservation[], IAutoMovieHumanSharedSkeleton, IAutoMovieModelReader.Finding>(
     {
       name: "human.skeleton",
-      keying: "content",
       execute: (
         _context: IAutoMovieCompilerQueryContext,
         key: IAutoMovieCompilerContentKey<readonly IAutoMovieHumanInput.IObservation[]>,
@@ -122,10 +120,9 @@ export function installHumanModel(
     },
   );
   const rings = registry.register<
-    Parameters<typeof humanRings>[0], IHumanRings, IAutoMovieModelReader.Finding, "content"
+    Parameters<typeof humanRings>[0], IHumanRings, IAutoMovieModelReader.Finding
   >({
     name: "human.rings",
-    keying: "content",
     execute: (
       _context: IAutoMovieCompilerQueryContext,
       key: IAutoMovieCompilerContentKey<Parameters<typeof humanRings>[0]>,
@@ -134,43 +131,38 @@ export function installHumanModel(
   });
   type Surface = ReturnType<typeof materialSiteInput>;
   const footSite = registry.register<
-    Parameters<typeof humanFootSite>[0], IAutoMovieModelProducts.ISite, IAutoMovieModelReader.Finding, "content"
+    Parameters<typeof humanFootSite>[0], IAutoMovieModelProducts.ISite, IAutoMovieModelReader.Finding
   >({
     name: "human.footSite",
-    keying: "content",
     execute: (_context, key) => humanFootSite(key.input),
   });
   const siteMesh = registry.register<
-    Surface, Extract<ReturnType<typeof materialSiteMesh>, { success: true }>["value"], IAutoMovieModelReader.Finding, "content"
+    Surface, Extract<ReturnType<typeof materialSiteMesh>, { success: true }>["value"], IAutoMovieModelReader.Finding
   >({
     name: "human.materialSiteMesh",
-    keying: "content",
     execute: (_context, key) => materialSiteMesh(key.input),
   });
   const material = registry.register<
     { site: IAutoMovieCompilerModel.ISite["site"]; surface: Surface },
-    IAutoMovieModelProducts.ISite, IAutoMovieModelReader.Finding, "content"
+    IAutoMovieModelProducts.ISite, IAutoMovieModelReader.Finding
   >({
     name: "human.site",
-    keying: "content",
     execute: (context, key) =>
       humanMaterialSite(
         key.input.site,
-        siteMesh(context, { type: "content", input: key.input.surface }),
+        siteMesh(context, { input: key.input.surface }),
       ),
   });
   const bind: IQuery<IPolygon, "polygonBind"> = registry.register<
-    IPolygon, IAutoMovieModelProducts["polygonBind"], IAutoMovieModelReader.Finding, "content"
+    IPolygon, IAutoMovieModelProducts["polygonBind"], IAutoMovieModelReader.Finding
   >({
     name: "human.polygonBind",
-    keying: "content",
     execute: (_context, key) =>
       humanPolygonBind(key.input.rig, key.input.observations),
   });
-  const polygon: IQuery<IPolygon, "polygon"> = registry.register<IPolygon, IAutoMovieModelProducts["polygon"], IAutoMovieModelReader.Finding, "content">(
+  const polygon: IQuery<IPolygon, "polygon"> = registry.register<IPolygon, IAutoMovieModelProducts["polygon"], IAutoMovieModelReader.Finding>(
     {
       name: "human.polygon",
-      keying: "content",
       execute: (
         context: IAutoMovieCompilerQueryContext,
         key: IAutoMovieCompilerContentKey<IPolygon>,
@@ -178,29 +170,26 @@ export function installHumanModel(
         const bones = bind(context, key);
         if (!bones.success) return bones;
         return humanPolygon(
-          rings(context, { type: "content", input: bones.value }),
+          rings(context, { input: bones.value }),
         );
       },
     },
   );
   const humanoid: IQuery<IAutoMovieHumanSharedSkeleton, "humanoid"> = registry.register<
-    IAutoMovieHumanSharedSkeleton, IAutoMovieModelProducts.IHumanoid, IAutoMovieModelReader.Finding, "content"
+    IAutoMovieHumanSharedSkeleton, IAutoMovieModelProducts.IHumanoid, IAutoMovieModelReader.Finding
   >({
     name: "human.humanoid",
-    keying: "content",
     execute: (_context, key) => ({
       success: true,
       value: humanHumanoid(key.input, "human"),
     }),
   });
   const solids = registry.register<
-    ISolids, Parameters<typeof humanSegmentProperties>[0], IAutoMovieModelReader.Finding, "content"
+    ISolids, Parameters<typeof humanSegmentProperties>[0], IAutoMovieModelReader.Finding
   >({
     name: "human.segmentGeometry",
-    keying: "content",
     execute: (context, key) => {
       const surface = rings(context, {
-        type: "content",
         input: key.input.bones,
       });
       if (!surface.success) return surface;
@@ -211,10 +200,9 @@ export function installHumanModel(
     },
   });
   const properties = registry.register<
-    ISolids, Parameters<typeof humanSegments>[0], IAutoMovieModelReader.Finding, "content"
+    ISolids, Parameters<typeof humanSegments>[0], IAutoMovieModelReader.Finding
   >({
     name: "human.segmentProperties",
-    keying: "content",
     execute: (context, key) => {
       const geometry = solids(context, key);
       return geometry.success
@@ -223,13 +211,12 @@ export function installHumanModel(
     },
   });
   const segments = registry.register<
-    ISegments, IAutoMovieModelProducts.IHumanSegments, IAutoMovieModelReader.Finding, "content"
+    ISegments, IAutoMovieModelProducts.IHumanSegments, IAutoMovieModelReader.Finding
   >({
     name: "human.humanSegments",
-    keying: "content",
     execute: (context, key) => {
       const { rig, bones, observations, massKg, prior, stature } = key.input;
-      const person = humanoid(context, { type: "content", input: rig });
+      const person = humanoid(context, { input: rig });
       if (!person.success) return person;
       const layout = humanSegmentLayout(person.value);
       const measured = humanSegmentMasses(
@@ -241,7 +228,6 @@ export function installHumanModel(
       );
       if (!measured.success) return measured;
       const geometry = properties(context, {
-        type: "content",
         input: { layout, joints: person.value.joints, bones },
       });
       if (!geometry.success)
@@ -253,24 +239,23 @@ export function installHumanModel(
     },
   });
   const jaw = registry.register<
-    Parameters<typeof humanJawJoint>[0], IHumanJawJoint, IAutoMovieModelReader.Finding, "content"
+    Parameters<typeof humanJawJoint>[0], IHumanJawJoint, IAutoMovieModelReader.Finding
   >({
     name: "human.jaw",
-    keying: "content",
     execute: (_context, key) => humanJawJoint(key.input, "human.rig"),
   });
   const figure: IQuery<IFigure, "rig"> = registry.register<
-    IFigure, IAutoMovieModelProducts["rig"], IAutoMovieModelReader.Finding, "content"
+    IFigure, IAutoMovieModelProducts["rig"], IAutoMovieModelReader.Finding
   >({
-    name: "human.rig", keying: "content",
+    name: "human.rig",
     execute: (context, key) => {
       const { rig, bones, weights, sex, stature, jaw: hinge } = key.input;
-      const person = humanoid(context, { type: "content", input: rig });
+      const person = humanoid(context, { input: rig });
       if (!person.success) return person;
       const { joints } = person.value;
-      const geometry = solids(context, { type: "content", input: { layout: humanSegmentLayout(person.value), joints, bones } });
+      const geometry = solids(context, { input: { layout: humanSegmentLayout(person.value), joints, bones } });
       if (!geometry.success) return geometry;
-      const masses = segments(context, { type: "content", input: { rig, bones, stature, ...weights } });
+      const masses = segments(context, { input: { rig, bones, stature, ...weights } });
       // Without a weight the masses are unknown, and the figure moves without them.
       const unweighed = [
         ...(masses.warnings ?? []),
@@ -300,32 +285,29 @@ export function installHumanModel(
     },
   });
   const modules: IQuery<IModules, "polygonModules"> = registry.register<
-    IModules, IAutoMovieModelProducts["polygonModules"], IAutoMovieModelReader.Finding, "content"
+    IModules, IAutoMovieModelProducts["polygonModules"], IAutoMovieModelReader.Finding
   >({
     name: "human.polygonModules",
-    keying: "content",
     execute: (context, key) => {
       const { drawing, pose } = key.input;
-      const rig = humanoid(context, { type: "content", input: drawing.rig });
+      const rig = humanoid(context, { input: drawing.rig });
       if (!rig.success) return rig;
-      const mesh = polygon(context, { type: "content", input: drawing });
+      const mesh = polygon(context, { input: drawing });
       if (!mesh.success) return mesh;
       return humanPolygonModules(rig.value, mesh.value, pose);
     },
   });
   type IMeasureInput = ReturnType<typeof humanMeasureInput>;
   const dimension: IQuery<IMeasureInput, "bodyMeasure"> = registry.register<
-    IMeasureInput, number, IAutoMovieModelReader.Finding, "content"
+    IMeasureInput, number, IAutoMovieModelReader.Finding
   >({
     name: "human.bodyMeasure",
-    keying: "content",
     execute: (_context, key) =>
       humanResult("human.bodyMeasure", humanBodyMeasure(key.input)),
   });
-  const measure: IQuery<IMeasure, "measure"> = registry.register<IMeasure, IAutoMovieModelProducts["measure"], IAutoMovieModelReader.Finding, "content">(
+  const measure: IQuery<IMeasure, "measure"> = registry.register<IMeasure, IAutoMovieModelProducts["measure"], IAutoMovieModelReader.Finding>(
     {
       name: "human.measure",
-      keying: "content",
       execute: (
         _context: IAutoMovieCompilerQueryContext,
         key: IAutoMovieCompilerContentKey<IMeasure>,
@@ -346,10 +328,9 @@ export function installHumanModel(
       },
     },
   );
-  const wearer: IQuery<ISurface, "wearer"> = registry.register<ISurface, IAutoMovieModelProducts["wearer"], IAutoMovieModelReader.Finding, "content">(
+  const wearer: IQuery<ISurface, "wearer"> = registry.register<ISurface, IAutoMovieModelProducts["wearer"], IAutoMovieModelReader.Finding>(
     {
       name: "human.wearer",
-      keying: "content",
       execute: (
         _context: IAutoMovieCompilerQueryContext,
         key: IAutoMovieCompilerContentKey<ISurface>,
@@ -358,9 +339,9 @@ export function installHumanModel(
     },
   );
   const garmentMeasurements: IQuery<IAutoMovieModelProducts["wearer"], "garmentMeasurements"> = registry.register<
-    IAutoMovieModelProducts["wearer"], IAutoMovieModelProducts["garmentMeasurements"], IAutoMovieModelReader.Finding, "content"
+    IAutoMovieModelProducts["wearer"], IAutoMovieModelProducts["garmentMeasurements"], IAutoMovieModelReader.Finding
   >({
-    name: "human.garmentMeasurements", keying: "content",
+    name: "human.garmentMeasurements",
     execute: (
       _context: IAutoMovieCompilerQueryContext,
       key: IAutoMovieCompilerContentKey<IAutoMovieModelProducts["wearer"]>,
@@ -377,10 +358,9 @@ export function installHumanModel(
       };
     },
   });
-  const section: IQuery<ISection, "section"> = registry.register<ISection, IAutoMovieModelProducts["section"], IAutoMovieModelReader.Finding, "content">(
+  const section: IQuery<ISection, "section"> = registry.register<ISection, IAutoMovieModelProducts["section"], IAutoMovieModelReader.Finding>(
     {
       name: "human.section",
-      keying: "content",
       execute: (
         _context: IAutoMovieCompilerQueryContext,
         key: IAutoMovieCompilerContentKey<ISection>,
@@ -396,11 +376,10 @@ export function installHumanModel(
     },
   );
   const placement: IQuery<IPlacement, "layers"> = registry.register<
-    IPlacement, IAutoMovieModelProducts["layers"], IAutoMovieModelReader.Finding, "content", IAutoMovieModelProducts["layers"] | null
+    IPlacement, IAutoMovieModelProducts["layers"], IAutoMovieModelReader.Finding, IAutoMovieModelProducts["layers"] | null
   >(
     {
       name: "human.layers",
-      keying: "content",
       execute: (
         _context: IAutoMovieCompilerQueryContext,
         key: IAutoMovieCompilerContentKey<IPlacement>,
@@ -457,7 +436,7 @@ export function installHumanModel(
               if (stance?.length)
                 return unavailable("wearer", "a registered Human for an articulated stance");
               vertices = input.vertices;
-              return wearer(context, { type: "content", input });
+              return wearer(context, { input });
             }
             const prepared = prepareWearer();
             if (!prepared.success) return prepared;
@@ -504,9 +483,9 @@ export function installHumanModel(
               ? input.sections[name] : undefined;
             if (!center)
               return unavailable("section", `a measured centre for ${name}`);
-            const neutral: IProjection<"wearer"> = wearer(context, { type: "content", input });
+            const neutral: IProjection<"wearer"> = wearer(context, { input });
             if (!neutral.success) return neutral;
-            return section(context, { type: "content", input: {
+            return section(context, { input: {
               wearer: neutral.value, vertices: input.vertices, name, center,
             } });
           }
@@ -566,7 +545,7 @@ export function installHumanModel(
             if (member.child("bones") || member.child("observations")?.child(0)) {
               const result = stations(member);
               if (!result.success) return result;
-              return skeleton(context, { type: "content", input: humanRigObservations(result.value, "T") });
+              return skeleton(context, { input: humanRigObservations(result.value, "T") });
             }
             const result = generated(member);
             return result.success ? { success: true, value: result.value.skeleton } : result;
@@ -651,7 +630,7 @@ export function installHumanModel(
             garmentMeasurements: (): IProjection<"garmentMeasurements"> => {
               const neutral: IProjection<"wearer"> = results.wearer!();
               if (!neutral.success) return neutral;
-              return garmentMeasurements(context, { type: "content", input: neutral.value });
+              return garmentMeasurements(context, { input: neutral.value });
             },
             section: (): IProjection<"section"> => demand.type === "section"
               ? readSection(demand.name) : unavailable("section", "a section name"),
@@ -678,7 +657,7 @@ export function installHumanModel(
                   "type" in at && at.type === "section" && sections && Object.hasOwn(sections, at.name)
                 )
                   Object.defineProperty(centers, at.name, { value: sections[at.name], enumerable: true });
-              return placement(context, { type: "content", input: {
+              return placement(context, { input: {
                 neutral: neutral.value, cuts: cuts.value, centers, vertices, stance: member.field("stance")?.value ?? [],
                 supports: layers.map((
                   layer: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>,
@@ -717,7 +696,7 @@ export function installHumanModel(
             humanoid: (): IProjection<"humanoid"> => {
               const rig = results.skeleton!();
               if (!rig.success) return rig;
-              const result = humanoid(context, { type: "content", input: rig.value });
+              const result = humanoid(context, { input: rig.value });
               if (!result.success) return result;
               const id = find(context, source)!.id;
               return { success: true, value: { ...result.value, skeleton: { ...result.value.skeleton, id } } };
@@ -765,15 +744,15 @@ export function installHumanModel(
                   if (names.includes(item.joint)) observations.push(item);
               }
               if (!surface)
-                return footSite(context, { type: "content", input: { site: demand.site, observations } });
-              return material(context, { type: "content", input: {
+                return footSite(context, { input: { site: demand.site, observations } });
+              return material(context, { input: {
                 site: demand.site, surface: { ...surface, observations },
               } });
             },
             polygonBind: (): IProjection<"polygonBind"> => {
               const rig = results.skeleton!();
               if (!rig.success) return rig;
-              return bind(context, { type: "content", input: drawing(find(context, source)!, rig.value) });
+              return bind(context, { input: drawing(find(context, source)!, rig.value) });
             },
             polygonModules: (): IProjection<"polygonModules"> => {
               if (demand.type !== "polygonModules")
@@ -783,7 +762,7 @@ export function installHumanModel(
               const member = find(context, source)!;
               if (demand.pose && demand.pose.skeleton !== member.id)
                 return unavailable("polygonModules", "a pose targeting " + member.id);
-              return modules(context, { type: "content", input: {
+              return modules(context, { input: {
                 drawing: drawing(member, rig.value),
                 ...(demand.pose ? { pose: { ...demand.pose, skeleton: "human" } } : {}),
               } });
@@ -792,7 +771,7 @@ export function installHumanModel(
               const rig: IProjection<"skeleton"> = results.skeleton!();
               if (!rig.success) return rig;
               const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> = find(context, source)!;
-              const draw = polygon(context, { type: "content", input: drawing(member, rig.value) });
+              const draw = polygon(context, { input: drawing(member, rig.value) });
               return draw.success ? { success: true, value: { ...draw.value, id: member.id, name: member.id } } : draw;
             },
             dressed: (): IProjection<"dressed"> => {
@@ -861,7 +840,7 @@ export function installHumanModel(
                 return unavailable("anthropometry", "a registered Human");
               if (!member.child("parameters"))
                 return unavailable("anthropometry", "body measurements");
-              return hear(body(context, { type: "content", input: {
+              return hear(body(context, { input: {
                 anatomy: member.child("parameters")!.child("body")!.child("anatomy")!.value,
                 prior: member.field("prior")?.value,
               } }));
@@ -888,7 +867,7 @@ export function installHumanModel(
                   (input.type === "pair" && (input.left === undefined || input.right === undefined))) {
                 const admitted = calibration.admit(context, member);
                 return admitted.success
-                  ? dimension(context, { type: "content", input: fillHumanMeasureInput(input, admitted.value) })
+                  ? dimension(context, { input: fillHumanMeasureInput(input, admitted.value) })
                   : admitted;
               }
               // Keep direct reads narrow. Only generate an unobserved subject
@@ -903,11 +882,11 @@ export function installHumanModel(
                     type: "standing", name: input.name, positions: humanStandingPositions(result.value.skeleton),
                   }));
                 const key = HUMAN_MEASURES[input.name].field;
-                return dimension(context, { type: "content", input: {
+                return dimension(context, { input: {
                   ...input, anatomy: { [key]: result.value.measures[key] },
                 } });
               }
-              return dimension(context, { type: "content", input });
+              return dimension(context, { input });
             },
             measure: (): IProjection<"measure"> => {
               const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> | undefined = find(context, source);
@@ -920,7 +899,7 @@ export function installHumanModel(
               };
               const admitted = calibration.admit(context, member);
               if (!admitted.success) return admitted;
-              return measure(context, { type: "content", input: {
+              return measure(context, { input: {
                 skeleton: rig.value, anatomy: anatomy.value, prior: member.field("prior")?.value,
                 ...(cached?.success ? { generated: cached.value.measures } : {}),
                 massKg: member.field("massKg")?.value,
@@ -932,11 +911,11 @@ export function installHumanModel(
               const rig = results.skeleton!();
               if (!rig.success) return rig;
               const member = find(context, source)!;
-              const bones = bind(context, { type: "content", input: drawing(member, rig.value) });
+              const bones = bind(context, { input: drawing(member, rig.value) });
               if (!bones.success) return bones;
-              const person = humanoid(context, { type: "content", input: rig.value });
+              const person = humanoid(context, { input: rig.value });
               if (!person.success) return person;
-              const geometry = solids(context, { type: "content", input: {
+              const geometry = solids(context, { input: {
                 layout: humanSegmentLayout(person.value), joints: person.value.joints, bones: bones.value,
               } });
               if (!geometry.success) return geometry;
@@ -950,7 +929,7 @@ export function installHumanModel(
                 return unavailable("rig", "a registered Human or skin");
               const rig = resolveSkeleton(member);
               if (!rig.success) return rig;
-              const bones = bind(context, { type: "content", input: drawing(member, rig.value) });
+              const bones = bind(context, { input: drawing(member, rig.value) });
               if (!bones.success) return bones;
               const observations = member.field("segmentMasses")?.value;
               const anatomy = member.child("parameters")?.child("body")?.child("anatomy");
@@ -958,7 +937,7 @@ export function installHumanModel(
               const face = member.child("parameters") ? prepareHumanSurface(context, member, {
                 piecesChord: HUMAN_REFERENCE_SAMPLING.piecesChord, detail: "coordinates",
               }, calibration, skeleton) : null;
-              const hinge = face?.success && face.value.bind ? jaw(context, { type: "content", input: {
+              const hinge = face?.success && face.value.bind ? jaw(context, { input: {
                 parameters: face.value.parameters, bind: face.value.bind, ...(face.value.jaw ? { jaw: face.value.jaw } : {}),
               } }) : null;
               // Without a hinge the figure keeps the weights of its face, and the reason stands beside it.
@@ -967,7 +946,7 @@ export function installHumanModel(
               ) => result === null ? [] :
                 [...(result.success ? [] : result.errors), ...(result.warnings ?? [])]
                   .map((error) => ({ ...error, severity: "warning" as const })))];
-              const made = figure(context, { type: "content", input: {
+              const made = figure(context, { input: {
                 jaw: hinge?.success ? hinge.value : null,
                 rig: rig.value, bones: bones.value,
                 weights: {
@@ -987,9 +966,9 @@ export function installHumanModel(
               told.push(...unweighedParts(member));
               const rig = results.skeleton!();
               if (!rig.success) return rig;
-              const bones = bind(context, { type: "content", input: drawing(member, rig.value) });
+              const bones = bind(context, { input: drawing(member, rig.value) });
               if (!bones.success) return bones;
-              const result = segments(context, { type: "content", input: {
+              const result = segments(context, { input: {
                 rig: rig.value, bones: bones.value, observations,
                 massKg: member.field("massKg")?.value, prior: member.field("prior")?.value,
                 stature: member.child("parameters")?.child("body")?.child("anatomy")?.child("stature")?.value,

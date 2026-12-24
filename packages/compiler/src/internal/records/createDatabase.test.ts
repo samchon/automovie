@@ -437,9 +437,9 @@ test("a nearer declaration of a name is found when it comes, and lost when it go
 test("the keys of a map stand in one order for the computation and for its reader", (): void => {
   const db: IDatabase = createDatabase();
   let executions: number = 0;
-  const call: ReturnType<typeof db.register<Map<number, string>, readonly Map<number, string>[], never, "content">> =
-    db.register<Map<number, string>, readonly Map<number, string>[], never, "content">({
-      keying: "content", name: "map",
+  const call: ReturnType<typeof db.register<Map<number, string>, readonly Map<number, string>[], never>> =
+    db.register<Map<number, string>, readonly Map<number, string>[], never>({
+      name: "map",
       execute(_context, key) {
         ++executions;
         assert.deepEqual([...key.input.keys()], [2, 10]);
@@ -448,7 +448,7 @@ test("the keys of a map stand in one order for the computation and for its reade
     });
   const input: Map<number, string> = new Map([[10, "ten"], [2, "two"]]);
   for (const map of [input, new Map([...input].reverse())]) {
-    const result: ReturnType<typeof call> = read(db, (context) => call(context, { type: "content", input: map }));
+    const result: ReturnType<typeof call> = read(db, (context) => call(context, { input: map }));
     assert.ok(result.success);
     assert.deepEqual([...result.value[0]!.keys()], [2, 10]);
     result.value[0]!.clear();
@@ -457,40 +457,19 @@ test("the keys of a map stand in one order for the computation and for its reade
   assert.deepEqual([...input.keys()], [10, 2]);
 });
 
-test("an occurrence is told apart by its owners, its calls and its repeats", (): void => {
-  const db: IDatabase = createDatabase();
-  let executions: number = 0;
-  const fetch: ReturnType<typeof db.register<string, string, never, "occurrence">> =
-    db.register<string, string, never, "occurrence">({
-      name: "place", keying: "occurrence",
-      execute(_context, key) {
-        ++executions;
-        return { success: true, value: key.input };
-      },
-    });
-  for (const owner of ["left", "right"])
-    for (const call of ["a", "b"])
-      for (const iteration of [0, 1, 1])
-        assert.equal(read(db, (context) => fetch(context, {
-          type: "occurrence", input: "same",
-          occurrence: { owners: [{ type: "shot", id: owner }], calls: [call], iterations: [iteration] },
-        })).value, "same");
-  assert.equal(executions, 8);
-});
-
 test("a foreign or finished context, a handle that escapes, a write and a second name are refused", (): void => {
   const db: IDatabase = createDatabase();
   const other: IDatabase = createDatabase();
   db.submit("", [sequence("x")]);
   let count: number = 0;
-  const definition: IAutoMovieCompilerRegistry.IDefinition<string, number, never, "content"> = {
-    name: "guarded", keying: "content", execute: () => ({ success: true, value: ++count }),
+  const definition: IAutoMovieCompilerRegistry.IDefinition<string, number, never> = {
+    name: "guarded", execute: () => ({ success: true, value: ++count }),
   };
-  const fetch: ReturnType<typeof db.register<string, number, never, "content">> = db.register(definition);
+  const fetch: ReturnType<typeof db.register<string, number, never>> = db.register(definition);
   db.register(definition);
   assert.throws(() => db.register({ ...definition }), /Duplicate/);
   function access(context: IAutoMovieCompilerQueryContext): void {
-    fetch(context, { type: "content", input: "test" });
+    fetch(context, { input: "test" });
   }
   assert.throws(() => read(other, access), /Foreign/);
   let later: () => void = () => assert.fail();
@@ -510,7 +489,6 @@ test("a foreign or finished context, a handle that escapes, a write and a second
   assert.throws(() => read(db, (context) => leak(context, "")), /handle/);
   const write: ReturnType<typeof query<ReturnType<IDatabase["submit"]>>> = query(db, "write", () => db.submit("", []));
   assert.throws(() => read(db, (context) => write(context, "")), /transaction/);
-  assert.throws(() => read(db, (context) => context.untracked()), /only declarations/);
   read(db, access);
   assert.equal(count, 1);
 });
@@ -520,8 +498,8 @@ test("a request inside a computation writes down its reads for it, also for a ru
   assert.ok(db.submit("", [sequence("a", "first"), sequence("b", "other")]).success);
   const binding: ReturnType<IDatabase["bind"]> = db.bind("", []);
   const inner: ReturnType<typeof query<string>> = query(db, "inner", (context, id) => nameOf(context, id) ?? "");
-  const compiled = db.register<string, { readonly read: () => string }, never, "content">({
-    name: "compiled", keying: "content", opaque: true,
+  const compiled = db.register<string, { readonly read: () => string }, never>({
+    name: "compiled", opaque: true,
     execute(_context, { input }) {
       const nested = binding({}, (context) => ({ success: true as const, value: inner(context, input) }));
       assert.ok(nested.success);
@@ -530,7 +508,7 @@ test("a request inside a computation writes down its reads for it, also for a ru
     },
   });
   function fetch(id: string): string {
-    const result = binding({}, (context) => compiled(context, { type: "content", input: id }));
+    const result = binding({}, (context) => compiled(context, { input: id }));
     assert.ok(result.success);
     return result.value.read();
   }
@@ -559,26 +537,26 @@ test("an input is known by its content, whether its parts are kept answers or no
   const wraps: readonly ((part: object) => unknown)[] = [(part) => part, (part) => ({ list: [part, part] })];
   for (const [size, wrap] of [2, 4096].flatMap((one) => wraps.map((other) => [one, other] as const))) {
     const { db, names }: ReturnType<typeof observed> = observed();
-    const make = db.register<number, { readonly rows: Float64Array }, never, "content">({
-      name: "make", keying: "content", execute: (_context, { input }) => ({ success: true, value: { rows: new Float64Array(input) } }),
+    const make = db.register<number, { readonly rows: Float64Array }, never>({
+      name: "make", execute: (_context, { input }) => ({ success: true, value: { rows: new Float64Array(input) } }),
     });
-    const probe = db.register<unknown, number, never, "content">({
-      name: "probe", keying: "content", execute: () => ({ success: true, value: 1 }),
+    const probe = db.register<unknown, number, never>({
+      name: "probe", execute: () => ({ success: true, value: 1 }),
     });
     // Only a computation meets the kept answer itself. A caller from outside gets a copy.
     const both: ReturnType<typeof query<number>> = query(db, "both", (context) => {
-      const made = make(context, { type: "content", input: size });
+      const made = make(context, { input: size });
       assert.ok(made.success);
       assert.ok(db.store.kept.has(made.value));
-      probe(context, { type: "content", input: wrap(made.value) });
-      probe(context, { type: "content", input: wrap({ rows: new Float64Array(size) }) });
+      probe(context, { input: wrap(made.value) });
+      probe(context, { input: wrap({ rows: new Float64Array(size) }) });
       return 1;
     });
     read(db, (context) => both(context, ""));
     assert.deepEqual(names, ["both", "make", "probe"]);
     const other: Float64Array = new Float64Array(size);
     other[size - 1] = 1;
-    read(db, (context) => probe(context, { type: "content", input: wrap({ rows: other }) }));
+    read(db, (context) => probe(context, { input: wrap({ rows: other }) }));
     assert.deepEqual(names, ["both", "make", "probe", "probe"]);
     db.close();
   }
@@ -587,8 +565,8 @@ test("an input is known by its content, whether its parts are kept answers or no
 test("inputs of every scalar type are told apart, and what is no data is refused", (): void => {
   const db: IDatabase = createDatabase();
   let calls: number = 0;
-  const probe = db.register<unknown, number, never, "content">({
-    name: "probe", keying: "content", execute: () => ({ success: true, value: ++calls }),
+  const probe = db.register<unknown, number, never>({
+    name: "probe", execute: () => ({ success: true, value: ++calls }),
   });
   const inputs: readonly unknown[] = [
     undefined, null, false, true, 0, -0, NaN, Infinity, -Infinity, 42,
@@ -597,7 +575,7 @@ test("inputs of every scalar type are told apart, and what is no data is refused
   ];
   const seen: Set<number> = new Set();
   for (const input of inputs) {
-    const [first, second] = [0, 1].map(() => read(db, (context) => probe(context, { type: "content", input })));
+    const [first, second] = [0, 1].map(() => read(db, (context) => probe(context, { input })));
     assert.ok(first!.success && second!.success);
     assert.equal(second!.value, first!.value);
     seen.add(first!.value);
@@ -605,5 +583,5 @@ test("inputs of every scalar type are told apart, and what is no data is refused
   assert.equal(seen.size, inputs.length);
   assert.equal(calls, inputs.length);
   for (const input of [(): number => 1, Symbol("k")])
-    assert.throws(() => read(db, (context) => probe(context, { type: "content", input })), /function or symbol/);
+    assert.throws(() => read(db, (context) => probe(context, { input })), /function or symbol/);
 });
