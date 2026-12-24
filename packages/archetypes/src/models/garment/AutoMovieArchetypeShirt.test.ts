@@ -207,7 +207,7 @@ describe("AutoMovieArchetypeShirt", (): void => {
     // The arm's girth of 0.34 m with its ease.
     assert.ok(Math.abs(solution["left.capStart"]! - 0.34 * 0.2) < 1e-12);
     // What the author leaves out stays the block's.
-    assert.equal(cutShirt().solution["left.pitch"], 0.21 * BLOCK.pitch);
+    assert.equal(cutShirt({}).solution["left.pitch"], 0.21 * BLOCK.pitch);
   });
 
   it("sews on a chest pocket of the author's own width and depth", (): void => {
