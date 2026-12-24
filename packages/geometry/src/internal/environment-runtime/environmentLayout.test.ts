@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieCompilerEnvironment, IAutoMovieEnvironmentReader, IAutoMoviePassageObstacle,
+  IAutoMovieCompilerEnvironment, IAutoMovieEnvironmentPassage, IAutoMovieEnvironmentReader, IAutoMoviePassageObstacle,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -10,6 +10,7 @@ import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
 import { createRandom } from "../counter-random/createRandom";
+import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { digestTestContent } from "../test/model/digestTestContent";
 import { plantingPoints } from "./plantingPoints";
@@ -486,6 +487,66 @@ test("a one-way stair links two later anchors and retains one support per tread"
   assert.equal(stepCount(1, { count: 3, maximumRiser: 0.25 }, 4, tell), 3);
   assert.equal(told.length, 1);
   assert.match(told[0]!, /^Infeasible stair count 3 or riser 0\.33/);
+});
+
+/** Whether two lengths are one but for rounding. */
+function near(measured: number, expected: number): boolean {
+  return Math.abs(measured - expected) <= 1e-12;
+}
+
+/** A passage from the origin over some places to an end, each named by a block that stands beside it. */
+function passed(
+  places: readonly (readonly [x: number, y: number, z: number])[],
+  content: Partial<IAutoMovieEnvironmentPassage>,
+  stops: readonly object[] = [],
+): ReturnType<typeof laid> {
+  const block = { type: "mass", finish: { color: "#888888" }, height: 0.1,
+    outline: { type: "rectangle", x: 50, z: 50, width: 1, depth: 1 } } as const;
+  const names: readonly string[] = places.map((_, i) => `p${i}`);
+  return laid([
+    ...places.map(([x, y, z], i) => ({ id: names[i], type: "place", place: { offset: { x, y, z } }, content: block })),
+    { id: "way", type: "connect", content: { type: "passage", from: [names[0]], to: [names.at(-1)], finish: { color: "#ffffff" },
+      over: names.slice(1, -1).map((name, i) => ({ at: [name], ...stops[i] })), ...content } },
+  ] as unknown as Parameters<typeof laid>[0]);
+}
+
+test("a deck climbs to a turn, is level round it and goes on another way", (): void => {
+  const { state, faults } = passed([[0, 0, 0], [0, 1, 6], [6, 1, 6]], { width: 2, form: { type: "ramp", thickness: 0.1 } });
+  assert.deepEqual(faults, []);
+  const sample = environmentGround(state.patches, new Set(["yard/way"]));
+  const height = (x: number, z: number): number | undefined => sample({ spaceId: "yard/way", x, z })?.height;
+  // The border turns one metre before the corner, so five metres climb the one.
+  assert.ok(near(height(0, 3)!, 0.6));
+  for (const [x, z] of [[0, 5.5], [-0.9, 6.8], [0.5, 6], [3, 5.1], [5.9, 6.9]] as const) assert.ok(near(height(x, z)!, 1), `${x} ${z}`);
+  assert.equal(height(1.2, 4.8), undefined);
+  assert.equal(height(-1.1, 6), undefined);
+  assert.ok(near(state.links[0]!.length, Math.sqrt(26) + 1 + 1 + 5));
+  assert.deepEqual(state.links[0]!.sections.map(({ kind }) => kind), ["grade", "level", "level", "level"]);
+  // Each half of the corner is a triangle, since the inner borders meet in a point.
+  assert.deepEqual(state.patches.map(({ support }) => support.boundary.length), [4, 3, 3, 4]);
+  const [inward, outward] = state.portals.map(({ frame }) => preparePoint({ ...frame, position: { x: 0, y: 0, z: 0 } })({ x: 0, y: 0, z: 1 }));
+  assert.ok(near(inward!.z, 1) && near(outward!.x, 1));
+});
+
+test("two flights part at a landing and narrow toward it", (): void => {
+  const { state, faults } = passed([[0, 0, 0], [0, 1, 4], [0, 2, 8]],
+    { width: 2, form: { type: "stairs", steps: { maximumRiser: 0.25 } } }, [{ width: 1, landing: 1 }]);
+  assert.deepEqual(faults, []);
+  const { sections } = state.links[0]!;
+  assert.deepEqual(sections.map(({ kind }) => kind),
+    [...Array<string>(4).fill("tread"), "level", "level", ...Array<string>(4).fill("tread")]);
+  for (const [i, width] of [1.75, 1.5, 1.25, 1, 1, 1, 1, 1.25, 1.5, 1.75].entries()) assert.ok(near(sections[i]!.width, width), String(i));
+  assert.deepEqual(state.patches.map(({ support }) => support.boundary[0]!.y), [0.25, 0.5, 0.75, 1, 1, 1, 1.25, 1.5, 1.75, 2]);
+});
+
+test("a way without room for its landings, or with a place that is missing, is still laid", (): void => {
+  const deck = { width: 2, form: { type: "bridge", thickness: 0.1 } } as const;
+  const long = passed([[0, 0, 0], [0, 0, 4], [4, 0, 4]], deck, [{ landing: 20 }]);
+  assert.deepEqual(long.faults.map(({ segments }) => segments), [["entries", "way", "content", "over", 0]]);
+  assert.equal(long.state.links[0]!.length, 8);
+  const lost = passed([[0, 0, 0], [0, 0, 4]], { ...deck, over: [{ at: ["nowhere"] }] });
+  assert.deepEqual(lost.faults.map(({ segments }) => segments), [["entries", "way", "content", "over", 0]]);
+  assert.equal(lost.state.links[0]!.length, 4);
 });
 
 test("the world index keeps both touching solids in declaration order", (): void => {

@@ -165,7 +165,7 @@ export function environmentLayout(
         state.buildings.push(record);
         break;
       }
-      case "passage": environmentPassage(builder, id, body); break;
+      case "passage":
       case "lift":
       case "ride":
       case "furnishing":
@@ -242,10 +242,14 @@ export function environmentLayout(
     if (body.type === "passage") {
       const start = required([...at, "content", "from"], () => anchor(body.from));
       const end = required([...at, "content", "to"], () => anchor(body.to));
-      const angle: number = atan2Binary64(end.position.x - start.position.x, end.position.z - start.position.z);
+      // A place between the ends that is not found is told, and the way goes on without it.
+      const stops = (body.over ?? []).map((stop, i) => attempt([...at, "content", "over", i], () => anchor(stop.at).position));
+      const next = stops.find((place) => place && (place.x !== start.position.x || place.z !== start.position.z)) ?? end.position;
+      const angle: number = atan2Binary64(next.x - start.position.x, next.z - start.position.z);
       publish([id], environmentFrame(start.position, angle * 180 / Math.PI));
       publish([id, "from"], start);
       publish([id, "to"], end);
+      emitters.set(id, () => environmentPassage(builder, id, body, stops));
       return;
     }
     if (body.type === "object") {

@@ -1,4 +1,4 @@
-/** A deck of one slope. */
+/** A deck of one slope between two neighbouring places. */
 export interface IAutoMovieEnvironmentPassageFormRamp {
   /** Discriminator. */
   type: "ramp";

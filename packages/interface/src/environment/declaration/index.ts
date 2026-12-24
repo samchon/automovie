@@ -44,6 +44,7 @@ export type * from "./IAutoMovieEnvironmentPassageForm";
 export type * from "./IAutoMovieEnvironmentPassageFormBridge";
 export type * from "./IAutoMovieEnvironmentPassageFormRamp";
 export type * from "./IAutoMovieEnvironmentPassageFormStairs";
+export type * from "./IAutoMovieEnvironmentPassageStop";
 export type * from "./IAutoMovieEnvironmentPath";
 export type * from "./IAutoMovieEnvironmentPathPoint";
 export type * from "./IAutoMovieEnvironmentPathPointAnchor";

@@ -1,8 +1,10 @@
 import type { IAutoMovieEnvironmentFinish } from "./IAutoMovieEnvironmentFinish";
 import type { IAutoMovieEnvironmentPassageForm } from "./IAutoMovieEnvironmentPassageForm";
+import type { IAutoMovieEnvironmentPassageStop } from "./IAutoMovieEnvironmentPassageStop";
 
 /**
- * A straight walkable span between two anchors, outside any building's plan.
+ * A walkable span between two anchors, outside any building's plan, straight or
+ * over further anchors.
  *
  * It starts and ends at the middle of each anchor's landing, at the anchor's
  * height. An end at an opening takes the opening's clear passage, unless `fit`
@@ -24,6 +26,13 @@ export interface IAutoMovieEnvironmentPassage {
   to: readonly [entry: string, ...anchors: string[]];
 
   /**
+   * The places that it goes over in turn, from `from` to `to`. It is straight
+   * between two of them. Where they leave no room for the landings of its turns, it
+   * is laid without these, with a finding. Absent, it goes straight.
+   */
+  over?: readonly IAutoMovieEnvironmentPassageStop[];
+
+  /**
    * The ends that must take an opening's clear passage. A finding tells when the
    * anchor of such an end is no opening. An end not listed lands on its anchor
    * alone, with no check of the opening. Absent, every end whose anchor is an
@@ -37,7 +46,8 @@ export interface IAutoMovieEnvironmentPassage {
   form: IAutoMovieEnvironmentPassageForm;
 
   /**
-   * Clear width, metres.
+   * Clear width at both ends, metres, and wherever a place between them states
+   * none.
    *
    * @exclusiveMinimum 0
    */
