@@ -14,7 +14,7 @@ import { stanceWay } from "./stanceWay";
  * else: the act `goes`, whose moments are `still`, `low`, `takeoff`, `air`, half way through the
  * flight, `land`, `absorbed` and `stood`. A step has `loads`, `passes` and `plants` before `low`.
  */
-export function jumpWay({ from = STAGE_START, still = 0.3, dips = 0.2, sinks = 0.45, pushes = 0.3, flight, ahead = 0, step }: jumpWay.IJump): IAutoMovieStagingGroup {
+export function jumpWay({ from = STAGE_START, still = 0.3, dips = 0.2, sinks = 0.45, pushes = 0.3, flight, ahead = 0, step, kicks }: jumpWay.IJump): IAutoMovieStagingGroup {
   const half: number = flight / 2;
   const start: number = step?.z ?? 0;
   const lands: number = start + ahead;
@@ -40,7 +40,7 @@ export function jumpWay({ from = STAGE_START, still = 0.3, dips = 0.2, sinks = 0
       ...bears.flatMap((side) => [
         footing(`${side}Heel`, { z: start }, { from: step === undefined ? "begin" : "plants", to: "low", sets: null }), footing(`${side}ToePads`, { z: start }, { from: step === undefined ? "begin" : "plants", to: "takeoff", sets: null }),
       ]),
-      ...SIDES.map((side) => stanceWay.placed(side, { z: lands }, { from: "land", to: null, sets: "takeoff" })),
+      ...SIDES.map((side) => stanceWay.placed(side, { z: lands }, { from: "land", to: null, sets: side === kicks ? "air" : "takeoff" })),
     ],
   });
 }
@@ -64,6 +64,9 @@ export namespace jumpWay {
 
     /** A step of the other foot, off which it jumps, and the metres of it. Off both feet when absent. */
     readonly step?: { readonly free: AutoMovieHumanSide; readonly z: number };
+
+    /** A foot that another act leads until `air`. */
+    readonly kicks?: AutoMovieHumanSide;
   }
 
   /** Seconds until `air` for a jump off both feet with the usual times. */

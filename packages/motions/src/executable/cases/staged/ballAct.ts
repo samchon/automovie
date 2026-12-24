@@ -93,8 +93,8 @@ export namespace ballAct {
     /** Whether a statement of the case holds the ball until `release`. */
     readonly held?: boolean;
 
-    /** Hands that let go before, and seconds after the turning point. */
-    readonly guides?: readonly (IHand & { readonly lets: number })[];
+    /** Hands that let go before, and when they do, counted from the turning point. */
+    readonly guides?: readonly (IHand & { readonly lets: AutoMovieMotionWhen })[];
 
     /** Where the middle of the ball is at the release, and from where it is brought there, measured from that place. */
     readonly release: IAutoMovieVector3;
