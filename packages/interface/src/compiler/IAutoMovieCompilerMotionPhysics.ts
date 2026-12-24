@@ -4,7 +4,6 @@ import type {
   IAutoMovieCompilerGarmentInspection,
   IAutoMovieCompilerReader,
   IAutoMovieEffectSample,
-  IAutoMovieGarmentHistory,
   IAutoMovieLowerWaterFeature,
   IAutoMovieMaterializeCompiledEffects,
   IAutoMovieResult,
@@ -12,7 +11,7 @@ import type {
 } from "..";
 import type { IAutoMovieCompilerMotion } from "./IAutoMovieCompilerMotion";
 
-/** Water, effects and recorded cloth at a time of their own clock. */
+/** Water and effects at a time of their own clock, and measurements of worn cloth. */
 export interface IAutoMovieCompilerMotionPhysics
   extends IAutoMovieCompilerGarmentInspection {
   /**
@@ -46,9 +45,4 @@ export interface IAutoMovieCompilerMotionPhysics
     IAutoMovieCompilerFinding,
     null
   >;
-
-  /** Bind externally recorded particles to panel charts without running a cloth solve. */
-  garment(
-    input: IAutoMovieCompilerMotion.IGarment,
-  ): IAutoMovieResult<IAutoMovieGarmentHistory, IAutoMovieCompilerFinding, null>;
 }

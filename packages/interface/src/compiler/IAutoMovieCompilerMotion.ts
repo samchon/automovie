@@ -1,8 +1,6 @@
 import type {
   IAutoMovieCompilerReader,
   IAutoMovieConstraintError,
-  IAutoMovieGarmentHistory,
-  IAutoMovieGarmentTopology,
   IAutoMovieJointAxes,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
@@ -17,7 +15,7 @@ import type { IAutoMovieCompilerMotionPhysics } from "./IAutoMovieCompilerMotion
 import type { IAutoMovieCompilerMotionQuery } from "./IAutoMovieCompilerMotionQuery";
 
 /**
- * What a picture needs beside the played motion of a staging: rigs, water, effects, cloth and
+ * What a picture needs beside the played motion of a staging: rigs, water, effects and
  * measurements of what is displayed.
  */
 export interface IAutoMovieCompilerMotion {
@@ -27,30 +25,11 @@ export interface IAutoMovieCompilerMotion {
   /** Measure what is displayed. */
   readonly audit: IAutoMovieCompilerMotionAudit;
 
-  /** Water, effects and recorded cloth at a time of their own clock. */
+  /** Water and effects at a time of their own clock, and measurements of worn cloth. */
   readonly physics: IAutoMovieCompilerMotionPhysics;
 }
 
 export declare namespace IAutoMovieCompilerMotion {
-  /** Recorded particle positions with independent drawing vertices at chart seams. */
-  export interface IGarment extends Pick<
-    IAutoMovieGarmentHistory,
-    "subject" | "item" | "cut" | "material"
-  > {
-    readonly topology: IAutoMovieGarmentTopology;
-    /** Nonempty and strictly increasing in film time. Interpolate positions linearly. */
-    readonly samples: readonly IAutoMovieCompilerMotion.IGarmentSample[];
-  }
-
-  /** One recorded state, with support effective from this sample. */
-  export interface IGarmentSample {
-    /** Film seconds. */
-    readonly time: number;
-    readonly support: string;
-    /** One finite world XYZ triple in metres per physical particle in topology order. */
-    readonly positions: readonly number[];
-  }
-
   /** An observation on an effect's cue clock. */
   export interface IEffectTime {
     /** Requested seconds, including instants outside the active window. */
