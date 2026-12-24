@@ -112,6 +112,18 @@ function seatedMoods(): readonly IStagedCase[] {
       ],
       also: [joined, seen.moved("rightHeel", "bounces/key1", "bounces/key2", { least: limbs.leg(0.011) }, seen.UP), seen.moved("leftSole", "set/begin", "set/home", { most: limbs.leg(0.002) })],
     }),
+    // The toes of the right foot tap over a heel that stays.
+    sits("idle-seated-impatient", DINING, {
+      pose: ON_THIGHS, legs: { sides: ["right"], through: [], on: [footing("rightHeel", {}, { from: "still", to: "home", sets: null })] },
+      plays: [{ id: "rests", rest: FACES.impatient }, { id: "taps", rest: { "rightFoot.flexion": 0 }, stirs: beats({ "rightFoot.flexion": 0 }, { "rightFoot.flexion": 14 }, { after: 0.4, count: 8, seconds: 0.5 }) }],
+      also: laid,
+    }),
+    // The head in both hands, over elbows on the knees.
+    sits("idle-seated-head-in-hands", DINING, {
+      pose: { chest: limbs.legs({ y: -0.13, z: 0.3 }), hands: onSides({ fingers: FINGERS.eased }), meets: SIDES.flatMap((side) => [lies(`${side}Elbow`, `${side}Knee`, 70), lies(`${side}Palm`, `${side}Temple`, 70)]) },
+      plays: [{ id: "rests", rest: { "neck.flexion": 14, "head.flexion": 10, ...FACES.defeated } }],
+      also: SIDES.map((side) => seen.apart(`${side}Palm`, `${side}Temple`, ["set/settled", "set/kept"], { most: limbs.arm(0.051) })),
+    }),
     // The chin on the right hand, whose elbow is over the thigh.
     sits("idle-seated-bored", DINING, {
       pose: { chest: limbs.legs({ z: 0.1 }), hands: onSides({ fingers: FINGERS.eased }), meets: [lies("rightPalm", "chin", 70), lies("leftPalm", "leftThighFront")] },

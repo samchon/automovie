@@ -15,8 +15,11 @@ import { onSides } from "./onSides";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { signCase } from "./signCase";
+import { swung } from "./swung";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { touchCase } from "./touchCase";
+import { walkWay } from "./walkWay";
+import { armAt } from "./armAt";
 
 /**
  * Waves, raised hands, a palm that stops somebody, calls with the fingers or the head, curtsies,
@@ -25,7 +28,7 @@ import { touchCase } from "./touchCase";
  * All places, degrees and seconds are chosen.
  */
 export function greetingCases(): readonly IStagedCase[] {
-  return [...waves(), ...raised(), ...calls(), curtsy("light", "right"), curtsy("formal", "left"), ...bows(), ...salutes()];
+  return [...waves(), wavesOnTheWay(), ...raised(), ...calls(), curtsy("light", "right"), curtsy("formal", "left"), ...bows(), ...salutes()];
 }
 
 /**
@@ -93,6 +96,25 @@ function waves(): readonly IStagedCase[] {
       ])],
     }),
   ];
+}
+
+/** Somebody goes away and waves meanwhile. The other arm hangs. */
+function wavesOnTheWay(): IStagedCase {
+  const steps = walkWay.along({ points: [{ z: 3 }], step: 0.7 });
+  const walk = { steps, by: "leg", seconds: 0.6, arms: null } as const;
+  const [cycle, arrives, lowers] = [0.4, 0.5, 0.5];
+  const count: number = Math.floor((walkWay.lasts(walk) - arrives - lowers) / cycle);
+  const waving = (out: number) => ({
+    hands: {
+      left: { at: armAt(0, 12) },
+      right: { fingers: FINGERS.eased, at: { ...limbs.reach(out, 0.259, 0.207), from: "head", fingers: UP, palm: AHEAD } },
+    },
+  } as const);
+  const [first, ...others] = swung(waving(0.431), waving(0.586), { arrives, count, cycle });
+  return handCase("gesture-wave-on-the-way", {
+    back: null, stands: () => [walkWay.walks(walk)], strokes: [first, ...others, { arrives: lowers, hands: onSides({ fingers: FINGERS.eased, at: armAt(0, 12) }) }],
+    also: [promised("the hand is up", here(), at("gesture/stroke1"), { type: "distance", from: onPart("a", "head"), to: onPart("a", "rightPalm"), along: UP }, { least: limbs.arm(0.1) })],
+  });
 }
 
 /** The hand is up for as long as stated: over the head, by the ear, for a taxi or against somebody. */

@@ -40,6 +40,13 @@ export function gaitCases(): readonly IStagedCase[] {
     ran("jog", RUNS.jog), ran("sprint", RUNS.sprint, false), ran("run-jog", RUNS.jog), ran("run-run", RUNS.run), ran("run-sprint", RUNS.sprint, false),
     // Eyes and mouth are wide open, and the head turns to what comes behind.
     ran("run-panic", RUNS.run, true, [playRows("flees", 0.1, [[0, still(PANIC)], [0.3, PANIC], [0.9, { ...PANIC, "neck.twist": 35, "head.twist": 30 }], [0.5, PANIC]])]),
+    // Long in the air, with a smile.
+    ran("run-joyful", RUNS.bound, true, [playRows("beams", 0.1, [[0, still(FACES.grin)], [0.3, FACES.grin], [2.5, FACES.grin], [0.5, still(FACES.grin)]])]),
+    // To and fro, and round at the far end.
+    wayCase("gait-pace-restless", {
+      goes: wayCase.walks({ steps: PACED, by: "leg", seconds: 0.5, arms: { swings: 0.2 } }),
+      also: () => [playRows("frets", 0.1, [[0, still(FRETS)], [0.4, FRETS], [0.5 * PACED.length - 0.8, FRETS], [0.4, still(FRETS)]]), seen.moved(onPart("a"), "goes/land1", "goes/land3", { least: limbs.leg(0.9) }, seen.AHEAD)],
+    }),
     // The chest of each is a tenth of a metre ahead of the hips.
     meets("approach", { points: [{ z: 1.8 }], step: 0.6 }, 1, FACING),
     meets("confront", { points: [{ z: 2.2 }], step: 0.6 }, 0.6, FACING), meets("confront-farther", { points: [{ z: 1.8 }], step: 0.6 }, 1, FACING),
@@ -103,6 +110,10 @@ const FACING = { x: 0, y: 0, z: -1 } as const;
 const AHEAD: number = 4.3;
 const CORNER: readonly walkWay.IStep[] = walkWay.along({ points: [{ x: 1.6, z: 1.6 }, { x: 1.6, z: 4.3 }], step: 0.7, ends: 90 });
 
+/** There, a step aside and back again, turned to where the person came from. */
+const PACED: readonly walkWay.IStep[] = walkWay.along({ points: [{ z: 2.8 }, { x: 0.4, z: 2.8 }, { x: 0.4, z: 0 }], step: 0.7, ends: 180 });
+const FRETS: playRows.IShown = { ...FACES.worried, "neck.flexion": 8, "head.flexion": 6 };
+
 const PACES = {
   slow: { step: 0.6, seconds: 0.68, arms: { swings: 0.17 } }, normal: { step: 0.84, seconds: 0.52, arms: { swings: 0.31 } }, fast: { step: 0.9, seconds: 0.48, leans: 0.03, arms: { swings: 0.41 } },
 } as const satisfies Record<string, IStyle>;
@@ -112,6 +123,7 @@ const PANIC: playRows.IShown = { ...FACES.startled, "neck.twist": 0, "head.twist
 const RUNS = {
   jog: [[0.65, 0.28, 0.04], [0.91, 0.27, 0.07], ...even(7, [1.02, 0.26, 0.1]), [0.86, 0.27, 0.06], [0.65, 0.28, 0.04], [0.54, 0.28, 0.03]],
   run: [[0.7, 0.25, 0.04], [1.08, 0.22, 0.08], ...even(5, [1.29, 0.2, 0.13]), [1.13, 0.22, 0.08], [0.86, 0.25, 0.05], [0.54, 0.27, 0.03]],
+  bound: [[0.6, 0.26, 0.08], [0.85, 0.25, 0.16], ...even(5, [1.05, 0.24, 0.24]), [0.85, 0.26, 0.14], [0.65, 0.28, 0.06], [0.54, 0.28, 0.03]],
   sprint: [[0.75, 0.2, 0.04], [0.91, 0.18, 0.06], [1.18, 0.16, 0.08], [1.4, 0.14, 0.1], ...even(2, [1.5, 0.13, 0.11]), [1.29, 0.15, 0.09], [1.02, 0.18, 0.07], [0.75, 0.2, 0.05], [0.43, 0.22, 0.03]],
 } as const satisfies Record<string, Parameters<typeof runWay.paced>[0]>;
 

@@ -22,6 +22,7 @@ import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import type { playRows } from "./playRows";
 import { promised } from "./promised";
+import { seated } from "./seated";
 import { signCase } from "./signCase";
 
 /**
@@ -51,6 +52,7 @@ function cheers(): readonly IStagedCase[] {
   const flies: number = hopping.airtime(0.08);
   return [
     signCase("gesture-cheer-bouncing", "cheer", { also: [dips([[0.7, 0], [0.19, 0.05], [0.19, 0], [0.19, 0.05], [0.19, 0]]), ...over("shown")] }),
+    seated(signCase("gesture-cheer-seated", "cheer", { also: over("shown") })),
     // The first drop is the crouch that it hops from, and the fists stay up through the hop.
     handCase("gesture-cheer-hopping", {
       wears, stands: () => hopping({ still: 0.8, sinks: 0.25, dips: 0.1, pushes: 0.2, apex: 0.08 }), also: over("stroke0"),

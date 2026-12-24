@@ -15,6 +15,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { footRaised } from "./footRaised";
+import { footing } from "./footing";
 import { goesOn } from "./goesOn";
 import { idleCase } from "./idleCase";
 import { limbs } from "./limbs";
@@ -83,6 +84,18 @@ function moods(): readonly IStagedCase[] {
       ],
       plays: [{ id: "looks", rest: down, stirs: stir(down, watch, [1.9, 0.5, 0.7, 0.5]) }],
       also: [seen.moved(onPart("a"), "set/stands", "set/shifted", { least: limbs.leg(0.022) }, seen.LEFT), seen.past("leftWrist", onPart("a"), seen.UP, ["set/watched", "set/watches"], { least: limbs.arm(0.09) }), seen.bent("head", "looks/key3", 6, 13)],
+    }),
+    // Folded arms, and the toes of one foot tap over a heel that stays.
+    idleCase("idle-standing-impatient", {
+      pose: { hips: limbs.legs({ x: 0.05 }), ...CROSSED }, legs: { sides: ["right"], through: [], on: [footing("rightHeel", {}, { from: "still", to: "home", sets: null })] },
+      plays: [{ id: "rests", rest: FACES.impatient }, { id: "taps", rest: { "rightFoot.flexion": 0 }, stirs: beats({ "rightFoot.flexion": 0 }, { "rightFoot.flexion": 14 }, { after: 0.4, count: 8, seconds: 0.5 }) }],
+      also: folded(),
+    }),
+    // The palms on the hips, and one long breath.
+    idleCase("idle-standing-impatient-sigh", {
+      pose: { hands: onSides({ fingers: FINGERS.eased }), meets: SIDES.map((side) => lies(`${side}Palm`, `${side}Hip`)) },
+      plays: [{ id: "rests", rest: FACES.impatient }, { id: "sighs", rest: lifted(0, 0), stirs: stir(lifted(0, 0), lifted(-4, 8), [1.5, 0.8, 0.2, 0.9]) }],
+      also: SIDES.map((side) => seen.apart(`${side}Palm`, `${side}Hip`, ["set/settled", "set/kept"], { most: limbs.arm(0.051) })),
     }),
     // A thumb that beats 105 times in a minute, glances to both sides and a shift of the weight.
     idleCase("idle-standing-nervous", {
