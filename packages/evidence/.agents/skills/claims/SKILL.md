@@ -29,10 +29,11 @@ Bind each review H2 to its authored H2 by lineage, one to one, so that an author
 
 ## Activate by stage
 
-Only the `evidence` stage activates a claim. Keep two departures:
+Only the `evidence` stage activates a layer's claim, with three exceptions:
 
 - A layer's discovery claim stays active while that layer or any later layer of the route is in `evidence`, because later citations resolve only to contracts an active claim selects.
 - A relation that permits exclusion is disabled while its cited layer holds no file, because the checker refuses a reference that selects none.
+- An installation without outline contracts keeps its optional outline coverage active at every stage.
 
 ## Read existing productions
 
@@ -45,4 +46,4 @@ A production's files lie in another repository, which this package cannot migrat
 
 ## Verify
 
-Assert the assembled claims exactly. Cover a layer and a folder no code names, the inactive stages and each departure from them, the legacy reading and every thrown layout error.
+Assert the assembled claims exactly. Cover a layer and a folder no code names, the inactive stages and each exception, the legacy reading and every thrown layout error.
