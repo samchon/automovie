@@ -8,6 +8,7 @@ import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import type { IRoomFace } from "./IRoomFace";
+import type { IWallEnd } from "./IWallEnd";
 import { faceRectangle } from "./faceRectangle";
 
 /**
@@ -60,9 +61,9 @@ export function roomWallFaces(
         : ring;
       return row.map(({ x: u, y: v }) => {
         const s: number = whole && u <= eps
-          ? ends[0]
+          ? ends[0] + way * run.ends[0].y * v
           : whole && u >= run.length - eps
-            ? ends[1]
+            ? ends[1] + way * run.ends[1].y * v
             : Math.max(low, Math.min(high, from + way * u));
         return {
           x: inner[0].x + x * (s - start) + z * inward * v,
@@ -106,6 +107,8 @@ interface IRun {
   readonly lean: number;
   /** Its face, from `a` along the run and up from the floor. */
   readonly outline: readonly IAutoMovieVector2[];
+  /** How its ends run on with the height. */
+  readonly ends: readonly [IWallEnd, IWallEnd];
   /** Openings, measured as the face is. */
   readonly openings: readonly {
     readonly id: string;

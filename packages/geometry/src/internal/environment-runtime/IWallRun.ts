@@ -4,6 +4,8 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import type { IWallEnd } from "./IWallEnd";
+
 /** One straight wall of a storey, whose frame runs from `a` to `b` with `+Z` toward `to`. */
 export interface IWallRun {
   readonly a: IAutoMovieEnvironmentPlanPoint;
@@ -17,4 +19,6 @@ export interface IWallRun {
   lean: number;
   /** Its face in its own plane, against the clock seen from `+Z`. */
   outline: readonly IAutoMovieVector2[];
+  /** Its ends at `a` and at `b`, where it meets its neighbours. */
+  ends: readonly [IWallEnd, IWallEnd];
 }

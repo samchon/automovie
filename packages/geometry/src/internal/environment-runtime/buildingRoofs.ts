@@ -7,7 +7,9 @@ import type {
   IAutoMovieEnvironmentRoof,
 } from "@automovie/interface";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
@@ -18,6 +20,7 @@ import { environmentOutline } from "./environmentOutline";
 import type { environmentSlab } from "./environmentSlab";
 import { keepAbove } from "./keepAbove";
 import { planHeight } from "./planHeight";
+import { wallReach } from "./wallReach";
 
 /**
  * Lay each roof as the lowest of the planes that climb inward from its edges, and
@@ -112,16 +115,30 @@ export function buildingRoofs(
     const low: number = tops[carrier]!;
     for (const wall of storey.plan.walls) {
       if (wall.to !== null || !wall.thickness) continue;
-      const half: number = wall.thickness / 2 / wall.length;
       const [x, z]: [number, number] = [
-        (wall.b.z - wall.a.z) * half,
-        (wall.a.x - wall.b.x) * half,
+        (wall.b.x - wall.a.x) / wall.length,
+        (wall.b.z - wall.a.z) / wall.length,
       ];
+      const angle: number = wall.lean * Math.PI / 180;
+      const up: number = (low - storey.y) / cosBinary64(angle);
+      // It goes on upright from where the wall below ends.
+      const foothold = (
+        end: 0 | 1,
+        side: number,
+      ): IAutoMovieEnvironmentPlanPoint => {
+        const off: number = side * wall.thickness / 2;
+        const along: number = wallReach(wall, up, off)[end];
+        const across: number = up * sinBinary64(angle) + off;
+        return {
+          x: wall.a.x + x * along - z * across,
+          z: wall.a.z + z * along + x * across,
+        };
+      };
       let foot: IAutoMovieEnvironmentPlanPoint[] = [
-        { x: wall.a.x + x, z: wall.a.z + z },
-        { x: wall.b.x + x, z: wall.b.z + z },
-        { x: wall.b.x - x, z: wall.b.z - z },
-        { x: wall.a.x - x, z: wall.a.z - z },
+        foothold(0, -1),
+        foothold(1, -1),
+        foothold(1, 1),
+        foothold(0, 1),
       ];
       for (const edge of edges) foot = keepAbove(foot, edge);
       for (const [i, plane] of planes.entries()) {

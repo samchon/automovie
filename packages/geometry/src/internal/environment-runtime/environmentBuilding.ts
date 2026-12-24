@@ -40,6 +40,7 @@ import { environmentMass } from "./environmentMass";
 import { environmentPatch } from "./environmentPatch";
 import { environmentSlab } from "./environmentSlab";
 import { environmentSpan } from "./environmentSpan";
+import { environmentWall } from "./environmentWall";
 import { faceExcess } from "./faceExcess";
 import { faceRectangle } from "./faceRectangle";
 import { faceRing } from "./faceRing";
@@ -49,12 +50,14 @@ import { roomCells } from "./roomCells";
 import { roomWallFaces } from "./roomWallFaces";
 import { routeLink } from "./routeLink";
 import { uprightFrame } from "./uprightFrame";
+import { wallCorner } from "./wallCorner";
 
 // Pascal Editor d1a23f1d packages/core/src/building/wall-openings.ts:413-459
 // and wall-openings.test.ts:23-42. Measure each opening in its host plane.
 // Storeys, rooms and openings that meet stand as declared, and an opening is cut to
 // its wall. What has no size or no wall is left out by itself. A wall whose face and
-// holes are rectangles is cut into boxes; any other is the prism over its face.
+// holes are rectangles is cut into boxes; any other is the prism over its face. What
+// reaches an end of the wall is cut there with the neighbour.
 export function environmentBuilding(
   builder: IEnvironmentBuilder, id: string, declared: IAutoMovieEnvironmentBuilding, placed: IAutoMovieRigidTransform,
 ): () => void {
@@ -219,6 +222,7 @@ export function environmentBuilding(
                 length: wall.length,
                 lean: wall.lean,
                 outline: wall.outline,
+                ends: wall.ends,
                 openings: cuts.get(wall)!.map((cut) => ({
                   id: cut.name,
                   ring: cut.ring,
@@ -455,10 +459,7 @@ export function environmentBuilding(
           : { success: true as const, value: [whole] };
         if (!rest.success)
           report(new EnvironmentFault([...field, "walls", index], "The openings cannot be cut out of the wall: " + rest.errors[0]!.reason));
-        const flat = (ring: readonly IAutoMovieVector2[]) => ring.map(({ x, y }) => ({ x, z: y }));
-        for (const { outer, holes = [] } of rest.success ? rest.value : [whole])
-          block(inFace({ position: { x: 0, y: 0, z: wall.thickness / 2 }, rotation: prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90) }),
-            { type: "polygon", vertices: flat(outer), holes: holes.map(flat) }, wall.thickness);
+        for (const region of rest.success ? rest.value : [whole]) piece(region);
         continue;
       }
       const ends: number[] = [...new Set([left, right, ...group.flatMap((
@@ -481,30 +482,35 @@ export function environmentBuilding(
         }
         strip(bottom, head);
         function strip(low: number, high: number): void {
-          if (low < high)
-            block(inFace(environmentFrame({ x: 0, y: low, z: 0 })), {
+          if (low >= high) return;
+          const outer = rect(a, b, low, high);
+          const half: number = wall.thickness / 2;
+          if (outer.every(({ x, y }) => [-half, half].every((z) => wallCorner(wall, { x, y, z }) === x)))
+            solid(part(), "wall", null, inFace(environmentFrame({ x: 0, y: low, z: 0 })), {
               type: "rectangle",
               x: a,
-              z: -wall.thickness / 2,
+              z: -half,
               width: b - a,
               depth: wall.thickness,
-            }, high - low);
+            }, high - low, wall.finish);
+          else piece({ outer });
         }
       }
-      function block(
-        frame: IAutoMovieRigidTransform,
-        outline: IAutoMovieEnvironmentOutline,
-        height: number,
-      ): void {
-        const part: Path = [
+      function piece(region: IAutoMoviePlanarRegion): void {
+        raise(part(), "wall", null, inFace(environmentFrame()), wall.finish, (key) =>
+          environmentWall(key, wall.finish, wall, region));
+      }
+      /** The path of the next piece of the wall, entered as one of its elements. */
+      function part(): Path {
+        const own: Path = [
           id,
           level.id,
           "walls",
           String(index),
           String(boundary.elements.length),
         ];
-        boundary.elements.push(part.slice(1).join("/"));
-        solid(part, "wall", null, frame, outline, height, wall.finish);
+        boundary.elements.push(own.slice(1).join("/"));
+        return own;
       }
     }
   }

@@ -20,6 +20,7 @@ import type { IWallRun } from "./IWallRun";
 import { environmentFrame } from "./environmentFrame";
 import { environmentOutline } from "./environmentOutline";
 import { faceRing } from "./faceRing";
+import { wallEnds } from "./wallEnds";
 
 // Split collinear wall runs at every meeting vertex. Clockwise outer
 // rings put the room on the right and the wall's outward +Z on the left.
@@ -121,6 +122,7 @@ export function buildingWalls(
         finish: building.finish,
         lean: 0,
         outline: [],
+        ends: [{ y: 0, z: 0 }, { y: 0, z: 0 }],
       };
       walls.push(run);
       node.value ??= run;
@@ -157,6 +159,8 @@ export function buildingWalls(
     const face: IAutoMovieVector2[] = [{ x: 0, y: 0 }, { x, y: 0 }, { x, y }, { x: 0, y }];
     wall.outline = face;
   }
+  wallEnds(walls, (wall, reason) => builder.report(
+    new EnvironmentFault([...path, "rooms", wall.from, "outline"], reason)));
   return { rooms, walls, find, along, inset };
 
   function conflict(id: string, reason: string): void {
