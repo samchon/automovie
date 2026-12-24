@@ -6,6 +6,8 @@ import type {
 import type { AutoMovieArchetypeStageAtlatl } from "../../models/props/equipment/AutoMovieArchetypeStageAtlatl";
 import { touching } from "../contact-surfaces/touching";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
+import { STAGE_ATLATL_BUILD } from "./STAGE_ATLATL_BUILD";
+import { STAGE_ATLATL_COLORS } from "./STAGE_ATLATL_COLORS";
 
 /**
  * A flat shaft along `+Y` with its handle at the butt. Near the far end a spur
@@ -18,6 +20,8 @@ export function declareStageAtlatl(
   AutoMovieArchetypeStageAtlatl.Affordance,
   LongImplementDrawDimension
 > {
+  const build = { ...STAGE_ATLATL_BUILD, ...params.build };
+  const colors = { ...STAGE_ATLATL_COLORS, ...params.colors };
   const mass = { dimension: "mass" } as const;
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
@@ -28,7 +32,7 @@ export function declareStageAtlatl(
   const spur = { operator: "*", left: -1, right: spurSetback } as const;
   const rise = { dimension: "spurRise" } as const;
   const root = { dimension: "spurLength" } as const;
-  const waist = { operator: "*", left: 0.4, right: root } as const;
+  const waist = { operator: "*", left: build.point, right: root } as const;
   return {
     type: "model",
     id: params.id ?? "longTool",
@@ -38,13 +42,13 @@ export function declareStageAtlatl(
     parts: [
       {
         id: "shaft",
-        color: "#8a6a45",
+        color: colors.shaft,
         shape: { type: "box", width, height: length, depth: thickness },
       },
       {
         // The profile's `X` rises from the shaft's face, its `Y` runs up the shaft.
         id: "spur",
-        color: "#6f5335",
+        color: colors.spur,
         shape: {
           type: "extrusion",
           depth: { dimension: "spurWidth" },

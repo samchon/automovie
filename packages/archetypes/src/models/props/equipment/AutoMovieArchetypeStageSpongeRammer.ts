@@ -2,6 +2,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
+import { STAGE_SPONGE_RAMMER_BUILD } from "../../../internal/hand-tool-geometry/STAGE_SPONGE_RAMMER_BUILD";
+import { STAGE_SPONGE_RAMMER_COLORS } from "../../../internal/hand-tool-geometry/STAGE_SPONGE_RAMMER_COLORS";
 import { createStageSpongeRammerArchetype } from "../../../internal/hand-tool-geometry/createStageSpongeRammerArchetype";
 
 /** An inert sponge and rammer of a 6-pdr field gun. */
@@ -55,7 +57,27 @@ export namespace AutoMovieArchetypeStageSpongeRammer {
     | "loops"
     | "woolMass";
 
-  /** The scene id and the dimensions to fix. */
+  /** The scene id, the dimensions to fix, the build and the colors. */
+  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "spongeRammer" }>, "kind"> & {
+    /** What differs from {@link BUILD}. */
+    build?: Partial<IBuild>;
 
-  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "spongeRammer" }>, "kind">;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+  };
+
+  /** How the implement is made. */
+  export interface IBuild {
+    /** How long the rammer head's neck is, a share of the head's length. */
+    neck: number;
+  }
+
+  /** The authored build of an implement whose author states none. */
+  export const BUILD: Readonly<IBuild> = STAGE_SPONGE_RAMMER_BUILD;
+
+  /** What has a color of its own: the `staff`, the `rammer` head and the woollen `sponge`. */
+  export type Colored = "staff" | "rammer" | "sponge";
+
+  /** The authored colors of an implement whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STAGE_SPONGE_RAMMER_COLORS;
 }

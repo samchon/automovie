@@ -2,6 +2,9 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
+import { ATLATL_SPUR } from "../../../internal/hand-tool-geometry/ATLATL_SPUR";
+import { STAGE_ATLATL_BUILD } from "../../../internal/hand-tool-geometry/STAGE_ATLATL_BUILD";
+import { STAGE_ATLATL_COLORS } from "../../../internal/hand-tool-geometry/STAGE_ATLATL_COLORS";
 import { createStageAtlatlArchetype } from "../../../internal/hand-tool-geometry/createStageAtlatlArchetype";
 
 /** An inert atlatl after a measured Basketmaker thrower. */
@@ -55,7 +58,30 @@ export namespace AutoMovieArchetypeStageAtlatl {
     | "spurWidth"
     | "width";
 
-  /** The scene id and the dimensions to fix. */
+  /** The authored spur of an atlatl whose author measured none, metres. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = ATLATL_SPUR;
 
-  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "atlatl" }>, "kind">;
+  /** The scene id, the dimensions to fix, the build and the colors. */
+  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "atlatl" }>, "kind"> & {
+    /** What differs from {@link BUILD}. */
+    build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+  };
+
+  /** How the implement is made. */
+  export interface IBuild {
+    /** How long the spur's undercut point is, a share of the spur's length. */
+    point: number;
+  }
+
+  /** The authored build of an implement whose author states none. */
+  export const BUILD: Readonly<IBuild> = STAGE_ATLATL_BUILD;
+
+  /** What has a color of its own: the `shaft` and the `spur`. */
+  export type Colored = "shaft" | "spur";
+
+  /** The authored colors of an implement whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STAGE_ATLATL_COLORS;
 }

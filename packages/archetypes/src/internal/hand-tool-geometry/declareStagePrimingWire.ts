@@ -9,12 +9,14 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
+import { STAGE_PRIMING_WIRE_COLORS } from "./STAGE_PRIMING_WIRE_COLORS";
 
 /** An open ring with the pointed stem seated at its crown. */
 export function declareStagePrimingWire(
   params: AutoMovieArchetypeStagePrimingWire.IParams,
   draw: IAutoMovieModelDraw<HandToolDrawDimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeStagePrimingWire.Affordance, HandToolDrawDimension> {
+  const colors = { ...STAGE_PRIMING_WIRE_COLORS, ...params.colors };
   const wire = quantity<HandToolDrawDimension>("wire");
   const ring = quantity<HandToolDrawDimension>("ring");
   const length = quantity<HandToolDrawDimension>("length");
@@ -39,7 +41,7 @@ export function declareStagePrimingWire(
     parts: [
       {
         id: "ring",
-        color: "#4a4d52",
+        color: colors.wire,
         surface: "steel",
         shape: {
           type: "torus",
@@ -50,7 +52,7 @@ export function declareStagePrimingWire(
       },
       {
         id: "stem",
-        color: "#4a4d52",
+        color: colors.wire,
         surface: "steel",
         shape: {
           type: "convex",

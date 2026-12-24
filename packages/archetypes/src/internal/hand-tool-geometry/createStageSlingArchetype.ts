@@ -13,5 +13,6 @@ export function createStageSlingArchetype(
   AutoMovieArchetypeStageSling.Affordance,
   LongImplementDrawDimension
 > {
-  return declareStageSling(params, drawLongImplement("sling", params, seed));
+  const { colors: _colors, ...sizes } = params;
+  return declareStageSling(params, drawLongImplement("sling", sizes, seed));
 }

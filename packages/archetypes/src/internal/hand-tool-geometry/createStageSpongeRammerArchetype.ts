@@ -13,8 +13,9 @@ export function createStageSpongeRammerArchetype(
   AutoMovieArchetypeStageSpongeRammer.Affordance,
   LongImplementDrawDimension
 > {
+  const { build: _build, colors: _colors, ...sizes } = params;
   return declareStageSpongeRammer(
     params,
-    drawLongImplement("spongeRammer", params, seed),
+    drawLongImplement("spongeRammer", sizes, seed),
   );
 }

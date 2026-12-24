@@ -2,6 +2,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
+import { STAGE_TRAIL_HANDSPIKE_BUILD } from "../../../internal/hand-tool-geometry/STAGE_TRAIL_HANDSPIKE_BUILD";
+import { STAGE_TRAIL_HANDSPIKE_COLORS } from "../../../internal/hand-tool-geometry/STAGE_TRAIL_HANDSPIKE_COLORS";
 import { createStageTrailHandspikeArchetype } from "../../../internal/hand-tool-geometry/createStageTrailHandspikeArchetype";
 
 /** An inert trail handspike of a field carriage. */
@@ -50,7 +52,42 @@ export namespace AutoMovieArchetypeStageTrailHandspike {
     | "stopHeight"
     | "stopReach";
 
-  /** The scene id and the dimensions to fix. */
+  /** The scene id, the dimensions to fix, the build and the colors. */
+  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "trailHandspike" }>, "kind"> & {
+    /** What differs from {@link BUILD}. */
+    build?: Partial<IBuild>;
 
-  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "trailHandspike" }>, "kind">;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+  };
+
+  /** How the implement is made. */
+  export interface IBuild {
+    /** The stop's thickness, metres. */
+    stop: number;
+
+    /** The thickness of the strap's plate, metres. */
+    plate: number;
+
+    /** The strap's width along the lever, metres. */
+    strap: number;
+
+    /** From the lever's upper end down to the strap's foot, metres. */
+    strapInset: number;
+
+    /** From the ring's middle to the middle of its bar, metres. */
+    ring: number;
+
+    /** The radius of the ring's bar, metres. */
+    bar: number;
+  }
+
+  /** The authored build of an implement whose author states none. */
+  export const BUILD: Readonly<IBuild> = STAGE_TRAIL_HANDSPIKE_BUILD;
+
+  /** What has a color of its own: the `lever` with its foot, and the `iron` of stop, strap and ring. */
+  export type Colored = "lever" | "iron";
+
+  /** The authored colors of an implement whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STAGE_TRAIL_HANDSPIKE_COLORS;
 }

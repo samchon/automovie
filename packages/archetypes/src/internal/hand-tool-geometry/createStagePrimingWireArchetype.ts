@@ -13,8 +13,9 @@ export function createStagePrimingWireArchetype(
   AutoMovieArchetypeStagePrimingWire.Affordance,
   HandToolDrawDimension
 > {
+  const { colors: _colors, ...sizes } = params;
   return declareStagePrimingWire(
     params,
-    drawHandTool("primingWire", params, seed),
+    drawHandTool("primingWire", sizes, seed),
   );
 }

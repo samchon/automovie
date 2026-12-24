@@ -13,5 +13,6 @@ export function createStageWormArchetype(
   AutoMovieArchetypeStageWorm.Affordance,
   LongImplementDrawDimension
 > {
-  return declareStageWorm(params, drawLongImplement("worm", params, seed));
+  const { build: _build, colors: _colors, ...sizes } = params;
+  return declareStageWorm(params, drawLongImplement("worm", sizes, seed));
 }

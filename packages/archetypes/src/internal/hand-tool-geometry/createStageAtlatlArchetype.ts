@@ -14,8 +14,9 @@ export function createStageAtlatlArchetype(
   AutoMovieArchetypeStageAtlatl.Affordance,
   LongImplementDrawDimension
 > {
+  const { build: _build, colors: _colors, ...sizes } = params;
   return declareStageAtlatl(
     params,
-    drawLongImplement("atlatl", { ...ATLATL_SPUR, ...params }, seed),
+    drawLongImplement("atlatl", { ...ATLATL_SPUR, ...sizes }, seed),
   );
 }

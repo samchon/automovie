@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeStageSling } from "../../models/props/equipment/
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
+import { STAGE_SLING_COLORS } from "./STAGE_SLING_COLORS";
 
 /**
  * A sling hung folded from the hand. Two taut cords of equal length run from the
@@ -32,7 +33,7 @@ export function declareStageSling(
   const pouchWidth = { dimension: "pouchWidth" } as const;
   const loop = { dimension: "loop" } as const;
   const knot = { dimension: "knot" } as const;
-  const wool = "#a08a6a";
+  const colors = { ...STAGE_SLING_COLORS, ...params.colors };
   const cordRadius = {
     operator: "*",
     left: 0.5,
@@ -73,7 +74,7 @@ export function declareStageSling(
     parts: [
       {
         id: "pouch",
-        color: wool,
+        color: colors.pouch,
         shape: {
           type: "box",
           width: pouchWidth,
@@ -85,7 +86,7 @@ export function declareStageSling(
         ? [
             {
               id: "cord",
-              color: wool,
+              color: colors.cord,
               shape: {
                 type: "path",
                 points: [
@@ -104,18 +105,18 @@ export function declareStageSling(
             ({ id: cord, from }) =>
               ({
                 id: cord,
-                color: wool,
+                color: colors.cord,
                 shape: { type: "strut", radius: cordRadius, from, to: hand },
               }) as const,
           )),
       {
         id: "loop",
-        color: wool,
+        color: colors.cord,
         shape: { type: "torus", radius: { operator: "*", left: 0.5, right: { operator: "+", left: loop, right: shaftDiameter } }, tube: cordRadius, sides: 12, segments: 32 },
       },
       {
         id: "knot",
-        color: wool,
+        color: colors.cord,
         shape: { type: "sphere", radius: { operator: "*", left: 0.5, right: knot } },
       },
     ],

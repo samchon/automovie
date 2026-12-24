@@ -9,6 +9,8 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import type { IStageImplementRod } from "./IStageImplementRod";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
+import { STAGE_WORM_BUILD } from "./STAGE_WORM_BUILD";
+import { STAGE_WORM_COLORS } from "./STAGE_WORM_COLORS";
 import { declareStageFieldImplement } from "./declareStageFieldImplement";
 import { declareWormBranch } from "./declareWormBranch";
 
@@ -24,17 +26,19 @@ export function declareStageWorm(
   AutoMovieArchetypeStageWorm.Affordance,
   LongImplementDrawDimension
 > {
+  const build = { ...STAGE_WORM_BUILD, ...params.build };
+  const colors = { ...STAGE_WORM_COLORS, ...params.colors };
   const ironLength = quantity<LongImplementDrawDimension>("ironLength");
   const socketLength = quantity<LongImplementDrawDimension>("socketLength");
   const staff: IStageImplementRod = {
     id: "staff",
-    color: "#c8a874",
+    color: colors.staff,
     radius: scaled(0.5, quantity("shaftDiameter")),
     height: difference(quantity("length"), ironLength),
   };
   const branches = [
-    declareWormBranch("branchLeft", 0),
-    declareWormBranch("branchRight", 180),
+    declareWormBranch("branchLeft", 0, build, colors.iron),
+    declareWormBranch("branchRight", 180, build, colors.iron),
   ];
   const iron = branches.flatMap(({ parts }) => parts);
   const implement = declareStageFieldImplement({
@@ -46,7 +50,7 @@ export function declareStageWorm(
     rods: [
       {
         id: "socket",
-        color: "#4a4d52",
+        color: colors.iron,
         radius: scaled(0.5, quantity("neckDiameter")),
         top: scaled(0.5, quantity("socketDiameter")),
         height: socketLength,

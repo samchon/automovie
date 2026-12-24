@@ -13,8 +13,9 @@ export function createStageTrailHandspikeArchetype(
   AutoMovieArchetypeStageTrailHandspike.Affordance,
   LongImplementDrawDimension
 > {
+  const { build: _build, colors: _colors, ...sizes } = params;
   return declareStageTrailHandspike(
     params,
-    drawLongImplement("trailHandspike", params, seed),
+    drawLongImplement("trailHandspike", sizes, seed),
   );
 }

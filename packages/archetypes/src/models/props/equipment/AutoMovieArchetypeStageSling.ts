@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
+import { STAGE_SLING_COLORS } from "../../../internal/hand-tool-geometry/STAGE_SLING_COLORS";
 import { createStageSlingArchetype } from "../../../internal/hand-tool-geometry/createStageSlingArchetype";
 
 /** An inert hand sling after a measured one. */
@@ -54,7 +55,15 @@ export namespace AutoMovieArchetypeStageSling {
     | "pouchWidth"
     | "shaftDiameter";
 
-  /** The scene id and the dimensions to fix. */
+  /** The scene id, the dimensions to fix and the colors. */
+  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "sling" }>, "kind"> & {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+  };
 
-  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "sling" }>, "kind">;
+  /** What has a color of its own: the `cord` with its loop and knot, and the `pouch`. */
+  export type Colored = "cord" | "pouch";
+
+  /** The authored colors of an implement whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STAGE_SLING_COLORS;
 }
