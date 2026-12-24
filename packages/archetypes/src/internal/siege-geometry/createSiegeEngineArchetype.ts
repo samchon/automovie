@@ -14,7 +14,10 @@ import { SIEGE_ENGINE_LAWS } from "./SIEGE_ENGINE_LAWS";
 import { SIEGE_ENGINE_REFERENCE } from "./SIEGE_ENGINE_REFERENCE";
 import { declareSiegeEngine } from "./declareSiegeEngine";
 
-/** Declare a trebuchet or a mangonel. */
+/** What pulls the short arm of each kind where its author says nothing. */
+const PULLS = { trebuchet: "box", mangonel: "crew" } as const;
+
+/** Declare a siege engine whose arm a hanging box or a crew pulls down. */
 export function createSiegeEngineArchetype(
   params: AutoMovieArchetypeSiegeEngine.IParams,
   seed?: number,
@@ -23,15 +26,20 @@ export function createSiegeEngineArchetype(
   Dimension
 > {
   const { kind } = params;
-  const hung: boolean = kind === "trebuchet";
+  const pull: AutoMovieArchetypeSiegeEngine.Pull = params.pull ?? PULLS[kind];
+  const boxed: boolean = pull === "box";
   const slung: boolean = params.sling === "hung";
-  const laws = SIEGE_ENGINE_LAWS[kind];
+  const laws = {
+    ...(boxed ? { boxSide: SIEGE_ENGINE_LAWS.trebuchet.boxSide } : {}),
+    ...SIEGE_ENGINE_LAWS[kind],
+  };
   return declareSiegeEngine(
     {
       kind,
+      boxed,
       slung,
-      // A traction engine's arm may start level, with no travel below it.
-      hasReverse: hung || (params.cocked !== undefined && params.cocked > 0),
+      // An arm that a crew hauls may start level, with no travel below it.
+      hasReverse: boxed || (params.cocked !== undefined && params.cocked > 0),
       location: params.location,
       id: params.id,
     },
@@ -55,7 +63,7 @@ export function createSiegeEngineArchetype(
             winchRadius: "Measure the windlass's crank.",
             winchRatio: "Count the windlass's turns for one of the arm.",
             mass: "Weigh the whole engine.",
-            ...(hung
+            ...(boxed
               ? {}
               : {
                   counterweight:
@@ -71,14 +79,14 @@ export function createSiegeEngineArchetype(
           cocked: {
             minimum: 0,
             maximum: 90,
-            open: hung ? "both" : "maximum",
+            open: boxed ? "both" : "maximum",
             required: true,
             unit: "degrees",
             source: "The long arm is drawn down from level, short of upright.",
           },
         },
         constraints: [
-          ...SIEGE_ENGINE_FITS[kind],
+          ...SIEGE_ENGINE_FITS[pull],
           ...(slung
             ? [
                 {
@@ -90,17 +98,18 @@ export function createSiegeEngineArchetype(
             : []),
         ],
         choices: {
-          kind: {
-            value: kind,
+          kind: { value: kind, options: { trebuchet: {}, mangonel: {} } },
+          pull: {
+            value: pull,
             options: {
-              trebuchet: hung
+              box: boxed
                 ? {}
                 : {
                     limits: authoredLimits<Dimension>(SIEGE_ENGINE_UNITS, {
-                      boxSide: "A trebuchet hangs a box from its short arm.",
+                      boxSide: "A box hangs from the short arm.",
                     }),
                   },
-              mangonel: {},
+              crew: {},
             },
           },
           sling: {

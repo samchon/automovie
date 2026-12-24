@@ -62,6 +62,9 @@ export namespace AutoMovieArchetypeTrebuchet {
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
     SIEGE_ENGINE_REFERENCE.trebuchet;
 
-  /** The siege engine's parameters without its kind. */
-  export type IParams = Omit<AutoMovieArchetypeSiegeEngine.IParams, "kind">;
+  /** The siege engine's parameters without its kind and what pulls it. */
+  export type IParams = Omit<
+    AutoMovieArchetypeSiegeEngine.IParams,
+    "kind" | "pull"
+  >;
 }

@@ -25,8 +25,7 @@ const dim = quantity<Dimension>;
 /**
  * A lever-arm stone thrower on its base, its long arm level toward `+Z`.
  *
- * The arm turns on an axle across the posts; a trebuchet's box hangs from the
- * short end. The open cradle lies on the long end with its slings folded, or
+ * The arm turns on an axle across the posts; a box may hang from its short end. The open cradle lies on the long end with its slings folded, or
  * hangs beyond it on slings that swing free about the tip, from which a hook
  * stands out. The release pin slides along a trestle joined to the base, and the
  * windlass passes through the posts.
@@ -47,7 +46,7 @@ export function declareSiegeEngine(
   AutoMovieArchetypeSiegeEngine.Affordance,
   Dimension
 > {
-  const { kind, slung, hasReverse, location, id } = props;
+  const { kind, boxed, slung, hasReverse, location, id } = props;
   const long: Quantity = dim("armLength");
   const short: Quantity = dim("shortArm");
   const axle: Quantity = dim("axleHeight");
@@ -66,7 +65,6 @@ export function declareSiegeEngine(
   const wood: string = "#6b5a3e";
   const iron: string = "#5a5a5a";
   const cord: string = "#645139";
-  const hung: boolean = kind === "trebuchet";
   const butt: Quantity = scaled(0.5, dim("buttDiameter"));
   const radius: Quantity = scaled(0.5, dim("tipDiameter"));
   const shaft: Quantity = scaled(0.5, dim("axleDiameter"));
@@ -126,7 +124,7 @@ export function declareSiegeEngine(
           ],
         },
       },
-      ...(hung
+      ...(boxed
         ? ([
             {
               id: "counterweight",
@@ -149,7 +147,7 @@ export function declareSiegeEngine(
           to: { part: "post-left", align: { x: "max", y: "max" } },
         },
       },
-      ...(hung
+      ...(boxed
         ? ([
             {
               id: "counterweight-axle",
@@ -444,7 +442,7 @@ export function declareSiegeEngine(
         parent: { part: null, offset: { y: axle }, turn: { x: 90 } },
         child: { part: "arm" },
       },
-      ...(hung
+      ...(boxed
         ? ([
             {
               parent: { part: "arm", align: { y: "min" }, axes: "model", turn: {} },
@@ -524,10 +522,10 @@ export function declareSiegeEngine(
           "arm",
           "axle",
           ...(slung ? ["hook"] : cradle),
-          ...(hung ? ["counterweight-axle"] : []),
+          ...(boxed ? ["counterweight-axle"] : []),
         ],
       },
-      ...(hung
+      ...(boxed
         ? ([
             {
               id: "counterweight",

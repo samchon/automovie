@@ -6,6 +6,9 @@ export interface ISiegeEngineProps
     AutoMovieArchetypeSiegeEngine.IParams,
     "kind" | "location" | "id"
   > {
+  /** Whether a box hangs from the short arm. */
+  boxed: boolean;
+
   /** Whether the pouch hangs beyond the arm's tip. */
   slung: boolean;
 

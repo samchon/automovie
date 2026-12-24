@@ -99,7 +99,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
    * - `upright`: what `cocked` leaves of a right angle, degrees, and `tipDrop`:
    *   how far the cocked tip lies below the axle; both derived.
    * - `post`, `beam`: the sides of the square posts and of the base's timber.
-   * - `boxSide`: a trebuchet's cubic box.
+   * - `boxSide`: the cubic box that pulls the arm.
    * - `buttDiameter`, `tipDiameter`: the arm from its short end to the axle and
    *   at the end of its long arm; `axleDiameter`: the axle and the box's pin.
    * - `pinDiameter`, `pinLength`, `pinTravel`: the release rod, its hold and its
@@ -157,6 +157,9 @@ export namespace AutoMovieArchetypeSiegeEngine {
    */
   export type Sling = "folded" | "hung";
 
+  /** What pulls the short arm down: a weight in a hanging box or a crew. */
+  export type Pull = "box" | "crew";
+
   /** The sizes the author measures of every engine. */
   export type Measure =
     | "release"
@@ -173,8 +176,8 @@ export namespace AutoMovieArchetypeSiegeEngine {
 
   /**
    * The parameters: the kind, the measures, and any other size in place of the
-   * reference or of the law that follows the arm. A mangonel also states
-   * `counterweight` and `cocked`, and a hung sling its `slingLength`.
+   * reference or of the law that follows the arm. One that a crew pulls also states
+   * `counterweight` and a mangonel `cocked`, and a hung sling its `slingLength`.
    */
   export interface IParams
     extends
@@ -185,6 +188,9 @@ export namespace AutoMovieArchetypeSiegeEngine {
 
     /** Which engine. */
     kind: Kind;
+
+    /** What pulls the arm; a trebuchet's `box`, a mangonel's `crew` when absent. */
+    pull?: Pull;
 
     /** How the pouch is joined to the arm; `folded` when absent. */
     sling?: Sling;
