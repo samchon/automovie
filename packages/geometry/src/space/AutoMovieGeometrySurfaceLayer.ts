@@ -12,7 +12,8 @@ import type { AutoMovieGeometrySurfaceMarks } from "./AutoMovieGeometrySurfaceMa
  *
  * Foam on a head, plaster on a wall and snow on the ground are one case. Each corner of the
  * surface has one depth along its normal. Solids lower it to their own surface and matter that
- * is laid down raises it. Nothing slides or flows from corner to corner.
+ * is laid down raises it. Matter that leaves by itself lowers every depth by one share. Nothing
+ * slides or flows from corner to corner.
  */
 export namespace AutoMovieGeometrySurfaceLayer {
   /** A surface, the matter over it and what passes. All of it stands in the axes of the surface. */
@@ -40,6 +41,12 @@ export namespace AutoMovieGeometrySurfaceLayer {
 
     /** The solids that take matter off. */
     readonly presses: readonly AutoMovieGeometrySurfaceMarks.IPress[];
+
+    /**
+     * Cubic metres that leave without a solid in each row, since the one before it. The matter
+     * gets thinner by one share everywhere, and no more leaves than lies there. Absent, none do.
+     */
+    readonly leaves?: readonly number[];
   }
 
   /** Matter of one depth. */
@@ -80,7 +87,7 @@ export namespace AutoMovieGeometrySurfaceLayer {
     /** Cubic metres that were laid down. Less than was asked where there was no place for it. */
     readonly laid: number;
 
-    /** Cubic metres that the solids took off. */
+    /** Cubic metres that the solids took off or that left without one. */
     readonly taken: number;
   }
 

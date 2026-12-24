@@ -27,8 +27,8 @@ export interface IAutoMovieStagedLayer extends Pick<
   /** The links whose solids take it off, or `null` for those of every other body. */
   readonly by: readonly IAutoMovieStagedLayer.ILink[] | null;
 
-  /** What all layers state as taken from this one within the motion, cubic metres. */
-  readonly given: number;
+  /** What other layers state as taken from this one within the motion. */
+  readonly given: readonly IAutoMovieStagedLayer.IAmount[];
 }
 export namespace IAutoMovieStagedLayer {
   /** A link of a body. */
@@ -49,11 +49,17 @@ export namespace IAutoMovieStagedLayer {
     readonly within: { readonly place: IAutoMovieVector3; readonly radius: number } | null;
   }
 
-  /** Matter that is laid down evenly over some seconds. */
-  export interface ILay {
+  /** Matter that comes or goes evenly over some seconds. */
+  export interface IAmount {
     /** The seconds. */
     readonly interval: IAutoMovieMotionInterval;
 
+    /** Cubic metres within those seconds. */
+    readonly volume: number;
+  }
+
+  /** Matter that is laid down. */
+  export interface ILay extends IAmount {
     /** The link from which it comes. Both numbers are -1 for the world. */
     readonly from: IAutoMovieStagedLayer.ILink;
 
@@ -62,8 +68,5 @@ export namespace IAutoMovieStagedLayer {
 
     /** How wide it lands, metres. */
     readonly radius: number;
-
-    /** Cubic metres within those seconds. */
-    readonly volume: number;
   }
 }

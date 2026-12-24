@@ -41,6 +41,7 @@ export function prepareSurfaceLayer({
   patches,
   lays,
   presses,
+  leaves = [],
 }: AutoMovieGeometrySurfaceLayer.IProps): IAutoMovieResult<
   AutoMovieGeometrySurfaceLayer.IPrepared,
   IAutoMovieGeometryError,
@@ -123,6 +124,7 @@ export function prepareSurfaceLayer({
         taken += off * areas[corner]!;
       }
     }
+    if (leaves[row]! > 0) leave(leaves[row]!);
     for (let corner: number = 0; corner < count; ++corner)
       if ((tracks[corner]!.at(-1)?.[1] ?? 0) !== depths[corner]!) tracks[corner]!.push([row, depths[corner]!]);
   }
@@ -177,6 +179,16 @@ export function prepareSurfaceLayer({
     laid += volume;
     for (const [corner, weight] of weights)
       depths[corner] = depths[corner]! + (volume * weight) / held;
+  }
+
+  /** Thin the matter everywhere by the share that leaves. */
+  function leave(volume: number): void {
+    const held: number = depths.reduce((sum, depth, corner) => sum + depth * areas[corner]!, 0);
+    if (!(held > 0)) return;
+    const share: number = Math.min(1, volume / held);
+    taken += share * held;
+    for (let corner: number = 0; corner < count; ++corner)
+      depths[corner] = depths[corner]! * (1 - share);
   }
 
   function nearestTo(place: IAutoMovieVector3): number {

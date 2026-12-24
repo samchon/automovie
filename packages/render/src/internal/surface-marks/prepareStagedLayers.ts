@@ -111,7 +111,7 @@ export function prepareStagedLayers(
   };
 
   function drawLayer(
-    { id, body, link, material, repose, patches, lays, given }: IAutoMovieStagedLayer,
+    { id, body, link, material, repose, patches, lays, by, given }: IAutoMovieStagedLayer,
     surface: ReturnType<typeof surfaceOfLink>,
     passing: readonly IPassingSolid[],
     rows: readonly IAutoMovieStagedSample[],
@@ -133,6 +133,11 @@ export function prepareStagedLayers(
       repose,
       seconds,
       patches,
+      // Matter that no solid takes off leaves by itself.
+      ...(by?.length === 0 && given.length > 0
+        ? { leaves: seconds.map((_, row): number =>
+            given.reduce((sum, one): number => sum + volumesOf(one, seconds)[row]!, 0)) }
+        : {}),
       lays: lays.map((lay): AutoMovieGeometrySurfaceLayer.ILay => ({
         radius: lay.radius,
         volumes: volumesOf(lay, seconds),
@@ -172,11 +177,12 @@ export function prepareStagedLayers(
       category: "warning",
       message: `Of the matter "${id}" ${laid.toPrecision(3)} m³ are laid down and ${stated.toPrecision(3)} m³ are stated, because a body was not there all the time or has no surface.`,
     });
-    if (given > 0 && Math.abs(given - taken) > UNEVEN * Math.max(given, taken)) setDrawFault(object, {
+    const asked: number = given.reduce((sum, { volume }): number => sum + volume, 0);
+    if (asked > 0 && Math.abs(asked - taken) > UNEVEN * Math.max(asked, taken)) setDrawFault(object, {
       code: "layer-uneven",
       about: `${id} taken`,
       category: "warning",
-      message: `The solids take ${taken.toPrecision(3)} m³ off the matter "${id}" and ${given.toPrecision(3)} m³ are stated as taken from it. State the volume that is taken.`,
+      message: `${taken.toPrecision(3)} m³ go from the matter "${id}" and ${asked.toPrecision(3)} m³ are stated as taken from it. State the volume that goes, or an empty "by" where no solid takes it off.`,
     });
 
     const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
@@ -247,9 +253,9 @@ function frameIn(frames: Float64Array, link: number): THREE.Matrix4 {
   );
 }
 
-/** What is laid down up to each second since the one before it, cubic metres. */
+/** What comes or goes up to each second since the one before it, cubic metres. */
 function volumesOf(
-  { interval: { start, end }, volume }: IAutoMovieStagedLayer.ILay,
+  { interval: { start, end }, volume }: IAutoMovieStagedLayer.IAmount,
   seconds: readonly number[],
 ): readonly number[] {
   const before = (second: number): number =>

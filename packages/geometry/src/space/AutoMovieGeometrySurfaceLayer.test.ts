@@ -66,6 +66,15 @@ describe("matter over a surface", (): void => {
     assert.ok(Math.abs(Math.max(...depths) - width / 2) < 0.1 * width, `${Math.max(...depths)}`);
   });
 
+  test("gets thinner everywhere by what leaves without a solid, and no more than lies there", (): void => {
+    const made = AutoMovieGeometrySurfaceLayer.prepare({ ...FLOOR, repose: 35, seconds: [0, 1, 2],
+      patches: [{ depth: 0.05, within: null }], lays: [], presses: [], leaves: [0, 0.05, 1] });
+    assert.ok(made.success);
+    assert.ok(made.value.read(1).every((depth) => Math.abs(depth - 0.0375) < 1e-6));
+    assert.ok(made.value.read(2).every((depth) => depth === 0));
+    assert.ok(Math.abs(made.value.taken - 0.2) < 1e-9);
+  });
+
   test("lies on a wall only where it sticks", (): void => {
     const wall = { ...FLOOR, up: { x: 1, y: 0, z: 0 }, seconds: [0], patches: [{ depth: 0.01, within: null }], lays: [], presses: [] };
     assert.equal(AutoMovieGeometrySurfaceLayer.prepare({ ...wall, repose: 35 }).value.indices.length, 0);

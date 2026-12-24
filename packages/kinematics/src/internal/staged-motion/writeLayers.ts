@@ -22,13 +22,13 @@ export function writeLayers(
   end: number,
 ): readonly IAutoMovieStagedLayer[] {
   /** What is taken from each layer, by its body and its number there. */
-  const given: Map<string, number> = new Map();
+  const given: Map<string, IAutoMovieStagedLayer.IAmount[]> = new Map();
   const written = bodies.flatMap(({ layers = [] }, body) =>
     layers.map(({ lays, ...layer }, number) => ({
       key: `${body} ${number}`,
       layer: { ...layer, body, lays: lays.flatMap(writeLay) },
     })));
-  return written.map(({ key, layer }): IAutoMovieStagedLayer => ({ ...layer, given: given.get(key) ?? 0 }));
+  return written.map(({ key, layer }): IAutoMovieStagedLayer => ({ ...layer, given: given.get(key) ?? [] }));
 
   function writeLay(
     { begin, end: last, of, volume, ...lay }: IAutoMovieResolvedLayer.ILay,
@@ -41,7 +41,7 @@ export function writeLayers(
       : volume;
     if (of !== null) {
       const key: string = `${of.body} ${of.layer}`;
-      given.set(key, (given.get(key) ?? 0) + laid);
+      given.set(key, [...(given.get(key) ?? []), { interval, volume: laid }]);
     }
     return [{ ...lay, interval, volume: laid }];
   }

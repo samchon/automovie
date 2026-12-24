@@ -25,15 +25,15 @@ describe("the matter over the links", (): void => {
   test("is laid down in its seconds and counted at the layer that it came from", (): void => {
     const [bed, heap, ...rest] = writeLayers(staging, schedule, 10);
     assert.deepEqual(rest, []);
-    assert.deepEqual([bed!.body, bed!.given, bed!.lays], [0, 0.04, []]);
-    assert.deepEqual([heap!.body, heap!.given, heap!.lays], [1, 0, [
+    assert.deepEqual([bed!.body, bed!.given, bed!.lays], [0, [{ interval: { start: 2, end: 6 }, volume: 0.04 }], []]);
+    assert.deepEqual([heap!.body, heap!.given, heap!.lays], [1, [], [
       { interval: { start: 2, end: 6 }, from: { body: 2, link: 0 }, place, radius: 0.1, volume: 0.04 },
     ]]);
   });
 
   test("lays down only what the motion still shows", (): void => {
     const [half, heap] = writeLayers(staging, schedule, 4);
-    assert.deepEqual([half!.given, heap!.lays[0]!.volume], [0.02, 0.02]);
+    assert.deepEqual([half!.given.map(({ volume }) => volume), heap!.lays[0]!.volume], [[0.02], 0.02]);
     assert.deepEqual(writeLayers(staging, schedule, 1)[1]!.lays, []);
   });
 });

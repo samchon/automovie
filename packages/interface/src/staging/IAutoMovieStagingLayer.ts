@@ -45,7 +45,8 @@ export interface IAutoMovieStagingLayer {
 
   /**
    * Whose solids take it off where they pass. Absent, those of every other body, and none of
-   * its own. A hand that spreads foam over the head of its own body is stated here.
+   * its own. A hand that spreads foam over the head of its own body is stated here. An empty
+   * list says that no solid takes it off.
    */
   readonly by?: readonly IAutoMovieStagingLayer.ITaker[];
 }
@@ -103,8 +104,10 @@ export namespace IAutoMovieStagingLayer {
     readonly volume: number;
 
     /**
-     * The layer that it was taken from. A picture warns where what the solids take off that
-     * layer differs from what is stated as taken from it.
+     * The layer that it was taken from. If no solid takes that one off, it gets thinner
+     * everywhere alike by this volume in these seconds, as earth does that slides from a tipped
+     * shovel. Otherwise its solids do that, and a picture warns where what they take differs
+     * from what is stated as taken.
      */
     readonly of?: IOrigin;
   }
