@@ -40,8 +40,20 @@ export interface ILooseRun {
    * do not hold again.
    */
   readonly parted: readonly string[];
+
+  /** What the relations hold that keep a value from their begin, also those of the runs before. */
+  readonly kept: readonly ILooseRun.IKept[];
 }
 export namespace ILooseRun {
+  /** The six numbers between the frames of a relation when it began. */
+  export interface IKept {
+    /** Key of `addressKey` of the relation. */
+    readonly key: string;
+
+    /** Metres, then degrees. */
+    readonly six: Float64Array;
+  }
+
   /** The loose parts of one body. */
   export interface IStored {
     /** Number of the body. */

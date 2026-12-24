@@ -36,6 +36,8 @@ type IFrame = AutoMoviePhysicsInfluencePreparing.IFrame;
  * @param props.pieces The finished movement.
  * @param props.bodies The bodies for which it is asked.
  * @param props.owns Whether physics knows the movement of a link of one of these.
+ * @param props.finds Whether the finished movement does not tell where such a body is, because
+ *   physics finds it now. Absent, it tells it of all.
  * @param props.tell Takes the findings, each at its statement.
  */
 export function readLaws(props: {
@@ -43,6 +45,7 @@ export function readLaws(props: {
   readonly pieces: readonly IAutoMovieResolvedPieces[];
   readonly bodies: readonly number[];
   readonly owns: (body: number, link: number) => boolean;
+  readonly finds?: (body: number) => boolean;
   readonly interval: IAutoMovieMotionInterval;
   readonly tell: IPasses["tell"];
 }): readonly ILaw[] {
@@ -101,6 +104,15 @@ export function readLaws(props: {
           "It cannot be stretched, so it is a bound on the way between its ends and no force, and the engine does not solve that bound yet. The motion is played without it.",
           "State how much it stretches, or hold the two ends to each other by a relation.",
         );
+    }
+    if (frames.some((frame) => rigidFrame(frame) === null && !isOnLoose(frame) && bodiesOfFrame(frame).some((body) => bodies.includes(body) && props.finds?.(body)))) {
+      if ((law.type === "field" || law.type === "fluid") && !sets[0]!.parts.some(({ body }) => bodies.includes(body))) return [];
+      // @todo A frame that is made of places on a body whose movement is being found.
+      return omit(
+        law.type,
+        "One of its frames is made of places on a body that moves by itself, and the engine does not follow such a frame in a force yet. The motion is played without it.",
+        "Name a link or a site of the body.",
+      );
     }
     if (frames.some(isOnLoose)) {
       if (law.type !== "tie" && law.type !== "force" && law.type !== "impulse" && !sets[0]!.parts.some(({ body }) => bodies.includes(body))) return [];

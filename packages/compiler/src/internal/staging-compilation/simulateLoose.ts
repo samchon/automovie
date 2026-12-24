@@ -1,0 +1,253 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagedLoose,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+import { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
+
+import type { ILooseRequest } from "./ILooseRequest";
+import type { ILooseRun } from "./ILooseRun";
+import type { IMovement } from "./IMovement";
+import type { IPasses } from "./IPasses";
+import type { ITimed } from "./ITimed";
+import { addressKey } from "./addressKey";
+import { answerWith } from "./answerWith";
+import { beginStates } from "./beginStates";
+import { changesOfLoose } from "./changesOfLoose";
+import { contactsOfLoose } from "./contactsOfLoose";
+import { findingsOf } from "./findingsOf";
+import { holdOf } from "./holdOf";
+import { holdsOfLoose } from "./holdsOfLoose";
+import { joinKnots } from "./joinKnots";
+import { ledOfLoose } from "./ledOfLoose";
+import { looseLinks } from "./looseLinks";
+import { movesIn } from "./movesIn";
+import { placeBegun } from "./placeBegun";
+import { readLaws } from "./readLaws";
+import { secondsWithin } from "./secondsWithin";
+import { stagingFinding } from "./stagingFinding";
+import { standCurve } from "./standCurve";
+import { statementInterval } from "./statementInterval";
+
+type IContact = AutoMoviePhysicsLooseSimulation.IContact;
+type IPart = AutoMoviePhysicsLooseSimulation.IPart;
+type IProps = AutoMoviePhysicsLooseSimulation.IProps;
+type IState = AutoMoviePhysicsLooseSimulation.IState;
+
+/** Seconds that are run to find where things come to rest in a staging without a length. */
+const FRAME_LENGTH: number = 1 / 60;
+
+/** Operations for each second of film after which a run stops, which is told. A guess of what nobody waits longer for. */
+const OPERATIONS: number = 1_099_511_627_776;
+
+/** What the memory of a state belongs to. */
+interface IFits {
+  readonly parts: readonly string[];
+  readonly holds: readonly string[];
+  readonly solids: readonly string[];
+}
+
+/**
+ * Run the loose things of one request up to a second.
+ *
+ * It is cut only where something comes free, where something is led again, and where a relation
+ * begins that keeps a place. These follow from the whole life of the request and never from the
+ * asked seconds, so a run in several parts gives what one gives.
+ *
+ * Everything settles before the first second, unless something is on its way then: a free body, or
+ * a loose joint that its body starts beside its rest.
+ *
+ * @param movement The movement. What leads the request is finished in it up to `until`.
+ * @param until Second at which the run ends, if the request does not end before.
+ * @param before The run that ends where this one begins, or `null` at the begin of the request.
+ */
+export function simulateLoose(
+  timed: ITimed,
+  { pieces }: Pick<IMovement, "pieces">,
+  request: ILooseRequest,
+  until: number,
+  before: ILooseRun | null,
+): IAutoMovieStagingResult<ILooseRun, ILooseRun> {
+  const { staging, schedule: { seconds } } = timed;
+  const { gravity, tolerance } = staging.staging;
+  const findings: IPasses.IFinding[] = [];
+  const tell = (finding: IPasses.IFinding): void => {
+    findings.push(finding);
+  };
+  const heard: ITimed = { ...timed, passes: { ...timed.passes, tell } };
+  const life: IAutoMovieMotionInterval = { start: seconds[request.from]!, end: seconds[request.to]! };
+  const isStill: boolean = life.start === life.end;
+  const begin: number = before?.interval.end ?? life.start;
+  const interval: IAutoMovieMotionInterval = { start: begin, end: Math.max(begin, Math.min(until, life.end)) };
+
+  const moved: IAutoMovieResolvedPieces[] = [];
+  const stored: Map<number, IAutoMovieStagedLoose[]> = new Map();
+  let run: ILooseRun = {
+    interval, pieces: moved, loose: [], loads: [], events: [],
+    end: before?.end ?? [], fits: before?.fits ?? "", parted: before?.parted ?? [], kept: before?.kept ?? [],
+  };
+  const borders: readonly number[] = isStill ? [life.start, life.end] : secondsWithin(life, bordersOf(timed, request));
+  for (const [index, end] of borders.slice(1).entries()) {
+    const stage: IAutoMovieMotionInterval = { start: borders[index]!, end };
+    if (!isStill && (stage.end <= interval.start || interval.end <= stage.start)) continue;
+    const members: readonly ILooseRequest.IMember[] = request.members.filter(({ from, to }) => seconds[from]! <= stage.start && stage.end <= seconds[to]!);
+    if (members.length === 0) continue;
+    const asked: IAutoMovieMotionInterval = isStill
+      ? { start: stage.start, end: stage.start + FRAME_LENGTH }
+      : { start: Math.max(stage.start, interval.start), end: Math.min(stage.end, interval.end) };
+
+    const moves: (part: IPart) => boolean = movesIn(staging, members);
+    const free: readonly number[] = members.filter(({ part }) => part.loose === null).map(({ part }) => part.body);
+    const own: readonly number[] = [...new Set(members.map(({ part }) => part.body))].sort((a, b) => a - b);
+    const leaders: readonly number[] = [...new Set([...request.leaders, ...request.members.map(({ part }) => part.body)])]
+      .filter((body) => !free.includes(body))
+      .sort((a, b) => a - b);
+    const leading: ReturnType<typeof ledOfLoose> = ledOfLoose({ timed: heard, pieces, bodies: leaders, interval: stage, moves, tell });
+    const bodies: readonly AutoMoviePhysicsLooseSimulation.IBody[] = own.flatMap((body) => {
+      const isFree: boolean = free.includes(body);
+      const led: IAutoMovieResolvedPieces | undefined = leading.pieces.get(body);
+      // The curves of its body could not be read, which is told.
+      if (!isFree && led === undefined) return [];
+      const loose: readonly number[] = members.flatMap(({ part }) => (part.body === body && part.loose !== null ? [part.loose] : []));
+      return [{ body, rig: staging.bodies[body]!.rig, loose, pieces: isFree ? null : led!, shape: [] }];
+    });
+    if (bodies.length === 0) continue;
+
+    const known: readonly IState[] = run.end.filter(({ part }) => members.some((one) => one.part.body === part.body && one.part.loose === part.loose));
+    const begun: readonly IState[] = beginStates({ timed: heard, pieces, members, second: asked.start, known, tell });
+    const settles: boolean = known.length === 0 && free.length === 0 && !startsMoved(timed, members);
+    if (!settles)
+      for (const { part } of members)
+        if (part.loose !== null && staging.bodies[part.body]!.rig.rig.loose![part.loose]!.type !== "joints" && !known.some((one) => one.part.body === part.body && one.part.loose === part.loose))
+          tell(
+            stagingFinding({
+              kind: "missing",
+              severity: "warning",
+              segments: ["bodies", part.body],
+              value: staging.bodies[part.body]!.rig.rig.loose![part.loose]!.id,
+              expected: "A state of the part when it begins",
+              reason: `It begins at ${asked.start} s beside something that already moves, so not everything can come to rest first. It has the shape that its rig lays, and goes along with its body.`,
+              fix: "Lay it in the rig as it shall begin, or let it exist earlier.",
+            }),
+          );
+
+    const held: ReturnType<typeof holdsOfLoose> = holdsOfLoose({
+      timed: heard, pieces, interval: stage, moves, place: placeBegun(heard, pieces, begun, asked.start), kept: run.kept, tell,
+    });
+    const led: IProps["led"] = [...leading.led, ...held.led];
+    const names = {
+      parts: members.map(({ part: { body, loose } }) => `${body}/${loose}`),
+      solids: led.map(({ body, link, solid }) => `${body}/${link}/${solid?.id ?? ""}`),
+    };
+    const fitsOf = (holds: typeof held.holds): string => JSON.stringify({ ...names, holds: holds.map(({ key }) => key) } satisfies IFits);
+    // A memory knows itself which of its holds have let go. Without it they are left out.
+    const knows: readonly string[] = run.fits === "" ? [] : (JSON.parse(run.fits) as IFits).holds;
+    const same: typeof held.holds = held.holds.filter(({ key }) => !run.parted.includes(key) || knows.includes(key));
+    const goesOn: boolean = known.length === members.length && fitsOf(same) === run.fits;
+    const holds: typeof held.holds = goesOn ? same : held.holds.filter(({ key }) => !run.parted.includes(key));
+
+    const changes: ReturnType<typeof changesOfLoose> = changesOfLoose(heard, pieces, bodies);
+    changes.findings.forEach(tell);
+    const contacts: readonly IContact[] = [
+      ...contactsOfLoose(heard, moves, tell),
+      ...leading.absent.map(({ body, during }): IContact => ({
+        statement: -1, a: [{ body, link: null, loose: null }], b: members.map(({ part }) => part), during, response: "passes", resists: null, breaks: null,
+      })),
+    ];
+    const laws: IProps["laws"] = readLaws({
+      timed: heard, pieces, bodies: own, interval: stage, tell,
+      owns: (body, link) => moves({ body, link, loose: null }),
+      finds: (body) => free.includes(body) || members.some(({ part }) => part.body === body && part.loose !== null && looseLinks(staging.bodies[body]!.rig, part.loose).length > 0),
+    });
+    // In a staging without a length everything that holds at its second holds as long as it is run.
+    const last = (during: IAutoMovieMotionInterval): IAutoMovieMotionInterval => (isStill ? asked : during);
+
+    // @todo A lone free body by its flight, as long as nothing but a plain touch comes.
+    // @todo Keep the answer in the session, so that the same run is asked for once.
+    const answer: ReturnType<typeof AutoMoviePhysicsLooseSimulation.simulate> = AutoMoviePhysicsLooseSimulation.simulate({
+      bodies,
+      led,
+      holds: holds.map(({ hold }) => ({ ...hold, during: last(hold.during) })),
+      contacts: contacts.map((one) => ({ ...one, during: last(one.during) })),
+      changes: changes.changes.map((one) => (one.type === "edge" ? { ...one, move: joinKnots(one.move) } : one)),
+      laws: laws.map((law) => ({ ...law, during: law.type === "impulse" ? law.during : last(law.during) })),
+      gravity,
+      tolerance,
+      interval: asked,
+      start: settles ? "settled" : begun.map((state) => (goesOn ? state : { ...state, memory: new Float64Array(0) })),
+      most: OPERATIONS * Math.max(1, stage.end - stage.start),
+    });
+    for (const finding of findingsOf(answer)) tell({ ...finding, segments: own.length === 1 ? ["bodies", own[0]!] : ["bodies"] });
+
+    const { value } = answer;
+    for (const [at, { body }] of bodies.entries()) {
+      const parts: readonly IAutoMovieStagedLoose[] = value.loose[at] ?? [];
+      if (parts.length > 0) stored.set(body, [...(stored.get(body) ?? []), ...(isStill ? parts.filter((one) => one.interval.start === asked.start).map(stopPart) : parts)]);
+    }
+    moved.push(
+      ...value.pieces
+        .filter(({ place, coordinates }) => place !== null || coordinates.some((curve) => curve !== null))
+        .map((one) => (isStill ? stopPieces(one, life) : one)),
+    );
+    const parted: readonly string[] = value.events.flatMap(({ kind, statement }) => {
+      const resolved = statement === -1 ? undefined : staging.statements[statement];
+      return kind === "parted" && resolved?.statement.type === "relation" ? [addressKey(resolved.address)] : [];
+    });
+    run = {
+      ...run,
+      loads: [...run.loads, ...(isStill ? [] : value.loads)],
+      events: [...run.events, ...(isStill ? [] : value.events)],
+      end: value.end,
+      fits: fitsOf(holds),
+      parted: [...new Set([...run.parted, ...parted])],
+      kept: held.kept,
+    };
+  }
+  return answerWith({ ...run, loose: [...stored].sort(([a], [b]) => a - b).map(([body, parts]) => ({ body, parts })) }, findings);
+}
+
+/** Seconds at which the things that move by themselves change, and at which a relation that keeps a place takes it. */
+function bordersOf({ staging, schedule: { seconds } }: ITimed, { members }: ILooseRequest): readonly number[] {
+  const moves: (part: IPart) => boolean = movesIn(staging, members);
+  return [
+    ...members.flatMap(({ from, to }) => [seconds[from]!, seconds[to]!]),
+    ...staging.statements.flatMap(({ statement, frames }, number) => {
+      if (statement.type !== "relation" || statement.meet !== "frames") return [];
+      const keeps: boolean = Object.values(holdOf(staging, number)).some((direction) => direction?.type === "kept" || direction?.type === "rested");
+      const isLoose: boolean = frames.slice(0, 2).some((frame) => frame.type === "loose" || (frame.type === "fixed" && frame.body !== -1 && moves({ body: frame.body, link: frame.link, loose: null })));
+      return keeps && isLoose ? [statementInterval(staging, seconds, number).start] : [];
+    }),
+  ];
+}
+
+/** Whether a body starts with a loose joint that is not at rest at its rest value. */
+function startsMoved({ staging }: ITimed, members: readonly ILooseRequest.IMember[]): boolean {
+  return members.some(({ part: { body, loose } }) => {
+    const { rig, start } = staging.bodies[body]!;
+    if (loose === null || start === null) return false;
+    return looseLinks(rig, loose).some((link) => {
+      const { first, count } = rig.links[link]!;
+      return Array.from({ length: count }, (_, index) => first + index).some((one) => start.values[one] !== rig.coordinates[one]!.rest || start.rates[one] !== 0);
+    });
+  });
+}
+
+/** The first state of a block, as one that stands in a time without a length. */
+function stopPart(one: IAutoMovieStagedLoose): IAutoMovieStagedLoose {
+  const width: number = 3 * one.points;
+  return { ...one, interval: { start: one.interval.start, end: one.interval.start }, step: 1, places: one.places.slice(0, width), speeds: new Float32Array(width) };
+}
+
+/** Curves that stand at their first values. */
+function stopPieces(one: IAutoMovieResolvedPieces, interval: IAutoMovieMotionInterval): IAutoMovieResolvedPieces {
+  const stop = (curve: IAutoMovieStagedCurve | null): IAutoMovieStagedCurve | null => {
+    if (curve === null) return null;
+    const values: Float64Array = new Float64Array(curve.width);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, interval.start, "right", values);
+    return standCurve(curve.kind, values, interval);
+  };
+  return { ...one, interval, place: stop(one.place), attitude: stop(one.attitude), coordinates: one.coordinates.map(stop) };
+}
