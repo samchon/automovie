@@ -8,7 +8,7 @@ A pass specifies what a still draws.
 | --- | --- |
 | Beauty pass of the delivery renderer | Audience view |
 | The construction that generated a surface | Why the surface has its shape |
-| Structural pass such as depth, normals or a mask | One quantity across frame |
+| Structural pass such as depth, normals or a mask | One quantity across the frame |
 | An overlay on the picture | Where joints, contacts, targets and paths are |
 | Control channel read through its receiver | The input a receiver sees |
 
@@ -16,9 +16,7 @@ Verify a structural quantity's range and convention.
 
 ## Matched passes
 
-Draw passes from the same subjects, camera, time and evaluated state. Leave the motion unchanged, and restore the scene and renderer state after each pass.
-
-An overlay shares its underlying pass's camera. Label marks drawn through surfaces.
+Draw passes, overlays included, from the same subjects, camera, time and evaluated state. Leave the motion unchanged, and restore the scene and renderer state after each pass. Label marks drawn through surfaces.
 
 ## Marking what a measurement found
 
