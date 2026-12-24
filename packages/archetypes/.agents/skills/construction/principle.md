@@ -13,7 +13,7 @@ Identify the use that needs the declaration, what the user must control and what
 
 ## Recognize a bypass
 
-Write ordinary arithmetic directly when composing authored parameters, such as the width of each of two equal panels. A formula for centre of mass, support or clearance belongs to the compiler even when it uses one operator.
+Write ordinary arithmetic directly when composing authored parameters, such as the width of each of two equal panels. Never replace such arithmetic with a wrapper to satisfy a check of the syntax. Judge an expression by what it decides: a formula for mass, centre of mass, support or clearance belongs to the compiler even when it uses one operator.
 
 Use SDK builders to return declarations. Leave dependent measurements, solved placements and verdicts to compiler queries instead of storing their results. Keep domain algorithms, heuristics, fallbacks and stores out of the entire declaration path, including shared helpers, callbacks and data tables.
 
@@ -24,5 +24,7 @@ Delete a bypass whole, with its helpers and data, and declare the relation it co
 Declare what the object or space permits: rest frames, axes, limits, coupling relations and fixed paths such as ride tracks. Declare actions, timing and traversal through the motion SDK. The compiler evaluates couplings and movement. Keep action names, playback functions and sampled poses out of the declaration.
 
 ## Missing capabilities
+
+A declaration never calculates for itself what the compiler is to calculate, whether the compiler can do it yet or not. Make no substitute, copy or workaround, not even for a time.
 
 When the SDK cannot express a relation, report it to the compiler owner as one general capability that takes the family's data as input and names no family, body part or action. Never branch on a family name or disguise a family's algorithm as a compiler wrapper. Accept the capability only when another family, written after it, compiles from its declaration alone.

@@ -2,7 +2,9 @@
 
 `@automovie/archetypes` declares parametric models, garments and environments through the SDK. The compiler resolves them and owns their physics, checks and optimization. Motion declarations belong to `@automovie/motions`.
 
-Start every change to a model, garment or environment with [declarations](.agents/skills/construction/principle.md). Every public function returns declarations only, without a domain algorithm, heuristic, fallback, store or motion anywhere in its call path, and works without any one preset.
+Start every change to a model, garment or environment with [declarations](.agents/skills/construction/principle.md). Every public function returns declarations only, without a domain algorithm, heuristic, fallback, store or motion anywhere in its call path, and works without any one preset. What the compiler is to calculate is [added to it in general form](.agents/skills/construction/principle.md#missing-capabilities), never made here.
+
+This package gives general capability, and finished content stays in productions. In shipped source it imports only `@automovie/interface`, and no product package depends on it.
 
 | Task | Skill |
 | --- | --- |
