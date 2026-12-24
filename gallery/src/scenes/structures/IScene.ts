@@ -86,35 +86,8 @@ export namespace IScene {
     event: string;
   }
 
-  /** A setting the gallery groups scenes under. */
-  export type Setting =
-    | "everyday"
-    | "street"
-    | "sport"
-    | "gym"
-    | "combat"
-    | "partner"
-    | "ride"
-    | "work"
-    | "troops"
-    | "entity";
-
-  /** The settings the gallery groups scenes under, in its order; each label of `SETTING_LABELS` names one. */
-  export const SETTINGS: readonly Setting[] = [
-    "everyday",
-    "street",
-    "sport",
-    "gym",
-    "combat",
-    "partner",
-    "ride",
-    "work",
-    "troops",
-    "entity",
-  ];
-
-  /** What the gallery's chips call each setting. */
-  export const SETTING_LABELS: Readonly<Record<Setting, string>> = {
+  /** The settings the gallery groups scenes under, in its order, with what its chips call them. */
+  export const SETTING_LABELS = {
     everyday: "Everyday",
     street: "Street",
     sport: "Sport",
@@ -125,7 +98,13 @@ export namespace IScene {
     work: "Work",
     troops: "Troops and crowds",
     entity: "Entity motion",
-  };
+  } as const satisfies Readonly<Record<string, string>>;
+
+  /** A setting the gallery groups scenes under. */
+  export type Setting = keyof typeof SETTING_LABELS;
+
+  /** The settings in the gallery's order. */
+  export const SETTINGS: readonly Setting[] = Object.keys(SETTING_LABELS) as Setting[];
 
   /** One person of the cast. */
   export interface ICast {

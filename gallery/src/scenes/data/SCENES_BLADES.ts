@@ -86,16 +86,8 @@ export const SCENES_BLADES: readonly IScene[] = [
       roles: { ari: "fencer", ben: "fencer" },
       needs: [],
     },
-    (compiler) => scene(
-      {
-        id: "sword-drill",
-        title: "Sword drill",
-        summary:
-          "Two fencers draw arming swords from their scabbards, drill cuts, thrusts and guards side by side, and sheathe them.",
-        setting: "combat",
-        roles: { ari: "fencer", ben: "fencer" },
-        needs: [],
-      },
+    (compiler, about) => scene(
+      about,
       "sword-drill",
       [
         person("ari", "m1", -0.8, 0, 0, [
@@ -156,16 +148,8 @@ export const SCENES_BLADES: readonly IScene[] = [
       roles: { cal: "trainee", dee: "trainee" },
       needs: [],
     },
-    (compiler) => scene(
-      {
-        id: "knife-drill",
-        title: "Knife drill",
-        summary:
-          "Two trainees draw blades from their sheaths, drill slashes and stabs while advancing, traversing and retreating, and sheathe them.",
-        setting: "combat",
-        roles: { cal: "trainee", dee: "trainee" },
-        needs: [],
-      },
+    (compiler, about) => scene(
+      about,
       "knife-drill",
       [
         person("cal", "m2", -0.8, 0, 0, [

@@ -1,5 +1,7 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { test, vi } from "vitest";
 
 import { ArchetypeRegistry } from "../archetypes/ArchetypeRegistry";
@@ -19,7 +21,7 @@ test("SceneBuild.lazyScene defers compiler work until composition or takes are r
         view: "front",
         needs: [],
       },
-      (compiler) => {
+      (compiler, about) => {
         ++builds;
         const table = ArchetypeRegistry.build(
           "createTable",
@@ -28,15 +30,7 @@ test("SceneBuild.lazyScene defers compiler work until composition or takes are r
           compiler,
         );
         return SceneBuild.scene(
-          {
-            id: "lazy-unit-scene",
-            title: "Lazy unit scene",
-            summary: "Verifies deferred compilation.",
-            setting: "everyday",
-            roles: {},
-            view: "front",
-            needs: [],
-          },
+          about,
           "lazy-unit-scene",
           [],
           [SceneBuild.object("table", "createTable", undefined, 0, table.affordance("top").frame.translation.y, 0)],
@@ -67,7 +61,7 @@ test("SceneBuild.lazyScene defers compiler work until composition or takes are r
   }
 });
 
-test("importing SCENES constructs zero compiler sessions at module load and realizes lazy scenes on first read", async (): Promise<void> => {
+test("importing SCENES and reading what every scene says of itself runs no compiler", async (): Promise<void> => {
   const modelCompileSpy = vi.spyOn(AutoMovieCompiler.prototype, "model", "get");
   const motionSpy = vi.spyOn(AutoMovieCompiler.prototype, "motion", "get");
   try {
@@ -76,32 +70,34 @@ test("importing SCENES constructs zero compiler sessions at module load and real
     assert.equal(modelCompileSpy.mock.calls.length, 0, "import SCENES must not invoke compiler.model at module load");
     assert.equal(motionSpy.mock.calls.length, 0, "import SCENES must not invoke compiler.motion at module load");
 
-    // Metadata reads across all scenes do not trigger any compiler run.
-    const ids = SCENES.map((scene) => scene.id);
-    const casts = SCENES.map((scene) => scene.cast.map((member) => member.subject));
-    assert.ok(ids.includes("breakaway"));
-    assert.ok(ids.includes("wheel-service"));
-    assert.ok(ids.includes("van-and-pickup"));
-    assert.ok(ids.includes("diving"));
-    assert.equal(casts.length, SCENES.length);
+    for (const { id, title, summary, setting, cast, camera, needs } of SCENES) {
+      assert.ok(title && summary && setting && camera.view, `${id} describes itself`);
+      assert.ok(Array.isArray(cast) && Array.isArray(needs));
+    }
+    assert.equal(new Set(SCENES.map(({ id }) => id)).size, SCENES.length, "each scene has an id of its own");
     assert.equal(modelCompileSpy.mock.calls.length, 0, "reading scene metadata must not invoke compiler.model");
     assert.equal(motionSpy.mock.calls.length, 0, "reading scene metadata must not invoke compiler.motion");
-
-    // When breakaway has not yet been realized by an earlier file in a shared worker,
-    // verify its first composition read triggers compiler.model once and caches.
-    const breakaway = SCENES.find((scene) => scene.id === "breakaway")!;
-    const unrealized = typeof Object.getOwnPropertyDescriptor(breakaway, "composition")?.get === "function";
-    const first = breakaway.composition;
-    assert.ok(first !== null && first.entityMotion !== undefined);
-    if (unrealized) {
-      assert.ok(modelCompileSpy.mock.calls.length > 0, "realizing breakaway uses compiler.model");
-    }
-    const callsAfterFirst = modelCompileSpy.mock.calls.length;
-    const second = breakaway.composition;
-    assert.strictEqual(second, first, "subsequent reads return the realized plain property");
-    assert.equal(modelCompileSpy.mock.calls.length, callsAfterFirst, "subsequent reads do not recompile");
   } finally {
     modelCompileSpy.mockRestore();
     motionSpy.mockRestore();
   }
 });
+
+test("every scene that a file of the catalogue exports is listed", async (): Promise<void> => {
+  const { SCENES } = await import("./SCENES");
+  const listed: ReadonlySet<unknown> = new Set(SCENES);
+  const files: string[] = fs.readdirSync(path.join(__dirname, "data"))
+    .filter((name) => /^(GALLERY_|SCENES?_)[A-Z_]+\.ts$/.test(name))
+    .map((name) => path.basename(name, ".ts"));
+  assert.ok(files.length > 0);
+  for (const file of files) {
+    const exported: Record<string, unknown> = await import(`./data/${file}.ts`);
+    for (const [name, value] of Object.entries(exported))
+      for (const scene of Array.isArray(value) ? value : [value])
+        if (isScene(scene)) assert.ok(listed.has(scene), `${file} exports ${name}, which SCENES does not list`);
+  }
+});
+
+function isScene(value: unknown): boolean {
+  return typeof value === "object" && value !== null && "takes" in value && "needs" in value && "camera" in value;
+}

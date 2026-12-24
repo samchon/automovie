@@ -565,7 +565,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
       roles: { tad: "challenger", uri: "champion" },
       needs: [],
     },
-    (compiler) => {
+    (compiler, about) => {
       /** The actual receiving plane shared by both elbows. */
       const armTable: IAutoMovieVector3 = ArchetypeRegistry.build(
         "createTable",
@@ -574,15 +574,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
         compiler,
       ).affordance("top").frame.translation;
       return scene(
-        {
-          id: "arm-wrestle",
-          title: "Arm wrestle",
-          summary:
-            "A challenger and a champion size each other up, sit and arm-wrestle; the champion wins.",
-          setting: "everyday",
-          roles: { tad: "challenger", uri: "champion" },
-          needs: [],
-        },
+        about,
         "arm-wrestle",
         [
           person("tad", "m1", 0, -0.45, 0, [

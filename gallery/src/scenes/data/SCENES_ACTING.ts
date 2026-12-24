@@ -98,16 +98,8 @@ export const SCENES_ACTING: readonly IScene[] = [
       needs: [],
       view: "side",
     },
-    (compiler) => scene(
-      {
-        id: "stage-exit",
-        title: "Stage exit",
-        summary: "A performer crosses the stage and lets a prop fall from the hand.",
-        setting: "combat",
-        roles: { ari: "performer" },
-        needs: [],
-        view: "side",
-      },
+    (compiler, about) => scene(
+      about,
       "stage-exit",
       [
         person("ari", "m2", 0, 0, 0, [

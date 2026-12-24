@@ -412,19 +412,10 @@ export const SCENES_GAMES: readonly IScene[] = [
       needs: [],
       view: "side",
     },
-    (compiler) => {
+    (compiler, about) => {
       const baseball = prepareBaseballImpact(compiler);
       return scene(
-        {
-          id: "at-bat",
-          title: "At bat",
-          summary:
-            "A pitcher winds up and throws overarm to the plate; the batter, set in his stance, swings and drives it into the field, where the shortstop charges the ground ball; the catcher holds her crouch behind the plate.",
-          setting: "sport",
-          roles: { pit: "pitcher", batter: "batter", cat: "catcher", fie: "fielder" },
-          needs: [],
-          view: "side",
-        },
+        about,
         "baseball",
         [
           person("pit", "m2", 0, 6, 180, [
@@ -726,18 +717,10 @@ export const SCENES_GAMES: readonly IScene[] = [
       roles: { g1: "golfer", g2: "golfer" },
       needs: [],
     },
-    (compiler) => {
+    (compiler, about) => {
       const golf = prepareGolfImpact(compiler);
       return scene(
-        {
-          id: "golf",
-          title: "Golf",
-          summary:
-            "One golfer takes his driver, addresses the ball and drives it down the fairway; another reads the green and holes her putt.",
-          setting: "sport",
-          roles: { g1: "golfer", g2: "golfer" },
-          needs: [],
-        },
+        about,
         "golf",
         [
           // A right-hander faces +Z across the line, the target to his left

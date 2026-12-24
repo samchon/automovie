@@ -929,11 +929,12 @@ export namespace SceneBuild {
   /**
    * Defer a standard `SceneBuild.scene(...)` record until its composition or
    * takes are first read, building all queried models and trajectories in one
-   * shared compiler session.
+   * shared compiler session. The builder gets the description it was given, so
+   * a scene states it once.
    */
   export function lazyScene(
     about: IAbout,
-    build: (compiler: AutoMovieCompiler) => IScene,
+    build: (compiler: AutoMovieCompiler, about: IAbout) => IScene,
     castOrder?: readonly string[],
   ): IScene {
     const subjects: readonly string[] = castOrder ?? Object.keys(about.roles);
@@ -957,7 +958,7 @@ export namespace SceneBuild {
           : { practicalLights: about.practicalLights }),
         ...(about.featured === undefined ? {} : { featured: about.featured }),
       },
-      (compiler) => build(compiler),
+      (compiler) => build(compiler, about),
     );
   }
 

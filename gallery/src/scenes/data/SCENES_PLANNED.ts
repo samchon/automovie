@@ -751,7 +751,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       roles: { ann: "loader", ben: "loader", cal: "mechanic" },
       needs: [],
     },
-    (compiler) => {
+    (compiler, about) => {
       const vanObject: IPlaygroundComposition.IObject = SceneBuild.car("van", "van", PARKED.van, 0);
       const pickupObject: IPlaygroundComposition.IObject = SceneBuild.car("pickup", "pickup", PARKED.pickup, 0);
       const van = preparePlacedObject(vanObject, compiler);
@@ -773,15 +773,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       const tailgateOpening: number = tailgateStance - TAILGATE_CLEAR;
       const bonnetGrip: IAutoMovieVector3 = vanAt("bonnetGrip").position;
       return scene(
-        {
-          id: "van-and-pickup",
-          title: "Van and pickup",
-          summary:
-            "One loader swings a van's rear doors open and sets a case on its cargo floor, another drops a pickup's tailgate and sets a toolbox on it, and a third lifts the van's bonnet.",
-          setting: "ride",
-          roles: { ann: "loader", ben: "loader", cal: "mechanic" },
-          needs: [],
-        },
+        about,
         "van-and-pickup",
         [
           // She opens the two doors from the center side of their swing, then
@@ -986,22 +978,13 @@ export const SCENES_PLANNED: readonly IScene[] = [
       needs: [],
       view: "side",
     },
-    (compiler) => {
+    (compiler, about) => {
       const diveTop: IAutoMovieVector3 = ArchetypeRegistry.build("createPoolEdge", {
         kind: "startingPlatform",
         ...DIVE_BLOCK,
       }, undefined, compiler).affordance("platform").frame.translation;
       return scene(
-        {
-          id: "diving",
-          title: "Diving and twisting",
-          summary:
-            "One diver drills a twisting back salto and a tour en l'air on the poolside floor; the other dives from a starting platform into the pool.",
-          setting: "sport",
-          roles: { tia: "diver", ugo: "diver" },
-          needs: [],
-          view: "side",
-        },
+        about,
         "diving",
         [
           // Dryland: each turn is in place, from standing. The 0.9 m and 0.5 m
