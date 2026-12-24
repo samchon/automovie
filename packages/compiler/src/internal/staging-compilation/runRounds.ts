@@ -5,7 +5,10 @@ import type { IRetimed } from "./IRetimed";
 import type { IRound } from "./IRound";
 import { compareScores } from "./compareScores";
 
-/** How often the movement of one step is worked out again at one set of seconds. */
+/**
+ * How often the movement of one step is worked out again at one set of seconds. ASSUMED: each time costs
+ * as much as the first one, and what is still open is told.
+ */
 const REPAIRS: number = 2;
 
 /**

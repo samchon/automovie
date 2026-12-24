@@ -80,5 +80,8 @@ export function stretchTimes(
 
 type IViolation = AutoMovieKinematicsBaseChecking.IViolation;
 
-/** How often the movement of one step gets more time. */
+/**
+ * How often the movement of one step gets more time. ASSUMED: a way through the same poses scales with its
+ * time, so one bound meets the limit, and what still exceeds it is told.
+ */
 const ROUNDS: number = 1;

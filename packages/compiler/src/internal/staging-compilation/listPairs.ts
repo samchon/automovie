@@ -128,7 +128,10 @@ export function listPairs(
 
 type IMeasured = AutoMovieKinematicsClearanceMeasuring.IMeasured;
 
-/** How often one pair may be asked for in one time, the first time included. */
+/**
+ * How often one pair may be asked for in one time, the first time included. ASSUMED: each time adds what was
+ * missing before, and what is still too near is told.
+ */
 const MOST: number = 3;
 
 /** The pairs of a step that keep a gap, and whether a look has added to them. */

@@ -248,7 +248,10 @@ interface IDrawn {
   readonly seconds: readonly number[];
 }
 
-/** Parts of a way between which it is first compared with its line. */
+/**
+ * Parts of a way between which it is first compared with its line. ASSUMED: between two poses a way bows out to
+ * one side or swings once to both, and eight parts meet either bow near its greatest distance.
+ */
 const SEEN: number = 8;
 
 /** The seconds that cut a time into equal parts. */

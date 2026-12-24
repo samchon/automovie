@@ -144,7 +144,10 @@ export function settleSeconds(
   }
 }
 
-/** How often the poses of one step give new seconds. */
+/**
+ * How often the poses of one step give new seconds. ASSUMED: the first poses tell the distance within what
+ * the goal moves meanwhile, and what is still missing is told.
+ */
 const ROUNDS: number = 1;
 
 /** What asks for other seconds, as a report tells it. */
