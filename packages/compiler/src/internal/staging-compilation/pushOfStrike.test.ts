@@ -47,7 +47,7 @@ describe("What a strike has to give", (): void => {
     assert.deepEqual([at, mass], [{ x: 0, y: 0, z: 0 }, 2]);
   });
 
-  test("a push that the flying block shares with another body is told, and one that it has alone is not", (): void => {
+  test("a push that the flying block shares with another body is calculated like one that it has alone, and nothing is told", (): void => {
     const kindsOf = (other: string): readonly string[] => {
       const pushes: IAutoMovieStagingStatement = {
         type: "influence", id: "pushes", location: TRIAL_LOCATION, when: spanOf(atMoment("hit"), atMoment("lands")),
@@ -59,6 +59,6 @@ describe("What a strike has to give", (): void => {
       return playBlow({ law: { type: "solid", rebound: 0 }, leaves: [4, 0, 0], more: [LANDS, pushes] }, (timed, pieces) =>
         findingsOf(pushOfStrike(timed, { pieces }, strikesAt(timed).get(1)![0]!.statement)).map(({ kind }) => kind));
     };
-    assert.deepEqual([kindsOf("hand"), kindsOf("block")], [["uncalculated"], []]);
+    assert.deepEqual([kindsOf("hand"), kindsOf("block")], [[], []]);
   });
 });
