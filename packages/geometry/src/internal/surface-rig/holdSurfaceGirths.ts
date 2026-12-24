@@ -1,6 +1,7 @@
-import type { IAutoMovieSurfaceNetwork } from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieSurfaceNetwork } from "@automovie/interface";
 
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { missGeometry } from "../geometry-result/missGeometry";
 import { interpolateSpline } from "../mesh-sweep/interpolateSpline";
 import { periodicBSplineWeights } from "../periodic-bspline/periodicBSplineWeights";
 import { GAUSS_LEGENDRE_FIVE } from "./GAUSS_LEGENDRE_FIVE";
@@ -9,10 +10,17 @@ import type { IHoldSurfaceGirthsLevelResult } from "./IHoldSurfaceGirthsLevelRes
 import { solveGirthRingSystem } from "./solveGirthRingSystem";
 import type { IAutoMovieHoldSurfaceGirths } from "../../geometry/surface/IAutoMovieHoldSurfaceGirths";
 
-/** Solve radial factors for declared Catmull-Clark limit perimeters. */
+/**
+ * Solve radial factors for declared Catmull-Clark limit perimeters.
+ *
+ * A ring that cannot hold a perimeter keeps the one that its sweep gives. Where the
+ * solve does not reach all perimeters, the factors that came nearest stay.
+ *
+ * @returns One finding for each ring whose perimeter is not as declared.
+ */
 export function holdSurfaceGirths(
   props: IAutoMovieHoldSurfaceGirths.IProps,
-): void {
+): IAutoMovieGeometryError[] {
   const declared: [IAutoMovieSurfaceNetwork.IRing, number][] = (
     props.network.rings ?? []
   ).flatMap(
@@ -21,7 +29,16 @@ export function holdSurfaceGirths(
     ): [IAutoMovieSurfaceNetwork.IRing, number][] =>
       ring.hold?.type === "perimeter" ? [[ring, ring.hold.perimeter]] : [],
   );
-  if (declared.length === 0) return;
+  if (declared.length === 0) return [];
+  const missed: IAutoMovieGeometryError[] = [];
+  function miss(name: string, value: unknown, reason: string): void {
+    missed.push(missGeometry("construction", reason, {
+      path: `network.rings.${name}.hold.perimeter`,
+      value,
+      expected: "A closed ring round one sweep whose limit has the declared perimeter.",
+      fix: "Change the perimeter or the ring, or leave its perimeter free.",
+    }));
+  }
 
   // the sweep and u of a ring running round one sweep at one u, or null
   function level(
@@ -79,19 +96,21 @@ export function holdSurfaceGirths(
     controls: Float64Array;
     value: number;
   }
-  const girths: IGirth[] = declared.map(
-    ([ring, perimeter]: [IAutoMovieSurfaceNetwork.IRing, number]): IGirth => {
-      if (perimeter <= 0)
-        throw new Error(`ring ${ring.name} perimeter must be positive`);
+  const girths: IGirth[] = declared.flatMap(
+    ([ring, perimeter]: [IAutoMovieSurfaceNetwork.IRing, number]): IGirth[] => {
+      if (!(perimeter > 0)) {
+        miss(ring.name, perimeter, `ring ${ring.name} perimeter must be positive`);
+        return [];
+      }
       const at: IHoldSurfaceGirthsLevelResult | null = level(ring);
-      if (at === null || Math.abs(Math.abs(at.turn) - 1) > 1e-9)
-        throw new Error(
-          `ring ${ring.name} must run once round one sweep at one u to hold a perimeter`,
-        );
+      if (at === null || Math.abs(Math.abs(at.turn) - 1) > 1e-9) {
+        miss(ring.name, perimeter, `ring ${ring.name} must run once round one sweep at one u to hold a perimeter`);
+        return [];
+      }
       const members: number[] = props.rings[ring.name]!;
       const m: number = members.length;
       const across: Int32Array = new Int32Array(2 * m);
-      members.forEach((v: number, k: number): void => {
+      for (const [k, v] of members.entries()) {
         const before: number = members[(k + m - 1) % m]!;
         const after: number = members[(k + 1) % m]!;
         if (
@@ -99,22 +118,22 @@ export function holdSurfaceGirths(
           !neighbours[v]!.has(before) ||
           !neighbours[v]!.has(after) ||
           together.has(`${before},${after}`)
-        )
-          throw new Error(
-            `ring ${ring.name} runs through vertex ${v}, which is not a regular interior vertex of a straight row`,
-          );
+        ) {
+          miss(ring.name, perimeter, `ring ${ring.name} runs through vertex ${v}, which is not a regular interior vertex of a straight row`);
+          return [];
+        }
         const others: number[] = [...neighbours[v]!].filter(
           (w: number): boolean => w !== before && w !== after,
         );
-        for (const w of others)
-          if (!regular(w))
-            throw new Error(
-              `ring ${ring.name} runs beside vertex ${w}, which is not a regular interior vertex`,
-            );
+        const beside: number | undefined = others.find((w: number): boolean => !regular(w));
+        if (beside !== undefined) {
+          miss(ring.name, perimeter, `ring ${ring.name} runs beside vertex ${beside}, which is not a regular interior vertex`);
+          return [];
+        }
         across[2 * k] = others[0]!;
         across[2 * k + 1] = others[1]!;
-      });
-      return {
+      }
+      return [{
         name: ring.name,
         sweep: at.sweep,
         u: at.u,
@@ -123,20 +142,28 @@ export function holdSurfaceGirths(
         across,
         controls: new Float64Array(3 * m),
         value: 1,
-      };
+      }];
     },
-  );
+  ).filter((g: IGirth, _: number, all: IGirth[]): boolean => {
+    const first: IGirth = all.find((o: IGirth): boolean => o.sweep === g.sweep && o.u === g.u)!;
+    if (first === g) return true;
+    if (first.perimeter !== g.perimeter)
+      miss(g.name, g.perimeter, `rings ${first.name} and ${g.name} of sweep ${g.sweep} share one u and state two perimeters; ${first.name} is held`);
+    return false;
+  });
+  if (girths.length === 0) return missed;
 
-  // anchors: the other rings that run round a girth's sweep at one u
-  const anchors: Map<string, number[]> = new Map();
+  // anchors: the other rings that run round a girth's sweep at one u, away from the held ones
+  const anchors: Map<string, Set<number>> = new Map();
   for (const ring of props.network.rings ?? []) {
     if (ring.hold?.type === "perimeter") continue;
     const at: IHoldSurfaceGirthsLevelResult | null = level(ring);
     if (
       at !== null &&
-      girths.some((g: IGirth): boolean => g.sweep === at.sweep)
+      girths.some((g: IGirth): boolean => g.sweep === at.sweep) &&
+      !girths.some((g: IGirth): boolean => g.sweep === at.sweep && g.u === at.u)
     )
-      anchors.set(at.sweep, [...(anchors.get(at.sweep) ?? []), at.u]);
+      anchors.set(at.sweep, (anchors.get(at.sweep) ?? new Set<number>()).add(at.u));
   }
   const sweeps: string[] = [
     ...new Set(girths.map((g: IGirth): string => g.sweep)),
@@ -149,15 +176,13 @@ export function holdSurfaceGirths(
   const profiles: IGirthProfile[] = sweeps.map(
     (sweep: string): IGirthProfile => {
       const entries: [number, IGirth | undefined][] = [
-        ...(anchors.get(sweep) ?? []).map(
+        ...[...(anchors.get(sweep) ?? [])].map(
           (u: number): [number, undefined] => [u, undefined],
         ),
         ...girths
           .filter((g: IGirth): boolean => g.sweep === sweep)
           .map((g: IGirth): [number, IGirth] => [g.u, g]),
       ];
-      if (new Set(entries.map(([u]): number => u)).size !== entries.length)
-        throw new Error(`two rings of sweep ${sweep} share one u`);
       entries.sort(([a], [b]): number => a - b);
       return {
         sweep,
@@ -212,7 +237,9 @@ export function holdSurfaceGirths(
   // 2n steps that do not even halve the largest error do not converge.
   let mark: number = Infinity;
   let since: number = 0;
-  for (let iteration: number = 0; ; ++iteration) {
+  let best: { readonly worst: number; readonly values: readonly number[]; readonly lengths: readonly number[] } | null = null;
+  // Lay the network at rest with the present factors.
+  function lay(): void {
     for (const { sweep, knots, sources } of profiles)
       props.sweepRig(sweep).girth(
         interpolateSpline({
@@ -223,32 +250,52 @@ export function holdSurfaceGirths(
         }),
       );
     props.rest(props.positions);
+  }
+  // Return to the factors that came nearest, and name what each ring misses.
+  function nearest(found: NonNullable<typeof best>, why: string): IAutoMovieGeometryError[] {
+    girths.forEach((g: IGirth, i: number): void => {
+      g.value = found.values[i]!;
+    });
+    lay();
+    girths.forEach((g: IGirth, i: number): void => {
+      const length: number = found.lengths[i]!;
+      if (!(Math.abs(length - g.perimeter) <= HOLD_SURFACE_GIRTHS_TOLERANCE * g.perimeter))
+        miss(g.name, length, `ring ${g.name} has a perimeter of ${length} m and not of ${g.perimeter} m: ${why}`);
+    });
+    return missed;
+  }
+  for (let iteration: number = 0; ; ++iteration) {
+    try {
+      lay();
+    } catch (error) {
+      if (best === null) throw error;
+      return nearest(best, error instanceof Error ? error.message : String(error));
+    }
+    const values: number[] = girths.map((g: IGirth): number => g.value);
+    const lengths: number[] = girths.map(measure);
+    const unread: number = lengths.findIndex((length: number): boolean => length <= 0 || overflowsBinary64(length));
+    if (unread >= 0)
+      return nearest(best ?? { worst: Infinity, values, lengths },
+        `ring ${girths[unread]!.name} measured perimeter is not positive or overflows`);
     let worst: number = 0;
     girths.forEach((g: IGirth, i: number): void => {
-      const measured: number = measure(g);
-      if (measured <= 0 || overflowsBinary64(measured))
-        throw new Error(
-          `ring ${g.name} measured perimeter is not positive or overflows`,
-        );
+      const measured: number = lengths[i]!;
       worst = Math.max(worst, Math.abs(measured - g.perimeter) / g.perimeter);
       previous[i] = residual[i]!;
       residual[i] = measured - g.perimeter;
       if (iteration === 0) jacobian[i * n + i] = measured / g.value;
     });
-    if (worst <= HOLD_SURFACE_GIRTHS_TOLERANCE) return;
+    if (worst <= HOLD_SURFACE_GIRTHS_TOLERANCE) return missed;
+    if (best === null || worst < best.worst) best = { worst, values, lengths };
     if (worst <= mark / 2) {
       mark = worst;
       since = 0;
-    } else if (++since > 2 * n)
-      throw new Error(
-        `girth rings ${girths.map((g: IGirth): string => g.name).join(", ")} did not converge`,
-      );
+    } else if (++since > 2 * n) return nearest(best, "the common solve of the rings did not converge");
     if (iteration !== 0) {
       // the rank-one update that makes the Jacobian map the last step onto the last change of the residuals
       let length: number = 0;
       for (let j: number = 0; j < n; ++j) length += step[j]! * step[j]!;
-      if (length <= 0 || overflowsBinary64(length))
-        throw new Error("girth rings made no progress");
+      if (length <= 0 || overflowsBinary64(length)) return nearest(best, "the common solve of the rings made no progress");
       for (let i: number = 0; i < n; ++i) {
         let miss: number = residual[i]! - previous[i]!;
         for (let j: number = 0; j < n; ++j)
@@ -257,10 +304,9 @@ export function holdSurfaceGirths(
           jacobian[i * n + j]! += (miss * step[j]!) / length;
       }
     }
-    solveGirthRingSystem(jacobian, residual, step, n);
+    if (!solveGirthRingSystem(jacobian, residual, step, n)) return nearest(best, "the rings are not independent");
     // A quasi-Newton step of finite residuals can overflow binary64.
-    if (step.some(overflowsBinary64))
-      throw new Error("girth ring solve step overflows");
+    if (step.some(overflowsBinary64)) return nearest(best, "a step of the common solve overflows");
     let scale: number = 1;
     while (
       girths.some((g: IGirth, i: number): boolean => {
@@ -269,10 +315,7 @@ export function holdSurfaceGirths(
       })
     ) {
       scale /= 2;
-      if (scale === 0)
-        throw new Error(
-          "girth rings cannot take a positive representable step",
-        );
+      if (scale === 0) return nearest(best, "no positive step of the common solve is representable");
     }
     if (
       girths.every(
@@ -280,7 +323,7 @@ export function holdSurfaceGirths(
           g.value - scale * step[i]! === g.value,
       )
     )
-      throw new Error("girth rings made no representable progress");
+      return nearest(best, "the common solve made no representable progress");
     girths.forEach((g: IGirth, i: number): void => {
       step[i] = -scale * step[i]!;
       g.value += step[i]!;

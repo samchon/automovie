@@ -10,9 +10,9 @@ export namespace IAutoMovieHoldSurfaceGirths {
    *
    * Five-point Gauss?Legendre quadrature integrates periodic subdivision-limit
    * spans. The coupled Broyden solve targets relative error at most 1e-9. It
-   * refuses invalid measurements, stalled factors and an error that twice as
-   * many steps as there are rings do not halve. Regular limit-ring incidence defines where this perimeter model
-   * applies.
+   * ends with its nearest factors at an invalid measurement, stalled factors or an
+   * error that twice as many steps as there are rings do not halve. Regular
+   * limit-ring incidence defines where this perimeter model applies.
    */
   export interface IProps {
     /**
@@ -47,8 +47,7 @@ export namespace IAutoMovieHoldSurfaceGirths {
     rest: (positions: Float64Array) => void;
     /**
      * Caller-owned writable rest XYZ buffer with three metre scalars per
-     * vertex. A failed solve can leave the last evaluated trial in this buffer
-     * and the rigs.
+     * vertex. The buffer and the rigs are left at the returned factors.
      */
     positions: Float64Array;
   }

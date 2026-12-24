@@ -756,16 +756,16 @@ describe("AutoMovieGeometrySweep.rigSurfaceNetwork", (): void => {
       );
       const targets: Float64Array = new Float64Array(positions.length);
       rig.pose(posed, positions, targets);
+      const bent = AutoMovieGeometrySweep.poseSurfaceNetwork({
+        network,
+        bindings: skeleton.bindings,
+        rest: skeleton.rest,
+        posed,
+      });
+      assert.ok(bent.success);
+      assert.deepEqual(rig.findings, []);
       const sampled: IAutoMovieSurfaceCage =
-        AutoMovieGeometrySweep.sampleSurfaceNetwork({
-          network: AutoMovieGeometrySweep.poseSurfaceNetwork({
-            network,
-            bindings: skeleton.bindings,
-            rest: skeleton.rest,
-            posed,
-          }),
-          tier,
-        });
+        AutoMovieGeometrySweep.sampleSurfaceNetwork({ network: bent.value, tier });
       assert.ok(largest(targets, sampled.targets) <= 1e-9, `${tier} targets`);
       assert.ok(largest(positions, sampled.cage.positions) <= 1e-9, `${tier} controls`);
       assert.ok(largest(targets, rig.cage.targets) > 0.2, `${tier} moved`);
@@ -992,8 +992,8 @@ describe("AutoMovieGeometrySweep.compileSweep", (): void => {
 
   /**
    * Without a declared perimeter the subdivided limit falls short of a ring's
-   * girth, and `sampleSurfaceNetwork` refuses a perimeter on a ring that cannot
-   * hold it.
+   * girth, and `sampleSurfaceNetwork` draws and names a ring that cannot hold its
+   * perimeter.
    *
    * Fixture: the elliptic girth tube (exponent 2); its middle ring's section
    * perimeter is the 4096-segment polyline of the compiled sweep at u = 0.5.
@@ -1005,9 +1005,11 @@ describe("AutoMovieGeometrySweep.compileSweep", (): void => {
    * 2. A perimeter of -1 ("positive and finite"), one on a ring of three edges
    *    that does not run once round ("once round one sweep at one u"), on the open end's ring and
    *    beside a count-changing band's corners ("not a regular interior vertex"),
-   *    and two rings at one u ("share one u") are refused at the medium tier.
+   *    and a second perimeter at one u ("share one u") each leave a cage at the
+   *    medium tier, with one finding at the ring that lacks its perimeter.
+   * 3. A ring without a perimeter beside a held one at the same u changes nothing.
    */
-  test("without a declared perimeter the subdivided limit falls short of a ring's girth, and `sampleSurfaceNetwork` refuses a perimeter on a ring that cannot hold it", (): void => {
+  test("without a declared perimeter the subdivided limit falls short of a ring's girth, and `sampleSurfaceNetwork` draws and names a ring that cannot hold its perimeter", (): void => {
     const sweep: IAutoMovieSweepSurface = AutoMovieGeometrySweep.compileSweep(
       sweepGirthTube({ exponent: 2 }).sweeps.tube!,
     );
@@ -1059,11 +1061,12 @@ describe("AutoMovieGeometrySweep.compileSweep", (): void => {
       };
     }
     const banded: IAutoMovieSurfaceNetwork = sweepTransitionTube();
-    for (const [label, network, message] of [
+    for (const [label, network, message, name] of [
       [
         "not positive",
         girth((ring) => ({ ...ring, hold: { type: "perimeter", perimeter: -1 } })),
         "perimeter must be positive",
+        "girth",
       ],
       [
         "not once round",
@@ -1082,6 +1085,7 @@ describe("AutoMovieGeometrySweep.compileSweep", (): void => {
           ],
         },
         "once round one sweep at one u",
+        "girth",
       ],
       [
         "open end",
@@ -1096,6 +1100,7 @@ describe("AutoMovieGeometrySweep.compileSweep", (): void => {
           ),
         },
         "not a regular interior vertex",
+        "start",
       ],
       [
         "band corners",
@@ -1119,24 +1124,41 @@ describe("AutoMovieGeometrySweep.compileSweep", (): void => {
           ],
         },
         "not a regular interior vertex",
+        "band",
       ],
       [
         "two at one u",
         {
           ...tube,
-          rings: [...tube.rings!, { ...bare(tube.rings![1]!), name: "again" }],
+          rings: [
+            ...tube.rings!,
+            {
+              ...tube.rings!.find((ring: IAutoMovieSurfaceNetwork.IRing): boolean => ring.name === "girth")!,
+              name: "again",
+              hold: { type: "perimeter", perimeter: 1.1 * perimeter },
+            },
+          ],
         },
         "share one u",
+        "again",
       ],
-    ] satisfies [string, IAutoMovieSurfaceNetwork, string][])
-      assert.ok(throwsError(
-          (): unknown =>
-            AutoMovieGeometrySweep.sampleSurfaceNetwork({
-              network,
-              tier: "medium",
-            }),
-          message,
-        ), label);
+    ] satisfies [string, IAutoMovieSurfaceNetwork, string, string][]) {
+      const { cage, findings }: IAutoMovieSurfaceCage =
+        AutoMovieGeometrySweep.sampleSurfaceNetwork({ network, tier: "medium" });
+      assert.ok(cage.positions.length > 0, label);
+      assert.deepEqual(findings?.map((f) => f.path), [`network.rings.${name}.hold.perimeter`], label);
+      assert.ok(findings![0]!.reason.includes(message), `${label}: ${findings![0]!.reason}`);
+    }
+
+    // 3.
+    const held: IAutoMovieSurfaceCage = AutoMovieGeometrySweep.sampleSurfaceNetwork({ network: tube, tier: "medium" });
+    const doubled: IAutoMovieSurfaceCage = AutoMovieGeometrySweep.sampleSurfaceNetwork({
+      network: { ...tube, rings: [...tube.rings!, { ...bare(tube.rings!.find((ring) => ring.name === "girth")!), name: "again" }] },
+      tier: "medium",
+    });
+    assert.equal(held.findings, undefined);
+    assert.equal(doubled.findings, undefined);
+    assert.deepEqual(doubled.cage, held.cage);
   });
 });
 

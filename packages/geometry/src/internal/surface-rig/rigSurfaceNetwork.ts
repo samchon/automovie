@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBoneBuffer,
+  IAutoMovieGeometryError,
   IAutoMovieResolvedBone,
   IAutoMovieRigSurfaceNetwork,
   IAutoMovieSubdivisionStencil,
@@ -15,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { powBinary64 } from "../binary64/binary64Operations";
+import { missGeometry } from "../geometry-result/missGeometry";
 import { bufferBones } from "../mesh-sweep/bufferBones";
 import { checkBindingNames } from "../mesh-sweep/checkBindingNames";
 import { rigSweep } from "../mesh-sweep/rigSweep";
@@ -22,6 +24,8 @@ import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveMo
 import { refineSubdivisionCage } from "../subdivision-limit/refineSubdivisionCage";
 import { solveSubdivisionLimit } from "../subdivision-limit/solveSubdivisionLimit";
 import { stencilSubdivisionLimit } from "../subdivision-limit/stencilSubdivisionLimit";
+import { missSweepVolume } from "../sweep-volume/missSweepVolume";
+import type { ISurfaceDivisions } from "./ISurfaceDivisions";
 import { SURFACE_NETWORK_FIT_LIMIT } from "./SURFACE_NETWORK_FIT_LIMIT";
 import { SURFACE_NETWORK_KEY_DIGITS } from "./SURFACE_NETWORK_KEY_DIGITS";
 import { chooseSurfaceDivisions } from "./chooseSurfaceDivisions";
@@ -43,19 +47,22 @@ import type { IAutoMovieSweepRig } from "../../geometry/sweep/IAutoMovieSweepRig
 /**
  * Compile a tier's rest cage and fixed topology for repeated posing.
  *
- * @param divisions Cage segments along each segment that the tier states.
+ * What the cage or a pose misses is named beside the nearest one.
+ *
+ * @param chosen Cage segments along each segment that the tier states.
  */
 export function rigSurfaceNetwork(
   props: IAutoMovieRigSurfaceNetwork.IProps,
-  divisions: number = props.deviation === undefined
-    ? 1
+  chosen: ISurfaceDivisions = props.deviation === undefined
+    ? { divisions: 1, missed: null }
     : chooseSurfaceDivisions(
         props.deviation,
-        (n: number): IAutoMovieSurfaceCage =>
-          rigSurfaceNetwork({ network: props.network, tier: props.tier, fit: false }, n).cage,
+        (divisions: number): IAutoMovieSurfaceCage =>
+          rigSurfaceNetwork({ network: props.network, tier: props.tier, fit: false }, { divisions, missed: null }).cage,
       ),
 ): IAutoMovieSurfaceRig {
   const { network, tier }: typeof props = props;
+  const { divisions }: ISurfaceDivisions = chosen;
   const bindings: NonNullable<typeof props.bindings> = props.bindings ?? {};
   checkBindingNames(Object.keys(network.sweeps), bindings.sweeps, "sweep");
   checkBindingNames(Object.keys(network.nodes ?? {}), bindings.nodes, "node");
@@ -406,8 +413,30 @@ export function rigSurfaceNetwork(
     });
   }
 
+  // Name a fit that leaves more than its share of the targets' extent.
+  function missFit(residual: number): IAutoMovieGeometryError[] {
+    if (stencil === null) return [];
+    let extent: number = 0;
+    for (let axis: number = 0; axis < 3; ++axis) {
+      let low: number = Infinity;
+      let high: number = -Infinity;
+      for (let i: number = axis; i < targets.length; i += 3) {
+        low = Math.min(low, targets[i]!);
+        high = Math.max(high, targets[i]!);
+      }
+      extent = Math.max(extent, high - low);
+    }
+    if (residual <= SURFACE_NETWORK_FIT_LIMIT * extent) return [];
+    return [missGeometry("surface", `the limit surface misses a point of its network by ${residual} m`, {
+      path: "fit",
+      value: residual,
+      expected: `A limit surface within ${SURFACE_NETWORK_FIT_LIMIT * extent} m of every sampled point.`,
+      fix: "Take a finer tier, move the points that lie too close together or leave the fit out.",
+    })];
+  }
+
   const restPositions: Float64Array = new Float64Array(3 * vertices);
-  holdSurfaceGirths({
+  const findings: IAutoMovieGeometryError[] = holdSurfaceGirths({
     network,
     rings,
     faces,
@@ -421,20 +450,15 @@ export function rigSurfaceNetwork(
   });
   evaluate(null);
   const residual: number = place(restPositions);
-  if (stencil !== null) {
-    let extent: number = 0;
-    for (let axis: number = 0; axis < 3; ++axis) {
-      let low: number = Infinity;
-      let high: number = -Infinity;
-      for (let i: number = axis; i < targets.length; i += 3) {
-        low = Math.min(low, targets[i]!);
-        high = Math.max(high, targets[i]!);
-      }
-      extent = Math.max(extent, high - low);
-    }
-    if (residual > SURFACE_NETWORK_FIT_LIMIT * extent)
-      throw new Error(`limit fit did not converge, residual ${residual}`);
-  }
+  findings.push(...missFit(residual));
+  if (chosen.missed !== null)
+    findings.push(missGeometry("surface",
+      `a surface network stays ${chosen.missed} m from its surface, however finely it is divided`, {
+        path: "deviation",
+        value: chosen.missed,
+        expected: `Faces within ${props.deviation} m of the surface.`,
+        fix: "Let an edge of a patch run along the crease of the surface, or state a greater deviation.",
+      }));
   const cage: IAutoMovieSurfaceCage = {
     tier,
     ...(props.deviation === undefined ? {} : { divisions }),
@@ -457,6 +481,7 @@ export function rigSurfaceNetwork(
     patchTags: metadata.patchTags,
     creases: metadata.creases,
     residual,
+    ...(findings.length === 0 ? {} : { findings }),
   };
   const level: number = props.subdivisionLevel ?? 0;
   const subdivision: IAutoMovieSubdivisionStencilTable | undefined =
@@ -475,8 +500,12 @@ export function rigSurfaceNetwork(
           semanticCageLoops: metadata.semanticLoops,
           semanticCageFaces: metadata.patchTags,
         });
+  let missed: IAutoMovieGeometryError[] = [];
   return {
     cage,
+    get findings(): readonly IAutoMovieGeometryError[] {
+      return missed;
+    },
     construction: inspect(),
     bones: bones?.bones ?? [],
     ...(subdivision === undefined ? {} : { subdivision }),
@@ -495,7 +524,11 @@ export function rigSurfaceNetwork(
         );
       evaluate(bones === null ? null : posed);
       if (out !== undefined) out.set(targets);
-      return place(positions);
+      const left: number = place(positions);
+      missed = missFit(left);
+      for (const [name, rig] of sweeps)
+        if (rig.volume !== 1) missed.push(missSweepVolume(`network.sweeps.${name}`, rig.volume));
+      return left;
     },
   };
 }

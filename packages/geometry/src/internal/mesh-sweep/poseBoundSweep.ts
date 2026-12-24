@@ -1,7 +1,9 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieGeometryError,
   IAutoMoviePoseSweep,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieSweep,
   IAutoMovieOrientedPlane,
   IAutoMovieSweepSpine,
@@ -17,7 +19,9 @@ import {
 } from "../rotation/quaternion";
 import { quaternionFromBasis } from "../rotation/rotationOperations";
 import type { IPreparedJointScale } from "../sweep-volume/IPreparedJointScale";
+import type { ISettledSweepVolume } from "../sweep-volume/ISettledSweepVolume";
 import { measureSweepVolumeChanges } from "../sweep-volume/measureSweepVolumeChanges";
+import { missSweepVolume } from "../sweep-volume/missSweepVolume";
 import { momentSweepSections } from "../sweep-volume/momentSweepSections";
 import { prepareJointScale } from "../sweep-volume/prepareJointScale";
 import { readSweepVolumeScales } from "../sweep-volume/readSweepVolumeScales";
@@ -28,11 +32,16 @@ import { compileSweep } from "./compileSweep";
 import { compileSweepProfile } from "./compileSweepProfile";
 import { createBoneMotion } from "./createBoneMotion";
 
-/** Pose one binding, reusing the network's rigid bone transforms if given. */
+/**
+ * Pose one binding, reusing the network's rigid bone transforms if given.
+ *
+ * A volume that no scale of the joints keeps is an error beside the sweep with the
+ * nearest one.
+ */
 export function poseBoundSweep(
   props: IAutoMoviePoseSweep.IProps,
   networkMotion?: (bone: AutoMovieHumanoidBone) => IPoseSweepMotionResult,
-): IAutoMovieSweep {
+): IAutoMovieResult<IAutoMovieSweep, IAutoMovieGeometryError> {
   const { sweep, binding }: typeof props = props;
   if (binding.points.length !== sweep.spine.points.length)
     throw new Error("sweep binding needs one bone per spine point");
@@ -112,7 +121,7 @@ export function poseBoundSweep(
     !(props.preserveVolume ?? false) ||
     !joints.some((j: boolean): boolean => j)
   )
-    return posed;
+    return { success: true, value: posed };
   const restMoments: Float64Array = momentSweepSections(rest);
   const scales: Float64Array = new Float64Array(restMoments.length / 3);
   readSweepVolumeScales((u: number): number => rest.scale(u), scales);
@@ -157,8 +166,9 @@ export function poseBoundSweep(
     readSweepVolumeScales(scale, scales);
     return sumSweepVolume(moments, scales, changes);
   }
-  return {
-    ...posed,
-    scale: scaleKnots(settleVolumeFromUnitTrial(target, unitVolume, volume)),
-  };
+  const found: ISettledSweepVolume = settleVolumeFromUnitTrial(target, unitVolume, volume);
+  const value: IAutoMovieSweep = { ...posed, scale: scaleKnots(found.factor) };
+  return found.kept
+    ? { success: true, value }
+    : { success: false, value, errors: [missSweepVolume("sweep", found.volume / target)] };
 }

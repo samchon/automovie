@@ -27,16 +27,9 @@ describe("solveGirthRingSystem", () => {
     assert.deepEqual([...x], [7, 5]);
   });
 
-  test("refuses dependent rings", () => {
-    assert.throws(
-      () =>
-        solveGirthRingSystem(
-          Float64Array.from([1, 2, 2, 4]),
-          Float64Array.from([1, 2]),
-          new Float64Array(2),
-          2,
-        ),
-      /^Error: girth rings are not independent$/,
-    );
+  test("tells dependent rings and leaves the solution as it was", () => {
+    const x: Float64Array = Float64Array.from([8, 9]);
+    assert.equal(solveGirthRingSystem(Float64Array.from([1, 2, 2, 4]), Float64Array.from([1, 2]), x, 2), false);
+    assert.deepEqual([...x], [8, 9]);
   });
 });

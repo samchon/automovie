@@ -74,7 +74,7 @@ describe("preserveSweepVolume", () => {
   test("swells the joint stations to restore the volume of a shortened pose", () => {
     const length: { value: number } = { value: 2 };
     const scales: Float64Array = new Float64Array(3);
-    const write: () => void = preserveSweepVolume({
+    const write: () => number = preserveSweepVolume({
       surface: tube(),
       orientation: posed(length),
       joints: [false, true, false],
@@ -85,12 +85,28 @@ describe("preserveSweepVolume", () => {
     });
     // The writer reads the shared orientation at each call.
     length.value = 1;
-    write();
+    assert.equal(write(), 1);
     // The ends are not joints and keep scale 1; half the length needs twice
     // the mean area, and only the middle can supply it, so it passes sqrt 2.
     assert.equal(scales[0], 1);
     assert.equal(scales[2], 1);
     assert.ok(scales[1]! > Math.SQRT2, `${scales[1]}`);
+  });
+
+  test("writes the nearest scales and returns the share of the volume where no scale keeps it", () => {
+    // Without a joint no scale moves, so half the length has half the volume.
+    const scales: Float64Array = new Float64Array(3);
+    const share: number = preserveSweepVolume({
+      surface: tube(),
+      orientation: posed({ value: 1 }),
+      joints: [false, false, false],
+      scaleU: [0, 0.5, 1],
+      girth: Float64Array.from([1, 1, 1]),
+      scales,
+      writeFrame,
+    })();
+    assert.ok(Math.abs(share - 0.5) <= 1e-12, `${share}`);
+    assert.deepEqual([...scales], [1, 1, 1]);
   });
 
   test("applies girth after settling and refuses a nonpositive result", () => {

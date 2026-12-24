@@ -12,7 +12,8 @@ export namespace IAutoMovieSolveSubdivisionLimit {
    * The free vertices satisfy `L P = T` for the limit stencils `L`; held
    * vertices keep their target as their control position. The solve ends when the
    * largest residual of a free vertex falls below 1e-10 of the targets' extent,
-   * and returns that residual. It throws when the targets cannot be met. Empty or
+   * and returns that residual. Where the targets cannot be met it keeps the
+   * nearest controls it found, and the residual tells the miss. Empty or
    * entirely held systems return zero. No input is validated.
    */
   export interface IProps {

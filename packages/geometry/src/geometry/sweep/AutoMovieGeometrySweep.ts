@@ -212,11 +212,13 @@ export namespace AutoMovieGeometrySweep {
    * @param props.scales Receives the final scale per registered slot
    * @param props.writeFrame The rig's packed-frame serializer used during
    *   compilation
-   * @returns A pose writer that updates the supplied scale buffer in place
+   * @returns A pose writer that updates the supplied scale buffer in place and
+   *   returns the volume reached over the volume at rest: exactly 1 where it is
+   *   kept, else that of the nearest scale
    */
   export function preserveSweepVolume(
     props: IAutoMoviePreserveSweepVolume.IProps,
-  ): () => void {
+  ): () => number {
     return preserveSweepVolumeImplementation(props);
   }
 
@@ -432,8 +434,9 @@ export namespace AutoMovieGeometrySweep {
    *
    * Require each girth ring to run once around one sweep at a unique station,
    * with regular incident rows and a positive finite perimeter. Use Broyden's
-   * joint solve with a `1e-9` tolerance and at most 24 fits. Invalid geometry,
-   * unrepresentable updates and nonconvergence throw.
+   * joint solve with a `1e-9` tolerance. A ring that cannot hold a perimeter keeps
+   * that of its sweep, and a solve that does not converge keeps its nearest
+   * factors; both are named.
    *
    * @param props.network The network, only read.
    * @param props.rings Each ring's vertices in loop order, from the sampler.
@@ -444,16 +447,15 @@ export namespace AutoMovieGeometrySweep {
    *   control positions into `positions`.
    * @param props.positions Receives the rest control positions, `3 * vertices`
    *   numbers.
-   * @throws Error when a girth ring's perimeter is not positive and finite, it
-   *   does not run once round one sweep at one `u`, a
-   *   vertex on or beside it is not a regular interior vertex, two rings of one
-   *   sweep share a `u`, a measured perimeter is non-positive or non-finite, a
-   *   computed step is non-finite, no representable progress is possible, or
-   *   the solve does not converge.
+   * @returns One finding for each ring without its declared perimeter: a
+   *   perimeter that is not positive, a ring that does not run once round one
+   *   sweep at one `u`, a vertex on or beside it that is not a regular interior
+   *   vertex, a second perimeter at one `u` of a sweep, or a solve that ended
+   *   before it was reached.
    */
   export function holdSurfaceGirths(
     props: IAutoMovieHoldSurfaceGirths.IProps,
-  ): void {
+  ): IAutoMovieGeometryError[] {
     return holdSurfaceGirthsImplementation(props);
   }
 
@@ -767,8 +769,9 @@ export namespace AutoMovieGeometrySweep {
    * Pose bound sweeps and move free geometry with its assigned bones.
    *
    * Keep topology, names and tier counts. Unbound geometry stays at rest.
-   * Volume preservation defaults to false. Unknown bindings or rejected sweeps
-   * throw.
+   * Volume preservation defaults to false. A sweep whose joints cannot keep its
+   * volume takes the nearest one and is an error beside the network. Unknown
+   * bindings or rejected sweeps throw.
    *
    * @param props.network The rest network, only read.
    * @param props.bindings Bones by name for its sweeps, free nodes, curves and
@@ -776,13 +779,13 @@ export namespace AutoMovieGeometrySweep {
    * @param props.rest Bones at rest.
    * @param props.posed The same bones posed.
    * @param props.preserveVolume Passed to every sweep's posing; omitted, false.
-   * @returns The posed network, a new record.
+   * @returns The posed network, a new record, a failure when a volume is missed.
    * @throws Error when a binding names an unknown sweep, node, curve or ring,
    *   or a sweep's posing refuses.
    */
   export function poseSurfaceNetwork(
     props: IAutoMoviePoseSurfaceNetwork.IProps,
-  ): IAutoMovieSurfaceNetwork {
+  ): IAutoMovieResult<IAutoMovieSurfaceNetwork, IAutoMovieGeometryError> {
     return poseSurfaceNetworkImplementation(props);
   }
 
@@ -791,7 +794,8 @@ export namespace AutoMovieGeometrySweep {
    *
    * Use the sweep deformation of Hyun et al. (2005). A two-bone joint takes
    * the midpoint rotation. Optional volume preservation adjusts joint scales
-   * after features. Source sections are shared.
+   * after features. Where no scale keeps the volume, the sweep has the nearest one
+   * and the miss is an error beside it. Source sections are shared.
    *
    * Missing bones, mismatched bindings and rejected rest sweeps throw.
    *
@@ -801,13 +805,14 @@ export namespace AutoMovieGeometrySweep {
    * @param props.posed The same bones posed.
    * @param props.preserveVolume Whether to rescale joint sections to the rest
    *   volume; omitted, false.
-   * @returns The posed sweep, a new record sharing the rest sweep's sections.
+   * @returns The posed sweep, a new record sharing the rest sweep's sections, a
+   *   failure when its volume is missed.
    * @throws Error when the binding does not align with the sweep, a bone is
    *   missing, or the rest sweep is refused by `compileSweep`.
    */
   export function poseSweep(
     props: IAutoMoviePoseSweep.IProps,
-  ): IAutoMovieSweep {
+  ): IAutoMovieResult<IAutoMovieSweep, IAutoMovieGeometryError> {
     return poseSweepImplementation(props);
   }
 
@@ -904,8 +909,10 @@ export namespace AutoMovieGeometrySweep {
    * Bindings require rest bones. Observation-only samples leave the cage
    * unchanged.
    *
-   * Reject unknown or repeated names, invalid counts, incompatible or
-   * overlapping patches, unresolved bindings and failed rest fits.
+   * A fit, a girth, a deviation or a posed volume that is not reached is named in
+   * the findings of the cage or of the rig beside the nearest one. Reject unknown
+   * or repeated names, invalid counts, incompatible or overlapping patches and
+   * unresolved bindings.
    *
    * @param props.network The network, only read; its sweeps are retained
    *   through their rigs.
@@ -929,7 +936,7 @@ export namespace AutoMovieGeometrySweep {
    *   integer, a curve meets a sweep along its normal, a patch's opposite sides
    *   differ in count or its sides do not close, a bridge's loops differ in
    *   count or name points no patch made, a ring's positions do not match its
-   *   loop, patches overlap, or the rest fit does not converge.
+   *   loop, or patches overlap.
    */
   export function rigSurfaceNetwork(
     props: IAutoMovieRigSurfaceNetwork.IProps,
@@ -970,7 +977,7 @@ export namespace AutoMovieGeometrySweep {
    *
    * Use the secant adjustment of Hyun et al. (2005), Section 4.4, to a volume
    * tolerance of `1e-6`, and a bracketed search where the secant does not
-   * settle. Throws a `RangeError` when no factor reaches the volume.
+   * settle. Where no factor reaches the volume, the nearest is an error's value.
    *
    * @param target The rest volume, cubic metres.
    * @param volume The posed volume at a joint factor.
@@ -979,7 +986,7 @@ export namespace AutoMovieGeometrySweep {
   export function settleSweepVolume(
     target: number,
     volume: (factor: number) => number,
-  ): number {
+  ): IAutoMovieResult<number, IAutoMovieGeometryError> {
     return settleSweepVolumeImplementation(target, volume);
   }
 
@@ -987,8 +994,9 @@ export namespace AutoMovieGeometrySweep {
    * Fit Catmull-Clark controls in place while keeping pinned targets.
    *
    * Overwrite the caller's scratch and positions. Return the largest free
-   * residual in target units, which lies within the extent-scaled tolerance.
-   * Return zero when all targets are held. Throw when the targets cannot be met.
+   * residual in target units, which lies within the extent-scaled tolerance where
+   * the targets can be met. Elsewhere the nearest controls found stay. Return zero
+   * when all targets are held.
    *
    * @param props.stencil Limit stencils of the cage; only read.
    * @param props.targets Packed targets `[x, y, z, ...]`; only read.
