@@ -22,7 +22,7 @@ Select the whole, each unit alone, each unit with the neighbors it touches, each
 
 ### Views
 
-Take a second view of each shape, because one view can hide or foreshorten it. Frame a close-up from outside the subject.
+Add angles to expose occlusions and a second view to tell shape from foreshortening. Frame a close-up from outside the subject.
 
 ### Passes
 
@@ -38,7 +38,7 @@ Diagnose on chronological sheets across the scene. Start at 5 frames per second 
 
 For final review, review the exact cut in contiguous windows of up to 10 seconds. Include the first and last frames and decode rendered files.
 
-- Inspect at least 10 distinct frames per second, at most 0.1 seconds apart, and every native frame where the movement needs more.
+- Inspect distinct frames at most 0.1 seconds apart, and every native frame where the movement needs more.
 - Plan the frames with the capture command's review plan, calling the command itself.
 - Report a repeating movement at half the native rate or faster as one the cut cannot show.
 - Match source and delivery times, and record the windows and frame indices.

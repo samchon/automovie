@@ -1,6 +1,6 @@
 ---
 name: issue-campaign
-description: Runs discovery rounds and lands their issues in one pull request per cycle.
+description: Runs discovery rounds and resolves their issues in one pull request per cycle.
 ---
 
 # Issue campaign
@@ -13,7 +13,7 @@ Finish when the latest baseline has no findings, every accepted issue is closed,
 
 Run complete rounds over the declared scope under the [review rules](../review/SKILL.md#review-rules), for inspection only. Check behavior against the documented API and its callers even where tests pass. Check each finding for duplicates before accepting it.
 
-Repeat full rounds on one baseline until one yields no accepted finding. That round freezes the accepted set. A target-branch change restarts discovery.
+Repeat full rounds on one baseline until one yields no accepted finding, then accept no more for the cycle. A target-branch change restarts discovery.
 
 With publication authority, publish each accepted issue under the [published text](../pull-request/published-text.md) rules, written so a fresh agent can start from it alone: the reproduction and root cause, the affected and required behavior, acceptance cases with commands, and dependencies.
 
@@ -26,7 +26,7 @@ Drop an issue only as a duplicate, invalid, out of scope or externally blocked, 
 3. After each pushed commit, run an [individual self-review](../review/SKILL.md#individual-self-review). On the integrated head, run an [overall self-review](../review/SKILL.md#overall-self-review) while CI runs.
 4. Fix the failed checks and review findings under the [workflow](../development/workflow.md#rounds), pre-existing failures included. Repeat on the new head.
 5. [Close](../pull-request/published-text.md#closing-issues) each resolved issue.
-6. Once one head is green and review-clean, [merge](../pull-request/pull-requests.md#merging), delete the topic branch and start the next cycle.
+6. Once one head passes every check and review, [merge](../pull-request/pull-requests.md#merging), delete the topic branch and start the next cycle.
 
 ## Handoff
 

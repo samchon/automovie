@@ -4,16 +4,18 @@ Loft each part on its own, then join and cut the parts as solids.
 
 ## Parts
 
-- Give each part its own path, profiles and number of points. They need not match its neighbour's.
+- Give each part its own path, profiles and number of points. They need not match its neighbor's.
 - Carry a groove or crease through the same point of every profile.
 - Use the fewest profiles and points that hold the form. More of them reproduce noise as ripples.
-- Bury a joined end in its neighbour for more than two blend radii.
+- Bury a joined end in its neighbor for more than two blend radii.
 
 ## Joins and cuts
 
 - Give each join and cut one blend radius. Use zero where the edge must stay sharp.
-- Keep a round wider than the mesh spacing at the join.
-- Keep it narrower than the nearest fold or gap, such as the gap between fingers.
+- Keep a round wider than the mesh spacing at the join and narrower than the nearest fold or gap, such as the gap between fingers.
+- Let two skins cross instead of running along each other within a few millimeters, where the seam ripples or leaves a groove.
+- Never treat two skins that face each other, such as lips, lids or neighboring fingers, as one skin.
+- Draw a thin feature with cells smaller than its thickness.
 
 ## Fitting
 

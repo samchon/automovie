@@ -10,4 +10,4 @@ Read git state without taking locks, as in `git --no-optional-locks status`. Nev
 
 ## Check before committing
 
-Check that the commit resolves at HEAD: every file it imports is committed, and no committed file imports a module it deletes. When it needs another owner's uncommitted change, name that change in the commit body and mark the commit unverified until it lands.
+Check that the commit resolves at HEAD: every file it imports is committed, and no committed file imports a module it deletes. When it needs another owner's uncommitted change, name that change in the commit body and mark the commit unverified until that change is committed.

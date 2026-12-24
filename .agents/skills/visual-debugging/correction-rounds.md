@@ -12,7 +12,7 @@ Judge the subject by the real thing or the recorded design it represents. A defe
 
 Trace each defect through generation, display, shared boundaries and derived outputs. For each suspected cause:
 
-1. Change one factor alone, such as the mesh spacing, a neighbouring part, a term of a formula, a key of the motion or a light.
+1. Change one factor alone, such as the mesh spacing, a neighboring part, a term of a formula, a key of the motion or a light.
 2. Draw the result beside an unchanged control in the [same cell](comparison.md#matched-cells).
 3. If the defect stays the same, rule the factor out. If it changes, the factor takes part in the cause.
 4. Undo the change.

@@ -10,7 +10,7 @@ Measure before you add a store, table, lower precision or parallel work. Skippin
 
 A result above its consumer's time or memory budget fails, even if it is correct.
 
-- Judge a repair on the whole request, with its preparation and memory. When it moves the cost to a later part, repair that part too, and land both together.
+- Judge a repair on the whole request, with its preparation and memory. When it moves the cost to a later part, repair that part too, and commit both together.
 - After a skip, a store or a move to another stage, require identical results. Judge a new method by the limits and quality checks, not by the old output.
 - Build both versions from one commit plus only the files each version changes, never from a working tree that others change.
 - Compare on the same inputs and machine. On a loaded machine, run both versions at the same time.

@@ -12,10 +12,10 @@ Trace each cause and its fix through consumers, failure and recovery paths, stor
 
 Fix each cause at its owner by changing, replacing or deleting the defective logic itself, however much existing code that removes. Never keep a defective path and compensate around it with a new branch, special case, fallback, guard, clamp, retry, flag or adapter. Delete the compensations the fix makes unnecessary, including those that earlier repairs left on the same cause.
 
-Before the fix lands, read its diff. Redo a fix that adds code around unchanged defective lines. If the fix needs a redesign beyond the assignment, report the redesign instead of patching.
+Read the diff of the fix before committing it. Redo a fix that adds code around unchanged defective lines. If the fix needs a redesign beyond the assignment, report the redesign instead of patching.
 
 ## Verification
 
-Run each regression test the repair adds or changes on the unrepaired code before the fix lands. Record the failure it showed where the change records its verification, such as its pull request or commit message. Change a test that passes there until it fails.
+Run each regression test the repair adds or changes on the unrepaired code before committing the fix. Record the failure it showed where the change records its verification, such as its pull request or commit message. Change a test that passes there until it fails.
 
 Check the corrected and preserved behavior of every affected case in the next round.
