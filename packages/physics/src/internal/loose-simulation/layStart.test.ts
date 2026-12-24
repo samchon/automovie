@@ -1,0 +1,100 @@
+import type { IAutoMovieResolvedRig, IAutoMovieStagedCurve } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import { createFindingReport } from "../findings/createFindingReport";
+import type { ILooseCase } from "./ILooseCase";
+import type { ILooseState } from "./ILooseState";
+import { LOOSE } from "./LOOSE";
+import { carrySpeeds } from "./carrySpeeds";
+import { createState } from "./createState";
+import { layStart } from "./layStart";
+import { packMemory } from "./packMemory";
+import { prepareLoose } from "./prepareLoose";
+import { unpackMemory } from "./unpackMemory";
+
+describe("A sheet at the begin", (): void => {
+  function move(place: readonly number[], speed: readonly number[]): AutoMoviePhysicsLooseSimulation.ILed["move"] {
+    function curve(kind: IAutoMovieStagedCurve["kind"], values: readonly number[], rates: readonly number[]): IAutoMovieStagedCurve {
+      return { kind, width: values.length as 3 | 4, times: Float64Array.of(0, 10), coefficients: Float64Array.from(values.flatMap((value, k) => [value, rates[k], 0, 0])) };
+    }
+    return { place: curve("place", place, speed), attitude: curve("attitude", [0, 0, 0, 1], [0, 0, 0, 0]) };
+  }
+  /**
+   * A strip of two by one metres whose first point hangs from a root at (0, 3, 0) that moves along x, and some
+   * points of whose other end are held at a place that moves along z.
+   */
+  function begin(points: readonly number[], place: readonly number[]): ILooseCase {
+    const rig: IAutoMovieResolvedRig = {
+      rig: {
+        type: "rig", id: "one", location: { file: "sheet.ts", line: 1, column: 1 }, links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "linen" }],
+        loose: [{
+          type: "sheet", id: "strip", triangles: Uint32Array.of(0, 1, 3, 1, 4, 3, 1, 2, 4, 2, 5, 4), thickness: 0.001, density: 0.2, stretch: 5000, shear: 2000, bend: 1e-5, material: "linen", damping: 0.5,
+          rest: Float64Array.of(0, 0, 0, 1, 0, 0, 2, 0, 0, 0, 0, 1, 1, 0, 1, 2, 0, 1), fixed: [{ link: "root", points: Uint32Array.of(0) }],
+        }],
+      },
+      digest: "one", links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+      coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+    };
+    return prepareLoose(createFindingReport(LOOSE), {
+      bodies: [{ body: 0, loose: [0], shape: [], rig, pieces: { body: 0, interval: { start: 0, end: 10 }, holder: -1, ...move([0, 3, 0], [1, 0, 0]), coordinates: [], still: new Float64Array(0) } }],
+      led: [{ body: 5, link: 0, material: null, solid: null, move: move(place, [0, 0, 1]) }],
+      holds: [{
+        statement: 3, during: { start: 0, end: 10 }, turns: false, breaks: null, directions: Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1),
+        a: { type: "points", body: 0, part: 0, points: Uint32Array.from(points), weights: Float64Array.from(points, () => 1 / points.length) },
+        b: { type: "link", body: 5, link: 0, at: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      }],
+      contacts: [], changes: [], laws: [], gravity: { x: 0, y: -9.81, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 1 }, start: "settled", most: 1e9,
+    });
+  }
+  function near(found: ArrayLike<number>, wanted: readonly number[], what: string): void {
+    for (const [k, value] of wanted.entries()) assert.ok(Math.abs(found[k] - value) <= 1e-12, `${what}, number ${k}: ${found[k]} instead of ${value}`);
+  }
+
+  test("it goes along by the mean of what its holders miss, and only what is held goes the rest", (): void => {
+    const { places } = layStart(begin([2], [2.6, 3, 0]), 0);
+    near(places, [0, 3, 0, 1.3, 3, 0, 2.6, 3, 0, 0.3, 3, 1, 1.3, 3, 1, 2.3, 3, 1], "held at a point");
+    const wide = layStart(begin([2, 5], [2.6, 3, 0.5]), 0);
+    near(wide.places, [0, 3, 0, 1.3, 3, 0, 2.6, 3, 0, 0.3, 3, 1, 1.3, 3, 1, 2.6, 3, 1], "held between two points");
+  });
+
+  test("it lies as its root carries it when its holders are where it needs them", (): void => {
+    near(layStart(begin([2], [2, 3, 0]), 0).places, [0, 3, 0, 1, 3, 0, 2, 3, 0, 0, 3, 1, 1, 3, 1, 2, 3, 1], "in place");
+  });
+
+  test("each point takes the speeds of its holders by 1 over the square of its distance to them", (): void => {
+    const one: ILooseCase = begin([2], [2, 3, 0]);
+    const { speeds } = carrySpeeds(one, createState(one, layStart(one, 0), 0, one.rest), 0);
+    // The corner beside the root is 1 metre from it and the root of 5 from the other holder.
+    near(speeds, [1, 0, 0, 0.5, 0, 0.5, 0, 0, 1, 5 / 6, 0, 1 / 6, 0.5, 0, 0.5, 1 / 6, 0, 5 / 6], "speeds");
+  });
+
+  test("its state comes back from its memory with all that small steps keep", (): void => {
+    const one: ILooseCase = begin([2], [2, 3, 0]);
+    const from: ILooseState = createState(one, layStart(one, 0), 0, one.rest);
+    assert.ok(from.swept);
+    const state: ILooseState = {
+      ...from, step: 1 / 960, calm: 3,
+      swept: {
+        ...from.swept, wear: from.swept.wear.map((_, k) => k / 100), radii: from.swept.radii.map((radius, k) => radius / (k + 1)),
+        glues: [
+          { statement: 7, point: 4, solid: -1, points: [0, 1, 3], weights: [0.5, 0.25, 0.25], anchor: [0, 0, 0.002], bears: Infinity },
+          { statement: 8, point: 1, solid: 2, points: [], weights: [], anchor: [1, 2, 3], bears: 5 },
+        ],
+        entries: [{ statement: 9, matter: 0, cell: 2, place: [1.5, 0, 0.25] }], lips: [[1, 4], [0, 3]],
+      },
+    };
+    const read = unpackMemory(one, packMemory(one, state, 0));
+    assert.equal(read.begins, false);
+    assert.deepEqual(read.state.swept, state.swept);
+    assert.deepEqual([read.state.step, read.state.calm, read.state.level], [state.step, state.calm, state.level]);
+    for (const name of ["places", "speeds", "before", "past", "rates", "rest", "bases"] as const) assert.deepEqual(read.state[name], state[name], name);
+
+    const [whole] = packMemory(one, state, 0);
+    const short = unpackMemory(one, [{ ...whole, memory: whole.memory.subarray(0, whole.memory.length - 2) }]);
+    assert.equal(short.begins, true, "a memory that was cut short is none");
+    assert.deepEqual([...short.state.places], [...state.places]);
+  });
+});

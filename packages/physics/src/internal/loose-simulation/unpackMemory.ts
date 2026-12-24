@@ -9,6 +9,7 @@ import type { ILooseCase } from "./ILooseCase";
 import type { ILooseLap } from "./ILooseLap";
 import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseState } from "./ILooseState";
+import type { ILooseSwept } from "./ILooseSwept";
 import { MOMENTA } from "./MOMENTA";
 import { SPOTS } from "./SPOTS";
 import { createMemoryReader } from "./createMemoryReader";
@@ -19,6 +20,7 @@ import { readHinge } from "./readHinge";
 import { readStartBases } from "./readStartBases";
 import { unpackLaps } from "./unpackLaps";
 import { unpackMesh } from "./unpackMesh";
+import { unpackSwept } from "./unpackSwept";
 
 /** Numbers with which every memory begins, behind the mesh of a part made of points. */
 const HEAD: number = 10;
@@ -137,7 +139,8 @@ export function unpackMemory(one: ILooseCase, states: readonly AutoMoviePhysicsL
  *   when a state is returned.
  * @returns `null` when a memory does not fit the request.
  */
-function readMemory({ matters, cords, masses, solids, holds, gives, rigids: bodies, groups, coordinates, joints, relations }: ILooseCase, state: ILooseState, memories: readonly Float64Array[]): ILooseState | null {
+function readMemory(one: ILooseCase, state: ILooseState, memories: readonly Float64Array[]): ILooseState | null {
+  const { matters, cords, masses, solids, holds, gives, rigids: bodies, groups, coordinates, joints, relations } = one;
   const [attitudes, attitudesBefore]: readonly Float64Array[] = [0, 1].map(() => new Float64Array(4 * gives.length));
   const [before, past, rates, rest, bases]: readonly Float64Array[] = [0, 1, 2, 3, 4].map(() => new Float64Array(3 * masses.length));
   const [rigidsNow, rigidsBefore, rigidsRest]: readonly Float64Array[] = [0, 1, 2].map(() => new Float64Array(STATE * bodies.length));
@@ -147,6 +150,7 @@ function readMemory({ matters, cords, masses, solids, holds, gives, rigids: bodi
   const loosed: Set<number> = new Set();
   const spots: ILooseSpot[] = [];
   const laps: ILooseLap[] = [];
+  const readers: IMemoryReader[] = [];
   for (const [number, whole] of memories.entries()) {
     // The request was prepared with these meshes already.
     const own = number < matters.length ? unpackMesh(whole) : { memory: whole };
@@ -156,7 +160,9 @@ function readMemory({ matters, cords, masses, solids, holds, gives, rigids: bodi
     laps.push(...read.laps);
     if (memory.length < HEAD || !memory.every(Number.isFinite)) return null;
     if (memory[5] !== solids.length || memory[6] !== holds.length || memory[8] !== masses.length || memory[9] !== bodies.length) return null;
-    const { take, rows, fits }: IMemoryReader = createMemoryReader(memory);
+    const reader: IMemoryReader = createMemoryReader(memory);
+    const { take, rows }: IMemoryReader = reader;
+    readers.push(reader);
     const [step, calm, level, give, since, , , gone] = take(HEAD);
     Object.assign(state, { step, calm, level, give, since });
     const parted: ReadonlySet<number> = new Set(take(gone));
@@ -188,7 +194,6 @@ function readMemory({ matters, cords, masses, solids, holds, gives, rigids: bodi
       for (const [pair] of rows(1)) loosed.add(pair);
       for (const [a, b, id, kind, x, y, z, u, v, w, sunk, slides] of rows(SPOT)) spots.push({ a, b, id, kind: SPOTS[kind], slip: [x, y, z], foot: [u, v, w], sunk, slides: slides > 0 });
     }
-    if (!fits()) return null;
     // Every memory holds the same of the holds and relations, so the last one counts.
     for (const [hold, { statement }] of holds.entries()) state.parted[hold] = Number(parted.has(statement));
     state.gone = [...parted].filter((statement) => holds.every((hold) => hold.statement !== statement));
@@ -196,8 +201,10 @@ function readMemory({ matters, cords, masses, solids, holds, gives, rigids: bodi
     state.pulls.set(pulls, gives.length);
     state.pulls.set(bound, joined + HELD * joints.length);
   }
+  const swept: ILooseSwept | null = state.swept && unpackSwept(one, readers.slice(0, matters.length));
+  if (!readers.every(({ fits }) => fits())) return null;
   return {
-    ...state, before, past, rates, rest, bases, attitudes, attitudesBefore, rigids: rigidsNow, rigidsBefore, rigidsRest, momenta, momentaBefore,
+    ...state, swept, before, past, rates, rest, bases, attitudes, attitudesBefore, rigids: rigidsNow, rigidsBefore, rigidsRest, momenta, momentaBefore,
     turns: turnsNow, turnsBefore, grips, loosed, spots, laps,
   };
 }

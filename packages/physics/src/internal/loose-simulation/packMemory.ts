@@ -13,6 +13,7 @@ import { SPOTS } from "./SPOTS";
 import { packLaps } from "./packLaps";
 import { packMarks } from "./packMarks";
 import { packMesh } from "./packMesh";
+import { packSwept } from "./packSwept";
 import { readBase } from "./readBase";
 
 /**
@@ -25,7 +26,7 @@ import { readBase } from "./readBase";
  * Then such a part holds the last place, speed and rate of each point, the place of its rest and the
  * place on its rest shape. A cord holds the length and the pull of each piece, and how it was turned now and one
  * step before. Then come the marks, the anchors and the free depths of its points and pieces that are not
- * nothing, and last the places at which it touches a cord.
+ * nothing, what small steps keep where a sheet or a volume is among the parts, and last the places at which it touches a cord.
  *
  * Rigid bodies hold their states about their centres of mass now and one step before, both
  * momenta, the last gains, the place of their rest, what their joints pull, and the
@@ -62,7 +63,7 @@ export function packMemory(
         ...packMesh(matter), ...head, ...points(state.before), ...points(state.past), ...points(state.rates), ...points(state.rest), ...points(state.bases),
         ...state.lengths.subarray(start, start + pieces), ...state.pulls.subarray(start, start + pieces),
         ...state.attitudes.subarray(4 * start, 4 * (start + pieces)), ...state.attitudesBefore.subarray(4 * start, 4 * (start + pieces)),
-        ...packMarks(state, items, count), ...packLaps(one, state.laps, number),
+        ...packMarks(state, items, count), ...(state.swept ? packSwept(one, state.swept, number) : []), ...packLaps(one, state.laps, number),
       ]),
     };
   });
