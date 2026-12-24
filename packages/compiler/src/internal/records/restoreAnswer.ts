@@ -1,4 +1,5 @@
-import { decode } from "../content";
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+
 import type { IAnswer } from "./IAnswer";
 import type { IArchiveRow } from "./IArchiveRow";
 import type { IInputEdge } from "./IInputEdge";
@@ -28,7 +29,7 @@ export function restoreAnswer(
     .get(archiveKey(query.name, version))
     ?.find(({ reads }) => reads.every((read) => inputHolds(place.forest, read, request)));
   return row && {
-    answer: decode(row.answer) as IAnswer,
+    answer: Plain.decodePlainContent(row.answer) as IAnswer,
     edges: row.reads.map((read): IInputEdge => ({
       ...read,
       type: "input",

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieCompilerFilm,
@@ -9,7 +10,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IAutoMovieCompilerExecution, IAutoMovieCompilerGenerator, IAutoMovieCompilerPin } from "../../session";
-import { digest } from "../content";
 import { stillFilm } from "../test/stillFilm";
 import type { ISession } from "./ISession";
 import { createSession } from "./createSession";
@@ -27,7 +27,7 @@ function samples(film: IAutoMovieCompilerFilm, reader: IAutoMovieProductionReade
   const next: ReturnType<typeof reader.frame> = reader.frame(1);
   const events: ReturnType<typeof film.events> = film.events(reader);
   assert.ok(first.success && next.success && events.success);
-  return digest([first, next, reader.batch([1, 0, 1, 0.25, -1]), events]);
+  return Plain.digestPlainContent([first, next, reader.batch([1, 0, 1, 0.25, -1]), events]);
 }
 
 function exposure(reader: IAutoMovieProductionReader): number {

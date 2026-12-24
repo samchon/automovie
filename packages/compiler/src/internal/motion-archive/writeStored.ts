@@ -1,10 +1,9 @@
-import { AutoMovieGeometryPicture } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations as Plain, AutoMovieGeometryPicture } from "@automovie/geometry";
 import type {
   IAutoMovieStagingCompilation,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import { encode } from "../content";
 import { MARK } from "./MARK";
 import { describeLayout } from "./describeLayout";
 import { digestText } from "./digestText";
@@ -41,7 +40,7 @@ export function writeStored(props: {
 
   let payload: Uint8Array;
   try {
-    payload = encode({ motion, report }).bytes;
+    payload = Plain.encodePlainContent({ motion, report }).bytes;
   } catch (error) {
     if (!(error instanceof TypeError)) throw error;
     return refuseStored({

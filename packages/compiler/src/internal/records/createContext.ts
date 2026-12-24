@@ -1,10 +1,10 @@
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
   IAutoMovieDeclaration,
 } from "@automovie/interface";
 
-import { digest, encode } from "../content";
 import type { IFrame } from "./IFrame";
 import type { IRequest } from "./IRequest";
 import { digestIds } from "./digestIds";
@@ -96,11 +96,11 @@ export function createContext(
     observe,
     digest(value: unknown): string {
       check();
-      return digest(value);
+      return Plain.digestPlainContent(value);
     },
     size(value: unknown): number {
       check();
-      return encode(value).bytes.length;
+      return Plain.encodePlainContent(value).bytes.length;
     },
     service<Input, Output>(
       name: string,

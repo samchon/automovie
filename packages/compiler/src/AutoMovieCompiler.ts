@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieError,
@@ -13,7 +14,6 @@ import { AutoMovieCompilerMotion } from "./AutoMovieCompilerMotion";
 import { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
 import { auditStagings } from "./internal/audit/auditStagings";
 import { refresh } from "./internal/bundle/refresh";
-import { decode, digest, encode } from "./internal/content";
 import { describeFinding } from "./internal/diagnostics";
 import { jobAddress } from "./internal/job/jobAddress";
 import { AutoMovieCompilerModule } from "./internal/session";
@@ -93,17 +93,17 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
 
   /** Compute the canonical SHA-256 digest of plain compiler data, preserving -0 and typed arrays. */
   public static digest(value: unknown): string {
-    return digest(value);
+    return Plain.digestPlainContent(value);
   }
 
   /** Encode plain compiler data into canonical framed binary bytes, preserving -0 and typed arrays. */
   public static encode(value: unknown): Uint8Array {
-    return encode(value).bytes.slice();
+    return Plain.encodePlainContent(value).bytes.slice();
   }
 
   /** Decode bytes produced by `AutoMovieCompiler.encode`. */
   public static decode(bytes: Uint8Array): unknown {
-    return decode(bytes);
+    return Plain.decodePlainContent(bytes);
   }
 
   /** Rebuild on a source change. Reload only if the emitted bytes changed. */

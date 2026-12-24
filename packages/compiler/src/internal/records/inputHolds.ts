@@ -1,4 +1,5 @@
-import { digest } from "../content";
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+
 import type { IInputEdge } from "./IInputEdge";
 import type { IRead } from "./IRead";
 import { digestIds } from "./digestIds";
@@ -39,7 +40,7 @@ export function inputHolds(
     item = (item as Record<PropertyKey, unknown>)[key];
   }
   if (read.mode === "presence") found = field && "present";
-  else if (rest.length) found = digest(item);
+  else if (rest.length) found = Plain.digestPlainContent(item);
   if (found !== read.digest) return false;
   if (field !== undefined && "field" in read) read.field = field;
   return true;

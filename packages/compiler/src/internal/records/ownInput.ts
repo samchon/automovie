@@ -1,4 +1,5 @@
-import { compareKeys } from "../content";
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+
 import type { IStore } from "./IStore";
 import { ownBinary } from "./ownBinary";
 
@@ -14,7 +15,7 @@ export function ownInput(store: IStore, value: unknown): unknown {
     return ownBinary(value);
   if (value instanceof Map) {
     const copy: Map<unknown, unknown> = new Map();
-    for (const key of [...value.keys()].sort(compareKeys))
+    for (const key of [...value.keys()].sort(Plain.comparePlainKeys))
       copy.set(ownInput(store, key), ownInput(store, value.get(key)));
     return copy;
   }

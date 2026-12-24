@@ -1,10 +1,9 @@
-import { AutoMovieGeometryPicture } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations as Plain, AutoMovieGeometryPicture } from "@automovie/geometry";
 import type {
   IAutoMovieStagingCompilation,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import { decode } from "../content";
 import { MARK } from "./MARK";
 import { checkCompilation } from "./checkCompilation";
 import { describeLayout } from "./describeLayout";
@@ -84,7 +83,7 @@ export function readStored(
   // meets a field that is not there.
   try {
     return checkCompilation(
-      decode(payload) as IAutoMovieStagingCompilation,
+      Plain.decodePlainContent(payload) as IAutoMovieStagingCompilation,
       PRODUCER,
     );
   } catch (error) {

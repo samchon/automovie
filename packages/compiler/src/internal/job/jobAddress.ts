@@ -1,4 +1,4 @@
-import { digest } from "../content";
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 
 /** Address a result by what it is, the SDK that makes it and the digest of its inputs. */
 export function jobAddress(
@@ -6,5 +6,5 @@ export function jobAddress(
   identity: string,
   sdkIdentity: string,
 ): string {
-  return digest([name, sdkIdentity, identity]);
+  return Plain.digestPlainContent([name, sdkIdentity, identity]);
 }

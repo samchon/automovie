@@ -1,7 +1,6 @@
-import { AutoMovieGeometryPicture } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations as Plain, AutoMovieGeometryPicture } from "@automovie/geometry";
 import type { IAutoMovieCompilerContentKey } from "@automovie/interface";
 
-import { encode } from "../content";
 import type { IAsked } from "./IAsked";
 import type { IQuery } from "./IQuery";
 import type { IStore } from "./IStore";
@@ -40,7 +39,7 @@ function versionOf(store: IStore, value: unknown): string {
       return `string:${value}`;
     case "object":
       return `content:${store.kept.get(value)?.digest
-        ?? AutoMovieGeometryPicture.digestAutoMovieBytes(encode(value, store.handles, store.kept).bytes)}`;
+        ?? AutoMovieGeometryPicture.digestAutoMovieBytes(Plain.encodePlainContent(value, store.handles, store.kept).bytes)}`;
     case "function":
     case "symbol":
     default:

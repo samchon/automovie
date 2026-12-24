@@ -1,6 +1,6 @@
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 
-import { digest } from "../content";
 import { finding } from "../diagnostics/finding";
 import type { IFrame } from "./IFrame";
 import type { IInputEdge } from "./IInputEdge";
@@ -59,7 +59,7 @@ export function projectMember(
       get value(): unknown {
         check();
         if (edge && frame.edges) {
-          const read: IInputEdge = edgeOf(next, "value", next.length === 1 ? field!.digest : digest(item), field);
+          const read: IInputEdge = edgeOf(next, "value", next.length === 1 ? field!.digest : Plain.digestPlainContent(item), field);
           // A value also proves presence. Reads in between keep their order.
           if (frame.edges.at(-1) === edge)
             frame.edges[frame.edges.length - 1] = read;

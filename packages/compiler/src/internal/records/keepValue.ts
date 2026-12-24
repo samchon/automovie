@@ -1,4 +1,5 @@
-import { digestPart } from "../content";
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+
 import type { IKept } from "./IKept";
 import type { IStore } from "./IStore";
 
@@ -12,7 +13,7 @@ export function keepValue(
   const kept: IKept = {
     owners,
     get digest(): string | null {
-      if (digest === undefined) digest = digestPart(value, store.kept);
+      if (digest === undefined) digest = Plain.digestPlainPart(value, store.kept);
       return digest;
     },
   };

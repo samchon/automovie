@@ -1,4 +1,5 @@
-import { BUFFERS, KIND } from "../content";
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+
 import { HEADER } from "./HEADER";
 
 /** One value for each thing that the encoder tells apart, with its tables and the fields of the header. */
@@ -7,8 +8,8 @@ export function createLayoutSample(): Readonly<Record<string, unknown>> {
   hole[2] = 2;
   return {
     header: HEADER,
-    kinds: KIND,
-    buffers: [...BUFFERS].map(([name, { width }]) => ({ name, width })),
+    kinds: Plain.PLAIN_KINDS,
+    buffers: [...Plain.PLAIN_BUFFERS].map(([name, { width }]) => ({ name, width })),
     absent: undefined,
     nothing: null,
     truths: [true, false],

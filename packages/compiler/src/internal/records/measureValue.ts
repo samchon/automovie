@@ -1,4 +1,5 @@
-import { compareKeys } from "../content";
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+
 import type { IKept } from "./IKept";
 import type { IStore } from "./IStore";
 import { ownBinary } from "./ownBinary";
@@ -79,7 +80,7 @@ export function measureValue(store: IStore, value: unknown): {
     const keys: unknown[] = [...item.keys()];
     const own: Map<unknown, unknown> = new Map();
     let same: boolean = true;
-    for (const [i, key] of keys.slice().sort(compareKeys).entries()) {
+    for (const [i, key] of keys.slice().sort(Plain.comparePlainKeys).entries()) {
       const part: unknown = item.get(key);
       const next: unknown = visit(part);
       visit(key);

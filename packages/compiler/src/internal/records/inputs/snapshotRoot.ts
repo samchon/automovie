@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPicture } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations as Plain, AutoMovieGeometryPicture } from "@automovie/geometry";
 import type {
   AutoMovieCompilerFindingKind,
   IAutoMovieCompilerFinding,
@@ -7,13 +7,6 @@ import type {
   IAutoMovieDeclaration,
 } from "@automovie/interface";
 
-import {
-  compareKeys,
-  decode,
-  digest,
-  encode,
-  type IEncoding,
-} from "../../content";
 import { finding } from "../../diagnostics/finding";
 import type { DeclarationKinds } from "./DeclarationKinds";
 import type { ICollection } from "./ICollection";
@@ -109,7 +102,7 @@ export function snapshotRoot(
     if (ArrayBuffer.isView(value) && (!(value.buffer instanceof ArrayBuffer)
         || (value.buffer.byteLength > 0 &&
           value.byteLength !== value.buffer.byteLength)))
-      return decode(encode(value).bytes);
+      return Plain.decodePlainContent(Plain.encodePlainContent(value).bytes);
     try {
       return structuredClone(value);
     } catch (error) {
@@ -185,13 +178,13 @@ export function snapshotRoot(
       path.pop();
     }
     order.sort((left, right) =>
-      compareKeys(entries[left]![0], entries[right]![0]),
+      Plain.comparePlainKeys(entries[left]![0], entries[right]![0]),
     );
     for (let i: number = 1; i < order.length; ++i) {
       const key: unknown = entries[order[i]!]![0];
       if (
         Array.isArray(key) &&
-        compareKeys(key, entries[order[i - 1]!]![0]) === 0
+        Plain.comparePlainKeys(key, entries[order[i - 1]!]![0]) === 0
       )
         errors.push(finding("duplicate", [...segments, ...path, order[i]!], [...sources], key,
           "Distinct map paths", "An earlier key names the same path.", "Use a unique path."));
@@ -199,7 +192,7 @@ export function snapshotRoot(
     if (errors.length !== before) {
       const index: number = segments.length + path.length;
       errors.push(
-        ...errors.splice(before).sort((a, b) => compareKeys(a.segments[index], b.segments[index])),
+        ...errors.splice(before).sort((a, b) => Plain.comparePlainKeys(a.segments[index], b.segments[index])),
       );
       return undefined;
     }
@@ -249,7 +242,7 @@ export function snapshotRoot(
     let shared: Map<string, Map<string, ISibling[]>> | undefined;
     const named: boolean = naming;
     naming ||= record.type === "reference";
-    for (const name of Object.keys(record).sort(compareKeys)) {
+    for (const name of Object.keys(record).sort(Plain.comparePlainKeys)) {
       if (name === "location" && (located || source === undefined)) continue;
       path.push(name);
       const rows: IDeclarationRows | null | undefined = fields &&
@@ -305,7 +298,7 @@ export function snapshotRoot(
     seen.set(address, here);
     const digests: Map<string, string> = new Map();
     for (const [name, value] of Object.entries(data)) {
-      const encoded: IEncoding = encode(value);
+      const encoded: Plain.IEncoding = Plain.encodePlainContent(value);
       digests.set(
         name,
         AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes),
@@ -334,7 +327,7 @@ export function snapshotRoot(
     errors.push(finding("unsupported", [...segments, "type"], [], node.type,
       `One of ${[...kinds.keys()].join(", ")}`, "The session knows no such kind of declaration.", "Use a kind that is registered."));
   visit(node);
-  const metadata: IEncoding = encode(positions);
+  const metadata: Plain.IEncoding = Plain.encodePlainContent(positions);
   const written: string = AutoMovieGeometryPicture.digestAutoMovieBytes(
     metadata.bytes,
   );
@@ -346,7 +339,7 @@ export function snapshotRoot(
     scopes,
     bytes: bytes + metadata.bytes.length,
     positions: written,
-    content: digest([
+    content: Plain.digestPlainContent([
       node.type,
       node.id,
       written,

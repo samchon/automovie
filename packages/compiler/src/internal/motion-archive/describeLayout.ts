@@ -1,4 +1,5 @@
-import { digest } from "../content";
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+
 import { createLayoutSample } from "./createLayoutSample";
 
 let layout: string | undefined;
@@ -10,6 +11,6 @@ let layout: string | undefined;
  * changes it without a version number that somebody has to remember.
  */
 export function describeLayout(): string {
-  layout ??= digest(createLayoutSample());
+  layout ??= Plain.digestPlainContent(createLayoutSample());
   return layout;
 }

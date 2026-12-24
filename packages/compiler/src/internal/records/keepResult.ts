@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerStorage,
@@ -7,7 +8,6 @@ import type {
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IAutoMovieCompilerKeepRequest } from "../../session";
-import { digest, encode } from "../content";
 import { finding } from "../diagnostics/finding";
 import type { IArchive } from "./IArchive";
 import type { IArchiveRow } from "./IArchiveRow";
@@ -69,7 +69,7 @@ export async function keepResult<
   const isCurrent = (): boolean =>
     look() === base &&
     (identity ? describeSession(identity(entry)) : null) === program;
-  const address: string = digest(["kept-result", entry, request.key, program]);
+  const address: string = Plain.digestPlainContent(["kept-result", entry, request.key, program]);
 
   let stored: IAutoMovieCompilerStorage.IStored | null = null;
   // Without the generation that was read nobody knows what a write would replace.
@@ -116,7 +116,7 @@ export async function keepResult<
     warn("The result asked the session for nothing that can be stored.");
   else if (!isRestored && isRead) {
     const bytes: Uint8Array = writeArchive(
-      [...archive.asked.values()].map((row) => ({ ...row, answer: encode(row.answer).bytes })),
+      [...archive.asked.values()].map((row) => ({ ...row, answer: Plain.encodePlainContent(row.answer).bytes })),
     );
     size = bytes.length;
     try {
