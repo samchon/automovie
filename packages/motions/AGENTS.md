@@ -8,7 +8,19 @@
 | Test the promise of a motion primitive or template | [Motion contracts](.agents/skills/contracts/SKILL.md) |
 | Check a declaration or a displayed performance | [Verification](.agents/skills/verification/SKILL.md) |
 
-- Read the [declaration boundary](.agents/skills/action-design/principle.md) before starting. Every public function returns only declaration nodes and references, and works for every body without a changed number.
-- Express a new action as declarations alone, without a change of the compiler.
+## Two prohibitions
+
+Both hold for every motion, also while a case fails.
+
+1. Never write logic of your own to make a motion work, here or in a production. No declaring function solves a pose, times a swing, corrects a path, checks a contact or chooses a value by the body it meets. Declare the goal, contact, path or dependency, and leave the calculation to the compiler. Judge a doubtful expression by [what it decides](.agents/skills/action-design/principle.md#recognize-a-hidden-calculation).
+2. Never ask the compiler, an engine package or `@automovie/interface` for a feature, type or option made for one motion or one body part, such as a grip for one tool or a timing for one kick. Ask for the [general law](.agents/skills/action-design/principle.md#when-a-capability-is-missing) that the motion lacks, and show another action on another kind of body that needs it.
+
+Until that law exists, keep the declaration as it should play. The compiler plays the nearest motion and names what it misses.
+
+## Declarations
+
+Every public function returns only [declaration nodes and references](.agents/skills/action-design/principle.md), and works for every body without a changed number.
+
+- Ask for as little calculation as the picture needs. Declare a path, a cycle, a constraint or a base motion with the target laid on it, and leave to a solve only what the joints, contacts and partners then require. A flight is a wing beat on a path, not a balance of forces.
 - Give general capability here. Finished content stays in productions.
 - In shipped source, import only `@automovie/interface`.

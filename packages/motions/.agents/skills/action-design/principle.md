@@ -1,6 +1,6 @@
 # The compiler computes all motion
 
-A primitive declares goals, contacts, constraints, freedoms, clock requirements and effects. A template combines primitives, roles and cues. The compiler does everything else.
+A primitive declares goals, contacts, constraints, freedoms and instants. A template combines primitives, roles and cues. The compiler does everything else.
 
 - Words whose statements differ only by values are one function. The other words stay in its documentation as search terms.
 - Expose a missing design choice as an authored parameter. A value that a study found for some bodies is an input with its source, never a default. Never substitute a provisional value for a missing law or coefficient.
@@ -8,7 +8,7 @@ A primitive declares goals, contacts, constraints, freedoms, clock requirements 
 ## What a template or primitive never holds
 
 - A solve, search, fit, retiming, clearance or contact check
-- A store, playback reader, live reader, compiled value or callback
+- A store, playback reader, compiled value or callback
 - A number, table or pose that fits only one body
 - A local draw, heuristic, fallback, default policy or decision about execution order
 
@@ -16,7 +16,7 @@ A primitive declares goals, contacts, constraints, freedoms, clock requirements 
 
 Judge an expression by what it decides. Arithmetic that assembles the author's choices is allowed, such as twice an authored count for two equal groups. A scaled physical duration, impact speed or clearance belongs to the compiler even if one multiplication suffices.
 
-When changing the body, support, target or neighbouring action can change the result, declare the relationship instead. Delete a hidden calculation whole, and never move one action's formula or data into the compiler.
+When changing the body, support, target or neighboring action can change the result, declare the relationship instead. Delete a hidden calculation whole, and never move one action's formula or data into the compiler.
 
 ## When the compiler reports a finding
 
@@ -29,6 +29,8 @@ Take the first case that applies:
 Never widen a tolerance or shorten a contact beyond the intended outcome to remove a finding.
 
 ## When a capability is missing
+
+Nothing is missing where a path, cycle, constraint, channel or base motion with a target laid on it gives the picture, such as the path and wing beat of a flight. Declare that.
 
 Never calculate in a declaration what the compiler cannot do yet, not even for a time. State the missing capability to the compiler owner:
 
