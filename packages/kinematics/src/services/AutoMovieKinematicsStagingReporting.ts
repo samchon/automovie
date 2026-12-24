@@ -1,5 +1,6 @@
 import type {
   IAutoMovieResolvedMass,
+  IAutoMovieResolvedViolation,
   IAutoMovieStagedMotion,
   IAutoMovieStagingAssumed,
   IAutoMovieStagingHeld,
@@ -66,6 +67,13 @@ export namespace AutoMovieKinematicsStagingReporting {
 
     /** What could not be tested, for example because a rig lacks a number. */
     readonly untested: readonly AutoMovieKinematicsBaseChecking.IUntested[];
+
+    /**
+     * What the last check of the motion found missed. A limit that is read here has its own
+     * answer, so only the others are told from there, such as bodies that their contacts do
+     * not bear. Absent, no such miss is known.
+     */
+    readonly violations?: readonly IAutoMovieResolvedViolation[];
 
     /**
      * What was decided for the author while times, ways and poses were found. They are

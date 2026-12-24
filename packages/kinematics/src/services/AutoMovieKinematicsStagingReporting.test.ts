@@ -92,6 +92,18 @@ describe("What a motion shows of its staging", (): void => {
     assert.ok(ask(true).includes("winch"));
   });
 
+  test("a balance that the last check found missed is a limit of the report", (): void => {
+    const { staging, schedule, motion } = writeBoom(30);
+    const of = { type: "limit", body: "excavator", part: "undercarriage", field: "support", limit: { value: 0, unit: "m" } } as const;
+    const found = { interval: motion.interval, worst: motion.interval.end, remains: { value: -0.2, unit: "m" } } as const;
+    const { limits } = acceptStaged(AutoMovieKinematicsStagingReporting.report({
+      staging, schedule, motion, laid: null, masses: [], held: [], rounds: [], untested: [], assumed: [], violations: [{ of, statement: -1, bodies: Int32Array.of(0), ...found }],
+    }));
+    assert.deepEqual(limits.filter(({ limit }) => limit.field === "support"), [
+      { limit: of, answer: { interval: found.interval, part: null, outcome: { type: "nearest", remains: found.remains, against: [] }, worst: found.worst } },
+    ]);
+  });
+
   test("a part that nobody asked for is named as such and not as empty", (): void => {
     const { staging, schedule, motion } = writeBoom(33);
     const told = acceptStaged(AutoMovieKinematicsStagingReporting.report({ staging, schedule, motion, laid: writeBoom(30).motion, masses: [], held: [], rounds: [], untested: [], assumed: [] }));

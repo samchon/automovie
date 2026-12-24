@@ -1,9 +1,11 @@
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieStagingAnswer,
+  IAutoMovieStagingOpponent,
   IAutoMovieStagingReportLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import type { IAskedLimit } from "./IAskedLimit";
 import type { IReportBasis } from "./IReportBasis";
 import { answerSources } from "./answerSources";
@@ -27,20 +29,30 @@ const PAIRED: ReadonlySet<string> = new Set(["clearance", "margin"]);
  *
  * Only what is exceeded, not decided or not tested is told, in order of body, part and time.
  *
- * @param untested What the work before could not test. A limit that is read here has its own
- * answer, and only the others are told from there.
+ * @param checked What the work before could not test and what it found missed. A limit that is
+ * read here has its own answer, and only the others are told from there.
  * @param effort Whether the report is asked for the strength of each coordinate. If not, nothing
  * is told of it, also not that it could not be tested.
  */
 export function reportLimits(
   basis: IReportBasis,
-  untested: readonly AutoMovieKinematicsBaseChecking.IUntested[],
+  { untested, violations }: Required<Pick<AutoMovieKinematicsStagingReporting.IProps, "untested" | "violations">>,
   effort: boolean,
 ): readonly IAutoMovieStagingReportLimit[] {
   const { context } = basis;
   const { motion, staging } = context;
   const { time } = staging.staging.tolerance;
   const meetings = findStatedMeetings(context, findMeetings(context));
+  const checked: readonly IHanded[] = [
+    ...untested.map(({ of, interval, missing }) => ({
+      of,
+      answer: untestedAnswer(interval, null, missing),
+    })),
+    ...violations.map(({ of, interval, worst, remains }): IHanded => ({
+      of,
+      answer: { interval, part: null, outcome: { type: "nearest", remains, against: [] }, worst },
+    })),
+  ];
   return motion.bodies.flatMap((body, number) => {
     const times: readonly IAutoMovieMotionInterval[] = clipTimes(body.exists, motion.interval);
     const stated: readonly IAutoMovieMotionInterval[] = meetings.filter((
@@ -55,13 +67,13 @@ export function reportLimits(
       ...carrierLimits(basis, number, stated),
       ...loadLimits(context, number, stated, effort),
     ];
-    const handed: readonly IAutoMovieStagingReportLimit[] = untested.flatMap((
-      { interval, missing, of },
+    const handed: readonly IAutoMovieStagingReportLimit[] = checked.flatMap((
+      { of, answer },
     ) =>
       of.type === "limit" && of.body === body.id && !PAIRED.has(of.field) && (effort || of.field !== "strength") && !asked.some((
         { field, part },
       ) => part === of.part && field === of.field)
-        ? [{ limit: of, answer: untestedAnswer(interval, null, missing) }]
+        ? [{ limit: of, answer }]
         : []);
     const read: readonly IAutoMovieStagingReportLimit[] = asked.flatMap((
       { any, ask, direction, field, limit, part, without },
@@ -74,4 +86,10 @@ export function reportLimits(
     return [...read, ...handed].sort((a, b) =>
       compareTexts(a.limit.part, b.limit.part) || a.answer.interval.start - b.answer.interval.start || compareTexts(a.limit.field, b.limit.field));
   });
+}
+
+/** An answer that the last check gave. */
+interface IHanded {
+  readonly of: IAutoMovieStagingOpponent;
+  readonly answer: IAutoMovieStagingAnswer;
 }
