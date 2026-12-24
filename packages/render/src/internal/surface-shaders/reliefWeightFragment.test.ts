@@ -22,6 +22,6 @@ describe("reliefWeightFragment", (): void => {
   });
 
   test("refuses a shader whose normal map has no scale line", (): void => {
-    assert.throws((): string => reliefWeightFragment("void main() {}"), /0 times.*normalSlopes/u);
+    assert.throws((): string => reliefWeightFragment("#include <common>\nvoid main() {}"),/0 times.*normalSlopes/u);
   });
 });
