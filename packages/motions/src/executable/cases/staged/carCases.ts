@@ -46,11 +46,11 @@ function getIn(): IStagedCase {
     does: () => [
       inCar.stays("driverDoor", 50), ducks("gets in/settled"), playRows("bows", 0.3, [[0, trunk(0)], [0.5, trunk(35)], [0.9, trunk(35)], [1.8, trunk(0)]]),
       AutoMovieMotionVehicleCabin.operate({
-        id: "gets in", location: here(), from: inCar.BEGIN, bearings: [], returns: [], drives: [], aims: [],
+        id: "gets in", location: here(), from: STAGE_START, bearings: [], returns: [], drives: [], aims: [],
         goes: {
           balanced: [{ bodies: ["a"], from: "begin", to: "bent" }, { bodies: ["a"], from: "sat", to: null }],
           beats: [
-            beat("bent", 0.5), beat("sat", 0.9, { root: faces(inCar.cushion(), 90, 0.1) }),
+            beat("bent", 0.8), beat("sat", 0.9, { root: faces(inCar.cushion(), 90, 0.1) }),
             beat("rightOver", 0.45, { named: [overSill("driver", "right")] }), beat("rightIn", 0.45, { root: faces(inCar.cushion(), 45, 0.05) }),
             beat("leftOver", 0.45, { named: [overSill("driver", "left")] }), beat("leftIn", 0.45, { root: faces(inCar.cushion(), 0) }), beat("settled", 0.4),
           ],
@@ -79,13 +79,13 @@ function getOut(door: "driver" | "passenger"): IStagedCase {
     seconds: shuts ? 8.6 : 5.8, side: door, bears: null, does: () => [
       ducks("gets out/risen"), playRows("leans", 0.3, [[0, trunk(0)], [2.1, trunk(0)], [1.05, trunk(20)], [0.6, trunk(40)], [0.6, trunk(35)], [0.5, trunk(0)]]),
       AutoMovieMotionVehicleCabin.operate({
-        id: "gets out", location: here(), from: inCar.BEGIN, bearings: [], aims: [],
+        id: "gets out", location: here(), from: STAGE_START, bearings: [], aims: [],
         // Both arms hang beside the hips again.
         returns: SIDES.map((side, index) => ({ end: onPart("a", `${side}Palm`), target: shifted(onPart("a"), { x: side === "left" ? 0.28 : -0.28, y: -0.05, z: 0.08 }), arrives: index === 0 ? 0.5 : 0, stance: UNSTATED })),
         goes: {
           balanced: [{ bodies: ["a"], from: "begin", to: null }],
           beats: [
-            beat("held", 0.6), beat("unlatched", 0.25), beat("pushed", 0.5), beat("opened", 0.4),
+            beat("held", 0.9), beat("unlatched", 0.25), beat("pushed", 0.5), beat("opened", 0.4),
             beat("leadOver", 0.35, { named: [overSill(door, lead)] }), beat("leadOut", 0.35, { root: faces(inCar.cushion(door), 45 * out, 0.05 * out) }),
             beat("otherOver", 0.35, { named: [overSill(door, other)] }), beat("otherOut", 0.35, { root: faces(inCar.cushion(door), 80 * out, 0.1 * out) }),
             beat("braced", 0.3), beat("lifted", 0.3), beat("risen", 0.6), beat("upright", 0.5, { root: faces(beside(0.95, 0, 90 * out), 0) }),
