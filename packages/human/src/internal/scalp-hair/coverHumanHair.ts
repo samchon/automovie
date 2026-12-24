@@ -51,7 +51,9 @@ export function coverHumanHair(
     centre,
     VERTICES,
   );
-  const atlas: IHumanHairAtlas = bakeHumanHairAtlas(strands, colours, shade.sky, cards, SIZE);
+  // Long hair has more to draw and would show the texels of an image for a short cut.
+  const area: number = cards.reduce((sum: number, { width, length }: IHumanHairCard): number => sum + width * length, 0);
+  const atlas: IHumanHairAtlas = bakeHumanHairAtlas(strands, colours, shade.sky, cards, area > AREA ? 2 * SIZE : SIZE);
   return {
     cards: { mesh: emitHumanHairCards(strands, shade, centre, cards, atlas), atlas },
     ribbons: emitHumanHairRibbons(
@@ -63,5 +65,11 @@ export function coverHumanHair(
 /** Vertices of all cards. */
 const VERTICES: number = 30_000;
 
-/** Edge of the atlas, texels. */
+/** Edge of the atlas of a short cut, texels. */
 const SIZE: number = 2048;
+
+/**
+ * Cards of a short cut, square metres. A picture has an eighth of the texels along
+ * a hair, so these take a texel of 0.4 mm across.
+ */
+const AREA: number = 8 * (0.0004 * SIZE) ** 2;

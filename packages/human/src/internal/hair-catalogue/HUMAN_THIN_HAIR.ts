@@ -43,9 +43,9 @@ export const HUMAN_THIN_HAIR = {
     style: designHumanHair({
       loose: 0.05,
       locks: [
-        ["over front", [-62, 34], [[-20, 58, 4], [40, 54, 4], [80, 26, 4]], { side: "one", rise: 16, width: 7, gather: 0.8, weight: 0.04 }],
-        ["over top", [-80, 52], [[-60, 86, 4], [80, 66, 4], [92, 34, 4]], { side: "one", rise: 16, width: 7, gather: 0.8, weight: 0.04 }],
-        ["over crown", [-125, 45], [[180, 68, 4], [115, 48, 4]], { side: "one", rise: 16, width: 7, gather: 0.8, weight: 0.04 }],
+        ["over front", [-62, 34], [[-20, 58, 4], [40, 54, 4], [80, 26, 4]], { side: "one", rise: 16, width: 7, gather: 0.8, weight: 0.09 }],
+        ["over top", [-80, 52], [[-60, 86, 4], [80, 66, 4], [92, 34, 4]], { side: "one", rise: 16, width: 7, gather: 0.8, weight: 0.09 }],
+        ["over crown", [-125, 45], [[180, 68, 4], [115, 48, 4]], { side: "one", rise: 16, width: 7, gather: 0.8, weight: 0.09 }],
         ["side", [92, 12], [[100, -14, 5]], { length: 0.25, rise: 22, width: 8 }],
         ["back", [165, 12], [[170, -20, 5]], { length: 0.25, rise: 22, width: 8 }],
         ["nape", [160, -28], [[166, -48, 4]], { length: 0.25, rise: 22, width: 8 }],

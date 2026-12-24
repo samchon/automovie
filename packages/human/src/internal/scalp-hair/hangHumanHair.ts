@@ -40,6 +40,8 @@ import { windHumanHair } from "./windHumanHair";
  * The contract sets what the source fixes for one style. The part runs along
  * the midline. The cut is level, so only the source's scatter of single hairs
  * remains over it. Hair of one length keeps the stagger of locks and strands.
+ * The locks of a layered cut stand up to 14 mm apart, which leaves the outer
+ * ones of a level cut hanging clear of the rest. Here they lie within 6 mm.
  * The waves of hair shorter than the source's shrink with it, or they would
  * turn it back on itself.
  * A curl winds the contract's helix about the hair with its lock's phase.
@@ -92,14 +94,14 @@ export function hangHumanHair(
   const draw = (size: number, low: number, high: number): Float64Array =>
     Float64Array.from({ length: size }, (): number => rangeHumanHair(random, low, high));
   const ends: Float64Array = draw(LOCKS, -0.024, 0.020);
-  const lofts: Float64Array = draw(LOCKS, 0.010, 0.024);
+  const lofts: Float64Array = draw(LOCKS, 0.012, 0.018);
   const waves: Float64Array = draw(LOCKS, 0.0025, 0.0075);
   const phases: Float64Array = draw(LOCKS, 0, 2 * PI);
   const strandPhases: Float64Array = draw(STRANDS, 0, 2 * PI);
   const strandEnds: Float64Array = draw(STRANDS, -0.014, 0.012);
   const thins: Float64Array = draw(STRANDS, 0, 1);
   const steps: Float64Array = draw(STRANDS, 0, STAGGER);
-  const strandLofts: Float64Array = draw(STRANDS, -0.0045, 0.0055);
+  const strandLofts: Float64Array = draw(STRANDS, -0.002, 0.002);
 
   // Every hair joins the nearest strand on its side of the part, and a strand
   // the nearest lock. A strand gathers to the middle of its follicles.
@@ -151,16 +153,19 @@ export function hangHumanHair(
     const baby: boolean = sideburn || roots.edges[i]! < 0.012 && x > -0.01 && own.next() < 0.28;
     const loose: boolean = !baby && own.next() < 0.035;
 
-    const ragged: number = 0.005 * drawHumanHairNormal(own);
-    // A hair rooted close over the cut keeps a fall of its own.
-    const end: number = Math.min(level + steps[strand]! + Math.abs(ragged), y - Math.min(y - level, 0.045));
+    const ragged: number = RAGGED * drawHumanHairNormal(own);
+    // A hair rooted close over the cut keeps a fall of its own, and so does one under it.
+    const room: number = y > level ? y - level : SIDEBURN;
+    const end: number = Math.min(level + steps[strand]! + Math.abs(ragged), y - Math.min(room, 0.045));
     const short: number | null = baby
-      ? Math.min(y - level, rangeHumanHair(own, 0.018, 0.045))
+      ? Math.min(room, rangeHumanHair(own, 0.018, 0.045))
       : length === null ? null : Math.min(length, length - ends[lock]! - strandEnds[strand]! - ragged);
     const amplitude: number = loose ? rangeHumanHair(own, 0.003, 0.007) : rangeHumanHair(own, 0.0006, 0.0022);
     const phase: number = 2 * PI * own.next();
     // `strandLight` of Humanoit, its full tips: whole locks end thinner or fuller.
-    const thin: number = Math.max(0.02, 0.055 + 0.34 * thins[strand]! ** 2 + 0.068 * (own.next() - 0.5));
+    // Scissors that cut a level leave hairs of full width.
+    const thin: number = ("hem" in cut ? 0.3 : 1) *
+      Math.max(0.02, 0.055 + 0.34 * thins[strand]! ** 2 + 0.068 * (own.next() - 0.5));
     const frequency: number = 1.35 + 0.25 * (lock % 3);
     tones[i] = (0.58 + 0.9 * own.next()) * (loose ? 1.23 : 1);
     // How far the follicle lies from bare skin: the hairline, or the part over the crown.
@@ -169,7 +174,7 @@ export function hangHumanHair(
     const bare: boolean = roots.edges[i]! < SOFT && x > -0.01;
     singles[i] = baby || loose || over || bare ? 1 : 0;
     // A baby hair is too short to reach the surface of the style.
-    const breadth: number = baby ? Math.hypot(x, z) : span + lofts[lock]! + strandLofts[strand]! + (loose ? 0.006 : over ? 0.003 : 0);
+    const breadth: number = baby ? Math.hypot(x, z) : span + lofts[lock]! + strandLofts[strand]! + (loose ? 0.003 : over ? 0.001 : 0);
     if (sideburn) {
       path.set([x, y, z]);
       fallHumanHair(path, Math.min(short!, SIDEBURN * own.next()), cranium);
@@ -179,7 +184,8 @@ export function hangHumanHair(
       fall += Math.hypot(path[at]! - path[at - 3]!, path[at + 1]! - path[at - 2]!, path[at + 2]! - path[at - 1]!);
     const swing: number = Math.min(1, fall / WAVED);
     // HumanGenProc gives a hair at the line two thirds of the width of one farther in.
-    const inside: number = ease(0, 0.01, Math.min(roots.edges[i]!, beside));
+    // A part is drawn through hair of full width, so its edge is far narrower.
+    const inside: number = Math.min(ease(0, 0.01, roots.edges[i]!), ease(0, 0.003, beside));
     const radius: number = RADIUS * (0.67 + 0.33 * inside) * (singles[i] === 1 ? 1 : roots.stands[i]!) * (baby ? rangeHumanHair(own, 20, 26) : rangeHumanHair(own, 28, 39)) / 33.5;
 
     for (let k: number = 0; k < points; ++k) {
@@ -249,7 +255,10 @@ const OVER: number = 0.1;
 const PARTED: number = 0.45;
 
 /** ESTIMATE: steps between the ends of the strands of a level cut, metres. */
-const STAGGER: number = 0.004;
+const STAGGER: number = 0.002;
+
+/** ESTIMATE: spread of the ends of single hairs, metres. The source's 0.005 frays a level cut. */
+const RAGGED: number = 0.002;
 
 /** Fall of the source's hair from eye height to its cut, which its waves suit, metres. */
 const WAVED: number = 0.118;

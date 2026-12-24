@@ -32,7 +32,6 @@ export function listHumanHairEars(
       const points: AutoMovieVector3Tuple[] = [...side.values()];
       return {
         points: Float64Array.from(points.flat()),
-        height: points.reduce((sum: number, [, y]: AutoMovieVector3Tuple): number => sum + y, 0) / points.length,
         top: Math.max(...points.map(([, y]: AutoMovieVector3Tuple): number => y)),
         middle: points.reduce((sum: number, [x]: AutoMovieVector3Tuple): number => sum + x, 0) / points.length,
       };

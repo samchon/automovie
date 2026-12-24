@@ -150,7 +150,7 @@ export function growHumanHairDesign(
       reach,
       // Wide waves agree among neighbours, and each tight curl turns by itself.
       phase: helix !== null && helix.pitch > WAVE
-        ? 2 * Math.atan2(Math.abs(start[2]!), start[0]!) + 0.6 * random.signed()
+        ? 2 * Math.atan2(Math.abs(start[2]!), start[0]!) + 1.5 * random.signed()
         : 2 * Math.PI * random.next(),
       swing: random.signed(),
       loft: random.signed(),
@@ -221,6 +221,8 @@ export function growHumanHairDesign(
       ? cut * Math.max(0.01, lock.reach - joined)
       : lock.held + (tie!.bun === null ? cut : 1) * Math.max(0.03, tail.length * lead.length / length - lock.held);
     const width: number = rope === null ? 0 : Math.max(0.012, lead.width);
+    // Hair as short as the way to the middle of its lock stands where it grows.
+    const gather: number = (loose ? 0.2 : 1) * lead.gather * ease(0.008, 0.04, whole);
     const skin: IHumanHairShell = free ? fitHumanHairShell(shell, starts.subarray(3 * i, 3 * i + 3), whole) : shell;
 
     for (let k: number = 0; k < points; ++k) {
@@ -252,7 +254,7 @@ export function growHumanHairDesign(
             });
             const share: number = arc / lock.span;
             const middle: number = read(lock.path, 3, share, axis) + PACKED * (root - lock.path[axis]!);
-            const pull: number = tail === null ? (loose ? 0.2 : 1) * lead.gather * ease(0, 0.85, t) : 0;
+            const pull: number = tail === null ? gather * ease(0, 0.85, t) : 0;
             place[axis] = sum + pull * (middle - sum);
           }
           if (tail !== null) {
