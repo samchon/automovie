@@ -19,9 +19,8 @@ import { spendCollisionWork } from "./spendCollisionWork";
  * cell defers it, and pairs inside one managed group or declared never
  * colliding by a jointed body are excluded. Two other parts of one jointed
  * body are allowed at least its give. Without
- * certified cells, every deformable body and the layer as a whole disclose
- * their motion between frames as unverified, without holding a required layer
- * back.
+ * certified cells, the layer discloses the motion of all its parts between frames
+ * as unverified, without holding a required layer back.
  *
  * @param props The layer's cells, windows, parts, clocks, budget and report
  *   sinks.
@@ -49,19 +48,6 @@ export function observeSweptCollision(
     report(key("sweeps"), "unsupported", "no-certified-motion-cells", false, {
       basis: "swept",
     });
-    const disclosed: Set<string> = new Set();
-    for (const { group } of parts) {
-      if (group?.kind !== "deformable-body" || disclosed.has(group.id))
-        continue;
-      disclosed.add(group.id);
-      report(
-        key("sweeps", group.id),
-        "unsupported",
-        "uncertified-cord-motion",
-        false,
-        { basis: "swept" },
-      );
-    }
     return;
   }
   if (sweeps.length === 0) return;

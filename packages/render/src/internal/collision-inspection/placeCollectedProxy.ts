@@ -5,7 +5,7 @@ import type { ICollisionPartRead } from "./ICollisionPartRead";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import { applyProxyBounds } from "./applyProxyBounds";
 
-/** Place the entry of one part that its batch or cord has read. */
+/** Place the entry of one part that its mesh of many parts has read. */
 export function placeCollectedProxy(
   proxy: IPersistentBodyProxy,
   read: ICollisionPartRead,

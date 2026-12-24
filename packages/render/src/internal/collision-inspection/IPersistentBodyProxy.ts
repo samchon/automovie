@@ -27,7 +27,7 @@ export interface IPersistentBodyProxy {
   isPosed: boolean;
   /** The joints and morph weights a pose was last placed with (`renewSkinPlacement`). */
   readonly skinKey: number[];
-  /** The batch or cord that gives this part, absent for a mesh of its own. */
+  /** The mesh of many parts that gives this one, absent for a mesh of its own. */
   readonly batch: IPersistentCollisionBatch | undefined;
   group: IAutoMovieSceneCollision.IGroup | undefined;
   groupKey: string;

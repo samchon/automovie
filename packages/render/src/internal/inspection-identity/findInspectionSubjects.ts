@@ -6,7 +6,8 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
 import type { ICollisionPartLayer } from "../collision-inspection/ICollisionPartLayer";
-import { readBoundCollisionCord } from "../collision-inspection/readBoundCollisionCord";
+import { capsuleSegments } from "../collision-inspection/capsuleSegments";
+import { readBoundCollisionCapsules } from "../collision-inspection/readBoundCollisionCapsules";
 import { readBoundCollisionInstances } from "../collision-inspection/readBoundCollisionInstances";
 import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
@@ -79,13 +80,13 @@ export function findInspectionSubjects(
     if (!isMesh(object)) return;
     const identity: string = declared.ownership?.get(object)?.id ?? entity;
     offer(identity, () => ({ path }));
-    const cord: AutoMovieRenderCollisionSource.ICord | undefined =
-      readBoundCollisionCord(object);
-    if (cord !== undefined)
-      for (let at: number = 0; 3 * at + 5 < cord.points.length; ++at)
+    const capsules: AutoMovieRenderCollisionSource.ICapsules | undefined =
+      readBoundCollisionCapsules(object);
+    if (capsules !== undefined)
+      for (const [at, ends] of capsuleSegments(capsules).entries())
         offer(`${identity}/segment/${at}`, () => ({
           path,
-          part: part("segment", at, segmentBox(object, cord, at)),
+          part: part("segment", at, segmentBox(object, capsules, ends)),
         }));
     else if (isInstancedMesh(object)) {
       const source: AutoMovieRenderCollisionSource.IInstances | undefined =
@@ -131,26 +132,23 @@ function part(
   return { name, index, bounds };
 }
 
-/** The world box of the tube around one stretch of a cord. */
+/** The world box of one capsule that encloses a part of a mesh. */
 function segmentBox(
   mesh: THREE.Mesh,
-  { points, radius }: AutoMovieRenderCollisionSource.ICord,
-  at: number,
+  { points, radius }: AutoMovieRenderCollisionSource.ICapsules,
+  ends: readonly [from: number, to: number],
 ): THREE.Box3 {
-  const [first, second] = [at, at + 1].map(
-    (point: number): THREE.Vector3 =>
-      new THREE.Vector3(
-        points[3 * point],
-        points[3 * point + 1],
-        points[3 * point + 2],
-      ).applyMatrix4(mesh.matrixWorld),
-  );
   return new THREE.Box3()
-    .setFromPoints([first!, second!])
+    .setFromPoints(
+      ends.map(
+        (point: number): THREE.Vector3 =>
+          new THREE.Vector3().fromArray(points, 3 * point).applyMatrix4(mesh.matrixWorld),
+      ),
+    )
     .expandByScalar(
       (typeof radius === "number"
         ? radius
-        : Math.max(radius[at]!, radius[at + 1]!)) *
+        : Math.max(...ends.map((point: number): number => radius[point]!))) *
         mesh.matrixWorld.getMaxScaleOnAxis(),
     );
 }

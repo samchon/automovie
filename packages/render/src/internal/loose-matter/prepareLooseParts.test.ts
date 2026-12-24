@@ -3,6 +3,7 @@ import type { IAutoMovieResolvedRig, IAutoMovieRigLoose, IAutoMovieStagedLoose }
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { readBoundCollisionCapsules } from "../collision-inspection/readBoundCollisionCapsules";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import type { ILooseParts } from "./ILooseParts";
 import { prepareLooseParts } from "./prepareLooseParts";
@@ -69,6 +70,19 @@ describe("prepareLooseParts", (): void => {
     const cloth: THREE.Mesh = matterOf(object, "flag");
     assert.deepEqual(readDrawFaults(cloth), []);
     assert.deepEqual([3, 4, 5].map((vertex) => row(cloth, "uv", vertex)), [[0, 0], [1, 1], [0, 1]]);
+  });
+
+  test("states the solids of a cord for the checks, by its cells and its own radius", (): void => {
+    const object: THREE.Group = new THREE.Group();
+    const rope = {
+      type: "cord", id: "rope", rest: Float64Array.of(0, 0, 0, 1, 0, 0, 1, 1, 0), radius: 0.1, closed: true, varies: { radius: Float64Array.of(1, 2, 1) },
+    } as unknown as IAutoMovieRigLoose;
+    const parts: ILooseParts = prepareLooseParts({ object, parts: new Map() }, rigOf(rope), new THREE.Matrix4());
+    parts.write({ loose: [Float32Array.of(0, 0, 0, 1, 0, 0, 1, 2, 0)], cells: [null] });
+    const solids = readBoundCollisionCapsules(matterOf(object, "rope"))!;
+    assert.deepEqual([Array.from(solids.points), solids.segments, solids.radius], [[0, 0, 0, 1, 0, 0, 1, 2, 0], [0, 1, 1, 2, 2, 0], [0.1, 0.2, 0.1]]);
+    parts.write({ loose: [Float32Array.of(0, 0, 0, 1, 0, 0, 1, 2, 0)], cells: [Uint32Array.of(1, 2)] });
+    assert.deepEqual(Array.from(readBoundCollisionCapsules(matterOf(object, "rope"))!.segments!), [1, 2]);
   });
 
   test("draws matter without a part in the model, leaves loose joints alone, and starts anew when it is bound again", (): void => {

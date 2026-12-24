@@ -30,7 +30,7 @@ import { placeMovingProxyLeaf } from "./placeMovingProxyLeaf";
 import { placePersistentProxyGeometry } from "./placePersistentProxyGeometry";
 import { queryDynamicAabbTree } from "./queryDynamicAabbTree";
 import { readBoundAssemblyParts } from "./readBoundAssemblyParts";
-import { readBoundCollisionCord } from "./readBoundCollisionCord";
+import { readBoundCollisionCapsules } from "./readBoundCollisionCapsules";
 import { readCollisionAssemblyContacts } from "./readCollisionAssemblyContacts";
 import { readCollisionAssemblyGroups } from "./readCollisionAssemblyGroups";
 import { readCollisionIntangible } from "./readCollisionIntangible";
@@ -41,8 +41,8 @@ import { syncCollisionBatch } from "./syncCollisionBatch";
  * Build a persistent layered broadphase world from a placed scene root.
  *
  * Indexes the scene graph once in DFS traversal order, skipping every subtree
- * recorded as no solid, takes every member of a batch and every segment of a
- * cord as a part of its own, resolves rigid-assembly groups and jointed-body exclusions into dense integer indices, inserts all
+ * recorded as no solid, takes every member of a batch and every solid that
+ * encloses a mesh as a part of its own, resolves rigid-assembly groups and jointed-body exclusions into dense integer indices, inserts all
  * bounded bodies into the `DYNAMIC_SET` AABB tree (`btDbvtBroadphase`, Bullet3
  * `d3afe76132fc`, zlib), and populates the initial `OverlappingPairCache`.
  */
@@ -269,8 +269,8 @@ export function createPersistentCollisionWorld(
     return proxy;
   }
   for (const entry of meshEntries) {
-    const cord: boolean = readBoundCollisionCord(entry.mesh) !== undefined;
-    if (!cord && !isInstancedMesh(entry.mesh)) {
+    const capsules: boolean = readBoundCollisionCapsules(entry.mesh) !== undefined;
+    if (!capsules && !isInstancedMesh(entry.mesh)) {
       const proxy: IPersistentBodyProxy = addProxy(
         entry.mesh,
         entry.path,
@@ -284,7 +284,7 @@ export function createPersistentCollisionWorld(
     const batch: IPersistentCollisionBatch = {
       mesh: entry.mesh,
       path: entry.path,
-      cord,
+      capsules,
       members: new Map(),
       fresh: new Map(),
       shared: null,

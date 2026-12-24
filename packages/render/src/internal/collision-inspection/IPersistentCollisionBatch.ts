@@ -4,15 +4,15 @@ import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
 import type { ICollisionPartRead } from "./ICollisionPartRead";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 
-/** One drawn mesh that gives many collision parts: a batch of instances or a cord. */
+/** One drawn mesh that gives many collision parts: its instances or the solids that enclose it. */
 export interface IPersistentCollisionBatch {
   readonly mesh: THREE.Mesh;
 
   /** Entity path of the mesh, the prefix of parts without a source of their own. */
   readonly path: string;
 
-  /** Whether the mesh is a cord. */
-  readonly cord: boolean;
+  /** Whether its parts are the solids that enclose it. */
+  readonly capsules: boolean;
 
   /** Entries of its parts by part identity. */
   readonly members: Map<string, IPersistentBodyProxy>;
@@ -41,7 +41,7 @@ export namespace IPersistentCollisionBatch {
     /** Why the drawn surface cannot be read, or undefined when it can. */
     readonly unread: string | undefined;
 
-    /** World matrix, then the instance count and slots or the cord's shape. */
+    /** World matrix, then the instance count and slots or the enclosing solids. */
     readonly numbers: readonly number[];
   }
 }

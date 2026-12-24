@@ -6,6 +6,7 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { bindCollisionCapsules } from "../collision-inspection/bindCollisionCapsules";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { createUnstatedMaterial } from "../material-textures/createUnstatedMaterial";
@@ -236,6 +237,14 @@ function prepareMatter(
       if (made !== cells || count !== here.length / 3) build(cells, here);
       const { position, normal }: THREE.NormalBufferAttributes = mesh.geometry.attributes;
       surface.place(here, position!.array as Float32Array, normal!.array as Float32Array);
+      if (loose.type === "cord")
+        bindCollisionCapsules(mesh, {
+          points: here,
+          segments: cells ?? cordSegments(loose, here.length / 3),
+          radius: Array.from({ length: here.length / 3 }, (_, point): number =>
+            loose.radius * cordFactor(known.get(cells) ?? paint, point),
+          ),
+        });
       position!.needsUpdate = true;
       normal!.needsUpdate = true;
       mesh.geometry.boundingBox = null;
@@ -255,15 +264,28 @@ function surfaceOf(
     return looseSheet(cells ?? loose.triangles, loose.thickness, places.length / 3);
   if (loose.type === "volume")
     return looseVolume(cells ?? loose.tetrahedra, places);
-  const last: number = places.length / 3 - 1;
   const { radius }: typeof loose = loose;
-  const factors: Float32Array | undefined = dressed.find(
-    ({ name }): boolean => name === RADIUS,
-  )?.sides[0];
-  return looseCord(cells ?? [
-    ...Array.from({ length: last }, (_, i): readonly number[] => [i, i + 1]).flat(),
-    ...(loose.closed ? [last, 0] : []),
-  ], (point): number => radius * (factors?.[point] ?? 1), places);
+  return looseCord(
+    cells ?? cordSegments(loose, places.length / 3),
+    (point): number => radius * cordFactor(dressed, point),
+    places,
+  );
+}
+
+/** The pieces of a whole cord, as two point numbers each. */
+function cordSegments(
+  { closed }: Extract<Matter, { readonly type: "cord" }>,
+  count: number,
+): readonly number[] {
+  return [
+    ...Array.from({ length: count - 1 }, (_, i): readonly number[] => [i, i + 1]).flat(),
+    ...(closed ? [count - 1, 0] : []),
+  ];
+}
+
+/** The factor on the radius of a cord at a point. */
+function cordFactor(dressed: readonly IPaint[], point: number): number {
+  return dressed.find(({ name }): boolean => name === RADIUS)?.sides[0]?.[point] ?? 1;
 }
 
 /** The meshes of a part without those of the parts below it. */

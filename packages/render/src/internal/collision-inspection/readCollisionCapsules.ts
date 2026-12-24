@@ -8,33 +8,34 @@ import type { AddCollisionPart } from "./AddCollisionPart";
 import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import { affordsCollisionWork } from "./affordsCollisionWork";
+import { capsuleSegments } from "./capsuleSegments";
 import { collisionCapsule } from "./collisionCapsule";
 import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
 import { readCollisionTopology } from "./readCollisionTopology";
 
 /**
- * Read a drawn cord as enclosing capsules around consecutive points of it, one
- * deformable body, with the tube drawn through them as their surface.
+ * Read a drawn mesh as the capsules that enclose it, one body whose parts move
+ * against one another, with the drawn triangles as their surface.
  *
- * The tube's ring vertices lie on the radius around each point, and every quad
- * between two rings lies in the convex capsule of their segment with the larger
- * of the two radii, so the capsules enclose the drawn tube: their separation
- * proves clearance.
+ * A round piece between two points lies in the convex capsule of its segment with
+ * the larger of the two radii, so the separation of the capsules proves clearance.
+ * Nothing asks what the mesh shows: a rope, a net, a branch and a boom are read alike.
  *
- * @param mesh The drawn tube.
- * @param identity The cord's path; segments append `/segment/<i>`.
- * @param cord The points and radius recorded with the tube.
+ * @param mesh The drawn mesh.
+ * @param identity The path of the mesh; segments append `/segment/<i>`.
+ * @param capsules The points, their radius and the segments between them.
  * @param budget Parts and posed vertices the frame may still spend.
  * @param add Receives each segment part and its share of the tube surface.
- * @returns Whether the part allowance prevented reading a cord part.
+ * @returns Whether the part allowance prevented reading a capsule.
  */
-export function readCollisionCord(
+export function readCollisionCapsules(
   mesh: THREE.Mesh,
   identity: string,
-  cord: AutoMovieRenderCollisionSource.ICord,
+  capsules: AutoMovieRenderCollisionSource.ICapsules,
   budget: ICollectCollisionPartsBudget,
   add: AddCollisionPart,
 ): boolean {
+  const { points, radius: given }: AutoMovieRenderCollisionSource.ICapsules = capsules;
   const group: IAutoMovieSceneCollision.IGroup = {
     id: identity,
     kind: "deformable-body",
@@ -52,47 +53,34 @@ export function readCollisionCord(
     e[9]!,
     e[10]!,
   );
-  // The tube's Float32 ring vertices lie on the radius; keep them inside.
+  // The drawn Float32 vertices lie on the radius; keep them inside.
   function radiusAt(point: number): number {
     const radius: number =
-      typeof cord.radius === "number" ? cord.radius : cord.radius[point]!;
+      typeof given === "number" ? given : given[point]!;
     return radius * stretch * (1 + 2 ** -16) + 2 ** -20;
   }
-  if (
-    cord.points.length < 6 ||
-    (typeof cord.radius === "number" &&
-    cord.radius <= 0)
-  ) {
+  if (points.length < 6 || (typeof given === "number" && given <= 0)) {
     if (!affordsCollisionWork(budget, "parts", 1)) return true;
     add({ id: identity, geometry: null }, undefined, "no-displayed-geometry");
     return false;
   }
-  function placedPoint(offset: number): THREE.Vector3 {
-    return new THREE.Vector3(
-      cord.points[offset],
-      cord.points[offset + 1],
-      cord.points[offset + 2],
-    ).applyMatrix4(mesh.matrixWorld);
-  }
+  const placedPoint = (point: number): THREE.Vector3 =>
+    new THREE.Vector3().fromArray(points, 3 * point).applyMatrix4(mesh.matrixWorld);
   let surface:
     | AutoMovieRenderInspectionGeometry.IPartSurface["read"]
     | null
     | undefined;
   const axis: THREE.Vector3 = new THREE.Vector3();
-  let end: THREE.Vector3 = placedPoint(0);
-  for (let offset: number = 3; offset + 2 < cord.points.length; offset += 3) {
-    const start: THREE.Vector3 = end;
-    end = placedPoint(offset);
+  for (const [index, [from, to]] of capsuleSegments(capsules).entries()) {
+    const start: THREE.Vector3 = placedPoint(from);
+    const end: THREE.Vector3 = placedPoint(to);
     const length: number = axis.subVectors(end, start).length();
     if (length <= 0) continue;
     if (!affordsCollisionWork(budget, "parts", 1)) return true;
     const segment: THREE.Line3 = new THREE.Line3(start, end);
-    const radius: number = Math.max(
-      radiusAt(offset / 3 - 1),
-      radiusAt(offset / 3),
-    );
+    const radius: number = Math.max(radiusAt(from), radiusAt(to));
     const part: IAutoMovieSceneCollision.IPart = collisionCapsule(
-      `${identity}/segment/${offset / 3 - 1}`,
+      `${identity}/segment/${index}`,
       group,
       segment,
       axis,

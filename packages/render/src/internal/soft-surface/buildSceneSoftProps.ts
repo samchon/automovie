@@ -8,7 +8,7 @@ import type { IAutoMovieRenderSceneSoftProps } from "../../scene/assembly/IAutoM
 import type { IAutoMovieRenderSoftBodyObject } from "../../scene/geometry/IAutoMovieRenderSoftBodyObject";
 import type { IAutoMovieRenderSoftPropView } from "../../scene/geometry/IAutoMovieRenderSoftPropView";
 import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
-import { bindCollisionCord } from "../collision-inspection/bindCollisionCord";
+import { bindCollisionCapsules } from "../collision-inspection/bindCollisionCapsules";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
@@ -100,7 +100,7 @@ export function buildSceneSoftProps(
         if (frame.shape?.type !== "line") entry.topology = undefined;
         else if (cord !== null) entry.topology = cord.topology;
         // Placed collision checks read the same points the tube was drawn through.
-        bindCollisionCord(
+        bindCollisionCapsules(
           entry.projection.object,
           cord?.source ?? null,
         );

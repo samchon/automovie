@@ -20,7 +20,7 @@ import { placeCollectedProxy } from "./placeCollectedProxy";
 import { placeMovingProxyLeaf } from "./placeMovingProxyLeaf";
 import { placePersistentProxyGeometry } from "./placePersistentProxyGeometry";
 import { queryDynamicAabbTree } from "./queryDynamicAabbTree";
-import { readBoundCollisionCord } from "./readBoundCollisionCord";
+import { readBoundCollisionCapsules } from "./readBoundCollisionCapsules";
 import { readCollisionIntangible } from "./readCollisionIntangible";
 import { removeDynamicAabbLeaf } from "./removeDynamicAabbLeaf";
 import { renewSkinPlacement } from "./renewSkinPlacement";
@@ -76,7 +76,7 @@ export function syncPersistentCollisionWorld(
     }
   }
 
-  // Batches and cords read what moved in them, and ask for a new world when a
+  // Meshes of many parts read what moved in them, and ask for a new world when a
   // part appeared or went away.
   for (const batch of world.batches)
     if (!syncCollisionBatch(batch, world.readings)) return false;
@@ -116,7 +116,7 @@ export function syncPersistentCollisionWorld(
     const p: IPersistentBodyProxy = proxies[i]!;
     const mesh: THREE.Mesh = p.mesh;
     const read: ICollisionPartRead | undefined = p.batch?.fresh.get(p.id);
-    if (p.batch === undefined && readBoundCollisionCord(mesh) !== undefined)
+    if (p.batch === undefined && readBoundCollisionCapsules(mesh) !== undefined)
       return false;
     // A material edited in place can change collision admission without a
     // new material object. Reuse that decision when replacing the proxy.

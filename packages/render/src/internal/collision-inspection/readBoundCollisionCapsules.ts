@@ -4,10 +4,10 @@ import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMo
 import type { IRecord } from "./IRecord";
 import { KEY } from "./KEY";
 
-/** Read drawn cord particles, or undefined for unbound objects. */
-export function readBoundCollisionCord(
+/** The round solids that enclose a drawn surface, or undefined without a record. */
+export function readBoundCollisionCapsules(
   object: THREE.Object3D,
-): AutoMovieRenderCollisionSource.ICord | undefined {
+): AutoMovieRenderCollisionSource.ICapsules | undefined {
   const record: IRecord | undefined = object.userData[KEY];
-  return record?.kind === "cord" ? record.source : undefined;
+  return record?.kind === "capsules" ? record.source : undefined;
 }

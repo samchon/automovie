@@ -403,7 +403,7 @@ function cord(count: number, ignored?: number): THREE.Mesh {
     new THREE.MeshBasicMaterial(),
   );
   mesh.name = "cord";
-  AutoMovieRenderCollisionSource.bindCord(mesh, {
+  AutoMovieRenderCollisionSource.bindCapsules(mesh, {
     points: Array.from({ length: count + 1 }, (_, i): number[] => [
       i - Number(ignored !== undefined && i > ignored),
       0,

@@ -21,10 +21,10 @@ import type { ICollisionPartLayer } from "./ICollisionPartLayer";
 import type { ICollisionPartOwner } from "./ICollisionPartOwner";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import { affordsCollisionWork } from "./affordsCollisionWork";
-import { readBoundCollisionCord } from "./readBoundCollisionCord";
+import { readBoundCollisionCapsules } from "./readBoundCollisionCapsules";
 import { readCollisionAssemblyContacts } from "./readCollisionAssemblyContacts";
 import { readCollisionAssemblyGroups } from "./readCollisionAssemblyGroups";
-import { readCollisionCord } from "./readCollisionCord";
+import { readCollisionCapsules } from "./readCollisionCapsules";
 import { readCollisionInstances } from "./readCollisionInstances";
 import { readCollisionIntangible } from "./readCollisionIntangible";
 import { readCollisionJointedBody } from "./readCollisionJointedBody";
@@ -35,9 +35,9 @@ import { readCollisionMesh } from "./readCollisionMesh";
  *
  * Plain boxes become exact displayed solids. Any other mesh, open or closed, a
  * skin or one with morph targets, and every drawn member of an instanced batch
- * become conservative world envelopes with a posed surface. A cord becomes
- * enclosing capsules around its solver segments, with its drawn tube as the
- * surface. A surface that only the GPU knows, bent by a bound deformation or cut
+ * become conservative world envelopes with a posed surface. A mesh with
+ * recorded capsules becomes one part for each of them, with its drawn triangles
+ * as the surface. A surface that only the GPU knows, bent by a bound deformation or cut
  * out by a picture, remains unsupported with a reason. A subtree
  * recorded as no solid, such as a film's effects and water, is not read. Each
  * mesh is
@@ -172,13 +172,13 @@ export function collectCollisionParts(
   let truncated: boolean = false;
   const identities: Map<THREE.Object3D, string> = new Map();
   for (const { mesh, path, group } of meshes) {
-    const cord: AutoMovieRenderCollisionSource.ICord | undefined =
-      readBoundCollisionCord(mesh);
+    const capsules: AutoMovieRenderCollisionSource.ICapsules | undefined =
+      readBoundCollisionCapsules(mesh);
     const instances: THREE.InstancedMesh | undefined =
-      cord === undefined && isInstancedMesh(mesh) ? mesh : undefined;
+      capsules === undefined && isInstancedMesh(mesh) ? mesh : undefined;
     const exhausted: boolean = !affordsCollisionWork(budget, "parts", 1);
-    // An ordinary mesh always reports a part. A batch or cord may have none.
-    if (exhausted && cord === undefined && instances === undefined) {
+    // An ordinary mesh always reports a part. A mesh of many parts may have none.
+    if (exhausted && capsules === undefined && instances === undefined) {
       truncated = true;
       break;
     }
@@ -189,12 +189,12 @@ export function collectCollisionParts(
     while (declared.has(identity)) identity += "#drawn";
     const filterActive: boolean =
       activeIds !== undefined &&
-      cord === undefined &&
+      capsules === undefined &&
       instances === undefined;
     if (filterActive && !activeIds!.has(identity)) continue;
     if (!exhausted) identities.set(mesh, identity);
-    if (cord !== undefined)
-      truncated = readCollisionCord(mesh, identity, cord, budget, add);
+    if (capsules !== undefined)
+      truncated = readCollisionCapsules(mesh, identity, capsules, budget, add);
     else if (instances !== undefined)
       truncated = readInstances(instances, identity, budget, add, readings);
     else

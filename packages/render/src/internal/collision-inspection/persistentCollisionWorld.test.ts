@@ -15,7 +15,7 @@ import { createFilmProductionCollisionCache } from "../production-admission/crea
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
 import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
 import { bindCollisionAssembly } from "./bindCollisionAssembly";
-import { bindCollisionCord } from "./bindCollisionCord";
+import { bindCollisionCapsules } from "./bindCollisionCapsules";
 import { bindCollisionIntangible } from "./bindCollisionIntangible";
 import { createPersistentCollisionWorld } from "./createPersistentCollisionWorld";
 import { createVersionedGeometryReadings } from "./createVersionedGeometryReadings";
@@ -45,7 +45,7 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
     place(1, 8);
     crowd.setMatrixAt(2, new THREE.Matrix4().makeScale(0, 0, 0));
     const bend = (x: number): void =>
-      bindCollisionCord(rope, { radius: 0.05, points: [0, -0.5, 0, x, 0, 0, 0, 0.5, 0] });
+      bindCollisionCapsules(rope, { radius: 0.05, points: [0, -0.5, 0, x, 0, 0, 0, 0.5, 0] });
     bend(0);
     scene.add(crowd, post, rope);
     const production: IAutoMovieRenderFilmProduction<unknown> = {

@@ -58,7 +58,7 @@ describe("softPropCordSurface", (): void => {
     // A quarter circle of 1 m in six spans.
     const arc = (angle: number): number[] => [Math.cos(angle), Math.sin(angle), 0];
     const particles: number[] = Array.from({ length: 7 }, (_: unknown, i: number): number[] => arc((i / 12) * Math.PI)).flat();
-    const { points } = built(cord(particles), 0.02).source;
+    const points: readonly number[] = Array.from(built(cord(particles), 0.02).source.points);
     for (let i: number = 0; i < particles.length; i += 3)
       assert.ok(points.some((_: number, k: number): boolean => k % 3 === 0 && [0, 1, 2].every((n) => points[k + n] === particles[i + n])));
     for (let k: number = 0; k + 5 < points.length; k += 3) {
