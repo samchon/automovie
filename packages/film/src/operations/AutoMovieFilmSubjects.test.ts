@@ -1554,8 +1554,8 @@ describe("AutoMovieGeometryService.lowerServiceNetwork", (): void => {
    * line the graph was checked against, in world coordinates, with an identity
    * placement that cannot drift from it.
    *
-   * It refuses lowering when structural service or wet-zone validation fails,
-   * raising the first violation by path. Successful lowering produces numerical
+   * What structural service or wet-zone validation finds stands beside the runs,
+   * which are drawn all the same. Lowering produces numerical
    * mesh records; it does not establish hydraulic operation or a rendered frame.
    *
    * Scenarios:
@@ -1569,9 +1569,9 @@ describe("AutoMovieGeometryService.lowerServiceNetwork", (): void => {
    *    each ring's points plus its repeated seam point, times the route points,
    *    plus one cap of the section's points at each end.
    * 4. The section's resolution is the caller's, and a section too coarse to close
-   *    is refused rather than drawn.
-   * 5. A graph defect and a wet-zone defect each refuse the drawing, quoting the
-   *    path the violation stands at.
+   *    is told and drawn with the sides that its radius needs.
+   * 5. A graph defect and a wet-zone defect each stand beside the drawing, quoting
+   *    the path the violation stands at.
    */
   test("A run is drawn from the same centre line the validator measured, and from nothing else", (): void => {
     const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
@@ -1683,8 +1683,8 @@ describe("AutoMovieGeometryService.lowerServiceNetwork", (): void => {
     for (const sides of [2, 4.5]) {
       const refused: ReturnType<typeof AutoMovieGeometryService.lowerServiceNetwork> =
         AutoMovieGeometryService.lowerServiceNetwork({ network, environment, sides });
-      assert.equal(refused.success, false);
-      assert.equal(refused.value, null);
+      assert.ok(!refused.success);
+      assert.equal(refused.value.models?.length, 10);
       assert.ok(refused.errors.some(({ kind, path, value }) =>
         kind === "range" && path === "$input.sides" && value === sides));
     }
@@ -1698,8 +1698,8 @@ describe("AutoMovieGeometryService.lowerServiceNetwork", (): void => {
         environment,
         sides: 8,
       });
-    assert.equal(graphDefect.success, false);
-    assert.equal(graphDefect.value, null);
+    assert.ok(!graphDefect.success);
+    assert.deepEqual(graphDefect.value, lowered);
     assert.ok(graphDefect.errors.some(({ path }) => path === "$input.segments[0].penetrations"));
 
     const zoneDefect: ReturnType<typeof AutoMovieGeometryService.lowerServiceNetwork> =
@@ -1712,8 +1712,8 @@ describe("AutoMovieGeometryService.lowerServiceNetwork", (): void => {
         environment,
         sides: 8,
       });
-    assert.equal(zoneDefect.success, false);
-    assert.equal(zoneDefect.value, null);
+    assert.ok(!zoneDefect.success);
+    assert.deepEqual(zoneDefect.value, lowered);
     assert.ok(zoneDefect.errors.some(({ path }) => path === "$input.zones[0].drains"));
   });
 });

@@ -11,13 +11,23 @@ const place = ([x, y, z]: Point): IAutoMovieVector3 => ({ x, y, z });
 const run = (id: string, from: string, to: string, radius: number, ...route: Point[]) => ({ id, from, to, radius, route: route.map(place) });
 const node = (id: string, ...ports: string[]) => ({ id, ports: ports.map((port) => ({ id: port })) });
 
+type Outline = readonly (readonly [number, number])[];
+/** A run of any section, `y` of which points up. */
+const duct = (id: string, from: string, to: string, outline: Outline, ...route: Point[]) =>
+  ({ id, from, to, profile: { outline: outline.map(([x, y]) => ({ x, y })), up: { x: 0, y: 1, z: 0 } }, route: route.map(place) });
+const box = (width: number, height: number): Outline =>
+  [[-width / 2, -height / 2], [width / 2, -height / 2], [width / 2, height / 2], [-width / 2, height / 2]];
+
 /** Pairs that clash, after a turn of the whole network about a skew axis. */
-function clashes(nodes: object[], segments: ReturnType<typeof run>[], turn: number = 0): string[] {
+function clashes(nodes: object[], segments: (ReturnType<typeof run> | ReturnType<typeof duct>)[], turn: number = 0): string[] {
   const share: number = Math.sin(turn / 2) / Math.sqrt(14);
   const rotation = { x: share, y: 2 * share, z: 3 * share, w: Math.cos(turn / 2) };
   const turned = segments.map((segment) => ({
     ...segment,
     route: segment.route.map((point) => AutoMovieGeometryQuaternion.rotateVector(rotation, point)),
+    ...("profile" in segment && {
+      profile: { ...segment.profile, up: AutoMovieGeometryQuaternion.rotateVector(rotation, segment.profile.up) },
+    }),
   }));
   return serviceSegmentClashes({ nodes, segments: turned } as unknown as IAutoMovieServiceNetwork)
     .map(({ left, right }): string => `${left}/${right}`);
@@ -34,6 +44,51 @@ test("two runs clash just below the sum of their radii and not just above, at an
     assert.deepEqual(clashes([], pair(0.15 + 1e-6), turn), []);
   }
   assert.deepEqual(clashes([], pair(0.15)), [], "runs that touch");
+});
+
+test("a duct clashes with its own width and height, and not with the circle round them", (): void => {
+  // 0.6 wide and 0.2 high along x. The pipe across it has a radius of 0.05.
+  const flat = duct("duct", "p1", "p2", box(0.6, 0.2), [-2, 0, 0], [2, 0, 0]);
+  const above = (height: number) => run("pipe", "p3", "p4", 0.05, [0, height, -1], [0, height, 1]);
+  const beside = (away: number) => run("pipe", "p3", "p4", 0.05, [0, -1, away], [0, 1, away]);
+  for (const turn of TURNS) {
+    assert.deepEqual(clashes([], [flat, above(0.15 - 1e-6)], turn), ["duct/pipe"]);
+    assert.deepEqual(clashes([], [flat, above(0.15 + 1e-6)], turn), []);
+    assert.deepEqual(clashes([], [flat, beside(0.35 - 1e-6)], turn), ["duct/pipe"]);
+    assert.deepEqual(clashes([], [flat, beside(0.35 + 1e-6)], turn), []);
+  }
+});
+
+test("a mitred corner of a duct is full to its outer edge", (): void => {
+  // The duct turns from x to z, so its outer edge stands at x = 2.3 and z = -0.3.
+  const bend = duct("duct", "p1", "p2", box(0.6, 0.2), [0, 0, 0], [2, 0, 0], [2, 0, 2]);
+  const post = (x: number, z: number) => run("post", "p3", "p4", 0.01, [x, -1, z], [x, 1, z]);
+  for (const turn of TURNS) {
+    assert.deepEqual(clashes([], [bend, post(2.28, -0.28)], turn), ["duct/post"]);
+    assert.deepEqual(clashes([], [bend, post(2.32, -0.32)], turn), []);
+    assert.deepEqual(clashes([], [bend, post(1.6, 0.4)], turn), []);
+  }
+});
+
+test("a cable lies in a tray without a clash and strikes its side", (): void => {
+  // Two centimetres of floor and sides round a hollow of 0.36 by 0.08, open at the top.
+  const channel: Outline = [[-0.2, -0.05], [0.2, -0.05], [0.2, 0.05], [0.18, 0.05], [0.18, -0.03], [-0.18, -0.03], [-0.18, 0.05], [-0.2, 0.05]];
+  const tray = duct("tray", "p1", "p2", channel, [0, 0, 0], [3, 0, 0]);
+  const cable = (side: number) => run("cable", "p3", "p4", 0.01, [-1, 0, side], [4, 0, side]);
+  for (const turn of TURNS) {
+    assert.deepEqual(clashes([], [tray, cable(0.1)], turn), []);
+    assert.deepEqual(clashes([], [tray, cable(0.175)], turn), ["tray/cable"]);
+  }
+});
+
+test("ducts overlap freely in the fitting they share and clash behind it", (): void => {
+  const tee = [node("tee", "t1", "t2")];
+  const main = duct("main", "t1", "p1", box(0.4, 0.2), [0, 0, 0], [5, 0, 0]);
+  const branch = (...way: Point[]) => duct("branch", "t2", "p2", box(0.2, 0.2), [0, 0, 0], ...way);
+  for (const turn of TURNS) {
+    assert.deepEqual(clashes(tee, [main, branch([0, 0, 3])], turn), []);
+    assert.deepEqual(clashes(tee, [main, branch([0, 0, 1], [2, 0, 1], [2, 0, -1])], turn), ["main/branch"]);
+  }
 });
 
 test("a diagonal run leaves the corners of its box free", (): void => {
