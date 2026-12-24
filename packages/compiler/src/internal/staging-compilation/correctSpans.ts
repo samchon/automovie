@@ -31,7 +31,8 @@ import { tellAt } from "./tellAt";
  * the step. Spans that ask the same of the same movement are solved once.
  *
  * It ends by itself, because each time between two solved seconds is divided a counted number
- * of times, and spans grow a counted number of times. What is then left is told. When a solve
+ * of times, and spans grow a counted number of times. Each movement is laid on from the last one, so a
+ * round lays only what its own spans change. What is then left is told. When a solve
  * finds nothing at all, the movement stays as the round before has left it. Of what the joining of
  * a span tells, only that of the corrections which stay is told.
  *
@@ -117,6 +118,9 @@ export function correctSpans(
     };
 
     const next: ISpanWork[] = [...plan.works];
+    const from: IMovement = movement.made === undefined
+      ? start
+      : { ...start, made: movement.made };
     // What frames ask for beside a finished movement is not among what is compared.
     const shared: ReturnType<typeof sharedSolves> = settled === undefined
       ? sharedSolves(timed, start, plan.works, found)
@@ -129,7 +133,7 @@ export function correctSpans(
         continue;
       }
       const below: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
-        ...start,
+        ...from,
         [layer]: [
           ...start[layer],
           ...correctionsOf(next.filter((one) => one !== work)),
@@ -147,7 +151,7 @@ export function correctSpans(
       next[index] = solved.value;
     }
     const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
-      ...start,
+      ...from,
       [layer]: [...start[layer], ...correctionsOf(next)],
     });
     if (!played.success) return stop(played, next[0]!);

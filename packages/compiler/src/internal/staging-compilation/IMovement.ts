@@ -7,6 +7,7 @@ import type {
 import type { IAddedLayer } from "./IAddedLayer";
 import type { IKeptGap } from "./IKeptGap";
 import type { ILaidRun } from "./ILaidRun";
+import type { IMadeMovement } from "./IMadeMovement";
 import type { IMovedFrame } from "./IMovedFrame";
 import type { IOutside } from "./IOutside";
 import type { IPasses } from "./IPasses";
@@ -84,6 +85,13 @@ export interface IMovement {
 
   /** What is wrong with what rolls in `pieces`. It is told for the movement that is played. */
   readonly slips: readonly IPasses.IFinding[];
+
+  /**
+   * The parts from which this movement, or one that it goes back to, was put
+   * together. The next one keeps what is still the same. Absent, all of it is
+   * laid.
+   */
+  readonly made?: IMadeMovement;
 }
 export namespace IMovement {
   /** A time in which the root of one body follows its own curves. */

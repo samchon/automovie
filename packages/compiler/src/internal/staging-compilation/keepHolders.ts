@@ -10,10 +10,15 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { IMadeMovement } from "./IMadeMovement";
 import type { IMovement } from "./IMovement";
+import type { IPieceChange } from "./IPieceChange";
 import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
+import { findPieceChanges } from "./findPieceChanges";
 import { holderLink } from "./holderLink";
+import { isMovedOtherwise } from "./isMovedOtherwise";
+import { isSameSection } from "./isSameSection";
 import { ledSections } from "./ledSections";
 import { placeLink } from "./placeLink";
 import { readPose } from "./readPose";
@@ -34,35 +39,111 @@ import { rootSections } from "./rootSections";
  * more than the tolerance is a jump that was stated. It is played, and the writer of the motion
  * tells it.
  *
+ * The entries are worked through in order of time, because each begins at what
+ * the one before it has become. One whose curves are those of before, and whose
+ * body and bearer came to its begin as before, keeps its answer.
+ *
  * @param led Times in which a root has places of its own although no base states them.
+ * @param last What was made last with the same staging and times. Absent, nothing.
  */
 export function keepHolders(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   led: readonly IMovement.ILed[],
-): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
+  last?: IMadeMovement.IKept,
+): IAutoMovieStagingResult<IMadeMovement.IKept> {
   const { passes, staging } = timed;
   const sections: readonly IRootSection[] = ledSections(
     rootSections(timed, true),
     led,
   );
-  let all: readonly IAutoMovieResolvedPieces[] = pieces;
-  for (const section of sections) {
-    const { body, interval } = section;
-    const second: number = interval.start;
-    const entry: IAutoMovieResolvedPieces | undefined = all.find(
-      (one) => one.body === body && one.interval.start === second,
+  const all: IAutoMovieResolvedPieces[] = [...pieces];
+  const givers: readonly (IRootSection | null)[] = pieces.map(
+    ({ body, interval }) =>
+      sections.find(
+        (one) => one.body === body && one.interval.start === interval.start,
+      ) ?? null,
+  );
+  const changes: Map<number, IPieceChange[]> =
+    last === undefined ? new Map() : findPieceChanges(last.given, pieces);
+  const order: readonly number[] = [...pieces.keys()].sort(
+    (a, b) => pieces[a]!.interval.start - pieces[b]!.interval.start || a - b,
+  );
+  for (const index of order) {
+    const entry: IAutoMovieResolvedPieces = pieces[index]!;
+    const old: number =
+      last?.given.findIndex(
+        ({ body, interval: { start, end } }) =>
+          body === entry.body &&
+          start === entry.interval.start &&
+          end === entry.interval.end,
+      ) ?? -1;
+    const met: IAutoMovieStagingResult<IAutoMovieResolvedPieces> =
+      old !== -1 &&
+      last!.given[old] === entry &&
+      isKept(entry, givers[index]!, last!.sections[old]!)
+        ? { success: true, value: last!.pieces[old]! }
+        : meet(entry, givers[index]!);
+    if (!met.success) return met;
+    all[index] = met.value;
+    if (last === undefined) continue;
+    const own: readonly IPieceChange[] | undefined = findPieceChanges(
+      old === -1 ? [] : [last.pieces[old]!],
+      [met.value],
+    ).get(entry.body);
+    if (own !== undefined)
+      changes.set(entry.body, [...(changes.get(entry.body) ?? []), ...own]);
+  }
+  return {
+    success: true,
+    value: { given: pieces, sections: givers, pieces: all },
+  };
+
+  /** Whether an entry begins at the place at which it began before. */
+  function isKept(
+    { body, holder, interval: { start } }: IAutoMovieResolvedPieces,
+    section: IRootSection | null,
+    before: IRootSection | null,
+  ): boolean {
+    if (section === null || before === null) return section === before;
+    const bearer: number =
+      holder === -1 ? -1 : (holderLink(staging, body, holder)?.body ?? -1);
+    return (
+      isSameSection(section, before) &&
+      [
+        { body, root: true },
+        ...(bearer === -1 ? [] : [{ body: bearer, root: false }]),
+      ].every(
+        (one) =>
+          !isMovedOtherwise(staging, changes, all, {
+            ...one,
+            interval: { start, end: start },
+          }),
+      )
     );
+  }
+
+  /** Let an entry begin at the place that is there. */
+  function meet(
+    entry: IAutoMovieResolvedPieces,
+    section: IRootSection | null,
+  ): IAutoMovieStagingResult<IAutoMovieResolvedPieces> {
+    const same: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = {
+      success: true,
+      value: entry,
+    };
+    const { body } = entry;
+    const second: number = entry.interval.start;
     const earlier: boolean = all.some(
       (one) => one.body === body && one.interval.end === second && one.interval.start < second,
     );
-    if (entry === undefined || !earlier) continue;
+    if (section === null || !earlier) return same;
     const link: { readonly body: number; readonly link: number } | null =
       entry.holder === -1
         ? { body: -1, link: -1 }
         : holderLink(staging, body, entry.holder);
     if (link === null || entry.place === null || entry.attitude === null)
-      continue;
+      return same;
 
     const before: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
       passes,
@@ -76,7 +157,7 @@ export function keepHolders(
     const own: IAutoMovieResolvedPose.IBody | undefined = before.value.bodies.find(
       (one) => one.body === body,
     );
-    if (own === undefined) continue;
+    if (own === undefined) return same;
     const bearer: IAutoMovieStagingResult<IAutoMovieRigidTransform> = placeLink(
       { passes, staging, pose: before.value, ...link },
     );
@@ -84,16 +165,16 @@ export function keepHolders(
     const place: IAutoMovieRigidTransform = relativeTo(bearer.value, own.root);
 
     const offset: Float64Array = offsetOf(entry.place, entry.attitude, place);
-    if (offset.every((value) => value === 0)) continue;
+    if (offset.every((value) => value === 0)) return same;
     const missed: boolean = isMissed(timed, section, offset);
-    if (missed && typeof section.by !== "number") continue;
+    if (missed && typeof section.by !== "number") return same;
     const rest: boolean = section.by === "rest" || missed;
     const until: number = rest
       ? entry.interval.end
       : nextMoment(timed, section);
     const added: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = passes.foldMotion(
       {
-        pieces: all,
+        pieces: [entry],
         corrections: [
           {
             body,
@@ -115,10 +196,8 @@ export function keepHolders(
         tolerance: staging.staging.tolerance,
       },
     );
-    if (!added.success) return added;
-    all = added.value;
+    return added.success ? { success: true, value: added.value[0]! } : added;
   }
-  return { success: true, value: all };
 }
 
 /** What the place that is there has more than the curves at their begin. */

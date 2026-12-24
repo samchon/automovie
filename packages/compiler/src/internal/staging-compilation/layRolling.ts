@@ -4,10 +4,16 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieKinematicsSurfaceRolling } from "@automovie/kinematics";
 
+import type { IMadeMovement } from "./IMadeMovement";
 import type { IPasses } from "./IPasses";
+import type { IPieceChange } from "./IPieceChange";
 import type { IRollingPlan } from "./IRollingPlan";
 import type { ITimed } from "./ITimed";
+import { bodiesOfFrame } from "./bodiesOfFrame";
+import { findPieceChanges } from "./findPieceChanges";
 import { foldAll } from "./foldAll";
+import { isMovedOtherwise } from "./isMovedOtherwise";
+import { isSameList } from "./isSameList";
 import { leadsOfRolling } from "./leadsOfRolling";
 import { locateFindings } from "./locateFindings";
 
@@ -18,43 +24,108 @@ import { locateFindings } from "./locateFindings";
  * one. So it has to be the last thing that is laid. Whatever reads or corrects the movement
  * then finds the wheels turned.
  *
+ * A body rolls anew where it, what it rolls on or what bears one of them moves
+ * otherwise than before. Its turn adds up over the whole way, so then all of it
+ * is laid again.
+ *
  * @param pieces The movement of all bodies without any rolling, with a place for each root.
+ * @param before What was laid last with the same staging and times. Absent, nothing.
  */
 export function layRolling(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   plan: IRollingPlan = leadsOfRolling(timed),
-): IAutoMovieStagingResult<IRolledMovement> {
+  before?: IMadeMovement.IRolled,
+): IAutoMovieStagingResult<IMadeMovement.IRolled> {
   const { passes, staging } = timed;
-  const findings: IPasses.IFinding[] = [];
+  const layers: IMadeMovement.ILayer[] = [];
+  const changes: Map<number, IPieceChange[]> =
+    before === undefined ? new Map() : findPieceChanges(before.given, pieces);
   let all: readonly IAutoMovieResolvedPieces[] = pieces;
-  for (const layer of plan.layers) {
-    const rolled = locateFindings(
-      staging,
-      staging.statements,
-      AutoMovieKinematicsSurfaceRolling.roll({ staging, pieces: all, ...layer }),
+  for (const [index, layer] of plan.layers.entries()) {
+    const last: IMadeMovement.ILayer | undefined = before?.layers[index];
+    const old: IMadeMovement.ILayer | undefined =
+      last?.layer.body === layer.body ? last : undefined;
+    const below: readonly IAutoMovieResolvedPieces[] = all.filter(
+      ({ body }) => body === layer.body,
     );
-    if (!rolled.success) findings.push(...rolled.errors);
-    findings.push(...(rolled.warnings ?? []));
-    const { corrections } = rolled.value;
+    const isKept: boolean =
+      old !== undefined &&
+      isSameLayer(old.layer, layer) &&
+      [
+        layer.body,
+        ...layer.leads.flatMap(({ statement }) =>
+          staging.statements[statement]!.frames.flatMap(bodiesOfFrame),
+        ),
+      ].every(
+        (body) =>
+          !isMovedOtherwise(staging, changes, all, {
+            body,
+            interval: { start: -Infinity, end: Infinity },
+            root: false,
+          }),
+      );
+    const { corrections, findings }: IRolling = isKept
+      ? old!
+      : roll(timed, all, layer);
+    const own: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> =
+      isKept && isSameList(old!.below, below)
+        ? { success: true, value: old!.pieces }
+        : foldAll(passes, below, corrections, staging.staging.tolerance);
+    if (!own.success) return own;
+    layers.push({ layer, below, corrections, pieces: own.value, findings });
+    if (before !== undefined)
+      changes.set(layer.body, [
+        ...(changes.get(layer.body) ?? []),
+        ...(old === undefined
+          ? [{ interval: { start: -Infinity, end: Infinity }, root: true }]
+          : (findPieceChanges(old.pieces, own.value).get(layer.body) ?? [])),
+      ]);
     if (corrections.length === 0) continue;
-    const sum: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = foldAll(
-      passes,
-      all,
-      corrections,
-      staging.staging.tolerance,
-    );
-    if (!sum.success) return sum;
-    all = sum.value;
+    let next: number = 0;
+    all = all.map((one) => (one.body === layer.body ? own.value[next++]! : one));
   }
-  return { success: true, value: { pieces: all, findings } };
+  return {
+    success: true,
+    value: {
+      given: pieces,
+      layers,
+      pieces: all,
+      findings: layers.flatMap(({ findings }) => findings),
+    },
+  };
 }
 
-/** A movement in which everything that rolls does so. */
-interface IRolledMovement {
-  /** The same array when nothing rolls. */
-  readonly pieces: readonly IAutoMovieResolvedPieces[];
+/** What rolling adds to one body, and what is wrong with it. */
+type IRolling = Pick<IMadeMovement.ILayer, "corrections" | "findings">;
 
-  /** What is wrong with it, to be told once for the movement that is played. */
-  readonly findings: readonly IPasses.IFinding[];
+function roll(
+  { staging }: ITimed,
+  pieces: readonly IAutoMovieResolvedPieces[],
+  layer: IRollingPlan.ILayer,
+): IRolling {
+  const rolled = locateFindings(
+    staging,
+    staging.statements,
+    AutoMovieKinematicsSurfaceRolling.roll({ staging, pieces, ...layer }),
+  );
+  const findings: IPasses.IFinding[] = rolled.success ? [] : [...rolled.errors];
+  findings.push(...(rolled.warnings ?? []));
+  return { corrections: rolled.value.corrections, findings };
+}
+
+/** Whether the same follows from the same relations up to the same seconds. */
+function isSameLayer(a: IRollingPlan.ILayer, b: IRollingPlan.ILayer): boolean {
+  return (
+    a.leads === b.leads &&
+    a.taken.length === b.taken.length &&
+    a.taken.every(({ coordinate, second, goesOn }, index) => {
+      const other: IRollingPlan.ILayer["taken"][number] = b.taken[index]!;
+      return (
+        coordinate === other.coordinate &&
+        second === other.second &&
+        goesOn === other.goesOn
+      );
+    })
+  );
 }

@@ -4,15 +4,18 @@ import type {
 } from "@automovie/interface";
 
 import type { IAddedLayer } from "./IAddedLayer";
+import type { IMadeMovement } from "./IMadeMovement";
 import type { IMovement } from "./IMovement";
 import type { IRollingPlan } from "./IRollingPlan";
 import type { ITimed } from "./ITimed";
 import { carryRoots } from "./carryRoots";
 import { foldAll } from "./foldAll";
+import { isSameList } from "./isSameList";
 import { keepHolders } from "./keepHolders";
 import { keepLocks } from "./keepLocks";
 import { keepRanges } from "./keepRanges";
 import { layAdded } from "./layAdded";
+import { layByBody } from "./layByBody";
 import { layJoints } from "./layJoints";
 import { layRolling } from "./layRolling";
 import { layRuns } from "./layRuns";
@@ -32,6 +35,14 @@ import { overlayAdded } from "./overlayAdded";
  *
  * It is the one place that lays the additions, between what is stated and what was solved. So who
  * writes a new stated curve has to know of none.
+ *
+ * It costs what has changed. Each part remembers what it was made from, by the
+ * identity of the curves. A body from which nothing is made otherwise keeps its
+ * curves, and a root is placed again only where it, what bears it or what it
+ * follows moves otherwise in that time.
+ *
+ * @param movement What is put together, with the parts of an earlier movement in
+ *   `made`. They count only at the same staging and seconds.
  */
 export function playMovement(
   timed: ITimed,
@@ -39,6 +50,13 @@ export function playMovement(
 ): IAutoMovieStagingResult<IMovement> {
   const { passes, staging } = timed;
   const { tolerance } = staging.staging;
+  const of: readonly unknown[] = [
+    staging, timed.schedule, timed.reads, timed.opened, timed.ways, timed.holders,
+  ];
+  const made: IMadeMovement | undefined =
+    movement.made !== undefined && isSameList(movement.made.of, of)
+      ? movement.made
+      : undefined;
   const added: IAddedLayer = layAdded(
     timed,
     movement.stated,
@@ -49,56 +67,134 @@ export function playMovement(
     ...movement.corrections,
     ...movement.raised,
   ];
-  const joints: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = foldAll(
-    passes,
-    overlayAdded(movement.stated, added),
-    solved.filter((one) => one.place === null),
-    tolerance,
+  const inner: readonly IAutoMovieResolvedPieces[] = solved.filter(
+    (one) => one.place === null,
+  );
+  const outer: readonly IAutoMovieResolvedPieces[] = solved.filter(
+    (one) => one.place !== null,
+  );
+  const moved: readonly IAutoMovieResolvedPieces[] = movement.runs.flatMap(
+    ({ run }) => run.pieces,
+  );
+  const free: readonly IAutoMovieResolvedPieces[] = moved.filter(
+    (one) => one.place !== null,
+  );
+
+  const joints: IAutoMovieStagingResult<IMadeMovement.IParts> = layByBody(
+    listInputs(movement.stated, added.pieces, inner, moved),
+    made?.joints,
+    (bodies) => {
+      const folded: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = foldAll(
+        passes,
+        only(overlayAdded(movement.stated, added), bodies),
+        only(inner, bodies),
+        tolerance,
+      );
+      if (!folded.success) return folded;
+      const stood: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepLocks(
+        timed,
+        keepRanges(timed, folded.value),
+      );
+      return stood.success
+        ? { success: true, value: layJoints(stood.value, movement.runs) }
+        : stood;
+    },
   );
   if (!joints.success) return joints;
-  const stood: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepLocks(
+  const carried: ReturnType<typeof carryRoots> = carryRoots(
     timed,
-    keepRanges(timed, joints.value),
-  );
-  if (!stood.success) return stood;
-  const carried: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots(
-    timed,
-    layJoints(stood.value, movement.runs),
+    listPieces(joints.value),
     movement.led,
+    made?.carried,
   );
   if (!carried.success) return carried;
-  const roots: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = foldAll(
-    passes,
-    carried.value,
-    solved.filter((one) => one.place !== null),
-    tolerance,
+  const rooted: IAutoMovieStagingResult<IMadeMovement.IParts> = layByBody(
+    listInputs(carried.value.pieces, outer, free),
+    made?.rooted,
+    (bodies) => {
+      const folded: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = foldAll(
+        passes,
+        only(carried.value.pieces, bodies),
+        only(outer, bodies),
+        tolerance,
+      );
+      return folded.success
+        ? { success: true, value: layRuns(folded.value, [{ pieces: free }]) }
+        : folded;
+    },
   );
-  if (!roots.success) return roots;
-  const free = movement.runs.map(({ run }) => ({
-    pieces: run.pieces.filter(({ place }) => place !== null),
-  }));
-  const kept: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepHolders(
+  if (!rooted.success) return rooted;
+  const kept: ReturnType<typeof keepHolders> = keepHolders(
     timed,
-    layRuns(roots.value, free),
+    listPieces(rooted.value),
     movement.led,
+    made?.kept,
   );
   if (!kept.success) return kept;
+  const laid: IAutoMovieStagingResult<IMadeMovement.IParts> = layByBody(
+    listInputs(kept.value.pieces, free),
+    made?.laid,
+    (bodies) => ({
+      success: true,
+      value: layRuns(only(kept.value.pieces, bodies), [{ pieces: free }]),
+    }),
+  );
+  if (!laid.success) return laid;
   const rolled: ReturnType<typeof layRolling> = layRolling(
     timed,
-    layRuns(kept.value, free),
+    listPieces(laid.value),
     handOver(timed.rolling, movement),
+    made?.rolled,
   );
-  return rolled.success
-    ? {
-        success: true,
-        value: {
-          ...movement,
-          added,
-          pieces: rolled.value.pieces,
-          slips: rolled.value.findings,
-        },
-      }
-    : rolled;
+  if (!rolled.success) return rolled;
+  return {
+    success: true,
+    value: {
+      ...movement,
+      added,
+      pieces: rolled.value.pieces,
+      slips: rolled.value.findings,
+      made: {
+        of,
+        joints: joints.value,
+        carried: carried.value,
+        rooted: rooted.value,
+        kept: kept.value,
+        laid: laid.value,
+        rolled: rolled.value,
+      },
+    },
+  };
+}
+
+/** What the curves of each body are made from, one list after the other. */
+function listInputs(
+  below: readonly IAutoMovieResolvedPieces[],
+  ...above: readonly (readonly IAutoMovieResolvedPieces[])[]
+): ReadonlyMap<number, readonly unknown[]> {
+  return new Map(
+    [...new Set(below.map(({ body }) => body))].map((body) => [
+      body,
+      [below, ...above].flatMap((list) => [
+        ...list.filter((one) => one.body === body),
+        // Else a thing at the end of one list would count as the first of the next.
+        null,
+      ]),
+    ]),
+  );
+}
+
+function listPieces(
+  parts: IMadeMovement.IParts,
+): readonly IAutoMovieResolvedPieces[] {
+  return [...parts.values()].flatMap(({ pieces }) => pieces);
+}
+
+function only(
+  pieces: readonly IAutoMovieResolvedPieces[],
+  bodies: ReadonlySet<number>,
+): readonly IAutoMovieResolvedPieces[] {
+  return pieces.filter(({ body }) => bodies.has(body));
 }
 
 /**

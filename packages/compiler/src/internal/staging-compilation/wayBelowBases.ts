@@ -55,16 +55,17 @@ export function wayBelowBases(
       }),
     },
   };
-  const played: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots(
+  const carried: ReturnType<typeof carryRoots> = carryRoots(
     own,
     [...bodies].map(
       (one) => (one === body ? undefined : known.get(one)) ?? resting(timed, one),
     ),
     [],
   );
-  if (!played.success) return played;
+  if (!carried.success) return carried;
+  const { pieces } = carried.value;
 
-  const entries: readonly IAutoMovieResolvedPieces[] = played.value.filter(
+  const entries: readonly IAutoMovieResolvedPieces[] = pieces.filter(
     (one) => one.body === body,
   );
   const whole: IAutoMovieResolvedPieces = resting(timed, body);
@@ -80,11 +81,11 @@ export function wayBelowBases(
   };
   const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval: whole.interval,
-    bends: bendsOf(own.staging, played.value, [body]),
+    bends: bendsOf(own.staging, pieces, [body]),
     read: (second: number, side: AutoMovieCompilerSide) => {
       const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
         own,
-        played.value,
+        pieces,
         [root],
         second,
         side,

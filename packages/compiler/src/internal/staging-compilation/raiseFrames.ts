@@ -117,6 +117,7 @@ export function raiseFrames(
     dropped.push(...gone);
     const next: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
       ...start,
+      ...(played.made === undefined ? {} : { made: played.made }),
       raised: [
         ...start.raised,
         ...works.flatMap(({ corrections }) => corrections),

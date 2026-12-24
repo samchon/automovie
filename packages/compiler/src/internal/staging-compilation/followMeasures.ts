@@ -3,7 +3,6 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagedMotion,
   IAutoMovieStagingAddition,
-  IAutoMovieStagingResult,
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsMotionAddition,
@@ -95,7 +94,7 @@ export function followMeasures(
   /** The movement below with a place for each root. */
   function write(): IAutoMovieStagedMotion | null {
     // What is wrong with these roots is told where they are laid to be played.
-    const carried: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots(
+    const carried: ReturnType<typeof carryRoots> = carryRoots(
       { ...timed, passes: { ...timed.passes, tell: () => undefined } },
       stated,
       led,
@@ -107,7 +106,7 @@ export function followMeasures(
     return AutoMovieKinematicsMotionWriting.write({
       staging,
       schedule,
-      pieces: carried.value,
+      pieces: carried.value.pieces,
       masses,
       loose: stiffLoose(staging, schedule),
       events: [],

@@ -5,6 +5,7 @@ import type {
 
 import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
 import type { ICarriedBases } from "./ICarriedBases";
+import type { IMadeMovement } from "./IMadeMovement";
 import type { IMovement } from "./IMovement";
 import type { IPasses } from "./IPasses";
 import type { ITimed } from "./ITimed";
@@ -60,15 +61,15 @@ export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
     overlayAdded(stated, added),
   );
   if (!stood.success) return stood;
-  const pieces: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots(
+  const carried: IAutoMovieStagingResult<IMadeMovement.ICarried> = carryRoots(
     timed,
     stood.value,
     [],
   );
-  if (!pieces.success) return pieces;
+  if (!carried.success) return carried;
   const rolled: ReturnType<typeof layRolling> = layRolling(
     timed,
-    pieces.value,
+    carried.value.pieces,
     timed.rolling,
   );
   if (!rolled.success) return rolled;

@@ -10,9 +10,11 @@ import type {
 } from "@automovie/interface";
 import type { AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
 
+import type { IMadeMovement } from "./IMadeMovement";
 import type { IMovement } from "./IMovement";
 import type { IMoving } from "./IMoving";
 import type { IPasses } from "./IPasses";
+import type { IPieceChange } from "./IPieceChange";
 import type { IRootCurves } from "./IRootCurves";
 import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
@@ -22,10 +24,14 @@ import { carryMotion } from "./carryMotion";
 import { chainCurves } from "./chainCurves";
 import { cutCurve } from "./cutCurve";
 import { cutPieces } from "./cutPieces";
+import { findCurveChange } from "./findCurveChange";
+import { findPieceChanges } from "./findPieceChanges";
 import { fitMotion } from "./fitMotion";
 import { fitRoot } from "./fitRoot";
 import { holderLink } from "./holderLink";
 import { invertMotion } from "./invertMotion";
+import { isMovedOtherwise } from "./isMovedOtherwise";
+import { isSameSection } from "./isSameSection";
 import { isStanding } from "./isStanding";
 import { keptDirections } from "./keptDirections";
 import { ledSections } from "./ledSections";
@@ -68,7 +74,8 @@ const WORLD: IAutoMovieResolvedFrameFixed = {
  * only where the holder changes, because its axes change there.
  *
  * It is asked again when joints have got other curves, because a held thing hangs on
- * them.
+ * them. A section keeps its answer while everything that it reads moves as before in its time,
+ * and what was told of it is told again.
  *
  * Bodies that follow each other in a ring are drawn all the same. One of them goes beside the last
  * known place of the other, and that is told.
@@ -78,12 +85,14 @@ const WORLD: IAutoMovieResolvedFrameFixed = {
  * @param laid One entry for each body over its whole time, whose root curves are those of
  *   its bases in the world or `null`.
  * @param led Times in which the root curves in `laid` count although no base states them.
+ * @param before What was made last with the same staging and times. Absent, nothing.
  */
 export function carryRoots(
   timed: ITimed,
   laid: readonly IAutoMovieResolvedPieces[],
   led: readonly IMovement.ILed[],
-): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
+  before?: IMadeMovement.ICarried,
+): IAutoMovieStagingResult<IMadeMovement.ICarried> {
   const { passes, staging } = timed;
   const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts({
     passes,
@@ -91,6 +100,9 @@ export function carryRoots(
   });
   if (!starts.success) return starts;
   const done: IAutoMovieResolvedPieces[] = [];
+  const found: IMadeMovement.ISection[] = [];
+  const changes: Map<number, IPieceChange[]> =
+    before === undefined ? new Map() : findPieceChanges(before.given, laid);
 
   /** The bodies of a movement just before a second, and at the first one where they begin. */
   const poseBefore = (
@@ -147,26 +159,117 @@ export function carryRoots(
     const entry: IAutoMovieResolvedPieces = laid.find(
       (one) => one.body === section.body,
     )!;
-    const root: IAutoMovieStagingResult<IRootCurves> = layRoot(
-      timed,
-      givers,
-      section,
-      entry,
-      known,
-      (second, bodies) => poseBefore(known, second, bodies),
+    const old: IMadeMovement.ISection | undefined = before?.sections.find(
+      (one) => isSameSection(one.section, section),
     );
-    if (!root.success) return blame(timed, section, root);
+    const isKept: boolean =
+      old !== undefined &&
+      late.length === 0 &&
+      listReads(timed, section).every(
+        (read) => !isMovedOtherwise(staging, changes, done, read),
+      );
+    let root: IRootCurves;
+    let told: IMadeMovement.ISection["told"];
+    if (isKept) {
+      ({ root, told } = old!);
+      told.forEach((one) => passes.tell(...one));
+    } else {
+      const heard: Parameters<IPasses["tell"]>[] = [];
+      const answer: IAutoMovieStagingResult<IRootCurves> = layRoot(
+        {
+          ...timed,
+          passes: {
+            ...passes,
+            tell: (...one) => {
+              heard.push(one);
+              passes.tell(...one);
+            },
+          },
+        },
+        givers,
+        section,
+        entry,
+        known,
+        (second, bodies) => poseBefore(known, second, bodies),
+      );
+      if (!answer.success) return blame(timed, section, answer);
+      root = answer.value;
+      told = heard;
+      if (before !== undefined)
+        changes.set(section.body, [
+          ...(changes.get(section.body) ?? []),
+          ...compareRoots(old?.root ?? null, root, section.interval),
+        ]);
+    }
+    found.push({ section, root, told });
     done.push({
       ...cutPieces(entry, section.interval),
       holder: section.holder,
-      place: root.value.place,
-      attitude: root.value.attitude,
+      place: root.place,
+      attitude: root.attitude,
     });
   }
   return {
     success: true,
-    value: staging.bodies.flatMap((_, body) => joinEntries(done, body, laid)),
+    value: {
+      given: laid,
+      sections: found,
+      pieces: staging.bodies.flatMap((_, body) =>
+        before !== undefined && !(changes.get(body)?.length ?? 0)
+          ? before.pieces.filter((one) => one.body === body)
+          : joinEntries(done, body, laid),
+      ),
+    },
   };
+}
+
+/** What a section reads of each body, and when. */
+function listReads(
+  { staging, schedule, reads }: ITimed,
+  section: IRootSection,
+): readonly Parameters<typeof isMovedOtherwise>[3][] {
+  const { body, holder, by, interval } = section;
+  const begin: IAutoMovieMotionInterval = {
+    start: interval.start,
+    end: interval.start,
+  };
+  if (typeof by === "number")
+    return reads.statements[by]!.values.flatMap(({ moment }) => {
+      const second: number = schedule.seconds[moment]!;
+      return staging.statements[by]!.frames.flatMap(bodiesOfFrame).map((one) => ({
+        body: one,
+        interval: { start: second, end: second },
+        root: false,
+      }));
+    });
+  const bearer: number =
+    holder === -1 ? -1 : (holderLink(staging, body, holder)?.body ?? -1);
+  return [
+    { body, interval: by === "base" ? interval : begin, root: true },
+    ...(bearer === -1 ? [] : [{ body: bearer, interval: begin, root: false }]),
+    ...sourcesOfSection(staging, section).map((one) => ({
+      body: one,
+      interval,
+      root: false,
+    })),
+  ];
+}
+
+/** When a root moves otherwise in its section than before. */
+function compareRoots(
+  before: IRootCurves | null,
+  after: IRootCurves,
+  interval: IAutoMovieMotionInterval,
+): readonly IPieceChange[] {
+  if (before === null) return [{ interval, root: true }];
+  return (["place", "attitude"] as const).flatMap((name) => {
+    const change: IAutoMovieMotionInterval | null = findCurveChange(
+      before[name],
+      after[name],
+      interval,
+    );
+    return change === null ? [] : [{ interval: change, root: true }];
+  });
 }
 
 function layRoot(
