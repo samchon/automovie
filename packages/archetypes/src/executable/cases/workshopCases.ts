@@ -33,6 +33,7 @@ function ownRazor(change: Partial<AutoMovieArchetypeShavingRazor.IParams>) {
   return AutoMovieArchetypeShavingRazor.create({
     location: { file: "src/executable/cases/workshopCases.ts", line: 26, column: 10 },
     ...CARE_INPUTS.razor,
+    model: "specimen",
     length: 0.145,
     mass: 0.05,
     headWidth: 0.046,
@@ -62,6 +63,9 @@ function ownRod(change: Partial<AutoMovieArchetypeSpinningRod.IParams>) {
     knobLength: 0.035,
     guide: 0.016,
     line: 0.0004,
+    reelHeight: 0.07,
+    reelRise: 0.06,
+    guides: 8,
     ...change,
   });
 }
@@ -979,6 +983,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("y", "length"),
       spans("y", "gripLength", ["butt-grip"]),
       spans("y", "spoolLength", ["spool"]),
+      spans("y", "reelHeight", ["reel"]),
       {
         name: "the knob has turned level with its hub",
         read: { type: "distance", from: { site: "crank" }, to: { site: "handle" }, along: "y" },

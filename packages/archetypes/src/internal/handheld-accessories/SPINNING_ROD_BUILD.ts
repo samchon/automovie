@@ -19,4 +19,10 @@ export const SPINNING_ROD_BUILD: Readonly<
   knobLength: 0.025,
   guide: 0.01,
   line: 0.0003,
+  reelWidth: 0.02,
+  reelHeight: 0.05,
+  reelDepth: 0.03,
+  reelRise: 0.05,
+  reelRod: 0.008,
+  rotorWire: 0.004,
 };

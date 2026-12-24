@@ -7,13 +7,13 @@ import type {
 import { SPINNING_ROD_UNITS } from "../../../internal/handheld-accessories/SPINNING_ROD_UNITS";
 import { createSpinningRodArchetype } from "../../../internal/handheld-accessories/createSpinningRodArchetype";
 
-/** Constructs the spinning rod archetype from its recipe. */
+/** A fishing rod with a spinning reel that takes up its line. */
 export namespace AutoMovieArchetypeSpinningRod {
   /**
    * A spinning rod with its reel: the rod standing on its butt along `+Y`, the
    * reel hanging under it toward `-Z` just above the grip, its handle on the
    * left (`-X`) turning about the reel's axis across the rod. The handle drives
-   * the rotor round the spool, off which the line runs through six guides to
+   * the rotor round the spool, off which the line runs through the guides to
    * the tip.
    *
    * - `grip`: the rod's grip the rod hand takes.
@@ -74,7 +74,9 @@ export namespace AutoMovieArchetypeSpinningRod {
    * at the tip; how far the reel's middle hangs from the rod's axis; the spool's
    * diameter and length; how far the knob's end stands out from the reel's
    * middle, and the knob's diameter and length; a guide ring's inner diameter
-   * and the line's diameter.
+   * and the line's diameter; the width, height and depth of the reel's gear case
+   * and how far its middle stands above the grip; the diameter of the reel's
+   * stem, axle and arm, and that of the rotor's wire.
    */
   export type BuildDimension =
     | "gripLength"
@@ -87,7 +89,13 @@ export namespace AutoMovieArchetypeSpinningRod {
     | "knobDiameter"
     | "knobLength"
     | "guide"
-    | "line";
+    | "line"
+    | "reelWidth"
+    | "reelHeight"
+    | "reelDepth"
+    | "reelRise"
+    | "reelRod"
+    | "rotorWire";
 
   /**
    * Every dimension. `maximumLength` is the author's own bound on `length`. The
@@ -124,8 +132,14 @@ export namespace AutoMovieArchetypeSpinningRod {
      * @exclusiveMinimum 0
      */
     bow?: number;
+    /**
+     * How many guides the line runs through, the last one at the tip; 6 when absent.
+     *
+     * @type uint
+     * @minimum 2
+     */
+    guides?: number;
     /** A unique scene identifier, defaulting to the family name. */
     id?: string;
   }
-
 }

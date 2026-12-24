@@ -55,6 +55,12 @@ export function createZipperPouchArchetype(
   const TAB = quantity<Dimension>("tab");
   const TRAVEL = quantity<Dimension>("travel");
   const LIP = quantity<Dimension>("lip");
+  // The tab lies forward of its stem, flush with the stem's far side, so that a
+  // fingertip reaches its underside.
+  const FORWARD = scaled<Dimension>(
+    -0.5,
+    difference<Dimension>(quantity("tabDepth"), quantity("stemDepth")),
+  );
   // The closed tab stands half its run back of the middle.
   const START = scaled<Dimension>(-0.5, TRAVEL);
   // A stop stands half the run and half the tab out from the middle.
@@ -76,6 +82,12 @@ export function createZipperPouchArchetype(
         seam: "m",
         tab: "m",
         tabRise: "m",
+        tabThickness: "m",
+        tabDepth: "m",
+        stemDepth: "m",
+        stopHeight: "m",
+        stopDepth: "m",
+        lipRun: "m",
         travel: "m",
         opening: "degrees",
         mass: "kg",
@@ -90,6 +102,15 @@ export function createZipperPouchArchetype(
         seam: size("The mouth is sewn shut at both ends."),
         tab: size("The tab has a size."),
         tabRise: size("The tab stands over the mouth."),
+        tabThickness: size("The tab has a thickness."),
+        tabDepth: {
+          ...size("The tab reaches forward of its stem."),
+          minimum: "stemDepth",
+        },
+        stemDepth: size("The tab stands on a stem."),
+        stopHeight: size("A stop stands on the mouth."),
+        stopDepth: size("A stop lies across the mouth."),
+        lipRun: size("A lip opens while the stem runs on."),
         travel: size("The tab runs along the mouth."),
         opening: {
           ...authoredLimit("degrees", "A lip swings up and not over."),
@@ -163,7 +184,7 @@ export function createZipperPouchArchetype(
         },
         {
           id: `stop-${sign}`,
-          shape: { type: "box", width: SKIN, height: 0.003, depth: 0.012 },
+          shape: { type: "box", width: SKIN, height: quantity("stopHeight"), depth: quantity("stopDepth") },
           color: METAL,
         },
       ]),
@@ -173,13 +194,18 @@ export function createZipperPouchArchetype(
           type: "box",
           width: TAB,
           height: quantity<Dimension>("tabRise"),
-          depth: 0.004,
+          depth: quantity("stemDepth"),
         },
         color: METAL,
       },
       {
         id: "tab",
-        shape: { type: "box", width: TAB, height: 0.003, depth: 0.016 },
+        shape: {
+          type: "box",
+          width: TAB,
+          height: quantity("tabThickness"),
+          depth: quantity("tabDepth"),
+        },
         color: "#707075",
       },
       ...SIDES.map(
@@ -230,7 +256,7 @@ export function createZipperPouchArchetype(
                 align: { x: "max" },
                 turn: { z: -90 },
               },
-              over: LIP_OPENING,
+              over: quantity<Dimension>("lipRun"),
             },
           },
         ],
@@ -269,11 +295,10 @@ export function createZipperPouchArchetype(
         child: { part: "slider-stem", align: { y: "min" } },
       },
       {
-        // Forward of the stem, so a fingertip reaches the tab's underside.
         parent: {
           part: "slider-stem",
           align: { y: "max" },
-          offset: { z: -0.006 },
+          offset: { z: FORWARD },
         },
         child: { part: "tab" },
       },
@@ -324,14 +349,14 @@ export function createZipperPouchArchetype(
       },
       {
         id: "thumb",
-        at: { part: "tab", align: { y: "max" }, offset: { z: -0.006 } },
+        at: { part: "tab", align: { y: "max" }, offset: { z: FORWARD } },
       },
       {
         id: "index",
         at: {
           part: "tab",
           align: { y: "min" },
-          offset: { z: -0.006 },
+          offset: { z: FORWARD },
           turn: { x: 180 },
         },
       },
@@ -351,6 +376,3 @@ export function createZipperPouchArchetype(
     physics: { mass: quantity<Dimension>("mass"), material: "fabric" },
   };
 }
-
-/** How far the stem's trailing face runs past a lip's far edge before it is open. */
-const LIP_OPENING: number = 0.02;

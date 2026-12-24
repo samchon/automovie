@@ -23,6 +23,12 @@ export const SPINNING_ROD_UNITS: Readonly<
   knobLength: "m",
   guide: "m",
   line: "m",
+  reelWidth: "m",
+  reelHeight: "m",
+  reelDepth: "m",
+  reelRise: "m",
+  reelRod: "m",
+  rotorWire: "m",
   reelTop: "m",
   crankRoom: "m",
 };

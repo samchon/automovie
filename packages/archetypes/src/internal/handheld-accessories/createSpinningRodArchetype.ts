@@ -17,9 +17,6 @@ import { SPINNING_ROD_UNITS } from "./SPINNING_ROD_UNITS";
 type Dimension = AutoMovieArchetypeSpinningRod.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-/** Authored gear case of the reel, metres, and its middle above the grip. */
-const CASE = { width: 0.02, height: 0.05, depth: 0.03, rise: 0.05 } as const;
-
 /**
  * A spinning rod standing on its butt along `+Y`, with its reel toward `-Z`
  * just above the grip. The blank narrows from the grip to the tip. The reel's
@@ -36,7 +33,7 @@ export function createSpinningRodArchetype(
   AutoMovieArchetypeSpinningRod.Affordance,
   Dimension
 > {
-  const { location, id, bow, ...sizes } = params;
+  const { location, id, bow, guides = GUIDES, ...sizes } = params;
   const bounded: boolean = sizes.maximumLength !== undefined;
   const length = quantity<Dimension>("length");
   const crank = quantity<Dimension>("crank");
@@ -50,7 +47,9 @@ export function createSpinningRodArchetype(
   const reach = quantity<Dimension>("handleReach");
   const guide = quantity<Dimension>("guide");
   const line: Bind = scaled(0.5, quantity<Dimension>("line"));
-  const reel: Bind = sum(grip, CASE.rise);
+  const wire: Bind = scaled(0.5, quantity<Dimension>("rotorWire"));
+  const rod: Bind = scaled(0.5, quantity<Dimension>("reelRod"));
+  const reel: Bind = sum(grip, quantity("reelRise"));
   const hung: Bind = scaled(-1, crank);
   // The arm stands where the knob begins.
   const side: Bind = scaled(-1, difference(reach, knobLength));
@@ -58,18 +57,18 @@ export function createSpinningRodArchetype(
   const under: Bind = sum(blank, scaled(0.5 + GUIDE_WIRE, guide));
   const end: Bind = difference(length, scaled(0.5 * GUIDE_WIRE, guide));
   const spacing: Bind = scaled(
-    1 / GUIDES,
+    1 / guides,
     difference(length, quantity<Dimension>("reelTop")),
   );
   /** Where the line passes a guide, on the rod and so on the link that carries it. */
   const passing = (k: number): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension> => ({
     part: "rod",
     offset: {
-      y: difference(difference(end, scaled(GUIDES - 1 - k, spacing)), grip),
+      y: difference(difference(end, scaled(guides - 1 - k, spacing)), grip),
       z: scaled(-1, under),
     },
   });
-  const reaches = Array.from({ length: GUIDES }, (_, k) => k);
+  const reaches = Array.from({ length: guides }, (_, k) => k);
   const size = authoredLimit<Dimension>(
     "m",
     "Positive measured specimen dimension.",
@@ -120,9 +119,15 @@ export function createSpinningRodArchetype(
         knobLength: size,
         guide: { ...size, minimum: "line", source: "The line runs through its guides." },
         line: size,
+        reelWidth: size,
+        reelHeight: size,
+        reelDepth: size,
+        reelRise: size,
+        reelRod: size,
+        rotorWire: size,
       },
       laws: {
-        reelTop: sum(reel, sum(0.5 * CASE.height, spoolLength)),
+        reelTop: sum(reel, sum(scaled(0.5, quantity("reelHeight")), spoolLength)),
         crankRoom: difference(reel, scaled(0.5, knobDiameter)),
       },
     },
@@ -144,14 +149,19 @@ export function createSpinningRodArchetype(
       roundPart("butt-grip", scaled(0.5, gripDiameter), grip, "#b08a5a"),
       {
         id: "reel",
-        shape: { type: "box", width: CASE.width, height: CASE.height, depth: CASE.depth },
+        shape: {
+          type: "box",
+          width: quantity("reelWidth"),
+          height: quantity("reelHeight"),
+          depth: quantity("reelDepth"),
+        },
         color: "#7d8288",
       },
       {
         id: "stem",
         shape: {
           type: "strut",
-          radius: ROD,
+          radius: rod,
           from: { part: "reel", align: { z: "max" } },
           to: { part: null, offset: { y: reel, z: scaled(-1, blank) } },
         },
@@ -162,9 +172,9 @@ export function createSpinningRodArchetype(
         id: "rotor",
         shape: {
           type: "strut",
-          radius: WIRE,
-          from: { part: "spool", align: { y: "min" }, offset: { x: sum(spool, WIRE) } },
-          to: { part: "spool", align: { y: "max" }, offset: { x: sum(spool, WIRE) } },
+          radius: wire,
+          from: { part: "spool", align: { y: "min" }, offset: { x: sum(spool, wire) } },
+          to: { part: "spool", align: { y: "max" }, offset: { x: sum(spool, wire) } },
         },
         color: "#4a4e53",
       },
@@ -172,7 +182,7 @@ export function createSpinningRodArchetype(
         id: "axle",
         shape: {
           type: "strut",
-          radius: ROD,
+          radius: rod,
           from: { part: "reel", align: { x: "min" } },
           to: { part: "reel", offset: { x: side } },
         },
@@ -182,7 +192,7 @@ export function createSpinningRodArchetype(
         id: "arm",
         shape: {
           type: "strut",
-          radius: ROD,
+          radius: rod,
           from: { part: "reel", offset: { x: side } },
           to: { part: "reel", offset: { x: side, y: hung } },
         },
@@ -234,7 +244,7 @@ export function createSpinningRodArchetype(
             } as const,
             {
               id: "line-rod",
-              shape: { type: "strut", radius: line, from: passing(0), to: passing(GUIDES - 1) },
+              shape: { type: "strut", radius: line, from: passing(0), to: passing(guides - 1) },
               color: LINE,
             } as const,
           ]
@@ -276,7 +286,7 @@ export function createSpinningRodArchetype(
         parts: ["guide", "foot"],
         at: { part: null, offset: { y: end } },
         course: { type: "line", along: "y", align: "max" },
-        count: GUIDES,
+        count: guides,
         spacing,
       },
     ],
@@ -368,17 +378,13 @@ export function createSpinningRodArchetype(
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "plastic" },
   };
 }
-/** Authored radii of the reel's rods and of the rotor's wire, metres. */
-const ROD: number = 0.004;
-
-const WIRE: number = 0.002;
 
 const LINE: string = "#cfe3ea";
 
 /** Authored links of a bent rod, two to four between two guides. */
 const LINKS: number = 16;
 
-/** Rings the line runs through, the last at the tip. */
+/** Rings the line runs through where the author states none, the last at the tip. */
 const GUIDES: number = 6;
 
 /** Share of a guide ring's inner diameter that its wire is thick. */

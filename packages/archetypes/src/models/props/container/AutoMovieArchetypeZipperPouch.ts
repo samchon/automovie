@@ -6,7 +6,7 @@ import type {
 
 import { createZipperPouchArchetype } from "../../../internal/handheld-accessories/createZipperPouchArchetype";
 
-/** Constructs the stationary zipper pouch from its recipe. */
+/** A stationary pouch whose straight zipper opens its mouth. */
 export namespace AutoMovieArchetypeZipperPouch {
   /**
    * A stationary accessory pouch whose straight zipper opens a hollow interior.
@@ -58,6 +58,22 @@ export namespace AutoMovieArchetypeZipperPouch {
 
     /** The tab's height over the mouth, metres. */
     tabRise: number;
+
+    /** The tab's thickness, metres. */
+    tabThickness: number;
+
+    /** The tab across the zipper, forward from its stem's far side, metres. */
+    tabDepth: number;
+
+    /** The stem under the tab across the zipper, metres. */
+    stemDepth: number;
+
+    /** An end stop's height over the mouth and its extent across it, metres. */
+    stopHeight: number;
+    stopDepth: number;
+
+    /** How far the stem runs past a lip's far edge until that lip is open, metres. */
+    lipRun: number;
 
     /** How far the tab runs, metres. */
     travel: number;
