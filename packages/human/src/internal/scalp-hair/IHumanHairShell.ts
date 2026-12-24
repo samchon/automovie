@@ -1,5 +1,8 @@
 /** Skin of one head as a distance from its centre in every direction. */
 export interface IHumanHairShell {
+  /** Height of the base of the neck over the centre, under which the shell does not stand for the skin, metres. */
+  readonly base: number;
+
   /**
    * Distance from the centre to the skin along a direction, metres.
    *

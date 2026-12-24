@@ -9,7 +9,6 @@ import type {
 
 import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentChange";
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
-import { HUMAN_PIGMENT_RANGES } from "./HUMAN_PIGMENT_RANGES";
 import { HUMAN_SKIN_REGIONS } from "./HUMAN_SKIN_REGIONS";
 import { HUMAN_SKIN_SURFACE } from "./HUMAN_SKIN_SURFACE";
 import type { HumanSkinPigments } from "./HumanSkinPigments";
@@ -30,8 +29,8 @@ import { spreadHumanSkinMask } from "./spreadHumanSkinMask";
 import { weighHumanSkinRegions } from "./weighHumanSkinRegions";
 
 /**
- * Resolve admitted pigmentation and skin finish on one immutable prepared
- * generation without changing it.
+ * Resolve pigmentation and skin finish on one immutable prepared generation without
+ * changing it. Both come as `settleHumanSkinFinish` leaves them.
  *
  * Omitting both groups returns undefined, the prepared appearance. Each
  * omitted group keeps its prepared default: pigmentation keeps the base
@@ -65,7 +64,6 @@ import { weighHumanSkinRegions } from "./weighHumanSkinRegions";
  *   under the lips and the light free edge all over a nail.
  * @param globe Eyeballs of the person. Without them the mean of adults holds.
  * @param table Regions that depart from the ordinary colour.
- * @throws RangeError for a value outside the admitted contracts.
  * @throws Error when the generation behind the reader has been replaced.
  */
 export function prepareHumanSkinAppearance(
@@ -100,13 +98,7 @@ export function prepareHumanSkinAppearance(
       throw new Error("Stale skin appearance generation");
     if (pigmentation === undefined && appearance === undefined)
       return undefined;
-    let oil: number | null = null;
-    if (appearance !== undefined) {
-      const oiliness: number = appearance.oiliness;
-      if (oiliness < 0 || oiliness > 1)
-        throw new RangeError("Skin oiliness outside the appearance contract");
-      oil = oiliness;
-    }
+    const oil: number | null = appearance === undefined ? null : appearance.oiliness;
     if (pigmentation === undefined) {
       if (last?.base === null && last.specularIntensity === oil) return last;
       last = {
@@ -118,12 +110,6 @@ export function prepareHumanSkinAppearance(
     const {
       melanin, eumelaninShare, haemoglobin, epidermisMm, oxygenation,
     }: IAutoMovieHumanPigmentation = pigmentation;
-    if (!admits("melanin", melanin))
-      throw new RangeError("Melanin outside the pigmentation contract");
-    if (eumelaninShare < 0 || eumelaninShare > 1)
-      throw new RangeError("Eumelanin share outside the pigmentation contract");
-    if (!admits("haemoglobin", haemoglobin))
-      throw new RangeError("Haemoglobin outside the pigmentation contract");
     const input: HumanSkinPigments = {
       melanin,
       eumelaninShare,
@@ -138,12 +124,6 @@ export function prepareHumanSkinAppearance(
     };
     const redness: number = appearance?.flush ?? USUAL;
     const darkness: number = appearance?.eyeShade ?? USUAL;
-    const validComplexion: boolean = redness >= 0 &&
-      redness <= 1 &&
-      darkness >= 0 &&
-      darkness <= 1;
-    if (!validComplexion)
-      throw new RangeError("Skin flush or eye shade outside the appearance contract");
     if (rows !== undefined && pattern !== seed) {
       rows = undefined;
       tone = undefined;
@@ -211,12 +191,6 @@ export function prepareHumanSkinAppearance(
     };
     return last;
   };
-}
-
-/** Whether the contract admits an amount of a pigment. */
-function admits(pigment: "haemoglobin" | "melanin", value: number): boolean {
-  const [least, most]: readonly [number, number] = HUMAN_PIGMENT_RANGES[pigment];
-  return value >= least && value <= most;
 }
 
 /** Largest gamut clip of any region. */

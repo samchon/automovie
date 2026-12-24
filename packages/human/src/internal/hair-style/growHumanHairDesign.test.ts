@@ -20,6 +20,7 @@ import { growHumanHairDesign } from "./growHumanHairDesign";
 const RADIUS: number = 0.09;
 const CENTRE: AutoMovieVector3Tuple = [0.2, 1.5, -0.1];
 const shell: IHumanHairShell = {
+  base: -0.13,
   radius: (): number => RADIUS,
   clear: (points: Float64Array, at: number, margin: number): void => {
     const far: number = Math.hypot(points[at]!, points[at + 1]!, points[at + 2]!);

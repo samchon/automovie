@@ -94,6 +94,7 @@ export function prepareHumanHairShell(
   }
 
   return {
+    base,
     radius: (x: number, y: number, z: number): number =>
       read(Math.atan2(y, Math.hypot(x, z)), Math.atan2(z, x)),
     clear(points: Float64Array, at: number, margin: number): void {

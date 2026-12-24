@@ -7,6 +7,7 @@ import type {
   IAutoMovieHumanSkinSites,
 } from "@automovie/interface";
 
+import { HUMAN_SKIN_ANYWHERE } from "./HUMAN_SKIN_ANYWHERE";
 import { HUMAN_SKIN_MARK_KINDS } from "./HUMAN_SKIN_MARK_KINDS";
 import type { HumanSkinMarkName } from "./HumanSkinMarkName";
 import type { IHumanPlacedSkinMark } from "./IHumanPlacedSkinMark";
@@ -22,12 +23,11 @@ import type { IHumanSkinMarkLayer } from "./IHumanSkinMarkLayer";
  * zero amount or contrast costs nothing and leaves nothing. A kind with an onset
  * spreads with the amount.
  *
- * @param appearance The authored seed and marks.
+ * @param appearance The seed and marks, as `settleHumanSkinFinish` leaves them.
  * @param weigh Weights of the named places under the given shares.
  * @param place Skin under the marks of one kind that are put at a place, given their usual
  *   diameter and their path in the author's record.
  * @param closed One per triangle that no mark reaches.
- * @throws RangeError For a value outside its contract.
  */
 export function listHumanSkinMarkLayers(
   appearance: Pick<IAutoMovieHumanSkinAppearance, "seed" | "marks">,
@@ -37,7 +37,7 @@ export function listHumanSkinMarkLayers(
   ) => readonly IHumanPlacedSkinMark[],
   closed?: Uint8Array,
 ): IHumanSkinMarkLayer[] {
-  const seed: number = admitSeed(appearance.seed ?? 0);
+  const seed: number = appearance.seed ?? 0;
   const layers: IHumanSkinMarkLayer[] = [];
   const marks: IAutoMovieHumanSkinMarks = appearance.marks ?? {};
   for (const name of Object.keys(HUMAN_SKIN_MARK_KINDS) as HumanSkinMarkName[])
@@ -55,22 +55,12 @@ export function listHumanSkinMarkLayers(
     const diameterMm: number = mark.sizeMm ?? kind.diameterMm;
     const contrast: number = mark.contrast ?? 1;
     const shares: IAutoMovieHumanSkinSites = mark.sites ?? kind.sites;
-    admitShare(mark.amount, name, "amount");
-    admitShare(contrast, name, "contrast");
-    if (diameterMm < 0.5 || diameterMm > 200)
-      throw new RangeError(`prepareHumanSkinMarks: ${name} size outside [0.5, 200] mm`);
-    for (
-      const [site, share] of
-      Object.entries(shares) as [string, number | undefined][]
-    )
-      if (share !== undefined) admitShare(share, name, site);
-    const own: number = admitSeed(mark.seed ?? seed);
     if (contrast === 0) return;
     const common: Pick<
       IHumanSkinMarkLayer,
       "closed" | "contrast" | "ink" | "irregularity" | "relief" | "seed" | "softness"
     > = {
-      seed: own,
+      seed: mark.seed ?? seed,
       contrast,
       softness: kind.softness,
       irregularity: kind.irregularity,
@@ -141,8 +131,7 @@ function kindOf(
       melanin: { scale: 1, add: melanin },
       haemoglobin: { scale: 1, add: blood },
     },
-    // A mole may lie on any skin.
-    sites: HUMAN_SKIN_MARK_KINDS.mole.sites,
+    sites: HUMAN_SKIN_ANYWHERE,
   };
 }
 
@@ -154,19 +143,3 @@ const OWN: number = 256;
 
 /** Step from the stream of a kind to that of its marks put at a place, past every list of own kinds. */
 const PLACED: number = 65536;
-
-/** A seed within its contract. */
-function admitSeed(seed: number): number {
-  if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff)
-    throw new RangeError(
-      "prepareHumanSkinMarks: seed outside the unsigned 32-bit range",
-    );
-  return seed;
-}
-
-/** Refuse a share outside `[0, 1]`. */
-function admitShare(value: number, kind: string, field: string): void {
-  const valid: boolean = value >= 0 && value <= 1;
-  if (!valid)
-    throw new RangeError(`prepareHumanSkinMarks: ${kind} ${field} outside [0, 1]`);
-}

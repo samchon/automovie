@@ -28,7 +28,7 @@ import { packHumanHairTiles } from "./packHumanHairTiles";
  * @param colours Shade of every point, three factors each.
  * @param sky Share of the sky's light at every point.
  * @param cards Strips that carry it.
- * @param size Edge of the images, texels.
+ * @param edge Usual edge of the images, texels.
  * @param hair Half width of one real hair, metres. A thicker one stands for several.
  */
 export function bakeHumanHairAtlas(
@@ -36,10 +36,10 @@ export function bakeHumanHairAtlas(
   colours: Float32Array,
   sky: Float32Array,
   cards: readonly IHumanHairCard[],
-  size: number,
+  edge: number,
   hair: number = HUMAN_HAIR_RADIUS,
 ): IHumanHairAtlas {
-  const tiles: IHumanHairTile[] = packHumanHairTiles(cards, size, GAP);
+  const { size, tiles }: ReturnType<typeof packHumanHairTiles> = packHumanHairTiles(cards, edge, GAP);
   const shade: Uint8Array = new Uint8Array(4 * size * size);
   const flow: Uint8Array = new Uint8Array(4 * size * size).fill(255);
   for (let at: number = 0; at < flow.length; at += 4) {

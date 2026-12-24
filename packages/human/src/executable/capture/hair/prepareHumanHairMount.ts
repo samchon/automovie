@@ -211,7 +211,6 @@ export function prepareHumanHairMount(
     },
     detail(distance: number | null): void {
       if (disposed) throw new Error("The scalp mount has been disposed.");
-      if (distance !== null) readHumanHairDetail(distance); // refuse before keeping it
       if (distance === camera) return;
       camera = distance;
       refine();

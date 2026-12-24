@@ -11,6 +11,7 @@ import { layHumanHairLock } from "./layHumanHairLock";
 const radius = (x: number, y: number, z: number): number =>
   0.1 + 0.001 * Math.sin(2 * Math.PI * Math.atan2(y, Math.hypot(x, z)) * 0.1 / 0.005);
 const shell: IHumanHairShell = {
+  base: -0.13,
   radius,
   clear(points: Float64Array, at: number, margin: number): void {
     const size: number = Math.hypot(points[at]!, points[at + 1]!, points[at + 2]!);

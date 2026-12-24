@@ -36,8 +36,6 @@ export function prepareHumanSkinRelief(
   facing: number,
   vermilion: number,
 ) => number {
-  if (wrinkles < 0 || wrinkles > 1)
-    throw new RangeError("Skin wrinkles outside the appearance contract");
   const lines: ReturnType<typeof prepareHumanWrinkles> = prepareHumanWrinkles(
     face,
     seed,

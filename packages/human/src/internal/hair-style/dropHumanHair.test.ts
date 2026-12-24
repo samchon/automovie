@@ -6,7 +6,7 @@ import type { IHumanHairBody } from "./IHumanHairBody";
 import { dropHumanHair } from "./dropHumanHair";
 
 /** A head that is out of the way. */
-const shell: IHumanHairShell = { radius: (): number => 0.05, clear: (): void => {} };
+const shell: IHumanHairShell = { base: -0.13, radius: (): number => 0.05, clear: (): void => {} };
 
 /** A shoulder with square edges, 12 cm deep, whose top lies 18 cm under the middle of the head. */
 const TOP: number = -0.18;

@@ -1,5 +1,5 @@
-import { nclose, throwsError } from "@automovie/config";
-import type { IAutoMovieHumanSkinMark, IAutoMovieHumanSkinMarks, IAutoMovieResolvedBone } from "@automovie/interface";
+import { nclose } from "@automovie/config";
+import type { IAutoMovieHumanSkinMark, IAutoMovieHumanSkinMarks, IAutoMovieHumanSkinSites, IAutoMovieResolvedBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -330,20 +330,14 @@ test("the table of kinds is well formed", (): void => {
   assert.equal(streams.size, NAMES.length);
 });
 
-test("a kind outside its contract is refused by its name", (): void => {
-  const on: ISheet = sheet(10);
-  const cases: readonly [Partial<IAutoMovieHumanSkinMark>, string][] = [
-    [{ amount: -0.1 }, "freckle amount"],
-    [{ amount: 1.1 }, "freckle amount"],
-    [{ amount: Number.NaN }, "freckle amount"],
-    [{ contrast: 1.1 }, "freckle contrast"],
-    [{ sizeMm: 0.4 }, "freckle size"],
-    [{ sizeMm: 201 }, "freckle size"],
-    [{ sites: { nose: 2 } }, "freckle nose"],
-    [{ seed: 0.5 }, "seed"],
-  ];
-  for (const [changes, fragment] of cases)
-    assert.ok(throwsError((): unknown => lower(on, { freckle: { amount: 0.5, ...changes } }), fragment), fragment);
+test("an own kind that states nothing lies on any skin", (): void => {
+  const asked: IAutoMovieHumanSkinSites[] = [];
+  listHumanSkinMarkLayers({ marks: { own: [{ amount: 1 }], mole: { amount: 1 } } }, (places): number[] => {
+    asked.push(places);
+    return [];
+  }, (): [] => []);
+  assert.equal(asked.length, 2);
+  for (const places of asked) assert.ok(Object.values(places).every((share: number): boolean => share === 1));
 });
 
 test("a mark stands where it is put, and a line runs from one place to another", (): void => {

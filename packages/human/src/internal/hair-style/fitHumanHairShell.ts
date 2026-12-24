@@ -25,6 +25,7 @@ export function fitHumanHairShell(
     shell.radius(x, y, z),
   );
   return {
+    base: shell.base,
     radius,
     clear(points: Float64Array, at: number, margin: number): void {
       const [x, y, z]: number[] = [

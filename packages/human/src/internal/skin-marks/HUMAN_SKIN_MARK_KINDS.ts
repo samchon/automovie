@@ -1,3 +1,4 @@
+import { HUMAN_SKIN_ANYWHERE } from "./HUMAN_SKIN_ANYWHERE";
 import type { HumanSkinMarkName } from "./HumanSkinMarkName";
 import type { IHumanSkinMarkKind } from "./IHumanSkinMarkKind";
 
@@ -17,17 +18,25 @@ import type { IHumanSkinMarkKind } from "./IHumanSkinMarkKind";
  *   patients affected there over those affected on the face, 61 and 45 over 92
  *   percent.
  * - `scar`: 1.5 to 4 mm wide and 0.1 to 0.5 mm deep, on the cheeks.
+ * - `angioma`: usually 1 to 5 mm, on the trunk and the upper arms and legs, rarely on
+ *   the hands and feet.
  * - `cafeAuLait`: few and large, below the head. Spots of one person share one
  *   depth, so two that meet show no edge between them.
  * - `portWine`: few and large, mostly on the face and neck. How severe one is
  *   lies in how far it spreads, so it grows with the amount. A stain is one patch
  *   of one depth, however many marks form it.
  * - `vitiligo`: patches without melanin.
+ * - `melasma`: on the forehead, cheeks, nose and upper lip. ESTIMATE: its size.
+ * - `mottling`: the cones of skin that one small artery feeds, 10 to 30 mm wide, on any
+ *   skin. ESTIMATE: its shares of the places.
  *
  * @reference DermNet, "Brown spots and freckles",
  *   https://dermnetnz.org/topics/brown-spots-and-freckles
  * @reference University of Utah, "Solar lentigos",
  *   https://utahderm.med.utah.edu/diagnoses/solar-lentigos
+ * @reference [StatPearls](https://www.ncbi.nlm.nih.gov/books/NBK563207/): size and places of cherry angiomas
+ * @reference [DermNet](https://dermnetnz.org/topics/melasma): the places of its commonest pattern
+ * @reference [DermNet](https://dermnetnz.org/topics/livedo-reticularis): width of the skin's vascular cones
  * @reference J Drugs Dermatol 2008;7(6):551-556, 965 acne patients.
  * @reference Fife 2011 as reviewed in PMC5749614, the types of acne scars,
  *   https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5749614/
@@ -106,21 +115,7 @@ export const HUMAN_SKIN_MARK_KINDS: Readonly<
       melanin: { scale: 1, add: 0.25 },
       haemoglobin: { scale: 1, add: 0 },
     },
-    sites: {
-      forehead: 1,
-      nose: 1,
-      cheeks: 1,
-      perioral: 1,
-      scalp: 1,
-      neck: 1,
-      chest: 1,
-      back: 1,
-      abdomen: 1,
-      arms: 1,
-      hands: 1,
-      legs: 1,
-      feet: 1,
-    },
+    sites: HUMAN_SKIN_ANYWHERE,
   },
   blemish: {
     stream: 7,
@@ -163,8 +158,8 @@ export const HUMAN_SKIN_MARK_KINDS: Readonly<
   angioma: {
     stream: 9,
     population: { type: "density", perSquareCm: 0.05 },
-    diameterMm: 4,
-    spread: 4,
+    diameterMm: 5,
+    spread: 5,
     variation: 0.3,
     softness: 0.15,
     irregularity: 0.1,
@@ -261,7 +256,7 @@ export const HUMAN_SKIN_MARK_KINDS: Readonly<
   mottling: {
     stream: 14,
     population: { type: "density", perSquareCm: 0.15 },
-    diameterMm: 34,
+    diameterMm: 30,
     spread: 3,
     variation: 0.7,
     softness: 0.8,

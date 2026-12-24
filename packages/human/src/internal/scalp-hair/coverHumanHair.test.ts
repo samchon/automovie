@@ -82,7 +82,8 @@ function lay(members: readonly number[], width: number): IHumanHairCard {
 test("pictures share one texel size and never meet", (): void => {
   const strips: { width: number; length: number }[] = Array.from({ length: 40 }, (_: unknown, i: number) =>
     ({ width: 0.005 + 0.0004 * i, length: 0.1 + 0.02 * (i % 5) }));
-  const tiles: IHumanHairTile[] = packHumanHairTiles(strips, 512, 2);
+  const { size, tiles }: ReturnType<typeof packHumanHairTiles> = packHumanHairTiles(strips, 512, 2);
+  assert.equal(size, 512);
   const used: Uint8Array = new Uint8Array(512 * 512);
   for (const { x, y, width, height } of tiles)
     for (let row: number = y - 2; row < y + height + 2; ++row)
@@ -94,7 +95,10 @@ test("pictures share one texel size and never meet", (): void => {
   const scale: number = Math.max(...tiles.map(({ width }: IHumanHairTile, i: number): number => width / strips[i]!.width));
   tiles.forEach(({ width }: IHumanHairTile, i: number): void =>
     assert.ok(Math.abs(width - scale * strips[i]!.width) <= 1 + 1e-9));
-  assert.throws((): unknown => packHumanHairTiles(strips, 16, 2), RangeError);
+  // Forty strips of at least eight texels with their gaps take 64 texels, whose edge comes by doubling.
+  const small: ReturnType<typeof packHumanHairTiles> = packHumanHairTiles(strips, 16, 2);
+  assert.equal(small.size, 64);
+  assert.ok(small.tiles.every(({ x, y, width, height }: IHumanHairTile): boolean => x + width + 2 <= 64 && y + height + 2 <= 64));
 });
 
 test("a picture covers what its hairs cover, whatever the size of a texel", (): void => {

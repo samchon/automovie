@@ -23,8 +23,6 @@ test("farther hair is thinned and widened alike, near hair is whole, and the far
     last = detail;
   }
   assert.deepEqual(last, far);
-  for (const distance of [-1, NaN])
-    assert.throws((): unknown => readHumanHairDetail(distance), RangeError);
 });
 
 test.each([0.5, 1, 3])("widening doubles a ribbon of width %s about a hair that does not move", (size: number): void => {

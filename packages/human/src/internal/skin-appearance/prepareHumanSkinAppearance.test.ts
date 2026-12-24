@@ -389,18 +389,9 @@ test("interleaved identities never return a stale result", (): void => {
   assert.deepEqual(again.eyes, a.eyes);
 });
 
-test("values outside the contracts and a replaced generation are refused", (): void => {
+test("a replaced generation is refused", (): void => {
   const { skin }: IFixture = fixture();
   const read: ReturnType<typeof prepareHumanSkinAppearance> = prepareHumanSkinAppearance(skin);
-  for (const value of [
-    { ...pigment(0.51) },
-    { ...pigment(0.1), eumelaninShare: -0.1 },
-    { ...pigment(0.1), haemoglobin: Number.NaN },
-    { ...pigment(0.1), haemoglobin: 0 },
-    { ...pigment(0.1), iris: "violet" as AutoMovieHumanIrisColor },
-  ])
-    assert.throws((): unknown => read(value), RangeError);
-  assert.throws((): unknown => read(undefined, { oiliness: 1.01 }), RangeError);
   const replaced: { revision: string } = skin as { revision: string };
   replaced.revision = "next";
   assert.throws((): unknown => read(pigment(0.1)), /Stale skin appearance generation/u);

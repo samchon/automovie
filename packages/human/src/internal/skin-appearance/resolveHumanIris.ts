@@ -6,19 +6,12 @@ import type { IHumanIrisPalette } from "./IHumanIrisPalette";
 
 /**
  * Albedo of an iris that a word names or that states its own colours. No other place turns
- * the word into colours.
- *
- * @throws RangeError for a word that names no iris.
- * @throws Error for a colour that is no `#RRGGBB`.
+ * the word into colours. `settleHumanSkinFinish` has replaced a colour that is not known.
  */
 export function resolveHumanIris(
   iris: IAutoMovieHumanPigmentation["iris"],
 ): IHumanIrisPalette {
-  if (typeof iris === "string") {
-    if (!Object.hasOwn(HUMAN_IRIS_PALETTE, iris))
-      throw new RangeError("Iris colour outside the pigmentation contract");
-    return HUMAN_IRIS_PALETTE[iris];
-  }
+  if (typeof iris === "string") return HUMAN_IRIS_PALETTE[iris];
   const linear = (hex: string): readonly [number, number, number] => {
     const { r, g, b }: ReturnType<typeof AutoMovieGeometryMath.srgbHexToLinearColor> =
       AutoMovieGeometryMath.srgbHexToLinearColor(hex);

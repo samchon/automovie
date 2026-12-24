@@ -130,7 +130,6 @@ describe.each(Object.entries(FACES))("a %s face", (_name, FACE): void => {
     const share: number = faint / deepest;
     assert.ok(deepest < 0 && share > 0 && share < 0.1, String(share));
     for (const [line, thin] of places) assert.ok(nclose(thin, share * line, 1e-9));
-    assert.throws((): unknown => prepareHumanSkinRelief(FACE, 1.01, 0), RangeError);
   });
 
   test("the share of the pores scales them and leaves the lines", (): void => {

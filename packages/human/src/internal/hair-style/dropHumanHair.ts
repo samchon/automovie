@@ -1,7 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
-import { HUMAN_HAIR_SHELL_FLOOR } from "./HUMAN_HAIR_SHELL_FLOOR";
 import type { IHumanHairBody } from "./IHumanHairBody";
 import { holdHumanHair } from "./holdHumanHair";
 import { roundHumanHair } from "./roundHumanHair";
@@ -63,7 +62,7 @@ export function dropHumanHair(
     if (k > last - bent && turn !== 0) curlIn(heading, x, z, turn / bent);
     const far: number = Math.hypot(x, y, z);
     // Near the skin nothing goes into it.
-    if (far - shell.radius(x, y, z) < 1.5 * margin && y > HUMAN_HAIR_SHELL_FLOOR) {
+    if (far - shell.radius(x, y, z) < 1.5 * margin && y > shell.base) {
       const inward: number = (heading[0]! * x +
         heading[1]! * y +
         heading[2]! * z) /

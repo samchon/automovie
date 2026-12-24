@@ -3,6 +3,7 @@ import type { IAutoMovieHumanParameters } from "@automovie/interface";
 
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
 import { prepareHumanSkinAppearance } from "../../../internal/skin-appearance/prepareHumanSkinAppearance";
+import { settleHumanSkinFinish } from "../../../internal/skin-appearance/settleHumanSkinFinish";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
 import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
 import type { IHumanCaptureFinish } from "../IHumanCaptureFinish";
@@ -35,8 +36,9 @@ export function buildHumanDressedMatrix(
   const { prepared, instance, root }: IHumanCaptureFigure = figure;
   root.visible = false;
   const readSource = prepareHumanDrawSource(mounts.textured?.sources);
+  const settled: ReturnType<typeof settleHumanSkinFinish> = settleHumanSkinFinish(pigmentation, appearance?.skin);
   const paint: IHumanSkinPaint | undefined = mounts.textured === undefined
-    ? prepareHumanSkinAppearance(prepared)(pigmentation, appearance?.skin)
+    ? prepareHumanSkinAppearance(prepared)(settled.pigmentation, settled.finish)
     : undefined;
   const layers: { dispose(): void }[] = [];
 

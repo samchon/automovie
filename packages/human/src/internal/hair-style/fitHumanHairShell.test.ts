@@ -8,6 +8,7 @@ import { fitHumanHairShell } from "./fitHumanHairShell";
 const radius = (x: number, y: number, z: number): number =>
   0.08 + 0.02 * Math.max(0, 1 - Math.atan2(Math.hypot(x, y), z) / (15 * Math.PI / 180));
 const shell: IHumanHairShell = {
+  base: -0.13,
   radius,
   clear(points: Float64Array, at: number, margin: number): void {
     const size: number = Math.hypot(points[at]!, points[at + 1]!, points[at + 2]!);
