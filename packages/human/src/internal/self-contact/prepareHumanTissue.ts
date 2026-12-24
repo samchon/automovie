@@ -1,0 +1,122 @@
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import type {
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { HUMAN_BONE_FORMS } from "./HUMAN_BONE_FORMS";
+import { HUMAN_TISSUE_SHARE } from "./HUMAN_TISSUE_SHARE";
+import type { IHumanBoneForm } from "./IHumanBoneForm";
+import type { IHumanTissue } from "./IHumanTissue";
+
+/**
+ * Prepare the thickness of the soft tissue under any place of a person's skin.
+ *
+ * A bone has the form of the skin round it, made smaller about its own middle. So the tissue is
+ * the way from that middle to the skin without the share that is bone. The middle lies on the line
+ * from the joint to the middle of the joints that ride it, or to the middle of the segment's own
+ * skin where the segment ends, moved to the side on which the bone lies bare.
+ *
+ * Declared are the shares of `HUMAN_BONE_FORMS`. Calculated are, once for a region that is asked,
+ * the middle and the mean radius of its skin, and for a place one nearest point on a line. All of
+ * it is read at rest: the tissue is as thick as it is before anything presses it.
+ *
+ * @param prepared The skin whose bones and joints are read.
+ * @param rest Rest places of the body skin and its parts, `[x, y, z, ...]`, metres.
+ * @param regions Region names by number.
+ * @param vertexRegions The region of each vertex.
+ * @returns The tissue of a region at one of its vertices, `null` for a region without a bone.
+ */
+export function prepareHumanTissue(
+  prepared: Pick<IAutoMovieHumanPreparedSkin, "skeleton" | "restBones">,
+  rest: ArrayLike<number>,
+  regions: readonly string[],
+  vertexRegions: ArrayLike<number>,
+): (region: string, vertex: number) => IHumanTissue | null {
+  const joints: ReadonlyMap<string, IAutoMovieVector3> = new Map(
+    prepared.restBones.map(({ bone, worldPosition }) => [bone, worldPosition]),
+  );
+  const segments: Map<string, ISegment | null> = new Map();
+  const place = (vertex: number): IAutoMovieVector3 => ({
+    x: rest[3 * vertex]!,
+    y: rest[3 * vertex + 1]!,
+    z: rest[3 * vertex + 2]!,
+  });
+
+  return (region: string, vertex: number): IHumanTissue | null => {
+    if (region.startsWith("mouth.teeth.")) return { thickness: 0, share: 0 };
+    let segment: ISegment | null | undefined = segments.get(region);
+    if (segment === undefined) {
+      segment = segmentOf(region);
+      segments.set(region, segment);
+    }
+    if (segment === null) return null;
+    const at: IAutoMovieVector3 = place(vertex);
+    return {
+      thickness:
+        (1 - segment.bone) *
+        V.distance(at, V.add(nearest(segment, at), segment.moved)),
+      share: HUMAN_TISSUE_SHARE,
+    };
+  };
+
+  function segmentOf(region: string): ISegment | null {
+    const form: IHumanBoneForm | undefined =
+      HUMAN_BONE_FORMS[region.replace(/^(?:left|right)/u, "")];
+    const from: IAutoMovieVector3 | undefined = joints.get(region);
+    const number: number = regions.indexOf(region);
+    if (form === undefined || from === undefined || number < 0) return null;
+    const skin: IAutoMovieVector3[] = [];
+    for (let v: number = 0; v < vertexRegions.length; ++v)
+      if (vertexRegions[v] === number) skin.push(place(v));
+    if (skin.length === 0) return null;
+    const riding: IAutoMovieVector3[] = form.ends
+      ? []
+      : prepared.skeleton.bones.flatMap(({ bone, parent }) => {
+          const at: IAutoMovieVector3 | undefined = joints.get(bone);
+          return parent === region && at !== undefined ? [at] : [];
+        });
+    const line: ILine = { from, to: V.mean(riding.length === 0 ? skin : riding) };
+    return { ...line, bone: form.bone, moved: movedOf(form.toward, line, skin) };
+  }
+
+  /** The bone's way from the line of the joints. A person at rest faces `+Z`, with the left at `+X`. */
+  function movedOf(
+    toward: IHumanBoneForm.IToward | undefined,
+    line: ILine,
+    skin: readonly IAutoMovieVector3[],
+  ): IAutoMovieVector3 {
+    if (toward === undefined) return { x: 0, y: 0, z: 0 };
+    const radius: number =
+      skin.reduce((sum, at) => sum + V.distance(at, nearest(line, at)), 0) /
+      skin.length;
+    const angle: number = (toward.direction * Math.PI) / 180;
+    const outer: number = line.from.x < 0 ? -1 : 1;
+    return V.scale(
+      { x: outer * Math.cos(angle), y: 0, z: Math.sin(angle) },
+      toward.share * radius,
+    );
+  }
+}
+
+/** The point of a line between its two ends that lies nearest to a place. */
+function nearest(line: ILine, at: IAutoMovieVector3): IAutoMovieVector3 {
+  const way: IAutoMovieVector3 = V.subtract(line.to, line.from);
+  const square: number = V.dot(way, way);
+  if (square === 0) return line.from;
+  const share: number = V.dot(V.subtract(at, line.from), way) / square;
+  return V.addScaled(line.from, way, Math.min(1, Math.max(0, share)));
+}
+
+interface ILine {
+  readonly from: IAutoMovieVector3;
+  readonly to: IAutoMovieVector3;
+}
+
+/** The line of a segment with the bone round it. */
+interface ISegment extends ILine {
+  readonly bone: number;
+
+  /** From the line to the middle of the bone, metres. */
+  readonly moved: IAutoMovieVector3;
+}

@@ -2,6 +2,7 @@ import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geome
 import type { IAutoMovieHumanSkinInstance } from "@automovie/interface";
 
 import type { IHumanContactInspection } from "./IHumanContactInspection";
+import type { IHumanTissuePlace } from "./IHumanTissuePlace";
 
 /**
  * The self-contact measurement bound to one prepared Human skin: the body
@@ -17,6 +18,17 @@ export interface IHumanSelfContact extends AutoMovieGeometryMeshInspectionOperat
 
   /** The instance's posed body skin and parts as one position array. */
   place(instance: IAutoMovieHumanSkinInstance): Float64Array;
+
+  /**
+   * Find where a pair is pressed deepest and what lies under the skin of each
+   * side there; `null` where the pair met nowhere.
+   *
+   * @param positions The posed positions that the pair was measured on.
+   */
+  tissue(
+    pair: AutoMovieGeometryMeshInspectionOperations.IRegionContactPair,
+    positions: ArrayLike<number>,
+  ): readonly [IHumanTissuePlace, IHumanTissuePlace] | null;
 
   /** A foreign preparation has no certified triangle correspondence. */
   inspect(

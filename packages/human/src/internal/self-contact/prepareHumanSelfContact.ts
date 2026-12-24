@@ -14,7 +14,11 @@ import { HUMAN_CONTACT_MARGIN } from "./HUMAN_CONTACT_MARGIN";
 import type { IHumanContactInspection } from "./IHumanContactInspection";
 import type { IHumanContactTrace } from "./IHumanContactTrace";
 import type { IHumanSelfContact } from "./IHumanSelfContact";
+import type { IHumanTissue } from "./IHumanTissue";
+import type { IHumanTissuePlace } from "./IHumanTissuePlace";
 import { inspectHumanContactNormals } from "./inspectHumanContactNormals";
+import { placeHumanPress } from "./placeHumanPress";
+import { prepareHumanTissue } from "./prepareHumanTissue";
 import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
 
 /**
@@ -140,10 +144,26 @@ export function prepareHumanSelfContact(
     },
     HUMAN_CONTACT_MARGIN,
   );
+  const tissueOf: (region: string, vertex: number) => IHumanTissue | null =
+    prepareHumanTissue(prepared, positions, regions, vertexRegions);
   return {
     ...surface,
     parts: partNames,
     place,
+    tissue(
+      pair: AutoMovieGeometryMeshInspectionOperations.IRegionContactPair,
+      posed: ArrayLike<number>,
+    ): readonly [IHumanTissuePlace, IHumanTissuePlace] | null {
+      const vertices: readonly [number, number] | null = placeHumanPress(
+        pair, posed, surface, vertexRegions,
+      );
+      if (vertices === null) return null;
+      const [first, second] = vertices;
+      return [
+        { vertex: first, tissue: tissueOf(pair.regions[0], first) },
+        { vertex: second, tissue: tissueOf(pair.regions[1], second) },
+      ];
+    },
     inspect(
       instance: IAutoMovieHumanSkinInstance,
     ): IHumanContactInspection | { readonly kind: "unknown" } {

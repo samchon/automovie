@@ -13,11 +13,12 @@ import {
 } from "@automovie/render";
 import type * as THREE from "three";
 
-import { HUMANOID_SKIN_GIVE } from "../../internal/humanoid-surfaces/HUMANOID_SKIN_GIVE";
 import type { HumanContactPieceVisitor } from "../../internal/self-contact/HumanContactPieceVisitor";
 import type { IHumanContactInspection } from "../../internal/self-contact/IHumanContactInspection";
 import type { IHumanSelfContact } from "../../internal/self-contact/IHumanSelfContact";
 import type { IHumanSelfContactVerdict } from "../../internal/self-contact/IHumanSelfContactVerdict";
+import type { IHumanTissuePlace } from "../../internal/self-contact/IHumanTissuePlace";
+import { drawHumanTissue } from "../../internal/self-contact/drawHumanTissue";
 import { judgeHumanSelfContact } from "../../internal/self-contact/judgeHumanSelfContact";
 import { prepareHumanContactParity } from "../../internal/self-contact/prepareHumanContactParity";
 import { prepareHumanSelfContact } from "../../internal/self-contact/prepareHumanSelfContact";
@@ -40,7 +41,9 @@ import { prepareHumanCapturePoses } from "./prepareHumanCapturePoses";
  *
  * The skin is measured on a separate pose instance of the same prepared skin,
  * posed and expressed as the drawn model is. Each region pair's crossing
- * triangles are marked as `contact/defect` or `contact/declared`, anchored to
+ * triangles are marked as `contact/defect`, `contact/pressed` where nobody
+ * declared a press that the tissue admits, or `contact/declared`, and the soft
+ * tissue under the deepest place of each side as `contact/tissue`, anchored to
  * the person's group, and `inspectPlaced` reports every region pair of the
  * shown pose with its verdict and measurements under `human.self-contact`.
  * For distinct regions the first and second depths follow the finding key's
@@ -132,7 +135,11 @@ export function buildHumanCaptureContactMatrix(figure: IHumanCaptureFigure, { re
     measured = {
       ...inspection,
       placement: restored + inspection.placement,
-      verdicts: judgeHumanSelfContact(inspection.measurement.pairs, declarations)
+      verdicts: judgeHumanSelfContact(
+        inspection.measurement.pairs,
+        declarations,
+        (pair) => contact.tissue(pair, inspection.positions),
+      )
         .map((
           verdict: IHumanSelfContactVerdict,
         ): IMeasured["verdicts"][number] => ({
@@ -191,15 +198,30 @@ export function buildHumanCaptureContactMatrix(figure: IHumanCaptureFigure, { re
     return readings;
   }
 
+  function tissueMeasurements(
+    places: IHumanSelfContactVerdict["places"],
+  ): IAutoMovieInspectionDiagnostics.IMeasurement[] {
+    return (places ?? []).flatMap((
+      { tissue }: IHumanTissuePlace,
+      side: number,
+    ): IAutoMovieInspectionDiagnostics.IMeasurement[] =>
+      tissue === null ? [] : [{
+        name: (side === 0 ? "first" : "second") + " region tissue",
+        value: tissue.thickness,
+        unit: "m",
+      }]);
+  }
+
   return {
     ...survey,
-    markKinds: [DEFECT, DECLARED],
+    markKinds: [DEFECT, PRESSED, DECLARED, TISSUE],
     marks: (): readonly IAutoMovieMark[] => {
       const { positions, verdicts } = measure();
       return verdicts.flatMap(
         (verdict: IHumanSelfContactVerdict): IAutoMovieMark[] => {
           if (verdict.pair === null || verdict.pair.crossings === 0) return [];
           const defect: boolean = verdict.verdict !== "declared";
+          const pressed: boolean = verdict.verdict === "pressed";
           const points: number[] = [];
           for (const t of verdict.pair.triangles)
             for (let corner: number = 0; corner < 3; ++corner) {
@@ -215,11 +237,23 @@ export function buildHumanCaptureContactMatrix(figure: IHumanCaptureFigure, { re
                 positions[to + 2]!,
               );
             }
+          const path: string = `${person}/contact/${verdict.regions[0]}/${verdict.regions[1]}`;
+          const tissue: number[] = (verdict.places ?? []).flatMap((place) =>
+            drawHumanTissue(place, contact.indices, positions));
           return [
+            ...(tissue.length === 0 ? [] : [{
+              path: `${path}/tissue`,
+              kind: TISSUE,
+              label: "soft tissue over the bone",
+              color: 0x3e63dd,
+              shape: { type: "segments" as const, points: tissue },
+              flagged: false,
+              anchor: person,
+            }]),
             {
-              path: `${person}/contact/${verdict.regions[0]}/${verdict.regions[1]}`,
-              kind: defect ? DEFECT : DECLARED,
-              label: verdict.verdict === "unmeasured" ? "self-contact of unknown depth" : defect ? "self-contact defect" : "declared self-contact",
+              path,
+              kind: pressed ? PRESSED : defect ? DEFECT : DECLARED,
+              label: verdict.verdict === "unmeasured" ? "self-contact of unknown depth or limit" : pressed ? "press that nobody declared" : defect ? "self-contact defect" : "declared self-contact",
               color: defect ? 0xe5484d : 0xf5a524,
               shape: { type: "segments", points },
               flagged: defect,
@@ -267,9 +301,9 @@ export function buildHumanCaptureContactMatrix(figure: IHumanCaptureFigure, { re
                     ...(verdict.pair.depth === null ? [] : [{
                       name: "depth",
                       value: verdict.pair.depth,
-                      ...(verdict.declared === "press"
-                        ? { limit: HUMANOID_SKIN_GIVE }
-                        : {}),
+                      ...(verdict.limit === null || verdict.declared === "touch"
+                        ? {}
+                        : { limit: verdict.limit }),
                       unit: "m" as const,
                     }]),
                     {
@@ -278,6 +312,7 @@ export function buildHumanCaptureContactMatrix(figure: IHumanCaptureFigure, { re
                       unit: "m2",
                     },
                     ...pocketMeasurements(verdict.pair.pockets),
+                    ...tissueMeasurements(verdict.places),
                   ],
           },
         }),
@@ -357,4 +392,6 @@ interface IMeasured extends IHumanContactInspection {
 const CHECK: string = "human.self-contact";
 const COST: string = "human.self-contact.cost";
 const DEFECT: string = "contact/defect";
+const PRESSED: string = "contact/pressed";
 const DECLARED: string = "contact/declared";
+const TISSUE: string = "contact/tissue";
