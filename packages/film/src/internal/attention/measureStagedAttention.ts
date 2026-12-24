@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedBody,
   IAutoMovieStagedBound,
-  IAutoMovieStagedLoose,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
 import {
@@ -17,20 +16,22 @@ import {
 import type { IFilmResult } from "../binding/IFilmResult";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { refuse } from "../diagnostics/refuse";
-import type { IStillMeasure } from "../staged/IStillMeasure";
 import { bodySpeed } from "../staged/bodySpeed";
-import { bodySpeedBound } from "../staged/bodySpeedBound";
-import { bodySpeedChange } from "../staged/bodySpeedChange";
-import { looseMeasure } from "../staged/looseMeasure";
+import { fastestLink } from "../staged/fastestLink";
+import { looseSpeed } from "../staged/looseSpeed";
 import { stillSpans } from "../staged/stillSpans";
+
+/** Seconds between two samples: a frame at the 24 frames per second of the omitted `relativeSpeed`. */
+const PERIOD: number = 1 / 24;
 
 /**
  * Find the spans in which a body of a staging stays still outside its declared holds.
  *
  * A body is still while the root mean square speed of its mass, and that of the
  * points of each loose part, stay below a share of its own size per second. The
- * bounds of the motion decide it, so no movement hides between two readings.
- * Whether a still span looks wrong is left to the reviewer of the picture.
+ * speeds are sampled at the frames of a film, because what moves only between two
+ * frames is in no picture. Whether a still span looks wrong is left to the reviewer
+ * of the picture.
  */
 export function measureStagedAttention(
   input: IAutoMovieCompilerFilm.IStagedAttention,
@@ -92,26 +93,15 @@ export function measureStagedAttention(
       );
       continue;
     }
-    const { rig, loose } = body;
+    const { rig } = body;
     let failed: string | null = null;
-    function boundAt(
-      from: number,
-      to: number,
-    ): readonly IAutoMovieStagedBound[] {
-      const found: ReturnType<typeof AutoMovieKinematicsMotionBounding.bound> = AutoMovieKinematicsMotionBounding.bound(
-        {
-          motion,
-          interval: { start: from, end: to },
-          bodies: Int32Array.of(number),
-          links: true,
-        },
-      );
-      if (found.success) return found.value;
-      failed = found.errors[0]!.reason;
-      return [];
-    }
     function volume(second: number): IAutoMovieStagedBound | undefined {
-      return boundAt(second, second).find(({ link }): boolean => link === -1);
+      const found: ReturnType<typeof AutoMovieKinematicsMotionBounding.bound> = AutoMovieKinematicsMotionBounding.bound(
+        { motion, interval: { start: second, end: second }, bodies: Int32Array.of(number) },
+      );
+      if (found.success) return found.value.find(({ link }): boolean => link === -1);
+      failed = found.errors[0]!.reason;
+      return undefined;
     }
     const size: number = Math.max(0, ...present.flatMap((part): number[] => [part.start, part.end].map((
       second,
@@ -129,20 +119,13 @@ export function measureStagedAttention(
       );
       continue;
     }
-    const measures: IStillMeasure[] = [{
-      bound: (from, to): number => bodySpeedBound(rig, boundAt(from, to)),
-      speed: (second): number => {
-        const last: boolean = present.some((part): boolean => part.end === second);
-        const state: IAutoMovieStagedSampleBody =
-          player.read({ second, rates: true, ...(last ? { side: "left" } : {}) }).bodies[number]!;
-        return (state.type === "present" ? bodySpeed(rig, state) : null) ?? bodySpeedBound(rig, boundAt(second, second));
-      },
-      change: (from, to): number => bodySpeedChange(rig, boundAt(from, to), (to - from) / 2),
-    }];
-    const parts: Map<number, IAutoMovieStagedLoose[]> = new Map();
-    for (const block of loose)
-      parts.set(block.part, [...parts.get(block.part) ?? [], block]);
-    for (const blocks of parts.values()) measures.push(looseMeasure(blocks));
+    function speed(second: number): number {
+      const last: boolean = present.some((part): boolean => part.end === second);
+      const state: IAutoMovieStagedSampleBody =
+        player.read({ second, rates: true, ...(last ? { side: "left" } : {}) }).bodies[number]!;
+      if (state.type !== "present") return Infinity;
+      return Math.max(bodySpeed(rig, state) ?? fastestLink(state.velocities!, size), ...(state.looseSpeeds ?? []).map(looseSpeed));
+    }
 
     let open: boolean = false;
     for (const part of present) for (
@@ -155,8 +138,9 @@ export function measureStagedAttention(
       const still: readonly IAutoMovieMotionInterval[] = stillSpans(
         free,
         shortest,
+        PERIOD,
         relativeSpeed * size,
-        measures,
+        speed,
       );
       open ||=
         still.length !== 1 || still[0]!.start > free.start || still[0]!.end < free.end;
@@ -178,7 +162,7 @@ export function measureStagedAttention(
       }
     }
     if (failed !== null)
-      fault("A body whose speed has a bound", failed, "Compile the staging again.");
+      fault("A body whose place is known", failed, "Compile the staging again.");
     else if (open && rig.rig.links.some(({ mass }): boolean => mass === null))
       fault("A body whose links state their masses",
         "Some part of this body moves, and without the masses nobody can tell whether the body as a whole does.",

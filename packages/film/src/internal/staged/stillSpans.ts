@@ -1,40 +1,33 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
-import type { IStillMeasure } from "./IStillMeasure";
-
 /**
- * Find the spans of an interval in which every measure stays at or below a limit.
+ * Find the spans of an interval in which the speed at every sample stays at or below a limit.
  *
- * A piece is still when a bound of the speed says so, or when the speed at its middle
- * and the most by which the speed rises from there stay within the limit together. The
- * second bound closes on the speed as a piece grows short, so an even movement just
- * below the limit is found as well. Each piece is proven as a whole, so nothing hides
- * between two readings. What is still open at an eighth of the shortest span counts as
- * moving.
+ * The samples divide the interval evenly and stand on both of its ends. A span runs from
+ * its first still sample to its last one. What moves only between two samples is not seen,
+ * and no picture that is taken at the samples shows it either.
  *
  * @param shortest Seconds of the shortest span that is given.
+ * @param period Greatest number of seconds between two samples.
  */
 export function stillSpans(
   interval: IAutoMovieMotionInterval,
   shortest: number,
+  period: number,
   limit: number,
-  measures: readonly IStillMeasure[],
+  speed: (second: number) => number,
 ): IAutoMovieMotionInterval[] {
+  const { start, end } = interval;
   const spans: IAutoMovieMotionInterval[] = [];
-  const stack: IAutoMovieMotionInterval[] = [interval];
+  const count: number = Math.max(1, Math.ceil((end - start) / period - 1e-6));
   let open: IAutoMovieMotionInterval | null = null;
   function close(): void {
     if (open && open.end - open.start >= shortest) spans.push(open);
     open = null;
   }
-  while (stack.length) {
-    const { start, end }: IAutoMovieMotionInterval = stack.pop()!;
-    const middle: number = start + (end - start) / 2;
-    const still: boolean = measures.every(({ speed, bound, change }): boolean =>
-      bound(start, end) <= limit || speed(middle) + change(start, end) <= limit);
-    if (still) open = open ? { start: open.start, end } : { start, end };
-    else if (end - start > shortest / 8 && middle > start && middle < end)
-      stack.push({ start: middle, end }, { start, end: middle });
+  for (let i: number = 0; i <= count; ++i) {
+    const second: number = i === count ? end : start + (end - start) * i / count;
+    if (speed(second) <= limit) open = { start: open?.start ?? second, end: second };
     else close();
   }
   close();
