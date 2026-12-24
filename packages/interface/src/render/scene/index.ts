@@ -21,6 +21,7 @@ export type * from "./IAutoMoviePlanAlphaWrapProps";
 export type * from "./IAutoMoviePlanPoseKeypointSidecarProps";
 export type * from "./IAutoMoviePoseKeypointActor";
 export type * from "./IAutoMoviePoseKeypointMiss";
+export type * from "./IAutoMoviePoseKeypointPlay";
 export type * from "./IAutoMoviePoseKeypointSidecar";
 export type * from "./IAutoMovieProductionAacProfile";
 export type * from "./IAutoMovieProductionPngProfile";

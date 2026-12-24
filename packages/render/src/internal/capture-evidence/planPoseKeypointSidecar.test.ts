@@ -7,7 +7,7 @@ import { stageTestProduction } from "../test/engine/stageTestProduction";
 import { planPoseKeypointSidecar } from "./planPoseKeypointSidecar";
 
 describe("planPoseKeypointSidecar", (): void => {
-  test("labels each output frame with the beat of the shot it shows", (): void => {
+  test("labels each output frame with the beats of the shots it shows", (): void => {
     const production: IAutoMovieProductionReader = createTestProduction([
       { shot: "shot:a", duration: 1 },
       { shot: "shot:b", duration: 1 },
@@ -15,8 +15,8 @@ describe("planPoseKeypointSidecar", (): void => {
     const sidecar = planPoseKeypointSidecar({ production });
     assert.deepEqual([sidecar.target, sidecar.fps, sidecar.frameCount], ["seq", 4, 8]);
     assert.deepEqual(
-      sidecar.frames.map((frame) => [frame.frame, frame.beat, frame.actors.map(({ node }) => node)]),
-      [0, 1, 2, 3, 4, 5, 6, 7].map((index: number) => [index, index < 4 ? "a" : "b", ["ball"]]),
+      sidecar.frames.map(({ frame, plays }) => [frame, plays.map(({ beat, weight, actors }) => [beat, weight, actors.map(({ node }) => node)])]),
+      [0, 1, 2, 3, 4, 5, 6, 7].map((index: number) => [index, [[index < 4 ? "a" : "b", 1, ["ball"]]]]),
     );
   });
 
@@ -26,7 +26,7 @@ describe("planPoseKeypointSidecar", (): void => {
     );
     const sidecar = planPoseKeypointSidecar({ production });
     assert.equal(sidecar.frameCount, 12);
-    assert.deepEqual(sidecar.frames.map(({ frame, beat }) => [frame, beat]),
+    assert.deepEqual(sidecar.frames.map(({ frame, plays }) => [frame, plays[0]!.beat]),
       Array.from({ length: 12 }, (_, index) => [index, index >= 4 && index < 8 ? "b" : "a"]));
   });
 
@@ -35,12 +35,12 @@ describe("planPoseKeypointSidecar", (): void => {
       { shot: "shot:a", duration: 1 }, { shot: "shot:b", duration: 1 },
     ], 4), { "play-1": { bodies: ["cart", "horse", "dog"], gone: ["horse"] } });
     const { frames } = planPoseKeypointSidecar({ production });
-    assert.deepEqual(frames.map(({ actors }) => actors.map(({ node, keypoints }) => [node, keypoints.map(({ joint }) => joint)])), [
+    assert.deepEqual(frames.map(({ plays }) => plays[0]!.actors.map(({ node, keypoints }) => [node, keypoints.map(({ joint }) => joint)])), [
       ...Array.from({ length: 4 }, () => [["ball", ["ball"]]]),
       ...Array.from({ length: 4 }, () => [["cart", ["cart"]], ["dog", ["dog"]]]),
     ]);
     // The camera looks along -z, so x = 0 is the middle and the body goes to the right.
-    const [first, second] = [frames[4]!, frames[5]!].map(({ actors }) => actors[0]!.keypoints[0]!.x);
+    const [first, second] = [frames[4]!, frames[5]!].map(({ plays }) => plays[0]!.actors[0]!.keypoints[0]!.x);
     assert.ok(Math.abs(first! - 0.5) < 1e-9 && second! > first!);
   });
 
@@ -56,7 +56,7 @@ describe("planPoseKeypointSidecar", (): void => {
     const { frames, misses } = planPoseKeypointSidecar({
       production: Object.assign(Object.create(production) as IAutoMovieProductionReader, { frame }),
     });
-    assert.deepEqual(frames.map(({ actors }) => actors.map(({ node }) => node)), [["crane"], ["crane"], ["crane"], []]);
+    assert.deepEqual(frames.map(({ plays }) => plays.flatMap(({ actors }) => actors.map(({ node }) => node))), [["crane"], ["crane"], ["crane"], []]);
     assert.deepEqual(misses.map(({ node, first, last, reason }) => [node, first, last, reason]), [[null, 3, 3, "No picture."]]);
   });
 

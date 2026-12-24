@@ -28,7 +28,7 @@ export interface IAutoMoviePoseKeypointSidecar {
 
   /**
    * What the frames leave out, by its first frame. A body without joints is
-   * missing from `actors` and stands here; the others are written all the same.
+   * missing from the `actors` of its play and stands here; the others are written all the same.
    */
   misses: IAutoMoviePoseKeypointMiss[];
 }
