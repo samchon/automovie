@@ -7,7 +7,7 @@ import type {
   IAutoMovieStagedLoose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import type { AutoMoviePhysicsInfluenceMeasuring, AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
+import { AutoMoviePhysicsLooseHanding, type AutoMoviePhysicsInfluenceMeasuring, type AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
 import type { ILooseRequest } from "./ILooseRequest";
 import type { ILooseRun } from "./ILooseRun";
@@ -171,7 +171,7 @@ export function simulateLoose(
     const changes: ReturnType<typeof changesOfLoose> = changesOfLoose(heard, pieces, bodies);
     changes.findings.forEach(tell);
     const contacts: readonly IContact[] = [
-      ...contactsOfLoose(heard, moves, tell),
+      ...contactsOfLoose(heard, moves),
       ...leading.absent.map(({ body, during }): IContact => ({
         statement: -1, a: [{ body, link: null, loose: null }], b: members.map(({ part }) => part), during, response: "passes", resists: null, breaks: null,
       })),
@@ -199,7 +199,7 @@ export function simulateLoose(
       gravity,
       tolerance,
       interval: asked,
-      start: settles ? "settled" : begun.map((state) => (goesOn || !known.includes(state) ? state : { ...state, memory: new Float64Array(0) })),
+      start: settles ? "settled" : begun.map((state) => (goesOn || !known.includes(state) ? state : AutoMoviePhysicsLooseHanding.hand({ state, continues: true }))),
       most: OPERATIONS * Math.max(1, stage.end - stage.start),
     });
     for (const finding of findingsOf(answer)) tell({ ...finding, segments: own.length === 1 ? ["bodies", own[0]!] : ["bodies"] });
