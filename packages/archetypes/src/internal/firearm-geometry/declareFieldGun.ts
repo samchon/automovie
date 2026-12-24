@@ -317,6 +317,7 @@ export function declareFieldGun(
             part: side.wheel,
             facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
           },
+          rollingRadius: radius,
           carries: [side.wheel],
           rides: "recoil",
         }),

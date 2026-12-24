@@ -231,6 +231,7 @@ function declareWheelbarrow(): ICartForm {
         id: "wheelSpin",
         kind: "crank",
         at: { ...placeCart(0, wheel, axle), ...AXLE },
+        rollingRadius: wheel,
         carries: ["wheel", "wheelRim"],
         rides: null,
       },

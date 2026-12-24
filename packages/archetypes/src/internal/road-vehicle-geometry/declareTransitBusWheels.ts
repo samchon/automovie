@@ -108,6 +108,7 @@ export function declareTransitBusWheels(
             carries: [`tyre-${axle}-${side}`, `hub-${axle}-${side}`],
             rides: steer,
             travel: 360,
+            rollingRadius: bus.radius,
           },
         ];
       },

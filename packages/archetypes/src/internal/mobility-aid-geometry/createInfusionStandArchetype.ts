@@ -187,6 +187,7 @@ export function createInfusionStandArchetype(
               offset: { y: castor / 2, z: axle },
               facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
             },
+            rollingRadius: castor / 2,
             carries: ["castor"],
             rides: "castorSwivel",
           },

@@ -126,6 +126,7 @@ export function declareCarWheels(l: ICarLayout): ICarGroup {
             carries: [`wheel-${name}`, `hub-${name}`],
             rides: steer ?? `${id}Suspension`,
             travel: 360,
+            rollingRadius: radius,
           },
         ];
       },

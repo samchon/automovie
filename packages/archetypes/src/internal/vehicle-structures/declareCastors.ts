@@ -104,6 +104,7 @@ export function declareCastors<D extends string, Id extends string>(
         id: row.roll,
         kind: "crank",
         at: { part: null, offset: { x: row.x, y: row.radius, z: axleOf(row) }, ...AXLE },
+        rollingRadius: row.radius,
         carries: [`castor-${row.id}`],
         rides: row.swivel,
       },

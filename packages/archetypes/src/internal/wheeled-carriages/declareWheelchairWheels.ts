@@ -144,6 +144,7 @@ export function declareWheelchairWheels(
         ],
         rides: null,
         travel: 360,
+        rollingRadius: at.wheel,
       },
       ...(rims
         ? [

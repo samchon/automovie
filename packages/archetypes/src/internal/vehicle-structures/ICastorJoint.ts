@@ -22,6 +22,9 @@ export interface ICastorJoint<D extends string, Id extends string> {
   /** The fork's turn the other way, degrees. */
   reverse?: number;
 
+  /** The radius a wheel rolls on, metres. A fork has none. */
+  rollingRadius?: IAutoMovieModelDeclaration.IBind<number, D>;
+
   /** The parts that move with it. */
   carries: readonly string[];
 

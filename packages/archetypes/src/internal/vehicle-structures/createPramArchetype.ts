@@ -122,6 +122,7 @@ export function createPramArchetype(
       return {
         id: `${end}${side}` as const,
         at,
+        radius,
         rides: end === "front" && free ? swivel : null,
         wheel: declareSpokedWheel<Dim>({
           id: `${end}${side}Wheel`,
@@ -329,11 +330,12 @@ export function createPramArchetype(
       ...hood.connections,
     ],
     joints: [
-      ...wheels.map(({ id, at, rides, wheel }) => ({
+      ...wheels.map(({ id, at, radius, rides, wheel }) => ({
         id: `${id}Spin` as const,
         kind: "knob" as const,
         at,
         travel: 360,
+        rollingRadius: radius,
         carries: wheel.moving,
         rides,
       })),

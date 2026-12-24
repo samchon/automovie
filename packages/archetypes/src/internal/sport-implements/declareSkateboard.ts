@@ -190,6 +190,7 @@ export function declareSkateboard(
         kind: "knob" as const,
         at: { part: `wheel-${end}-${side}`, ...AXIS },
         travel: 360,
+        rollingRadius: scaled(0.5, wheel),
         carries: [`wheel-${end}-${side}`],
         rides: `${end}Lean` as const,
       })),
