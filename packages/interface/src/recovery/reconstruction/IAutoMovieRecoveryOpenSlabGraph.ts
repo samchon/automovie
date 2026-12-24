@@ -11,6 +11,9 @@ export namespace IAutoMovieRecoveryOpenSlabGraph {
      */
     pairs: IResultPair[];
 
+    /** Arcs whose surface ends in one point of the border within the slab. */
+    tips: IResultTip[];
+
     /** Original arc positions and reason for each unsupported component. */
     unresolved: IResultUnresolvedItem[];
 
@@ -77,6 +80,18 @@ export namespace IAutoMovieRecoveryOpenSlabGraph {
      * boundary paths.
      */
     reverseAfter: boolean;
+  }
+
+  /** One element of `tips` of `Result`. */
+  export interface IResultTip {
+    /** The cut that holds the arc. */
+    side: "before" | "after";
+
+    /** Original index in the query's arc array of that cut. */
+    arc: number;
+
+    /** Canonical source vertex at the point. */
+    vertex: number;
   }
 
   /** One element of `unresolved` of `Result`. */

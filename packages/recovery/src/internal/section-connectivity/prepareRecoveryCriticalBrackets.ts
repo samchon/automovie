@@ -10,7 +10,7 @@ import type {
  * The curves of a mesh change only at heights of its vertices, so every height
  * between two neighbouring ones shows the same curves. The middle is farthest
  * from both. Beyond the last height the other side's distance is taken. A vertex
- * whose faces do not form one closed fan, or that has no number between itself
+ * whose faces form neither a closed nor an open fan, or that has no number between itself
  * and its neighbour, stays unsupported with a diagnostic.
  *
  * @param criticals The critical vertices.
@@ -75,8 +75,8 @@ export function prepareRecoveryCriticalBrackets(
     levels.add(before);
     levels.add(after);
     bracketed.push({ event, before, after });
-    if (!event.manifold)
-      refuse(event, before, after, `The faces around the vertex at ${event.level} mm do not form one closed fan`);
+    if (!event.manifold && !event.border)
+      refuse(event, before, after, `The faces around the vertex at ${event.level} mm form neither a closed nor an open fan`);
   }
   // Critical bracket cuts replace nominal stations inside their physical interval.
   // Their incident loop numbers therefore address the actual adjacent saved pair.

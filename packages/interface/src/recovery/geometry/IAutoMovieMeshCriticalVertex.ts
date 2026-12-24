@@ -25,4 +25,11 @@ export interface IAutoMovieMeshCriticalVertex {
 
   /** Whether the original source link is a connected simple cycle. */
   manifold: boolean;
+
+  /**
+   * Whether the faces around the vertex form one open fan, as at the border of
+   * an open mesh. Where both this and `manifold` are false, the mesh is no
+   * surface at the vertex.
+   */
+  border: boolean;
 }

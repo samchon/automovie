@@ -8,13 +8,14 @@ import type {
 import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
 
 /**
- * Fit a closed curve in pieces between given points.
+ * Fit a curve in pieces between given points.
  *
  * Each piece is fitted alone and always in the same direction, so two curves
  * that share a piece share its coefficients exactly.
  *
- * @param input The closed curve, as for a fit in one piece.
- * @param breaks Places in the list of points where a piece ends. At least one.
+ * @param input The curve, as for a fit in one piece.
+ * @param breaks Places in the list of points where a piece ends. A closed curve
+ *   needs at least one; an open curve ends a piece at both of its ends anyway.
  */
 export function fitRecoveryLevelCurve(
   input: IAutoMoviePolylineFitInput,
@@ -28,8 +29,11 @@ export function fitRecoveryLevelCurve(
     polylineUpperEstimateMm: number = 0,
     toleranceMet: boolean = true,
     handleFallbacks: number = 0;
-  for (const [k, start] of breaks.entries()) {
-    const end: number = breaks[(k + 1) % breaks.length]!;
+  const ends: readonly number[] = input.closed
+    ? [...breaks, breaks[0]!]
+    : [...new Set([0, ...breaks, count - 1])];
+  for (const [k, end] of ends.slice(1).entries()) {
+    const start: number = ends[k]!;
     const length: number = (end - start + count) % count || count;
     const run: number[] = Array.from(
       { length: length + 1 },
@@ -77,7 +81,7 @@ export function fitRecoveryLevelCurve(
       curve: {
         type: "cubicBezier",
         name: input.name,
-        closed: true,
+        closed: input.closed,
         unit: "mm",
         phaseUnit: "mm",
         phaseIntervals,

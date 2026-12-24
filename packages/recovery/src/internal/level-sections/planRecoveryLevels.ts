@@ -4,31 +4,37 @@ import type {
   IAutoMovieRecoveryScalarIndex,
 } from "@automovie/interface";
 
+import { cutRecoveryMeshLevel } from "./cutRecoveryMeshLevel";
+import { findRecoveryLevelJunctions } from "./findRecoveryLevelJunctions";
+import { groupRecoveryLevelContours } from "./groupRecoveryLevelContours";
 import type { IRecoveryLevelContour } from "./IRecoveryLevelContour";
 import type { IRecoveryLevelGroup } from "./IRecoveryLevelGroup";
 import type { IRecoveryLevelPlan } from "./IRecoveryLevelPlan";
 import type { IRecoveryLevelStation } from "./IRecoveryLevelStation";
-import { cutRecoveryMeshLevel } from "./cutRecoveryMeshLevel";
-import { groupRecoveryLevelContours } from "./groupRecoveryLevelContours";
 import { isRecoveryLevelRidge } from "./isRecoveryLevelRidge";
 import { measureRecoveryFlatSteps } from "./measureRecoveryFlatSteps";
+import { splitRecoveryLevelBorder } from "./splitRecoveryLevelBorder";
+import { traceRecoveryLevelBorders } from "./traceRecoveryLevelBorders";
 
 /**
  * Plan the cuts of a sweep so that between two of them no curve starts, ends,
- * divides or joins, except at the point of a cone.
+ * divides or joins, except at the point of a cone or a corner.
  *
- * The curves of a closed mesh change only at heights of its vertices. Such a
+ * The curves of a mesh change only at heights of its vertices. Such a
  * height gets two cuts at the height itself, one as it is reached from below
  * and one as it is left above; between them lie only pieces of the plane. This
  * holds for a flat top, a step, a fork of any number of branches and any mixture
- * of them, and needs no distance around the height.
+ * of them, and needs no distance around the height. It holds for open meshes as
+ * well, whose border can lie in the plane too.
  *
- * The cone that ends at a point is exact from the nearest vertex around the
- * point on, so a cut is placed there. A ridge is a line without an area, which
- * no curve can surround: its curve is closed flat at the tolerance before it.
+ * The cone or corner that ends at a point is exact from the nearest vertex
+ * around the point on, so a cut is placed there. A ridge is a line without an
+ * area, which no curve can surround: its curve is closed flat at the tolerance
+ * before it.
  *
- * A vertex whose faces form no closed fan spoils the slab around it. Where the
- * capacity allows, that slab ends half way to the neighbouring heights.
+ * A vertex whose faces form neither a closed nor an open fan spoils the slab
+ * around it. Where the capacity allows, that slab ends half way to the
+ * neighbouring heights.
  *
  * @param input The mesh, its heights and the caller's step, tolerance and
  *   capacity.
@@ -76,14 +82,9 @@ export function planRecoveryLevels(input: {
           },
         ),
     );
+    const lines: IRecoveryLevelContour[] = traceRecoveryLevelBorders(skin, heights, faces, heightMm);
     const groups: IRecoveryLevelGroup[] = groupRecoveryLevelContours(
-      skin,
-      below!,
-      above!,
-      flat.get(heightMm) ?? [],
-    );
-    const changed: boolean = groups.some(
-      ({ kind }: IRecoveryLevelGroup): boolean => kind === "change",
+      skin, below!, above!, flat.get(heightMm) ?? [], lines,
     );
     for (const group of groups)
       if (group.kind === "tip") {
@@ -105,27 +106,33 @@ export function planRecoveryLevels(input: {
       ),
     );
     let station: IRecoveryLevelStation;
-    if (changed) {
-      const before: IRecoveryLevelContour[] = below!.filter(
-        (c: IRecoveryLevelContour): boolean => alive.has(c),
-      ),
-        after: IRecoveryLevelContour[] = above!.filter(
-          (c: IRecoveryLevelContour): boolean => alive.has(c),
-        );
+    if (
+      groups.some(
+        ({ kind }: IRecoveryLevelGroup): boolean => kind === "change",
+      )
+    ) {
+      const before: IRecoveryLevelContour[] = below!.filter((c: IRecoveryLevelContour): boolean => alive.has(c)),
+        after: IRecoveryLevelContour[] = above!.filter((c: IRecoveryLevelContour): boolean => alive.has(c));
+      const junctions: Set<number> = findRecoveryLevelJunctions([...before, ...after, ...lines]);
+      const borders: IRecoveryLevelContour[] = [];
+      const pieces: number[][] = lines.map((line: IRecoveryLevelContour): number[] =>
+        splitRecoveryLevelBorder(line, junctions).map((piece: IRecoveryLevelContour): number => borders.push(piece) - 1),
+      );
       station = {
         heightMm,
         before,
         after,
         ended,
-        groups: groups.flatMap((
-          group: IRecoveryLevelGroup,
-        ): IRecoveryLevelGroup[] =>
+        borders,
+        junctions,
+        groups: groups.flatMap((group: IRecoveryLevelGroup): IRecoveryLevelGroup[] =>
           group.kind === "tip"
             ? []
             : [{
                 ...group,
                 below: group.below.map((i: number): number => before.indexOf(below![i]!)),
                 above: group.above.map((i: number): number => after.indexOf(above![i]!)),
+                borders: group.borders.flatMap((i: number): number[] => pieces[i]!),
               }],
         ),
       };
@@ -146,6 +153,8 @@ export function planRecoveryLevels(input: {
         ),
         after: null,
         ended,
+        borders: [],
+        junctions: new Set(),
         groups: [],
       };
     cuts.set(heightMm, station);
@@ -155,7 +164,7 @@ export function planRecoveryLevels(input: {
   const tips: IAutoMovieMeshCriticalVertex[] = [],
     unresolved: IAutoMovieMeshCriticalVertex[] = [];
   for (const event of input.criticals) {
-    if (!event.manifold) unresolved.push(event);
+    if (!event.manifold && !event.border) unresolved.push(event);
     else if (!event.flat && (event.lower === 0 || event.upper === 0)) {
       tips.push(event);
       let nearest: number = event.lower === 0 ? Infinity : -Infinity;
@@ -248,26 +257,23 @@ export function planRecoveryLevels(input: {
           contour: IRecoveryLevelContour,
         ): boolean => !upper.includes(contour))],
       },
-      groups: [...new Set([...lower, ...upper])].map((
-        contour: IRecoveryLevelContour,
-      ): IRecoveryLevelGroup => {
+      borders: [],
+      junctions: findRecoveryLevelJunctions([...lower, ...upper]),
+      groups: [...new Set([...lower, ...upper])].map((contour: IRecoveryLevelContour): IRecoveryLevelGroup => {
         const below: number = lower.indexOf(contour),
           above: number = upper.indexOf(contour);
         return {
           below: below < 0 ? [] : [below],
           above: above < 0 ? [] : [above],
           faces: [],
+          borders: [],
           kind: below < 0 || above < 0 ? "change" : "pass",
         };
       }),
     });
   }
   const empty = (heightMm: number): IRecoveryLevelStation => ({
-    heightMm,
-    before: [],
-    after: null,
-    ended: { before: [], after: [] },
-    groups: [],
+    heightMm, before: [], after: null, ended: { before: [], after: [] }, borders: [], junctions: new Set(), groups: [],
   });
   const stations: IRecoveryLevelStation[] = [
     empty(low - input.stepMm / 2),

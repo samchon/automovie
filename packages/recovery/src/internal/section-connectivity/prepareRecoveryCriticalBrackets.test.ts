@@ -9,7 +9,7 @@ import { prepareRecoveryCriticalBrackets } from "./prepareRecoveryCriticalBracke
 
 describe("prepareRecoveryCriticalBrackets", (): void => {
   function event(patch: Partial<IAutoMovieMeshCriticalVertex> = {}): IAutoMovieMeshCriticalVertex {
-    return { level: 2, vertex: 7, p: [0, 0, 2], lower: 0, upper: 1, flat: false, manifold: true, ...patch };
+    return { level: 2, vertex: 7, p: [0, 0, 2], lower: 0, upper: 1, flat: false, manifold: true, border: false, ...patch };
   }
 
   function bracket(

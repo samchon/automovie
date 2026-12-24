@@ -13,9 +13,6 @@ export interface IAutoMovieRecoverySlabObservation {
   /** Unit cutting normal used for physical source scalar heights. */
   axis: Readonly<AutoMovieVector3Tuple>;
 
-  /** Versioned boundary regular-path rule used to classify PL events. */
-  criticalPolicy: "boundary-regular-path-v1";
-
   /** Requested [before, after] station coordinates in millimetres. */
   boundsMm: [number, number];
 
@@ -161,8 +158,11 @@ export namespace IAutoMovieRecoverySlabObservation {
     /** Number of observed components in the source event's upper link. */
     upperComponents: number;
 
-    /** Manifold finding for the original critical link. */
+    /** Whether the faces around the vertex form one closed fan. */
     manifold: boolean;
+
+    /** Whether they form one open fan, as at the border of an open mesh. */
+    border: boolean;
 
     /**
      * Whether the original critical event is associated with a flat source

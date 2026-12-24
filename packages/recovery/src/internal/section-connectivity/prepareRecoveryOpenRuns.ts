@@ -28,6 +28,8 @@ export function prepareRecoveryOpenRuns(
   const {
     outgoing,
     incoming,
+    starts,
+    ends,
     pairs,
     unsupportedGroups,
     unsupportedGroupsWithOpenArcs,
@@ -36,6 +38,8 @@ export function prepareRecoveryOpenRuns(
   return {
     outgoing,
     incoming,
+    starts,
+    ends,
     pairs,
     unsupportedGroups,
     unsupportedGroupsWithOpenArcs,

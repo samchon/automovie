@@ -104,6 +104,9 @@ export namespace IAutoMovieRecoverySectionObservation {
     /** Original source face support sets aligned with successful closed loops. */
     faces: Set<number>[];
 
+    /** Original source face support sets aligned with the report's open fits. */
+    open: Set<number>[];
+
     /**
      * Original face support sets for open, degenerate or failed source
      * observations.

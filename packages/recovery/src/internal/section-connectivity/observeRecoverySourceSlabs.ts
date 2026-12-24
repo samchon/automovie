@@ -158,7 +158,6 @@ export function observeRecoverySourceSlabs(
     const record: IAutoMovieRecoverySlabObservation = {
       unit: "mm",
       axis: [...input.axis],
-      criticalPolicy: "boundary-regular-path-v1",
       boundsMm: [pair.beforeMm, pair.afterMm],
       sourceIncidence: {
         incidence: observed.incidence,
@@ -318,7 +317,7 @@ export function observeRecoverySourceSlabs(
       const eventDiagnostics: string[] = [];
       if (brackets.unsupportedVertices.has(event.vertex))
         eventDiagnostics.push(
-          "The faces around the vertex form no closed fan, or no height lies next to it",
+          "The faces around the vertex form neither a closed nor an open fan, or no height lies next to it",
         );
       if (components.length !== 1)
         eventDiagnostics.push(
@@ -335,6 +334,7 @@ export function observeRecoverySourceSlabs(
         lowerComponents: event.lower,
         upperComponents: event.upper,
         manifold: event.manifold,
+        border: event.border,
         flat: event.flat,
         qualified,
         beforeMm: bracket?.before ?? null,

@@ -48,6 +48,7 @@ export function observeRecoverySection(
   };
   const supports: Set<number>[] = [];
   const faces: Set<number>[] = [],
+    open: Set<number>[] = [],
     defects: Set<number>[] = [];
   for (let ci: number = 0; ci < contours.length; ci++) {
     if (interrupted?.success === false) return interrupted;
@@ -108,11 +109,9 @@ export function observeRecoverySection(
         maxSpans: policy.maxSpans,
         parameterization: "chord",
       };
-      const breaks: readonly number[] = contour.closed
-        ? (input.level?.breaks[ci] ?? []).map((at: number): number =>
-            reversed ? (points.length - at) % points.length : at,
-          )
-        : [];
+      const breaks: readonly number[] = (input.level?.breaks[ci] ?? []).map((at: number): number =>
+        reversed ? (points.length - at) % points.length : at,
+      );
       const fitted: ReturnType<typeof fitRecoveryBezierPolyline> = breaks.length > 0
         ? fitRecoveryLevelCurve(path, reversed ? [...breaks].reverse() : breaks)
         : fitRecoveryBezierPolyline(
@@ -192,6 +191,7 @@ export function observeRecoverySection(
             curveName: fit.curve.name,
           };
         report.open.push(fit);
+        open.push(faceSupport);
         defects.push(faceSupport);
         report.diagnostics.push(
           "Open source contour: no surface bridge or cap is authorized for its slab component",
@@ -230,6 +230,6 @@ export function observeRecoverySection(
   if (interrupted?.success === false) return interrupted;
   return {
     success: true,
-    value: { section, report, supports, faces, defects, observations, spans },
+    value: { section, report, supports, faces, open, defects, observations, spans },
   };
 }

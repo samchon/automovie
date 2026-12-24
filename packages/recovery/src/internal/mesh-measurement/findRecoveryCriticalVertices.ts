@@ -30,8 +30,8 @@ import { measureRecoveryHeights } from "./measureRecoveryHeights";
  * @param skin The indexed mesh with its canonical addresses.
  * @param axis The height direction, used when no scalar heights are given.
  * @param scalarHeights One height per vertex, in place of the axis.
- * @returns The critical vertices; a manifold flag marks a link of one cycle,
- *   and every other link stays an unresolved observation.
+ * @returns The critical vertices. The manifold flag marks a link of one cycle
+ *   and the border flag one of a simple path; any other link is no surface.
  * @throws For a zero axis, heights or canonical addresses that do not align
  *   with the vertices, and an address out of range.
  * @see https://web.cs.ucdavis.edu/~hamann/BremerEdelsbrunnerHamannPascucci2004TVCG.pdf
@@ -139,10 +139,9 @@ export function findRecoveryCriticalVertices(
     }
     const lower: number = components(true),
       upper: number = components(false);
-    const { kind, ends }: IRecoveryVertexLink<number> = classifyRecoveryVertexLink(
-      link,
-    );
-    const manifold: boolean = kind === "circle";
+    const { kind, ends }: IRecoveryVertexLink<number> = classifyRecoveryVertexLink(link);
+    const manifold: boolean = kind === "circle",
+      border: boolean = kind === "path";
     const flat: boolean = [...link.keys()].some(
       (other: number): boolean => heights[other] === level,
     );
@@ -152,7 +151,7 @@ export function findRecoveryCriticalVertices(
       !flat &&
       !invalidStars.has(vertex) &&
       !invalidAliases.has(vertex) &&
-      kind === "path"
+      border
     ) {
       const opposite: boolean =
         (heights[ends[0]!]! < level && heights[ends[1]!]! > level) ||
@@ -185,6 +184,7 @@ export function findRecoveryCriticalVertices(
         upper,
         flat,
         manifold,
+        border,
       });
   }
   return events.sort(

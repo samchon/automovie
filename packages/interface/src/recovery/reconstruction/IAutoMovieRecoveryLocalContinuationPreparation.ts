@@ -1,4 +1,5 @@
 import type { IAutoMovieRecoveryOpenContinuationEdge } from "../geometry/IAutoMovieRecoveryOpenContinuationEdge";
+import type { IAutoMovieRecoveryOpenCurveTip } from "../curve/IAutoMovieRecoveryOpenCurveTip";
 import type { IAutoMovieRecoveryOpenArcAddress } from "./IAutoMovieRecoveryOpenArcAddress";
 
 /**
@@ -29,6 +30,12 @@ export namespace IAutoMovieRecoveryLocalContinuationPreparation {
      * branching remains unsupported.
      */
     incoming: Map<string, IAutoMovieRecoveryOpenContinuationEdge>;
+
+    /** Point below a saved open arc where its surface starts, by arc identity. */
+    starts: Map<string, IAutoMovieRecoveryOpenCurveTip>;
+
+    /** Point above a saved open arc where its surface ends, by arc identity. */
+    ends: Map<string, IAutoMovieRecoveryOpenCurveTip>;
 
     /**
      * Admitted saved-section pair records or their counted population,
