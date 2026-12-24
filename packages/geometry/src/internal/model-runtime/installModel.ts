@@ -20,8 +20,10 @@ import { ownerPath } from "../path-tree/ownerPath";
 import { pathNode } from "../path-tree/pathNode";
 import { prepareSkinContact } from "../skinning/prepareSkinContact";
 import { ENVIRONMENT_MODEL } from "./ENVIRONMENT_MODEL";
+import { MODEL_CONTENTS } from "./MODEL_CONTENTS";
 import type { ContentDemand } from "./ContentDemand";
-import type { IModelContent } from "./IModelContent";
+import type { IContentAsk } from "./IContentAsk";
+import type { IModelContents } from "./IModelContents";
 import type { IModelInput } from "./IModelInput";
 import type { IModelMount } from "./IModelMount";
 import type { IModelRecord } from "./IModelRecord";
@@ -32,7 +34,6 @@ import { contentProduct } from "./contentProduct";
 import { detachModelData } from "./detachModelData";
 import { isContentDemand } from "./isContentDemand";
 import { modelAttempt } from "./modelAttempt";
-import { modelContent } from "./modelContent";
 import { modelCut } from "./modelCut";
 import { modelProduct } from "./modelProduct";
 import { modelReader } from "./modelReader";
@@ -53,7 +54,7 @@ export function installModel(
   type Result<Value> = IAutoMovieResult<Value, IAutoMovieCompilerFinding<Finding | "stale">, null>;
   type Relative<Value> = IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Finding>, null>;
   type Asset = { scene: IAutoMovieModel; runningGear?: IModelRecord["runningGear"]; asset?: boolean };
-  type Published = { readonly record: IModelRecord; readonly content: IModelContent };
+  type Published = { readonly record: IModelRecord; readonly contents: IModelContents };
   const publications: WeakMap<IAutoMovieModelPublication, Published> = new WeakMap();
   const cut = installCut(registry);
   type Lookup = {
@@ -61,20 +62,31 @@ export function installModel(
     fallback: boolean; seed?: number; mount?: IModelMount;
   };
   type Target = Published | { lookup: Lookup } | { supplied: Asset };
-  // What is computed for a publication takes its content as input and nothing else. The
-  // content bears no id, so models that differ in id, name or look alone share one answer.
+  // A computed product takes what it reads as input and nothing else, so models that are
+  // alike in that share one answer, whether they are asked by name or by publication.
+  const computed = registry.register<IContentAsk, ReturnType<typeof contentProduct>, Finding, "content">({
+    name: "model.contentProduct", keying: "content",
+    execute: (context, { input }) => modelAttempt("model.product", () =>
+      context.service("model." + input.type, contentProduct, input)),
+  });
+  // Its input holds a kept record, which stands for itself by its digest and is not copied.
+  const contents = registry.register<
+    { record: IModelRecord; type: ContentDemand["type"] }, IModelContents[ContentDemand["type"]], Finding, "content"
+  >({
+    name: "model.content", keying: "content",
+    execute: (_context, { input: { record, type } }) => ({ success: true, value: MODEL_CONTENTS[type](record) }),
+  });
   const projection = registry.register<
-    { target: Exclude<Target, Published>; demand: Product[1] } | { content: IModelContent; demand: ContentDemand },
-    ReturnType<typeof modelProduct>, Finding, "content"
+    { target: Exclude<Target, Published>; demand: Product[1] }, ReturnType<typeof modelProduct>, Finding, "content"
   >({
     name: "model.product", keying: "content",
-    execute(context, { input }) {
-      if ("content" in input) return modelAttempt("model.product", () =>
-        context.service("model." + input.demand.type,
-          (content: IModelContent) => contentProduct(content, input.demand), input.content));
-      const { target, demand } = input;
+    execute(context, { input: { target, demand } }) {
       const result: Relative<IModelRecord> = load(context, target);
       if (!result.success) return result;
+      if (isContentDemand(demand)) {
+        const content = contents(context, { type: "content", input: { record: result.value, type: demand.type } });
+        return content.success ? compute(context, content.value, demand) : content;
+      }
       return modelAttempt("model.product", () =>
         context.service("model." + demand.type, (record: IModelRecord) => modelProduct(record, demand), result.value));
     },
@@ -223,20 +235,26 @@ export function installModel(
     return build(context, "supplied" in target ? { success: true, value: target.supplied }
       : binding(context, { type: "content", input: target.lookup }));
   }
-  // Its input is a kept record, which stands for itself by its digest and is not copied.
-  const contents = registry.register<IModelRecord, IModelContent, Finding, "content">({
-    name: "model.content", keying: "content",
-    execute: (_context, { input }) => ({ success: true, value: modelContent(input) }),
-  });
-  // A publication holds the kept record and content themselves, so a product that names
-  // them copies nothing. Neither is ever changed or handed out.
+  function compute(
+    context: IAutoMovieCompilerQueryContext, content: IModelContents[ContentDemand["type"]], demand: ContentDemand,
+  ): Relative<ReturnType<typeof contentProduct>> {
+    // The table of contents pairs each type with what it reads.
+    return computed(context, { type: "content", input: { type: demand.type, content, demand } as IContentAsk });
+  }
+  // A publication holds the kept record and contents themselves, so a product that names
+  // them copies nothing. None is ever changed or handed out.
   const published = registry.register<Target, Published, Finding, "content">({
     name: "model.publication", keying: "content", opaque: true,
     execute(context, { input }) {
       const result: Relative<IModelRecord> = load(context, input);
       if (!result.success) return result;
-      const content: Relative<IModelContent> = contents(context, { type: "content", input: result.value });
-      return content.success ? { ...result, value: { record: result.value, content: content.value } } : content;
+      const taken: Partial<Record<ContentDemand["type"], IModelContents[ContentDemand["type"]]>> = {};
+      for (const type of Object.keys(MODEL_CONTENTS) as ContentDemand["type"][]) {
+        const content = contents(context, { type: "content", input: { record: result.value, type } });
+        if (!content.success) return content;
+        taken[type] = content.value;
+      }
+      return { ...result, value: { record: result.value, contents: taken as IModelContents } };
     },
   });
   return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerModel => {
@@ -292,10 +310,9 @@ export function installModel(
       return read(source, (context, target) => {
         // Project a live selector before crossing the database's copy boundary.
         // A publication already names its record, so copy its plain tables directly and
-        // keep only what is computed. Its content bears no id, so equal models share that.
+        // keep only what is computed.
         if (!("record" in target)) return projection(context, { type: "content", input: { target, demand } });
-        if (isContentDemand(demand))
-          return projection(context, { type: "content", input: { content: target.content, demand } });
+        if (isContentDemand(demand)) return compute(context, target.contents[demand.type], demand);
         return modelAttempt("model.product", () => structuredClone(modelProduct(target.record, demand)));
       });
     }

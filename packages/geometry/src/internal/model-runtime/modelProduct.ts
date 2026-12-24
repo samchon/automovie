@@ -5,7 +5,9 @@ import type {
 import { COMMON_MATERIALS } from "../physical-material/COMMON_MATERIALS";
 import { materialId } from "../physical-material/materialId";
 import { physicalMaterial } from "../physical-material/physicalMaterial";
+import type { IContentAsk } from "./IContentAsk";
 import type { IModelRecord } from "./IModelRecord";
+import { MODEL_CONTENTS } from "./MODEL_CONTENTS";
 import { ModelIssues } from "./ModelIssues";
 import { contentProduct } from "./contentProduct";
 import { modelFriction } from "./modelFriction";
@@ -65,7 +67,10 @@ export function modelProduct(
     case "moment":
     case "restExtent":
     case "restLinks":
-    case "runningGear": return contentProduct(record, demand);
+    // The table of contents pairs each type with what it reads.
+    case "runningGear": return contentProduct({
+      type: demand.type, content: MODEL_CONTENTS[demand.type](record), demand,
+    } as IContentAsk);
     case "dimensions": return model.dimensions;
     case "provenance": return model.provenance;
     case "acoustic": return model.acoustic;

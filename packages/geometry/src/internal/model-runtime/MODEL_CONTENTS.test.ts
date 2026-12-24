@@ -3,8 +3,10 @@ import { test } from "vitest";
 import type { IAutoMovieModel, IAutoMovieModelProducts } from "@automovie/interface";
 
 import { digestTestContent } from "../test/model/digestTestContent";
-import { contentProduct } from "./contentProduct";
-import { modelContent } from "./modelContent";
+import type { ContentDemand } from "./ContentDemand";
+import type { IModelRecord } from "./IModelRecord";
+import { MODEL_CONTENTS } from "./MODEL_CONTENTS";
+import { modelProduct } from "./modelProduct";
 import { suppliedModel } from "./suppliedModel";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
@@ -39,21 +41,32 @@ function crane(id: string, color: string, arm: number = 1): IAutoMovieModel {
   };
 }
 
-const content = (model: IAutoMovieModel) => modelContent(suppliedModel(model, undefined, digestTestContent));
+const TYPES = Object.keys(MODEL_CONTENTS) as ContentDemand["type"][];
+const record = (model: IAutoMovieModel): IModelRecord => suppliedModel(model, undefined, digestTestContent);
 
 test("models that differ in id, name and colour alone have equal content", () => {
-  assert.deepEqual(content(crane("left", "#ff0000")), content(crane("right", "#0000ff")));
-  assert.notDeepEqual(content(crane("left", "#ff0000")), content(crane("left", "#ff0000", 1.5)));
+  const left: IModelRecord = record(crane("left", "#ff0000"));
+  const right: IModelRecord = record(crane("right", "#0000ff"));
+  for (const type of TYPES) assert.deepEqual(MODEL_CONTENTS[type](left), MODEL_CONTENTS[type](right), type);
+});
+
+test("a content changes with what its product reads and stands through the rest", () => {
+  const short: IModelRecord = record(crane("left", "#ff0000"));
+  const long: IModelRecord = record(crane("left", "#ff0000", 1.5));
+  assert.notDeepEqual(MODEL_CONTENTS.restExtent(short), MODEL_CONTENTS.restExtent(long));
+  // A longer arm hangs on the same hinge.
+  assert.deepEqual(MODEL_CONTENTS.drivenParts(short), MODEL_CONTENTS.drivenParts(long));
+  assert.deepEqual(MODEL_CONTENTS.restLinks(short), MODEL_CONTENTS.restLinks(long));
 });
 
 test("the products of a content are those of its model", () => {
-  const own = content(crane("left", "#ff0000"));
-  assert.deepEqual(contentProduct(own, { type: "drivenParts" }), { swing: ["arm"] });
+  const own: IModelRecord = record(crane("left", "#ff0000"));
+  assert.deepEqual(modelProduct(own, { type: "drivenParts" }), { swing: ["arm"] });
   // The post begins at the ground and reaches 0.1 m to each side; the arm lies about 2 m up.
-  const { min, max } = contentProduct(own, { type: "restExtent" }) as IAutoMovieModelProducts.IExtent;
+  const { min, max } = modelProduct(own, { type: "restExtent" }) as IAutoMovieModelProducts.IExtent;
   for (const [value, expected] of [[min.x, -0.1], [min.y, 0], [min.z, -0.1], [max.x, 1], [max.y, 2.05], [max.z, 0.1]] as const)
     assert.ok(Math.abs(value - expected) <= 1e-12, `${value} against ${expected}`);
-  const links = contentProduct(own, { type: "restLinks" }) as NonNullable<IAutoMovieModelProducts["restLinks"]>;
+  const links = modelProduct(own, { type: "restLinks" }) as NonNullable<IAutoMovieModelProducts["restLinks"]>;
   assert.deepEqual(links["swing"]!.position, { x: 0, y: 2, z: 0 });
-  assert.throws(() => contentProduct(own, { type: "runningGear" }), /No measured running gear/);
+  assert.throws(() => modelProduct(own, { type: "runningGear" }), /No measured running gear/);
 });

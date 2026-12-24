@@ -294,11 +294,11 @@ test("publication products key compactly, reuse equal content, isolate sessions 
     const expectedExtent = uncached.model.product(freshA.value, { type: "restExtent" });
     assert.ok(extent1.success && expectedExtent.success);
     assert.deepEqual(extent1, expectedExtent);
-    assert.deepEqual(events.splice(0), ["execute:model.product"]);
+    assert.deepEqual(events.splice(0), ["execute:model.contentProduct"]);
 
     // The product of a publication names the record of the assembly and holds no copy of it.
     const { records, charges } = session.database.store;
-    const products = [...records.values()].filter(({ query }) => query.name === "model.product");
+    const products = [...records.values()].filter(({ query }) => query.name === "model.contentProduct");
     assert.equal(products.length, 1);
     const { input, edges, answer } = products[0]!.owners;
     const own: number = [...input, ...edges, ...answer]
@@ -315,12 +315,12 @@ test("publication products key compactly, reuse equal content, isolate sessions 
     extent1.value.min.x = 999;
     const extent2 = view.model.product(compiledA.value, { type: "restExtent" });
     assert.deepEqual(extent2, expectedExtent);
-    assert.deepEqual(events.splice(0), ["reuse:model.product"]);
+    assert.deepEqual(events.splice(0), ["reuse:model.contentProduct"]);
 
     // Another publication with identical key reuses computed products while keeping its own scene id.
     const extentB = view.model.product(compiledB.value, { type: "restExtent" });
     assert.deepEqual(extentB, expectedExtent);
-    assert.deepEqual(events.splice(0), ["reuse:model.product"]);
+    assert.deepEqual(events.splice(0), ["reuse:model.contentProduct"]);
     const sceneB = view.model.product(compiledB.value, { type: "scene" });
     assert.ok(sceneB.success);
     assert.equal(sceneB.value.id, "box-b");
@@ -330,9 +330,9 @@ test("publication products key compactly, reuse equal content, isolate sessions 
     const expectedDrivers = uncached.model.product(freshA.value, { type: "drivenParts" });
     assert.ok(drivers1.success && expectedDrivers.success);
     assert.deepEqual(drivers1, expectedDrivers);
-    assert.deepEqual(events.splice(0), ["execute:model.product"]);
+    assert.deepEqual(events.splice(0), ["execute:model.contentProduct"]);
     assert.deepEqual(view.model.product(compiledA.value, { type: "drivenParts" }), expectedDrivers);
-    assert.deepEqual(events.splice(0), ["reuse:model.product"]);
+    assert.deepEqual(events.splice(0), ["reuse:model.contentProduct"]);
 
     // Live edits do not alter an earlier detached publication, while a new compilation reflects the edit.
     assert.equal(session.database.submit("", { update: [largerModel] }).success, true);
@@ -362,6 +362,39 @@ test("publication products key compactly, reuse equal content, isolate sessions 
     session.database.close();
     foreign.close();
     uncached.close();
+  }
+});
+
+test("a computed product is shared by what it reads, whoever asks and whatever else changes", () => {
+  const work: string[] = [];
+  const compiler = new AutoMovieCompiler({ observe(event) {
+    if (event.type === "execute" && event.name === "model.contentProduct") work.push(event.name);
+  } });
+  const fresh = new AutoMovieCompiler({ capacity: 0 });
+  const named = (id: string, align: "x" | "y"): IAutoMovieModelDeclaration => ({
+    ...box(2), id, sites: [{ id: "pull", kind: "handle", at: { part: "shape", align: { [align]: "max" } } }],
+  });
+  try {
+    for (const source of [compiler, fresh]) assert.ok(source.replace([named("one", "x"), named("two", "x")]).success);
+    const extent = (source: AutoMovieCompiler, id: string) => {
+      const result = source.model.product(id, { type: "restExtent" });
+      assert.ok(result.success);
+      return result.value;
+    };
+    // Two names and a publication, one computation.
+    assert.deepEqual(extent(compiler, "one"), extent(fresh, "one"));
+    assert.deepEqual(extent(compiler, "two"), extent(fresh, "two"));
+    const compiled = compiler.model.compile("two");
+    assert.ok(compiled.success);
+    assert.ok(compiler.model.product(compiled.value, { type: "restExtent" }).success);
+    assert.equal(work.length, 1);
+    // A moved site is read by no extent.
+    for (const source of [compiler, fresh]) assert.ok(source.update(named("one", "y")).success);
+    assert.deepEqual(extent(compiler, "one"), extent(fresh, "one"));
+    assert.equal(work.length, 1);
+  } finally {
+    compiler.close();
+    fresh.close();
   }
 });
 

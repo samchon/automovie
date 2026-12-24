@@ -6,16 +6,15 @@ import type {
 import { familyFinding } from "../family/familyFinding";
 import { modelLaw } from "../model-draw/modelLaw";
 import { add, scale } from "../vectors/vector3";
-import type { IModelContent } from "./IModelContent";
+import type { IModelContents } from "./IModelContents";
 import { ModelIssues } from "./ModelIssues";
 
 /** Measure only a requested vehicle sheet, in the same rest coordinates as its contact frames. */
-export function modelGear(record: IModelContent): IAutoMovieModelProducts["runningGear"] {
+export function modelGear(record: IModelContents["runningGear"]): IAutoMovieModelProducts["runningGear"] {
   if (record.runningGear) return record.runningGear;
   const spec = record.vehicle;
   if (!spec) throw new RangeError("No measured running gear");
-  const { model } = record;
-  const sites = new Map(model.affordances.map((site) => [site.id, site]));
+  const sites = new Map(record.affordances.map((site) => [site.id, site]));
   const issues: ModelIssues = new ModelIssues();
   if (spec.type !== "towed" && spec.type !== "hull") {
     const joints = new Set(record.joints.map(({ id }) => id));
@@ -88,8 +87,8 @@ export function modelGear(record: IModelContent): IAutoMovieModelProducts["runni
   function read(value: IAutoMovieModelVehicle.IMeasure<string, string>): number {
     if (typeof value === "number") return value;
     if ("law" in value) return modelLaw(value.law, (name) => {
-      if (!Object.hasOwn(model.dimensions, name)) throw new RangeError(`Unknown gear measurement ${name}`);
-      return { value: model.dimensions[name]!, unit: model.provenance.units[name]! };
+      if (!Object.hasOwn(record.dimensions, name)) throw new RangeError(`Unknown gear measurement ${name}`);
+      return { value: record.dimensions[name]!, unit: record.units[name]! };
     }).value;
     const coordinate = (id?: string): number => id === undefined ? 0 : site(id).frame.translation[value.along];
     const length: number = coordinate(value.to) - coordinate(value.from);
