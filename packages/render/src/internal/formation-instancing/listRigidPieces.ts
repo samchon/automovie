@@ -44,19 +44,20 @@ export function listRigidPieces(
     tell("geometry.color", { components: color!.itemSize, vertices: color!.count },
       "needs one RGB or RGBA colour per vertex, and is drawn without them.",
       "Supply RGB or RGBA colours for every vertex in the source geometry.");
-  const batched: THREE.BatchedMesh | null = isBatchedMesh(mesh) ? mesh : null;
+  const batched: ReturnType<typeof listBatchDraws> | null = isBatchedMesh(mesh)
+    ? listBatchDraws(mesh)
+    : null;
   if (
-    (batched !== null && batched.colorsTexture !== null) ||
+    batched?.some(({ tinted }): boolean => tinted) ||
     (isInstancedMesh(mesh) && mesh.instanceColor !== null)
   )
     tell("instanceColor", mesh.name, "has a nested batch with a colour for each placement, which is drawn in the colour of its material.",
       "Supply the placements as parts with materials of their own.");
   if (batched !== null) {
-    const listed: ReturnType<typeof listBatchDraws> = listBatchDraws(batched);
-    if (listed.length === 0)
+    if (batched.length === 0)
       tell("geometry", mesh.name, "has a nested batch that places no shape, so it is left out.",
         "Place its shapes, or remove it.");
-    return listed.map(({ matrix, range }): IRigidPiece =>
+    return batched.map(({ matrix, range }): IRigidPiece =>
       ({ mesh, part, matrix, range, material: material as THREE.Material, colorless }));
   }
 
