@@ -5,7 +5,7 @@ description: Builds forms in code and routes to the modeling pages productions o
 
 # 3D modeling
 
-How to build and check forms. The scaffold owns every page below except Crafting, and those pages bind here too.
+The scaffold owns every page below except Crafting, and those pages bind here too.
 
 | Read | For |
 | --- | --- |

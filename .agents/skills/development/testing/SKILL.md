@@ -5,8 +5,6 @@ description: Type-checks, writes and runs AutoMovie tests and checks.
 
 # Testing
 
-Tests and type checks of this repository's code.
-
 | Read | For |
 | --- | --- |
 | [Unit tests](unit.md) | Write a package test or a work-count guard |

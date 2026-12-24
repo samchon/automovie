@@ -5,8 +5,6 @@ description: Makes a calculation cheap at unchanged quality.
 
 # Optimization
 
-The cost of a calculation at unchanged quality.
-
 | Task | Read |
 | --- | --- |
 | Choose between a closed form, a solve and a simulation, or decide what to compute and when | [Work](work.md) |

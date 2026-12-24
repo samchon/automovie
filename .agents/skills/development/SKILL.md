@@ -5,8 +5,6 @@ description: Changes and validates AutoMovie code, tests, workflows and package 
 
 # Development
 
-How to change this repository's code, tests and tools.
-
 | Read | For |
 | --- | --- |
 | [Workflow](workflow.md) | Research, develop and test a mission's whole scope |
