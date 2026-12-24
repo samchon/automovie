@@ -1,9 +1,10 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieTolerance,
 } from "@automovie/interface";
+
+import { playWay } from "../internal/path-playing/playWay";
 
 /** Put a way and its timing together. */
 export namespace AutoMovieKinematicsPathPlaying {
@@ -79,9 +80,6 @@ export namespace AutoMovieKinematicsPathPlaying {
    * and refuses only a tolerance of 0 and a heading or a bank without an attitude. The cost grows with the pieces.
    */
   export function play(props: IProps): IAutoMovieStagingResult<IPlayed> {
-    // @todo Join place and speed at every knot of both curves, bound the error of
-    // each piece from the fourth rate and cut where it is too large. Every path
-    // needs its place over seconds.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsPathPlaying.play", props);
+    return playWay(props);
   }
 }
