@@ -4,6 +4,7 @@ import type { IGradedGround } from "../graded-ground/IGradedGround";
 import type { IGroundBed } from "../graded-ground/IGroundBed";
 import type { IGroundSlope } from "../graded-ground/IGroundSlope";
 import { prepareGradedGround } from "../graded-ground/prepareGradedGround";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { prepareHeightfieldSample } from "../surface-ground/prepareHeightfieldSample";
 import type { IGroundRange } from "./IGroundRange";
 
@@ -38,9 +39,6 @@ export function prepareGroundRange(rule: IAutoMovieHeightRule): RangeReader {
     : prepareLattice(rule);
 }
 
-/** Share of a cell by which a border is read with both cells beside it, so that rounding loses none. */
-const LAP: number = 1e-9;
-
 /** Reads what a ground does over a rectangle of the plan. */
 type RangeReader = (
   least: readonly [x: number, z: number],
@@ -64,14 +62,18 @@ function prepareLattice(rule: IAutoMovieHeightRule.IHeightfield): RangeReader {
       (least - origin) / spacing,
       (most - origin) / spacing,
     ];
+    // A border is read with both cells beside it, so that rounding loses none.
+    const lap: number = weldDistance(
+      (Math.abs(origin) + Math.max(Math.abs(least), Math.abs(most))) / Math.abs(spacing),
+    );
     const clamp = (cell: number): number => Math.min(
       Math.max(Math.floor(cell), 0),
       count - 2,
     );
     return [
-      clamp(low - LAP),
-      clamp(high + LAP),
-      low < LAP || high > count - 1 - LAP,
+      clamp(low - lap),
+      clamp(high + lap),
+      low < lap || high > count - 1 - lap,
     ];
   };
   return ([left, back], [right, front]) => {

@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IModelForm } from "../model-form/IModelForm";
 import { primitiveForm } from "../model-form/primitiveForm";
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
@@ -156,7 +157,7 @@ export function strapForms(
     const p: IAutoMovieVector3 = normalize(subtract(from.point, center));
     const q: IAutoMovieVector3 = normalize(subtract(to.point, center));
     const middle: IAutoMovieVector3 = add(p, q);
-    return dot(middle, middle) > 1e-12
+    return Math.sqrt(dot(middle, middle)) > weldDistance(1)
       ? normalize(middle)
       : { x: p.z, y: 0, z: -p.x };
   }

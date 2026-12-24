@@ -18,6 +18,7 @@ import { createHullSegmentWorkspace } from "../../convex-hull/physical-hull/hull
 import { isolateHullSegmentVertex } from "../../convex-hull/physical-hull/hullSegment/isolateHullSegmentVertex";
 import { reduceHullSegmentSimplex } from "../../convex-hull/physical-hull/hullSegment/reduceHullSegmentSimplex";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
+import { weldDistance } from "../../mesh-topology/weldDistance";
 import { segmentShare } from "../../segment-geometry/segmentShare";
 import type { IPhysicalShapeFrame } from "../frame/IPhysicalShapeFrame";
 import { preparePhysicalShapeFrame } from "../frame/preparePhysicalShapeFrame";
@@ -111,7 +112,6 @@ function prepareShapeDistance(shape: IAutoMoviePhysicalShape): IShapeDistance {
   let boundCenterZ: number = 0;
   let hasBoundOffset: boolean = false;
   let boundRadius: number = 0;
-  let tolerance: number = 1e-9;
   let gjkReady: boolean = true;
 
   if (shape.kind === "sphere") {
@@ -176,7 +176,6 @@ function prepareShapeDistance(shape: IAutoMoviePhysicalShape): IShapeDistance {
     hasBoundOffset =
       boundCenterX !== 0 || boundCenterY !== 0 || boundCenterZ !== 0;
     boundRadius = hull.radius;
-    tolerance = Math.max(hull.tolerance, 1e-11);
     gjkReady = safeCoords && hull.faces.length > 0 && count > 0;
   }
 
@@ -191,7 +190,10 @@ function prepareShapeDistance(shape: IAutoMoviePhysicalShape): IShapeDistance {
     boundCenterZ,
     hasBoundOffset,
     boundRadius,
-    tolerance,
+    // The place of a round shape within its frame counts with its size.
+    tolerance: weldDistance(
+      Math.abs(boundCenterX) + Math.abs(boundCenterY) + Math.abs(boundCenterZ) + boundRadius,
+    ),
     gjkReady,
   };
 }
@@ -347,7 +349,9 @@ function solveConvexPairGjk(
   const coreA: IConvexCore = a.core;
   const coreB: IConvexCore = b.core;
   const radiusSum: number = a.coreRadius + b.coreRadius;
-  const tol: number = Math.max(a.tolerance, b.tolerance);
+  // The way between the frames rounds with the shapes.
+  const tol: number = a.tolerance + b.tolerance +
+    weldDistance(Math.abs(tx) + Math.abs(ty) + Math.abs(tz));
   const tolSq: number = tol * tol;
 
   const supports: readonly IHullSegmentVertex[] = work.supports;

@@ -5,17 +5,18 @@ import {
   hypotBinary64,
   sinBinary64,
 } from "../binary64/binary64Operations";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IRoutePiece } from "./IRoutePiece";
 import type { IRoutePose } from "./IRoutePose";
 import { moveRoutePose } from "./moveRoutePose";
 
 const TURN: number = 2 * Math.PI;
 
-/** A turn this near to a whole one is none that rounding wrapped, radians. */
-const WRAPPED: number = 1e-9;
-
-/** Greatest miss of a curve at its end, relative to its radius. */
-const MISS: number = 1e-6;
+/**
+ * Greatest miss of a curve at its end, relative to its radius. An arc cosine near its
+ * ends keeps half the digits of its cosine.
+ */
+const MISS: number = Math.sqrt(weldDistance(1));
 
 /** Square of the distance of two centres that are one, in radii. */
 const ONE_CIRCLE: number = MISS * MISS;
@@ -131,6 +132,7 @@ export function turnRouteCurves(
 
   function wrap(angle: number): number {
     const turn: number = angle - TURN * Math.floor(angle / TURN);
-    return turn > TURN - WRAPPED ? 0 : turn;
+    // Rounding wraps no turn at all to nearly a whole one.
+    return turn > TURN - MISS ? 0 : turn;
   }
 }

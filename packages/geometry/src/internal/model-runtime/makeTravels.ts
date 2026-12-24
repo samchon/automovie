@@ -4,6 +4,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { ICoursePath } from "./ICoursePath";
 import type { IJointMaking } from "./IJointMaking";
 import type { IMadeJoint } from "./IMadeJoint";
@@ -101,7 +102,7 @@ function alongPath(
     path.ways.map((way): [number, IAutoMovieTransform] => [way, frame(way)]),
   );
   // Two turning points nearer than this are one.
-  const same: number = 1e-9 * length;
+  const same: number = weldDistance(length);
   return (copy) => {
     const own: number = Math.min(length, copy * spacing);
     const rest: IAutoMovieTransform = frame(own);

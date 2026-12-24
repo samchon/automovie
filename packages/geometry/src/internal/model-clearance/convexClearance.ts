@@ -1,12 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieGeometryPhysicsGjkTypes } from "../../physics/collision/AutoMovieGeometryPhysicsGjkTypes";
+import { PLACEMENT_ACCURACY } from "../built-environment-limits/PLACEMENT_ACCURACY";
 import type { GjkEnclosure } from "../physical-shape/gjk/GjkEnclosure";
 import type { IGjkEnclosedVector } from "../physical-shape/gjk/IGjkEnclosedVector";
 import type { IGjkInterval } from "../physical-shape/gjk/IGjkInterval";
 import type { IGjkSupportProbe } from "../physical-shape/gjk/IGjkSupportProbe";
 import { certifyGjkDistance } from "../physical-shape/gjk/certifyGjkDistance";
-import { gjkConvergenceGap } from "../physical-shape/gjk/gjkConvergenceGap";
 import { probeGjkExact } from "../physical-shape/gjk/probeGjkExact";
 import { readGjkAdjacentDouble } from "../physical-shape/gjk/readGjkAdjacentDouble";
 import { toGjkExactInterval as exact } from "../physical-shape/gjk/toGjkExactInterval";
@@ -45,7 +45,7 @@ export function convexClearance(
     direction.y,
     direction.z,
   );
-  while (math.addUpper(safe, -hit) > gjkConvergenceGap / speed) {
+  while (math.addUpper(safe, -hit) > PLACEMENT_ACCURACY / speed) {
     const middle: number = hit / 2 + safe / 2;
     if (hit >= middle || middle >= safe)
       throw new RangeError(`Cannot refine ${moving.name} against ${fixed.name} in [${hit}, ${safe}] m`);

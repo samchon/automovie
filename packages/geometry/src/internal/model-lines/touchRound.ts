@@ -1,5 +1,6 @@
 import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { perpendicularFrame } from "../planting-growth/perpendicularFrame";
 import { addScaled, cross, dot, length, normalize, subtract } from "../vectors/vector3";
 import type { ILineContact } from "./ILineContact";
@@ -27,7 +28,7 @@ export function touchRound(
   if (body.axis) across = body.axis;
   else {
     const normal: IAutoMovieVector3 = cross(p, q);
-    const thin: number = 1e-12 * length(p) * length(q);
+    const thin: number = weldDistance(length(p) * length(q));
     const over: IAutoMovieVector3 = body.side ? cross(p, body.side) : normal;
     across = length(normal) > thin
       ? normalize(normal)

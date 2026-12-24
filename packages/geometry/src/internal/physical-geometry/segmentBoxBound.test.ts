@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMoviePhysicalShapeBounds } from "@automovie/interface";
 
-import { SEGMENT_BOX_SLACK } from "./SEGMENT_BOX_SLACK";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { segmentBoxBound } from "./segmentBoxBound";
 
 const UNIT: IAutoMoviePhysicalShapeBounds.IResult = {
@@ -15,14 +15,14 @@ describe("segmentBoxBound", () => {
     // The segment's box spans x 4..5, y 5..9, z 0..1: gaps 3 and 4, so 5.
     assert.equal(
       segmentBoxBound(UNIT, { x: 4, y: 5, z: 0 }, { x: 5, y: 9, z: 1 }),
-      5 - SEGMENT_BOX_SLACK,
+      5 - weldDistance(5 + 9),
     );
   });
 
   test("reads the segment's box whatever the order of its ends", () => {
     assert.equal(
       segmentBoxBound(UNIT, { x: 5, y: 9, z: 1 }, { x: 4, y: 5, z: 0 }),
-      5 - SEGMENT_BOX_SLACK,
+      5 - weldDistance(5 + 9),
     );
   });
 
@@ -45,7 +45,15 @@ describe("segmentBoxBound", () => {
       { x: 3, y: -4, z: 0.5 },
       { x: 7, y: 6, z: 0.5 },
     );
-    assert.equal(bound, 2 - SEGMENT_BOX_SLACK);
+    assert.equal(bound, 2 - weldDistance(2 + 7));
     assert.ok(bound < 2);
+  });
+
+  test("stays below the distance at any size and place", () => {
+    for (const size of [1e-4, 1, 1e4]) for (const away of [0, 1e4]) {
+      const at = (x: number, y: number, z: number) => ({ x: away + size * x, y: away + size * y, z: away + size * z });
+      const bound: number = segmentBoxBound({ min: at(0, 0, 0), max: at(1, 1, 1) }, at(3, 0, 0), at(3, 1, 0));
+      assert.ok(bound < 2 * size && bound > 1.99 * size, size + " at " + away);
+    }
   });
 });

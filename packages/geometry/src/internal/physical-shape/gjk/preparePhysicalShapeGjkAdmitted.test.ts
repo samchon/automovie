@@ -4,11 +4,12 @@ import { ulps } from "@automovie/config";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieGeometryPhysicsGjkTypes } from "../../../physics/collision/AutoMovieGeometryPhysicsGjkTypes";
+import { PLACEMENT_ACCURACY } from "../../built-environment-limits/PLACEMENT_ACCURACY";
+import { weldDistance } from "../../mesh-topology/weldDistance";
 import { admitsGjkPoints } from "./admitsGjkPoints";
 import { admitsGjkRadius } from "./admitsGjkRadius";
 import { certifyGjkDistance } from "./certifyGjkDistance";
 import { GjkEnclosure } from "./GjkEnclosure";
-import { gjkConvergenceGap } from "./gjkConvergenceGap";
 import { preparePhysicalShapeGjk } from "./preparePhysicalShapeGjk";
 import { preparePhysicalShapeGjkAdmitted } from "./preparePhysicalShapeGjkAdmitted";
 import { probeGjkExact } from "./probeGjkExact";
@@ -130,10 +131,30 @@ describe("preparePhysicalShapeGjkAdmitted", () => {
     for (const [a, b] of [[BOX, CAPSULE], [CAPSULE, BOX]] as const) {
       const { lower, upper, axis } = query(admit(a), admit(b));
       // The capsule's segment lies in x = 2, 1.5 m from the face x = 0.5, and its radius is 0.25 m.
-      assert.ok(lower <= 1.25 && upper >= 1.25 && upper - lower <= gjkConvergenceGap, `${lower} ${upper}`);
+      assert.ok(lower <= 1.25 && upper >= 1.25 && upper - lower <= PLACEMENT_ACCURACY, `${lower} ${upper}`);
       // Every other direction shows a smaller distance between the two.
       const length: number = Math.hypot(axis!.x, axis!.y, axis!.z);
-      assert.ok(Math.abs(axis!.x) / length > 1 - gjkConvergenceGap, JSON.stringify(axis));
+      assert.ok(Math.abs(axis!.x) / length > 1 - PLACEMENT_ACCURACY, JSON.stringify(axis));
+    }
+  });
+
+  it("answers alike for one pair at any size and place", () => {
+    const { admit, query } = preparePhysicalShapeGjkAdmitted();
+    const laid = (solid: Solid, size: number, away: number, shift: number): Solid => ({
+      points: solid.points.map(({ x, y, z }) => ({ x: away + size * (x + shift), y: size * y, z: size * z })),
+      radius: size * solid.radius,
+    });
+    for (const size of [1e-4, 1, 1e4]) for (const away of [0, 1e4]) {
+      // The coordinates of the pair round to this much, and so do both of its proved bounds.
+      const near: number = weldDistance(4 * (away + 4 * size));
+      const { lower, upper } = query(admit(laid(BOX, size, away, 0)), admit(laid(CAPSULE, size, away, 0)));
+      assert.ok(
+        lower <= 1.25 * size + near && upper >= 1.25 * size - near && upper - lower <= near,
+        `${size} at ${away}: ${lower} ${upper}`,
+      );
+      // The capsule's segment lies in x = 2, so it goes into the box when it comes 1.75 m nearer.
+      const met: Bound = query(admit(laid(BOX, size, away, 0)), admit(laid(CAPSULE, size, away, -1.75)));
+      assert.ok(met.upper < 0, `${size} at ${away}: ${met.upper}`);
     }
   });
 

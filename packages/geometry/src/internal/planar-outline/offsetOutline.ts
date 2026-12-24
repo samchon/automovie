@@ -1,5 +1,7 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
+
 /**
  * Move every edge of an outline to its left by one distance, and join neighbours
  * where their lines meet.
@@ -86,8 +88,7 @@ function meet(before: IEdge, after: IEdge): ICorner | null {
     before.along.y * after.along.y;
   const sine: number = before.along.x * after.along.y -
     before.along.y * after.along.x;
-  // Rounding of two unit directions alone stays far below this.
-  if (1 + cosine < 1e-12) return null;
+  if (1 + cosine <= weldDistance(1)) return null;
   // The tangent of half the turn, by which the corner falls behind the edge's own shift.
   const lean: number = sine / (1 + cosine);
   const { x, y }: IAutoMovieVector2 = left(before);
@@ -96,7 +97,11 @@ function meet(before: IEdge, after: IEdge): ICorner | null {
     y: y - lean * before.along.y,
   };
   // Neighbours from the start share a corner, and edges in one line meet anywhere on it.
-  if (before.to === after.at || Math.abs(sine) < 1e-9)
+  const [wide, high]: readonly [number, number] = [after.to.x - after.at.x, after.to.y - after.at.y];
+  const reach: number = Math.max(
+    ...[before.at, before.to, after.at, after.to].flatMap((point) => [Math.abs(point.x), Math.abs(point.y)]),
+  );
+  if (before.to === after.at || Math.abs(sine) * Math.sqrt(wide * wide + high * high) <= weldDistance(reach))
     return { from: after.at, rate };
   const gap: IAutoMovieVector2 = {
     x: after.at.x - before.at.x,

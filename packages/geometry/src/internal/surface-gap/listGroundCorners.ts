@@ -10,7 +10,9 @@ import type {
 import { missGeometry } from "../geometry-result/missGeometry";
 import type { IGroundDrawing } from "../graded-ground/IGroundDrawing";
 import { prepareGroundTriangles } from "../graded-ground/prepareGroundTriangles";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { tessellateSurface } from "../primitive-meshing/tessellateSurface";
+import { roundingBound } from "../scalar-arithmetic/roundingBound";
 import type { ISurfaceGapBody } from "./ISurfaceGapBody";
 
 /**
@@ -95,7 +97,7 @@ export function listGroundCorners(
   const missing: number = areaOf(boundary) -
     holes.reduce((sum, hole) => sum + areaOf(hole), 0) -
     area;
-  if (missing > RIM * size * size)
+  if (missing > roundingBound(corners.length, size * size))
     tell(missGeometry("surface", `The height rule gives no face over ${missing} square metres of the boundary. The ground is read without them.`, {
       path: "$input.ground.boundary", value: missing, expected: "A height rule that covers the whole boundary", fix: "Give a boundary that lies within the extent of the rule.",
     }));
@@ -182,7 +184,7 @@ export function listGroundCorners(
   ): readonly [number, number] | null {
     const [ex, ez]: readonly [number, number] = [to.x - from.x, to.z - from.z];
     const length: number = Math.sqrt(ex * ex + ez * ez);
-    const near: number = RIM * size;
+    const near: number = weldDistance(size);
     if (length <= near) return null;
     /** Metres along the edge from its begin, for each end of the side. */
     const ways: number[] = [];
@@ -237,9 +239,6 @@ export function listGroundCorners(
     return rise;
   }
 }
-
-/** Share of the greatest coordinate within which a corner lies on the rim: rounding with six digits to spare. */
-const RIM: number = 1e-9;
 
 /** A ground in triangles. */
 interface IGroundCorners extends Pick<ISurfaceGapBody, "holds" | "seeds" | "floor"> {

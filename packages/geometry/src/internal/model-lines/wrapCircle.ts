@@ -1,5 +1,7 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
+
 /** Where a taut line touches a circle about the origin, and how far it turns on it. */
 export interface ICircleWrap {
   readonly from: IAutoMovieVector2;
@@ -50,7 +52,8 @@ export function wrapCircle(
       y: (b.y * rr - sign * radius * b.x * t) / bb,
     };
     const angle: number = Math.abs(winding(from, to));
-    const back: boolean = angle > 1e-6 &&
+    // A turn whose rise off the chord is lost in rounding has no side.
+    const back: boolean = angle > Math.sqrt(weldDistance(1)) &&
       sign * (from.x * to.y - from.y * to.x) < 0;
     return {
       from,

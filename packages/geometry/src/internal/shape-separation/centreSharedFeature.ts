@@ -1,3 +1,4 @@
+import { SEPARATION_SHARE } from "./SEPARATION_SHARE";
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISeparationWorkspace } from "./ISeparationWorkspace";
 import { gatherSeparationFeature } from "./gatherSeparationFeature";
@@ -94,7 +95,7 @@ export function centreSharedFeature(
       const square: number = du * du + dv * dv;
       // Edges that cross meet in one point.
       const turn: number = du * ev - dv * eu;
-      if (Math.abs(turn) > PARALLEL * Math.sqrt(square * (eu * eu + ev * ev))) {
+      if (Math.abs(turn) > SEPARATION_SHARE * Math.sqrt(square * (eu * eu + ev * ev))) {
         if (settled) return;
         const cross: number = ((area[0]! -
           line[0]!) * ev -
@@ -228,6 +229,3 @@ export function centreSharedFeature(
     shared[1] = measure;
   }
 }
-
-/** Sine below which two supporting edges run the same way. */
-const PARALLEL: number = 1e-9;

@@ -27,9 +27,11 @@ import { moveRoutePose } from "./moveRoutePose";
  * @reference `humanoid-path-planner/hpp-core@bc815168`, BSD-2-Clause,
  *   `src/continuous-validation/body-pair-collision.cc:70-128`, the margin of both
  *   ends, as `certifySeparation` of physics uses it on played motion.
+ * @param rounding Metres by which rounding may break a limit.
  */
 export function prepareRouteLegs(
   body: IRouteBody, ground: IRouteGround, room: IRouteRoom, clearance: number, spacing: number, gap: number,
+  rounding: number,
 ): (
   from: IRouteStand,
   piece: IRoutePiece,
@@ -57,7 +59,7 @@ export function prepareRouteLegs(
    * @returns Null as soon as a limit is broken by more.
    */
   return (from, piece, most, swift = false) => {
-    const allowed: number = most ?? ROUNDING;
+    const allowed: number = most ?? rounding;
     const travel: number = piece.length + body.girth * Math.abs(piece.turn);
     const bend: number | null = piece.length > 0
       ? piece.turn / piece.length
@@ -126,14 +128,14 @@ export function prepareRouteLegs(
       // Both sides of a border are one place for the solids.
       if (
         before !== null &&
-        movedBetween(before.stand, stand, share - before.share) <= ROUNDING
+        movedBetween(before.stand, stand, share - before.share) <= rounding
       )
         return { share, stand, room: before.room, free: before.free, steady };
       const { room: distance, free } = room.read(stand, clearance + sight);
       if (swift && free >= clearance + sight) sight *= 2;
       least = Math.min(least, distance);
       if (
-        distance < clearance - ROUNDING &&
+        distance < clearance - rounding &&
         (clearance - distance > allowed ||
         !keep(room.miss(stand, clearance)))
       )
@@ -153,7 +155,7 @@ export function prepareRouteLegs(
     }
 
     function keep(found: IRouteBreach | null): boolean {
-      if (found === null || found.excess <= ROUNDING) return true;
+      if (found === null || found.excess <= rounding) return true;
       if (found.excess > allowed || found.excess === Infinity) return false;
       if (breach === null || found.excess > breach.excess) breach = found;
       return true;
@@ -170,6 +172,3 @@ export function prepareRouteLegs(
     }
   };
 }
-
-/** Metres by which rounding may break a limit. */
-const ROUNDING: number = 1e-9;

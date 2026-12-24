@@ -9,8 +9,8 @@
  */
 export function hangingCurve(ratio: number): number {
   if (!(ratio > 1)) return 0;
-  // The series misses the root here by less than the rounding of the quotient.
-  if (ratio - 1 < 1e-8) return Math.sqrt(6 * (ratio - 1));
+  // The series misses the root here by a smaller share than rounding takes off the quotient.
+  if (ratio - 1 < Math.sqrt(Number.EPSILON)) return Math.sqrt(6 * (ratio - 1));
   const log: number = Math.log(2 * ratio);
   let x: number = ratio < 3 ? Math.sqrt(6 * (ratio - 1)) : log + Math.log(log);
   for (let step: number = 0; step < STEPS; ++step) {

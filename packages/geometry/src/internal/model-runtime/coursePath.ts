@@ -4,6 +4,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { of } from "../rigid-transforms/transform";
 import { prepareAxisAngle } from "../rotation/quaternion";
 import type { ICoursePath } from "./ICoursePath";
@@ -72,7 +73,7 @@ function read(
   if (closed) {
     const apart: number = Math.hypot(x - start[0], z - start[1]);
     const off: number = Math.abs(heading - 360 * Math.round(heading / 360));
-    if (apart > ROUNDING * way || off > 360 * ROUNDING)
+    if (apart > CLOSES * way || off > 360 * CLOSES)
       throw new RangeError(
         `A closed path ends where it starts, and this one ends ${apart} m and ${off} degrees off`,
       );
@@ -103,7 +104,7 @@ function read(
       return of(
         { x: (back.x + front.x) / 2, y: 0, z: (back.z + front.z) / 2 },
         // Where the path crosses itself at both ends, the link lies along it.
-        about(!turns ? 0 : Math.hypot(dx, dz) > ROUNDING * link ? (Math.atan2(dx, dz) * 180) / Math.PI : placeAt(at).heading),
+        about(!turns ? 0 : Math.hypot(dx, dz) > weldDistance(way) ? (Math.atan2(dx, dz) * 180) / Math.PI : placeAt(at).heading),
       );
     },
   };
@@ -165,5 +166,5 @@ interface ILaidPiece {
  */
 const ARC: number = 7.5;
 
-/** Share of its length by which rounded sizes may keep a closed path from closing. */
-const ROUNDING: number = 1e-6;
+/** Share of its length by which the sizes that an author rounds may keep a closed path from closing. */
+const CLOSES: number = 1e-6;

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareGroundAxes } from "../graded-ground/prepareGroundAxes";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { listGroundCorners } from "../surface-gap/listGroundCorners";
 import type { IGroundRule } from "../surface-ground/IGroundRule";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
@@ -135,15 +136,12 @@ export function prepareGroundLine(
       if (first === null) first = Math.abs(rate);
       const step: number = (from.y + distance * along.y - ground) / rate;
       distance -= step;
-      if (Math.abs(step) <= SETTLED * reach)
-        return Math.abs(distance - met) * first <= 4 * spread + SETTLED * reach ? distance : met;
+      if (Math.abs(step) <= weldDistance(reach))
+        return Math.abs(distance - met) * first <= 4 * spread + weldDistance(reach) ? distance : met;
     }
     return met;
   }
 }
-
-/** Share of the greatest coordinate within which a place on the triangles becomes one on the rule. */
-const SETTLED: number = 1e-13;
 
 /** Newton doubles the digits each time, so from a millimetre it ends after four. A line that needs more only grazes the ground. */
 const ROUNDS: number = 20;

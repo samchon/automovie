@@ -1,3 +1,4 @@
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { ISurfaceGapBody } from "./ISurfaceGapBody";
 import type { ISurfaceGapWorkspace } from "./ISurfaceGapWorkspace";
 import { walkSurfaces } from "./walkSurfaces";
@@ -16,7 +17,7 @@ export function gatherNearestSurfaces(
 ): void {
   const { best, sum, spots } = work;
   work.mode = "gather";
-  work.limit = distance + LEVEL * (a.reach + b.reach + distance);
+  work.limit = distance + weldDistance(a.reach + b.reach + distance);
   work.dimension = 0;
   work.several = false;
   spots.length = 0;
@@ -31,6 +32,3 @@ export function gatherNearestSurfaces(
   pointB.z = pointA.z + distance * normal.z;
   best.only = work.dimension === 0 && spots.length === 3 && !work.several;
 }
-
-/** Share of the size within which two distances are equal: rounding with three digits to spare. */
-const LEVEL: number = 1e-12;

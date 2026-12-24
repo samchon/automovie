@@ -1,3 +1,5 @@
+import { weldDistance } from "../mesh-topology/weldDistance";
+
 /**
  * Spread points over the flat area within a rim, as far apart as the points
  * that already stand.
@@ -34,14 +36,18 @@ export function spreadCap(
       least = Math.min(least, distance(place, centres.slice(c, c + 3)));
     return least;
   });
+  /** Places as far within the rounding of their coordinates count as equal. */
+  const near: number = weldDistance(
+    [...rim, ...centres].reduce((most, value) => Math.max(most, Math.abs(value)), 0),
+  );
   const added: number[] = [...middle];
   for (;;) {
     let far: number = 0;
     nearest.forEach((least: number, i: number): void => {
-      // Places as far within their rounding count as equal, and the first is taken.
-      if (least > nearest[far]! * (1 + ROUNDING)) far = i;
+      // The first of several equal ones is taken.
+      if (least > nearest[far]! + near) far = i;
     });
-    if (places.length === 0 || nearest[far]! < spacing * (1 - ROUNDING)) return added;
+    if (places.length === 0 || nearest[far]! < spacing - near) return added;
     const next: readonly number[] = places[far]!;
     added.push(...next);
     places.forEach((place: readonly number[], i: number): void => {
@@ -53,6 +59,3 @@ export function spreadCap(
 function distance(a: readonly number[], b: readonly number[]): number {
   return Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
 }
-
-/** Relative error of a distance between points a few hundred spacings from the origin. */
-const ROUNDING: number = 1e-9;

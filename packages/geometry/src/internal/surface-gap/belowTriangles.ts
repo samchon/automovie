@@ -1,3 +1,4 @@
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { ISurfaceGapBody } from "./ISurfaceGapBody";
 
 /**
@@ -33,7 +34,7 @@ export function belowTriangles(
       axis]!, high: number = nodes[from +
       3 +
       axis]!;
-    const rim: number = RIM * (high - low);
+    const rim: number = weldDistance(Math.abs(low) + Math.abs(high));
     return value < low - rim || value > high + rim;
   }
   /** Whether a triangle stands above the point. */
@@ -58,7 +59,12 @@ export function belowTriangles(
       area, third: number = (bx * pz -
       bz * px) /
       area;
-    if (second < -RIM || third < -RIM || second + third > 1 + RIM) return false;
+    // A point beside a triangle by no more than rounding counts as over it, so that none falls between two.
+    const rim: number = weldDistance(
+      (Math.abs(x) + Math.abs(z) + Math.abs(bx) + Math.abs(bz) + Math.abs(cx) + Math.abs(cz)) *
+        (Math.abs(bx) + Math.abs(bz) + Math.abs(cx) + Math.abs(cz)) / Math.abs(area),
+    );
+    if (second < -rim || third < -rim || second + third > 1 + rim) return false;
     return corners[at +
       1]! + second * (corners[at +
       4]! -
@@ -70,6 +76,3 @@ export function belowTriangles(
       y;
   }
 }
-
-/** Share of a triangle by which a point beside it still counts as over it, so that none falls between two. */
-const RIM: number = 1e-9;

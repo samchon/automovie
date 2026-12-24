@@ -1,4 +1,5 @@
-import { SOLVED } from "./SOLVED";
+import { PLACEMENT_ACCURACY } from "../built-environment-limits/PLACEMENT_ACCURACY";
+
 
 /** Even stretches that are searched for a change of sign: two roots of one turn part by more. */
 const STRETCHES: number = 16;
@@ -63,6 +64,6 @@ export function rootsOf(
         side = -1;
       }
     }
-    return Math.abs(best.value) <= SOLVED ? best.at : null;
+    return Math.abs(best.value) <= PLACEMENT_ACCURACY ? best.at : null;
   }
 }

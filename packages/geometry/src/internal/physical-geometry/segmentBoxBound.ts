@@ -3,14 +3,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { SEGMENT_BOX_SLACK } from "./SEGMENT_BOX_SLACK";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { intervalGap } from "./intervalGap";
 
 /**
  * A lower bound on the signed distance from a segment to a shape inside an
  * axis-aligned box, metres: the distance between the box and the segment's own
  * box (FCL's `AABB<S>::distance`, fcl ae86ecd,
- * include/fcl/math/bv/AABB-inl.h), less `SEGMENT_BOX_SLACK`. The segment lies
+ * include/fcl/math/bv/AABB-inl.h), less the `weldDistance` of the coordinates that it comes from. The segment lies
  * in its box and the shape in its bounds, so where the boxes are apart the
  * segment lies outside the shape, its signed distance is its distance, and no
  * point of it lies nearer the shape than the boxes' distance; the slack keeps
@@ -47,5 +47,11 @@ export function segmentBoxBound(
     box.max.z,
   );
   const squared: number = x * x + y * y + z * z;
-  return squared > 0 ? Math.sqrt(squared) - SEGMENT_BOX_SLACK : -Infinity;
+  if (!(squared > 0)) return -Infinity;
+  const apart: number = Math.sqrt(squared);
+  // The near side of the box lies no farther out than the segment and the way to it.
+  const reach: number = apart + Math.max(
+    Math.abs(a.x), Math.abs(a.y), Math.abs(a.z), Math.abs(b.x), Math.abs(b.y), Math.abs(b.z),
+  );
+  return apart - weldDistance(reach);
 }

@@ -1,6 +1,7 @@
 import type { IAutoMovieModelReader } from "@automovie/interface";
 
 import { couplingTerms } from "../articulated-rig/couplingTerms";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
 import type { modelState } from "../model-runtime/modelState";
 import type { ISweepMoment } from "./ISweepMoment";
@@ -35,9 +36,11 @@ export function sweepPieces(
         const from: number = a.state[id]![0]!;
         const way: number = b.state[id]![0]! - from;
         if (!way) continue;
-        const inside: number[] = table.map(({ leader }) => (leader - from) / way)
-          .filter((share) => share > EDGE && share < 1 - EDGE)
-          .map((share) => a.phase + (b.phase - a.phase) * share)
+        // A knot at an end of the piece divides nothing.
+        const near: number = weldDistance(Math.abs(from) + Math.abs(way));
+        const inside: number[] = table
+          .filter(({ leader }) => Math.abs(leader - from) > near && Math.abs(leader - from - way) > near)
+          .map(({ leader }) => a.phase + (b.phase - a.phase) * (leader - from) / way)
           .filter((phase) => phase > a.phase && phase < b.phase)
           .sort((x, y) => x - y);
         if (!inside.length) continue;
@@ -61,6 +64,3 @@ export function sweepPieces(
     return state(leaders, () => {});
   }
 }
-
-/** Share of a piece within which a knot counts as its end, far above the rounding of a phase. */
-const EDGE: number = 1e-12;

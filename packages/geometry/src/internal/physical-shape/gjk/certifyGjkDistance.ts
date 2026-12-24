@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieGeometryPhysicsGjkTypes } from "../../../physics/collision/AutoMovieGeometryPhysicsGjkTypes";
 import { powBinary64 } from "../../binary64/binary64Operations";
+import { weldDistance } from "../../mesh-topology/weldDistance";
 import { dot as dotVector3 } from "../../vectors/vector3/dot";
 import { GjkEnclosure } from "./GjkEnclosure";
 import type { IGjkEnclosedVector } from "./IGjkEnclosedVector";
@@ -11,8 +12,6 @@ import type { IGjkSimplex } from "./IGjkSimplex";
 import type { IGjkSupportProbe } from "./IGjkSupportProbe";
 import { appendGjkSimplex } from "./appendGjkSimplex";
 import { createGjkSimplex } from "./createGjkSimplex";
-import { gjkConvergenceGap } from "./gjkConvergenceGap";
-import { gjkZeroDistance } from "./gjkZeroDistance";
 import { gjkZeroInterval } from "./gjkZeroInterval";
 import { isGjkZeroInterval } from "./isGjkZeroInterval";
 import { midpointGjkInterval } from "./midpointGjkInterval";
@@ -82,6 +81,8 @@ export function certifyGjkDistance<Point>(
   let upper: number = Infinity;
   let axis: IAutoMovieVector3 | undefined;
   let estimatedLower: number = 0;
+  /** Metres that the coordinates read so far round to, at which the iteration ends. */
+  let near: number = 0;
   const negDir: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   function settled(): boolean {
     return floor !== undefined && (lower >= floor || upper < floor);
@@ -115,6 +116,9 @@ export function certifyGjkDistance<Point>(
     second: IGjkEnclosedVector,
   ): IGjkProofPair {
     const difference: IGjkEnclosedVector = arithmetic.difference(first, second);
+    for (const point of [first, second])
+      for (const [low, high] of point)
+        near = Math.max(near, weldDistance(Math.abs(low)), weldDistance(Math.abs(high)));
     retainUpper(arithmetic.normUpper(difference));
     return { first, second, difference };
   }
@@ -192,7 +196,7 @@ export function certifyGjkDistance<Point>(
   for (;;) {
     const length: number = Math.sqrt(squared);
       // Own squared direction norm can overflow binary64.
-    if (length === Infinity || length <= gjkZeroDistance) {
+    if (length === Infinity || length <= near) {
         // The cores meet within rounding: the distance of the last combination
         // is a proof where exact membership of the origin is not.
       retainUpper(
@@ -205,7 +209,7 @@ export function certifyGjkDistance<Point>(
     const next: IGjkProofPair = support(direction, length);
     if (
         settled() ||
-        length - estimatedLower <= gjkConvergenceGap
+        length - estimatedLower <= near
       ) {
       if (simplex.count > 1 && !settled())
           retainUpper(feasibleUpper(simplex, arithmetic));
@@ -238,7 +242,7 @@ export function certifyGjkDistance<Point>(
     if (
         stopped ||
         (floor !== undefined &&
-          Math.sqrt(after) - radius[0] <= floor + Math.abs(floor) * 1e-12 + 1e-12)
+          Math.sqrt(after) - radius[0] <= floor + weldDistance(Math.abs(floor)) + near)
       ) {
       retainUpper(feasibleUpper(simplex, arithmetic));
       if (settled()) return finish();
@@ -624,6 +628,13 @@ function certifyExactCoords(
       : { lower, upper };
   }
 
+  /** Metres that the coordinates read so far round to, at which the iteration ends. */
+  let near: number = weldDistance(
+    Math.max(
+      Math.abs(startAx), Math.abs(startAy), Math.abs(startAz),
+      Math.abs(startBx), Math.abs(startBy), Math.abs(startBz),
+    ),
+  );
   let dirX: number = diffMid(startAx, startBx);
   let dirY: number = diffMid(startAy, startBy);
   let dirZ: number = diffMid(startAz, startBz);
@@ -641,7 +652,7 @@ function certifyExactCoords(
   for (;;) {
     const length: number = Math.sqrt(squared);
       // Own squared direction norm can overflow binary64.
-    if (length === Infinity || length <= gjkZeroDistance) {
+    if (length === Infinity || length <= near) {
         // The cores meet within rounding: the distance of the last combination
         // is a proof where exact membership of the origin is not.
       const zUpper: number = addScalarUpper(
@@ -678,6 +689,12 @@ function certifyExactCoords(
     const nBx: number = probeB[0]!;
     const nBy: number = probeB[1]!;
     const nBz: number = probeB[2]!;
+    near = Math.max(
+      near,
+      weldDistance(
+        Math.max(Math.abs(nAx), Math.abs(nAy), Math.abs(nAz), Math.abs(nBx), Math.abs(nBy), Math.abs(nBz)),
+      ),
+    );
     const nDx: number = diffMid(nAx, nBx);
     const nDy: number = diffMid(nAy, nBy);
     const nDz: number = diffMid(nAz, nBz);
@@ -685,7 +702,7 @@ function certifyExactCoords(
     if (
         pairEstSq === Infinity ||
         Math.sqrt(pairEstSq) - radiusLo <=
-          upper + Math.abs(upper) * 1e-12 + 1e-12
+          upper + weldDistance(Math.abs(upper)) + near
       ) {
       const pairUpper: number = addScalarUpper(
         normUpperPair(nAx, nAy, nAz, nBx, nBy, nBz, arithmetic),
@@ -698,7 +715,7 @@ function certifyExactCoords(
     if (est > estimatedLower) estimatedLower = est;
     if (
         (floor !== undefined && (lower >= floor || upper < floor)) ||
-        length - estimatedLower <= gjkConvergenceGap
+        length - estimatedLower <= near
       ) {
       if (
           simplex.count > 1 &&
@@ -756,7 +773,7 @@ function certifyExactCoords(
     if (
         stopped ||
         (floor !== undefined &&
-          Math.sqrt(after) - radiusLo <= floor + Math.abs(floor) * 1e-12 + 1e-12)
+          Math.sqrt(after) - radiusLo <= floor + weldDistance(Math.abs(floor)) + near)
       ) {
       const feasUpper: number = addScalarUpper(
         feasibleUpperCoords(keptCount, weights, coords, arithmetic),

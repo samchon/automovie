@@ -1071,7 +1071,7 @@ export function prepareImplicitRegions(
     gz: number,
   ): number {
     const length: number = Math.hypot(gx, gy, gz);
-    return length > 1e-12
+    return length > 0
       ? (0.5 - value) / length
       : value >= 0.5
         ? -Infinity

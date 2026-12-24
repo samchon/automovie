@@ -5,11 +5,11 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { PLACEMENT_ACCURACY } from "../built-environment-limits/PLACEMENT_ACCURACY";
 import { modelForms } from "../model-form/modelForms";
 import type { IModelInput } from "../model-runtime/IModelInput";
 import { modelResult } from "../model-runtime/modelResult";
 import { placeModel } from "../model-runtime/placeModel";
-import { gjkConvergenceGap } from "../physical-shape/gjk/gjkConvergenceGap";
 
 type Layout = ReturnType<typeof placeModel>;
 const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -45,7 +45,7 @@ test("a remote obstacle misses the line and signed first contact survives a chan
     ]);
     // The first pair misses despite overlap of both transverse slabs.
     // The other pair has centre distance 5 and horizontal separation 3.
-    assert.ok(vclose(model.anchor({ part: "ball" }).translation, { x: 3, y: 4, z: 0 }, gjkConvergenceGap));
+    assert.ok(vclose(model.anchor({ part: "ball" }).translation, { x: 3, y: 4, z: 0 }, PLACEMENT_ACCURACY));
   }
 });
 
@@ -57,7 +57,7 @@ test("a single tangent is support and the adjacent exterior line is a miss", ():
   }
   const touch: ReturnType<typeof layout> = tangent(2);
   assert.ok(touch.success);
-  assert.ok(nclose(touch.value.anchor({ part: "ball" }).translation.y, 0, gjkConvergenceGap));
+  assert.ok(nclose(touch.value.anchor({ part: "ball" }).translation.y, 0, PLACEMENT_ACCURACY));
   const inside: ReturnType<typeof layout> = tangent(2 - Number.EPSILON);
   assert.ok(inside.success);
   assert.ok(inside.value.anchor({ part: "ball" }).translation.y > 0);
@@ -76,7 +76,7 @@ test("a diagonal cast reaches the first corner of a box from either side", (): v
         clear: { ...clear, toward: { x: sign, y: -sign, z: 0 } } },
     ]);
     assert.ok(vclose(model.anchor({ part: "cap" }).translation,
-      { x: 2 * sign, y: -2 * sign, z: 0 }, gjkConvergenceGap));
+      { x: 2 * sign, y: -2 * sign, z: 0 }, PLACEMENT_ACCURACY));
   }
 });
 
@@ -85,7 +85,7 @@ test("a sphere clears a box edge by Euclidean distance even with a nominal overl
   const model: Layout = placed([cube, { ...ball, shape: { type: "sphere", radius: 4 } }], [
     { parent: { part: null, offset: { x: 4 } }, child: { part: "ball" }, clear: { ...clear, gap: 1 } },
   ]);
-  assert.ok(vclose(model.anchor({ part: "ball" }).translation, { x: 4, y: 5, z: 0 }, gjkConvergenceGap));
+  assert.ok(vclose(model.anchor({ part: "ball" }).translation, { x: 4, y: 5, z: 0 }, PLACEMENT_ACCURACY));
 });
 
 test("a ball rests on the inclined face of a convex prism", (): void => {
@@ -94,7 +94,7 @@ test("a ball rests on the inclined face of a convex prism", (): void => {
       [{ x: -2, y: -2, z }, { x: 2, y: -2, z }, { x: -2, y: 2, z }]),
   } }], [{ parent: { part: null }, child: { part: "ball" }, clear }]);
   // At distance one from x + y = 0 the centre on the Y axis is at sqrt(2).
-  assert.ok(nclose(model.anchor({ part: "ball" }).translation.y, Math.SQRT2, gjkConvergenceGap));
+  assert.ok(nclose(model.anchor({ part: "ball" }).translation.y, Math.SQRT2, PLACEMENT_ACCURACY));
 });
 
 test("a flat cylinder end meets a capsule cap without adding a second cap", (): void => {
@@ -103,7 +103,7 @@ test("a flat cylinder end meets a capsule cap without adding a second cap", (): 
     { id: "support", shape: { type: "capsule", height: 2, radius: 1 } },
     { id: "beam", shape: { type: "cylinder", height: 1, radius: 0.25 } },
   ], [{ parent: { part: null }, child: { part: "beam" }, clear }]);
-  assert.ok(nclose(model.anchor({ part: "beam", align: { y: "min" } }).translation.y, 2, gjkConvergenceGap));
+  assert.ok(nclose(model.anchor({ part: "beam", align: { y: "min" } }).translation.y, 2, PLACEMENT_ACCURACY));
 });
 
 test("a selected path feature excludes the upper support cell", (): void => {
@@ -116,7 +116,7 @@ test("a selected path feature excludes the upper support cell", (): void => {
       { parent: { part: null }, child: { part: "ball" },
         clear: { ...clear, parts: [{ path: ["support"], feature }] } },
     ]);
-    assert.ok(nclose(model.anchor({ part: "ball" }).translation.y, 3.25, gjkConvergenceGap));
+    assert.ok(nclose(model.anchor({ part: "ball" }).translation.y, 3.25, PLACEMENT_ACCURACY));
   }
 });
 
@@ -130,8 +130,8 @@ test("a hanging strut stops its carrier and a dependent anchor follows the whole
       { parent: { part: null }, child: { part: "ball" }, clear: { ...clear, gap: 0.25, with: ["hook"] } },
       { parent: { part: "hook", align: { y: "max" } }, child: { part: "tip" } },
     ]);
-    assert.ok(nclose(model.anchor({ part: "ball" }).translation.y, 4.5, gjkConvergenceGap));
-    assert.ok(vclose(model.anchor({ part: "tip" }).translation, { x: 1, y: 1.5, z: 0 }, gjkConvergenceGap));
+    assert.ok(nclose(model.anchor({ part: "ball" }).translation.y, 4.5, PLACEMENT_ACCURACY));
+    assert.ok(vclose(model.anchor({ part: "tip" }).translation, { x: 1, y: 1.5, z: 0 }, PLACEMENT_ACCURACY));
   }
 });
 
@@ -142,9 +142,9 @@ test("clearance translates both ends of a flat strut and preserves its span", ()
     clear: { ...clear, gap: 0.25 },
   } }], []);
   assert.ok(vclose(model.anchor({ part: "bridge", align: { y: "min" } }).translation,
-    { x: -2, y: 1.5, z: 0 }, gjkConvergenceGap));
+    { x: -2, y: 1.5, z: 0 }, PLACEMENT_ACCURACY));
   assert.ok(vclose(model.anchor({ part: "bridge", align: { y: "max" } }).translation,
-    { x: 2, y: 1.5, z: 0 }, gjkConvergenceGap));
+    { x: 2, y: 1.5, z: 0 }, PLACEMENT_ACCURACY));
 });
 
 test("one support can stop a connected member while the carrier misses both supports", (): void => {
@@ -155,8 +155,8 @@ test("one support can stop a connected member while the carrier misses both supp
       { parent: { part: "ball", offset: { x: -5, y: -1 } }, child: { part: "load" } },
       { parent: { part: null, offset: { y: 4 } }, child: { part: "post" } },
     ]);
-    assert.ok(vclose(model.anchor({ part: "ball" }).translation, { x: 5, y: 7, z: 0 }, gjkConvergenceGap));
-    assert.ok(vclose(model.anchor({ part: "load" }).translation, { x: 0, y: 6, z: 0 }, gjkConvergenceGap));
+    assert.ok(vclose(model.anchor({ part: "ball" }).translation, { x: 5, y: 7, z: 0 }, PLACEMENT_ACCURACY));
+    assert.ok(vclose(model.anchor({ part: "load" }).translation, { x: 0, y: 6, z: 0 }, PLACEMENT_ACCURACY));
   }
 });
 

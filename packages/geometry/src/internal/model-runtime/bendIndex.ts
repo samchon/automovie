@@ -3,8 +3,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
-import { addScaled, dot, subtract } from "../vectors/vector3";
+import { addScaled, dot, length, subtract } from "../vectors/vector3";
 import type { IModelPlacement } from "./IModelPlacement";
 import { invertFrame } from "./invertFrame";
 
@@ -30,9 +31,9 @@ export function bendIndex(
     const whole: number = dot(way, way);
     const share: number = Math.max(0, Math.min(1, dot(subtract(own, from), way) / whole));
     const off: IAutoMovieVector3 = subtract(own, addScaled(from, way, share));
-    const gap: number = dot(off, off);
+    const gap: number = length(off);
     // Both sides of a boundary are equally near but for rounding.
-    if (gap <= least + 1e-12 * whole) {
+    if (gap <= least + weldDistance(length(own) + length(from) + length(to))) {
       best = i;
       least = Math.min(least, gap);
     }

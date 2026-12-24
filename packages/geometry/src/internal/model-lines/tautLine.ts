@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { roundingBound } from "../scalar-arithmetic/roundingBound";
 import { distance } from "../vectors/vector3";
 import type { ILineContact } from "./ILineContact";
 import type { ILineSpan } from "./ILineSpan";
@@ -47,7 +48,7 @@ export function tautLine(stops: readonly ILineStop[]): ITautLine {
       }
       at = contact ? contact.to : next;
     }
-    if (Math.abs(total - known) <= SETTLED * total || round === ROUNDS || total === Infinity)
+    if (Math.abs(total - known) <= roundingBound(OPERATIONS * pieces.length, total) || round === ROUNDS || total === Infinity)
       return { length: total, pieces };
     known = total;
   }
@@ -64,8 +65,8 @@ export function tautLine(stops: readonly ILineStop[]): ITautLine {
   }
 }
 
-/** The share of a length that counts as rounding. */
-const SETTLED: number = 1e-13;
+/** Rounded operations behind the length of one piece: two tangents, their angles and the distance between them. */
+const OPERATIONS: number = 32;
 
 /** Turns after which the length is taken as it stands. Each one shares the error by the square of the radius over the distance. */
 const ROUNDS: number = 256;

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import {
   add,
   addScaled,
@@ -76,8 +77,8 @@ function firstAxis(
   up?: IAutoMovieVector3,
 ): IAutoMovieVector3 {
   const stated: IAutoMovieVector3 | undefined = up && cross(up, way);
-  // Less than a millionth of its length is the rounding of an `up` along the way.
-  if (up && stated && length(stated) > 1e-6 * length(up)) return stated;
+  // An `up` along the way gives no side.
+  if (up && stated && length(stated) > weldDistance(length(up))) return stated;
   return cross(
     Math.abs(way.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 },
     way,

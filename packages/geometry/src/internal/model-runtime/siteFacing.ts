@@ -7,6 +7,7 @@ import type {
 
 import { prepareVertices } from "../convex-hull/planarHull/prepareVertices";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IModelForm } from "../model-form/IModelForm";
 import { preparePhysicalShapeNearestQuery } from "../physical-shape/query/preparePhysicalShapeNearestQuery";
 import { tessellate } from "../primitive-meshing/tessellate";
@@ -63,8 +64,9 @@ export function siteFacing(
   if (length(normal) < CANCELLED * area)
     throw new RangeError("The faces look away from each other, so together they look no way");
   const own: IAutoMovieVector3 = rotateVector(site.rotation, { x: 1, y: 0, z: 0 });
+  // The site's `+X` turns the patch unless it runs along the way that this looks.
   const laid: IAutoMovieTransform = facing(scale(centre, 1 / area), normal,
-    length(cross(own, normalize(normal))) > PARALLEL ? own : rotateVector(site.rotation, { x: 0, y: 0, z: 1 }));
+    length(cross(own, normalize(normal))) > weldDistance(1) ? own : rotateVector(site.rotation, { x: 0, y: 0, z: 1 }));
   const seen = prepareRelative({ position: laid.translation, rotation: laid.rotation });
   const still = { x: 0, y: 0, z: 0, w: 1 };
   return {
@@ -92,5 +94,3 @@ function cornersOf({ geometry }: IModelForm, frame: IAutoMovieTransform): IAutoM
 
 /** Share of their whole area that the faces must look one way with, as a closed band does not. */
 const CANCELLED: number = 0.1;
-/** Sine of the angle below which the site's `+X` gives a patch no way to turn. */
-const PARALLEL: number = 1e-6;

@@ -1,3 +1,5 @@
+import { weldDistance } from "../mesh-topology/weldDistance";
+import { SEPARATION_SHARE } from "./SEPARATION_SHARE";
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISeparationWorkspace } from "./ISeparationWorkspace";
 import { SEPARATION_CUTS } from "./SEPARATION_CUTS";
@@ -70,7 +72,8 @@ export function climbSeparation(
         along * ay, ez: number = z -
         along * az;
       const lean: number = Math.sqrt(ex * ex + ey * ey + ez * ez);
-      if (lean <= EDGE) return false;
+      // Along the axis of a disc the gap has a corner and no slope.
+      if (lean <= SEPARATION_SHARE) return false;
       ex /= lean;
       ey /= lean;
       ez /= lean;
@@ -128,7 +131,7 @@ export function climbSeparation(
         const du: number = pu - model[j + 1]!, dv: number = pv - model[j + 2]!;
         const rise: number = model[j]! - model[i]!;
         const square: number = du * du + dv * dv;
-        if (square <= (EDGE * span) ** 2) continue;
+        if (square <= (SEPARATION_SHARE * span) ** 2) continue;
         const su: number = du * rise / square, sv: number = dv * rise / square;
         const width: number = Math.sqrt(square);
         const lu: number = -dv / width, lv: number = du / width;
@@ -158,7 +161,7 @@ export function climbSeparation(
             model[k +
             2]!;
           const cross: number = du * ev - dv * eu;
-          if (Math.abs(cross) <= EDGE * width * Math.sqrt(eu * eu + ev * ev))
+          if (Math.abs(cross) <= SEPARATION_SHARE * width * Math.sqrt(eu * eu + ev * ev))
             continue;
           const other: number = model[k]! - model[i]!;
           consider(
@@ -201,7 +204,8 @@ export function climbSeparation(
     if (known) {
       turn = Math.sqrt(bestU * bestU + bestV * bestV) / 2;
     } else if (full) turn /= 2;
-    return turn > STILL;
+    // A turn that moves nothing by more than rounding says nothing.
+    return turn * span > rounding;
 
     /**
      * Compare the greatest place of one plane on the bound, and its mirror image across the
@@ -256,7 +260,7 @@ export function climbSeparation(
 
     /** Compare what the planes and the bend say of one turn, where the step may go that far. */
     function consider(u: number, v: number): void {
-      if (u * u + v * v > turn * turn * (1 + 1e-12)) return;
+      if (u * u + v * v > turn * turn + weldDistance(turn * turn)) return;
       let gap: number = Infinity;
       for (let i: number = 0; i < 3 * count; i += 3)
         gap = Math.min(gap, model[i]! + model[i + 1]! * u + model[i + 2]! * v);
@@ -294,8 +298,3 @@ export function climbSeparation(
 }
 /** Greatest turn of one step, radians. */
 const TURN: number = 0.5;
-/** Sine below which a direction runs along the axis of a disc, where the gap has a corner and no slope. */
-const EDGE: number = 1e-9;
-
-/** Radians below which a step says nothing. */
-const STILL: number = 1e-14;

@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { PLACEMENT_ACCURACY } from "../built-environment-limits/PLACEMENT_ACCURACY";
 import type { IModelForm } from "../model-form/IModelForm";
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
 import { modelPartForms } from "../model-runtime/modelPartForms";
@@ -10,7 +11,6 @@ import { modelPartName } from "../model-runtime/modelPartName";
 import { GjkEnclosure } from "../physical-shape/gjk/GjkEnclosure";
 import type { IGjkEnclosedVector } from "../physical-shape/gjk/IGjkEnclosedVector";
 import type { IGjkInterval } from "../physical-shape/gjk/IGjkInterval";
-import { gjkConvergenceGap } from "../physical-shape/gjk/gjkConvergenceGap";
 import { toGjkExactVector as vector } from "../physical-shape/gjk/toGjkExactVector";
 import { add, dot, normalize, scale } from "../vectors/vector3";
 import type { IClearanceSolid } from "./IClearanceSolid";
@@ -86,7 +86,7 @@ export function modelClearance(
       vector(origin),
     );
     const residual: number = math.normUpper(math.difference(shift, travel));
-    if (residual > gjkConvergenceGap)
+    if (residual > PLACEMENT_ACCURACY)
       throw new RangeError(`Clearance of ${item.element.id} in [${low}, ${high}] m has ${residual} m position uncertainty`);
   }
   return delta;

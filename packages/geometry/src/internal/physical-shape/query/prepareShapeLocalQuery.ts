@@ -11,6 +11,7 @@ import { prepareDeepestHullSegment } from "../../convex-hull/physical-hull/prepa
 import { prepareReadPhysicalHullFacesPoint } from "../../convex-hull/physical-hull/prepareReadPhysicalHullFacesPoint";
 import { prepareSolveHullSegment } from "../../convex-hull/physical-hull/prepareSolveHullSegment";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
+import { weldDistance } from "../../mesh-topology/weldDistance";
 import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse";
 import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
 import type { IPreparedClosestSegment } from "../../segment-geometry/IPreparedClosestSegment";
@@ -199,7 +200,7 @@ export function prepareShapeLocalQuery(
               const qy: number = Math.abs(ly) - boxHalf.y;
               const qz: number = Math.abs(lz) - boxHalf.z;
               const outside: number = readExteriorShapeDistance(qx, qy, qz);
-              return outside <= 1e-12
+              return outside <= weldDistance(boxHalf.x + boxHalf.y + boxHalf.z)
                 ? qx >= qy && qx >= qz
                   ? qx
                   : qy >= qz
@@ -237,7 +238,7 @@ export function prepareShapeLocalQuery(
             ends[1],
           );
           const normal: IAutoMovieVector3 =
-            closest.distance > 1e-12
+            closest.distance > weldDistance(lengthVector3(closest.pointA) + lengthVector3(closest.pointB))
               ? scaleVector3(
                   subtractVector3(
                     closest.pointA,
@@ -458,6 +459,8 @@ function prepareBoxMinimum(
  * to the box; inside, the projection onto the nearest face.
  */
 function prepareBox(h: IAutoMovieVector3): ISolid {
+  // Nearer to the surface than rounding, a point is on the face that it lies least deep under.
+  const near: number = weldDistance(h.x + h.y + h.z);
   // One box-distance calculation serves both the scalar search and the final
   // contact.
   function measure(p: IAutoMovieVector3): IBoxGap {
@@ -473,13 +476,13 @@ function prepareBox(h: IAutoMovieVector3): ISolid {
   return {
     distance: (p) => {
       const { outside, depth }: IBoxGap = measure(p);
-      return outside <= 1e-12 ? depth : outside;
+      return outside <= near ? depth : outside;
     },
     local: (p) => {
       const { outside, face, depth }: IBoxGap = measure(p);
       const outward: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       outward[face] = p[face] < 0 ? -1 : 1;
-      if (outside <= 1e-12) {
+      if (outside <= near) {
         const point: IAutoMovieVector3 = { ...p };
         point[face] = outward[face] * h[face];
         return { distance: depth, point, normal: outward };
@@ -517,7 +520,7 @@ function prepareRound(half: number, radius: number): ISolid {
       const offset: IAutoMovieVector3 = { x: p.x - 0, y: p.y - y, z: p.z - 0 };
       const away: number = lengthVector3(offset);
       const normal: IAutoMovieVector3 =
-        away > 1e-12
+        away > weldDistance(half + radius)
           ? scaleVector3(offset, 1 / away)
           : { x: 1, y: 0, z: 0 };
       return {

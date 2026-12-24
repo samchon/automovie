@@ -1,5 +1,6 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { resolveSkinRepresentatives } from "./resolveSkinRepresentatives";
 
 /**
@@ -33,13 +34,11 @@ export function resolveSmoothVertices(
     },
   );
 
+  /** Whether two unit normals are one: their squared distance is twice what their product misses 1 by. */
   function agrees(a: number, b: number): boolean {
     const x: number = normals![a]! - normals![b]!;
     const y: number = normals![a + 1]! - normals![b + 1]!;
     const z: number = normals![a + 2]! - normals![b + 2]!;
-    return x * x + y * y + z * z <= ROUNDING;
+    return x * x + y * y + z * z <= weldDistance(1);
   }
 }
-
-/** Largest squared distance of two unit normals that differ by rounding alone. */
-const ROUNDING: number = 1e-12;

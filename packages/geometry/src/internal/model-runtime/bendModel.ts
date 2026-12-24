@@ -10,6 +10,7 @@ import {
   pinnedElasticaCurvature,
   preparePinnedElasticaParameter,
 } from "../elastic-curves/pinnedElastica";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IModelForm } from "../model-form/IModelForm";
 import { facing } from "../rigid-transforms/transform/facing";
 import { identity } from "../rotation/quaternion/identity";
@@ -40,7 +41,7 @@ export function bendModel(
   );
   const total: number = courses.reduce((sum, one) => sum + one.length, 0);
   const length: number = spec.length ?? total - begin;
-  if (!id || begin < 0 || length <= 0 || begin + length > total * (1 + ROUNDING) || longest <= 0 ||
+  if (!id || begin < 0 || length <= 0 || begin + length > total + weldDistance(total) || longest <= 0 ||
     halvings < 0 || halvings > 0xffffffff || !Number.isInteger(halvings))
     throw new RangeError("Invalid bending length or subdivision");
   if ([shortest, turn, sag].filter((measure) => measure !== undefined).length !== 1)
@@ -57,7 +58,7 @@ export function bendModel(
   const axis: IAutoMovieVector3 = normalize(rotateVector(base, spec.about));
   // Own bend axis norm can overflow binary64 on huge components.
   if (!(norm(axis) > 0) ||
-    !courses.some(({ from, to }) => norm(cross(axis, normalize(subtract(to, from)))) > ROUNDING))
+    !courses.some(({ from, to }) => norm(cross(axis, normalize(subtract(to, from)))) > weldDistance(1)))
     throw new RangeError("The bend axis must be independent of the bar");
 
   let count: number = 1;
@@ -76,8 +77,8 @@ export function bendModel(
   for (const course of courses) {
     const first: number = Math.max(0, -start);
     const bends: number = Math.min(course.length, length - start) - first;
-    const parts: number = bends > length * ROUNDING
-      ? Math.max(1, Math.ceil(bends / step - ROUNDING))
+    const parts: number = bends > weldDistance(length)
+      ? Math.max(1, Math.ceil(bends / step - weldDistance(length / step)))
       : 0;
     if (parts === 0) {
       forms.push(course.cut(0, course.length));
@@ -165,7 +166,7 @@ export function bendModel(
   ): IBentPart.IHinge {
     const { from, to } = links[index]!;
     const along: IAutoMovieVector3 = subtract(to, from);
-    const frame: IAutoMovieTransform = norm(cross(axis, normalize(along))) > ROUNDING
+    const frame: IAutoMovieTransform = norm(cross(axis, normalize(along))) > weldDistance(1)
       ? facing(from, axis, along)
       : facing(from, axis);
     return {
@@ -177,9 +178,6 @@ export function bendModel(
     };
   }
 }
-
-/** Share of a length that adding up a course may lose, and below which two directions are one. */
-const ROUNDING: number = 1e-9;
 
 /** Rows on each side of rest that say how the held first end turns. The turn is a smooth function of the bend. */
 const CHORD_ROWS: number = 8;

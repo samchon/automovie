@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { nestedCoordinateRounding } from "../scalar-arithmetic/nestedCoordinateRounding";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { cross } from "../vectors/vector3/cross";
 import { dot } from "../vectors/vector3/dot";
@@ -114,7 +115,7 @@ export function prepareTriangleSheet(
     }
     const [first]: readonly IAutoMovieVector3[] = normals;
     if (first === undefined) return null;
-    const flat: boolean = normals.every((one) => 1 - dot(one, first) <= EVEN);
+    const flat: boolean = normals.every((one) => 1 - dot(one, first) <= nestedCoordinateRounding(1));
     return { against, bend: flat ? 0 : Infinity, flat };
 
     /** Whether something of a triangle or an edge lies in the square tube, cut at its six sides one after the other. */
@@ -155,9 +156,6 @@ export function prepareTriangleSheet(
     }
   };
 }
-
-/** Share by which the product of two unit normals of one plane may miss 1 by rounding. */
-const EVEN: number = 1e-14;
 
 /** A corner seen from the line: across it both ways, and along it. */
 type Seen = readonly [side: number, other: number, along: number];

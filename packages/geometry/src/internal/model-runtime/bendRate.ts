@@ -58,16 +58,14 @@ export function bendRate(
     throw new RangeError("The part is too short to go that far aside");
   let low: number = (k - 1) * step;
   let high: number = k * step;
-  while (high - low > high * EVEN) {
+  // It ends when no number is left between the two.
+  for (;;) {
     const middle: number = (low + high) / 2;
+    if (middle <= low || middle >= high) return high;
     if (farthest(middle) < way) low = middle;
     else high = middle;
   }
-  return high;
 }
 
 /** Bends that are tried up to a whole circle, 5 degrees apart: the way grows evenly between two of them. */
 const STEPS: number = 72;
-
-/** Share of the bend below which two of them are one. */
-const EVEN: number = 1e-12;

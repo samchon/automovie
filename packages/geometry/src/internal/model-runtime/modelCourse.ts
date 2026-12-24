@@ -4,6 +4,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { compose, identity, of } from "../rigid-transforms/transform";
 import { prepareAxisAngle } from "../rotation/quaternion";
 import { add, scale, subtract } from "../vectors/vector3";
@@ -47,8 +48,8 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
       const steps: number = length / spacing;
       if (path.closed && count !== undefined)
         throw new RangeError("A distance gives the number of copies on a closed path");
-      count ??= path.closed ? Math.ceil(steps - WHOLE) : Math.floor(steps + WHOLE) + 1;
-      if (!path.closed && count - 1 > steps + WHOLE)
+      count ??= path.closed ? wholeAbove(steps) : wholeBelow(steps) + 1;
+      if (!path.closed && count - 1 > wholeBelow(steps))
         throw new RangeError(`${count} copies do not fit on a path of ${length} m`);
       step = spacing;
     } else {
@@ -58,8 +59,8 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
       const steps: number = spacing === undefined
         ? count! - open
         : "most" in spacing
-          ? Math.ceil(length / spacing.most - WHOLE)
-          : Math.max(1, Math.floor(length / spacing.least + WHOLE));
+          ? wholeAbove(length / spacing.most)
+          : Math.max(1, wholeBelow(length / spacing.least));
       count = steps + open;
       // One copy on an open path has no step.
       step = steps > 0 ? length / steps : length;
@@ -196,7 +197,7 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
         case "path": {
           const { length } = path!;
           const way: number = index * step;
-          if (!closed && way > length * (1 + WHOLE))
+          if (!closed && way > length + weldDistance(length))
             throw new RangeError("No step beyond the end of the path");
           result = compose(base, path!.at(closed ? way % length : way));
           cache.set(index, result);
@@ -212,5 +213,12 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
   }
 }
 
-/** Share of a step by which rounding may keep a whole number of steps from being whole. */
-const WHOLE: number = 1e-9;
+/** The whole number of steps at or below a number that rounding can keep from being whole. */
+function wholeBelow(steps: number): number {
+  return Math.floor(steps + weldDistance(steps));
+}
+
+/** The whole number of steps at or above such a number. */
+function wholeAbove(steps: number): number {
+  return Math.ceil(steps - weldDistance(steps));
+}

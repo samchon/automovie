@@ -1,3 +1,5 @@
+import { weldDistance } from "../mesh-topology/weldDistance";
+
 /**
  * Add to a vertex's rest offset what its blend turns into a posed displacement.
  *
@@ -92,7 +94,7 @@ function leastRoot(sum: number, pairs: number, product: number): number {
     const slope: number = pairs - root * (2 * sum - 3 * root);
     if (!(value > 0 && slope > 0)) return root;
     const next: number = root + value / slope;
-    if (next - root <= 1e-12 * next) return next;
+    if (next - root <= weldDistance(next)) return next;
     root = next;
   }
   return root;

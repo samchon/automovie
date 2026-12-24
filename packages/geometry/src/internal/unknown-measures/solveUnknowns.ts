@@ -1,7 +1,7 @@
 import type { IAutoMovieModelUnknown } from "@automovie/interface";
 
+import { PLACEMENT_ACCURACY } from "../built-environment-limits/PLACEMENT_ACCURACY";
 import type { ReadRows } from "./ReadRows";
-import { SOLVED } from "./SOLVED";
 import { leastRows } from "./leastRows";
 import { rootsOf } from "./rootsOf";
 import { rowSpace } from "./rowSpace";
@@ -132,7 +132,7 @@ export function solveUnknowns(
 }
 
 function missing(row: number): boolean {
-  return Math.abs(row) > SOLVED;
+  return Math.abs(row) > PLACEMENT_ACCURACY;
 }
 
 function valueOf({ min, max }: Unknown, at: number): number {

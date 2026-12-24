@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { SEPARATION_SHARE } from "./SEPARATION_SHARE";
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISeparationDisc } from "./ISeparationDisc";
 import { encloseSeparationCore } from "./encloseSeparationCore";
@@ -107,7 +108,7 @@ export function assembleSeparationCore(
       z * ny, outY: number = z * nx -
       x * nz, outZ: number = x * ny -
       y * nx;
-    const opposed: boolean = nx * mx + ny * my + nz * mz <= -1 + FLATNESS;
+    const opposed: boolean = nx * mx + ny * my + nz * mz <= -1 + SEPARATION_SHARE;
     edges.push(
       nx,
       ny,
@@ -137,9 +138,6 @@ export function assembleSeparationCore(
     reach: around + wide + radius,
     axis: capsule.slice(0, 6),
     girth: capsule[6]! + wide + radius,
-    tolerance: FLATNESS * (around + wide),
+    tolerance: SEPARATION_SHARE * (around + wide),
   };
 }
-
-/** Coplanarity of a feature, relative to the size of its solid. */
-const FLATNESS: number = 1e-9;

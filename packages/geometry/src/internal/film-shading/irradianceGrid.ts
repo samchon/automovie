@@ -4,12 +4,15 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryFilmShading } from "../../render/AutoMovieGeometryFilmShading";
+import { weldDistance } from "../mesh-topology/weldDistance";
 
 export function irradianceGrid(
   probes: IAutoMovieFilmShading.IProbes,
 ): AutoMovieGeometryFilmShading.IIrradianceGrid {
   function count(low: number, high: number): number {
-    return Math.floor((high - low) / probes.spacing + 1e-9) + 1;
+    const steps: number = (high - low) / probes.spacing;
+    // Rounding can keep a whole number of steps from being whole.
+    return Math.floor(steps + weldDistance(steps)) + 1;
   }
   const counts: IAutoMovieIrradianceVolume["counts"] = {
     x: count(probes.min.x, probes.max.x),

@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { nearestRotation } from "../rotation/nearestRotation";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type { IDivideCells } from "./IDivideCells";
@@ -30,7 +31,8 @@ export function carryEdgeEnd(
       weights[2]!,
       weights[3]!,
     );
-    if (deep < -RIM || deep <= deepest) continue;
+    // A place beside a cell by rounding alone is in it.
+    if (deep < -weldDistance(1) || deep <= deepest) continue;
     deepest = deep;
     inside.x = 0;
     inside.y = 0;
@@ -101,6 +103,3 @@ export function carryEdgeEnd(
     : rotateVector(turn, arm);
   return { x: to[0] + x, y: to[1] + y, z: to[2] + z };
 }
-
-/** Share of the size of the matter by which a place may lie beside a cell and still count as in it: rounding with four digits to spare. */
-const RIM: number = 1e-12;

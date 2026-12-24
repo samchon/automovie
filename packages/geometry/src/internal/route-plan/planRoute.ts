@@ -9,6 +9,7 @@ import {
   hypotBinary64,
   sinBinary64,
 } from "../binary64/binary64Operations";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IIndexMinHeap } from "../priority-queue/IIndexMinHeap";
 import { createIndexMinHeap } from "../priority-queue/createIndexMinHeap";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
@@ -72,13 +73,18 @@ export function planRoute(
   );
   if (
     radius > 0 &&
-    courses.some((course) => Math.abs(sinBinary64(course)) > ROUNDING)
+    courses.some((course) => Math.abs(sinBinary64(course)) > weldDistance(Math.PI))
   )
     throw new RangeError("A body that turns on curves goes ahead or back only.");
 
   const ground: IRouteGround = prepareRouteGround(scene);
   const body: IRouteBody = prepareRouteBody(props.body, ground, spacing);
   const room: IRouteRoom = prepareRouteRoom(scene, body, props.body);
+  /** Metres and radians that rounding leaves of nothing. It has room for a way a hundred times as far as the goal. */
+  const rounding: number = weldDistance(
+    Math.PI + body.reach + spacing + clearance +
+      Math.max(...[props.from, props.to].flatMap(({ position: { x, y, z } }) => [Math.abs(x), Math.abs(y), Math.abs(z)])),
+  );
   const legs = prepareRouteLegs(
     body,
     ground,
@@ -86,6 +92,7 @@ export function planRoute(
     clearance,
     spacing,
     props.body.gap,
+    rounding,
   );
 
   const start: IRouteStand = body.settle(
@@ -321,7 +328,7 @@ export function planRoute(
           { course: 0, length: 0, turn: near(facing - from.heading) },
           { course, length, turn: 0 },
           { course: 0, length: 0, turn: to.heading === null ? 0 : near(to.heading - facing) },
-        ].filter((piece) => piece.length > 0 || Math.abs(piece.turn) > ROUNDING);
+        ].filter((piece) => piece.length > 0 || Math.abs(piece.turn) > rounding);
       const cost: number = costOf(pieces);
       if (cost >= least) continue;
       least = cost;
@@ -448,7 +455,7 @@ export function planRoute(
         const old: number = costOf(
           found.slice(at, to).map(({ piece }) => piece),
         );
-        if (costOf(pieces) > old + ROUNDING) continue;
+        if (costOf(pieces) > old + rounding) continue;
         const tried: readonly ITried[] | null = follow(from, pieces);
         if (
           tried !== null &&
@@ -490,7 +497,7 @@ export function planRoute(
 
     function turn(stand: IRouteStand, to: number): void {
       const angle: number = near(to - heading);
-      if (Math.abs(angle) <= ROUNDING) return;
+      if (Math.abs(angle) <= rounding) return;
       const from: IAutoMovieRoutePlan.IPlace = faced(stand);
       heading += angle;
       route.push({
@@ -525,9 +532,9 @@ export function planRoute(
 
   /** What a body misses where it stands. */
   function fault(stand: IRouteStand): IRouteBreach | null {
-    if (stand.breach !== null && stand.breach.excess > ROUNDING)
+    if (stand.breach !== null && stand.breach.excess > rounding)
       return stand.breach;
-    return room.read(stand, clearance).room < clearance - ROUNDING
+    return room.read(stand, clearance).room < clearance - rounding
       ? room.miss(stand, clearance)
       : null;
   }
@@ -549,9 +556,6 @@ export function planRoute(
 
 /** Length of a move over its spacing. It leaves its cell in every direction. */
 const STRIDE: number = 1.5;
-
-/** Radians and metres that rounding leaves of nothing. */
-const ROUNDING: number = 1e-9;
 
 interface IAim extends Omit<IRoutePose, "heading"> {
   readonly heading: number | null;

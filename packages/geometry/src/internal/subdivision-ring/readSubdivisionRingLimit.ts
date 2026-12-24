@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { sub } from "../curve/engineCurveMath64/sub";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { ILimitSubdivisionRingBasis } from "./ILimitSubdivisionRingBasis";
 import type { ILimitSubdivisionRingBasisShape } from "./ILimitSubdivisionRingBasisShape";
 import type { ILimitSubdivisionRingSmooth } from "./ILimitSubdivisionRingSmooth";
@@ -101,7 +102,7 @@ export function readSubdivisionRingLimit(
       const a: number[] = sub(edge(lead), centre);
       const b: number[] = sub(edge(trail), centre);
       const normal: number[] = limitSubdivisionRingCross(a, b);
-      if (length(normal) <= 1e-9 * length(a) * length(b))
+      if (length(normal) <= weldDistance(length(a) * length(b)))
         return limitSubdivisionRingUnit(turn, vertex);
       return oriented(normal, turn, vertex);
     },

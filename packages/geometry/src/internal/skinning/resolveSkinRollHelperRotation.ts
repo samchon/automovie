@@ -3,6 +3,7 @@ import type {
   IAutoMovieSkinRollHelper,
 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { inverse } from "../rotation/quaternion/inverse";
 import { multiply } from "../rotation/quaternion/multiply";
 import { normalize } from "../rotation/quaternion/normalize";
@@ -46,7 +47,8 @@ export function resolveSkinRollHelperRotation(
     w = -w;
   }
   const normSq: number = proj * proj + w * w;
-  if (normSq < 1e-12 || helper.weight === 0)
+  // A half turn aside leaves no roll but what the squares round to.
+  if (normSq < weldDistance(1) || helper.weight === 0)
     return normalize(helper.rest.rotation);
 
   const angle: number = 2 * Math.atan2(proj, w);

@@ -2,6 +2,7 @@ import type { IAutoMovieEnvironmentPlanPoint } from "@automovie/interface";
 
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { roundSegments } from "../model-form/roundSegments";
 import type { IPassageLine } from "./IPassageLine";
 import type { IWayPiece } from "./IWayPiece";
@@ -98,7 +99,7 @@ export function prepareWayLeg(run: number, start: IWayTurn, end: IWayTurn): {
       for (let k: number = 1; k < count; ++k) marks.push(offset + size * k / count);
     }
     // Two marks that rounding alone holds apart are one.
-    const least: number = 1e-9 * length;
+    const least: number = weldDistance(length);
     const inner: number[] = marks.filter((s) => s > from + least && s < to - least).sort((a, b) => a - b);
     return [from, ...inner.filter((s, i) => !i || s > inner[i - 1]! + least), to];
   }

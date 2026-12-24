@@ -1,9 +1,9 @@
 import { AutoMovieTextureCoordinateSource } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { ICheckBindingProps } from "./ICheckBindingProps";
 import type { ITextureUAxis } from "./ITextureUAxis";
 import type { ITextureVAxis } from "./ITextureVAxis";
-import { SCALE_EPSILON } from "./SCALE_EPSILON";
 
 /**
  * Reject excessive normalized spans or warn when1/abs(scale) exceeds a
@@ -49,7 +49,7 @@ export function checkBinding(props: ICheckBindingProps): void {
       // past one is the declaration disagreeing with the geometry rather than a
       // scale anyone chose. Reported without the transform, because the
       // contradiction is in the set itself.
-      if (axis.span > 1 + SCALE_EPSILON)
+      if (axis.span > 1 + weldDistance(1))
         props.out.push(
           "type",
           path,
@@ -65,7 +65,7 @@ export function checkBinding(props: ICheckBindingProps): void {
     if (axis.scale === 0) continue;
     if (axis.wrap === "clamp") continue;
     const tile: number = 1 / Math.abs(axis.scale);
-    if (tile <= axis.span * (1 + SCALE_EPSILON)) continue;
+    if (tile <= axis.span + weldDistance(axis.span)) continue;
     props.out.warn(
       "range",
       path,

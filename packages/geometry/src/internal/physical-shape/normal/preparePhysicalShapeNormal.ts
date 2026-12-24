@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { buildPhysicalHullFaces } from "../../convex-hull/physical-hull/buildPhysicalHullFaces";
+import { weldDistance } from "../../mesh-topology/weldDistance";
 import {
   inverse as inverseQuaternion,
   multiply as multiplyQuaternion,
@@ -108,12 +109,15 @@ export function preparePhysicalShapeNormal(
           dotVector3(plane.normal, o) - plane.offset,
       );
       const top: number = Math.max(...heights);
-      if (blend === 0)
+      if (blend === 0) {
+        // Faces whose depths part by the rounding of the places alone lie equally deep.
+        const near: number = weldDistance(lengthVector3(point) + lengthVector3(centre));
         return rotateVectorQuaternion(
           rotation,
-          planes[heights.findIndex((height: number): boolean => height >= top - BOUNDARY)]!
+          planes[heights.findIndex((height: number): boolean => height >= top - near)]!
             .normal,
         );
+      }
       let x: number = 0;
       let y: number = 0;
       let z: number = 0;
@@ -126,7 +130,7 @@ export function preparePhysicalShapeNormal(
       }
       const sum: IAutoMovieVector3 = { x, y, z };
       return lengthVector3(sum) >
-        BOUNDARY
+        weldDistance(1)
         ? normalizeVector3(
             rotateVectorQuaternion(rotation, sum),
           )
@@ -143,7 +147,7 @@ function radial(
 ): IAutoMovieVector3 {
   const r: IAutoMovieVector3 = subtractVector3(point, from);
   return lengthVector3(r) >
-    BOUNDARY
+    weldDistance(lengthVector3(point) + lengthVector3(from))
     ? normalizeVector3(r)
     : fallback;
 }
@@ -185,12 +189,6 @@ const BOX: readonly IBoxPlane[] = [
   { axis: "z", normal: { x: 0, y: 0, z: -1 } },
   { axis: "z", normal: { x: 0, y: 0, z: 1 } },
 ];
-
-/**
- * Length under which a radius or a normal has no direction and two faces lie
- * equally deep, in metres.
- */
-const BOUNDARY: number = 1e-9;
 
 /** One box face's unit normal and the half-extent axis giving its offset. */
 interface IBoxPlane {

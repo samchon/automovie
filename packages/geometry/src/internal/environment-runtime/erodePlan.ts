@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { planarRegionFailure } from "../planar-region/planarRegionFailure";
@@ -82,7 +83,7 @@ export function erodePlan(
       // Halving a sharp turn keeps the corners of both halves near.
       const sum: IAutoMovieVector2 = { x: before.inward.x + inward.x, y: before.inward.y + inward.y };
       const length: number = hypotBinary64(sum.x, sum.y);
-      const middle: IAutoMovieVector2 = length > 1e-6 ? { x: sum.x / length, y: sum.y / length } : before.way;
+      const middle: IAutoMovieVector2 = length > weldDistance(1) ? { x: sum.x / length, y: sum.y / length } : before.way;
       return [side, kite(before.inward, middle), kite(middle, inward)];
     });
   }
@@ -102,7 +103,7 @@ export function erodePlan(
   ): IAutoMovieVector2 | null {
     const share: number = 1 + a.x * b.x + a.y * b.y;
     // Two unit vectors at a right angle, such as the halves of a full reversal, round to a little less.
-    return share < 1 - 1e-9
+    return share < 1 - weldDistance(1)
       ? null
       : beside(point, { x: (a.x + b.x) / share, y: (a.y + b.y) / share });
   }

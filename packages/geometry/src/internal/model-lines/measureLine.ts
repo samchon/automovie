@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { axis } from "../rigid-transforms/transform/axis";
 import {
@@ -79,7 +80,7 @@ export function measureLine(
     carried(line.from, line.section.across);
   // Two unit directions in one line keep a cross product of their rounding alone.
   if (across && points.some((point, i) =>
-    i > 0 && length(cross(normalize(subtract(point, points[i - 1]!)), across)) < 1e-9))
+    i > 0 && length(cross(normalize(subtract(point, points[i - 1]!)), across)) <= weldDistance(1)))
     throw new RangeError(`The width of line ${line.id} lies along the line`);
   return {
     span: {

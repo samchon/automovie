@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { distance } from "../vectors/vector3/distance";
 import { CELL_CUT_BOUNDS } from "./CELL_CUT_BOUNDS";
 import { CELL_CUT_HEIGHT } from "./CELL_CUT_HEIGHT";
@@ -43,7 +44,7 @@ export function divideCellsByEdge(props: IDivideCells): IDivideCells.IDivided {
   for (const { x, y, z } of edge.to)
     size =
     Math.max(size, Math.abs(x), Math.abs(y), Math.abs(z));
-  const near: number = ROUNDING * size;
+  const near: number = weldDistance(size);
   const from: readonly [IAutoMovieVector3, IAutoMovieVector3] | null =
     cells.length === 0
       ? null
@@ -199,6 +200,3 @@ export function divideCellsByEdge(props: IDivideCells): IDivideCells.IDivided {
     };
   }
 }
-
-/** Share of the size within which a place lies on a plane or on the edge: rounding with five digits to spare. */
-const ROUNDING: number = 1e-11;

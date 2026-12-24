@@ -4,6 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
+
 /**
  * Where a line that is not upright passes through a level, a plane or a height grid, metres along it.
  *
@@ -25,10 +27,11 @@ export function crossLatticeGround(
     (most, one) => Math.max(most, Math.abs(one)),
     0,
   );
-  const wide: number = WIDER *
-    Math.max(widest(heights), ...boundary.map((
-    { x, z },
-  ) => Math.max(Math.abs(x), Math.abs(z))));
+  const reach: number = Math.max(
+    widest(heights),
+    ...boundary.map(({ x, z }) => Math.max(Math.abs(x), Math.abs(z))),
+  );
+  const wide: number = WIDER * reach;
   const [begin, end]: readonly [number, number] = clip();
   if (!(begin <= end)) return [];
   const knots: number[] = [begin, end];
@@ -59,12 +62,12 @@ export function crossLatticeGround(
     const half: number = -(linear +
       (linear < 0 ? -1 : 1) * Math.sqrt(part)) /
       2;
-    for (const share of [half / square, a / half])
-      if (
-      share >= -LAP &&
-      share <= 1 + LAP
-    )
-      found.push(first + share * (last - first));
+    for (const share of [half / square, a / half]) {
+      const held: number = Math.min(1, Math.max(0, share));
+      // An end that lies on the ground but for rounding counts, so that no place is lost between two stretches.
+      if (share === held || Math.abs(over(first + held * (last - first))) <= weldDistance(reach))
+        found.push(first + held * (last - first));
+    }
   }
   return found;
 
@@ -124,8 +127,5 @@ export function crossLatticeGround(
   }
 }
 
-/** Share of a stretch by which its ends reach into the next ones, so that rounding loses no place between two. */
-const LAP: number = 1e-9;
-
-/** Share of the greatest coordinate by which the box around a ground is widened, for the same reason. */
+/** Share of the greatest coordinate by which the box around a ground is widened, so that rounding loses no place at its sides. */
 const WIDER: number = 1e-3;

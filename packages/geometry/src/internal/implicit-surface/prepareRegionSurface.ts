@@ -1106,7 +1106,7 @@ function prepareTriangleSurface(
       );
       if (nearest === reach * reach) return Infinity;
       const dist: number = Math.sqrt(nearest);
-      return dist <= 1e-12 ? 0 : scale * dist;
+      return scale * dist;
     }
 
     function clears(
@@ -1489,7 +1489,7 @@ function preparePointSurface(
       const uz: number = positions[3 * bestV + 2]!;
       fieldGrad(ux, uy, uz, grad);
       const gLen: number = Math.hypot(grad[0]!, grad[1]!, grad[2]!);
-      if (gLen <= 1e-12) return Math.sqrt(bestDist2);
+      if (!(gLen > 0)) return Math.sqrt(bestDist2);
       const nx: number = -grad[0]! / gLen;
       const ny: number = -grad[1]! / gLen;
       const nz: number = -grad[2]! / gLen;

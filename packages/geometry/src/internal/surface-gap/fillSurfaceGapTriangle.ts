@@ -1,3 +1,4 @@
+import { SEPARATION_SHARE } from "../shape-separation/SEPARATION_SHARE";
 import type { ISurfaceGapTriangle } from "./ISurfaceGapTriangle";
 
 /**
@@ -104,8 +105,5 @@ export function fillSurfaceGapTriangle(
   }
   out.reach = around;
   out.girth = around;
-  out.tolerance = FLATNESS * around;
+  out.tolerance = SEPARATION_SHARE * around;
 }
-
-/** Coplanarity of a feature, relative to the size of its solid, as that of any other core. */
-const FLATNESS: number = 1e-9;

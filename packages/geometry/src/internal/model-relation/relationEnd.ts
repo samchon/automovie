@@ -9,6 +9,7 @@ import { weldDistance } from "../mesh-topology/weldDistance";
 import { axis } from "../rigid-transforms/transform/axis";
 import { identity } from "../rigid-transforms/transform/identity";
 import { prepareSeparationFace } from "../shape-separation/prepareSeparationFace";
+import { distance } from "../vectors/vector3/distance";
 import { dot } from "../vectors/vector3/dot";
 import { scale } from "../vectors/vector3/scale";
 import type { IRelationBody } from "./IRelationBody";
@@ -63,8 +64,10 @@ export function relationEnd(
   const facing: number = Math.max(
     ...faces.map(({ normal }) => dot(normal, toward)),
   );
+  // Rounding of its corners turns a face by twice their distance over its width.
   const best: readonly IAutoMoviePhysicalHullFaces.IFace[] = faces.filter(
-    ({ normal }) => dot(normal, toward) >= facing - EQUAL,
+    ({ normal, loop }) =>
+      (facing - dot(normal, toward)) * Math.max(...loop.map((point) => distance(point, loop[0]!))) <= 2 * near,
   );
   const { normal, offset }: Pick<IAutoMoviePhysicalHullFaces.IFace, "normal" | "offset"> =
     best.length === 1 ? best[0]! : { normal: toward, offset: far };
@@ -87,6 +90,3 @@ export function relationEnd(
     }),
   };
 }
-
-/** Difference of two such cosines that the rounding of a normal can make. */
-const EQUAL: number = 1e-9;

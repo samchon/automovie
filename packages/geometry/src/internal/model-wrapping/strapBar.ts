@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IModelForm } from "../model-form/IModelForm";
 import { primitiveForm } from "../model-form/primitiveForm";
 import { perpendicularFrame } from "../planting-growth/perpendicularFrame";
@@ -31,8 +32,8 @@ export function strapBar(
   const along: IAutoMovieVector3 = scale(subtract(b, a), 1 / run);
   const across: IAutoMovieVector3 = addScaled(out, along, -dot(out, along));
   const wide: number = length(across);
-  // Less than a millionth of a unit vector is the rounding of one along the run.
-  const up: IAutoMovieVector3 = wide > 1e-6
+  // A direction along the run gives no side.
+  const up: IAutoMovieVector3 = wide > weldDistance(1)
     ? normalize(across)
     : perpendicularFrame(along).u;
   const middle: IAutoMovieVector3 = addScaled(a, along, run / 2);

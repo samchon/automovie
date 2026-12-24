@@ -1,5 +1,6 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { normalize } from "./quaternion";
 
 /**
@@ -18,7 +19,7 @@ import { normalize } from "./quaternion";
  */
 export function nearestRotation(
   M: ArrayLike<number>,
-  apart: number = 1e-12,
+  apart: number = weldDistance(1),
 ): IAutoMovieQuaternion | null {
   // Compute M^T M and its sorted eigendecomposition V * diag(sigma^2) * V^T.
   const mtm: Float64Array = new Float64Array(9);
@@ -86,7 +87,7 @@ export function nearestRotation(
     u1Raw[2] - dot01 * u0[2],
   ];
   const u1Len: number = Math.hypot(u1Orth[0], u1Orth[1], u1Orth[2]);
-  if (u1Len <= 1e-12 * s0) return null;
+  if (u1Len <= weldDistance(s0)) return null;
   const u1: [number, number, number] = [
     u1Orth[0] / u1Len,
     u1Orth[1] / u1Len,

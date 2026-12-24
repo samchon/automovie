@@ -16,6 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { PLACEMENT_ACCURACY } from "../built-environment-limits/PLACEMENT_ACCURACY";
 import { familyFinding } from "../family/familyFinding";
 import { modelClearance } from "../model-clearance/modelClearance";
 import type { IModelForm } from "../model-form/IModelForm";
@@ -32,7 +33,6 @@ import { overForms } from "../model-wrapping/overForms";
 import { strapForms } from "../model-wrapping/strapForms";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
-import { SOLVED } from "../unknown-measures/SOLVED";
 import { solveUnknowns } from "../unknown-measures/solveUnknowns";
 import { add } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
@@ -201,7 +201,7 @@ export function placeModel(
   });
   for (const equation of input.equations ?? []) issues.attempt("model.assembly", path(equation), () => {
     const missing: number = Math.max(...equationRows(equation, anchor).map(Math.abs));
-    if (missing > SOLVED)
+    if (missing > PLACEMENT_ACCURACY)
       throw new RangeError(`No value of the unknown measures holds this equation, and ${missing} ${
         equation.type === "angle" || equation.type === "parallel" ? "rad" : "m"} is missing`);
   });

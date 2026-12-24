@@ -3,8 +3,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryPhysicsGjkTypes } from "../../physics/collision/AutoMovieGeometryPhysicsGjkTypes";
+import { PLACEMENT_ACCURACY } from "../built-environment-limits/PLACEMENT_ACCURACY";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
-import { gjkConvergenceGap } from "../physical-shape/gjk/gjkConvergenceGap";
 import { preparePhysicalShapeGjkAdmitted } from "../physical-shape/gjk/preparePhysicalShapeGjkAdmitted";
 import type { IModelRecord } from "./IModelRecord";
 import type { ModelIssues } from "./ModelIssues";
@@ -41,7 +41,7 @@ export function modelGap(
   if (high === Infinity)
     throw new RangeError("No clearance could be measured between the two sets of parts");
   const metres: number = low + (high - low) / 2;
-  if (high < low || high - low > gjkConvergenceGap || (low === 0 && high > 0))
+  if (high < low || high - low > PLACEMENT_ACCURACY || (low === 0 && high > 0))
     issues.tell("model.reader", "uncertain", [], `Uncertain posed clearance between ${low} m and ${high} m`, metres);
   return metres;
 

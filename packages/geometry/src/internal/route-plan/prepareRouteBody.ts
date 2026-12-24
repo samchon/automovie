@@ -11,6 +11,7 @@ import {
   hypotBinary64,
   sinBinary64,
 } from "../binary64/binary64Operations";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { multiply } from "../rotation/quaternion/multiply";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
@@ -63,7 +64,7 @@ export function prepareRouteBody(
     zz += (z - middleZ) * (z - middleZ);
   }
   const spread: number = xx + zz, square: number = xx * zz - xz * xz;
-  const flat: boolean = square <= FLAT * spread * spread;
+  const flat: boolean = square <= weldDistance(spread * spread);
   const divisor: number = spread === 0
     ? Infinity
     : flat
@@ -214,9 +215,6 @@ export function prepareRouteBody(
     }
   }
 }
-
-/** Contacts as good as on one line, relative to their spread. */
-const FLAT: number = 1e-12;
 
 /** Greatest angle between a way and the one way of a ground, degrees. */
 const ASIDE: number = 90;

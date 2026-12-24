@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { scale, subtract } from "../vectors/vector3";
 import { hangingCurve } from "./hangingCurve";
 
@@ -32,7 +33,7 @@ export function hangSpan(
   const wide: number = Math.hypot(end.x - start.x, end.z - start.z);
   const flat: number = Math.sqrt((length - rise) * (length + rise));
   // A distance that is lost in the rounding of the length leaves two parts straight down.
-  if (wide <= FOLDED * length) {
+  if (wide <= weldDistance(length)) {
     const bottom: IAutoMovieVector3 = {
       x: (start.x + end.x) / 2,
       y: Math.min(start.y, end.y) - (length - Math.abs(rise)) / 2,
@@ -72,9 +73,6 @@ export function hangSpan(
   });
   return { points, from: along(first), to: along(last) };
 }
-
-/** The share of a length that counts as no distance. */
-const FOLDED: number = 1e-12;
 
 /** Most radians from one chord to the next, the twenty degrees of every other round edge. */
 const TURN: number = Math.PI / 9;

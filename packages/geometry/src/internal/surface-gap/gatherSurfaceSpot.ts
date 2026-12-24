@@ -1,3 +1,4 @@
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { SAME_DIRECTION } from "../shape-separation/SAME_DIRECTION";
 import type { ISurfaceGapWorkspace } from "./ISurfaceGapWorkspace";
 
@@ -27,8 +28,9 @@ export function gatherSurfaceSpot(work: ISurfaceGapWorkspace): void {
     sum.fill(0);
   }
   if (dimension === 0) {
-    const near: number = SAME *
-      Math.max(Math.abs(pointA.x), Math.abs(pointA.y), Math.abs(pointA.z));
+    const near: number = weldDistance(
+      Math.max(Math.abs(pointA.x), Math.abs(pointA.y), Math.abs(pointA.z)),
+    );
     for (let at: number = 0; at < spots.length; at += 3)
       if (
         Math.abs(spots[at]! - pointA.x) <= near &&
@@ -44,6 +46,3 @@ export function gatherSurfaceSpot(work: ISurfaceGapWorkspace): void {
   sum[2]! += weight * pointA.z;
   sum[3]! += weight;
 }
-
-/** Share of the greatest coordinate within which two places are one: rounding with three digits to spare. */
-const SAME: number = 1e-12;

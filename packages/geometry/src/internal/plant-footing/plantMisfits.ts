@@ -1,12 +1,7 @@
 import type { IAutoMoviePlantingFooting } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IPlantMisfit } from "./IPlantMisfit";
-
-/**
- * Degrees or metres that a sum of a few double-precision numbers may be off, so that a
- * plant on a bound stands. Nobody sees it.
- */
-const ROUNDING = 1e-9;
 
 /** Measure a place against a footing. What is not known of the place is not judged. */
 export function plantMisfits(
@@ -36,7 +31,8 @@ function judge(
   const least: number = Math.min(range.least, range.most);
   const most: number = Math.max(range.least, range.most);
   const excess: number = Math.max(least - measured, measured - most);
-  if (excess <= ROUNDING) return [];
+  // A plant on a bound stands, whatever the rounding of its place.
+  if (excess <= weldDistance(Math.abs(measured) + Math.max(Math.abs(least), Math.abs(most)))) return [];
   return [{ measure, measured, excess, reason: `needs ${short(least)} to ${short(most)} ${unit}, not ${short(measured)}` }];
 }
 

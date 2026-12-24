@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { addScaled, cross, dot, length, normalize } from "../vectors/vector3";
 
 /**
@@ -46,7 +47,7 @@ export function rangeFromRest(
   function square(direction: Readonly<IAutoMovieVector3>): IAutoMovieVector3 {
     const unit: IAutoMovieVector3 = normalize(direction);
     const across: IAutoMovieVector3 = addScaled(unit, about, -dot(unit, about));
-    if (!(length(across) > 1e-9))
+    if (!(length(across) > weldDistance(1)))
       throw new RangeError("The angle about an axis needs directions beside it");
     return across;
   }
