@@ -22,8 +22,7 @@ export namespace AutoMovieMotionHumanVariation {
    * Declare a measured quantity by its range across skill, such as a stroke's
    * amplitude or a hold.
    *
-   * Use a shared default (`AutoMovieMotionHumanDefaults`) for a number that does
-   * not differ with skill.
+   * State a plain number where it does not differ with skill.
    *
    * @param props The range, and the skill or repeat to settle it at.
    * @returns The quantity.

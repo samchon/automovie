@@ -4,7 +4,6 @@
     "paths": {
       "@automovie/kinematics": ["../kinematics/lib/index.d.ts"],
       "@automovie/geometry": ["../geometry/lib/index.d.ts"],
-      "@automovie/host": ["../host/lib/index.d.ts"],
       "@automovie/archetypes": ["../archetypes/lib/index.d.ts"],
       "@automovie/human": ["../human/lib/index.d.ts"],
       "@automovie/exchange": ["../exchange/lib/index.d.ts"],

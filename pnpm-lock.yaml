@@ -984,9 +984,6 @@ importers:
       '@automovie/geometry':
         specifier: workspace:^
         version: link:../geometry
-      '@automovie/host':
-        specifier: workspace:^
-        version: link:../host
       '@automovie/human':
         specifier: workspace:^
         version: link:../human
@@ -996,48 +993,24 @@ importers:
       '@automovie/render':
         specifier: workspace:^
         version: link:../render
-      '@automovie/viewer':
-        specifier: workspace:^
-        version: link:../viewer
       '@ttsc/lint':
         specifier: catalog:samchon
         version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
       '@types/node':
         specifier: catalog:utils
         version: 22.19.20
-      '@types/three':
-        specifier: catalog:three
-        version: 0.187.0
-      automovie:
-        specifier: workspace:^
-        version: link:../cli
-      playwright-core:
-        specifier: catalog:media
-        version: 1.62.0
-      react:
-        specifier: catalog:react
-        version: 19.3.1
-      react-dom:
-        specifier: catalog:react
-        version: 19.3.1(react@19.3.1)
       rimraf:
         specifier: catalog:utils
         version: 6.1.3
       rolldown:
         specifier: catalog:rolldown
         version: 1.3.1
-      three:
-        specifier: catalog:three
-        version: 0.187.0
       ttsc:
         specifier: catalog:samchon
         version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
         version: 7.1.2
-      vite:
-        specifier: catalog:vite
-        version: 7.3.8(@types/node@22.19.20)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)
       vitest:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.19.20)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.19.20)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
