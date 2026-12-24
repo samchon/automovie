@@ -93,6 +93,32 @@ export const stylusCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "stylus-of-its-author": {
+    create: () => AutoMovieArchetypeStylus.create({
+      location: { file: "src/executable/cases/stylusCases.ts", line: 97, column: 19 },
+      sizes: "specimen", length: 0.17, diameter: 0.011, mass: 0.018,
+      noseLength: 0.02, eraserLength: 0.008, buttonLength: 0.03, buttonWidth: 0.004,
+      buttonRise: 0.001, buttonSetback: 0.06, buttonTravel: 0.0004,
+    }),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("x", "diameter"),
+      spanPromise("z", "length"),
+      {
+        name: "the pen is as long as its author says",
+        read: { type: "distance", from: { site: "eraserEnd" }, to: { site: "tip" } },
+        equals: 0.17,
+      },
+    ],
+  },
+  "stylus-length-of-no-pen": {
+    create: () => AutoMovieArchetypeStylus.create({ location: { file: "src/executable/cases/stylusCases.ts", line: 116, column: 19 }, ...AutoMovieArchetypeStylus.REFERENCE, model: "surfacePen", length: 0.155 }, 1),
+    refused: true,
+  },
+  "stylus-model-beside-own-sizes": {
+    create: () => AutoMovieArchetypeStylus.create({ location: { file: "src/executable/cases/stylusCases.ts", line: 120, column: 19 }, ...AutoMovieArchetypeStylus.REFERENCE, model: "proPen2", sizes: "specimen", length: 0.15, diameter: 0.012, mass: 0.018 }, 1),
+    refused: true,
+  },
   "stylus-button-past-its-stop": {
     create: () => AutoMovieArchetypeStylus.create({ location: { file: "src/executable/cases/stylusCases.ts", line: 96, column: 19 }, ...AutoMovieArchetypeStylus.REFERENCE, buttonTravel: 0.00025 }, 1),
     state: { sideButton: 0.0005 },

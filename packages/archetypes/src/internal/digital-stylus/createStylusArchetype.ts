@@ -1,7 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStylus } from "../../models/props/instrument/AutoMovieArchetypeStylus";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { STYLUS_BANDS } from "./STYLUS_BANDS";
+import { STYLUS_MODELS } from "./STYLUS_MODELS";
 import { STYLUS_UNITS } from "./STYLUS_UNITS";
 
 /** A tablet pen lying along `+Z`: eraser, barrel, tapered nose, side button. */
@@ -12,6 +14,7 @@ export function createStylusArchetype(
   AutoMovieArchetypeStylus.Affordance,
   AutoMovieArchetypeStylus.Dimension
 > {
+  const { location, id, sizes, model, ...fixed } = params;
   const length = { dimension: "length" } as const;
   const diameter = { dimension: "diameter" } as const;
   const noseLength = { dimension: "noseLength" } as const;
@@ -20,15 +23,29 @@ export function createStylusArchetype(
   const radius = { operator: "*", left: 0.5, right: diameter } as const;
   return {
     type: "model",
-    location: params.location,
-    id: params.id ?? "stylus",
+    location,
+    id: id ?? "stylus",
     name: "stylus",
     draw: {
       family: "stylus",
       units: STYLUS_UNITS,
       seed,
-      fixed: params,
+      fixed,
       bands: STYLUS_BANDS,
+      // A pen's length, thickness and mass belong together, so a seed draws the
+      // pen and not each of them.
+      choices: {
+        sizes: specimenChoice<AutoMovieArchetypeStylus.Dimension>(
+          sizes,
+          {},
+          STYLUS_UNITS,
+          undefined,
+          {
+            choices: { model: { value: model, options: STYLUS_MODELS } },
+            fixes: ["length", "diameter", "mass"],
+          },
+        ),
+      },
       limits: {
         noseLength: {
           required: true,
