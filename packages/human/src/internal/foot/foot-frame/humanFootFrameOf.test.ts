@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanFootFrame } from "../../body-anatomy/IHumanFootFrame";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
@@ -17,33 +16,9 @@ describe("humanFootFrameOf", () => {
     near(frame.at(a, u, 0), [0, 0, 0]);
   });
 
-  test("spans one foot length along and one breadth across, the across axis being the lateral direction", () => {
-    const along: AutoMovieVector3Tuple = frame.at(a + 1, u, 0);
-    const across: AutoMovieVector3Tuple = frame.at(a, u + 1, 0);
-    assert.ok(Math.abs(Math.hypot(...along) - 260) <= TOLERANCE);
-    near(across, [100 * frame.lateral[0], 100 * frame.lateral[1], 100 * frame.lateral[2]]);
-    assert.ok(Math.abs(Math.hypot(...frame.lateral) - 1) <= TOLERANCE);
-    assert.equal(frame.lateral[1], 0);
-    assert.ok(Math.abs(along[0] * frame.lateral[0] + along[2] * frame.lateral[2]) <= TOLERANCE);
-  });
-
-  test("points the foot straight ahead when no yaw is measured", () => {
+  test("points the foot straight ahead, one length along and one breadth across", () => {
     near(frame.at(a + 1, u, 0), [260, 0, 0]);
-  });
-
-  test("rotates the foot around the chosen ankle at fixed lever length", (): void => {
-    const dimensions: IHumanFootFrame.IDimensions = {
-      length: 240, breadth: 80, ankle: 65, ankleSite: [0.25, 0.375],
-    };
-    const straight: IHumanFootFrame.IFrame =
-      humanFootFrameOf({ ...dimensions, yaw: 0 });
-    const turned: IHumanFootFrame.IFrame =
-      humanFootFrameOf({ ...dimensions, yaw: Math.PI / 2 });
-    near(turned.at(0.25, 0.375, 65), [0, 65, 0]);
-    near(turned.at(0.75, 0.875, 0), [-40, 0, 120]);
-    const ahead: AutoMovieVector3Tuple = straight.at(0.75, 0.875, 0);
-    near(turned.at(0.75, 0.875, 0), [-ahead[2], ahead[1], ahead[0]]);
-    assert.throws(() => humanFootFrameOf({ ...dimensions, ankleSite: [0.25, -0.1] }));
+    near(frame.at(a, u + 1, 0), [0, 0, 100]);
   });
 
   test("refuses a non-positive dimension", () => {

@@ -4,41 +4,24 @@ import type { IHumanFootFrame } from "../../body-anatomy/IHumanFootFrame";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 
 /**
- * A foot's frame.
+ * A foot's frame. The feet stand parallel, as in the Neutral-0 position (DGUV
+ * Form F 4030).
  *
  * @param d Dimensions in calibration millimetres, all positive.
  */
-export function humanFootFrameOf(
-  d: IHumanFootFrame.IDimensions,
-): IHumanFootFrame.IFrame {
-  const { length, breadth, ankle }: IHumanFootFrame.IDimensions = d;
+export function humanFootFrameOf({
+  length,
+  breadth,
+  ankle,
+}: IHumanFootFrame.IDimensions): IHumanFootFrame.IFrame {
   if (length <= 0 || breadth <= 0 || ankle <= 0)
     throw new Error("A foot needs positive dimensions");
-  // The feet stand parallel in the Neutral-0 position (DGUV Form F 4030).
-  const yaw: number = d.yaw ?? 0;
-  const [heel, inside]: readonly [number, number] =
-    d.ankleSite ?? HUMAN_FOOT_PRIOR_PRIOR.ankle;
-  if (heel < 0 || heel > 1 || inside < 0 || inside > 1)
-    throw new Error("A foot needs an ankle inside the plan");
-  const c: number = Math.cos(yaw);
-  const s: number = Math.sin(yaw);
-
-  // The plan point of the foot's own coordinates, turned out by the yaw
-  // about the ankle's centre.
-  function at(a: number, u: number, y: number): AutoMovieVector3Tuple {
-    const along: number = (a - heel) * length;
-    const across: number = (u - inside) * breadth;
-    const x: number = along * c - across * s;
-    const z: number = along * s + across * c;
-    return [x, y, z];
-  }
-
+  const [heel, inside]: readonly [number, number] = HUMAN_FOOT_PRIOR_PRIOR.ankle;
   return {
     L: length,
     B: breadth,
     H: ankle,
-    ankleSite: [heel, inside],
-    at,
-    lateral: [-s, 0, c],
+    at: (a: number, u: number, y: number): AutoMovieVector3Tuple =>
+      [(a - heel) * length, y, (u - inside) * breadth],
   };
 }

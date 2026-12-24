@@ -1,8 +1,4 @@
-/**
- * Calibration inseam and bilateral mean ankle height used to place the crotch.
- * Runtime construction and admission remain with AutoMovieHumanLegCrotchHeight
- * in Human.
- */
+/** Calibration inseam and bilateral mean ankle height used to place the crotch. */
 export namespace IHumanLegCrotchHeight {
   /** What the crotch height is placed from. */
   export interface IInput {

@@ -18,7 +18,6 @@ export function humanBodyLawLimbInputs(
     ankleHeight: (left.ankle + right.ankle) / 2,
   });
   return {
-    stature: measures.stature,
     arms: {
       upper: measures.upperArmLength,
       lower: measures.forearmLength,

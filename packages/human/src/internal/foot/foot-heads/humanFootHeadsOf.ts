@@ -2,9 +2,9 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanFootFrame } from "../../body-anatomy/IHumanFootFrame";
 import type { IHumanFootPrior } from "../../digit/IHumanFootPrior";
-import type { IHumanFootHeads } from "../../foot/IHumanFootHeads";
-import { HUMAN_FOOT_PRIOR_CASCADE_FOOT } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_CASCADE_FOOT";
-import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
+import type { IHumanFootHeads } from "../IHumanFootHeads";
+import { HUMAN_FOOT_PRIOR_CASCADE_FOOT } from "../foot-prior/HUMAN_FOOT_PRIOR_CASCADE_FOOT";
+import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 
 /**
  * The heads of a foot.

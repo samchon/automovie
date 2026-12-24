@@ -66,7 +66,6 @@ export function humanLimbRestCreate(
           wrist: reflect(original.wrist),
         },
         hand,
-        projection,
       };
       arms.set(side, actual);
       return actual;
@@ -83,7 +82,7 @@ export function humanLimbRestCreate(
           input.feet[side],
           side === "left" ? 1 : -1,
           input.sex,
-        ).bones;
+        );
       const actual: IHumanLimbRest.ILeg = {
         ...leg(input, side, foot.ankle[1]),
         foot,

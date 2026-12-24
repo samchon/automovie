@@ -7,7 +7,6 @@ import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BON
 import type { IHumanHandMeasures } from "../../body-anatomy/IHumanHandMeasures";
 import { placeHumanTestHand } from "../../test/hand/placeHumanTestHand";
 import type { IHumanHandBones } from "../IHumanHandBones";
-import type { IHumanHandFrame } from "../IHumanHandFrame";
 
 const TOLERANCE: number = 1e-9;
 const GIVEN: IHumanHandMeasures = { length: 190, palm: 108, breadth: 95, thumb: 60 };
@@ -32,14 +31,6 @@ describe("humanHandBonesOf", () => {
     }
   });
 
-  test("builds an orthonormal hand frame", () => {
-    const frame: IHumanHandFrame = placeHumanTestHand([0, 0, 0], GIVEN, "male").frame;
-    for (const v of [frame.along, frame.across, frame.palmar]) assert.ok(Math.abs(Math.hypot(...v) - 1) <= TOLERANCE);
-    assert.ok(Math.abs(dot(frame.along, frame.across)) <= TOLERANCE);
-    assert.ok(Math.abs(dot(frame.along, frame.palmar)) <= TOLERANCE);
-    assert.ok(Math.abs(dot(frame.across, frame.palmar)) <= TOLERANCE);
-  });
-
   test("moves every centre with the wrist", () => {
     const at: IHumanHandBones.IOutput = placeHumanTestHand([0, 0, 0], GIVEN, "female");
     const moved: IHumanHandBones.IOutput = placeHumanTestHand([10, -20, 30], GIVEN, "female");
@@ -50,12 +41,11 @@ describe("humanHandBonesOf", () => {
     near(moved.thumb.centres.flat(), shifted(at.thumb.centres));
   });
 
-  test("a longer thumb leaves the wrist, palm frame and four other rays unchanged", (): void => {
+  test("a longer thumb leaves the four other rays unchanged", (): void => {
     const before: IHumanHandBones.IOutput =
       placeHumanTestHand([4, 8, 6], GIVEN, "female");
     const after: IHumanHandBones.IOutput =
       placeHumanTestHand([4, 8, 6], { ...GIVEN, thumb: 64 }, "female");
-    assert.deepEqual(after.frame, before.frame);
     for (const name of FINGERS)
       assert.deepEqual(after.fingers[name].centres, before.fingers[name].centres);
     const [, mcp, ip, tip]: AutoMovieVector3Tuple[] = after.thumb.centres;
@@ -104,10 +94,6 @@ describe("humanHandBonesOf", () => {
 
 function add(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-}
-
-function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
 function distance(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {

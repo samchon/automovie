@@ -150,9 +150,7 @@ function leg(side: AutoMovieBodySide): IHumanLimbRest.ILeg {
     shift: [5, 0, 7 * s],
     foot: {
       ankle: [-5, 80, s * 100],
-      malleoli: { lateral: [-5, 80, s * 130], medial: [-5, 90, s * 70] },
       transverse: [30, 60, s * 101],
-      heads: [],
       ball: [140, 20, s * 105],
       toes: [toe(0, 3), toe(1, 4), toe(2, 4), toe(3, 4), toe(4, 4)],
     },
@@ -166,12 +164,9 @@ function arm(side: AutoMovieBodySide): IHumanLimbRest.IArm {
   return {
     bones: { shoulder: [0, 1380, s * 170], elbow: [0, 1100, s * 200], wrist: [0, 860, s * 250] },
     hand: {
-      frame: { along: [0, -1, 0], across: [0, 0, s], palmar: [-1, 0, 0] },
       fingers: { Index: row(2, 10), Middle: row(1, 0), Ring: row(0, -10), Little: row(-1, -20) },
       thumb: row(10, 20),
-      knuckle: [0, 830, s * 260],
     },
-    projection: 0,
   };
 }
 

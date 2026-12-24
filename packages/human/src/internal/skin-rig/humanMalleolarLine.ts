@@ -6,8 +6,8 @@ import type {
 
 import type { IHumanFootFrame } from "../body-anatomy/IHumanFootFrame";
 import { humanFootFrameOf } from "../foot/foot-frame/humanFootFrameOf";
+import { humanFootHeadsOf } from "../foot/foot-heads/humanFootHeadsOf";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
-import { humanFootHeadsOf } from "../head/foot-heads/humanFootHeadsOf";
 import { HUMAN_MEASURE_TABLE } from "../measure-estimate/HUMAN_MEASURE_TABLE";
 
 /**

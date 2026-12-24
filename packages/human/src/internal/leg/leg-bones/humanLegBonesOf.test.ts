@@ -32,7 +32,7 @@ describe.each(PEOPLE)("humanLegBonesOf of the %s", (_name, INPUT) => {
       // Projecting two collinear segments onto the vertical preserves their ratio.
       const ratio: number = (input.hipHeight - input.kneeHeight) /
         (input.kneeHeight - input.ankleHeight);
-      assert.ok(nclose(bones.femur / bones.tibia, ratio, 16 * Number.EPSILON));
+      assert.ok(nclose(femur(bones) / tibia(bones), ratio, TOLERANCE));
     }
   });
 
@@ -49,9 +49,9 @@ describe.each(PEOPLE)("humanLegBonesOf of the %s", (_name, INPUT) => {
     assert.equal(b.knee[1], 1.05 * observed.kneeHeight);
     assert.deepEqual(a.hip, b.hip);
     assert.deepEqual(a.ankle, b.ankle);
-    assert.ok(Math.abs(a.femur - a.tibia) <= TOLERANCE);
-    assert.ok(b.femur < a.femur && b.tibia > a.tibia);
-    assert.ok(Math.abs(b.femur + b.tibia - a.femur - a.tibia) <= TOLERANCE);
+    assert.ok(Math.abs(femur(a) - tibia(a)) <= TOLERANCE);
+    assert.ok(femur(b) < femur(a) && tibia(b) > tibia(a));
+    assert.ok(Math.abs(femur(b) + tibia(b) - femur(a) - tibia(a)) <= TOLERANCE);
     assert.throws(() => humanLegBonesOf({ ...observed, kneeHeight: hipHeight }));
   });
 
@@ -62,12 +62,12 @@ describe.each(PEOPLE)("humanLegBonesOf of the %s", (_name, INPUT) => {
 
   test("another lean turns the same bones about the hip", () => {
     for (const hipAbduction of [0, 20]) {
-      const { hip, knee, ankle, femur, tibia } = humanLegBonesOf({ ...INPUT, hipAbduction });
+      const turned: IHumanLegBones.IBones = humanLegBonesOf({ ...INPUT, hipAbduction });
+      const { hip, ankle } = turned;
       assert.deepEqual(hip, estimated.hip);
       assert.ok(nclose(Math.atan2(ankle[2] - hip[2], hip[1] - ankle[1]) * 180 / Math.PI, hipAbduction, TOLERANCE));
-      assert.ok(nclose(femur, estimated.femur, TOLERANCE) && nclose(tibia, estimated.tibia, TOLERANCE));
-      assert.ok(nclose(Math.hypot(...knee.map((v, k) => v - hip[k]!)), estimated.femur, TOLERANCE));
-      assert.ok(nclose(Math.hypot(...ankle.map((v, k) => v - knee[k]!)), estimated.tibia, TOLERANCE));
+      assert.ok(nclose(femur(turned), femur(estimated), TOLERANCE));
+      assert.ok(nclose(tibia(turned), tibia(estimated), TOLERANCE));
     }
   });
 
@@ -99,9 +99,9 @@ describe.each(PEOPLE)("humanLegBonesOf of the %s", (_name, INPUT) => {
   });
 
   test("puts the knee on the straight hip-to-ankle line, the femur and tibia summing to it", () => {
-    const { hip, ankle, femur, tibia } = estimated;
+    const { hip, ankle } = estimated;
     const whole: number = Math.hypot(hip[0] - ankle[0], hip[1] - ankle[1], hip[2] - ankle[2]);
-    assert.ok(Math.abs(femur + tibia - whole) <= TOLERANCE);
+    assert.ok(Math.abs(femur(estimated) + tibia(estimated) - whole) <= TOLERANCE);
   });
 
   test("refuses an ankle on the floor and joints that do not stand one above the other", () => {
@@ -109,3 +109,11 @@ describe.each(PEOPLE)("humanLegBonesOf of the %s", (_name, INPUT) => {
     assert.throws(() => humanLegBonesOf({ ...INPUT, ankleHeight: estimated.knee[1] + 1 }));
   });
 });
+
+function femur({ hip, knee }: IHumanLegBones.IBones): number {
+  return Math.hypot(hip[0] - knee[0], hip[1] - knee[1], hip[2] - knee[2]);
+}
+
+function tibia({ knee, ankle }: IHumanLegBones.IBones): number {
+  return Math.hypot(knee[0] - ankle[0], knee[1] - ankle[1], knee[2] - ankle[2]);
+}

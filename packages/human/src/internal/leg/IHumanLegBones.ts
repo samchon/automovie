@@ -1,12 +1,8 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-/**
- * Canonical-left leg joint centres, segment lengths and the heights that place
- * them. Runtime construction and admission remain with AutoMovieHumanLegBones
- * in Human.
- */
+/** The joint centres of the left leg and the heights that place them. */
 export namespace IHumanLegBones {
-  /** The three joint centres of the left leg and the bones' lengths. */
+  /** The three joint centres of the left leg. */
   export interface IBones {
     /** Hip joint centre. */
     hip: AutoMovieVector3Tuple;
@@ -16,12 +12,6 @@ export namespace IHumanLegBones {
 
     /** Ankle joint centre, at the lateral malleolus. */
     ankle: AutoMovieVector3Tuple;
-
-    /** Femur, hip to knee, mm. */
-    femur: number;
-
-    /** Tibia, knee to ankle, mm. */
-    tibia: number;
   }
 
   /** What the bones are placed from. */

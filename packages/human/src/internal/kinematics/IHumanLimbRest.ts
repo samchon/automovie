@@ -25,10 +25,7 @@ export namespace IHumanLimbRest {
   }
 
   /** Original leg placement and stance translation; no skin is read. */
-  export interface ILegPlacement extends Pick<
-    IHumanLegBones.IBones,
-    "hip" | "knee" | "ankle"
-  > {
+  export interface ILegPlacement extends IHumanLegBones.IBones {
     /** Way of the foot's own origin on the floor to its place under the ankle. */
     shift: AutoMovieVector3Tuple;
   }
@@ -48,13 +45,10 @@ export namespace IHumanLimbRest {
   /** Actual side-qualified arm and hand, before any source curve. */
   export interface IArm {
     /** Rest joint centres, calibration mm. */
-    bones: Pick<IHumanArmBones.IBones, "shoulder" | "elbow" | "wrist">;
+    bones: IHumanArmBones.IBones;
 
     /** Identical hand record consumed by its source and bind bones. */
     hand: IHumanHandBones.IOutput;
-
-    /** Acromion-to-GH vertical projection used by the public upper-arm law. */
-    projection: number;
   }
 
   /** Only the attachment point/frame needed by the arm law; no parent part. */

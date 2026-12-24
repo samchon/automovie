@@ -170,12 +170,7 @@ export function humanHandBonesOf(
       (1 - HUMAN_HAND_PROPORTIONS.thumbProximal) * given.thumb,
     ),
   );
-  return {
-    frame,
-    fingers,
-    thumb: { centres: [cmc, mcp, ip, tip] },
-    knuckle: mcps[1]!,
-  };
+  return { fingers, thumb: { centres: [cmc, mcp, ip, tip] } };
 }
 
 /**

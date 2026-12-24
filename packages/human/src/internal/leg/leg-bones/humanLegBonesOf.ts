@@ -51,14 +51,7 @@ export function humanLegBonesOf(
   const hip: AutoMovieVector3Tuple = [input.hipForward, hipY, hipZ];
   const knee: AutoMovieVector3Tuple = [input.hipForward * (1 - share), kneeY + share * raised, hipZ + share * out];
   const ankle: AutoMovieVector3Tuple = [0, input.ankleHeight + raised, hipZ + out];
-  const whole: number = Math.hypot(input.hipForward, down, out);
-  return {
-    hip,
-    knee,
-    ankle,
-    femur: share * whole,
-    tibia: (1 - share) * whole,
-  };
+  return { hip, knee, ankle };
 }
 
 const RADIAN: number = Math.PI / 180;

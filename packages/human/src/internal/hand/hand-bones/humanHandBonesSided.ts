@@ -16,23 +16,13 @@ export function humanHandBonesSided(
   ): IHumanHandBones.IDigit {
     return { centres: value.centres.map(point) };
   }
-  const fingers: Record<
-    IHumanHandBones.Finger,
-    IHumanHandBones.IDigit
-  > = {
-    Index: digit(hand.fingers.Index),
-    Middle: digit(hand.fingers.Middle),
-    Ring: digit(hand.fingers.Ring),
-    Little: digit(hand.fingers.Little),
-  };
   return {
-    frame: {
-      along: point(hand.frame.along),
-      across: point(hand.frame.across),
-      palmar: point(hand.frame.palmar),
+    fingers: {
+      Index: digit(hand.fingers.Index),
+      Middle: digit(hand.fingers.Middle),
+      Ring: digit(hand.fingers.Ring),
+      Little: digit(hand.fingers.Little),
     },
-    fingers,
     thumb: digit(hand.thumb),
-    knuckle: fingers.Middle.centres[0]!,
   };
 }

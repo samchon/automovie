@@ -1,25 +1,14 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import type { IHumanHandFrame } from "./IHumanHandFrame";
-
 /** The joints of one hand. */
 export namespace IHumanHandBones {
-  /**
-   * Actual joints and material frame: of creates the canonical left side, and
-   * sided reflects the complete source for the right.
-   */
+  /** The left hand's joints, or the right's by their reflection. */
   export interface IOutput {
-    /** The actual generating material frame, carried with these same joints. */
-    frame: IHumanHandFrame;
-
     /** Four fingers. */
     fingers: Record<Finger, IDigit>;
 
     /** The opposed thumb. */
     thumb: IDigit;
-
-    /** Third MCP, the distal centre of the arm-owned palm. */
-    knuckle: AutoMovieVector3Tuple;
   }
 
   /** Anatomical name used by the skeleton. */

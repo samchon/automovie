@@ -6,9 +6,6 @@ import type { IHumanLegHeights } from "../leg/IHumanLegHeights";
 export namespace IHumanBodyLaw {
   /** Arm, hand and foot measurements of one person, in millimetres. */
   export interface ILimbInputs {
-    /** Stature. */
-    stature: number;
-
     /** Length of the arm's two bones and each hand's own dimensions. */
     arms: IHumanArmConstruction.IInputs;
 

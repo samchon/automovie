@@ -33,7 +33,6 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanLimbRestCreate of the %s"
 
   test("hangs the arm from the given shoulder joint", () => {
     assert.deepEqual(rest.arm("left").bones.shoulder, INPUT.shoulder.glenohumeral);
-    assert.equal(rest.arm("left").projection, INPUT.shoulder.shoulder[1] - INPUT.shoulder.glenohumeral[1]);
   });
 
   test("reflects the right side's joints across the median plane", () => {
@@ -69,10 +68,15 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanLimbRestCreate of the %s"
       assert.ok(Math.hypot(flexion[1]!, flexion[2]!) <= 1e-10);
       // A straight wrist keeps metacarpal III on the elbow-to-wrist line
       // and the radial side forward, with the palms facing each other.
-      const metacarpal = hand.knuckle.map((v, i) => v - wrist[i]!);
+      const { Index, Middle, Little } = hand.fingers;
+      const metacarpal = Middle.centres[0]!.map((v, i) => v - wrist[i]!);
       const length = Math.hypot(...metacarpal);
-      assert.ok(length > 0 && hand.frame.across[0] > 0);
-      assert.ok(side === "left" ? hand.frame.palmar[2] < 0 : hand.frame.palmar[2] > 0);
+      assert.ok(length > 0 && Index.centres[0]![0] > Little.centres[0]![0]);
+      // The bent finger leaves the line of the hand toward the palm.
+      const finger = Middle.centres[3]!.map((v, i) => v - Middle.centres[0]![i]!);
+      const along = finger.reduce((s, v, i) => s + v * metacarpal[i]!, 0) / length ** 2;
+      const palmar = finger[2]! - along * metacarpal[2]!;
+      assert.ok(side === "left" ? palmar < 0 : palmar > 0);
       assert.ok(Math.hypot(...metacarpal.map((v, i) =>
         v - length * lower[i]! / Math.hypot(...lower),
       )) <= 1e-10);
