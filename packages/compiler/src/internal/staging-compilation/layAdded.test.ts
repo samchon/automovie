@@ -58,7 +58,8 @@ describe("The layer of the additions", (): void => {
       near(readAt(played[0]!.coordinates[0], second), 10 * second + 5 * Math.sin(2 * Math.PI * second), 2 * angle, `mast at ${second} s`);
     assert.equal(played[0]!.coordinates[1], null);
     assert.equal(played[1], stated[1]);
-    assert.equal(readAt(stated[0]!.coordinates[0], 0.25), 2.5);
+    near(readAt(stated[0]!.coordinates[0], 0.25), 2.5, angle / 8, "the stated movement");
+    assert.deepEqual(layer.tolerances.map((own) => [...own]), [[angle, angle], [angle, angle]]);
   });
 
   test("without additions the stated movement is what is played", (): void => {

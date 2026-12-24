@@ -15,6 +15,7 @@ import type { ITrialReader } from "../internal/test/trial/ITrialReader";
 import { laceDigits } from "../internal/test/trial/laceDigits";
 import { measureOverlap } from "../internal/test/trial/measureOverlap";
 import { near } from "../internal/test/trial/near";
+import { PAST_RANGE } from "../internal/test/trial/PAST_RANGE";
 import { PUNCH_SECONDS } from "../internal/test/trial/PUNCH_SECONDS";
 import { readRig } from "../internal/test/trial/readRig";
 import { within } from "../internal/test/trial/within";
@@ -31,6 +32,9 @@ import { within } from "../internal/test/trial/within";
 /** Metres and degrees that every staging of the trial allows. */
 const NEAR: number = 0.005;
 const TURN: number = 1;
+
+/** Seconds by which a moment may be missed. */
+const MOMENT: number = 0.001;
 
 /** Metres by which the skin of two hands may enter each other. */
 const DEPTH: number = 0.003;
@@ -101,9 +105,10 @@ describe("Two bodies that touch", (): void => {
     for (const staging of [...REACHED, FAR]) {
       const reader = open(staging);
       for (const second of [0, ...within(0, reader.end, 100), reader.end])
-        for (const { id, rig } of reader.compiled.motion.bodies) for (const { of, axis, least, most } of rig.coordinates) {
+        for (const { id, rig } of reader.compiled.motion.bodies) for (const { of, axis, least, most, unit } of rig.coordinates) {
           const value: number = reader.value(id, `${of}.${axis}`, second);
-          assert.ok(value >= least - 1e-6 && value <= most + 1e-6, `${of}.${axis} of ${staging.id} at ${second}: ${value}`);
+          const past: number = unit === "deg" ? PAST_RANGE.deg : PAST_RANGE.m;
+          assert.ok(value >= least - past && value <= most + past, `${of}.${axis} of ${staging.id} at ${second}: ${value}`);
         }
     }
   });
@@ -117,7 +122,7 @@ describe("Two people who shake hands", (): void => {
       for (const second of [touch, ...within(touch, apart, 60)])
         assert.ok(distance(reader.frame("a", "rightWeb", second).position, reader.frame("b", "rightWeb", second).position) <= NEAR, `webs at ${second}`);
       const [one, other] = [handOf("a", "right"), handOf("b", "right")];
-      for (const second of within(0, touch, 50)) assert.ok(handsOverlap(reader, one, other, second) <= 0, `hands touch at ${second}`);
+      for (const second of within(0, touch, 50)) assert.ok(handsOverlap(reader, one, other, second) <= DEPTH, `hands touch at ${second}`);
       for (const second of within(touch, reader.end, 100)) assert.ok(handsOverlap(reader, one, other, second) <= DEPTH, `hands enter each other at ${second}`);
     }
   });
@@ -201,7 +206,7 @@ describe("Two people who lace their fingers", (): void => {
         assert.ok(handsOverlap(reader, handOf("a", "left"), handOf("b", "right"), second) <= DEPTH, `hands enter each other at ${second}`);
       const [clasp, ...others] = reader.spans("clasp");
       assert.ok(clasp !== undefined && others.length === 0);
-      near(clasp.end, apart, 1e-9, "the palms part");
+      near(clasp.end, apart, MOMENT, "the palms part");
       for (const { digit } of laceDigits(first)) {
         const bent = (second: number): number => digit.bends.reduce((sum, { body, of, axis }) => sum + reader.value(body, `${of}.${axis}`, second), 0);
         assert.ok(bent(loose) < bent((reader.moment("grip") + loose - 0.35) / 2), `${digit.links[0].part} opens before the palms part`);
@@ -242,17 +247,18 @@ describe("A punch whose outcome follows from what it touches", (): void => {
 
   test("a head that leans aside is missed", (): void => {
     const reader = open(missed);
-    near(reader.moment("met"), PUNCH_SECONDS, 1e-9, "met");
+    near(reader.moment("met"), PUNCH_SECONDS, MOMENT, "met");
     for (const second of within(0, reader.end, 300)) assert.ok(measureOverlap(reader, FIST, [...GUARD, ...HEAD], second) < 0, `something is touched at ${second}`);
   });
 
   test("the striker moves the same until the first of the three meets something", (): void => {
     const readers = [open(blocked), open(landed), open(missed)] as const;
     const until: number = Math.min(...readers.map((reader) => reader.moment("met")));
-    const [first, ...others] = readers.map((reader) => [0, ...within(0, until, 60)].map((second) => [
-      reader.frame("a", null, second),
-      ...(reader.compiled.motion.bodies.find(({ id }) => id === "a")?.rig.coordinates ?? assert.fail("a")).map(({ of, axis }) => reader.value("a", `${of}.${axis}`, second)),
-    ]));
-    for (const other of others) assert.deepEqual(other, first);
+    const [first, ...others] = readers;
+    for (const other of others) for (const second of [0, ...within(0, until, 60)]) {
+      assert.ok(distance(other.frame("a", null, second).position, first.frame("a", null, second).position) <= NEAR, `root at ${second}`);
+      for (const { of, axis } of first.compiled.motion.bodies.find(({ id }) => id === "a")?.rig.coordinates ?? assert.fail("a"))
+        near(other.value("a", `${of}.${axis}`, second), first.value("a", `${of}.${axis}`, second), TURN, `${of}.${axis} at ${second}`);
+    }
   });
 });

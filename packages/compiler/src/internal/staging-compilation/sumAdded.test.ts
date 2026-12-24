@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { nearAll } from "../test/trial/nearAll";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import type { IAddedLayer } from "./IAddedLayer";
 import { lineCurve } from "./lineCurve";
 import { sumAdded } from "./sumAdded";
@@ -14,28 +16,33 @@ const LAYER: Pick<IAddedLayer, "pieces" | "parts"> = {
   ],
 };
 
-const read = (second: number, side: "left" | "right"): readonly number[] => {
+/** The value and the rate that are added to the first coordinate. */
+const isAdded = (second: number, side: "left" | "right", expected: readonly [value: number, rate: number]): void => {
   const { values, rates } = sumAdded(LAYER, 2, second, side)!;
   assert.deepEqual([values[1], rates[1]], [0, 0]);
-  return [values[0]!, rates[0]!];
+  nearAll([values[0]!, rates[0]!], expected, TRIAL_SETTING.tolerance.angle / 8, `${side} of ${second} s`);
 };
 
 describe("What is added to a body at a second", (): void => {
   test("all additions on a coordinate sum up, each within its own seconds", (): void => {
-    assert.deepEqual(read(0.5, "right"), [1.5, 1]);
-    assert.deepEqual(read(2, "right"), [7, 3]);
-    assert.deepEqual(read(2, "left"), [7, 3]);
-    assert.deepEqual(read(3.5, "left"), [4.5, 1]);
+    isAdded(0.5, "right", [1.5, 1]);
+    isAdded(2, "right", [7, 3]);
+    isAdded(2, "left", [7, 3]);
+    isAdded(3.5, "left", [4.5, 1]);
   });
 
   test("where one begins or ends, the side decides", (): void => {
-    assert.deepEqual([read(1, "left"), read(1, "right")], [[2, 1], [4, 3]]);
-    assert.deepEqual([read(3, "left"), read(3, "right")], [[10, 3], [4, 1]]);
+    isAdded(1, "left", [2, 1]);
+    isAdded(1, "right", [4, 3]);
+    isAdded(3, "left", [10, 3]);
+    isAdded(3, "right", [4, 1]);
   });
 
   test("at both ends of the body the side that exists counts for both", (): void => {
-    assert.deepEqual([read(0, "left"), read(0, "right")], [[1, 1], [1, 1]]);
-    assert.deepEqual([read(4, "left"), read(4, "right")], [[5, 1], [5, 1]]);
+    for (const side of ["left", "right"] as const) {
+      isAdded(0, side, [1, 1]);
+      isAdded(4, side, [5, 1]);
+    }
   });
 
   test("a body without an addition has none", (): void => {

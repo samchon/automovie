@@ -15,7 +15,10 @@ import { coordinateLimits } from "./coordinateLimits";
 import { locateStatement } from "./locateStatement";
 import { stagingFinding } from "./stagingFinding";
 
-/** The difference of two sums of cubics keeps some of their rounding. This share of a limit is far above it. */
+/**
+ * The check of the limits forgives rounding alone, so this does too. The difference of two sums
+ * of cubics keeps some of theirs, and this share of a limit is far above it.
+ */
 const ROUNDING: number = 1e-9;
 
 /** The limits for which more time is asked, and those that no time would keep. */

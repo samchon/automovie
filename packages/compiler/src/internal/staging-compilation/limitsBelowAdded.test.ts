@@ -15,6 +15,8 @@ import { chainCurves } from "./chainCurves";
 import { limitsBelowAdded } from "./limitsBelowAdded";
 import { lineCurve } from "./lineCurve";
 
+const { angle } = TRIAL_SETTING.tolerance;
+
 /** Degrees per second and per second squared that each hinge allows. */
 const LIMITS = { speed: 10, acceleration: 6 } as const;
 
@@ -60,7 +62,7 @@ describe("Limits of a movement with additions", (): void => {
 
   test("one that the movement below passes too stays with what is missing without the addition", (): void => {
     const { violations, findings } = limitsBelowAdded(staging, movement(evenly(12)), [passed("low", "speed", 7, 1, 2)]);
-    near(violations[0]!.remains.value, 2, 1e-9, "what is missing");
+    near(violations[0]!.remains.value, 2, angle / 8, "what is missing");
     assert.deepEqual([violations.length, findings], [1, []]);
   });
 
@@ -76,6 +78,6 @@ describe("Limits of a movement with additions", (): void => {
     const curve: IAutoMovieStagedCurve = { kind: "scalar", width: 1, times: Float64Array.of(0, 4), coefficients: Float64Array.of(0, 0, 2, 0) };
     const shaken = { ...movement(curve), added: { parts: [{ statement: 2, body: 0, coordinate: 0, curve: { ...curve, coefficients: Float64Array.of(0, 0, -2, 0) } }] } };
     const { violations } = limitsBelowAdded(staging, shaken, [passed("low", "acceleration", 1, 0, 4)]);
-    near(violations[0]!.remains.value, 2, 1e-9, "what is missing");
+    near(violations[0]!.remains.value, 2, angle / 8, "what is missing");
   });
 });

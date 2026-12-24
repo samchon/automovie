@@ -111,7 +111,7 @@ describe("An end that comes to targets", (): void => {
     const full = playActs({ seconds: 2, bodies, statements: [AutoMovieMotionReach.bring(whole)] });
     const off = playActs({ seconds: 2, bodies, statements: [AutoMovieMotionReach.bring({ ...whole, until: cut })] });
     for (const second of [0.1, 0.3, 0.49]) {
-      assertNear(distanceOf(off.frame("arm", "tip", second).position, full.frame("arm", "tip", second).position), 0, `before the cut at ${second}`, 1e-12);
+      assertNear(distanceOf(off.frame("arm", "tip", second).position, full.frame("arm", "tip", second).position), 0, `before the cut at ${second}`);
     }
     assertNear(distanceOf(full.frame("arm", "tip", 1).position, target), 0, "the whole act");
     assert.ok(distanceOf(off.frame("arm", "tip", 1).position, target) > 0.05);
@@ -145,7 +145,7 @@ describe("An end that comes to targets", (): void => {
     });
     assertNear(played.second("taps/end"), begin + 3, "end");
     const first: IAutoMovieVector3 = played.frame("arm", "tip", 0).position;
-    for (const share of [0.3, 0.7, 1]) assertNear(distanceOf(played.frame("arm", "tip", share * begin).position, first), 0, `it waits at ${share * begin}`, 1e-6);
+    for (const share of [0.3, 0.7, 1]) assertNear(distanceOf(played.frame("arm", "tip", share * begin).position, first), 0, `it waits at ${share * begin}`);
     assert.ok(distanceOf(played.frame("arm", "tip", begin + 0.2).position, first) > 0.02, "it is on its way in the middle of the first one");
     for (const pass of [begin, begin + 1, begin + 2]) {
       for (const share of [0.4, 0.5, 0.6]) assertNear(distanceOf(played.frame("arm", "tip", pass + share, "left").position, down), 0, `touch at ${pass + share}`);

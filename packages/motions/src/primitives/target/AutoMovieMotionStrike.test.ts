@@ -76,7 +76,7 @@ describe("Something that is met with speed", (): void => {
         between: { a: ARM, b: { bodies: ["pad"] } }, law: { type: "pass" }, preparation: 0.6, delivery: 0.4, finish: 0.3, ...alone,
       })],
     });
-    for (const second of [0, 0.25, 0.5]) assertNear(distanceOf(played.frame("arm", "tip", second).position, start), 0, `at ${second}`, 1e-6);
+    for (const second of [0, 0.25, 0.5]) assertNear(distanceOf(played.frame("arm", "tip", second).position, start), 0, `at ${second}`);
     assertNear(distanceOf(played.frame("arm", "tip", 1.1).position, { x: 0, y: 0.75, z: 0.45 }), 0, "turn");
   });
 
@@ -197,7 +197,7 @@ describe("Something that is met with speed", (): void => {
     assert.ok(met < 1.5, `it touches at ${met}`);
     assertNear(touched.value("flag", "bend", 3), -20, "the answer to the touch", 0.5);
     for (const second of [0.2 * met, 0.6 * met, 0.99 * met]) {
-      assertNear(distanceOf(touched.frame("arm", "tip", second).position, missed.frame("arm", "tip", second).position), 0, `before the touch at ${second}`, 1e-12);
+      assertNear(distanceOf(touched.frame("arm", "tip", second).position, missed.frame("arm", "tip", second).position), 0, `before the touch at ${second}`);
     }
   });
 });

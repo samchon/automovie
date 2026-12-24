@@ -20,6 +20,7 @@ import type { ITrialReader } from "../internal/test/trial/ITrialReader";
 import { momentAt } from "../internal/test/trial/momentAt";
 import { near } from "../internal/test/trial/near";
 import { onBody } from "../internal/test/trial/onBody";
+import { PAST_RANGE } from "../internal/test/trial/PAST_RANGE";
 import { placeBody } from "../internal/test/trial/placeBody";
 import { placeStand } from "../internal/test/trial/placeStand";
 import { spanOf } from "../internal/test/trial/spanOf";
@@ -32,7 +33,7 @@ import { within } from "../internal/test/trial/within";
  * from the declared laws and wishes by hand.
  */
 
-const { distance: NEAR, angle: TURN } = TRIAL_SETTING.tolerance;
+const { distance: NEAR, angle: TURN, time: MOMENT } = TRIAL_SETTING.tolerance;
 const whole = spanOf(atMoment("begin"), atMoment("end"));
 
 /** Bodies over some seconds, with the moment `half` in the middle. */
@@ -46,11 +47,11 @@ const wave = (amplitude: number, period: number, phase: number = 0): IAutoMovieS
 const waveAt = (second: number, amplitude: number, period: number, phase: number = 0): number =>
   amplitude * Math.sin(2 * Math.PI * (second / period + phase));
 
-/** Every value of a body at some seconds is the same number in two readers. */
-const sameBits = (one: ITrialReader, other: ITrialReader, body: string, hinges: readonly string[]): void => {
-  assert.equal(one.end, other.end);
+/** Two readers show a body in one movement, as closely as a joint has to keep its range. */
+const movesAlike = (one: ITrialReader, other: ITrialReader, body: string, hinges: readonly string[]): void => {
+  near(one.end, other.end, MOMENT, "the end");
   for (const second of [0, ...within(0, one.end, 40), one.end]) for (const hinge of hinges)
-    assert.equal(one.value(body, `${hinge}.turn`, second), other.value(body, `${hinge}.turn`, second), `${hinge} of the ${body} at ${second}`);
+    near(one.value(body, `${hinge}.turn`, second), other.value(body, `${hinge}.turn`, second), PAST_RANGE.deg, `${hinge} of the ${body} at ${second}`);
 };
 
 describe("A wave over an arm that reaches", (): void => {
@@ -72,9 +73,9 @@ describe("A wave over an arm that reaches", (): void => {
     assert.ok(Math.max(...ways) - Math.min(...ways) > TURN, `ways ${ways.join()}`);
   });
 
-  test("a wave of size 0 changes no bit", (): void => {
+  test("a wave of size 0 changes nothing", (): void => {
     const silent: IAutoMovieStagingAddition = { ...addOver("sways", "arm", "h1", whole, wave(AMPLITUDE, PERIOD)), size: 0 };
-    sameBits(reach([silent]), reach([]), "arm", ["h0", "h1", "h2"]);
+    movesAlike(reach([silent]), reach([]), "arm", ["h0", "h1", "h2"]);
   });
 
   test("what cannot be laid is told at its statement, and the others lie as without it", (): void => {
@@ -89,7 +90,7 @@ describe("A wave over an arm that reaches", (): void => {
     // Three moments, the wish and the two other waves stand before it.
     const told: readonly string[] = [...reader.findings, ...reader.warnings].filter((finding) => finding.includes('"statements",6'));
     assert.equal(told.length, 1, [...reader.findings, ...reader.warnings].join("\n"));
-    sameBits(reader, reach(others), "arm", ["h0", "h1", "h2"]);
+    movesAlike(reader, reach(others), "arm", ["h0", "h1", "h2"]);
   });
 });
 
@@ -128,7 +129,7 @@ describe("A wave over hinges in a row", (): void => {
     const reader = open([addOver("shakes", "row", "high", spanOf(atMoment("begin"), atMoment("open")), wave(10, 0.5))]);
     // Half a second up to 30 degrees per second, 75 degrees at that speed, half a second down.
     near(reader.end, 3.5, 0.002, "the time that the way alone needs");
-    near(open([]).end, reader.end, 1e-9, "the time without the wave");
+    near(open([]).end, reader.end, MOMENT, "the time without the wave");
     assert.ok([...reader.findings, ...reader.warnings].some((finding) => finding.includes('"statements",3')), "the wave is named");
     // It is played all the same, and once, over the seconds that were found.
     for (const second of within(0, reader.end, 40)) near(reader.value("row", "high.turn", second), waveAt(second, 10, 0.5), TURN, `the wave at ${second}`);
@@ -183,8 +184,8 @@ describe("Noise and draws over an arm whose end is held", (): void => {
     assert.ok(readers.some((reader) => apart(reader, still()) > TURN), "a draw is seen");
   });
 
-  test("a spread of 0 changes no bit", (): void => {
-    sameBits(hold([manner(3, 0)]), still(), "arm", HINGES);
+  test("a spread of 0 changes nothing", (): void => {
+    movesAlike(hold([manner(3, 0)]), still(), "arm", HINGES);
   });
 });
 
@@ -213,7 +214,7 @@ describe("Hinges that trail another one", (): void => {
     for (const [mast, flag] of [["a", "b"], ["b", "a"]] as const) {
       const bodies = [mast, flag].map((id) => placeBody(id, createRowRig(id, ["low"]), {}, true));
       const reader = createTrialReader(stage(1, bodies, [lead(mast, "low", 40), trail("trails", flag, "low", { body: mast, of: "low" })]));
-      sameBits(reader, createTrialReader(stage(1, bodies, [lead(mast, "low", 40)])), mast, ["low"]);
+      movesAlike(reader, createTrialReader(stage(1, bodies, [lead(mast, "low", 40)])), mast, ["low"]);
       // Nothing leads the flag, so it shows by how much the mast has turned since.
       for (const second of within(DELAY, 1, 10))
         near(

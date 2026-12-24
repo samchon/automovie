@@ -11,7 +11,8 @@ import { sumAdded } from "./sumAdded";
  * The pose of a target is first solved as if there were no additions, because a freedom that
  * nobody has stated starts at rest and is drawn back to it. Then what is added there is put on
  * the answer. The second solve goes from here with no comfort and no guess. It takes back what
- * would move a contact or a wish, and everything else keeps its addition.
+ * would move a contact or a wish, and everything else keeps its addition. When every addition
+ * there is within the tolerance of its coordinate, nothing would be gained, and the pose stands.
  *
  * @param props.knot The answer of the first solve.
  * @param props.open What could move in it.
@@ -19,7 +20,7 @@ import { sumAdded } from "./sumAdded";
  *   they were read from the movement as it is played.
  */
 export function overTarget(props: {
-  readonly added: Pick<IAddedLayer, "pieces" | "parts">;
+  readonly added: Pick<IAddedLayer, "pieces" | "parts" | "tolerances">;
   readonly knot: Pick<ISolvedKnot, "second" | "pose">;
   readonly open: readonly IAutoMovieResolvedPart.IUnknown[];
   readonly carried: IStated;
@@ -33,8 +34,8 @@ export function overTarget(props: {
       for (const { body, coordinates } of open)
         if (body === one.body)
           for (const coordinate of coordinates)
-            if (sum.values[coordinate] !== 0 && !carried(body, coordinate)) {
-              isMoved = true;
+            if (!carried(body, coordinate)) {
+              isMoved ||= Math.abs(sum.values[coordinate]!) > added.tolerances[body]![coordinate]!;
               values[coordinate]! += sum.values[coordinate]!;
             }
     return { ...one, values, velocity: null, rates: null };

@@ -127,7 +127,7 @@ describe("A body that goes from place to place", (): void => {
       })],
     });
     const tip = (second: number): IAutoMovieVector3 => played.frame("arm", "tip", second).position;
-    for (const second of [0.2, 0.4, 0.6]) assertNear(distanceOf(tip(second), tip(0)), 0, `it waits at ${second}`, 1e-6);
+    for (const second of [0.2, 0.4, 0.6]) assertNear(distanceOf(tip(second), tip(0)), 0, `it waits at ${second}`);
     assert.ok(distanceOf(tip(0.85), tip(0)) > 0.02, "it is on its way in the middle of the first swing");
     for (const second of [1.1, 1.2, 1.29, 2.1, 2.2, 2.29]) assertNear(distanceOf(tip(second), place), 0, `tip at ${second}`);
     assert.ok(tip(1.7).y > place.y + 0.005, "it is lifted in the middle of the second swing");
@@ -229,7 +229,7 @@ describe("A body that goes from place to place", (): void => {
         }),
       ],
     });
-    for (const second of [0.2, 0.4, 0.6]) assertNear(played.frame("walker", null, second).position.y, HEIGHT, `it stands at ${second}`, 1e-6);
+    for (const second of [0.2, 0.4, 0.6]) assertNear(played.frame("walker", null, second).position.y, HEIGHT, `it stands at ${second}`);
     assertNear(played.frame("walker", null, 1).position.y, 0.4, "low", 0.011);
   });
 

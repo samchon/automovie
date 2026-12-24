@@ -1,5 +1,5 @@
 import type { IAutoMovieResolvedPieces, IAutoMovieResolvedStatement } from "@automovie/interface";
-import { AutoMovieKinematicsMotionAddition } from "@automovie/kinematics";
+import { AutoMovieKinematicsCoordinateTolerance, AutoMovieKinematicsMotionAddition } from "@automovie/kinematics";
 
 import type { IAddedLayer } from "./IAddedLayer";
 import type { ITimed } from "./ITimed";
@@ -39,7 +39,7 @@ export function layAdded(
     before.below.every((one, index) => hasSameJoints(one, below[index]!))
   )
     return before;
-  if (numbers.length === 0) return { statements, seconds, below, pieces: [], parts: [], frames: [], findings: [] };
+  if (numbers.length === 0) return { statements, seconds, below, pieces: [], parts: [], tolerances: [], frames: [], findings: [] };
 
   // @todo Hand the measures on that additions follow. Until then the service lays each without
   // its factor and tells it.
@@ -51,7 +51,11 @@ export function layAdded(
     }),
   );
   const { pieces, parts, frames } = laid.value;
-  return { statements, seconds, below, pieces, parts, frames, findings: findingsOf(laid) };
+  const { tolerance } = staging.staging;
+  const tolerances: readonly Float64Array[] = staging.bodies.map(({ rig }) =>
+    Float64Array.from(rig.coordinates, (_, coordinate) => AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate, tolerance })),
+  );
+  return { statements, seconds, below, pieces, parts, tolerances, frames, findings: findingsOf(laid) };
 }
 
 /** Whether a statement adds to a movement. Without a seed a manner draws nothing. */

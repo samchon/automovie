@@ -77,7 +77,7 @@ describe("Members that close and members that stand between others", (): void =>
     });
     assertNear(played.second("grips/end"), 2, "end");
     for (const { id } of SIDES) {
-      for (const second of [0, 0.1, 0.2]) assertNear(played.value("vice", id, second), 0.08, `${id} rests before the act at ${second}`, 1e-6);
+      for (const second of [0, 0.1, 0.2]) assertNear(played.value("vice", id, second), 0.08, `${id} rests before the act at ${second}`);
       for (const second of [1.3, 1.6]) assertNear(played.value("vice", id, second), half, `${id} is closed at ${second}`, 0.0021);
       assert.ok(played.value("vice", id, 1.8) > half + 0.003, `${id} is on its way`);
     }

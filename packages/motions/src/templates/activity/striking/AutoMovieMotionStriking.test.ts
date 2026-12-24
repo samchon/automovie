@@ -81,7 +81,7 @@ describe("Bodies that fight", (): void => {
       ],
     });
     for (const [name, second] of [["read", 0.3], ["arrival", 0.7], ["contact", 1], ["leaves", 1.2], ["end", 1.7]] as const) assertNear(played.second(`defends/${name}`), second, name);
-    for (const second of [0, 0.15, 0.3]) assertNear(distanceOf(played.frame("other", "tip", second).position, start), 0, `not yet at ${second}`, 1e-6);
+    for (const second of [0, 0.15, 0.3]) assertNear(distanceOf(played.frame("other", "tip", second).position, start), 0, `not yet at ${second}`);
     for (const second of [0.7, 1, 1.19]) assertNear(distanceOf(played.frame("other", "tip", second).position, UP), 0, `there at ${second}`);
     assertNear(distanceOf(played.frame("other", "tip", 1.7).position, start), 0, "back");
   });

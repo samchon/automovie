@@ -20,6 +20,12 @@ export interface IAddedLayer {
   /** What each of them adds to each coordinate, over its own seconds alone. */
   readonly parts: readonly AutoMovieKinematicsMotionAddition.IPart[];
 
+  /**
+   * Greatest difference of two values of each coordinate that are one, for every body of the
+   * staging. What is added within it asks for no work. Empty when nothing is added.
+   */
+  readonly tolerances: readonly Float64Array[];
+
   /** What they add to frames. The poses that follow are not in it. */
   readonly frames: readonly AutoMovieKinematicsMotionAddition.IFrame[];
 
