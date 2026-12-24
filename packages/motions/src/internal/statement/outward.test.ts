@@ -2,7 +2,6 @@ import type { IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automo
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { STAGE_LOCATION as location } from "../test/staging/STAGE_LOCATION";
 import { after } from "./after";
 import { edge } from "./edge";
 import { outward } from "./outward";
@@ -11,13 +10,14 @@ const named = (id: string, pass?: number): IAutoMovieInstantReference => ({ type
 
 /** A group whose cycle declares `low` and whose own statements name what `after` gives. */
 const group = (reference: IAutoMovieInstantReference): IAutoMovieStagingGroup => ({
-  type: "group", id: "act", location,
+  type: "group", id: "act",
   statements: [
     {
-      type: "cycle", id: "pass", location, from: named("begin"), until: { type: "passes", count: 2 }, period: { least: 1, most: 1 },
-      members: [{ phase: 0, statements: [{ ...after("low", edge("pass", "begin"), 0.5), location }] }],
+      type: "cycle", id: "pass", from: named("begin"), until: { type: "passes", count: 2 }, period: { least: 1, most: 1 },
+      members: [{ phase: 0, statements: [after("low", edge("pass", "begin"), 0.5)] }],
     },
-    { ...after("names", reference, 0), location },
+    after("names", reference, 0),
+    { type: "instant", id: "free" },
   ],
 });
 
@@ -32,5 +32,9 @@ describe("Data that is read from one scope further in", (): void => {
     const names = outward(group(given)).statements[1];
     assert.ok(names?.type === "instant");
     assert.deepEqual(names.bounds?.[0]?.after, expected);
+  });
+
+  test("a moment that states only its id keeps it", (): void => {
+    assert.deepEqual(outward(group(named("begin"))).statements[2], { type: "instant", id: "free" });
   });
 });

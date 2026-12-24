@@ -77,7 +77,9 @@ export function reportStagingFindings(
     report.statements
   ) {
     const own: string = address(statement);
-    const at: string = ` (${location.file}:${location.line}:${location.column})`;
+    const at: string = location === undefined
+      ? ""
+      : ` (${location.file}:${location.line}:${location.column})`;
     for (const answer of answers) judge(own, answer, at);
     if (unread.length) add(own, "error", `unread ${unread.join(", ")}${at}`);
     if (removed)

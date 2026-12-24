@@ -33,7 +33,7 @@ export function act<Props extends IAutoMovieMotionStart>(
     type: "group",
     id: "way",
     location,
-    statements: outward(inner, [idsOf(inner)]),
+    statements: outward.statements(inner, [idsOf(inner)]),
   };
   return {
     type: "group",

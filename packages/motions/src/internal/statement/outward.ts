@@ -11,6 +11,10 @@ import { idsOf } from "./idsOf";
  * therefore gets `../`, which leaves one scope. A name of a statement that the data
  * holds itself stays as it is.
  *
+ * Statements stand only in a list called `statements`. A list of them that is handed over
+ * by itself goes to {@link outward.statements}, because a moment that states nothing but
+ * its id looks like a name of one.
+ *
  * @param scopes Ids of the scopes around the data that belong to it, from the inside.
  */
 export function outward<T>(
@@ -19,6 +23,18 @@ export function outward<T>(
 ): T {
   return walk(data, scopes) as T;
 }
+export namespace outward {
+  /** The same for a list of statements. */
+  export function statements(
+    list: readonly IAutoMovieStagingStatement[],
+    scopes: readonly ReadonlySet<string>[] = [],
+  ): readonly IAutoMovieStagingStatement[] {
+    return list.map((
+      statement: IAutoMovieStagingStatement,
+    ): IAutoMovieStagingStatement =>
+      walkStatement(statement, scopes) as IAutoMovieStagingStatement);
+  }
+}
 
 function walk(data: unknown, scopes: readonly ReadonlySet<string>[]): unknown {
   if (Array.isArray(data))
@@ -26,8 +42,6 @@ function walk(data: unknown, scopes: readonly ReadonlySet<string>[]): unknown {
   if (typeof data !== "object" || data === null || ArrayBuffer.isView(data))
     return data;
   const record = data as Readonly<Record<string, unknown>>;
-  if ("location" in record && "id" in record)
-    return walkStatement(record as unknown as IAutoMovieStagingStatement, scopes);
   const inner: Record<string, unknown> = walkFields(record, scopes);
   const name: "id" | "statement" | "relation" | null = nameField(record);
   if (name !== null)
@@ -68,7 +82,7 @@ function walkStatement(
         groups: groups.map((group): unknown => ({
           ...group,
           ...(group.when === undefined ? {} : { when: walk(group.when, scopes) }),
-          statements: walk(group.statements, [
+          statements: outward.statements(group.statements, [
             idsOf(group.statements),
             ...scopes,
           ]),
@@ -110,7 +124,9 @@ function walkFields(
     Object.entries(record).map(
       ([key, value]: [string, unknown]): [string, unknown] => [
         key,
-        walk(value, scopes),
+        key === "statements"
+          ? outward.statements(value as readonly IAutoMovieStagingStatement[], scopes)
+          : walk(value, scopes),
       ],
     ),
   );

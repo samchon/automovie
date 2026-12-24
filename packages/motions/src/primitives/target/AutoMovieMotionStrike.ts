@@ -319,7 +319,7 @@ export namespace AutoMovieMotionStrike {
       statements: readonly IAutoMovieStagingStatement[],
     ): readonly IAutoMovieStagingStatement[] => {
       const own: ReadonlySet<string> = idsOf(statements);
-      return outward(outward(statements, [own]), [own]);
+      return outward.statements(outward.statements(statements, [own]), [own]);
     };
     return {
       type: "group", id, location,
