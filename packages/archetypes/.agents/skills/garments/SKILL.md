@@ -5,11 +5,10 @@ description: Declares garments and checks their cut, fit and dressing through th
 
 # Garments
 
-Declare the cut and its requirements here. Compiler services own the rest. `@automovie/geometry` drafts the cut. `@automovie/human` owns wearer measurements, fitting and layer order checks. `@automovie/physics` integrates the cloth. `@automovie/kinematics` orchestrates its deformation over time. Check their results through the SDK with the pages below.
+Declare the cut and its requirements here. The compiler drafts, fits, drapes and checks it.
 
-| Task | Read |
-| --- | --- |
-| Write a garment or find the cloth service it needs | [Write a garment](garment.md) |
-| Reference wearer measurements, state the cut and declare its seams | [Pattern](pattern.md) |
-| Check coverage, contact, retention and the delivered fit | [Fit](fit.md) |
-| Specify supports and assess a change of wearer | [Dressing](dressing.md) |
+A garment is a [family](../construction/family.md) whose parts are pieces of cloth. Keep the cut, grain, seams and material with the item, independent of its wearer. Fitting changes its placement and deformation on a support. Resizing creates a new cut. The production names the wearer, cut references and layer order in its dressing.
+
+Declare the [pieces and seams](pattern.md), the fabric's measured stiffness, density, thickness and limits with their sources, the [support states and closures](fit.md#supports), and the skin to cover with its opening margins.
+
+Then check the garment under [Fit](fit.md).

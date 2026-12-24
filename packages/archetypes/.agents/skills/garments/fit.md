@@ -1,21 +1,16 @@
 # Garment fit
 
-Check the fitted garment through the SDK. Judge fit after the cloth settles, never from its first placement.
+Judge fit through the SDK after the cloth settles, on the delivered pose in world coordinates and against the whole skin, including parts the starting supports omit, such as the arms.
 
-## Coverage
+- **Coverage:** require uncovered and undecided areas of the required skin to be reported separately, including behind folds and at narrow openings.
+- **Contact:** check cloth against the body, other layers and itself separately. An undecided interval leaves clearance unverified.
+- **Dimensions:** check arc by arc, including levels between draft measurements, because spare width on the back can hide a short front panel in the total girth.
+- **Retention:** release temporary pins first. A prescribed attachment cannot establish frictional retention.
 
-Require uncovered and undecided areas of the required skin to be reported separately, including behind folds that face back toward the body and at narrow openings. Show fitted layers only when coverage succeeds for the displayed pose.
+After changing one piece, recheck the whole garment, because moving one panel can pull a distant opening out of place. Repeat on a second wearer with the same cut.
 
-## Contact
+## Supports
 
-Check the reported contact of cloth against the body, other layers and itself separately, including where coverage passes. Keep the worst pair, time and [separation witnesses](../verification/SKILL.md). An undecided interval leaves clearance unverified.
+Declare where the item rests on a hanger, where it can be gripped and which regions support it when worn, and for each closure state the joined edges, free opening and fastener load limits. Grip, release and fastening belong to the motion SDK.
 
-After changing one piece, recheck the whole garment for contact, layer order, seam error, strain and coverage. Moving one panel can pull a distant opening out of place.
-
-## Retention
-
-Judge pressure apart from fit. Release temporary pins before the [final check](#final-check). A prescribed attachment cannot establish frictional retention.
-
-## Final check
-
-Judge the delivered positions in world coordinates. The delivered pose must meet the full clearance against the whole skin, including parts the starting supports omit, such as the arms.
+Verify that the grip bears the item without the hanger, and that the wearer and engaged closures bear it without the grip. An opening with enough perimeter, such as a waistband pulled over the hips, must still clear the section's shape and the intervening layers.
