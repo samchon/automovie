@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#no-subject-knowledge
 
-The seconds and the two moments of each statement decide the phases. The path runs through `cutPhases` and the files beside it in `src/internal/phase-cut`, `sayAddress`, `sayMoment` and `saySeconds` of `src/internal/moment-times`, and `timesFinding`. Bodies are told apart by whether they are fixed and whether they have a coordinate. Names are read for the text of a refusal alone.
+The seconds and the two moments of each statement decide the phases. The path runs through `cutPhases` and the files beside it in `src/internal/phase-cut`, `sayAddress`, `sayMoment` and `saySeconds` of `src/internal/moment-times`, `writeKeys` and `sumPieces` of `src/internal/motion-addition`, and `timesFinding`. Bodies are told apart by whether they are fixed and whether they have a coordinate. Names are read for the text of a refusal alone.
 
 - satisfied: true
 
@@ -16,12 +16,12 @@ Moments within an epsilon become one cut, and one phase lies between two neighbo
 | 1/512 of it | twice the 1024th to which `AutoMovieKinematicsMomentTimes` keeps a bound, so an interval as long as the tolerance is never one cut | share | every size |
 | 1e-9 | rounding of a sum of stated shares | share | every number of relations |
 
-A share of a load that changes and a group that is called off are refused as `unsupported`. The signature names these forms, so the method is not complete for it. The repair is their part of `checkLoads` and `groupSpan`.
+A statement in a group that is called off ends at the group of its earliest cut, in `groupSpan`. A share of a load that changes is written by `writeKeys` of `src/internal/motion-addition`, as every keyed number is. The shares of one body are added on the union of their knots, where the sum is one cubic for each piece. It is greatest at an end of a piece or at a root of its derivative, which `AutoMovieGeometryCubicPieceOperations.cubicRange` finds without samples.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#promise-on-unrelated-rigs
 
-`AutoMovieKinematicsPhaseCut.test.ts` gives seconds by hand to a body that takes a loose one, a driven chain, two bearers of one beam, a thing that is passed on through the air and things that rest. Its 1,000 random lists of 42 moments and up to 25 relations have no gap and no phase shorter than the tolerance, and at 20,000 seconds the phase names the same relations as each relation asked alone. In a plain Node process sixteen of the seventeen cases passed on 2026-12-24. The one of the driven chain stops before this function: the admission of its rig refuses a rest of 0 outside the range of a joint. The suite itself runs in CI. The promises for changing shares have no test yet, because this form is refused.
+`AutoMovieKinematicsPhaseCut.test.ts` gives seconds by hand to a body that takes a loose one, a driven chain, two bearers of one beam, a thing that is passed on through the air and things that rest. Its 1,000 random lists of 42 moments and up to 25 relations have no gap and no phase shorter than the tolerance, and at 20,000 seconds the phase names the same relations as each relation asked alone. Shares that change are held against sums worked out by hand, with the greatest one at an end, at a key and between two keys. Called off statements are held against the first cut that comes. In a plain Node process sixteen of the seventeen cases of an earlier form passed on 2026-12-24, and the one of the driven chain stopped at the admission of its rig, which was repaired since. The present form and the cases for changing shares and cuts have not run. The repair is a run of the suite in CI.
 
 - satisfied: false

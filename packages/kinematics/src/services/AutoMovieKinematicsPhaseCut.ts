@@ -28,13 +28,15 @@ export namespace AutoMovieKinematicsPhaseCut {
    * both have the same second to the last bit in the answer. A relation that would
    * last less than the tolerance is refused, because no phase could hold it. A
    * staging whose end is its begin has one phase without length, in which all holds
-   * that is stated there. A statement whose moments never come is in no phase.
+   * that is stated there. A statement whose moments never come is in no phase. One
+   * in a group that is called off ends at the first cut that comes, and does not
+   * happen when that is no later than its begin.
    *
    * It also checks what only times can show: that an interval does not end
    * before it begins, that bodies exist while a statement needs them, that the
-   * stated shares of a load sum to 1 at most, and that a body which passes from
-   * one holder to the next is never without one unless its flight is meant. It is
-   * meant when the next relation states how it begins.
+   * stated shares of a load sum to 1 at most at every second, and that a body which
+   * passes from one holder to the next is never without one unless its flight is
+   * meant. It is meant when the next relation states how it begins.
    *
    * The cost grows with the moments and the relations.
    */

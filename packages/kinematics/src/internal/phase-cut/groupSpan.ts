@@ -2,21 +2,26 @@ import type { IGroupSpan } from "./IGroupSpan";
 import type { IMomentGroups } from "./IMomentGroups";
 
 /**
- * The groups between which something holds, or `null` when it never begins.
+ * The groups between which something holds, or `null` when it never does.
  *
  * What has no moments holds all the time, and what never ends holds to the end of the
  * staging. A begin at the end itself with an end that never comes holds nowhere.
+ *
+ * The earliest cut that comes takes the place of the end when it lies before it. With a cut
+ * that is no later than the begin the whole does not happen.
  */
 export function groupSpan(
   { of, names }: IMomentGroups,
-  { from, to }: { readonly from: number; readonly to: number },
+  { from, to, cuts = new Int32Array(0) }: { readonly from: number; readonly to: number; readonly cuts?: Int32Array },
 ): IGroupSpan | null {
   const last: number = names.length - 1;
-  if (from < 0) return { from: 0, to: last, single: false };
-  const begin: number = of[from];
+  const begin: number = from < 0 ? 0 : of[from];
   if (begin < 0) return null;
-  if (from === to) return { from: begin, to: begin, single: true };
-  const end: number = of[to];
-  if (end < 0) return begin === last && last > 0 ? null : { from: begin, to: last, single: false };
-  return { from: begin, to: end, single: false };
+  const cut: number = cuts.reduce((least: number, moment: number): number =>
+    (of[moment] < 0 ? least : Math.min(least, of[moment])), Infinity);
+  if (cut <= begin) return null;
+  if (from >= 0 && from === to) return { from: begin, to: begin, single: true };
+  const end: number = from < 0 || of[to] < 0 ? last : of[to];
+  if (from >= 0 && of[to] < 0 && begin === last && last > 0) return null;
+  return { from: begin, to: Math.min(end, cut), single: false };
 }

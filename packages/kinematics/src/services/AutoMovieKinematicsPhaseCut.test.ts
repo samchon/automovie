@@ -261,10 +261,66 @@ describe("Phases between changes", (): void => {
     }
   });
 
-  test("a form that is not solved yet is refused and never passed over", (): void => {
-    const parts = { bodies: [ground, { id: "crate" }], seconds: [0, 4, 1] };
-    const changing = holds("fades", 0, 1, 0, 1, { load: { type: "share", share: { keys: [] } } });
-    const calledOff: IAutoMovieResolvedStatement = { ...holds("stays", 0, 1, 0, 1), cuts: Int32Array.of(2) };
-    for (const statement of [changing, calledOff]) assert.equal(refuseStaged(divide({ ...parts, statements: [statement] }))[0].kind, "unsupported");
+  test("stated shares that change are 1 together at every second", (): void => {
+    const changes = (id: string, holder: number, keys: readonly (readonly [moment: number, value: number, rate?: number])[]): IAutoMovieResolvedStatement => ({
+      ...holds(id, 0, 1, holder, 1, { load: { type: "share", share: { keys: keys.map(([, value, rate]) => ({ at: null, value, ...(rate === undefined ? {} : { rate }) })) } } }),
+      moments: Int32Array.of(0, 1, ...keys.map(([moment]) => moment)),
+    });
+    const lift = (...shares: readonly IAutoMovieResolvedStatement[]): IAutoMovieStagingResult<IAutoMovieResolvedSchedule> => divide({
+      bodies: [ground, { id: "beam" }, { id: "crane" }, { id: "other crane" }], seconds: [0, 4, 2, Number.NaN], statements: shares,
+    });
+    const steady = (share: number): IAutoMovieResolvedStatement => holds("steady", 0, 1, 3, 1, { load: { type: "share", share } });
+    acceptStaged(lift(changes("rises", 2, [[0, 0.5], [1, 0.8]]), changes("falls", 3, [[0, 0.4], [1, 0.1]])));
+    // The whole goes over from one crane to the other, and is the whole at every second.
+    acceptStaged(lift(changes("rises", 2, [[0, 0], [1, 1]]), changes("falls", 3, [[0, 1], [1, 0]])));
+    // The sum is greatest at the end, at a key in between, and between two equal keys where only the rates tell.
+    // There the middle of the cubic lies 4 s times the difference of the rates by 8 above the keys.
+    for (const [rising, share, second] of [
+      [changes("rises", 2, [[0, 0.5], [1, 0.9]]), 0.2, 4],
+      [changes("rises", 2, [[0, 0.2], [2, 0.7], [1, 0.2]]), 0.4, 2],
+      [changes("rises", 2, [[0, 0.5, 0.4], [1, 0.5, -0.4]]), 0.2, 2],
+    ] as const) {
+      const errors = refuseStaged(lift(rising, steady(share)));
+      assert.equal(errors.length, 1);
+      assert.equal(errors[0].kind, "conflict");
+      assert.ok(Math.abs(Number(errors[0].value) - 1.1) < 1e-12);
+      for (const word of [`At ${second} s`, "rises", "steady", "beam"]) assert.ok(errors[0].reason.includes(word));
+    }
+    // A key that never comes is none, and without any key nothing states the share.
+    acceptStaged(lift(changes("rises", 2, [[0, 0.5], [3, 0.9]]), steady(0.5)));
+    const [error] = refuseStaged(lift(changes("rises", 2, [[3, 0.9]])));
+    assert.equal(error.kind, "missing");
+    assert.ok(error.reason.includes("rises"));
+  });
+
+  test("a called off statement ends at the first cut that comes", (): void => {
+    const parts = { bodies: [ground, { id: "crate" }], seconds: [0, 4, 1, 3, 2, Number.NaN, 2.5] };
+    const called = (from: number, to: number, ...cuts: readonly number[]): IAutoMovieResolvedStatement =>
+      ({ ...holds("stays", from, to, 0, 1), cuts: Int32Array.from(cuts) });
+    const spans = (statement: IAutoMovieResolvedStatement): readonly (readonly number[])[] =>
+      acceptStaged(divide({ ...parts, statements: [statement] })).phases
+        .flatMap(({ interval, relations }) => (relations.length > 0 ? [[interval.start, interval.end]] : []));
+    assert.deepEqual(spans(called(2, 3, 4, 5)), [[1, 2]]);
+    assert.deepEqual(spans(called(2, 3, 6, 4)), [[1, 2]]);
+    assert.deepEqual(spans(called(2, 3, 5)), [[1, 3]]);
+    // An end that never comes gives way to a cut that does, and a cut behind the end changes nothing.
+    assert.deepEqual(spans(called(2, 5, 4)), [[1, 2]]);
+    assert.deepEqual(spans(called(2, 4, 3)), [[1, 2]]);
+    // With a cut at its begin or before, it does not happen.
+    assert.deepEqual(spans(called(4, 3, 4)), []);
+    assert.deepEqual(spans(called(3, 1, 4)), []);
+    // An end before the begin is a mistake when no cut came before.
+    assert.equal(refuseStaged(divide({ ...parts, statements: [called(3, 2, 1)] }))[0].kind, "conflict");
+  });
+
+  test("a body that is let go by a cut is without a holder from there", (): void => {
+    const pass = (more: object): IAutoMovieStagingResult<IAutoMovieResolvedSchedule> => divide({
+      bodies: [ground, { id: "crate" }, { id: "crane", driven: true }], seconds: [0, 4, 1, 3],
+      statements: [{ ...holds("lifts", 0, 3, 2, 1), cuts: Int32Array.of(2) }, holds("lies", 3, 1, 0, 1, more)],
+    });
+    const [error] = refuseStaged(pass({}));
+    assert.equal(error.kind, "missing");
+    for (const word of ["crate", "2 s", "lifts", "lies"]) assert.ok(error.reason.includes(word));
+    assert.deepEqual(relationsOf(acceptStaged(pass({ begin: { over: 0.1 } }))), [[0], [], [1]]);
   });
 });
