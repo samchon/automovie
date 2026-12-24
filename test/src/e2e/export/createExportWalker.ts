@@ -6,13 +6,12 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieStagedBody,
   IAutoMovieStagedSampleBody,
-  IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
-import { boneRig } from "../../fixtures/e2e-template-sdk/internal/boneRig";
 import { sdkBody } from "../../fixtures/e2e-template-sdk/internal/sdkBody";
 import { sdkFrames } from "../../fixtures/e2e-template-sdk/internal/sdkFrames";
 import { sdkPlay } from "../../fixtures/e2e-template-sdk/internal/sdkPlay";
@@ -37,8 +36,7 @@ export function createExportWalker(
       head: { face: { intercanthalWidth: 36.7 } },
     },
   };
-  const { body, parts } = readPolygonFigure(compiler, human);
-  const { skeleton } = body;
+  const figure: readPolygonFigure.IFigure = readPolygonFigure(compiler, human);
   const take: sdkPlay.IPlayed = sdkPlay(
     "an edited person crosses",
     compiler,
@@ -60,14 +58,12 @@ export function createExportWalker(
       ],
     }),
   );
-  const mesh: IAutoMovieMesh = exportPolygonMesh(skeleton, parts);
+  const mesh: IAutoMovieMesh = exportPolygonMesh(figure.rig, figure.parts);
   const model: IAutoMovieModel = {
     id: subject,
     name: null,
     origin: "generated",
-    // The page draws by the bones and the file by the links. Both state one tree.
-    skeleton,
-    rig: boneRig(skeleton.bones),
+    rig: figure.rig,
     body: null,
     asset: null,
     materials: [],
@@ -86,13 +82,10 @@ export function createExportWalker(
     ({ id }: IAutoMovieStagedBody): boolean => id === subject,
   );
   const { rig } = take.motion.bodies[number]!;
-  const { translation } = skeleton.bones.find(
-    ({ parent }): boolean => parent === null,
-  )!.rest;
   const place: (frames: Float64Array) => number[] = carryMesh(
     mesh,
     rig,
-    translation,
+    figure.rig.root.position,
   );
   // The links come from the motion itself, apart from the drawn model and the recipient's binding.
   return prepareExportPlay(
@@ -108,7 +101,7 @@ export function createExportWalker(
 }
 
 /**
- * Carry every vertex of a rigid skin by the link of its bone.
+ * Carry every vertex of a rigid skin by its link.
  *
  * @param root Where the root link is while the skin is at rest.
  * @returns What gives the world coordinates of all vertices for the frames of the links.
@@ -116,7 +109,7 @@ export function createExportWalker(
 function carryMesh(
   { positions, skin }: IAutoMovieMesh,
   rig: IAutoMovieResolvedRig,
-  root: IAutoMovieTransform["translation"],
+  root: IAutoMovieVector3,
 ): (
   frames: Float64Array,
 ) => number[] {
@@ -136,9 +129,9 @@ function carryMesh(
     },
   });
   if (!rest.success) assert.fail(JSON.stringify(rest.errors));
-  const links: readonly number[] = skin.joints.map((bone): number => {
-    const link: number = rig.links.findIndex(({ id }): boolean => id === bone);
-    assert.ok(link >= 0, `The rig has no link ${bone}.`);
+  const links: readonly number[] = skin.joints.map((joint): number => {
+    const link: number = rig.links.findIndex(({ id }): boolean => id === joint);
+    assert.ok(link >= 0, `The rig has no link ${joint}.`);
     return link;
   });
   const inverse: readonly THREE.Matrix4[] = links.map((link): THREE.Matrix4 =>

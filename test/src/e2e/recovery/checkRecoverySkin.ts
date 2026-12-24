@@ -10,11 +10,11 @@ import assert from "node:assert/strict";
  * Require one skin in one piece, with something drawn at the end of every limb.
  *
  * No part is named. A thumb, an ear or a lip that hangs loose is a second piece,
- * and a digit that is missing leaves the last joint of its chain without a
+ * and a digit that is missing leaves the last link of its chain without a
  * vertex.
  *
  * @param surface The skin, whose seams share their indices.
- * @param model The drawn figure with its skeleton.
+ * @param model The drawn figure with its rig.
  *
  * @todo Waits for `human` to name the openings of a prepared skin. Then this asks
  *   that the skin is closed everywhere else.
@@ -51,12 +51,10 @@ export function checkRecoverySkin(
     `The skin has pieces of ${pieces.map(({ faces }): number => faces).join(", ")} triangles.`,
   );
 
-  // A joint may also carry an eye or the tongue, which have their own meshes.
-  assert.ok(model.skeleton);
-  const { bones } = model.skeleton;
-  const inner: Set<string | null> = new Set(
-    bones.map(({ parent }): string | null => parent),
-  );
+  // A link may also carry an eye or the tongue, which have their own meshes.
+  assert.ok(model.rig);
+  const { links, joints: holders } = model.rig.rig;
+  const inner: Set<string> = new Set(holders?.map(({ parent }): string => parent));
   const carrying: Set<string> = new Set();
   for (const { attachedBone, geometry } of model.parts) {
     if (attachedBone) carrying.add(attachedBone);
@@ -66,10 +64,10 @@ export function checkRecoverySkin(
       if (weights[i]! > 0) carrying.add(joints[boneIndices[i]!]!);
   }
   assert.deepEqual(
-    bones.map(({ bone }): string => bone)
-      .filter((bone: string): boolean => !inner.has(bone) && !carrying.has(bone)),
+    links.map(({ id }): string => id)
+      .filter((id: string): boolean => !inner.has(id) && !carrying.has(id)),
     [],
-    "Joints at the end of a chain that carry nothing",
+    "Links at the end of a chain that carry nothing",
   );
 }
 

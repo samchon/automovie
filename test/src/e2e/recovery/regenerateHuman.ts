@@ -12,12 +12,11 @@ export function regenerateHuman(
 ): IRegeneration {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
-    const { body, parts } = readPolygonFigure(compiler, {
+    const { joints, rig, parts } = readPolygonFigure(compiler, {
       type: "human",
       id: "subject",
       parameters,
     });
-    const { joints, skeleton } = body;
     const spine = joints.find(({ bone }) => bone === "spine");
     const chest = joints.find(({ bone }) => bone === "chest");
     assert.ok(spine && chest);
@@ -30,12 +29,10 @@ export function regenerateHuman(
       parts: Object.fromEntries(
         parts.map(({ id, positions }) => [id, [...positions]]),
       ),
-      rig: {
-        skeleton,
-        parts: Object.fromEntries(
-          parts.map(({ id, carrier, indices }) => [id, { carrier, indices: [...indices] }]),
-        ),
-      },
+      rig,
+      carried: Object.fromEntries(
+        parts.map(({ id, carrier, indices }) => [id, { carrier, indices: [...indices] }]),
+      ),
     };
   } finally {
     compiler.close();

@@ -3,14 +3,13 @@ import type {
   IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMovieSkinRig,
-  IAutoMovieTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-import { boneRig } from "../../fixtures/e2e-template-sdk/internal/boneRig";
 import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
+import { linkRig } from "../../fixtures/e2e-template-sdk/internal/linkRig";
 
 /** One synthetic marker on the chest follows the recovered spine pivot. */
 export async function checkEditedExport(
@@ -38,7 +37,6 @@ export async function checkEditedExport(
     asset: null,
     body: null,
     materials: [],
-    skeleton: null,
     rig: spineRig(1),
     parts: [
       {
@@ -140,16 +138,8 @@ export async function checkEditedExport(
 
 /** The hips on the ground and the spine at a height. */
 function spineRig(y: number): IAutoMovieSkinRig {
-  return boneRig([
-    { bone: "hips", parent: null, rest: rest(0) },
-    { bone: "spine", parent: "hips", rest: rest(y) },
+  return linkRig([
+    { id: "hips", parent: null, position: { x: 0, y: 0, z: 0 } },
+    { id: "spine", parent: "hips", position: { x: 0, y, z: 0 } },
   ]);
-}
-
-function rest(y: number): IAutoMovieTransform {
-  return {
-    translation: { x: 0, y, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
 }

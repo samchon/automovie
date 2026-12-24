@@ -1,10 +1,9 @@
 import { AutoMovieExport } from "@automovie/exchange";
-import type { IAutoMovieModel } from "@automovie/interface";
+import type { IAutoMovieModel, IAutoMovieRigJoint } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-import { boneRig } from "../../fixtures/e2e-template-sdk/internal/boneRig";
 import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
 import { exportPolygonMesh } from "../export/exportPolygonMesh";
 import { validateGltf } from "../export/validateGltf";
@@ -15,7 +14,7 @@ import { checkPolygonMarks } from "./checkPolygonMarks";
 export async function checkPolygonExport(
   subject: IRegeneration,
 ): Promise<void> {
-  const { rig }: IRegeneration = subject;
+  const { rig, carried }: IRegeneration = subject;
   const model: IAutoMovieModel = {
     id: "subject",
     name: null,
@@ -23,8 +22,7 @@ export async function checkPolygonExport(
     asset: null,
     body: null,
     materials: [],
-    skeleton: null,
-    rig: boneRig(rig.skeleton.bones),
+    rig,
     parts: [
       {
         id: "body",
@@ -35,11 +33,11 @@ export async function checkPolygonExport(
         geometry: {
           type: "mesh",
           mesh: exportPolygonMesh(
-            rig.skeleton,
+            rig,
             Object.entries(subject.parts).map(([id, positions]) => ({
               id,
               positions,
-              ...rig.parts[id]!,
+              ...carried[id]!,
             })),
           ),
         },
@@ -68,14 +66,12 @@ export async function checkPolygonExport(
     scene.updateMatrixWorld(true);
     const point = new THREE.Vector3();
     const parts: Record<string, number[]> = {};
-    const carriers = new Map(
-      rig.skeleton.bones.map((bone) => [bone.bone, bone]),
-    );
+    const holders = holdersOf(rig);
     const joints = mesh.geometry.getAttribute("skinIndex");
     const weights = mesh.geometry.getAttribute("skinWeight");
     const faces = mesh.geometry.getIndex();
     assert.ok(faces);
-    assert.equal(mesh.skeleton.bones.length, carriers.size);
+    assert.equal(mesh.skeleton.bones.length, rig.rig.links.length);
     // A name proves nothing about a joint. Bind every anatomical id through
     // the delivery report and the independent loader's node association.
     const nodes = new Map<string, THREE.Bone>();
@@ -87,25 +83,23 @@ export async function checkPolygonExport(
       assert.ok(outcome, pointer);
       nodes.set(outcome.source.at(-1)!, target);
     }
-    for (const bone of carriers.values()) {
-      const target = nodes.get(bone.bone);
-      assert.ok(target, bone.bone);
-      if (bone.parent)
-        assert.equal(target.parent, nodes.get(bone.parent), bone.bone);
+    for (const { id } of rig.rig.links) {
+      const target = nodes.get(id);
+      assert.ok(target, id);
+      const holder = holders.get(id);
+      if (holder) assert.equal(target.parent, nodes.get(holder.parent), id);
     }
     assert.ok(nodes.get("leftHand")!.getWorldPosition(point).x > 0);
     assert.ok(nodes.get("rightHand")!.getWorldPosition(point).x < 0);
     let vertex: number = 0;
     let index: number = 0;
     for (const [id, before] of Object.entries(subject.parts)) {
-      const { carrier, indices }: IRegeneration["rig"]["parts"][string] =
-        rig.parts[id]!;
-      const bone = carriers.get(carrier)!;
+      const { carrier, indices }: IRegeneration["carried"][string] = carried[id]!;
       const joint: number = joints.getX(vertex);
       const target: THREE.Bone | undefined = mesh.skeleton.bones[joint];
       assert.ok(target, id);
       assert.equal(nodes.get(carrier), target, id);
-      const { x, y, z } = bone.rest.translation;
+      const { x, y, z } = (holders.get(carrier)?.frame ?? rig.root).position;
       assert.ok(
         target.position.distanceTo(new THREE.Vector3(x, y, z)) < 1e-6,
         id,
@@ -153,6 +147,13 @@ export async function checkPolygonExport(
   }
 }
 
+/** The joint that holds each link. The root has none. */
+function holdersOf(
+  { rig }: IRegeneration["rig"],
+): ReadonlyMap<string, IAutoMovieRigJoint> {
+  return new Map(rig.joints?.map((joint) => [joint.child, joint]));
+}
+
 /**
  * Turn each bone of the imported skeleton about each of its axes and compare
  * every vertex with the turn of its carrier, composed here from the rest pose.
@@ -161,19 +162,21 @@ function checkTurns(
   scene: THREE.Object3D,
   mesh: THREE.SkinnedMesh,
   nodes: ReadonlyMap<string, THREE.Bone>,
-  { parts, rig }: IRegeneration,
+  { parts, rig, carried }: IRegeneration,
 ): void {
-  const { skeleton } = rig;
+  const holders = holdersOf(rig);
   const worlds: Map<string, THREE.Matrix4> = new Map();
   const chains: Map<string, readonly string[]> = new Map();
-  for (const { bone, parent, rest } of skeleton.bones) {
+  for (const { id } of rig.rig.links) {
+    const holder: IAutoMovieRigJoint | undefined = holders.get(id);
+    const { position, rotation } = holder?.frame ?? rig.root;
     const world: THREE.Matrix4 = new THREE.Matrix4().compose(
-      new THREE.Vector3().copy(rest.translation),
-      new THREE.Quaternion().copy(rest.rotation),
+      new THREE.Vector3().copy(position),
+      new THREE.Quaternion().copy(rotation),
       new THREE.Vector3(1, 1, 1),
     );
-    worlds.set(bone, parent ? world.premultiply(worlds.get(parent)!) : world);
-    chains.set(bone, [...(parent ? chains.get(parent)! : []), bone]);
+    worlds.set(id, holder ? world.premultiply(worlds.get(holder.parent)!) : world);
+    chains.set(id, [...(holder ? chains.get(holder.parent)! : []), id]);
   }
   const point: THREE.Vector3 = new THREE.Vector3();
   const expected: THREE.Vector3 = new THREE.Vector3();
@@ -195,7 +198,7 @@ function checkTurns(
         .multiply(world.clone().invert());
       let vertex: number = 0;
       for (const [id, before] of Object.entries(parts)) {
-        const carried: boolean = chains.get(rig.parts[id]!.carrier)!.includes(
+        const turned: boolean = chains.get(carried[id]!.carrier)!.includes(
           bone,
         );
         for (let i: number = 0; i < before.length; i += 3) {
@@ -203,7 +206,7 @@ function checkTurns(
             mesh.matrixWorld,
           );
           expected.fromArray(before, i);
-          if (carried) expected.applyMatrix4(turn);
+          if (turned) expected.applyMatrix4(turn);
           assert.ok(
             point.distanceTo(expected) < 1e-6,
             `${id} as ${bone} turns about ${axis.toArray()}`,

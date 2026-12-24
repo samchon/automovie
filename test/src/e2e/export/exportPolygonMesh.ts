@@ -1,14 +1,14 @@
-import type { IAutoMovieMesh, IAutoMovieSkeleton } from "@automovie/interface";
+import type { IAutoMovieMesh, IAutoMovieSkinRig } from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import type { readPolygonFigure } from "./readPolygonFigure";
 
-/** Join rigid parts into one skin, each part bound whole to the bone that carries it. */
+/** Join rigid parts into one skin, each part bound whole to the link that carries it. */
 export function exportPolygonMesh(
-  skeleton: IAutoMovieSkeleton,
+  { rig }: IAutoMovieSkinRig,
   parts: readonly readPolygonFigure.IPart[],
 ): IAutoMovieMesh {
-  const joints: string[] = skeleton.bones.map(({ bone }): string => bone);
+  const joints: string[] = rig.links.map(({ id }): string => id);
   const indices: number[] = [];
   const positions: number[] = [];
   const boneIndices: number[] = [];

@@ -25,7 +25,7 @@ import type {
 import assert from "node:assert/strict";
 
 import { exportSource } from "./internal/exportSource";
-import { boneRig } from "./internal/boneRig";
+import { figureRig } from "./internal/figureRig";
 import { sdkBody } from "./internal/sdkBody";
 import { sdkFrames } from "./internal/sdkFrames";
 import { sdkParameters } from "./internal/sdkParameters";
@@ -38,7 +38,7 @@ const MISS: number = 0.005;
 
 /**
  * Reload an edited person, verify the resulting eye spacing and walk the rig.
- * Deliver the root translation of a frame-sampled walk on the marked skeleton.
+ * Deliver the root translation of a frame-sampled walk on the marked links.
  * Compare every reimported key with the source frames at binary32 precision.
  * A missing clip must release its generation without authorizing delivery.
  */
@@ -123,14 +123,6 @@ export async function test_sdk_human_export(): Promise<void> {
     const shift: number = bone === "leftEye" ? 0.002 : -0.002;
     assert.ok(Math.abs(after.position[0] - before.position[0] - shift) < 1e-12);
   }
-  const person: IAutoMovieResult<
-    IAutoMovieModelProducts.IHumanoid,
-    IAutoMovieCompilerFinding,
-    IAutoMovieModelProducts.IHumanoid | null
-  > =
-    compiler.model.product(edited, { type: "humanoid" });
-  if (!person.success) assert.fail(JSON.stringify(person.errors));
-  assert.ok(person.value.skeleton);
   const played: sdkPlay.IPlayed = sdkPlay(
     "an edited person walks",
     compiler,
@@ -177,7 +169,7 @@ export async function test_sdk_human_export(): Promise<void> {
   const asset: Omit<IAutoMovieModel, "id"> = {
     name: null,
     origin: "generated",
-    skeleton: person.value.skeleton,
+    rig: figureRig(moved),
     body: null,
     materials: [],
     asset: null,
@@ -205,7 +197,7 @@ export async function test_sdk_human_export(): Promise<void> {
   );
   compiler.close();
   assert.ok(scene.success);
-  const model: IAutoMovieModel = { ...scene.value, rig: boneRig(person.value.skeleton.bones) };
+  const model: IAutoMovieModel = scene.value;
   // Each endpoint has one inward limit, and every interior knot has two.
   const calls: number = 3 * times.length - 2;
   assert.ok(calls <= 1024);

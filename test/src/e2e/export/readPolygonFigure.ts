@@ -2,10 +2,13 @@ import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieHumanInput,
   IAutoMovieModelProducts,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-/** Read the polygon figure of a person: its rig, and each rigid part with the joint that carries it. */
+import { figureRig } from "../../fixtures/e2e-template-sdk/internal/figureRig";
+
+/** Read the polygon figure of a person: its rig, and each rigid part with the link that carries it. */
 export function readPolygonFigure(
   compiler: AutoMovieCompiler,
   human: IAutoMovieHumanInput,
@@ -18,7 +21,8 @@ export function readPolygonFigure(
     body.value.joints.map(({ bone, carrier }) => [bone, carrier]),
   );
   return {
-    body: body.value,
+    joints: body.value.joints,
+    rig: figureRig(body.value.joints),
     parts: polygon.value.parts.map(({ id, geometry }): readPolygonFigure.IPart => {
       const carrier: string | undefined = carriers.get(id);
       assert.ok(carrier !== undefined, `No joint carries ${id}.`);
@@ -37,7 +41,10 @@ export function readPolygonFigure(
 export declare namespace readPolygonFigure {
   /** A person drawn with rigid parts. */
   export interface IFigure {
-    readonly body: IAutoMovieModelProducts.IHumanoid;
+    readonly joints: IAutoMovieModelProducts.IHumanoid["joints"];
+
+    /** The links in the T-pose. */
+    readonly rig: IAutoMovieSkinRig;
     readonly parts: readonly IPart[];
   }
 
@@ -45,7 +52,7 @@ export declare namespace readPolygonFigure {
   export interface IPart {
     readonly id: string;
 
-    /** Bone of the skeleton that moves it. */
+    /** Link that moves it. */
     readonly carrier: string;
     readonly positions: readonly number[];
     readonly indices: readonly number[];

@@ -8,8 +8,8 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { boneRig } from "../../fixtures/e2e-template-sdk/internal/boneRig";
 import { exportSource } from "../../fixtures/e2e-template-sdk/internal/exportSource";
+import { linkRig } from "../../fixtures/e2e-template-sdk/internal/linkRig";
 
 /** Bind each synthetic rig to the same generation for browser, CLI and native delivery. */
 export function createRigSubject(
@@ -35,7 +35,6 @@ export function createRigSubject(
     origin: "generated",
     asset: null,
     body: null,
-    skeleton: null,
     materials: [],
     parts: [
       {
@@ -78,9 +77,9 @@ export function createRigSubject(
       "rightEye",
       "jaw",
     ];
-    model.rig = boneRig(joints.map((bone: string, index: number) => ({
-      bone, parent: index === 0 ? null : "hips",
-      rest: index === 0 ? rest : { ...rest, translation: { x: 0, y: index, z: 0 } },
+    model.rig = linkRig(joints.map((id: string, index: number) => ({
+      id, parent: index === 0 ? null : "hips",
+      position: index === 0 ? rest.translation : { x: 0, y: index, z: 0 },
     })));
     mesh.skin = {
       joints, influences: 8,
@@ -182,9 +181,9 @@ export function createRigSubject(
 
   /** The hips and a spine at a height over them. */
   function spineRig(y: number): IAutoMovieSkinRig {
-    return boneRig([
-      { bone: "hips", parent: null, rest },
-      { bone: "spine", parent: "hips", rest: { ...rest, translation: { x: 0, y, z: 0 } } },
+    return linkRig([
+      { id: "hips", parent: null, position: rest.translation },
+      { id: "spine", parent: "hips", position: { x: 0, y, z: 0 } },
     ]);
   }
 
