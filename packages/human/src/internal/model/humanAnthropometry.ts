@@ -18,7 +18,8 @@ import { settleHumanMeasures } from "./settleHumanMeasures";
  * Report measured sites before any construction defaults are applied.
  *
  * A tape that cannot enclose its own calipers is reported at the nearest length
- * that can, with a warning that names both.
+ * that can, with a warning that names both. An observation or a prior that cannot
+ * be read is a warning too, and the site counts as missing.
  */
 export function humanAnthropometry(
   given: IAutoMovieHumanBodyAnatomy,
@@ -30,21 +31,24 @@ export function humanAnthropometry(
   const predictions: Map<keyof IAutoMovieHumanBodyAnatomy, AutoMovieHumanParameters.IPrediction> = new Map();
   const missing: Map<keyof IAutoMovieHumanBodyAnatomy, string> = new Map();
   let observed: IAutoMovieHumanBodyAnatomy;
+  let errors: readonly IAutoMovieHumanError[] = [];
   if (prior === undefined) {
-    const errors: IAutoMovieHumanError[] = [];
+    const unread: IAutoMovieHumanError[] = [];
     const group: typeof HUMAN_PARAMETER_FIELDS.body.fields.anatomy =
       HUMAN_PARAMETER_FIELDS.body.fields.anatomy;
     observed = readHumanParameterGroup(
-      anatomy, group.fields, "$.body.anatomy", false, errors, group.check,
-    );
-    if (errors.length) return { success: false, value: null, errors };
+      anatomy, group.fields, "$.body.anatomy", false, unread, group.check,
+    ) ?? {};
+    errors = unread;
   } else {
     const estimate: ReturnType<typeof estimateHumanBody> = estimateHumanBody(anatomy, prior);
-    if (!estimate.success) return estimate;
+    if (!estimate.success) errors = estimate.errors;
     observed = estimate.value.observed;
     for (const item of estimate.value.inferred) predictions.set(item.key, item);
     for (const item of estimate.value.missing) missing.set(item.key, item.reason);
   }
+  const warnings: IAutoMovieHumanError[] =
+    [...findings, ...errors.map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" }))];
   function measure(
     key: Exclude<keyof IAutoMovieHumanBodyAnatomy, "sex">,
   ): IAutoMovieModelProducts.IAnthropometry["stature"] {
@@ -61,7 +65,7 @@ export function humanAnthropometry(
   }
   return {
     success: true,
-    ...(findings.length ? { warnings: findings } : {}),
+    ...(warnings.length ? { warnings } : {}),
     value: {
       sex: observed.sex === undefined
         ? { type: "missing", reason: "Sex requires an observation." }

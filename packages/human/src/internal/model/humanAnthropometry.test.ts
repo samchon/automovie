@@ -57,13 +57,14 @@ test("a tape that cannot enclose its calipers is reported at the nearest length 
   }
 });
 
-test("invalid observations and prior produce independent findings", (): void => {
+test("invalid observations and an invalid prior are warnings beside missing sites", (): void => {
   const result: ReturnType<typeof humanAnthropometry> = humanAnthropometry(
     { stature: Number.NaN },
     { type: "mass", ageYears: 30, massKg: -1 },
   );
-  assert.ok(!result.success);
-  assert.deepEqual(result.errors.map((error: IAutoMovieHumanError): string => error.path), [
-    "$.body.anatomy.stature", "$.prior.massKg",
+  assert.ok(result.success);
+  assert.deepEqual(result.warnings?.map((error: IAutoMovieHumanError): string[] => [error.path, error.severity]), [
+    ["$.body.anatomy.stature", "warning"], ["$.prior.massKg", "warning"],
   ]);
+  assert.deepEqual(result.value.stature, { type: "missing", reason: "covariates" });
 });

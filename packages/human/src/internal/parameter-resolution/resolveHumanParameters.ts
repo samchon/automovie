@@ -9,6 +9,7 @@ import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovi
 import { HUMAN_PARAMETER_FIELDS } from "./HUMAN_PARAMETER_FIELDS";
 import { HUMAN_PARAMETER_POSE } from "./HUMAN_PARAMETER_POSE";
 import { applyHumanEstimate } from "./applyHumanEstimate";
+import { averageHumanOf } from "./averageHumanOf";
 import { describeHumanAuthor } from "./describeHumanAuthor";
 import { inferHumanBody } from "./inferHumanBody";
 import { readHumanParameterGroup } from "./readHumanParameterGroup";
@@ -18,7 +19,7 @@ import { readHumanSurveyPrior } from "./readHumanSurveyPrior";
 export function resolveHumanParameters(
   input: IAutoMovieHumanParameters,
   prior: IAutoMovieHumanSurveyPrior,
-): IAutoMovieResult<AutoMovieHumanParameters.IResolution, IAutoMovieHumanError, null> {
+): IAutoMovieResult<AutoMovieHumanParameters.IResolution, IAutoMovieHumanError, AutoMovieHumanParameters.IResolution | null> {
   const errors: IAutoMovieHumanError[] = [];
   const record: unknown = readHumanParameterGroup(
     input,
@@ -26,6 +27,8 @@ export function resolveHumanParameters(
     "$",
     false,
     errors,
+    undefined,
+    averageHumanOf(input),
   );
   const priorErrors: IAutoMovieHumanError[] = [];
   const covariates: IAutoMovieHumanSurveyPrior | null = readHumanSurveyPrior(
@@ -41,20 +44,14 @@ export function resolveHumanParameters(
     );
     errors.splice(next < 0 ? errors.length : next, 0, ...priorErrors);
   }
-  if (errors.length !== 0 || covariates === null)
-    return { success: false, value: null, errors };
+  if (record === undefined) return { success: false, value: null, errors };
 
   // The typed caller supplies the shape. The reader checked every field domain.
   const { pose, ...neutral } = record as IAutoMovieHumanParameters;
-  const estimated: ReturnType<typeof inferHumanBody> =
-    inferHumanBody(neutral.body.anatomy, covariates, "$.body.anatomy");
-  if (!estimated.success) return estimated;
-  return {
-    success: true,
-    value: applyHumanEstimate(
-      describeHumanAuthor(Object.freeze(neutral)),
-      estimated.value,
-      pose,
-    ),
-  };
+  const value: AutoMovieHumanParameters.IResolution = applyHumanEstimate(
+    describeHumanAuthor(Object.freeze(neutral)),
+    inferHumanBody(neutral.body.anatomy, covariates, "$.body.anatomy"),
+    pose,
+  );
+  return errors.length !== 0 ? { success: false, value, errors } : { success: true, value };
 }

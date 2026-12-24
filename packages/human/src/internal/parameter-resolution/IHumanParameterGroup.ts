@@ -9,11 +9,15 @@ export interface IHumanParameterGroup<
 > {
   readonly type: "group";
   readonly fields: T;
-  /** Check relations among the fields that passed their own grammar. */
+  /**
+   * Check relations among the fields that passed their own grammar.
+   *
+   * @returns For every contradiction its optional fields, in the order of the group.
+   */
   readonly check?: (
     observations: Readonly<Record<string, unknown>>,
     path: string,
     errors: IAutoMovieHumanError[],
-  ) => void;
+  ) => readonly (readonly string[])[];
   readonly optional?: Optional;
 }

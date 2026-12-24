@@ -26,6 +26,10 @@ export function humanTailorMeasurements(
     "hipCircumference", "crotchLength", "posteriorCrotchLength", "glutealFurrowHeight",
     "thighCircumference", "kneeCircumference", "midpatellaHeight", "heelAnkleCircumference"] as const;
   const errors: Finding[] = [];
+  const warnings: Finding[] = [];
+  const doubt = (segments: string[], expected: string, reason: string, value: number): void => {
+    warnings.push({ ...humanFinding("human.tailorMeasurements", "range", segments, expected, reason, value), severity: "warning" });
+  };
   const tape = new Map<typeof fields[number], number>();
   for (const name of fields) {
     const item = anatomy[name];
@@ -37,9 +41,8 @@ export function humanTailorMeasurements(
   }
   for (const [side, height] of [["left", left], ["right", right]] as const) {
     if (height > 0) continue;
-    errors.push(humanFinding("human.tailorMeasurements", "range",
-      ["parameters", "extremities", "feet", side, "ankleHeight"], "a positive ankle height",
-      "The inseam cannot be located above the floor."));
+    doubt(["parameters", "extremities", "feet", side, "ankleHeight"], "a positive ankle height",
+      "The inseam cannot be located above the floor.", height);
   }
   if (errors.length) return { success: false, value: null, errors };
   const crotch = tape.get("inseam")! + (left + right) / 2;
@@ -63,8 +66,7 @@ export function humanTailorMeasurements(
   };
   for (const [name, length] of Object.entries(value)) {
     if (length > 0) continue;
-    errors.push(humanFinding("human.tailorMeasurements",
-      "range", ["parameters", "body", "anatomy"], "a positive " + name, "The landmarks are inconsistent."));
+    doubt(["parameters", "body", "anatomy"], "a positive " + name, "The landmarks are inconsistent.", length);
   }
-  return errors.length ? { success: false, value: null, errors } : { success: true, value };
+  return { success: true, value, ...(warnings.length ? { warnings } : {}) };
 }

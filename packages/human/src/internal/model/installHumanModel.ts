@@ -500,14 +500,15 @@ export function installHumanModel(
               const anatomy = results.anthropometry!();
               if (!anatomy.success) return anatomy;
               const direct = humanTailorMeasurements(anatomy.value, feet.left.ankleHeight, feet.right.ankleHeight);
-              if (direct.success || member.child("prior") || !direct.errors.every((e) => e.kind === "unsupported"))
-                return direct;
-              // A fully parameterized Human without a survey prior resolves omitted
-              // tapes through the same body-anatomy law as the skeleton.
+              if (direct.success) return direct;
+              // Omitted tapes resolve through the same body-anatomy law as the
+              // skeleton. A tape that the survey prior should have given is named.
               const admitted = calibration.admit(context, member);
               if (!admitted.success) return direct;
-              return humanTailorMeasurements(anatomy.value, feet.left.ankleHeight, feet.right.ankleHeight,
-                AutoMovieHumanBodyAnatomy.resolve(admitted.value));
+              return withHumanWarnings(
+                member.child("prior") ? direct.errors.map((error) => ({ ...error, severity: "warning" as const })) : undefined,
+                humanTailorMeasurements(anatomy.value, feet.left.ankleHeight, feet.right.ankleHeight,
+                  AutoMovieHumanBodyAnatomy.resolve(admitted.value)));
             },
             bodySections: () => {
               const member = find(context, source);

@@ -12,12 +12,8 @@ export function readHumanSurveyPrior(
   external: boolean,
   errors: IAutoMovieHumanError[],
 ): IAutoMovieHumanSurveyPrior | null {
-  if (
-    external &&
-    (typeof input !== "object" ||
-    input === null ||
-    Array.isArray(input))
-  ) {
+  const start: number = errors.length;
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
     errors.push(
       humanParameterError(
         "syntax",
@@ -52,7 +48,7 @@ export function readHumanSurveyPrior(
   if (external)
     humanParameterExtraFields(source, { type: true, ageYears: true, [key]: true }, "$.prior", errors);
   if (
-    errors.length !== 0 ||
+    errors.length !== start ||
     typeof age !== "number" ||
     typeof magnitude !== "number"
   )

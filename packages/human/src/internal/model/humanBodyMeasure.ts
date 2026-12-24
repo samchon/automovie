@@ -62,9 +62,10 @@ export function humanBodyMeasure(input: ReturnType<typeof humanMeasureInput> | I
       else if (input.prior) {
         const warnings: Errors = disagreement(input.massKg, input.prior);
         const result = estimateHumanBody(input.anatomy, input.prior, undefined, key);
-        if (!result.success) return { success: false, value: null, errors: [...errors, ...result.errors] };
+        if (!result.success) warnings.push(...result.errors.map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" })));
         const prediction = result.value.inferred[0];
         if (prediction) return withHumanWarnings(warnings, checked(input.name, dimension(input.name, prediction.value), errors));
+        if (!result.success) return { success: false, value: null, errors: [...errors, ...result.errors] };
         reason = result.value.missing[0]!.reason;
       }
       errors.push(humanParameterError("constraint", "$.body.anatomy." + key, key, reason));

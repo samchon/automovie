@@ -14,6 +14,7 @@ import {
   type IAutoMovieHumanParametersSchema,
 } from "../../index";
 import { humanBodyLawPrepareSources } from "../body-anatomy/body-law/humanBodyLawPrepareSources";
+import { HUMAN_RIG_CONTROLS_ANGLES } from "../kinematics/rig-controls/HUMAN_RIG_CONTROLS_ANGLES";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
 
 const PRIOR: IAutoMovieHumanSurveyPrior = {
@@ -176,7 +177,7 @@ test("a neutral record and survey replay independently of bilateral pose", (): v
     AutoMovieHumanParameters.restore(posed.author.identity);
   const estimate: ReturnType<typeof AutoMovieHumanParameters.restoreBodyEstimate> =
     AutoMovieHumanParameters.restoreBodyEstimate(posed.estimate.identity);
-  assert.ok(author.success && estimate.success);
+  assert.ok(author.success && estimate.success && estimate.value.prior);
   const replay: ReturnType<typeof AutoMovieHumanParameters.resolve> =
     AutoMovieHumanParameters.resolve(author.value.parameters, estimate.value.prior);
   assert.ok(replay.success);
@@ -191,7 +192,7 @@ test("a neutral record and survey replay independently of bilateral pose", (): v
   assert.equal(AutoMovieHumanParameters.replay(posed.author.identity, tampered).success, false);
 });
 
-test("independent invalid sites and pose controls fail together in order", (): void => {
+test("independent invalid sites and pose controls are reported together in order and leave a person", (): void => {
   const input: IAutoMovieHumanParametersSchema = createHumanParameterExample();
   input.body.anatomy = { stature: NaN, waistBreadth: 300, waistDepth: 200, waistCircumference: 700 };
   input.head.nasalBridgeLength = 29;
@@ -202,7 +203,15 @@ test("independent invalid sites and pose controls fail together in order", (): v
   const result: ReturnType<typeof AutoMovieHumanParameters.resolve> =
     AutoMovieHumanParameters.resolve(input, { type: "bmi", bmi: 0, ageYears: 30 });
   assert.equal(result.success, false);
-  assert.equal(result.value, null);
+  assert.ok(result.value);
+  assert.equal(result.value.estimate.prior, null);
+  assert.deepEqual(result.value.estimate.inferred, []);
+  // The tape stays with the breadth, which the order names before the depth.
+  assert.deepEqual(result.value.author.parameters.body.anatomy, { waistCircumference: 700, waistBreadth: 300 });
+  assert.deepEqual(result.value.pose, {
+    head: { jaw: { lateralExcursion: 25 }, tongue: { press: 0 } },
+    legs: { left: {}, right: { knee: { flexion: HUMAN_RIG_CONTROLS_ANGLES.get("legs.right.knee.flexion")!.maximum } } },
+  });
   assert.deepEqual(result.errors.map((error: IAutoMovieHumanError): string => error.path), [
     "$.body.anatomy.stature", "$.body.anatomy.waistCircumference", "$.prior.bmi",
     "$.head.nasalBridgeLength", "$.pose.head.jaw.opening", "$.pose.head.jaw.lateralExcursion",

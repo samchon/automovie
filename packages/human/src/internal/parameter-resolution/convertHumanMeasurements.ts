@@ -21,7 +21,7 @@ export function convertHumanMeasurements(
   measurements: IAutoMovieHumanMeasurements,
   prior: IAutoMovieHumanSurveyPrior,
   head: IAutoMovieHumanHeadIdentity,
-): IAutoMovieResult<AutoMovieHumanMeasurements.IConversion, IAutoMovieHumanError, null> {
+): IAutoMovieResult<AutoMovieHumanMeasurements.IConversion, IAutoMovieHumanError, AutoMovieHumanMeasurements.IConversion | null> {
   // Fields outside the compact contract are never read as observations.
   const observed: IAutoMovieHumanMeasurements = {};
   function copy<Key extends keyof IAutoMovieHumanMeasurements>(key: Key): void {

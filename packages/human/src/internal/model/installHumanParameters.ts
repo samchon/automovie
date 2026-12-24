@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieHumanBodyAnatomy,
+  IAutoMovieHumanError,
   IAutoMovieHumanInput,
   IAutoMovieHumanParameters,
   IAutoMovieHumanSurveyPrior,
@@ -109,28 +110,28 @@ export function installHumanParameters(
         anatomy: parameters.child("body")!.child("anatomy")!.value,
         prior: member.field("prior")?.value,
       } });
+      if (!anatomy.success) return anatomy;
       const stated: IParameters = {
-        body: { anatomy: anatomy.success ? humanSkinMeasurements(anatomy.value) : {} },
+        body: { anatomy: humanSkinMeasurements(anatomy.value) },
         head: parameters.child("head")!.value as IParameters["head"],
         ...(extremities ? { extremities: extremities as NonNullable<IParameters["extremities"]> } : {}),
       };
-      // A contradiction among readable measures is settled below. Only a
-      // measure that cannot be read refuses the person here.
+      // A measure that cannot be read is mended here. A contradiction among
+      // readable measures is settled by the smallest change instead.
       const read = admitHumanParameters(stated);
-      const unread = humanResult("human.skinPreparation", read.success ? { success: true, value: null } : {
-        success: false, value: null, errors: read.errors.filter(({ kind }) => kind !== "constraint"),
-      });
-      if (!anatomy.success || (!unread.success && unread.errors.length)) return {
-        success: false, value: null,
-        errors: [...(anatomy.success ? [] : anatomy.errors), ...(unread.success ? [] : unread.errors)],
-      };
+      const unread: readonly IAutoMovieHumanError[] =
+        read.success || read.errors.every(({ kind }) => kind === "constraint") ? [] : read.errors;
       const { measures, findings } = settleHumanMeasures(
-        read.success ? read.value.parameters : stated, HUMAN_MEASURE_LAWS, predictHumanMeasures,
+        read.value !== null && (read.success || unread.length) ? read.value.parameters : stated,
+        HUMAN_MEASURE_LAWS, predictHumanMeasures,
       );
-      const admitted = humanResult("human.skinPreparation", admitHumanParameters(measures));
-      if (!admitted.success) return admitted;
+      const admitted = admitHumanParameters(measures);
+      if (admitted.value === null)
+        return humanResult("human.skinPreparation", { success: false, value: null, errors: admitted.success ? [] : admitted.errors });
       return withHumanWarnings(anatomy.warnings, humanResult("human.skinPreparation", {
-        success: true, value: admitted.value.parameters, warnings: findings,
+        success: true, value: admitted.value.parameters,
+        warnings: [...unread, ...findings, ...(admitted.success ? [] : admitted.errors)]
+          .map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" })),
       }));
     },
   };

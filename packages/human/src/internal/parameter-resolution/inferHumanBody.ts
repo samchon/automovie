@@ -1,8 +1,6 @@
 import type {
   IAutoMovieHumanBodyAnatomy,
-  IAutoMovieHumanError,
   IAutoMovieHumanSurveyPrior,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
@@ -15,18 +13,19 @@ import type { IHumanSurveyModel } from "./IHumanSurveyModel";
 import type { IHumanSurveySupport } from "./IHumanSurveySupport";
 import { humanBodyParameterConstraints } from "./humanBodyParameterConstraints";
 
-/** Infer missing sites from admitted observations and covariates. */
+/** Infer missing sites from admitted observations and covariates. Without covariates every missing site stays so. */
 export function inferHumanBody(
   observed: IAutoMovieHumanBodyAnatomy,
-  covariates: IAutoMovieHumanSurveyPrior,
+  covariates: IAutoMovieHumanSurveyPrior | null,
   path: string,
   selected?: HumanSurveyDimension,
-): IAutoMovieResult<AutoMovieHumanParameters.IBodyEstimate, IAutoMovieHumanError, null> {
+): AutoMovieHumanParameters.IBodyEstimate {
   const group: typeof HUMAN_PARAMETER_FIELDS.body.fields.anatomy =
     HUMAN_PARAMETER_FIELDS.body.fields.anatomy;
   const { sex, stature }: IAutoMovieHumanBodyAnatomy = observed;
-  const age: number = covariates.ageYears;
-  const mass: number | undefined = covariates.type === "mass"
+  const mass: number | undefined = covariates === null
+    ? undefined
+    : covariates.type === "mass"
     ? covariates.massKg
     : stature === undefined
       ? undefined
@@ -40,6 +39,11 @@ export function inferHumanBody(
     selected === undefined ? Object.keys(group.fields) as (keyof IAutoMovieHumanBodyAnatomy)[] : [selected]
   ) {
     if (observed[key] !== undefined) continue;
+    if (covariates === null) {
+      missing.push({ key, reason: "covariates" });
+      continue;
+    }
+    const age: number = covariates.ageYears;
     const model: IHumanSurveyModel | undefined = HUMAN_SURVEY_MODELS[key];
     if (key === "sex" || key === "stature" || model === undefined) {
       missing.push({ key, reason: "unmodelled" });
@@ -90,35 +94,25 @@ export function inferHumanBody(
 
   // Only independent observations can disprove a trial estimate. Never move
   // an observation to accommodate a population mean.
-  const conflicts: IAutoMovieHumanError[] = [];
-  humanBodyParameterConstraints(anatomy, path, conflicts);
-  for (const conflict of conflicts) {
-    const index: number = inferred.findIndex(
-      (item: AutoMovieHumanParameters.IPrediction): boolean =>
-        conflict.path === `${path}.${item.key}` ||
-        (conflict.path === `${path}.posteriorCrotchLength` && item.key === "crotchLength"),
-    );
-    if (index < 0) return { success: false, value: null, errors: conflicts };
-    const removed: AutoMovieHumanParameters.IPrediction = inferred.splice(
-      index,
-      1,
-    )[0]!;
-    delete anatomy[removed.key];
-    missing.push({ key: removed.key, reason: "conflict" });
+  for (;;) {
+    const contradicting: readonly string[] = humanBodyParameterConstraints(anatomy, path, [])[0] ?? [];
+    const index: number = contradicting.reduce((found: number, key: string): number =>
+      found >= 0 ? found : inferred.findIndex((item: AutoMovieHumanParameters.IPrediction): boolean => item.key === key), -1);
+    if (index < 0) break;
+    const [removed] = inferred.splice(index, 1);
+    delete anatomy[removed!.key];
+    missing.push({ key: removed!.key, reason: "conflict" });
   }
   for (const item of missing) Object.freeze(item);
   const estimate: Omit<AutoMovieHumanParameters.IBodyEstimate, "identity"> = {
     schema: HUMAN_PARAMETER_SCHEMA_VERSION,
     policy: HUMAN_INFERENCE_POLICY_VERSION,
     observed,
-    prior: Object.freeze(covariates),
+    prior: covariates === null ? null : Object.freeze(covariates),
     inferred: Object.freeze(inferred),
     missing: Object.freeze(missing),
   };
-  return {
-    success: true,
-    value: Object.freeze({ ...estimate, identity: JSON.stringify(estimate) }),
-  };
+  return Object.freeze({ ...estimate, identity: JSON.stringify(estimate) });
 }
 
 // These dimensions have no cross-field constraints with other predictions.

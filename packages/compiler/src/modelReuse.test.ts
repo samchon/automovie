@@ -462,12 +462,13 @@ test("model.prepareSites and tailorMeasurements serve Human queries through the 
     assert.ok(nclose(tailor.value.crotchBack, 0.3774, 1e-4));
 
     const missingInseam = compiler.model.product(tailorSubject(undefined), { type: "tailorMeasurements" });
-    assert.equal(missingInseam.success, false);
-    assert.equal(missingInseam.errors[0]!.segments.at(-1), "inseam");
+    if (!missingInseam.success) assert.fail(JSON.stringify(missingInseam.errors));
+    assert.ok(missingInseam.value.inseam > 0 && missingInseam.value.inseam < missingInseam.value.waistHeight);
 
     const invalidAnkle = compiler.model.product(tailorSubject(720, 0), { type: "tailorMeasurements" });
-    assert.equal(invalidAnkle.success, false);
-    assert.equal(invalidAnkle.errors[0]!.kind, "range");
+    if (!invalidAnkle.success) assert.fail(JSON.stringify(invalidAnkle.errors));
+    assert.equal(invalidAnkle.warnings![0]!.kind, "range");
+    assert.equal(invalidAnkle.warnings![0]!.segments.at(-1), "ankleHeight");
 
     const missingSections = compiler.model.product({ target: "human", id: "absent" }, { type: "bodySections" });
     assert.equal(missingSections.success, false);

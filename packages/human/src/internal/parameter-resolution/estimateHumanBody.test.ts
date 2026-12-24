@@ -143,7 +143,7 @@ test("survey support excludes empty age cells even between represented ages", ()
   }
 });
 
-test("rejects observations and covariates independently before any predictions", (): void => {
+test("reports observations and covariates independently and predicts nothing without covariates", (): void => {
   const result: ReturnType<typeof AutoMovieHumanParameters.estimateBody> =
     AutoMovieHumanParameters.estimateBody(
     { stature: 0, waistBreadth: 300, waistDepth: 200, waistCircumference: 700 },
@@ -153,6 +153,24 @@ test("rejects observations and covariates independently before any predictions",
   assert.deepEqual(result.errors.map((error: IAutoMovieHumanError): string => error.path), [
     "$.body.anatomy.stature", "$.body.anatomy.waistCircumference", "$.prior.ageYears", "$.prior.massKg",
   ]);
+  const { observed, prior, inferred, missing }: AutoMovieHumanParameters.IBodyEstimate = result.value!;
+  assert.deepEqual(observed, { stature: 400, waistCircumference: 700, waistBreadth: 300 });
+  assert.equal(prior, null);
+  assert.deepEqual(inferred, []);
+  assert.equal(missing.length, Object.keys(HUMAN_PARAMETER_FIELDS.body.fields.anatomy.fields).length - 3);
+  assert.ok(missing.every((item: AutoMovieHumanParameters.IUnresolved): boolean => item.reason === "covariates"));
+});
+
+test("an observation that cannot be read is predicted like a missing one", (): void => {
+  const prior = { type: "mass", massKg: 68, ageYears: 30 } as const;
+  const faulty: ReturnType<typeof AutoMovieHumanParameters.estimateBody> = AutoMovieHumanParameters.estimateBody(
+    { sex: "female", stature: 1628, neckCircumference: Number.NaN }, prior,
+  );
+  const absent: ReturnType<typeof AutoMovieHumanParameters.estimateBody> =
+    AutoMovieHumanParameters.estimateBody({ sex: "female", stature: 1628 }, prior);
+  assert.ok(!faulty.success && absent.success);
+  assert.deepEqual(faulty.errors.map(({ path }) => path), ["$.body.anatomy.neckCircumference"]);
+  assert.deepEqual(faulty.value, absent.value);
 });
 
 test("distinguishes unsupported survey groups from missing observations and contradictory arcs", (): void => {

@@ -22,7 +22,7 @@ test("keeps the measured folds and bowl on their own side across a neutral save"
   assert.equal(AutoMovieHumanParameters.admit(input).success, false);
 });
 
-test("keeps the measured fingers, teeth and eyeballs and refuses an impossible tooth", (): void => {
+test("keeps the measured fingers, teeth and eyeballs and reports an impossible tooth", (): void => {
   const input: IAutoMovieHumanParameters = createHumanParameterExample();
   input.head.face.eyeGlobe = { diameter: 24.5, pupilDiameter: 3 };
   input.head.face.mouth.dentition = { overbite: -1, upper: { canine: { width: 8 } } };
@@ -119,7 +119,7 @@ test("isolates a generation and preserves omission through a JSON reload", (): v
     assert.equal(AutoMovieHumanParameters.decode(JSON.stringify(json), "auto").success, false);
 });
 
-test("rejects undeclared fields, unpaired sites and invalid JSON", (): void => {
+test("reports undeclared fields, unpaired sites and invalid JSON, and reads every record", (): void => {
   const input: IAutoMovieHumanParameters = createHumanParameterExample();
   for (const text of [
     "{", "null", "[]", "{}", JSON.stringify({ ...input, pose: {} }),
@@ -134,8 +134,16 @@ test("rejects undeclared fields, unpaired sites and invalid JSON", (): void => {
     const result: ReturnType<typeof AutoMovieHumanParameters.decode> =
       AutoMovieHumanParameters.decode(text);
     assert.equal(result.success, false);
-    assert.equal(result.value, null);
     assert.ok(result.errors.length > 0);
+    if (!text.startsWith("{") || text === "{") {
+      assert.equal(result.value, null);
+      continue;
+    }
+    assert.ok(result.value);
+    const again: ReturnType<typeof AutoMovieHumanParameters.decode> =
+      AutoMovieHumanParameters.decode(result.value.identity, "auto");
+    assert.ok(again.success);
+    assert.equal(again.value.identity, result.value.identity);
   }
 });
 
@@ -186,4 +194,36 @@ test("keeps geometric findings rooted in a saved document", (): void => {
     AutoMovieHumanParameters.restore(JSON.stringify({ ...saved, policy: 2 }));
   assert.equal(extra.success, false);
   assert.equal(extra.errors[0]!.path, "$.policy");
+});
+
+test("leaves out what cannot be read and takes the average where a field is required", (): void => {
+  const { head }: IAutoMovieHumanParameters = createHumanParameterExample();
+  const result: ReturnType<typeof AutoMovieHumanParameters.decode> = AutoMovieHumanParameters.decode(JSON.stringify({
+    body: { anatomy: { sex: "female", stature: "1700", waistDepth: 200, shape: 1 } },
+    head: { ...head, face: { ...head.face, nose: null }, earPair: { left: head.earPair.left } },
+    // No survey states how oily the skin of an average person is, so the skin cannot be completed.
+    appearance: { skin: { oiliness: "much", wrinkles: 0 } },
+    pigmentation: { melanin: 0.9, eumelaninShare: 1, haemoglobin: 0.01, iris: "brown" },
+  }));
+  assert.equal(result.success, false);
+  assert.ok(result.value);
+  const { parameters }: AutoMovieHumanParameters.IAdmission = result.value;
+  assert.deepEqual(parameters.body.anatomy, { sex: "female", waistDepth: 200 });
+  assert.deepEqual(parameters.head.face.nose, { width: 32.6, height: 54.7, protrusion: 20.2 });
+  assert.deepEqual(parameters.head.earPair.left, head.earPair.left);
+  assert.deepEqual(parameters.head.earPair.right, { length: 59.76, breadth: 27.4, protrusion: 21.82 });
+  assert.equal(parameters.appearance, undefined);
+  assert.equal(parameters.pigmentation?.melanin, 0.5);
+});
+
+test("reads the person of another schema beside its finding", (): void => {
+  const source: ReturnType<typeof AutoMovieHumanParameters.admit> =
+    AutoMovieHumanParameters.admit(createHumanParameterExample());
+  assert.ok(source.success);
+  const text: string = JSON.stringify({ ...JSON.parse(source.value.identity), schema: -1 });
+  const result: ReturnType<typeof AutoMovieHumanParameters.decode> = AutoMovieHumanParameters.decode(text, "auto");
+  assert.equal(result.success, false);
+  assert.deepEqual(result.errors.map(({ path }) => path), ["$.schema"]);
+  assert.deepEqual(result.value, source.value);
+  assert.equal(AutoMovieHumanParameters.restore(text).value, null);
 });

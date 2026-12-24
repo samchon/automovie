@@ -47,16 +47,16 @@ export namespace AutoMovieHumanMeasurements {
    * omitted fields it models from `sex`, `stature` and `prior`, under its
    * survey limits. The head keeps every supplied field.
    *
-   * Fails with a null value on a measurement outside its domain, contradictory
-   * measurements at one site, invalid covariates or an invalid head. Findings
-   * follow body declaration order, then the covariates, then head declaration
-   * order.
+   * Reports a measurement outside its domain, contradictory measurements at one
+   * site, invalid covariates and an invalid head, and converts them mended as
+   * {@link AutoMovieHumanParameters.resolve} does. Findings follow body
+   * declaration order, then the covariates, then head declaration order.
    */
   export function convert(
     measurements: IAutoMovieHumanMeasurements,
     prior: IAutoMovieHumanSurveyPrior,
     head: IAutoMovieHumanHeadIdentity,
-  ): IAutoMovieResult<IConversion, IAutoMovieHumanError, null> {
+  ): IAutoMovieResult<IConversion, IAutoMovieHumanError, IConversion | null> {
     return convertHumanMeasurements(measurements, prior, head);
   }
 }

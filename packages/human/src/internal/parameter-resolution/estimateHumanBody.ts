@@ -16,14 +16,15 @@ import { readHumanSurveyPrior } from "./readHumanSurveyPrior";
  * Apply survey estimates only to missing standard fields.
  *
  * Keep supplied data separate so re-estimation never promotes an old prior
- * to an observation. Both surveys measured the right side at paired sites.
+ * to an observation. Both surveys measured the right side at paired sites. An
+ * observation that cannot be read counts as missing, beside its error.
  */
 export function estimateHumanBody(
   standard: unknown,
   prior: unknown,
   envelope?: Readonly<Record<string, unknown>>,
   selected?: Parameters<typeof inferHumanBody>[3],
-): IAutoMovieResult<AutoMovieHumanParameters.IBodyEstimate, IAutoMovieHumanError, null> {
+): IAutoMovieResult<AutoMovieHumanParameters.IBodyEstimate, IAutoMovieHumanError> {
   const errors: IAutoMovieHumanError[] = [];
   const group: typeof HUMAN_PARAMETER_FIELDS.body.fields.anatomy =
     HUMAN_PARAMETER_FIELDS.body.fields.anatomy;
@@ -36,7 +37,7 @@ export function estimateHumanBody(
     external,
     errors,
     group.check,
-  );
+  ) ?? Object.freeze({});
   const covariates: IAutoMovieHumanSurveyPrior | null = readHumanSurveyPrior(
     prior,
     external,
@@ -46,8 +47,6 @@ export function estimateHumanBody(
     humanParameterExtraFields(envelope, {
       schema: true, policy: true, observed: true, prior: true, inferred: true, missing: true,
     }, "$", errors);
-  if (errors.length !== 0 || covariates === null)
-    return { success: false, value: null, errors };
-
-  return inferHumanBody(observed, covariates, path, selected);
+  const value: AutoMovieHumanParameters.IBodyEstimate = inferHumanBody(observed, covariates, path, selected);
+  return errors.length !== 0 ? { success: false, value, errors } : { success: true, value };
 }
