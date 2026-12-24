@@ -79,7 +79,7 @@ export function humanJawJoint(
         ({ ...humanFinding(producer, "reference", ["jaw"], contract, detail), severity: "warning" as const })) } : {}),
     };
   } catch (error) {
-    if (!(error instanceof RangeError)) throw error;
+    if (error instanceof TypeError || !(error instanceof Error)) throw error;
     return {
       success: false,
       value: null,

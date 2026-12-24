@@ -6,6 +6,7 @@ import type {
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import type { IHumanJointFollow } from "../humanoid-rom/IHumanJointFollow";
 import type { IHumanJointStrengthPerson } from "../joint/read-human-joint-strength/IHumanJointStrengthPerson";
+import type { IHumanFaceMarks } from "../model/IHumanFaceMarks";
 import type { IHumanJawJoint } from "../model/IHumanJawJoint";
 import type { IHumanSegment } from "../model/IHumanSegment";
 import type { humanSegmentGeometry } from "../model/humanSegmentGeometry";
@@ -30,6 +31,9 @@ export interface IHumanFigure {
 
   /** The hinge of the jaw as the skin has it, or `null` where it cannot be placed. */
   readonly jaw: IHumanJawJoint | null;
+
+  /** Nose and ears by the measures of the head, or `null` where those are unknown. */
+  readonly face: IHumanFaceMarks | null;
 
   /** How far the eyes turn, or `undefined` where nothing is known of the person's own. */
   readonly eyeTurn: IAutoMovieHumanEyeTurn | undefined;

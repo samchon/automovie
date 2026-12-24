@@ -7,8 +7,8 @@ import type {
 import type { IHumanHeadLandmarks } from "../../head/IHumanHeadLandmarks";
 import type { IHumanSkeletonLaw } from "../../head/IHumanSkeletonLaw";
 import { humanHeadJointsOf } from "../../head/head-joints/humanHeadJointsOf";
+import { humanBitragionBreadth } from "../../head/head-landmarks/humanBitragionBreadth";
 import { humanHeadLandmarksOf } from "../../head/head-landmarks/humanHeadLandmarksOf";
-import { HUMAN_HEAD_PROPORTIONS } from "../../head/head-prior/HUMAN_HEAD_PROPORTIONS";
 import type { IHumanHead } from "./IHumanHead";
 
 type ISites = IHumanHead["landmarks"];
@@ -58,9 +58,7 @@ export function measureHumanHead(
   const out: number = (pronasale[2] - subnasale[2]) / (own.pronasale[2] - own.subnasale[2]);
   const [, stomion] = put(landmarks.stomion);
   const [, up, forward] = put(landmarks.tragion);
-  const bitragion: number = head.bitragionBreadth ??
-    HUMAN_HEAD_PROPORTIONS.bitragion[measures.sex === "female" ? 0 : 1] * head.length * head.cephalicIndex / 100;
-  return { stomion, tragion: [bitragion / 2, up, forward], goals: {
+  return { stomion, tragion: [humanBitragionBreadth(measures.sex, head) / 2, up, forward], goals: {
     vertex: beside(0, own.vertex), opisthocranion: beside(0, own.opisthocranion),
     eurion: beside(head.length * head.cephalicIndex / 200, own.eurion),
     glabella, nasion: [0, height, ahead], pronasale, subnasale,

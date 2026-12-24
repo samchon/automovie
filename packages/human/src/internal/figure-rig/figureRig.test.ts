@@ -377,6 +377,15 @@ describe("The rig of a person", (): void => {
     const [nose, eye, ear] = ["body.0", "body.15", "body.17"].map((id) => whole!.get(id)!) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
     assert.ok(nose.z > eye.z && nose.y < eye.y && ear.x > eye.x && ear.z < eye.z);
     for (const [id, point] of body!) assert.deepEqual(point, whole!.get(id));
+
+    // The ears stand as far apart as they were measured on this person.
+    const ears = rigOf({
+      ...person, parameters: { ...person.parameters!, head: { ...person.parameters!.head, bitragionBreadth: 150 } },
+    }).landmarks![0]!.points.filter(({ id }) => ["body.16", "body.17"].includes(id)).map(({ source: [place] }): number => {
+      assert.ok(place?.type === "joint" && place.joint === "head");
+      return place.offset!.x;
+    });
+    assert.ok(nclose(ears[1]! - ears[0]!, 0.15, 1e-9), String(ears));
   });
 
   test("both eyes look to one side together, down as they bend, and from the measured centres", (): void => {
@@ -494,7 +503,7 @@ describe("The rig of a person", (): void => {
     const rounded: string | undefined = figureWarnings(rig).map(({ value }) => String(value)).find((value) => value.startsWith("crown, "));
     assert.match(rounded!, /nose.*leftElbow.*rightKnee/u);
     const assumed: readonly string[] = [
-      "coco18", "coco-wholebody", "skin",
+      "coco-wholebody", "skin",
       "leftShoulder, rightShoulder", "leftLowerArm, rightLowerArm",
       "leftUpperLeg.flexion, rightUpperLeg.flexion", "compression",
       "jawLeft, jawRight, jawForward", "mouth, chin, leftJaw, rightJaw", rounded!, rig.shares!.map(({ id }) => id).join(", "),

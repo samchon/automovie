@@ -6,6 +6,7 @@ import type {
 
 import { quantizeSkinWeightsU16 } from "./archive/quantizeSkinWeightsU16";
 import { compactHumanSkinTargets } from "./compactHumanSkinTargets";
+import { packVertexIndices } from "./packVertexIndices";
 
 /**
  * Convert a freshly prepared skin's deformable arrays to their compact typed
@@ -122,7 +123,7 @@ function compactIndices(
     }
   }
   if (fitsU16) return new Uint16Array(indices);
-  return u32(indices);
+  return packVertexIndices(indices);
 }
 
 /** Quantize skin weights to `U16` partition-of-unity fixed points, idempotently. */
@@ -182,19 +183,6 @@ function u16(field: number[] | Uint16Array): Uint16Array {
     const v: number = field[i]!;
     if ((v & 0xffff) !== v)
       throw new Error("Skin bone index exceeds the compact range");
-    copy[i] = v;
-  }
-  return copy;
-}
-
-function u32(field: ArrayLike<number>): Uint32Array {
-  if (field instanceof Uint32Array) return field;
-  const len: number = field.length;
-  const copy: Uint32Array = new Uint32Array(len);
-  for (let i: number = 0; i < len; ++i) {
-    const v: number = field[i]!;
-    if ((v >>> 0) !== v)
-      throw new Error("Skin vertex index exceeds the compact range");
     copy[i] = v;
   }
   return copy;

@@ -38,6 +38,7 @@ import { DEFAULT_HUMANOID_FOLLOWS } from "../humanoid-rom/DEFAULT_HUMANOID_FOLLO
 import { settleHumanFollows } from "../humanoid-rom/settleHumanFollows";
 import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_MEASURES } from "./HUMAN_MEASURES";
+import type { IHumanFaceMarks } from "./IHumanFaceMarks";
 import type { IHumanHumanoid } from "./IHumanHumanoid";
 import type { IHumanJawJoint } from "./IHumanJawJoint";
 import type { IHumanRings } from "./IHumanRings";
@@ -51,6 +52,7 @@ import { dressingCuts } from "./dressingCuts";
 import { dressingScene } from "./dressingScene";
 import { humanAnthropometry } from "./humanAnthropometry";
 import { humanBodyMeasure } from "./humanBodyMeasure";
+import { humanFaceMarks } from "./humanFaceMarks";
 import { humanFinding } from "./humanFinding";
 import { humanFootSite } from "./humanFootSite";
 import { humanHumanoid } from "./humanHumanoid";
@@ -252,7 +254,7 @@ export function installHumanModel(
   >({
     name: "human.rig",
     execute: (context, key) => {
-      const { rig, bones, weights, sex, stature, jaw: hinge, eyeTurn } = key.input;
+      const { rig, bones, weights, sex, stature, jaw: hinge, face, eyeTurn } = key.input;
       const person = humanoid(context, { input: rig });
       if (!person.success) return person;
       const { joints } = person.value;
@@ -268,7 +270,7 @@ export function installHumanModel(
       const palms = figurePalms({ joints, axes, solids: geometry.value });
       try {
         const made = figureRig("human", {
-          joints, solids: geometry.value, palms: palms.regions, jaw: hinge, eyeTurn, segments: masses.value?.segments ?? null,
+          joints, solids: geometry.value, palms: palms.regions, jaw: hinge, face, eyeTurn, segments: masses.value?.segments ?? null,
           axes,
           follows: settleHumanFollows(DEFAULT_HUMANOID_FOLLOWS, (bone) => {
             const [x, y, z] = joints.find((joint) => joint.bone === bone)?.position ?? [];
@@ -278,7 +280,7 @@ export function installHumanModel(
             male: sex === "male", height: stature / 1000, mass: masses.value.mass, age: weights.prior?.ageYears,
           } : null,
         });
-        return { success: true, value: made, warnings: [...unweighed, ...palms.warnings, ...figureWarnings(made, weights.prior?.ageYears)] };
+        return { success: true, value: made, warnings: [...unweighed, ...palms.warnings, ...figureWarnings(made, weights.prior?.ageYears, face !== null)] };
       } catch (error) {
         return {
           success: false, value: null,
@@ -959,6 +961,7 @@ export function installHumanModel(
                   .map((error) => ({ ...error, severity: "warning" as const })))];
               const made = figure(context, { input: {
                 jaw: hinge?.success ? hinge.value : null,
+                face: face?.success ? humanFaceMarks(face.value.parameters) : null,
                 eyeTurn: face?.success ? face.value.parameters.head?.face?.eyeTurn : undefined,
                 rig: rig.value, bones: bones.value,
                 weights: {
@@ -1043,6 +1046,8 @@ interface IFigure extends Pick<ISegments, "rig" | "bones"> {
   readonly stature: number | undefined;
   /** The hinge of the jaw, or `null` where it cannot be placed. */
   readonly jaw: IHumanJawJoint | null;
+  /** Nose and ears, or `null` where the head was not measured. */
+  readonly face: IHumanFaceMarks | null;
   /** How far the eyes turn, where the person's own is known. */
   readonly eyeTurn: IAutoMovieHumanEyeTurn | undefined;
 }

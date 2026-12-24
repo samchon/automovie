@@ -15,10 +15,12 @@ import { humanFinding } from "../model/humanFinding";
  * a measurement.
  *
  * @param age Age of the person in completed years, where it is known.
+ * @param face Whether nose and ears stand by the measures of the person's own head.
  */
 export function figureWarnings(
   { joints, shares, sites }: IAutoMovieModelProducts["rig"],
   age?: number,
+  face: boolean = false,
 ): readonly Finding[] {
   const { LANDMARKS, SITES, SKIN } = AutoMovieHumanRigIds;
   const { group, measured } = humanLegAges(age);
@@ -35,10 +37,10 @@ export function figureWarnings(
       "The figure has no measured eyes, so its head has neither the point between them, nor an end that looks, nor eyes that turn. " +
       "Its keypoint pictures place the eyes by the proportions of one other head.",
     )]),
-    warning(
-      LANDMARKS.body, "a nose and ears measured on the person",
+    ...(face ? [] : [warning(
+      LANDMARKS.body, "the measures of the person's head",
       "The keypoint pictures place nose and ears by the proportions of one other head, in distances between the eyes.",
-    ),
+    )]),
     warning(
       LANDMARKS.wholeBody, "the points 40 to 90 of the inner face on the drawn skin",
       "The rig has no skin, so this keypoint picture shows no lips, no brows and no outline of eyes and nose.",
@@ -50,7 +52,7 @@ export function figureWarnings(
     ),
     joints?.some(({ id }) => id === "leftShoulder") ? warning(
       "leftShoulder, rightShoulder", "how far shoulder blades and collar bones go up, down, ahead and back on their own",
-      "The girdle may rise by 45 degrees, fall by 10 and go 15 ahead or back. Nobody measured these numbers for the rig, and the way ahead and back is probably too small. " +
+      "How far the girdle rises and falls is that of a textbook. How far it goes ahead and back is assumed and probably too little. " +
       "Nothing takes it ahead with a reach, so whoever reaches far states it. For an arm raised ahead it stands some two degrees off the drawn skin.",
     ) : warning(
       "leftShoulder, rightShoulder", "shoulder blades and collar bones that follow a raised arm",

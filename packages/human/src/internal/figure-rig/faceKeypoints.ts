@@ -10,11 +10,11 @@ import { figurePart } from "./figurePart";
  * Nose, eyes and ears in the frame of the head, by the number of their body keypoint.
  *
  * They are fixed to the skull, so a neck that bends does not move them on the face. The
- * eyes are the measured ones. Nose and ears follow from them by the proportions of one
- * head, and so do the eyes of a person whose eyes nobody measured.
+ * eyes are the measured ones, and nose and ears stand from them by the measures of the
+ * head. What is not known of a person has the proportions of one other head.
  */
 export function faceKeypoints(
-  { solids, joints }: Pick<IHumanFigure, "solids" | "joints">,
+  { solids, joints, face }: Pick<IHumanFigure, "solids" | "joints" | "face">,
 ): ReadonlyMap<number, IAutoMovieVector3> {
   const { origin } = figurePart(solids, "head").carrier;
   const shoulder = (side: "left" | "right"): IAutoMovieVector3 => figurePart(
@@ -56,11 +56,17 @@ export function faceKeypoints(
     : [V.add(assumed, half), V.subtract(assumed, half)] as const;
   const middle: IAutoMovieVector3 = V.scale(V.add(left, right), 0.5);
   const { nose, ear } = KEYPOINT_FACE;
+  // The head stands level in the T-pose, as it was measured.
+  const marks: readonly IAutoMovieVector3[] = face
+    ? [face.nose, { ...face.ear, x: -face.ear.x }, face.ear]
+    : [offset(nose), offset({ ...ear, side: -ear.side }), offset(ear)];
+  const [tip, rightEar, leftEar] = marks.map((mark) => V.add(middle, mark)) as
+    [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
   return new Map([
-    [0, V.add(middle, offset(nose))],
+    [0, tip],
     [14, right],
     [15, left],
-    [16, V.add(middle, offset({ ...ear, side: -ear.side }))],
-    [17, V.add(middle, offset(ear))],
+    [16, rightEar],
+    [17, leftEar],
   ]);
 }

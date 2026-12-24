@@ -6,8 +6,6 @@ import { humanParameterDomain } from "../parameter-resolution/humanParameterDoma
 import { humanParameterError } from "../parameter-resolution/humanParameterError";
 import type { IHumanMeasureLaw } from "./IHumanMeasureLaw";
 
-/** The first step away from an asked measure, as a share of the greatest measure of its law, and the growth of the next ones. */
-const FIRST_STEP: number = 1 / 16384;
 /**
  * Let measures that exclude each other give way until every law can build its
  * part of the person.
@@ -75,6 +73,10 @@ export function settleHumanMeasures<Measures extends object>(
   return { measures: settled, findings };
 }
 
+/** The first step away from an asked measure, as a share of the greatest measure of its law. */
+const FIRST_STEP: number = 1 / 16384;
+
+/** How much longer each next step is. */
 const GROWTH: number = 1.25;
 
 /** Halvings between the last refused measure and the first admitted one. */

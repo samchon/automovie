@@ -12,7 +12,7 @@ import { keypointPlaces } from "./keypointPlaces";
  * rigid figure has not.
  */
 export function figureLandmarks(
-  figure: Pick<IHumanFigure, "solids" | "joints">,
+  figure: Pick<IHumanFigure, "solids" | "joints" | "face">,
 ): readonly IAutoMovieLandmarkSet[] {
   const { LANDMARKS } = AutoMovieHumanRigIds;
   const { body, toes } = keypointPlaces(figure);

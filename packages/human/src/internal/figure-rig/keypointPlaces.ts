@@ -20,7 +20,7 @@ import { jointTip } from "./jointTip";
  * The neck is the middle between both shoulders, as the detector takes it, and not a joint
  * of the neck. A toe point is the middle between the tips of the big and the small toe.
  */
-export function keypointPlaces(figure: Pick<IHumanFigure, "solids" | "joints">): {
+export function keypointPlaces(figure: Pick<IHumanFigure, "solids" | "joints" | "face">): {
   readonly body: readonly IAutoMovieLandmarkSet.IPoint[];
   readonly toes: readonly IAutoMovieLandmarkSet.IPoint[];
 } {
