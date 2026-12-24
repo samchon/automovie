@@ -8,5 +8,4 @@ import type { ICartWagon } from "./ICartWagon";
 export const CART_WAGON: Readonly<ICartWagon> = {
   drop: 24 * AutoMovieArchetypeUnits.INCH,
   bed: 0.15,
-  lock: 35,
 };

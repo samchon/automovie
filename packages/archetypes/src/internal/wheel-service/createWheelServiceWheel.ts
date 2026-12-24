@@ -86,7 +86,6 @@ export function createWheelServiceWheel(
             { x: tread, y: width },
             { x: rimRadius, y: width },
           ],
-          segments: SEGMENTS,
         },
         color: paint.tyre,
         surface: "rubber",
@@ -102,7 +101,6 @@ export function createWheelServiceWheel(
             { x: rimRadius, y: quantity("rimDepth") },
             { x: seatRadius, y: seatThickness },
           ],
-          segments: SEGMENTS,
         },
         color: paint.rim,
         surface: "steel",
@@ -118,7 +116,6 @@ export function createWheelServiceWheel(
             { x: seatRadius, y: seatThickness },
             { x: boreRadius, y: seatThickness },
           ],
-          segments: SEGMENTS,
         },
         color: paint.rim,
         surface: "steel",
@@ -169,11 +166,3 @@ export function createWheelServiceWheel(
 type Affordance = AutoMovieArchetypeWheelService.WheelAffordance;
 
 type Dimension = AutoMovieArchetypeWheelService.Dimension;
-
-/**
- * Flat sides of the wheel's rings, a multiple of four, so that a corner lies on
- * the floor and one under each grip.
- *
- * The wheel touches the floor at one such corner and rolls by its stated radius.
- */
-const SEGMENTS: number = 24;

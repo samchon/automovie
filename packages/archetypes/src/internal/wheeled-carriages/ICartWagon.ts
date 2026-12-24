@@ -11,9 +11,4 @@ export interface ICartWagon {
    * the hind bolster, 3.5 in deep (p. 2), over the axle-tree.
    */
   bed: number;
-
-  /**
-   * The front axle's authored lock to either side, degrees.
-   */
-  lock: number;
 }
