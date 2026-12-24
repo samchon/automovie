@@ -33,6 +33,7 @@ import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { isMorphRegionMesh } from "./isMorphRegionMesh";
 import { prepareSceneModel } from "./prepareSceneModel";
+import { readSkinSlopes } from "./readSkinSlopes";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 
 
@@ -1840,6 +1841,9 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       for (const piece of pieces)
         totalDrawnVertices += piece.geometry.getAttribute("position").count;
       const expectedRestUploadBytes: number = totalDrawnVertices * 3 * 4 * 2;
+      // The skin also keeps its place at rest and the slopes of its weights.
+      const slopeBytes: number = readSkinSlopes(pieces[0]!.geometry)!.texture.image.data!.byteLength;
+      const expectedRestBytes: number = expectedRestUploadBytes * 1.5 + slopeBytes;
 
       // 1. Empty update emits all-zero diagnostics and detaches nothing.
       const events: IAutoMovieRenderShapeDiagnostics[] = [];
@@ -1883,7 +1887,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       assert.equal(firstRest.morphUploadBytes, 0);
       assert.equal(
         firstRest.detachedGpuBytes.geometryBytes,
-        expectedRestUploadBytes,
+        expectedRestBytes,
       );
       assert.equal(firstRest.detachedGpuBytes.morphEntryBytes, 0);
       assert.equal(
@@ -1908,7 +1912,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       assert.equal(steadyRest.restUploadBytes, expectedRestUploadBytes / 2);
       assert.equal(
         steadyRest.detachedGpuBytes.totalBytes,
-        expectedRestUploadBytes,
+        expectedRestBytes,
       );
 
       // 4. First morphDeltas write detaches CSR entry textures once while geometries stay reused.
@@ -1955,7 +1959,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       );
       assert.equal(
         firstMorph.detachedGpuBytes.totalBytes,
-        expectedRestUploadBytes + expectedMorphEntryBytes,
+        expectedRestBytes + expectedMorphEntryBytes,
       );
 
       // 5. Steady-state unchanged morph + changed rig update skips redundant morph upload and reports exact rig counters.
@@ -1977,7 +1981,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       assert.equal(steadyMorphRig.poseWriterRebound, true);
       assert.equal(
         steadyMorphRig.detachedGpuBytes.totalBytes,
-        expectedRestUploadBytes + expectedMorphEntryBytes,
+        expectedRestBytes + expectedMorphEntryBytes,
       );
       assert.equal(sibling.detachedGpuBytes!.totalBytes, 0);
 

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { readSkinRest } from "../scene-assembly/readSkinRest";
+import { readSkinSlopes } from "../scene-assembly/readSkinSlopes";
 import { DRAW_BINDINGS } from "./DRAW_BINDINGS";
 import type { ISkinReadbackPiece } from "./ISkinReadbackPiece";
 import type { ISparseMorphUniforms } from "./ISparseMorphUniforms";
@@ -9,10 +10,13 @@ import { SPARSE_MORPH_UNIFORMS } from "./SPARSE_MORPH_UNIFORMS";
 import { applySparseMorphVertex } from "./applySparseMorphVertex";
 import { createSkinRestBinding } from "./createSkinRestBinding";
 import { createSkinRestUniforms } from "./createSkinRestUniforms";
+import { createSkinSlopeBinding } from "./createSkinSlopeBinding";
+import { createSkinSlopeUniforms } from "./createSkinSlopeUniforms";
 import { createSparseMorphBinding } from "./createSparseMorphBinding";
 import { createSparseMorphUniforms } from "./createSparseMorphUniforms";
 import { dualQuaternionSkinningVertex } from "./dualQuaternionSkinningVertex";
 import { releaseSparseMorphInfluences } from "./releaseSparseMorphInfluences";
+import { skinNormalVertex } from "./skinNormalVertex";
 import { skinRestVertex } from "./skinRestVertex";
 
 /**
@@ -59,12 +63,17 @@ export function createSkinReadbackPiece(
     mesh.method === "dual-quaternion"
       ? dualQuaternionSkinningVertex(source)
       : source;
+  const blended: string = rest ? skinRestVertex(skinned) : skinned;
   const vertexShader: string = applySparseMorphVertex(
-    rest ? skinRestVertex(skinned) : skinned,
+    readSkinSlopes(mesh.geometry) === undefined
+      ? blended
+      : skinNormalVertex(blended),
   );
   const sparseUniforms: ISparseMorphUniforms = createSparseMorphUniforms();
   const restUniforms: ReturnType<typeof createSkinRestUniforms> =
     createSkinRestUniforms();
+  const slopeUniforms: ReturnType<typeof createSkinSlopeUniforms> =
+    createSkinSlopeUniforms();
   const material: THREE.ShaderMaterial = new THREE.ShaderMaterial({
     uniforms: {
       side: { value: side },
@@ -72,6 +81,7 @@ export function createSkinReadbackPiece(
       readMode: { value: 0 },
       ...sparseUniforms,
       ...restUniforms,
+      ...slopeUniforms,
     },
     vertexShader,
     fragmentShader: /* glsl */ `
@@ -90,6 +100,7 @@ export function createSkinReadbackPiece(
   DRAW_BINDINGS.set(material, [
     createSparseMorphBinding(sparseUniforms),
     createSkinRestBinding(restUniforms),
+    createSkinSlopeBinding(slopeUniforms),
   ]);
   material.addEventListener("dispose", (): void =>
     releaseSparseMorphInfluences(sparseUniforms),

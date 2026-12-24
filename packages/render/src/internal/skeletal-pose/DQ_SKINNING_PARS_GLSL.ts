@@ -65,7 +65,7 @@ export const DQ_SKINNING_PARS_GLSL: string = /* glsl */ `
 		dual = 0.5 * automovieQuaternionProduct( vec4( displacement, 0.0 ), rotation );
 	}
 
-	void automovieBlendDualQuaternion( const in mat4 bones[ 4 ], out vec4 blendRotation, out vec4 blendDual ) {
+	void automovieBlendDualQuaternion( const in mat4 bones[ 4 ], out vec4 blendRotation, out vec4 blendDual, out float blendLength ) {
 		vec4 left = automovieRigidTurn( bindMatrixInverse );
 		vec4 right = automovieRigidTurn( bindMatrix );
 		vec4 rotation;
@@ -85,9 +85,9 @@ export const DQ_SKINNING_PARS_GLSL: string = /* glsl */ `
 				blendDual += influence.y * dual;
 			}
 		#endif
-		float norm = length( blendRotation );
-		blendRotation /= norm;
-		blendDual /= norm;
+		blendLength = length( blendRotation );
+		blendRotation /= blendLength;
+		blendDual /= blendLength;
 	}
 
 	vec3 automovieRotate( const in vec4 q, const in vec3 v ) {

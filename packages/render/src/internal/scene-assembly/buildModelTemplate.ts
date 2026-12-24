@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type {
   IAutoMovieGeometry,
   IAutoMovieGeometryError,
@@ -25,9 +26,12 @@ import type { IMorphRegionTemplate } from "./IMorphRegionTemplate";
 import type { IOwnedResource } from "./IOwnedResource";
 import type { IPartSkinBinding } from "./IPartSkinBinding";
 import type { IRigRest } from "./IRigRest";
+import type { ISkinSlopes } from "./ISkinSlopes";
 import type { IUndrawnPartTemplate } from "./IUndrawnPartTemplate";
 import { addSkinScaleTargets } from "./addSkinScaleTargets";
+import { bindSkinSlopes } from "./bindSkinSlopes";
 import { buildGeometry } from "./buildGeometry";
+import { createSkinSlopes } from "./createSkinSlopes";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
 import { normalizeGeometrySkinWeights } from "./normalizeGeometrySkinWeights";
 import { readRigRest } from "./readRigRest";
@@ -139,6 +143,19 @@ export function buildModelTemplate(
         morphBytes += readSparseMorphLayout(geometry)?.bytes ?? 0;
         return { geometry, joints: { geometry }, driven: listDrivenMorphTargets(piece.targets) };
       });
+    // The whole mesh gives the slopes, so its pieces meet without a seam.
+    let slopes: AutoMovieGeometrySkinning.ISkinSlopeLayout | undefined;
+    if (bound !== null && part.geometry.type === "mesh") {
+      slopes = AutoMovieGeometrySkinning.prepareSkinSlopes(part.geometry.mesh);
+      if (slopes !== undefined) {
+        const table: ISkinSlopes = own(
+          createSkinSlopes(slopes, part.geometry.mesh.positions),
+        );
+        for (const { geometry } of [{ geometry: geo }, ...regions])
+          bindSkinSlopes(geometry, slopes, table);
+      }
+    }
+    const skinSlopes: boolean = slopes !== undefined;
     const colored: boolean = geo.hasAttribute("color");
     const weighted: boolean = geo.hasAttribute("reliefWeight");
     const dualQuaternion: boolean =
@@ -156,7 +173,7 @@ export function buildModelTemplate(
           readSparseMorphLayout(region.geometry) !== undefined,
       );
     const vertexDeformations: readonly IVertexDeformation[] =
-      listSkinDeformations({ dualQuaternion, skinRest, sparseMorph });
+      listSkinDeformations({ dualQuaternion, skinRest, skinSlopes, sparseMorph });
     let mat: THREE.MeshStandardMaterial;
     if (definition?.wear !== undefined) {
       // A worn material reads this geometry's own feature edges, so each
@@ -188,7 +205,7 @@ export function buildModelTemplate(
           geo.userData.automovieSourceVertices = Int32Array.from(rawIndices);
       }
     } else {
-      const cacheKey: string = `${definition === undefined ? "none" : `id:${definition.id}`}|c=${colored ? 1 : 0}|w=${weighted ? 1 : 0}|dq=${dualQuaternion ? 1 : 0}|rest=${skinRest ? 1 : 0}|sm=${sparseMorph ? 1 : 0}`;
+      const cacheKey: string = `${definition === undefined ? "none" : `id:${definition.id}`}|c=${colored ? 1 : 0}|w=${weighted ? 1 : 0}|dq=${dualQuaternion ? 1 : 0}|rest=${skinRest ? 1 : 0}|slope=${skinSlopes ? 1 : 0}|sm=${sparseMorph ? 1 : 0}`;
       const cached: THREE.MeshStandardMaterial | undefined =
         materialCache.get(cacheKey);
       if (cached === undefined) {
@@ -230,6 +247,8 @@ export function buildModelTemplate(
       partSkin,
       dualQuaternion,
       skinRest,
+      skinSlopes,
+      slopes,
       driven: listDrivenMorphTargets(
         drawnGeometry.type === "mesh"
           ? drawnGeometry.mesh.targets

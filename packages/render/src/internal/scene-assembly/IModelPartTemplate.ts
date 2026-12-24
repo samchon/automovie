@@ -1,3 +1,4 @@
+import type { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type {
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkin,
@@ -26,6 +27,12 @@ export interface IModelPartTemplate {
 
   /** Whether a drawn vertex has influences beyond the four attributes. */
   readonly skinRest: boolean;
+
+  /** Whether the weights change along the surface. */
+  readonly skinSlopes: boolean;
+
+  /** Where the slopes of the weights lie, for a part whose weights change. */
+  readonly slopes: AutoMovieGeometrySkinning.ISkinSlopeLayout | undefined;
 
   readonly driven: readonly Pick<
     IAutoMovieMeshMorphTarget,

@@ -14,6 +14,7 @@ import { AutoMovieGeometrySkinBytes } from "../../render/AutoMovieGeometrySkinBy
 import { AutoMovieGeometryUvBytes } from "../../render/AutoMovieGeometryUvBytes";
 import { AutoMovieGeometryText } from "../../text/AutoMovieGeometryText";
 import { measureSkinRestBytes } from "./measureSkinRestBytes";
+import { measureSkinSlopeBytes } from "./measureSkinSlopeBytes";
 
 const realizeGeometry = AutoMovieGeometryPrimitiveMeshingOperations.realizeGeometry;
 const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
@@ -31,7 +32,8 @@ const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
  *
  * Vertex-buffer bytes match `@automovie/render`'s `buildGeometry` and
  * `applyWearShading` uploads: a skin of either kind allocates one 4-slot pair
- * (`24 B/vertex`) and a texture for the influences beyond four,
+ * (`24 B/vertex`), a texture for the influences beyond four and another for how
+ * its weights change along it,
  * `Uint16Array` and small `<= 65535`-vertex index arrays upload 16-bit indices
  * (`2 B/index`, matching Three's `BufferGeometry.setIndex` `arrayNeedsUint32`
  * threshold), and worn materials expand indexed meshes to non-indexed corners
@@ -117,7 +119,10 @@ export function measureRenderModel(
             : Float32Array.BYTES_PER_ELEMENT) +
           skinBytes +
           wearListBytes) +
-      (skin === null ? 0 : measureSkinRestBytes(skin, bufferVertices)) +
+      (skin === null
+        ? 0
+        : measureSkinRestBytes(skin, bufferVertices) +
+          measureSkinSlopeBytes(mesh, bufferVertices, worn)) +
       indexBytes;
   }
   return {

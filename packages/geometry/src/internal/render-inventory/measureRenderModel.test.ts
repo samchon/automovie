@@ -101,7 +101,8 @@ describe("measureRenderModel", (): void => {
     );
 
     // The same mesh without indices and with five weights at its first vertex: 8 B of range a
-    // vertex and one texel for the fifth.
+    // vertex and one texel for the fifth. All five weights change in its one face: another 8 B a
+    // vertex and 4 * 4 texels for the 15 slopes.
     const wide: IAutoMovieMesh = {
       ...meshPartSkin,
       indices: null,
@@ -113,7 +114,7 @@ describe("measureRenderModel", (): void => {
     };
     assert.equal(
       measureRenderModel(makeModel("wide", wide), "hero").geometryBytes,
-      3 * (AutoMovieGeometryPositionBytes + AutoMovieGeometrySkinBytes + 8) + 16,
+      3 * (AutoMovieGeometryPositionBytes + AutoMovieGeometrySkinBytes + 8 + 8) + 16 + 16 * 16,
     );
 
     // Large (> 65535 vertices) plain number[] indices upload as Uint32 (4 B/index).

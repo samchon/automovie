@@ -293,7 +293,7 @@ export function mountModelTemplate(
  */
 function shapeSource(
   tpl: IModelPartTemplate,
-): Pick<IPreparedShapePart, "vertices" | "indices" | "targetNames"> {
+): Pick<IPreparedShapePart, "vertices" | "indices" | "slopes" | "targetNames"> {
   const targetNames: Set<string> = new Set();
   if (tpl.part.geometry.type === "mesh") {
     const mesh: IAutoMovieMesh = tpl.part.geometry.mesh;
@@ -305,12 +305,14 @@ function shapeSource(
     return {
       vertices: positions.length / 3,
       indices,
+      slopes: tpl.slopes,
       targetNames,
     };
   }
   return {
     vertices: tpl.geometry.getAttribute("position").count,
     indices: tpl.geometry.index?.array ?? null,
+    slopes: tpl.slopes,
     targetNames,
   };
 }

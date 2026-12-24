@@ -5,8 +5,9 @@
  */
 export interface IAutoMovieRenderDetachedGpuBytes {
   /**
-   * Mutable vertex attribute bytes (`position` and `normal` VBOs) allocated
-   * exclusively for this instance's detached geometries. Immutable attributes
+   * Mutable vertex attribute bytes (`position`, `normal` and, for a skin, `skinHome`
+   * VBOs) allocated exclusively for this instance's detached geometries, with the
+   * slopes of the weights of a skin at its own rest shape. Immutable attributes
    * shared by reference with the prepared template are excluded.
    */
   readonly geometryBytes: number;

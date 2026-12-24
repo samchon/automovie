@@ -1,3 +1,5 @@
+import type { AutoMovieGeometrySkinning } from "@automovie/geometry";
+
 import type { IContactRestUpdate } from "../skeletal-pose/IContactRestUpdate";
 import type { IPreparedShapePiece } from "./IPreparedShapePiece";
 
@@ -24,6 +26,9 @@ export interface IPreparedShapePart {
    * contact part, so recomputing per piece cannot seam.
    */
   readonly indices: ArrayLike<number> | null;
+
+  /** Where the slopes of the skin's weights lie, for weights that change along it. */
+  readonly slopes: AutoMovieGeometrySkinning.ISkinSlopeLayout | undefined;
 
   /** Authored source morph target names admitted by `morphDeltas` updates. */
   readonly targetNames: ReadonlySet<string>;

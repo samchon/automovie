@@ -21,6 +21,7 @@ import type { IShapeMorphWriteStats } from "./IShapeMorphWriteStats";
 import type { IShapeRestWriteStats } from "./IShapeRestWriteStats";
 import type { IShapeRestWriteWorkspace } from "./IShapeRestWriteWorkspace";
 import type { IRigRest } from "./IRigRest";
+import type { ISkinSlopes } from "./ISkinSlopes";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { admitShapeUpdate } from "./admitShapeUpdate";
 import { readRigRest } from "./readRigRest";
@@ -28,6 +29,7 @@ import { samePlainValue } from "./samePlainValue";
 import { widenShapeMorphs } from "./widenShapeMorphs";
 import { writeRestShapeGeometry } from "./writeRestShapeGeometry";
 import { writeShapeMorphDeltas } from "./writeShapeMorphDeltas";
+import { writeShapeSlopes } from "./writeShapeSlopes";
 
 /**
  * Metres, or parts of a unit quaternion, by which a link may differ from where it was and
@@ -44,7 +46,8 @@ const ROUNDING: number = 1e-12;
  *
  * An update leaves out what {@link admitShapeUpdate} finds no place for, with a
  * fault on the root for each, before mutating any state. It rewrites rest
- * positions and normals through {@link writeRestShapeGeometry}, gives the morph
+ * positions and normals through {@link writeRestShapeGeometry} and the slopes of the
+ * weights through {@link writeShapeSlopes}, gives the morph
  * layouts entries for newly moved vertices through {@link widenShapeMorphs}, writes
  * optional tangent-frame transported morph deltas through
  * {@link writeShapeMorphDeltas}, rebases each contact binding's write bases
@@ -96,6 +99,7 @@ export function prepareApplyShape(
     IPreparedShapePart,
     Map<string, IPartMorphSupport>
   > = new Map();
+  const slopesByPart: Map<string, ISkinSlopes> = new Map();
   const contactRestPositionsByPart: Map<string, Float64Array> = new Map();
   const contactRestNormalsByPart: Map<string, Float64Array> = new Map();
 
@@ -183,6 +187,12 @@ export function prepareApplyShape(
               contactRestNormalsByPart,
             );
           if (restWriteWorkspace.lastChanged || contactRestChanged) {
+            const slopes: ISkinSlopes | undefined = writeShapeSlopes(
+              part,
+              positions,
+              slopesByPart.get(id),
+            );
+            if (slopes !== undefined) slopesByPart.set(id, slopes);
             part.contact?.({ positions, normals: written });
             rewritten = true;
           }

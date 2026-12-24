@@ -11,10 +11,12 @@ import * as THREE from "three";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
 import type { ISkinRest } from "../scene-assembly/ISkinRest";
+import type { ISkinSlopes } from "../scene-assembly/ISkinSlopes";
 import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
 import { expandSparseMorphLayout } from "../scene-assembly/expandSparseMorphLayout";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
 import { readSkinRest } from "../scene-assembly/readSkinRest";
+import { readSkinSlopes } from "../scene-assembly/readSkinSlopes";
 import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
 import { editShader } from "../shader-program/editShader";
 import type { IApplyMaterialWearResult } from "./IApplyMaterialWearResult";
@@ -102,6 +104,8 @@ export function applyWearShading(
   // The expanded vertices keep their places in the source's table.
   const rest: ISkinRest | undefined = readSkinRest(geometry);
   if (rest !== undefined) worn.addEventListener("dispose", rest.dispose);
+  const slopes: ISkinSlopes | undefined = readSkinSlopes(geometry);
+  if (slopes !== undefined) worn.addEventListener("dispose", slopes.dispose);
   const list: Float32Array = new Float32Array(
     worn.getAttribute("position").count * 2,
   );

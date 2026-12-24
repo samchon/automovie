@@ -7,6 +7,7 @@ import { compileRenderShaderPatches } from "../material-textures/compileRenderSh
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { shaderPatchKey } from "../material-textures/shaderPatchKey";
 import { readSkinRest } from "../scene-assembly/readSkinRest";
+import { SKIN_NORMAL_SHADER_KEY } from "../skeletal-pose/SKIN_NORMAL_SHADER_KEY";
 import { SKIN_REST_SHADER_KEY } from "../skeletal-pose/SKIN_REST_SHADER_KEY";
 import { SPARSE_MORPH_SHADER_KEY } from "../skeletal-pose/SPARSE_MORPH_SHADER_KEY";
 import { readSparseMorphMesh } from "../skeletal-pose/readSparseMorphMesh";
@@ -60,6 +61,7 @@ export function matchesStockDisplayShader(
     if (
       purpose === "stock" &&
       patch.key !== DUAL_QUATERNION_SHADER_KEY &&
+      patch.key !== SKIN_NORMAL_SHADER_KEY &&
       patch.key !== SKIN_REST_SHADER_KEY &&
       patch.key !== SPARSE_MORPH_SHADER_KEY
     )

@@ -17,8 +17,9 @@ import { DQ_SKINNING_POSITION_GLSL } from "./DQ_SKINNING_POSITION_GLSL";
  * method, or takes its rotation, sign and all, from a `DualQuaternionSkeleton`;
  * the influences are summed by weight, divided by the length of the
  * rotation part and applied to the morphed position. Normals and tangents turn
- * by the blended rotation alone. The result is already in the part's frame, so
- * no `bindMatrixInverse` follows.
+ * by the blended rotation, to which `skinNormalVertex` adds what the changing
+ * weights do. The result is already in the part's frame, so no
+ * `bindMatrixInverse` follows.
  *
  * The blend is computed once after `skinbase_vertex` and read by the normal and
  * position chunks, so depth and distance shaders, which skip the normal chunk,

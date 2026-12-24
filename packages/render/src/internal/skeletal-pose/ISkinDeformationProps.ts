@@ -6,6 +6,9 @@ export interface ISkinDeformationProps {
   /** Whether a vertex has influences beyond the four attributes. */
   readonly skinRest: boolean;
 
+  /** Whether the weights change along the surface. */
+  readonly skinSlopes: boolean;
+
   /** Whether the geometry carries sparse morph targets. */
   readonly sparseMorph: boolean;
 }

@@ -12,6 +12,7 @@ import type { ISkinEnvelopeInput as internalISkinEnvelopeInput } from "../intern
 import type { ISkinEnvelopeResult as internalISkinEnvelopeResult } from "../internal/skinning/ISkinEnvelopeResult";
 import type { ISkinEnvelopeWorkspace as internalISkinEnvelopeWorkspace } from "../internal/skinning/ISkinEnvelopeWorkspace";
 import type { ISkinRestSphere as internalISkinRestSphere } from "../internal/skinning/ISkinRestSphere";
+import type { ISkinSlopeLayout as internalISkinSlopeLayout } from "../internal/skinning/ISkinSlopeLayout";
 import { computePoseEnvelope as computePoseEnvelopeOwner } from "../internal/skinning/computePoseEnvelope";
 import { createSkinEnvelopeWorkspace as createSkinEnvelopeWorkspaceOwner } from "../internal/skinning/createSkinEnvelopeWorkspace";
 import { prepareRestSphere as prepareRestSphereOwner } from "../internal/skinning/prepareRestSphere";
@@ -21,6 +22,7 @@ import { prepareSkinMesh as prepareSkinMeshOwner } from "../internal/skinning/pr
 import { prepareSkinMeshInto as prepareSkinMeshIntoOwner } from "../internal/skinning/prepareSkinMeshInto";
 import { prepareSkinNormals as prepareSkinNormalsOwner } from "../internal/skinning/prepareSkinNormals";
 import { prepareSkinOffsets as prepareSkinOffsetsOwner } from "../internal/skinning/prepareSkinOffsets";
+import { prepareSkinSlopes as prepareSkinSlopesOwner } from "../internal/skinning/prepareSkinSlopes";
 import { resolveSmoothVertices as resolveSmoothVerticesOwner } from "../internal/skinning/resolveSmoothVertices";
 
 /** Public pose-driven mesh deformation operations. */
@@ -137,6 +139,22 @@ export namespace AutoMovieGeometrySkinning {
     return prepareSkinJacobiansOwner(mesh, rest);
   }
 
+  /**
+   * Prepare how the weights of a skin change along its surface at rest, which a
+   * draw that blends the joints itself needs for the normals of the posed surface.
+   *
+   * @returns The layout, or `undefined` where no weight changes along the surface.
+   */
+  export function prepareSkinSlopes(
+    mesh: Pick<
+      IAutoMovieMesh,
+      "positions" | "indices" | "normals" | "physicalVertices" | "skin"
+    >,
+  ): ISkinSlopeLayout | undefined {
+    return prepareSkinSlopesOwner(mesh);
+  }
+
+  export type ISkinSlopeLayout = internalISkinSlopeLayout;
   export type ISkinRestSphere = internalISkinRestSphere;
   export type ISkinEnvelopeWorkspace = internalISkinEnvelopeWorkspace;
   export type ISkinEnvelopeInput = internalISkinEnvelopeInput;
