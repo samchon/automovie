@@ -1,6 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
-import { SIEGE_BEAM } from "./SIEGE_BEAM";
 
 type Reference = Readonly<
   Partial<Record<AutoMovieArchetypeSiegeEngine.Dimension, number>>
@@ -48,8 +47,8 @@ export const SIEGE_ENGINE_REFERENCE = {
   },
   mangonel: {
     ...HANDLED,
-    armLength: (SIEGE_BEAM * 6) / 7,
-    shortArm: SIEGE_BEAM / 7,
+    armLength: (16 * AutoMovieArchetypeUnits.FOOT * 6) / 7,
+    shortArm: (16 * AutoMovieArchetypeUnits.FOOT) / 7,
     axleHeight: 12 * AutoMovieArchetypeUnits.FOOT,
     projectile: 2.5,
   },

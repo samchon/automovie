@@ -1,5 +1,4 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { FIELD_GUN_YARD } from "./FIELD_GUN_YARD";
 import type { IFieldGunService } from "./IFieldGunService";
 
 /**
@@ -14,7 +13,8 @@ import type { IFieldGunService } from "./IFieldGunService";
  */
 export const FIELD_GUN_SERVICE: Readonly<IFieldGunService> = {
   shot: 3.58 * AutoMovieArchetypeUnits.INCH,
-  recoil: { least: 1.5 * FIELD_GUN_YARD, most: 2 * FIELD_GUN_YARD },
+  // Three feet to the yard.
+  recoil: { least: 1.5 * 3 * AutoMovieArchetypeUnits.FOOT, most: 2 * 3 * AutoMovieArchetypeUnits.FOOT },
   lanyard: 12 * AutoMovieArchetypeUnits.FOOT,
   line: 0.2 * AutoMovieArchetypeUnits.INCH,
   toggle: {
