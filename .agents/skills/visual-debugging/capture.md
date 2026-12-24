@@ -36,7 +36,7 @@ Choose the cadence from the fastest movement in question. In diagnosis and final
 
 Diagnose on chronological sheets across the scene. Start at 5 frames per second and raise the rate until consecutive frames show each phase of the fastest movement.
 
-For final review, review the exact cut in contiguous windows short enough to keep each cell [readable](#stills-and-sheets). Include the first and last frames and decode rendered files.
+For final review, review the exact cut in contiguous windows of up to 10 seconds. Include the first and last frames and decode rendered files.
 
 - Outside those moves, inspect distinct frames at most 0.1 seconds apart.
 - Plan the frames with the capture command's review plan, calling the command itself.
