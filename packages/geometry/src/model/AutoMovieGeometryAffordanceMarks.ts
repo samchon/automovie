@@ -1,8 +1,10 @@
 import type {
+  IAutoMovieAffordance,
   IAutoMovieMark,
   IAutoMovieMarkAffordances,
 } from "@automovie/interface";
 
+import { AFFORDANCE_MARK_COLORS } from "../internal/affordance-marks/AFFORDANCE_MARK_COLORS";
 import { markAffordances } from "../internal/affordance-marks/markAffordances";
 
 /** Shows a model's joints and sites on an inspection picture. */
@@ -25,5 +27,10 @@ export namespace AutoMovieGeometryAffordanceMarks {
     props: IAutoMovieMarkAffordances.IProps,
   ): IAutoMovieMark[] {
     return markAffordances(props);
+  }
+
+  /** The sRGB colour, as `0xrrggbb`, of the marks of a kind. */
+  export function color(kind: IAutoMovieAffordance["kind"]): number {
+    return AFFORDANCE_MARK_COLORS[kind];
   }
 }

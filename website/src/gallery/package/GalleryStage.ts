@@ -33,9 +33,6 @@ import { GalleryArchetype } from "./GalleryArchetype";
  * the affordance ids are placed over the canvas.
  */
 export namespace GalleryStage {
-  /** Maximum affordance mark arrow length, metres, matching the geometry default. */
-  const LONGEST_MARK_ARROW: number = 0.12;
-
   /** An affordance id over the canvas, with its size as the page's styles draw it. */
   interface ITag {
     /** The element that shows the id. */
@@ -322,23 +319,13 @@ export namespace GalleryStage {
     const model: IAutoMovieRenderModelObject =
       AutoMovieRenderSceneLayout.buildModel(built.archetype);
     model.object.name = "subject";
-    const box: THREE.Box3 = new THREE.Box3().setFromObject(model.object);
-    // An arrow a fifth of the model's diagonal, never longer than
-    // 0.12 m, so a mug's contacts are not drawn larger than the mug.
-    const arrow: number = Math.max(
-      0.01,
-      Math.min(
-        LONGEST_MARK_ARROW,
-        0.2 * box.getSize(new THREE.Vector3()).length(),
-      ),
-    );
     const value: IArchetypeView = {
       content: {
         object: model.object,
         marks: AutoMovieGeometryAffordanceMarks.of({
           path: "subject",
           affordances: built.archetype.affordances,
-          arrow,
+          bounds: new THREE.Box3().setFromObject(model.object),
         }),
         anchors: built.archetype.affordances.map((affordance) => ({
           id: affordance.id,

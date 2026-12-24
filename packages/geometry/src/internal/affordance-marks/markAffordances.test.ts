@@ -1,6 +1,7 @@
 import type {
   IAutoMovieAffordance,
   IAutoMovieMark,
+  IAutoMovieSubjectBox,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -8,6 +9,12 @@ import { describe, test } from "vitest";
 import { markAffordances } from "./markAffordances";
 
 const QUARTER: number = Math.SQRT1_2;
+
+/** A box of 1 m along X, whose arrows are 0.2 m long. */
+const BOUNDS: IAutoMovieSubjectBox = {
+  min: { x: 0, y: 0, z: 0 },
+  max: { x: 1, y: 0, z: 0 },
+};
 
 function site(props: Partial<IAutoMovieAffordance>): IAutoMovieAffordance {
   return {
@@ -61,7 +68,7 @@ describe("markAffordances", (): void => {
         rotation: { x: 0, y: 0, z: 0, w: 1 },
         scale: { x: 1, y: 1, z: 1 },
       },
-      arrow: 0.2,
+      bounds: BOUNDS,
     });
     assert.equal(others.length, 0, "a point contact has no extent");
     assert.equal(arrow!.path, "cup/affordance/site");
@@ -71,10 +78,23 @@ describe("markAffordances", (): void => {
     near([...arrow!.shape.vectors], [0, 0, 0.2]);
   });
 
+  test("a ring and a ship have arrows of one share of their size, a model of nothing none", (): void => {
+    const lengths: number[] = [0.01, 100, -Infinity].map((size: number): number => {
+      const [mark]: IAutoMovieMark[] = markAffordances({
+        path: "subject",
+        affordances: [site({ kind: "hook" })],
+        bounds: { min: { x: -size, y: -size, z: -size }, max: { x: size, y: size, z: size } },
+      });
+      assert.ok(mark?.shape.type === "arrows");
+      return Math.hypot(...mark.shape.vectors);
+    });
+    near(lengths, [0.004 * Math.sqrt(3), 40 * Math.sqrt(3), 0]);
+  });
+
   test("a seat reaches back from its front edge and a surface lies round its centre", (): void => {
     const marks: IAutoMovieMark[] = markAffordances({
       path: "chair",
-      arrow: 0.2,
+      bounds: BOUNDS,
       affordances: [
         site({ id: "seat", kind: "seat", width: 0.4, depth: 0.5 }),
         site({ id: "top", kind: "surface", width: 0.4, depth: 0.5 }),
@@ -93,7 +113,7 @@ describe("markAffordances", (): void => {
       outline(
         markAffordances({
           path: "desk",
-          arrow: 0.2,
+          bounds: BOUNDS,
           affordances: [site({ kind: "slider", travel: 0.3, reverse: 0.1 })],
         })[1],
       ),
@@ -105,7 +125,7 @@ describe("markAffordances", (): void => {
     const points: number[] = outline(
       markAffordances({
         path: "car",
-        arrow: 0.2,
+        bounds: BOUNDS,
         affordances: [site({ kind: "wheel", radius: 0.2, travel: 90 })],
       })[1],
     );
@@ -115,7 +135,7 @@ describe("markAffordances", (): void => {
 
   test("a kind without its size gives the arrow alone", (): void => {
     assert.equal(
-      markAffordances({ path: "box", arrow: 0.2, affordances: [site({ width: 1 })] })
+      markAffordances({ path: "box", bounds: BOUNDS, affordances: [site({ width: 1 })] })
         .length,
       1,
     );

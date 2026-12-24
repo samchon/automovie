@@ -131,11 +131,6 @@ const GAP: number = 0.15;
 const MARGIN: number = 0.05;
 
 /*
- * Maximum affordance mark arrow length, metres, matching the geometry default.
- */
-const LONGEST_MARK_ARROW: number = 0.12;
-
-/*
  * Frames per second of the one frame a still lasts.
  */
 const FPS: number = 30;
@@ -175,7 +170,6 @@ function build(
 
   // Members stand along a diagonal, each clear of the others along both X and Z, so a front and a side view each show every member apart.
   const offsets: IBuildOffset[] = [];
-  const arrows: number[] = [];
   let cursor: number = 0;
   let depth: number = 0;
   for (const box of boxes) {
@@ -183,15 +177,6 @@ function build(
       entry.members.length === 1
         ? { x: 0, z: 0 }
         : { x: cursor - box.min.x, z: depth - box.min.z },
-    );
-    arrows.push(
-      Math.max(
-        0.015,
-        Math.min(
-          LONGEST_MARK_ARROW,
-          0.35 * box.getSize(new THREE.Vector3()).length(),
-        ),
-      ),
     );
     cursor += box.max.x - box.min.x + GAP * scale;
     depth += box.max.z - box.min.z + GAP * scale;
@@ -230,7 +215,7 @@ function build(
           path: `set/${member.name}`,
           affordances: member.affordances,
           placement,
-          arrow: arrows[index]!,
+          bounds: boxes[index]!,
         }),
       );
     },

@@ -2,7 +2,6 @@ import { AutoMovieGeometryAffordanceMarks } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledModel,
   IAutoMovieError,
-  IAutoMovieMark,
   IAutoMovieModelBand,
   IAutoMovieModelProducts,
   IAutoMovieResult,
@@ -88,7 +87,6 @@ export namespace GalleryArchetype {
       rest.provenance;
     const drawn: Readonly<Partial<Record<string, number>>> =
       archetype.dimensions;
-    const colors: ReadonlyMap<string, string> = colorsOf(rest);
     const value: IBuilt = {
       archetype,
       view: {
@@ -129,7 +127,11 @@ export namespace GalleryArchetype {
         ),
 
         affordances: rest.affordances.map(
-          ({ id, kind }): IGalleryView.IAffordance => ({ id, kind, color: colors.get(id)! }),
+          ({ id, kind }): IGalleryView.IAffordance => ({
+            id,
+            kind,
+            color: `#${AutoMovieGeometryAffordanceMarks.color(kind).toString(16).padStart(6, "0")}`,
+          }),
         ),
         joints: [...joints],
       },
@@ -168,19 +170,6 @@ export namespace GalleryArchetype {
           ? [{ id, kind, follows, axes: free }]
           : [];
       },
-    );
-  }
-
-  /** The colour of the mark that shows each affordance on the model, as `#rrggbb` by its id. */
-  function colorsOf({ affordances }: GalleryCatalogue.Model): Map<string, string> {
-    return new Map(
-      affordances.map((affordance): [string, string] => {
-        const [mark]: IAutoMovieMark[] = AutoMovieGeometryAffordanceMarks.of({
-          path: "subject",
-          affordances: [affordance], arrow: 1,
-        });
-        return [affordance.id, `#${mark!.color.toString(16).padStart(6, "0")}`];
-      }),
     );
   }
 }

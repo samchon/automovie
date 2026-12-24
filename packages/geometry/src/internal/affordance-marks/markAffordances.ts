@@ -15,13 +15,24 @@ import { AFFORDANCE_MARK_COLORS } from "./AFFORDANCE_MARK_COLORS";
 import type { IAffordanceOutline } from "./IAffordanceOutline";
 import { outlineAffordance } from "./outlineAffordance";
 
+/** Length of an arrow as a share of the diagonal of the model's box. */
+const ARROW_SHARE: number = 0.2;
+
 /** Draw an arrow out of every joint and site, and the outline of its extent. */
 export function markAffordances({
   path,
   affordances,
   placement,
-  arrow,
+  bounds,
 }: IAutoMovieMarkAffordances.IProps): IAutoMovieMark[] {
+  // An empty box has its corners the wrong way round and gives no length.
+  const arrow: number =
+    ARROW_SHARE *
+    Math.hypot(
+      Math.max(0, bounds.max.x - bounds.min.x),
+      Math.max(0, bounds.max.y - bounds.min.y),
+      Math.max(0, bounds.max.z - bounds.min.z),
+    );
   return affordances.flatMap(
     (affordance: IAutoMovieAffordance): IAutoMovieMark[] => {
       const { id, kind }: IAutoMovieAffordance = affordance;
