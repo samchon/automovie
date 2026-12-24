@@ -1,25 +1,14 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelLimit,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLectern } from "../../models/furniture/AutoMovieArchetypeLectern";
-import { LECTERN_BANDS } from "./LECTERN_BANDS";
+import { angleLimit } from "../authored-measures/angleLimit";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { withReference } from "../authored-measures/withReference";
+import { LECTERN_REFERENCE } from "./LECTERN_REFERENCE";
 import { LECTERN_UNITS } from "./LECTERN_UNITS";
+import { declareLectern } from "./declareLectern";
 
 type Dimension = AutoMovieArchetypeLectern.Dimension;
-
-/** The reading surface's authored thickness, metres. */
-const SLAB: number = 0.02;
-
-const MASS_LIMIT: IAutoMovieModelLimit<Dimension> = {
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  required: true,
-  unit: "kg",
-  source: "Supply the measured empty lectern mass in kilograms.",
-};
 
 /** A wooden lectern whose reading surface slopes down toward `+Z`. */
 export function createLecternArchetype(
@@ -29,78 +18,48 @@ export function createLecternArchetype(
   AutoMovieArchetypeLectern.Affordance,
   Dimension
 > {
-  const width = { dimension: "width" } as const;
-  const depth = { dimension: "depth" } as const;
-  const slope = { dimension: "slope" } as const;
-  const cabinet: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
-    operator: "-",
-    left: { dimension: "height" },
-    right: { dimension: "rise" },
-  };
-  return {
-    type: "model",
-    location: params.location,
-    id: params.id ?? "lectern",
-    name: "lectern",
-    draw: {
-      family: "lectern",
-      units: LECTERN_UNITS,
-      seed,
-      fixed: params,
-      bands: LECTERN_BANDS,
-      limits: { mass: MASS_LIMIT },
-      laws: {
-        run: { type: "projection", length: "depth", angle: "slope" },
-        pitch: { operator: "-", left: 90, right: slope },
-        rise: { type: "projection", length: "depth", angle: "pitch" },
-      },
-    },
-    parts: [
+  return declareLectern(
+    params,
+    withReference<Dimension>(
       {
-        id: "cabinet",
-        shape: {
-          type: "box",
-          width,
-          height: cabinet,
-          depth: { dimension: "run" },
+        family: "lectern",
+        units: LECTERN_UNITS,
+        seed,
+        fixed: params,
+        limits: {
+          ...authoredLimits<Dimension>(LECTERN_UNITS, {
+            mass: "Weigh the empty lectern.",
+          }),
+          slope: {
+            ...angleLimit<Dimension>(0, 90, "Papers lie on the reading surface."),
+            open: "maximum",
+          },
         },
-        color: "#6b4a2f",
-      },
-      {
-        id: "surface",
-        shape: { type: "box", width, height: SLAB, depth },
-        color: "#7d5a3c",
-      },
-    ],
-    connections: [
-      {
-        parent: { part: null },
-        child: { part: "cabinet", align: { y: "min" } },
-      },
-      {
-        parent: {
-          part: "cabinet",
-          align: { y: "max", z: "max" },
-          turn: { x: slope },
+        laws: {
+          run: { type: "projection", length: "depth", angle: "slope" },
+          pitch: { operator: "-", left: 90, right: { dimension: "slope" } },
+          rise: { type: "projection", length: "depth", angle: "pitch" },
+          seat: { type: "projection", length: "slab", angle: "slope" },
         },
-        child: { part: "surface", align: { y: "max", z: "max" } },
+        constraints: [
+          {
+            terms: { height: 1, rise: -1, seat: -1, panel: -2 },
+            minimum: 0,
+            reason: "The cabinet is hollow at its lower front.",
+          },
+          {
+            terms: { run: 1, panel: -2 },
+            minimum: 0,
+            reason: "The cabinet is hollow from front to back.",
+          },
+          {
+            terms: { width: 1, panel: -2 },
+            minimum: 0,
+            reason: "The cabinet is hollow between its sides.",
+          },
+        ],
       },
-    ],
-    sites: [
-      {
-        id: "top",
-        kind: "surface",
-        at: { part: "surface", align: { y: "max" } },
-        width,
-        depth,
-      },
-      {
-        id: "front",
-        kind: "ledge",
-        at: { part: "surface", align: { y: "max", z: "max" } },
-        length: width,
-      },
-    ],
-    physics: { mass: { dimension: "mass" }, material: "wood" },
-  };
+      LECTERN_REFERENCE,
+    ),
+  );
 }

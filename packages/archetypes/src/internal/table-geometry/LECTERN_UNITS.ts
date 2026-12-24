@@ -10,8 +10,11 @@ export const LECTERN_UNITS: Readonly<
   depth: "m",
   height: "m",
   slope: "degrees",
+  slab: "m",
+  panel: "m",
   pitch: "degrees",
   rise: "m",
   run: "m",
+  seat: "m",
   mass: "kg",
 };

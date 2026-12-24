@@ -8,7 +8,7 @@ import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieAr
 export const TABLE_SIZES: Readonly<{
   [K in AutoMovieArchetypeTable.Kind]?: Readonly<
     Record<
-      AutoMovieArchetypeTable.IKindSizes[K],
+      Exclude<AutoMovieArchetypeTable.IKindSizes[K], "specimen">,
       Readonly<Partial<Record<AutoMovieArchetypeTable.Dimension, number>>>
     >
   >;

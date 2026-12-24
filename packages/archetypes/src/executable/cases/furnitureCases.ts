@@ -753,14 +753,10 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
       {
-        name: "the front ledge is the cabinet's top front edge",
-        read: {
-          type: "distance",
-          from: { parts: ["cabinet"], align: { y: "max", z: "max" } },
-          to: { site: "front" },
-        },
+        name: "the reading surface lies on the cabinet's sloped top",
+        read: { type: "gap", from: ["cabinet"], to: ["surface"] },
         equals: 0,
-        within: 1e-9,
+        within: 1e-6,
       },
       {
         name: "the reading plane reaches the full height at the back",

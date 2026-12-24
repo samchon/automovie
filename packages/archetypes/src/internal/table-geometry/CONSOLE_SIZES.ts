@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovie
  */
 export const CONSOLE_SIZES: Readonly<
   Record<
-    AutoMovieArchetypeConsole.Size,
+    Exclude<AutoMovieArchetypeConsole.Size, "specimen">,
     Readonly<Partial<Record<AutoMovieArchetypeConsole.Dimension, number>>>
   >
 > = {
