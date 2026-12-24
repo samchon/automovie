@@ -2,6 +2,7 @@ import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/inte
 
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type { ISeparationCore } from "./ISeparationCore";
+import type { ISeparationDisc } from "./ISeparationDisc";
 import { encloseSeparationCore } from "./encloseSeparationCore";
 
 /** Coplanarity of a feature, relative to the size of its solid. */
@@ -12,6 +13,7 @@ const FLATNESS: number = 1e-9;
  * carries it.
  *
  * @param loops Corner indices of each face, counter-clockwise seen from outside.
+ * @param disc The disc that grows the hull of the corners.
  */
 export function assembleSeparationCore(
   transform: IAutoMoviePhysicalShape["transform"],
@@ -19,6 +21,7 @@ export function assembleSeparationCore(
   loops: readonly (readonly number[])[],
   normals: readonly IAutoMovieVector3[],
   radius: number,
+  disc: ISeparationDisc | null = null,
 ): ISeparationCore {
   const { position, rotation } = transform;
   const count: number = points.length;
@@ -86,8 +89,10 @@ export function assembleSeparationCore(
   }
   const packed: Float64Array = Float64Array.from(edges);
   const capsule: Float64Array = encloseSeparationCore(vertices, centre, packed);
+  const wide: number = disc === null ? 0 : disc.radius;
   return {
     count, vertices, faces, starts, loops: Int32Array.from(loops.flat()), edges: packed, sides: Int32Array.from(sides),
-    radius, centre, reach: around + radius, axis: capsule.slice(0, 6), girth: capsule[6]! + radius, tolerance: FLATNESS * around,
+    radius, disc, centre, reach: around + wide + radius, axis: capsule.slice(0, 6), girth: capsule[6]! + wide + radius,
+    tolerance: FLATNESS * (around + wide),
   };
 }

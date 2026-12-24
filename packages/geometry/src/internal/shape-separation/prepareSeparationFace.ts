@@ -5,6 +5,7 @@ import { identity } from "../rigid-transforms/transform/identity";
 import { scale } from "../vectors/vector3/scale";
 import { assembleSeparationCore } from "./assembleSeparationCore";
 import type { ISeparationCore } from "./ISeparationCore";
+import type { ISeparationDisc } from "./ISeparationDisc";
 
 /**
  * Prepare a flat convex face without thickness, or the point or line that its
@@ -13,9 +14,10 @@ import type { ISeparationCore } from "./ISeparationCore";
  * @param points Corners on one plane, in any order.
  * @param normal The plane's unit normal, to either side.
  * @param radius Metres by which the face is grown.
+ * @param disc The disc that grows it before the radius.
  */
 export function prepareSeparationFace(
-  points: readonly IAutoMovieVector3[], normal: IAutoMovieVector3, radius: number,
+  points: readonly IAutoMovieVector3[], normal: IAutoMovieVector3, radius: number, disc: ISeparationDisc | null = null,
 ): ISeparationCore {
   const { translation: position, rotation } = identity();
   const loop: readonly number[] = points.length < 3 ? points.map((_, i) => i)
@@ -23,6 +25,6 @@ export function prepareSeparationFace(
   const corners: readonly IAutoMovieVector3[] = loop.map((i) => points[i]!);
   const round: readonly number[] = corners.map((_, i) => i);
   // The two sides of the face, each counter-clockwise seen from its own side.
-  return corners.length < 3 ? assembleSeparationCore({ position, rotation }, corners, [], [], radius)
-    : assembleSeparationCore({ position, rotation }, corners, [round, [...round].reverse()], [normal, scale(normal, -1)], radius);
+  return corners.length < 3 ? assembleSeparationCore({ position, rotation }, corners, [], [], radius, disc)
+    : assembleSeparationCore({ position, rotation }, corners, [round, [...round].reverse()], [normal, scale(normal, -1)], radius, disc);
 }

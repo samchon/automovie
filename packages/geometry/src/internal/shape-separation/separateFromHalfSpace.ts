@@ -39,6 +39,11 @@ export function separateFromHalfSpace(
   let least: number = Infinity;
   for (let o: number = 0; o < 3 * count; o += 3)
     least = Math.min(least, nx * vertices[o]! + ny * vertices[o + 1]! + nz * vertices[o + 2]!);
+  if (a.disc !== null) {
+    const { axis, radius } = a.disc;
+    const cx: number = ny * axis[2]! - nz * axis[1]!, cy: number = nz * axis[0]! - nx * axis[2]!, cz: number = nx * axis[1]! - ny * axis[0]!;
+    least -= radius * Math.sqrt(cx * cx + cy * cy + cz * cz);
+  }
   const distance: number = height + least - a.radius;
   if (distance >= within) return false;
   if (out === null) return true;
@@ -50,6 +55,7 @@ export function separateFromHalfSpace(
   const [corners, middle] = work.polygons;
   const size: number = gatherSeparationFeature(a, -nx, -ny, -nz, a.tolerance, ux, uy, uz, 0, vx, vy, vz, 0, corners);
   readPolygonMiddle(corners, size, middle);
+  out.only = size === 1;
   const u: number = middle[0]!, v: number = middle[1]!, w: number = least - a.radius;
   const px: number = u * ux + v * vx + w * nx, py: number = u * uy + v * vy + w * ny, pz: number = u * uz + v * vz + w * nz;
   const kx: number = 2 * (qy * pz - qz * py), ky: number = 2 * (qz * px - qx * pz), kz: number = 2 * (qx * py - qy * px);

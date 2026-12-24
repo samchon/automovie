@@ -1,12 +1,26 @@
-import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMoviePhysicalShape, IAutoMovieRigSolidCylinder, IAutoMovieVector3 } from "@automovie/interface";
 
 import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysicalShapeHull";
+import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type { ISeparationCore } from "./ISeparationCore";
 import { SEPARATION_BOX_LOOPS } from "./SEPARATION_BOX_LOOPS";
 import { assembleSeparationCore } from "./assembleSeparationCore";
+import { prepareSeparationHull } from "./prepareSeparationHull";
+import { prepareSeparationRound } from "./prepareSeparationRound";
 
-/** Prepare a shape once, in the frame of the bone that carries it. */
-export function prepareSeparationCore(shape: IAutoMoviePhysicalShape): ISeparationCore {
+/**
+ * Prepare a shape once, in the frame of the bone that carries it.
+ *
+ * A hull whose points span no volume is the face, the line or the point that they do span.
+ */
+export function prepareSeparationCore(shape: IAutoMoviePhysicalShape | IAutoMovieRigSolidCylinder): ISeparationCore {
+  const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = preparePoint(shape.transform);
+  if (shape.kind === "cylinder")
+    return prepareSeparationRound(
+      [-shape.halfLength, shape.halfLength].map((y) => place({ x: 0, y, z: 0 })),
+      rotateVector(shape.transform.rotation, { x: 0, y: 1, z: 0 }), shape.radius, 0,
+    );
   if (shape.kind === "sphere") return assembleSeparationCore(shape.transform, [{ x: 0, y: 0, z: 0 }], [], [], shape.radius);
   if (shape.kind === "capsule")
     return assembleSeparationCore(shape.transform, shape.halfLength > 0
@@ -23,8 +37,7 @@ export function prepareSeparationCore(shape: IAutoMoviePhysicalShape): ISeparati
     }), 0);
   }
   const hull = readPhysicalShapeHull(shape);
-  if (hull.faces.length === 0)
-    throw new RangeError(`Hull ${shape.id} spans no volume, so nothing separates from it.`);
+  if (hull.faces.length === 0) return prepareSeparationHull(shape.points.map(place), 0);
   const { vertices } = hull;
   // A face's corners are the hull's vertices. A copied hull keeps their
   // coordinates and not their identity.

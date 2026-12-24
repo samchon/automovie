@@ -16,10 +16,18 @@ const PARALLEL: number = 1e-9;
  * do (`coal-library/coal@dfe836c3e2`, BSD-3-Clause,
  * `src/narrowphase/details.h:431-694`).
  *
+ * Writes what they share to `work.shared`.
+ *
  * @param slack Height below which vertices belong to the supporting feature.
+ * @param settled Whether the witness that stands in `work.found` is a point of the shared part,
+ *   and not only of the supporting plane.
  */
-export function centreSharedFeature(a: ISeparationCore, b: ISeparationCore, work: ISeparationWorkspace, slack: number): void {
-  const { found, relative: m, polygons: [first, second, spare] } = work;
+export function centreSharedFeature(
+  a: ISeparationCore, b: ISeparationCore, work: ISeparationWorkspace, slack: number, settled: boolean,
+): void {
+  const { found, shared, relative: m, polygons: [first, second, spare] } = work;
+  shared[0] = 0;
+  shared[1] = 1;
   const nx: number = found[0]!, ny: number = found[1]!, nz: number = found[2]!;
   // Two directions across the normal.
   const steep: boolean = Math.abs(nz) > Math.abs(nx) && Math.abs(nz) > Math.abs(ny);
@@ -30,7 +38,10 @@ export function centreSharedFeature(a: ISeparationCore, b: ISeparationCore, work
 
   const sizeA: number = gatherSeparationFeature(a, nx, ny, nz, slack,
     ux, uy, uz, -(ux * ox + uy * oy + uz * oz), vx, vy, vz, -(vx * ox + vy * oy + vz * oz), first);
-  if (sizeA === 1) return;
+  if (sizeA === 1) {
+    if (!settled) move(first[0]!, first[1]!);
+    return;
+  }
   const sx: number = m[9]! - ox, sy: number = m[10]! - oy, sz: number = m[11]! - oz;
   const sizeB: number = gatherSeparationFeature(b,
     -(m[0]! * nx + m[3]! * ny + m[6]! * nz), -(m[1]! * nx + m[4]! * ny + m[7]! * nz), -(m[2]! * nx + m[5]! * ny + m[8]! * nz), slack,
@@ -38,7 +49,10 @@ export function centreSharedFeature(a: ISeparationCore, b: ISeparationCore, work
     ux * sx + uy * sy + uz * sz,
     m[0]! * vx + m[3]! * vy + m[6]! * vz, m[1]! * vx + m[4]! * vy + m[7]! * vz, m[2]! * vx + m[5]! * vy + m[8]! * vz,
     vx * sx + vy * sy + vz * sz, second);
-  if (sizeB === 1) return;
+  if (sizeB === 1) {
+    if (!settled) move(second[0]!, second[1]!);
+    return;
+  }
 
   let u: number, v: number;
   if (sizeA === 2 || sizeB === 2) {
@@ -50,8 +64,14 @@ export function centreSharedFeature(a: ISeparationCore, b: ISeparationCore, work
     if (size === 2) {
       const eu: number = area[2]! - area[0]!, ev: number = area[3]! - area[1]!;
       const square: number = du * du + dv * dv;
-      // Edges that cross meet in one point, which is already the witness.
-      if (Math.abs(du * ev - dv * eu) > PARALLEL * Math.sqrt(square * (eu * eu + ev * ev))) return;
+      // Edges that cross meet in one point.
+      const turn: number = du * ev - dv * eu;
+      if (Math.abs(turn) > PARALLEL * Math.sqrt(square * (eu * eu + ev * ev))) {
+        if (settled) return;
+        const cross: number = ((area[0]! - line[0]!) * ev - (area[1]! - line[1]!) * eu) / turn;
+        const held: number = Math.max(0, Math.min(1, cross));
+        return move(line[0]! + held * du, line[1]! + held * dv);
+      }
       const one: number = ((area[0]! - line[0]!) * du + (area[1]! - line[1]!) * dv) / square;
       const two: number = ((area[2]! - line[0]!) * du + (area[3]! - line[1]!) * dv) / square;
       from = Math.max(from, Math.min(one, two));
@@ -68,9 +88,14 @@ export function centreSharedFeature(a: ISeparationCore, b: ISeparationCore, work
       }
     }
     // Rounding can part features that only touch.
-    if (from > to) return;
+    if (from > to) {
+      if (settled) return;
+      from = Math.max(0, Math.min(1, (from + to) / 2));
+      to = from;
+    }
     u = line[0]! + (from + to) / 2 * du;
     v = line[1]! + (from + to) / 2 * dv;
+    share(1, (to - from) * Math.sqrt(du * du + dv * dv));
   } else {
     // Cut A's face by each side of B's, which runs clockwise seen along A's
     // normal (Sutherland and Hodgman, 1974).
@@ -97,17 +122,35 @@ export function centreSharedFeature(a: ISeparationCore, b: ISeparationCore, work
         last = k;
         before = now;
       }
+      if (kept === 0) {
+        // Rounding, or the polygon in a disc, can part faces that only touch. What was left before this side is as near as the rounding.
+        if (settled) return;
+        break;
+      }
       size = kept / 2;
-      if (size === 0) return;
       const next: Float64Array = target;
       target = subject;
       subject = next;
     }
-    readPolygonMiddle(subject, size, target);
+    const area: number = readPolygonMiddle(subject, size, target);
     u = target[0]!;
     v = target[1]!;
+    let across: number = 0;
+    for (let k: number = 0; k < 2 * size; k += 2) across = Math.max(across, Math.abs(subject[k]! - u), Math.abs(subject[k + 1]! - v));
+    // An area that rounding has left of an edge is that edge.
+    if (area > slack * across) share(2, area);
+    else share(1, 2 * across);
   }
-  found[4] = ox + u * ux + v * vx;
-  found[5] = oy + u * uy + v * vy;
-  found[6] = oz + u * uz + v * vz;
+  move(u, v);
+
+  function move(alongU: number, alongV: number): void {
+    found[4] = ox + alongU * ux + alongV * vx;
+    found[5] = oy + alongU * uy + alongV * vy;
+    found[6] = oz + alongU * uz + alongV * vz;
+  }
+  function share(dimension: number, measure: number): void {
+    if (dimension === 1 && measure <= slack) return;
+    shared[0] = dimension;
+    shared[1] = measure;
+  }
 }

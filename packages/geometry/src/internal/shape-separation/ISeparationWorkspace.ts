@@ -20,4 +20,19 @@ export interface ISeparationWorkspace {
   readonly found: Float64Array;
   /** Supporting polygons in the plane of a contact, two numbers a corner. */
   readonly polygons: [Float64Array, Float64Array, Float64Array];
+  /**
+   * What both supporting features share: 0 for one point, 1 for a length and 2 for
+   * an area, then its metres or square metres.
+   */
+  readonly shared: Float64Array;
+  /** Ways out that are nearly as short as the shortest: the gap, then the normal, in A's frame. */
+  readonly ways: number[];
+  /** The axis of B's disc in A's frame. */
+  readonly tilt: Float64Array;
+  /** The point of the difference A - B that lies furthest along a direction, without discs. */
+  readonly corner: Float64Array;
+  /** Such points that a climb keeps. */
+  readonly cuts: Float64Array;
+  /** The gap that each of them allows, and its change by a turn along two directions. */
+  readonly model: Float64Array;
 }

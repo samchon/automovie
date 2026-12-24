@@ -1,6 +1,9 @@
+import type { ISeparationDisc } from "./ISeparationDisc";
+
 /**
- * A convex solid as a point, a segment or a polytope grown by a radius, in the
- * frame of the bone that carries it.
+ * A convex solid as a point, a segment, a flat face or a polytope, grown by a
+ * flat disc where it has one and then by a radius, in the frame of the bone that
+ * carries it.
  */
 export interface ISeparationCore {
   readonly count: number;
@@ -21,6 +24,8 @@ export interface ISeparationCore {
   /** The two faces beside each edge, -1 where there is none. */
   readonly sides: Int32Array;
   readonly radius: number;
+  /** The disc that grows it, or `null` for none. */
+  readonly disc: ISeparationDisc | null;
   /** Centre and radius of a sphere around the grown solid. */
   readonly centre: Float64Array;
   readonly reach: number;

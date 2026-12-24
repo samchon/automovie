@@ -222,8 +222,10 @@ describe("separateCores", () => {
     }
   });
 
-  it("refuses a hull that spans no volume", () => {
-    assert.throws(() => prepareSeparationCore(hull([at(0, 0, 0), at(1, 0, 0), at(0, 1, 0), at(1, 1, 0)])), RangeError);
+  it("reads a hull that spans no volume as its flat face", () => {
+    const read = separate(place(hull([at(0, 0, 0), at(1, 0, 0), at(0, 1, 0), at(1, 1, 0)])), place(sphere(0.1), at(0.5, 0.5, 0.4)))!;
+    near(read.distance, 0.3);
+    nearPoint(read.pointA, at(0.5, 0.5, 0));
   });
 
   it("shares one workspace between pairs of any size", () => {

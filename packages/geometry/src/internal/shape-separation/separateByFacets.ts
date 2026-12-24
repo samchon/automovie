@@ -12,11 +12,15 @@ import type { ISeparationWorkspace } from "./ISeparationWorkspace";
  * no convergence test. A face wins a tie against an edge pair.
  *
  * Reads `work.relative` and writes `work.found`.
+ *
+ * @param margin Metres by which a way out may be longer than the shortest and still be
+ *   listed in `work.ways`. The list may hold longer ones too.
  */
-export function separateByFacets(a: ISeparationCore, b: ISeparationCore, work: ISeparationWorkspace): void {
+export function separateByFacets(a: ISeparationCore, b: ISeparationCore, work: ISeparationWorkspace, margin: number): void {
   const m: Float64Array = work.relative;
   const tx: number = m[9]!, ty: number = m[10]!, tz: number = m[11]!;
-  const { found, behind: [behindA, behindB], edges: [own, other] } = work;
+  const { found, ways, behind: [behindA, behindB], edges: [own, other] } = work;
+  ways.length = 0;
   let best: number = -Infinity;
   // The normal from A to B, and A's point.
   let bx: number = 0, by: number = 0, bz: number = 0;
@@ -34,6 +38,7 @@ export function separateByFacets(a: ISeparationCore, b: ISeparationCore, work: I
     const gz: number = m[6]! * x + m[7]! * y + m[8]! * z + tz;
     const gap: number = nx * gx + ny * gy + nz * gz - a.faces[f + 3]!;
     behindA[f] = -gap; behindA[f + 1] = gx; behindA[f + 2] = gy; behindA[f + 3] = gz;
+    if (gap >= best - margin) ways.push(gap, nx, ny, nz);
     if (gap <= best) continue;
     best = gap;
     bx = nx; by = ny; bz = nz;
@@ -51,6 +56,7 @@ export function separateByFacets(a: ISeparationCore, b: ISeparationCore, work: I
     behindB[f + 1] = m[0]! * (x - tx) + m[3]! * (y - ty) + m[6]! * (z - tz);
     behindB[f + 2] = m[1]! * (x - tx) + m[4]! * (y - ty) + m[7]! * (z - tz);
     behindB[f + 3] = m[2]! * (x - tx) + m[5]! * (y - ty) + m[8]! * (z - tz);
+    if (gap >= best - margin) ways.push(gap, -nx, -ny, -nz);
     if (gap <= best) continue;
     best = gap;
     bx = -nx; by = -ny; bz = -nz;
@@ -60,8 +66,8 @@ export function separateByFacets(a: ISeparationCore, b: ISeparationCore, work: I
   const wireA: boolean = a.count === 2, wireB: boolean = b.count === 2;
   // Roundoff tells an edge pair that lies in a face from the face itself.
   const slack: number = Math.max(a.tolerance, b.tolerance);
-  const sizeA: number = keepEdges(a, behindA, -best, own);
-  const sizeB: number = keepEdges(b, behindB, -best, other);
+  const sizeA: number = keepEdges(a, behindA, margin - best, own);
+  const sizeB: number = keepEdges(b, behindB, margin - best, other);
   for (let j: number = 0; j < sizeB; j += 15)
     for (let k: number = 0; k < 15; k += 3) {
       const x: number = other[j + k]!, y: number = other[j + k + 1]!, z: number = other[j + k + 2]!;
@@ -93,11 +99,12 @@ export function separateByFacets(a: ISeparationCore, b: ISeparationCore, work: I
         else if (sign !== faced) continue;
       }
       const length: number = sign * Math.sqrt(square);
-      if (along / length <= best + slack) continue;
+      if (along / length <= best + slack - margin) continue;
       const nx: number = cx / length, ny: number = cy / length, nz: number = cz / length;
       // Nearly parallel edges leave the normal to roundoff. Reading the
       // supports keeps the gap true for whatever direction came out.
       const gap: number = support(a, b, m, nx, ny, nz);
+      if (gap >= best - margin) ways.push(gap, nx, ny, nz);
       if (gap <= best + slack) continue;
       best = gap;
       bx = nx; by = ny; bz = nz;
