@@ -185,7 +185,6 @@ export namespace IAutoMovieModelAnchor {
      *
      * @type uint32
      * @minimum 1
-     * @maximum 10000
      */
     count?: number;
   }
