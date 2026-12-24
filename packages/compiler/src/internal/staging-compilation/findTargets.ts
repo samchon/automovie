@@ -15,6 +15,7 @@ import { isRated } from "./isRated";
 import { isRolled } from "./isRolled";
 import { keyedAt } from "./keyedAt";
 import { listKeys } from "./listKeys";
+import { rootGiver } from "./rootGiver";
 import { rootSections } from "./rootSections";
 import { statedBy } from "./statedBy";
 import { statementInterval } from "./statementInterval";
@@ -63,12 +64,7 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
       const freed: ReturnType<typeof freedBy> = freedBy(staging, bases);
       const active: readonly number[] = [...activeAt(staging, seconds, second)];
 
-      /** What gives a root its place just before the second, or at the first one of its body. */
-      const giver = (body: number): IRootSection["by"] | null =>
-        sections.find(({ body: other, interval: { start, end } }) => {
-          const isFirst: boolean = start === seconds[staging.bodies[body]!.from]!;
-          return other === body && (start < second || (isFirst && start === second)) && second <= end;
-        })?.by ?? null;
+      const giver = (body: number): IRootSection["by"] | null => rootGiver(timed, sections, body, second);
       const isUnplaced = (body: number): boolean =>
         staging.bodies[body]!.start === null && second === seconds[staging.bodies[body]!.from]!;
       const isWished = (body: number): boolean =>

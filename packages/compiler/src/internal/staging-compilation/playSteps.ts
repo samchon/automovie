@@ -22,6 +22,7 @@ import { meetContacts } from "./meetContacts";
 import { nameSwings } from "./nameSwings";
 import { placeRests } from "./placeRests";
 import { playMovement } from "./playMovement";
+import { settleKept } from "./settleKept";
 import { settleSeconds } from "./settleSeconds";
 import { settleStep } from "./settleStep";
 import { stagingFinding } from "./stagingFinding";
@@ -43,9 +44,9 @@ interface IPlayedSteps extends IPlayed {
 /**
  * Work out the movement of all bodies at the seconds that are known.
  *
- * What is stated is laid once for all, and before it the frames that hang on the seconds alone. Then
- * each step finishes its bodies on what the steps before it have finished, so nothing is repeated
- * until two bodies agree.
+ * What is stated is laid once for all, and before it the frames that hang on the seconds alone.
+ * Behind it the values are found that a statement keeps from a later moment. Then each step finishes
+ * its bodies on what the steps before it have finished, so nothing is repeated until two bodies agree.
  *
  * Within a step the first way of each root that its mass will carry says where the touches
  * rest, and from then on they are held there. The poses at the targets come next. What leaves a
@@ -79,6 +80,10 @@ export function playSteps(
   const base: ReturnType<typeof layBase> = layBase(timed);
   if (!base.success) return base;
   let movement: IMovement = { ...base.value, led: [], corrections: [], masses: [] };
+  // Everything is laid from the begin of the staging on, so nothing counts as finished.
+  const settledValues: IAutoMovieStagingResult<ITimed> = settleKept(timed, movement, -Infinity);
+  if (!settledValues.success) return settledValues;
+  timed = settledValues.value;
   let look: AutoMovieKinematicsBaseChecking.ILast | null = null;
   const knots: ISolvedKnot[] = [];
   const held: IAutoMovieStagingHeld[] = [];
