@@ -42,7 +42,7 @@ export function createState(
     rigidsBefore: laid.rigids, momenta, momentaBefore: momenta, gains: new Float64Array(6 * rigids.length),
     turnsBefore: laid.turns, grips: laid.turns, bonds: new Float64Array(4 * holds.length), spots: [], loosed: new Set(),
     step: 0, calm: 0, level: LEVEL, give: (SINKS * distance) / (mass * FALL),
-    marks: new Uint8Array(slots), anchors: new Float64Array(3 * slots), sunk: new Float64Array(slots), parted: new Uint8Array(holds.length), gone: [],
+    marks: new Uint8Array(slots), anchors: new Float64Array(3 * slots), sunk: new Float64Array(slots), laps: [], parted: new Uint8Array(holds.length), gone: [],
     rest: laid.places, rigidsRest: laid.rigids, since: second,
   };
 }

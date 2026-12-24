@@ -1,0 +1,74 @@
+import type { IBoxTree } from "./IBoxTree";
+import type { ILooseCase } from "./ILooseCase";
+import type { ILooseCross } from "./ILooseCross";
+import type { ILooseLapPair } from "./ILooseLapPair";
+import type { ILooseState } from "./ILooseState";
+import type { ILooseWeave } from "./ILooseWeave";
+import { boundPoints } from "./boundPoints";
+import { buildBoxTree } from "./buildBoxTree";
+import { findBoxes } from "./findBoxes";
+import { findCross } from "./findCross";
+import { readFoot } from "./readFoot";
+import { recallLap } from "./recallLap";
+
+/**
+ * Longest step in which something moves, seconds. A longer one only asks whether everything rests, and what
+ * goes farther in it than in this time does not.
+ */
+const LONGEST: number = 1 / 60;
+
+/**
+ * List where cords can meet each other within a step.
+ *
+ * No piece goes farther in it than twice the greatest present speed of its ends, plus what the weight
+ * gives. The speed that all points share brings nothing nearer to anything else, so it does not count.
+ * Two pieces that can meet are listed with the points of each on the other one, and then by themselves. Of
+ * those that only resist each other the pieces alone count.
+ *
+ * @param length Seconds of the step. With 0 only what is nearer than the tolerance is listed.
+ */
+export function listNearLaps(
+  one: ILooseCase,
+  weave: ILooseWeave,
+  { places, speeds, laps }: Pick<ILooseState, "places" | "speeds" | "laps">,
+  length: number,
+): readonly ILooseLapPair[] {
+  const { cords, owners, masses, pieces, ties, distance, props: { gravity } } = one;
+  const count: number = pieces.length / 2;
+  if (weave.crosses.size === 0 || count < 2) return [];
+  const { last, gone } = recallLap(laps, weave.chains, masses.length);
+  const mean: readonly number[] = [0, 1, 2].map((axis) => masses.reduce((sum, _, point) => sum + speeds[3 * point + axis] / masses.length, 0));
+  const fast: readonly number[] = Array.from(masses, (_, point) => Math.sqrt([0, 1, 2].reduce((sum, axis) => sum + (speeds[3 * point + axis] - mean[axis]) ** 2, 0)));
+  const time: number = Math.min(length, LONGEST);
+  const falls: number = time * time * Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2) + distance / 2;
+  const groups: readonly (readonly number[])[] = Array.from({ length: count }, (_, piece) => [pieces[2 * piece], pieces[2 * piece + 1]]);
+  const goes: readonly number[] = groups.map(([a, b]) => 2 * time * Math.max(fast[a], fast[b]) + falls);
+  const boxes: Float64Array = boundPoints([places], groups, groups.map(([a], piece) => cords[owners[a]].cord.radius + goes[piece]));
+  const tree: IBoxTree = buildBoxTree(boxes);
+  const fixed: ReadonlySet<number> = new Set(ties.map(({ point }) => point));
+
+  const listed: Map<number, ILooseLapPair> = new Map();
+  function add(a: number, b: number, cross: ILooseCross): void {
+    if (!listed.has(a * count + b)) listed.set(a * count + b, { a, b, cross, last: last(a, b), gone: gone(a, b) });
+  }
+  function meet(a: number, b: number, cross: ILooseCross): void {
+    if ([...groups[a], ...groups[b]].every((point) => fixed.has(point))) return;
+    if (cross.rule.kind !== "passes") {
+      for (const point of groups[a]) add(point, b, cross);
+      for (const point of groups[b]) add(point, a, cross);
+    }
+    add(masses.length + a, b, cross);
+  }
+  for (let a: number = 0; a < count; ++a)
+    for (const b of findBoxes(tree, boxes, boxes, a, a + 1)) {
+      const cross: ILooseCross | null = findCross(one, weave, a, b);
+      if (cross && readFoot(one, masses.length + a, b, places).length < cross.near + goes[a] + goes[b]) meet(a, b, cross);
+    }
+  // What is stuck holds however far it is drawn away.
+  for (const { a, b, mark } of laps) {
+    const own: number = a < masses.length ? weave.chains.around[a][0] : a - masses.length;
+    const cross: ILooseCross | null = mark === 3 ? findCross(one, weave, own, b) : null;
+    if (cross?.rule.kind === "sticks") add(a, b, cross);
+  }
+  return [...listed.values()];
+}

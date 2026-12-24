@@ -3,6 +3,7 @@ import type { ILooseCoupling } from "./ILooseCoupling";
 import type { ILooseMeet } from "./ILooseMeet";
 import type { ILoosePair } from "./ILoosePair";
 import type { ILooseSystem } from "./ILooseSystem";
+import type { ILooseWeave } from "./ILooseWeave";
 
 /** What holds between two known seconds. */
 export interface ILooseSpan {
@@ -26,6 +27,9 @@ export interface ILooseSpan {
 
   /** Every solid of a rigid body with every solid that it may meet. */
   readonly meets: readonly ILooseMeet[];
+
+  /** How cords meet each other and themselves. */
+  readonly weave: ILooseWeave;
 
   /** Forces beside weight on each rigid body, without the ties that parted. */
   readonly outside: readonly (AutoMoviePhysicsInfluencePreparing.IReader | null)[];

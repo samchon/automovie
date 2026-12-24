@@ -55,7 +55,8 @@ export function layLengths(moving: ILooseCase, given: ILooseState, second: numbe
     ...createState(one, { places, speeds: new Float64Array(speeds.length), rigids: rigids.map((value, k) => (k % STATE < 7 ? value : 0)), turns }, second, bases),
     lengths: lengths.map((length, piece) => (one.gives[piece] > 0 ? long[piece] : length)), bonds: given.bonds, parted: given.parted,
   };
-  const span: ILooseSpan = { ...prepareSpan(one, second, second + 1, from), pairs: [], meets: [], shape: null };
+  const free: ILooseSpan = prepareSpan(one, second, second + 1, from);
+  const span: ILooseSpan = { ...free, pairs: [], meets: [], weave: { ...free.weave, crosses: new Map() }, shape: null };
   let found: ILooseState = from;
   let left: number = Infinity;
   for (let round: number = 0; round < ROUNDS && left > SETTLED * one.distance; ++round) {

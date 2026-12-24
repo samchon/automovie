@@ -1,3 +1,4 @@
+import type { ILooseLap } from "./ILooseLap";
 import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseSwept } from "./ILooseSwept";
 
@@ -107,6 +108,9 @@ export interface ILooseState {
 
   /** Metres by which each of them overlapped the solid at the begin and still does. They push nothing. */
   sunk: Float64Array;
+
+  /** Places at which cords touch each other or themselves. */
+  laps: readonly ILooseLap[];
 
   /** Whether each hold has let go. */
   parted: Uint8Array;

@@ -5,6 +5,7 @@ import { STATE } from "../free-flight/STATE";
 import { writeRoot } from "../free-flight/writeRoot";
 import { HELD } from "./HELD";
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseLap } from "./ILooseLap";
 import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseState } from "./ILooseState";
 import { MOMENTA } from "./MOMENTA";
@@ -14,6 +15,7 @@ import { layStart } from "./layStart";
 import { namePart } from "./namePart";
 import { readHinge } from "./readHinge";
 import { readStartBases } from "./readStartBases";
+import { unpackLaps } from "./unpackLaps";
 
 /** Numbers with which every memory begins. */
 const HEAD: number = 10;
@@ -137,7 +139,12 @@ function readMemory({ cords, masses, solids, holds, gives, rigids: bodies, group
   const joined: number = gives.length + HELD * holds.length;
   const loosed: Set<number> = new Set();
   const spots: ILooseSpot[] = [];
-  for (const [number, memory] of memories.entries()) {
+  const laps: ILooseLap[] = [];
+  for (const [number, whole] of memories.entries()) {
+    const read = number < cords.length ? unpackLaps(whole) : { memory: whole, laps: [] };
+    if (!read) return null;
+    const { memory } = read;
+    laps.push(...read.laps);
     if (memory.length < HEAD || !memory.every(Number.isFinite)) return null;
     if (memory[5] !== solids.length || memory[6] !== holds.length || memory[8] !== masses.length || memory[9] !== bodies.length) return null;
     const gone: number = memory[7];
@@ -190,6 +197,6 @@ function readMemory({ cords, masses, solids, holds, gives, rigids: bodies, group
   }
   return {
     ...state, before, past, rates, rest, bases, attitudes, attitudesBefore, rigids: rigidsNow, rigidsBefore, rigidsRest, momenta, momentaBefore,
-    turns: turnsNow, turnsBefore, grips, loosed, spots,
+    turns: turnsNow, turnsBefore, grips, loosed, spots, laps,
   };
 }

@@ -9,6 +9,7 @@ import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseState } from "./ILooseState";
 import { MOMENTA } from "./MOMENTA";
 import { SPOTS } from "./SPOTS";
+import { packLaps } from "./packLaps";
 import { readBase } from "./readBase";
 
 /**
@@ -21,7 +22,7 @@ import { readBase } from "./readBase";
  * Then a cord holds the last place, speed and rate of each point, the place of its rest and the
  * place on its rest shape, the length and the pull of each piece, how it was turned now and one
  * step before, and for each solid the mark, the anchor and the free depth of each point and
- * piece.
+ * piece, and last the places at which it touches a cord.
  *
  * Rigid bodies hold their states about their centres of mass now and one step before, both
  * momenta, the last gains, the place of their rest, what their joints pull, and the
@@ -42,7 +43,7 @@ export function packMemory(
     state.step, state.calm, state.level, state.give, state.since, count, holds.length, gone.length, masses.length, bodies.length,
     ...gone, ...state.bonds, ...state.pulls.subarray(gives.length, joined), ...state.pulls.subarray(joined + HELD * hinges.length, joined + HELD * hinges.length + relations.length),
   ];
-  const lines = cords.map(({ part, first, count: own, start, pieces }): AutoMoviePhysicsLooseSimulation.IState => {
+  const lines = cords.map(({ part, first, count: own, start, pieces }, cord): AutoMoviePhysicsLooseSimulation.IState => {
     function points(all: Float64Array): Float64Array {
       return all.slice(3 * first, 3 * (first + own));
     }
@@ -58,7 +59,7 @@ export function packMemory(
         ...state.lengths.subarray(start, start + pieces), ...state.pulls.subarray(start, start + pieces),
         ...state.attitudes.subarray(4 * start, 4 * (start + pieces)), ...state.attitudesBefore.subarray(4 * start, 4 * (start + pieces)),
         ...slots.map((slot) => state.marks[slot]), ...slots.flatMap((slot) => [...state.anchors.subarray(3 * slot, 3 * slot + 3)]),
-        ...slots.map((slot) => state.sunk[slot]),
+        ...slots.map((slot) => state.sunk[slot]), ...packLaps(one, state.laps, cord),
       ]),
     };
   });
