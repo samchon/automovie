@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieResolvedPieces,
-  IAutoMovieStagingResult,
-} from "@automovie/interface";
-import type { AutoMovieKinematicsClearanceMeasuring } from "@automovie/kinematics";
+import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { IKeptGap } from "./IKeptGap";
 import type { IMovement } from "./IMovement";
@@ -17,7 +13,9 @@ import { playMovement } from "./playMovement";
  * Lead the bodies of a step around what they come too near to.
  *
  * All ways are laid on the movement as it was handed over, so none lies on an older one of the same
- * pair. The answer names every pair that is known by then. It ends, because the searches are counted.
+ * pair. They are searched once. What a way comes near to itself is found by the look at the whole
+ * movement and told, or asked for by the one further round of the step. The answer names every pair
+ * that is known by then.
  *
  * @param start The movement without any way around.
  * @param known Pairs that were too near before, and that keep what they were asked for.
@@ -28,51 +26,27 @@ export function leadAround(
   step: number,
   known: readonly IKeptGap[],
 ): IAutoMovieStagingResult<IMovement> {
-  const look = (
-    movement: IMovement,
-    last: AutoMovieKinematicsClearanceMeasuring.ILast | null,
-  ): AutoMovieKinematicsClearanceMeasuring.ILast => {
-    const measured: ReturnType<typeof measureClearance> = measureClearance(
-      timed,
-      movement,
-      step,
-      last,
-    );
-    findingsOf(measured).forEach((finding) => timed.passes.tell(finding));
-    return measured.value!;
-  };
-  const below: AutoMovieKinematicsClearanceMeasuring.ILast = look(start, null);
-  let { gaps } = listPairs(timed, step, known, below.measured, false);
-  let movement: IMovement = { ...start, gaps };
-  for (let search: number = 1;; ++search) {
-    const found: ReturnType<typeof findDepartures> = findDepartures(
-      timed,
-      start,
-      gaps,
-      below.measured,
-    );
-    findingsOf(found).forEach((finding) => timed.passes.tell(finding));
-    const ways: readonly IAutoMovieResolvedPieces[] = found.value ?? [];
-    if (ways.length === 0) return { success: true, value: movement };
-    const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
-      ...start,
-      gaps,
-      corrections: [...start.corrections, ...ways],
-    });
-    if (!played.success) return played;
-    movement = played.value;
-    if (search === SEARCHES) return played;
-    const listed: ReturnType<typeof listPairs> = listPairs(
-      timed,
-      step,
-      gaps,
-      look(movement, below).measured,
-      true,
-    );
-    if (!listed.grown) return played;
-    ({ gaps } = listed);
-  }
+  const below: ReturnType<typeof measureClearance> = measureClearance(
+    timed,
+    start,
+    step,
+    null,
+  );
+  findingsOf(below).forEach((finding) => timed.passes.tell(finding));
+  const { measured } = below.value!;
+  const { gaps } = listPairs(timed, step, known, measured, false);
+  const ways: ReturnType<typeof findDepartures> = findDepartures(
+    timed,
+    start,
+    gaps,
+    measured,
+  );
+  findingsOf(ways).forEach((finding) => timed.passes.tell(finding));
+  return ways.value.length === 0
+    ? { success: true, value: { ...start, gaps } }
+    : playMovement(timed, {
+        ...start,
+        gaps,
+        corrections: [...start.corrections, ...ways.value],
+      });
 }
-
-/** How often ways are searched. The second time asks for what the first ways have come near to. */
-const SEARCHES: number = 2;

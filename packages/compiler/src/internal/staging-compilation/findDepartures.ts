@@ -25,12 +25,6 @@ import { writeDeparture } from "./writeDeparture";
 
 type IMeasured = AutoMovieKinematicsClearanceMeasuring.IMeasured;
 
-/** Most poses of one search. One that leads held links back costs several sweeps. */
-const POSES: Readonly<Record<"free" | "tied", number>> = {
-  free: 20_000,
-  tied: 5_000,
-};
-
 /**
  * Lead the bodies around what they come too near to, as differences from the movement.
  *
@@ -38,8 +32,9 @@ const POSES: Readonly<Record<"free" | "tied", number>> = {
  * gets one way past everything that is near it in one time. Where both bodies of a pair leave their
  * way, each is led away from where the other one was by half of what is missing.
  *
- * Where no way is found nothing is laid. The pair is then left to a solve at its worst second, and the
- * report names what remains.
+ * Each way is one more key at the deepest second. Of what may leave its way the first that gets past
+ * everything does, or else the one after which least is missing. What remains is left to a solve at its
+ * worst second, and the report names it.
  *
  * @param gaps The pairs that are known, with what they are asked to keep.
  * @param measured What was read of this very movement.
@@ -80,6 +75,7 @@ export function findDepartures(
       interval,
       own as readonly IBreach[],
     );
+    let best: IFound | null = null;
     for (const departing of listDeparting(
       timed,
       pieces,
@@ -87,24 +83,28 @@ export function findDepartures(
       links,
       interval,
     )) {
-      const found: AutoMoviePhysicsWaySearch.IFound | null = search(
-        departing,
-        stages,
-      );
-      if (found?.type !== "found") continue;
-      departures.push(
-        ...writeDeparture(staging.bodies[body]!.rig, departing, found.departures),
-      );
-      break;
+      const way: AutoMoviePhysicsWaySearch.IWay = search(departing, stages);
+      if (way.departures.length === 0) continue;
+      if (best === null || missingOf(way) < missingOf(best.way))
+        best = { departing, way };
+      if (way.left === null) break;
     }
+    if (best !== null)
+      departures.push(
+        ...writeDeparture(
+          staging.bodies[body]!.rig,
+          best.departing,
+          best.way.departures,
+        ),
+      );
   }
   return answerWith(departures, findings);
 
   function search(
     departing: IDeparting,
     stages: readonly AutoMoviePhysicsWaySearch.IStage[],
-  ): AutoMoviePhysicsWaySearch.IFound | null {
-    const { body, coordinates, interval, root, tied } = departing;
+  ): AutoMoviePhysicsWaySearch.IWay {
+    const { body, coordinates, interval, root } = departing;
     const { findings: unread, ...ways } = prepareDeparture(
       timed,
       pieces,
@@ -130,12 +130,10 @@ export function findDepartures(
     const answer: ReturnType<IPasses["findWay"]> = passes.findWay({
       ...ways,
       bodies,
-      interval,
+      seconds: reader.seconds(interval),
       stages,
       freedoms,
       slack: (clearance?.tolerance ?? tolerance.distance) / 2,
-      extra: [],
-      most: POSES[tied.length > 0 ? "tied" : "free"],
     });
     findings.push(
       ...[...findingsOf(answer), ...unread].map((one) => ({ ...one, segments: ["bodies", body] })),
@@ -202,6 +200,17 @@ export function findDepartures(
           found.add(one.body);
     return found;
   }
+}
+
+/** What leaves its way, and how. */
+interface IFound {
+  readonly departing: IDeparting;
+  readonly way: AutoMoviePhysicsWaySearch.IWay;
+}
+
+/** Metres that a way still misses most. */
+function missingOf({ left }: AutoMoviePhysicsWaySearch.IWay): number {
+  return left?.missing ?? 0;
 }
 
 /** A known pair with the breach that was read of it. */
