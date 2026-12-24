@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerReader,
+  IAutoMovieCoordinateReference,
   IAutoMovieFrameReference,
   IAutoMovieResolvedFrame,
   IAutoMovieStagedMotion,
@@ -13,9 +14,12 @@ import { answerWith } from "../staged-answers/answerWith";
 import type { IFrameNames } from "../staging-reading/IFrameNames";
 import type { IReadingReport } from "../staging-reading/IReadingReport";
 import type { IRigLayout } from "../staging-reading/IRigLayout";
+import type { ReadingPath } from "../staging-reading/ReadingPath";
 import { addFinding } from "../staging-reading/addFinding";
+import { findRigCoordinate } from "../staging-reading/findRigCoordinate";
 import { layoutRig } from "../staging-reading/layoutRig";
 import { openReport } from "../staging-reading/openReport";
+import { refuseName } from "../staging-reading/refuseName";
 import { resolveFrame } from "../staging-reading/resolveFrame";
 import type { FramePlacer } from "./FramePlacer";
 import { StagedMoments } from "./StagedMoments";
@@ -49,13 +53,25 @@ export function prepareFrames(
       return layout;
     },
     momentOf: (moment, segments) => moments.number(moment, segments),
-    statementsOf: (_, segments) => {
-      addFinding(report, {
-        kind: "unsupported", segments: segments.slice(0, -1), expected: "A frame of the finished motion",
-        reason: "A frame asks where the base alone would put a body, and a motion does not keep its bases.", fix: "Ask a staging for it, or name the frame itself.",
-      });
-      return [];
-    },
+    // Only a frame of the base alone names statements, and those are settled before.
+    statementsOf: () => [],
+  };
+  const rangeOf = (coordinate: IAutoMovieCoordinateReference, segments: ReadingPath): readonly [number, number] | null => {
+    const body: number | undefined = names.bodies.get(coordinate.body);
+    if (body === undefined) {
+      refuseName(report, [...segments, "body"], coordinate.body, "a body of the motion", new Set(names.bodies.keys()));
+      return null;
+    }
+    const layout: IRigLayout | null = names.layoutOf(body);
+    const number: number | null = layout && findRigCoordinate(layout, report, segments, coordinate);
+    if (number === null) return null;
+    const { least, most } = motion.bodies[body]!.rig.coordinates[number]!;
+    if (Number.isFinite(least) && Number.isFinite(most)) return [least, most];
+    addFinding(report, {
+      kind: "missing", segments, value: coordinate.of, expected: "A coordinate with a least and a greatest value",
+      reason: `"${coordinate.of}" has no whole range, so no place in it has a value. The frame is read without it.`, fix: "State the number itself.",
+    });
+    return null;
   };
 
   const known: Map<string, IAutoMovieResolvedFrame | null> = new Map();
@@ -64,7 +80,7 @@ export function prepareFrames(
     const before: IAutoMovieResolvedFrame | null | undefined = known.get(text);
     if (before !== undefined) return before;
     const segments: readonly (string | number)[] = ["frames", index];
-    const found: IAutoMovieResolvedFrame | null = resolveFrame(names, report, segments, settleFrame(report, segments, reference));
+    const found: IAutoMovieResolvedFrame | null = resolveFrame(names, report, segments, settleFrame(report, segments, reference, rangeOf));
     known.set(text, found);
     return found;
   });

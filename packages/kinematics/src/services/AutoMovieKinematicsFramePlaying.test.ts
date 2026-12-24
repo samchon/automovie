@@ -346,7 +346,8 @@ describe("Following frames of a motion", (): void => {
     assert.deepEqual(at({ type: "instant", id: "lift", later: 1 }), ["unsupported frames.0.at.later"]);
     assert.deepEqual(at({ type: "between", from: { type: "instant", id: "start" }, to: { type: "instant", id: "start" }, share: 2 }), ["range frames.0.at.share"]);
     const by = { position: NONE, rotation: UPRIGHT };
-    assert.deepEqual(faults({ type: "offset", from: on(0), by, shift: { y: { type: "range", coordinate: { body: "body-0", of: "slew" }, share: 0.5 } } }), ["unsupported frames.0.shift.y"]);
+    assert.deepEqual(faults({ type: "offset", from: on(0), by, shift: { y: { type: "range", coordinate: { body: "body-0", of: "slew" }, share: 0.5 } } }), ["missing frames.0.shift.y.coordinate"]);
+    assert.deepEqual(faults({ type: "offset", from: on(0), by, shift: { y: { type: "range", coordinate: { body: "body-9", of: "slew" }, share: 0.5 } } }), ["reference frames.0.shift.y.coordinate.body"]);
     assert.deepEqual(faults({ type: "offset", from: on(0), by, scatter: { seed: 1, distance: NONE, angle: NONE } }), ["unsupported frames.0.scatter"]);
     assert.deepEqual(faults(on(0), on(9), { type: "between", members: [{ frame: on(8), weight: 1 }, { frame: on(0, "tail"), weight: 1 }] }), [
       "reference frames.1.body", "reference frames.2.members.0.frame.body", "reference frames.2.members.1.frame.frame",

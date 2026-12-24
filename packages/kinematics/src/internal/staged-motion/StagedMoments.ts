@@ -66,16 +66,17 @@ export class StagedMoments {
       const share: number = reference.share > 0 ? Math.min(reference.share, 1) : 0;
       return from !== null && to !== null ? from + share * (to - from) : null;
     }
-    if (reference.later !== undefined) {
+    const { later } = reference;
+    if (later !== undefined)
       addFinding(this.report, {
-        kind: "unsupported", segments: [...segments, "later"], value: reference.later, expected: "A pass", reason: "A reader of a motion stands in no pass of a cycle, so none is later than its own.",
+        kind: "unsupported", segments: [...segments, "later"], value: later, expected: "A pass",
+        reason: "A reader of a motion stands in no pass of a cycle, so none is later than its own. It is counted from the first pass.",
         fix: "State the pass itself.",
       });
-      return null;
-    }
     const [field, name, kind] = reference.type === "instant" ? (["id", reference.id, "instant"] as const) : (["statement", reference.statement, reference.side] as const);
     const known: readonly IStated[] = this.stated[kind];
-    const found: IStated | undefined = known.find(({ statement }) => this.names(statement, name.split("/"), reference.pass));
+    const find = (pass: number | undefined): IStated | undefined => known.find(({ statement }) => this.names(statement, name.split("/"), pass));
+    const found: IStated | undefined = find(reference.pass ?? later) ?? (later === undefined ? undefined : find(undefined));
     if (!found) {
       const what: string = kind === "instant" ? "an instant of the motion" : `a statement of which the motion tells the ${kind}`;
       refuseName(this.report, [...segments, field], name, what, new Set(known.map(({ statement: { path, passes } }) => path.slice(Math.min(passes.length, 1)).join("/"))));
