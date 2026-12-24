@@ -4,7 +4,7 @@ import { CONTACT_MODES } from "./CONTACT_MODES";
 import type { ContactModeMaterial } from "./ContactModeMaterial";
 import type { IProductionContactMode } from "./IProductionContactMode";
 import type { IProductionContactVoice } from "./IProductionContactVoice";
-import type { IProductionContactVoiceParticipant } from "./IProductionContactVoiceParticipant";
+import { beamThickness } from "./beamThickness";
 import { resolveContactMaterial } from "./resolveContactMaterial";
 
 /**
@@ -12,8 +12,10 @@ import { resolveContactMaterial } from "./resolveContactMaterial";
  * contact-noise burst, the amplitude its impulse or impact speed gives and how
  * long it rings.
  *
- * A contact without quantities, from a plan stored before they existed, is one
- * soft participant of the reference size struck at the reference speed.
+ * A body that rings by its substance bends along its length and along its width,
+ * each with a share of the sound by its own span. A bar has nearly no width, so it
+ * sounds as a bar, and a pane by both. Ground has no size, so of it only the burst
+ * is heard.
  *
  * Modes outside [audibleHz, nyquistHz) are dropped: below the audible band they
  * would only spend samples, and at or above Nyquist they would alias. The voice
@@ -21,22 +23,13 @@ import { resolveContactMaterial } from "./resolveContactMaterial";
  * constants, after a declared contact has ended.
  */
 export function productionContactVoice(
-  contact: IAutoMovieProductionSoundEvent.IContact | undefined,
+  { participants, impactSpeed, strike }: IAutoMovieProductionSoundEvent.IContact,
   nyquistHz: number,
 ): IProductionContactVoice {
-  const participants: readonly IProductionContactVoiceParticipant[] =
-    contact?.participants ?? [
-      {
-        material: "soft",
-        sizeMeters: CONTACT_MODES.referenceSizeMeters,
-      },
-    ];
   const modes: IProductionContactMode[] = [];
   let burstSeconds: number = 0;
-  for (const participant of participants) {
-    const row: ContactModeMaterial = resolveContactMaterial(
-      participant.material,
-    );
+  for (const { material, edges } of participants) {
+    const row: ContactModeMaterial = resolveContactMaterial(material);
     burstSeconds = Math.max(burstSeconds, row.contactSeconds);
     if (row.kind === "modes") {
       modes.push(
@@ -44,21 +37,22 @@ export function productionContactVoice(
       );
       continue;
     }
-    CONTACT_MODES.beamRoots.forEach(
-      (root: number, index: number): void => {
+    if (!edges) continue;
+    const [length, width] = edges;
+    const thickness: number = beamThickness(row, edges);
+    for (const span of [length, width])
+      CONTACT_MODES.beamRoots.forEach((root: number, index: number): void => {
         const hz: number =
-          (root * root * row.waveSpeed * (row.slenderness ?? CONTACT_MODES.slenderness)) /
-          (2 * Math.PI * Math.sqrt(12) * participant.sizeMeters);
-        if (hz < CONTACT_MODES.audibleHz || hz >= nyquistHz) return;
+          (root * root * row.waveSpeed * thickness) /
+          (2 * Math.PI * Math.sqrt(12) * span * span);
+        if (!(hz >= CONTACT_MODES.audibleHz && hz < nyquistHz)) return;
         modes.push({
           hz,
           decaySeconds: 1 / (Math.PI * hz * row.lossFactor),
-          gain: CONTACT_MODES.beamGains[index]!,
+          gain: (CONTACT_MODES.beamGains[index]! * span) / (length + width),
         });
-      },
-    );
+      });
   }
-  const strike: IAutoMovieProductionSoundEvent.IContact["strike"] = contact?.strike;
   burstSeconds = strike?.seconds ?? burstSeconds;
   const slowest: number = modes.reduce(
     (longest: number, mode: IProductionContactMode): number =>
@@ -68,10 +62,7 @@ export function productionContactVoice(
   return {
     modes,
     burstSeconds,
-    level: strike
-      ? strike.impulse / CONTACT_MODES.referenceImpulse
-      : (contact?.impactSpeed ?? CONTACT_MODES.referenceSpeed) /
-        CONTACT_MODES.referenceSpeed,
+    level: strike?.impulse ?? impactSpeed,
     seconds: Math.log(1000) * slowest + (strike?.seconds ?? 0),
   };
 }

@@ -1,14 +1,15 @@
 import type {
+  AutoMovieAcousticMaterial,
   AutoMovieCompilerSide,
   IAutoMovieCompilerFilm,
   IAutoMovieFilmView,
-  IAutoMovieProductionSoundEvent,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
 import type { frameInputs } from "../camera/frameInputs";
+import type { ContactEdges } from "../contact-foley/ContactEdges";
 import type { IStagedScene } from "../staged/IStagedScene";
 
 /** A prepared shot, with what moves in its scene. */
@@ -23,10 +24,10 @@ export interface IShotReader {
     readonly position: IAutoMovieVector3 | null;
     readonly sweep: IAutoMovieCompilerFilm.ISweep | null;
   }[];
-  /** What each subject of a contact sounds as, and whether its size could be measured. */
+  /** What the model of each subject of a contact tells of its sound. What it does not tell is undefined. */
   readonly contacts: ReadonlyMap<string, {
-    readonly participant: IAutoMovieProductionSoundEvent.IContactParticipant;
-    readonly measured: boolean;
+    readonly material: AutoMovieAcousticMaterial | undefined;
+    readonly edges: ContactEdges | undefined;
   }>;
   /** The picture at a film second. Null where the scene has no pose or the camera no place. */
   read(

@@ -10,7 +10,7 @@ export interface IReadSoundOccurrence {
 
   /**
    * What struck what, derived from the same current samples as the mass. It adds
-   * to `gaps` each quantity that a reference stands in for.
+   * to `gaps` what each body lacks that is left out of the contact.
    */
   contact?: (gaps: IContactGap[]) => IAutoMovieProductionSoundEvent.IContact;
 }

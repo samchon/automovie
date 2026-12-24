@@ -83,8 +83,8 @@ export interface IAutoMovieModel {
   outputs?: readonly IAutoMovieModelOutput[];
 
   /**
-   * The material class this model sounds as in a contact event. Omitted, the
-   * production mixer plays it as `"soft"`, a damped thud.
+   * What this model sounds as in a contact where the touched material does not say.
+   * Omitted, such a contact does not let it be heard, and a warning names it.
    */
   acoustic?: AutoMovieAcousticMaterial;
 

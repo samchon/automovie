@@ -1,5 +1,6 @@
 /**
- * A rigid body ringing with free-free beam modes.
+ * A rigid body that rings by bending, with the modes of a free-free beam along
+ * each of its two longer edges.
  */
 export interface IBeamContactMode {
   kind: "beam";
@@ -15,7 +16,7 @@ export interface IBeamContactMode {
   lossFactor: number;
 
   /**
-   * Thickness over length, or undefined for the slenderness of the table.
+   * Thickness over length, or undefined for the thickness of the shape.
    */
   slenderness?: number | undefined;
 

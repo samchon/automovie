@@ -45,19 +45,19 @@ function contact(
 
 function participant(
   material: IAutoMovieProductionSoundEvent.IContactParticipant["material"],
-  sizeMeters: number,
+  length: number,
 ): IAutoMovieProductionSoundEvent.IContactParticipant {
-  return { subject: "struck", material, sizeMeters };
+  return { subject: "struck", material, edges: [length, 0.05 * length, 0.05 * length] };
 }
 
 /**
- * The lowest free-free beam mode of a glass body of length L, thickness 0.05 L,
+ * The lowest free-free beam mode of a glass bar of length L, thickness 0.05 L,
  * from soda-lime glass's 70 GPa and 2500 kg/m^3.
  */
-function glassFundamental(sizeMeters: number): number {
+function glassFundamental(length: number): number {
   return (
     (4.730041 * 4.730041 * Math.sqrt(70e9 / 2500) * 0.05) /
-    (2 * Math.PI * Math.sqrt(12) * sizeMeters)
+    (2 * Math.PI * Math.sqrt(12) * length)
   );
 }
 
@@ -116,6 +116,11 @@ test("a longer contact rings a mode by the spectrum of its pulse", (): void => {
   // The sound grows with the impulse, whatever the impact speed.
   const hard: number = tailEnergy(contact([bell], 5, { impulse: 3, seconds: 0.001 }));
   assert.ok(nclose(Math.sqrt(hard / half), 3, 1e-5));
+});
+
+test("a contact of which no body is known is silent, however hard it is", (): void => {
+  assert.ok(contact([], 5).every((value: number): boolean => value === 0));
+  assert.equal(renderEventSignal({ ...event, kind: "contact" }, RATE, 100).length, 0);
 });
 
 test("an event plays its own recording and its own graph from its place", (): void => {

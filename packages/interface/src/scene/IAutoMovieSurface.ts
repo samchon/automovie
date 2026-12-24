@@ -96,8 +96,8 @@ export interface IAutoMovieSurface {
 
   /**
    * The class this patch sounds as when a foot or a body strikes it: a parquet
-   * floor is `"wood"`, a paved yard `"stone"`. Omitted, the production mixer
-   * plays it as `"soft"`, a damped thud.
+   * floor is `"wood"`, a paved yard `"stone"`. Omitted, the class of its
+   * `material` counts, and without one the patch is not heard, with a warning.
    */
   acoustic?: AutoMovieAcousticMaterial;
 

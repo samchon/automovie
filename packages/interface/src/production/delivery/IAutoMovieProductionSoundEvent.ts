@@ -137,9 +137,9 @@ export interface IAutoMovieProductionSoundEvent {
    * What struck what, and how hard, for a `contact` event: the quantities the
    * mixer synthesizes its modal foley from.
    *
-   * The planner sets it on every `contact` event and omits it on other kinds. A
-   * plan stored before this field existed omits it on contacts too, and the
-   * mixer then plays one `"soft"` participant of 0.3 m struck at 1 m/s.
+   * Omitted for other kinds and for what slides, which has its own `sound`. A
+   * contact without it, or without a participant, is silent unless it has a
+   * source.
    */
   contact?: IAutoMovieProductionSoundEvent.IContact;
 
@@ -195,8 +195,8 @@ export namespace IAutoMovieProductionSoundEvent {
   export interface IContact {
     /**
      * The bodies in contact; each rings with its own material's modes at its
-     * own size. A contract event has one per subject in authored order, and an
-     * undeclared touch one per body that it joins.
+     * own size. A contract event has them in the authored order of its subjects.
+     * A body of which nothing tells the sound is left out, with a warning.
      */
     participants: IContactParticipant[];
 
@@ -226,16 +226,19 @@ export namespace IAutoMovieProductionSoundEvent {
 
     /**
      * The `acoustic` of the material of the solid or loose part that is touched,
-     * otherwise that of the subject's model, or `"soft"` when neither states one.
+     * otherwise that of the subject's model.
      */
     material: AutoMovieAcousticMaterial;
 
     /**
-     * Largest edge in metres of the model's rest-pose box, times the largest
-     * absolute scale component a scene node has at the event; 0.3 m when the
-     * model is absent or has no vertex, with a warning. Rigid materials ring at a pitch
-     * inversely proportional to it.
+     * Edges in metres, longest first, of the box around the subject's model at
+     * rest, or around the touched solid where no model has a shape. A rigid
+     * material rings by bending along the two longer ones with the thickness of
+     * the shortest.
+     *
+     * Null for ground, which does not ring, so that only the noise of the touch
+     * is heard, and for a body without a shape whose material needs no size.
      */
-    sizeMeters: number;
+    edges: readonly [number, number, number] | null;
   }
 }

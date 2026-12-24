@@ -64,7 +64,7 @@ describe("mixFilmSound", (): void => {
     densityGain: 1,
     pan: 1 / Math.hypot(1, 2),
     attenuation: 1 / (1 + 0.08 * 5),
-    contact: { participants: [{ subject: "door", material: "wood", sizeMeters: 0.9 }], impactSpeed: 2 },
+    contact: { participants: [{ subject: "door", material: "wood", edges: [0.9, 0.045, 0.045] }], impactSpeed: 2 },
     seed: 7,
   };
 

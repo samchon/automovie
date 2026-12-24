@@ -6,6 +6,7 @@ import type {
   IAutoMovieProductionSoundEvent,
   IAutoMovieResolvedFrame,
   IAutoMovieResult,
+  IAutoMovieRigSolid,
   IAutoMovieShotEventContract,
   IAutoMovieStagedEvent,
   IAutoMovieStagedSample,
@@ -15,9 +16,10 @@ import type {
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
-import { CONTACT_MODES } from "../contact-foley/CONTACT_MODES";
+import type { ContactEdges } from "../contact-foley/ContactEdges";
 import type { IContactGap } from "../contact-foley/IContactGap";
 import { bodyGap } from "../contact-foley/bodyGap";
+import { solidEdges } from "../contact-foley/solidEdges";
 import { displayTime } from "../edit-clock/displayTime";
 import type { ISoundMass } from "../sound-planning/ISoundMass";
 import type { ISoundOccurrenceSample } from "../sound-planning/ISoundOccurrenceSample";
@@ -27,6 +29,7 @@ import { productionSoundFinding } from "../sound-rendering/productionSoundFindin
 import { addressText } from "../staged/addressText";
 import { contactPlace } from "../staged/contactPlace";
 import { matterAt } from "../staged/matterAt";
+import { nearestSolid } from "../staged/nearestSolid";
 import { stagedBody } from "../staged/stagedBody";
 import type { IShotReader } from "./IShotReader";
 import { claimedTouch } from "./claimedTouch";
@@ -39,8 +42,10 @@ import { stagedFacts } from "./stagedFacts";
  * A declared contact is a claim about the motion. It sounds where and when the
  * bodies of the staging meet, as fast as they meet there, and is refused when
  * they do not. Each body sounds as the solid or the loose part that is touched, and as its
- * model where that matter does not say. Any other declared event sounds from the places of
- * its subjects.
+ * model where that matter does not say. It has the size of its model, and that of the
+ * touched solid where no model has a shape. A body of which nothing tells the sound is not
+ * heard, and a warning names it. Any other declared event sounds from the places of its
+ * subjects.
  *
  * An undeclared touch takes the same way with the bodies that it joins.
  *
@@ -93,7 +98,7 @@ export function stagedOccurrence(
   const start: number = displayTime(binding.range.start);
   let filmSecond: number = event.filmSecond;
   const sources: ISoundMass[] = [];
-  const touched: Map<string, AutoMovieAcousticMaterial> = new Map();
+  const touched: Map<string, ITouched> = new Map();
   let impactSpeed: number = 0;
   if (kind === "contact") {
     const touch: IAutoMovieStagedEvent | string = own ??
@@ -128,11 +133,12 @@ export function stagedOccurrence(
       const state: IAutoMovieStagedSampleBody = sample.bodies[body]!;
       const site: number = sides.flatMap((side): readonly number[] =>
         side.type !== "derived" && side.body === body ? [side.site] : [])[0] ?? -1;
-      const material: AutoMovieAcousticMaterial | undefined =
-        state.type === "present"
-          ? matterAt(motion.bodies[body]!.rig, state, site, place.point)?.acoustic
-          : undefined;
-      if (material) touched.set(id, material);
+      if (state.type !== "present") continue;
+      const { rig } = motion.bodies[body]!;
+      const solid: IAutoMovieRigSolid | undefined = contacts.get(id)?.edges
+        ? undefined
+        : nearestSolid(rig)(state, place.point)?.solid;
+      touched.set(id, { material: matterAt(rig, state, site, place.point)?.acoustic, edges: solid && solidEdges(solid) });
     }
     sources.push({ centroid: place.point, count: 1, variance: 0 });
     impactSpeed = place.speed;
@@ -163,29 +169,35 @@ export function stagedOccurrence(
     path,
   );
   if (!mass.success) return mass;
-  const participants: readonly IAutoMovieProductionSoundEvent.IContactParticipant[] = subjects.map((
-    subject,
-  ) => {
-    const model: IAutoMovieProductionSoundEvent.IContactParticipant | undefined = contacts.get(subject)?.participant;
-    return { subject, material: touched.get(subject) ?? model?.material ?? "soft",
-      sizeMeters: model?.sizeMeters ?? CONTACT_MODES.referenceSizeMeters };
-  });
   const measured: ReturnType<typeof sampleSoundOccurrence> = sampleSoundOccurrence({
     id: event.id, path, kind, sound, time: filmSecond - start,
     read: () => ({ success: true, value: { mass: mass.value, ...(kind === "contact" ? {
       contact: (
         missing: IContactGap[],
       ): IAutoMovieProductionSoundEvent.IContact => {
-        for (const { subject, material } of participants) {
-          const known = contacts.get(subject);
-          const gap: IContactGap | null = bodyGap(subject, !!known || touched.has(subject), known?.measured ?? false, material);
+        const participants: IAutoMovieProductionSoundEvent.IContactParticipant[] = [];
+        for (const subject of subjects) {
+          const known: ReturnType<typeof contacts.get> = contacts.get(subject);
+          const matter: ITouched | undefined = touched.get(subject);
+          const material: AutoMovieAcousticMaterial | undefined = matter?.material ?? known?.material;
+          const edges: ContactEdges | null | undefined = known?.edges ?? matter?.edges;
+          const gap: IContactGap | null = bodyGap(subject, material, edges);
           if (gap) missing.push(gap);
+          else participants.push({ subject, material: material!, edges: edges ?? null });
         }
-        return { participants: [...participants], impactSpeed };
+        return { participants, impactSpeed };
       },
     } : {}) } }),
   }, () => listener);
   return measured.success
     ? { ...measured, value: { ...measured.value, kind, filmSecond } }
     : measured;
+}
+
+/** What the matter of a body tells of its sound where it is touched. */
+interface ITouched {
+  readonly material: AutoMovieAcousticMaterial | undefined;
+
+  /** Of the touched solid, null for ground, and undefined where a model or no solid gives them. */
+  readonly edges: ContactEdges | null | undefined;
 }

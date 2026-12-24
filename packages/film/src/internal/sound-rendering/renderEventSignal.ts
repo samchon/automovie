@@ -20,7 +20,7 @@ import { renderSoundGraph } from "./renderSoundGraph";
  * voice (`productionContactVoice`): the modes carry their own decay, the voice
  * lasts until it has fallen by 60 dB, and the impulse or the impact speed scales
  * all of it, since an impact's radiated pressure is linear in it. Any other event
- * without a source is silent.
+ * without a source is silent, and so is a contact of which no body is known.
  *
  * @param recording The adopted samples of a declared recording. An event whose
  *   recording is absent sounds as one without a source.
@@ -41,15 +41,17 @@ export function renderEventSignal(
       (value: number): number => value * gain,
     );
   }
-  if (event.kind !== "contact") return new Float64Array();
+  const { contact }: IAutoMovieProductionSoundEvent = event;
+  if (event.kind !== "contact" || !contact?.participants.length)
+    return new Float64Array();
   const stream: IAutoMovieRandom = noiseStream(event.seed);
   const voice: IProductionContactVoice = productionContactVoice(
-    event.contact,
+    contact,
     sampleRate / 2,
   );
   // An event may declare the impulse and the time of its strike as `sound.strike`.
   // Without them the pulse is one sample at the level of the impact speed.
-  const pulse: Float64Array = strikePulse(event.contact?.strike, sampleRate);
+  const pulse: Float64Array = strikePulse(contact.strike, sampleRate);
   const sample: ReturnType<typeof prepareContactSampler> = prepareContactSampler(
     voice,
     sampleRate,

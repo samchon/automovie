@@ -161,7 +161,9 @@ test("a declared contact sounds when and where the bodies meet, as fast as they 
   assert.ok(hit.success && hit.value);
   assert.equal(hit.value.filmSecond, 1.8);
   assert.ok(Math.abs(hit.value.contact!.impactSpeed - 2) < 1e-9);
-  assert.deepEqual(hit.value.contact!.participants.map(({ subject, material }) => [subject, material]), [["post", "metal"], ["wall", "soft"]]);
+  // The ball of 0.2 m gives the size of a body without a model, and nothing tells how the wall sounds.
+  assert.deepEqual(hit.value.contact!.participants, [{ subject: "post", material: "metal", edges: [0.4, 0.4, 0.4] }]);
+  assert.deepEqual(hit.warnings?.map(({ severity, value }) => [severity, value]), [["warning", "wall"]]);
   assert.ok(Math.abs(hit.value.distanceMeters - 3) < 1e-9);
   const early: ReturnType<typeof stagedOccurrence> = sound({ kind: "contact", subjects: ["post", "wall"], window: { from: 0, to: 0.5 } });
   assert.ok(!early.success && early.errors[0]!.reason.includes("1.8 s"));
@@ -200,7 +202,12 @@ test("a touch sounds although no shot declares it, once for its bodies and never
   assert.ok(met.success && met.value);
   assert.deepEqual([met.value.kind, met.value.filmSecond, met.value.sound], ["contact", 1.8, undefined]);
   assert.ok(Math.abs(met.value.contact!.impactSpeed - 2) < 1e-9);
-  assert.deepEqual(met.value.contact!.participants.map(({ subject, material }) => [subject, material]), [["post", "metal"], ["wall", "soft"]]);
+  assert.deepEqual(met.value.contact!.participants.map(({ subject, material }) => [subject, material]), [["post", "metal"]]);
+  // A model gives the sound where the matter does not, and its own size: a small boot, a large one and a hoof of the same knock differ.
+  const steps = ([[0.2, 0.08, 0.1], [0.3, 0.11, 0.12], [0.14, 0.13, 0.08]] as const).map((edges) => stagedOccurrence(
+    { ...reader, contacts: new Map([["wall", { material: "wood", edges }]]) },
+    { id: "knock@begin", filmSecond: 1.8, staged: touch } as unknown as IAutoMovieCompilerFilm.IEvent, "events.knock").value?.contact?.participants[1]);
+  assert.deepEqual(steps.map((one) => [one?.material, one?.edges?.[0]]), [["wood", 0.2], ["wood", 0.3], ["wood", 0.14]]);
   // A loose body that falls onto one other needs no relation, because its impact states place and speed.
   const fallen: ReturnType<typeof stagedOccurrence> = sound({ kind: "impact", relation: -1, point: { x: -0.2, y: 0, z: 0 }, speed: 3 });
   assert.equal(fallen.value?.contact?.impactSpeed, 3);

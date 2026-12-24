@@ -45,15 +45,15 @@ test("a source is heard at its reference distance over the distance, and at one 
   assert.equal(refused.errors[0]!.path, "$input.events[0].sound.referenceMeters");
 });
 
-test("warns of each quantity a contact lacks, and of none that the event declares itself", (): void => {
+test("warns of each body of a contact that is not heard, and of none where the event declares its own source",(): void => {
   function warned(sound?: IAutoMovieEventSound): string[] {
     const heard: ReturnType<typeof sampleSoundOccurrence> = sampleSoundOccurrence({
       id: "drop", kind: "contact", time: 0, path: "$input.events[0]", sound,
       read: () => ({ success: true, value: {
         mass: { centroid: { x: 0, y: 0, z: -1 }, count: 1, variance: 0 },
         contact: (gaps) => {
-          gaps.push({ missing: "size", subject: "bell" }, { missing: "speed", subject: null });
-          return { participants: [{ subject: "bell", material: "metal", sizeMeters: 0.3 }], impactSpeed: 1 };
+          gaps.push({ missing: "size", subject: "bell" }, { missing: "material", subject: "rug" });
+          return { participants: [{ subject: "clapper", material: "metal", edges: [0.3, 0.05, 0.05] }], impactSpeed: 1 };
         },
       } }),
     }, (): IAutoMovieResolvedCamera => camera);
@@ -63,7 +63,8 @@ test("warns of each quantity a contact lacks, and of none that the event declare
       assert.deepEqual([severity, path], ["warning", "$input.events[0]"]);
     return (heard.warnings ?? []).map(({ value }): string => value as string);
   }
-  assert.deepEqual(warned(), ["bell", "drop"]);
-  assert.deepEqual(warned({ strike: { impulse: 1, seconds: 0.01 } }), ["bell"]);
+  assert.deepEqual(warned(), ["bell", "rug"]);
+  // A strike states how hard the bodies meet, and not how they sound.
+  assert.deepEqual(warned({ strike: { impulse: 1, seconds: 0.01 } }), ["bell", "rug"]);
   assert.deepEqual(warned({ source: { type: "recording", asset: "drop.wav" } }), []);
 });

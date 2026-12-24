@@ -11,14 +11,15 @@ import type { IContactModes } from "./IContactModes";
  * frequency is the cue listeners identify material by (Klatzky, Pai and
  * Krotkov 2000, "Perception of material from contact sounds", Presence 9(4)).
  *
- * A rigid body is modelled as a free-free Euler-Bernoulli beam of thickness
- * `slenderness` times its length L. Its mode n rings at
- * (β_n² / 2π) · c · slenderness / (√12 · L), with c = √(E / ρ) the material's
+ * A rigid body bends as a free-free Euler-Bernoulli beam along the length and
+ * along the width of its shape. Its mode n over a span L with the thickness h
+ * rings at (β_n² / 2π) · c · h / (√12 · L²), with c = √(E / ρ) the material's
  * bar wave speed and β_n the roots of cos β · cosh β = 1. Pitch therefore falls
- * as 1 / L for geometrically similar bodies. `beamRoots` are those roots, and
- * `beamGains` the relative mode amplitudes, which fall as 1 / n normalized to a
- * unit sum. They are design choices of the generator, standing in for the
- * strike-point dependence of real excitation.
+ * as 1 / L for geometrically similar bodies, and a pane, a plank and a block of
+ * one length differ. `beamRoots` are those roots, and `beamGains` the relative
+ * mode amplitudes, which fall as 1 / n normalized to a unit sum. They are design
+ * choices of the generator, standing in for the strike-point dependence of real
+ * excitation.
  *
  * Wave speeds come from typical moduli and densities: wood along the grain
  * 10 GPa at 600 kg/m³ (USDA Wood Handbook, FPL-GTR-282), moulded polymer
@@ -29,35 +30,27 @@ import type { IContactModes } from "./IContactModes";
  * 1 m/s; the struck pair's contact lasts as long as its softest participant's.
  *
  * A named class is a shortcut for such data. A body of any other substance
- * declares its own (`IAutoMovieAcousticSubstance`), and `slenderness` serves the
- * bodies that declare none.
+ * declares its own (`IAutoMovieAcousticSubstance`).
  *
  * `soft` has no ringing body: flesh, cloth and rubber damp their own waves
  * within a period, so they sound as the contact pulse and a low thud whatever
- * their size. Its row keeps the engine's earlier fixed contact voice, a 115 Hz
- * thud whose tone and noise decay with a 44 ms time constant, so a production
- * that declares no acoustic class keeps the sound it had.
+ * their size. Its row, a 115 Hz thud whose tone and noise decay with a 44 ms
+ * time constant, is chosen, not measured.
  *
- * `referenceSizeMeters` stands in for an unmeasured size, `referenceSpeed` is
- * the impact speed of unit level, `referenceImpulse` the impulse of unit level,
- * and modes below `audibleHz` or at or above
- * the mix's Nyquist frequency are not synthesized. `ringLevel` and `pulseLevel`
- * keep the ring, its noise and the pulse of a contact at unit level below full
- * scale together.
+ * An impact of 1 m/s, or a strike of 1 N·s, has unit level. Modes below
+ * `audibleHz` or at or above the mix's Nyquist frequency are not synthesized.
+ * `ringLevel` and `pulseLevel` keep the ring, its noise and the pulse of a
+ * contact at unit level below full scale together.
  *
- * Every body rings as a bar unless it declares the modes of its own shape
- * (`IAutoMovieAcousticModes`). No modes are solved from the shape, because the
- * material and the size are what a listener hears in a short strike.
+ * A body of another form than a bar or a plate, such as a bell, declares its own
+ * modes (`IAutoMovieAcousticModes`). None are solved from the shape, because the
+ * material and the measures are what a listener hears in a short strike.
  */
 export const CONTACT_MODES: Readonly<IContactModes> = {
-  referenceSizeMeters: 0.3,
-  referenceSpeed: 1,
-  referenceImpulse: 1,
   audibleHz: 20,
   noiseShare: 0.45,
   ringLevel: 0.28,
   pulseLevel: 0.5,
-  slenderness: 0.05,
   beamRoots: [4.730041, 7.853205, 10.995608, 14.137165],
   beamGains: [0.48, 0.24, 0.16, 0.12],
   materials: {

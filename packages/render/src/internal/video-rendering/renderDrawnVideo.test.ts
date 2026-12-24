@@ -507,7 +507,7 @@ describe("renderDrawnVideo", (): void => {
       densityGain: 1,
       pan: 0,
       attenuation: 1 / 1.08,
-      contact: { participants: [{ subject: "door", material: "wood", sizeMeters: 0.9 }], impactSpeed: 2 },
+      contact: { participants: [{ subject: "door", material: "wood", edges: [0.9, 0.045, 0.045] }], impactSpeed: 2 },
       seed: 7,
     };
     const read = async (path: string): Promise<Uint8Array> => sources.get(path)!;
