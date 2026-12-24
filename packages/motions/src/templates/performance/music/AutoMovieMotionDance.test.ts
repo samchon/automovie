@@ -13,7 +13,9 @@ const waits = (air?: AutoMovieMotionDance.ISteps["air"]): number => {
   });
   const off = statements.find(({ id }) => id === "off two");
   assert.ok(off?.type === "instant" && off.bounds !== undefined);
-  return off.bounds[0]!.prefers!;
+  const [{ prefers } = {}] = off.bounds;
+  assert.ok(typeof prefers === "number");
+  return prefers;
 };
 
 test("a foot is in the air for the stated share of a beat, up to the stated seconds", (): void => {

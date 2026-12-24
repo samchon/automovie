@@ -26,7 +26,7 @@ test("the last landing is told with the stated share, on a floor and on marks", 
   const sum = Object.values(secondsOf(0.4)).reduce((all: number, one) => all + (one as number), 0);
   assert.ok(Math.abs(AutoMovieMotionWalk.lasts({ ...walk, shared: 0.4 }) - sum) <= 1e-9);
   const to = onPart("tread", "top");
-  const marks = [{ side: "left", to }, { side: "right", to }] as const;
+  const marks: readonly AutoMovieMotionWalk.IMark[] = [{ side: "left", to }, { side: "right", to }];
   const told = AutoMovieMotionWalk.marksLast({ marks, seconds: 0.6, shared: 0.4 });
   assert.ok(Math.abs(told - (0.35 + 0.36 + 0.24 + 0.36)) <= 1e-9);
 });
