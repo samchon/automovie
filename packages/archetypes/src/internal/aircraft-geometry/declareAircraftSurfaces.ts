@@ -3,7 +3,8 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { AircraftLength, IAircraftPieces } from "./IAircraftPieces";
+import type { AircraftLength } from "./AircraftLength";
+import type { IAircraftPieces } from "./IAircraftPieces";
 import { declareAircraftSurface } from "./declareAircraftSurface";
 
 type Dimension = AutoMovieArchetypeAircraft.Dimension;

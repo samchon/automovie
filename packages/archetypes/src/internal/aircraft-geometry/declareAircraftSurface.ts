@@ -8,7 +8,7 @@ import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoM
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { AircraftLength } from "./IAircraftPieces";
+import type { AircraftLength } from "./AircraftLength";
 
 type Dimension = AutoMovieArchetypeAircraft.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

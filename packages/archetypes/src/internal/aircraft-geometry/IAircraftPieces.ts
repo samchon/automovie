@@ -13,12 +13,6 @@ type Node<Value> = IAutoMovieModelDeclaration.INode<
   AutoMovieArchetypeAircraft.Dimension
 >;
 
-/** A length of an aircraft, stated or built from its dimensions. */
-export type AircraftLength = IAutoMovieModelDeclaration.IBind<
-  number,
-  AutoMovieArchetypeAircraft.Dimension
->;
-
 /** What one group of an aircraft's parts adds to the model. */
 export interface IAircraftPieces {
   /** Its parts. */

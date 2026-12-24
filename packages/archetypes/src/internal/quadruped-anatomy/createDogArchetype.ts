@@ -40,13 +40,13 @@ export function createDogArchetype(
   const variants = (["pet", "show", "sled"] as const).map((cohort) => {
     const body = changeDogBody(buildDogBody(cohort), build?.body);
     const own = DOG_RECIPE_MODELS[cohort];
-    const withers: number = build?.withers ?? own.withersHeight!;
-    const scale: number = withers / own.withersHeight!;
+    const withers: number = build?.withers ?? own.withersHeight;
+    const scale: number = withers / own.withersHeight;
     const plates = body.head.ears;
     const option: IAutoMovieModelOption = {
       figures: {
         ...(build?.withers === undefined ? { withersHeight: withers } : {}),
-        ...(build?.girth === undefined ? { girth: own.girth! * scale } : {}),
+        ...(build?.girth === undefined ? { girth: own.girth * scale } : {}),
         neckGirth: AutoMovieArchetypeUnits.CENTIMETRE * DOG_BODY_MEASURES[cohort].neck * scale,
         foreGirth: AutoMovieArchetypeUnits.CENTIMETRE * DOG_BODY_MEASURES[cohort].foreCircumference * scale,
         ...(plates ? { earWidth: plates.width * withers, earThickness: plates.plateThickness * withers } : {}),

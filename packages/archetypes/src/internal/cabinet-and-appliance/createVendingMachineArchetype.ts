@@ -15,7 +15,7 @@ import { sum } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { VENDING_MACHINE_BUILD } from "./VENDING_MACHINE_BUILD";
-import { declareServiceSides } from "./declareServiceCabinet";
+import { declareServiceSides } from "./declareServiceSides";
 import { drawMachine } from "./drawMachine";
 
 type Dimension = AutoMovieArchetypeMachine.Dimension;

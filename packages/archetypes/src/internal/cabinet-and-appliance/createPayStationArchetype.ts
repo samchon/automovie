@@ -12,10 +12,8 @@ import { sum } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { PAY_STATION_BUILD } from "./PAY_STATION_BUILD";
-import {
-  declareServiceCabinet,
-  declareServiceSides,
-} from "./declareServiceCabinet";
+import { declareServiceCabinet } from "./declareServiceCabinet";
+import { declareServiceSides } from "./declareServiceSides";
 import { drawMachine } from "./drawMachine";
 
 type Dimension = AutoMovieArchetypeMachine.Dimension;

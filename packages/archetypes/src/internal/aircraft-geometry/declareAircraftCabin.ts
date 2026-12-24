@@ -9,7 +9,8 @@ import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoM
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { AircraftLength, IAircraftPieces } from "./IAircraftPieces";
+import type { AircraftLength } from "./AircraftLength";
+import type { IAircraftPieces } from "./IAircraftPieces";
 
 type Dimension = AutoMovieArchetypeAircraft.Dimension;
 type Outline = IAutoMovieModelDeclaration.IBind<
