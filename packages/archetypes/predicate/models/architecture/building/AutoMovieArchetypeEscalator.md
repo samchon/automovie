@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The still parts of a storey's escalator are declared: two landings, three runs of steps and the handrails' centre lines. A moving step is a second model, and this one states no joint.
+The still parts of a storey's escalator are declared: two landings, three runs of steps and the handrails' centre lines. A moving step is a second model, whose place the author's `moving` leaves clear, and this one states no joint.
 
 - satisfied: true
 
@@ -34,6 +34,6 @@ Its depth is the maker's step pitch, drawn from a band of that single value. The
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `conveyanceModels.test.ts` finds one 0.4 m step under the origin and a grip 0.1 m outside each edge.
+The test `conveyanceModels.test.ts` finds one 0.4 m step under the origin and a grip 0.1 m outside each edge, and builds two more steps of other widths, plates, rail offsets, heights and masses. The fixed band of an escalator whose steps move lies under a level step on each of the three inclines.
 
-- satisfied: false
+- satisfied: true

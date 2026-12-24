@@ -27,6 +27,8 @@ export function createMovingWalkwayArchetype(
   const rail: Value = { operator: "*", left: 0.5, right: across };
   const opposite: Value = { operator: "*", left: -0.5, right: across };
   const top = { part: null };
+  // The slab under a band that is a model of its own, by that band's thickness.
+  const drop: number = params.moving === true ? plate : 0;
   const plates = declareBoxes<Dimension>([
     {
       id: "entryLanding",
@@ -38,18 +40,19 @@ export function createMovingWalkwayArchetype(
     {
       id: "band",
       size: [width, plate, length],
-      on: top,
+      on: { ...top, offset: { y: -drop } },
       by: { y: "max", z: "min" },
       color: "#4b5058",
     },
     {
       id: "exitLanding",
       size: [across, plate, landing],
-      on: { part: "band", align: { y: "max", z: "max" } },
+      on: { part: "band", align: { y: "max", z: "max" }, offset: { y: drop } },
       by: { y: "max", z: "min" },
       color: "#8a8f96",
     },
   ]);
+  const height: Value = { operator: "+", left: handrail, right: drop };
   const sides = [
     ["left", rail],
     ["right", opposite],
@@ -77,12 +80,12 @@ export function createMovingWalkwayArchetype(
           from: {
             part: "band",
             align: { y: "max", z: "min" },
-            offset: { x, y: handrail },
+            offset: { x, y: height },
           },
           to: {
             part: "band",
             align: { y: "max", z: "max" },
-            offset: { x, y: handrail },
+            offset: { x, y: height },
           },
           color: "#111111",
         })),
@@ -92,16 +95,16 @@ export function createMovingWalkwayArchetype(
     sites: [
       ...(
         [
-          ["entryLanding", landing],
-          ["exitLanding", landing],
-          ["band", length],
+          ["entryLanding", landing, 0],
+          ["exitLanding", landing, 0],
+          ["band", length, drop],
         ] as const
       ).map(
-        ([plate, depth]) =>
+        ([plate, depth, over]) =>
           ({
             id: plate,
             kind: "surface",
-            at: { part: plate, align: { y: "max" } },
+            at: { part: plate, align: { y: "max" }, offset: { y: over } },
             width,
             depth,
           }) as const,
