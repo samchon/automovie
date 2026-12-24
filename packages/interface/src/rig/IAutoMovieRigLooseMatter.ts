@@ -93,6 +93,13 @@ export namespace IAutoMovieRigLooseMatter {
      * @minItems 1
      */
     readonly points: readonly IAutoMovieRigSiteOnLoose.IPoint[];
+
+    /**
+     * Whether it bends with the matter, as a print or the twine of a net does. Each of its
+     * vertices then follows the place of the matter that is nearest to it at rest, in place
+     * of the whole part following `points`. Absent, it stays stiff, as a badge does.
+     */
+    readonly bends?: true;
   }
 
   /** Joined points on which the matter is weaker. */

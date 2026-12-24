@@ -6,6 +6,10 @@ import type { IAutoMovieGarmentFabric } from "../../garment/IAutoMovieGarmentFab
  *
  * A hand grips the rigid rest, so the sheet follows the prop and never moves the
  * hand. Its areal density and thickness come from the part's own mass and shape.
+ *
+ * The part is one thin plate, or a thin wall of several that stand edge on edge, such
+ * as a `loft` with `inner`: a pouch, a pocket or a net that goes round. Its shape is
+ * the one without strain.
  */
 export interface IAutoMovieModelYieldSheet {
   /** The variant's tag. */
@@ -36,7 +40,8 @@ export interface IAutoMovieModelYieldSheet {
 
   /**
    * Ids of other parts that lie on the sheet. Each follows the place of the sheet that is
-   * nearest to it at rest, such as a print, the twine and the tape of a net or a badge.
+   * nearest to it at rest, such as a print, the twine and the tape of a net or a badge. One
+   * that is drawn only bends with the sheet, and one with a solid of its own stays stiff.
    * Absent, none.
    */
   readonly carries?: readonly string[];
