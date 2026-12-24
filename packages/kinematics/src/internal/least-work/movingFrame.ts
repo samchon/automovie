@@ -71,6 +71,7 @@ export function movingFrame(ground: IGround, named: IAutoMovieResolvedFrame): IM
       }
       const placed = AutoMovieKinematicsFrameReading.place({
         bodies: staging.bodies, relations, loose: [], frames: [frame], links, bases: null, kept: [...kept, ...readTracks(tracks, [frame], second, side)],
+        tolerance: staging.staging.tolerance.distance,
       });
       if (!placed.success) return placed.errors[0]!.reason;
       const { at, velocity }: AutoMovieKinematicsFrameReading.IPlaced = placed.value[0]!;

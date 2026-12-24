@@ -64,6 +64,7 @@ export function placeRelationSide(
 
   const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = AutoMovieKinematicsFrameReading.place({
     bodies: staging.bodies, relations: weighs ? listCarriers(source) : [], loose: [], frames: [frame], links, bases: null, kept,
+    tolerance: staging.staging.tolerance.distance,
   });
   return placed.success ? { success: true, value: placed.value[0]! } : placed;
 }

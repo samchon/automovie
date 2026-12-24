@@ -10,7 +10,6 @@ import type { IAutoMovieRigidTransform, IAutoMovieStagingResult, IAutoMovieVecto
 import { addWarnings } from "../staged-answers/addWarnings";
 import type { IFramePlace } from "./IFramePlace";
 import type { IFrameScene } from "./IFrameScene";
-import { LINE_SUNK } from "./LINE_SUNK";
 import { assumeFrame } from "./assumeFrame";
 import { fixFrame } from "./fixFrame";
 import { listLines } from "./listLines";
@@ -40,6 +39,9 @@ interface IMet {
  * the surface and with the place on it: `n' = ω_s × n + W(v − v_s)`. The frame turns with
  * `n × n' + s n`, where `s = (r' − (n·r) n')·(n × k)/|k|²` keeps `+Z` on `k`, the part along the surface
  * of the direction `r` that it is laid from.
+ *
+ * What stands on a surface lies in it by up to the tolerance of the staging, on either side. A start that
+ * has sunk in by no more stands on the surface, and its line meets it there.
  *
  * A line that meets nothing, or runs along the surface that it meets, leaves the frame where it
  * starts, and that is told.
@@ -118,7 +120,7 @@ export function placeProjected(
         const back: IAutoMovieRigidTransform | null = place && AutoMovieGeometryRigidTransform.inverse(place);
         const start: IAutoMovieVector3 = back ? AutoMovieGeometryRigidTransform.preparePoint(back)(of.at.position) : of.at.position;
         const found: AutoMovieGeometrySurfaceLineOperations.ISurfaceMeeting | null =
-          AutoMovieGeometrySurfaceLineOperations.meetSurfaceLine(solid, start, back ? rotateVector(back.rotation, along) : along, LINE_SUNK);
+          AutoMovieGeometrySurfaceLineOperations.meetSurfaceLine(solid, start, back ? rotateVector(back.rotation, along) : along, scene.tolerance);
         if (found === null || (first !== null && first.distance <= found.distance)) continue;
         const outward = (one: IAutoMovieVector3): IAutoMovieVector3 => (place ? rotateVector(place.rotation, one) : one);
         const { bend }: AutoMovieGeometrySurfaceLineOperations.ISurfaceMeeting = found;

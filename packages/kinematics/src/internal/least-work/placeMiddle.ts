@@ -34,6 +34,7 @@ export function placeMiddle(
   }
   const placed = AutoMovieKinematicsFrameReading.place({
     bodies: staging.bodies, relations: relations ?? [], loose: [], frames, links, bases: null, kept: readTracks(tracks, frames, second, "right"),
+    tolerance: staging.staging.tolerance.distance,
   });
   return placed.success ? placed.value.map(({ at }): IAutoMovieRigidTransform => at) : placed.errors[0]!.reason;
 }

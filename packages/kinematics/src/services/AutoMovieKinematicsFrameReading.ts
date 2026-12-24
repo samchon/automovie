@@ -40,6 +40,12 @@ export namespace AutoMovieKinematicsFrameReading {
 
     /** Frames that stay where they were, by the number of their moment, and those that have a track of their own. */
     readonly kept: readonly IKept[];
+
+    /**
+     * Greatest error of a length, metres, as the staging of the frames states it. What lies in a
+     * surface by no more than this still stands on it, so a line that starts there meets it.
+     */
+    readonly tolerance: number;
   }
 
   /** What is read of a body. */

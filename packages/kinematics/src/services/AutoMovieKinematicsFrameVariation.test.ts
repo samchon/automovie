@@ -250,6 +250,36 @@ describe("The bounds of one moving coordinate", (): void => {
     assert.equal(place[1], Infinity);
   });
 
+  /** A ground through `-1` at the origin, over 10 metres. */
+  const over = (rule: Extract<IAutoMovieRig["links"][number]["solids"][number], { readonly kind: "terrain" }>["ground"]["rule"]): IAutoMovieRig["links"][number]["solids"][number] => ({
+    kind: "terrain", id: "ground", material: "stone",
+    ground: { kind: "ground", spaceId: "field", surfaceId: "floor", key: "floor", rule, boundary: [{ x: -5, z: -5 }, { x: 5, z: -5 }, { x: 5, z: 5 }, { x: -5, z: 5 }], holes: [] },
+  });
+
+  test("a frame that is laid onto a ground moves by its climb, and turns by its twist", (): void => {
+    const plane = acceptStaged(lay([over({ kind: "plane", originHeight: -1, slopeX: 0.4, slopeZ: 0.3 })]));
+    // It follows the climb along the way alone. The bound counts the whole slope.
+    assert.ok(plane.place[0]! >= 0.3 * Math.sqrt(1.16) && plane.place[0]! <= 0.3 * Math.sqrt(1.25) + 1e-9);
+    near(plane.place.slice(1), [0, 0, 0]);
+    near(plane.axes, [0, 0, 0, 0]);
+    const twisted = acceptStaged(lay([over({ kind: "heightfield", originX: -5, originZ: -5, spacingX: 10, spacingZ: 10, columns: 2, rows: 2, samples: [-0.5, -1.5, -1.5, -0.5] })]));
+    assert.ok(twisted.place[0]! >= 0.3 && twisted.place[0]! < 0.31);
+    // The climb across the way grows by 0.02 for each metre.
+    assert.ok(twisted.axes[0]! >= 0.3 * 0.02 && twisted.axes[0]! < 0.1);
+  });
+
+  test("a frame that is laid onto a mesh moves by the cosine of its face, and one that comes to its edge has no bound", (): void => {
+    const sheet = (from: number, to: number): IAutoMovieRig["links"][number]["solids"][number] => ({
+      kind: "mesh", id: "sheet", material: "stone", closed: false, indices: Uint32Array.from([0, 1, 2, 0, 2, 3]),
+      transform: { position: { x: -3, y: -1, z: 0 }, rotation: { x: 0, y: 0, z: Math.sin(0.2), w: Math.cos(0.2) } },
+      positions: Float64Array.from([from, 0, -1, from, 0, 1, to, 0, 1, to, 0, -1]),
+    });
+    const { place, axes } = acceptStaged(lay([sheet(-4, 4)]));
+    near(place, [0.3 / Math.cos(0.4), 0, 0, 0]);
+    near(axes, [0, 0, 0, 0]);
+    assert.equal(acceptStaged(lay([sheet(0.45, 4)])).place[0], Infinity);
+  });
+
   test("a frame whose line passes over an edge has no bound, and one beside it has", (): void => {
     // The block goes from 0.3 to 0.6, and a step begins at 0.45.
     const stairs = [box("low", 0, -1, 5), box("high", 5.45, -0.7, 5)];

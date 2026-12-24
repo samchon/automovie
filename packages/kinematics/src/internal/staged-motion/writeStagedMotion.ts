@@ -50,7 +50,9 @@ export function writeStagedMotion(props: AutoMovieKinematicsMotionWriting.IProps
     return close({ ...motion, events: moments });
   }
   const edged: readonly number[] = Array.from(new Set(moments.flatMap(({ kind, relation }) => (relation >= 0 && (kind === "begin" || kind === "end") ? [relation] : []))));
-  const leading = turnFrames(PRODUCER, motion, edged.map((number) => relations[number]!.a), edged.map((number) => ["statements", numbers.indexOf(number), "a"]));
+  const leading = turnFrames(
+    PRODUCER, motion, edged.map((number) => relations[number]!.a), edged.map((number) => ["statements", numbers.indexOf(number), "a"]), staging.staging.tolerance.distance,
+  );
   errors.push(...leading.errors);
   const events: readonly IAutoMovieStagedEvent[] = placeEvents(staging, numbers, moments, new Map(edged.map((number, index) => [number, leading.turners[index]!])));
   checkSeams(staging, motion, events, player.value.read, report);

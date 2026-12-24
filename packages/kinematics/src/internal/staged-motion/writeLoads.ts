@@ -64,11 +64,11 @@ export function writeLoads(
     return parts ? [{ relation, number, statement, parts, bends, meets: declared.type === "relation" && declared.meet === "frames" }] : [];
   });
   const firsts: ReturnType<typeof turnFrames> = turnFrames(
-    producer, motion, borne.map(({ relation }) => relation.a), borne.map(({ statement }) => ["statements", statement, "a"]),
+    producer, motion, borne.map(({ relation }) => relation.a), borne.map(({ statement }) => ["statements", statement, "a"]), staging.staging.tolerance.distance,
   );
   const meeting = borne.filter(({ meets }) => meets);
   const seconds: ReturnType<typeof turnFrames> = turnFrames(
-    producer, motion, meeting.map(({ relation }) => relation.b), meeting.map(({ statement }) => ["statements", statement, "b"]),
+    producer, motion, meeting.map(({ relation }) => relation.b), meeting.map(({ statement }) => ["statements", statement, "b"]), staging.staging.tolerance.distance,
   );
   const met: ReadonlySet<number> = new Set(meeting.flatMap(({ number, parts }, index) => (meetsThere(parts, seconds.turners[index]!) ? [number] : [])));
 

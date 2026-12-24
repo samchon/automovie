@@ -44,7 +44,7 @@ export function prepareGround(
   const stays: AutoMovieKinematicsFrameReading.IKept[] = [...readTracks(tracks, frames, second, side)];
   const whole: Pick<IFrameScene, "bodies" | "relations"> = { bodies: staging.bodies, relations: holdingRelations(staging, seconds, second, side) };
   const bases: IFrameScene["bases"] = props.bases !== null && based.length > 0 ? sweepBodies(whole, props.bases, based.flatMap(({ of }) => of), null, true).links : null;
-  const placing: IMeasuringGround["placing"] = { ...whole, loose: [], bases, kept: stays };
+  const placing: IMeasuringGround["placing"] = { ...whole, loose: [], bases, kept: stays, tolerance: staging.staging.tolerance.distance };
 
   const kept: Map<number, IMeasuringScene> = new Map();
   const scenes: AutoMovieKinematicsFrameReading.IKept[][] = [stays];

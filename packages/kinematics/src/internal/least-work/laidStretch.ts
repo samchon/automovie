@@ -1,6 +1,8 @@
 import { AutoMovieGeometryMath, AutoMovieGeometrySurfaceLineOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { ILaidStretch } from "./ILaidStretch";
+
 /** Share by which the depths of the corners of one face may leave its plane by rounding. */
 const ROUNDING = 1e-9;
 
@@ -9,18 +11,6 @@ const EVEN = 1e-14;
 
 /** How many times as far as the line moves its surface is felt out, the widest first. */
 const WIDTHS: readonly number[] = [16, 4, 2];
-
-/** What is known of the surface that a line can meet while it moves. */
-interface ILaidStretch {
-  /** Greatest length by which the place moves for each metre that the line or the surface does. */
-  readonly steep: number;
-
-  /** Greatest way along the line between any two places that it can meet, metres. */
-  readonly spread: number;
-
-  /** Whether all of them lie on one flat face. */
-  readonly flat: boolean;
-}
 
 /**
  * Bound how steep a convex solid is against a line all around the place at which the line meets it, or
@@ -77,7 +67,7 @@ export function laidStretch(
     const flat: boolean = corners.every(({ normal }) => 1 - dot(normal, middle.normal) <= EVEN)
       && Math.abs(depths.reduce((sum, depth) => sum + depth, 0)) <= ROUNDING * radius + EVEN * (Math.abs(distance) + back);
     // The corners of one face span a part of it, so the angle between its normal and the line is all that counts.
-    return { steep: flat ? 1 / AutoMovieGeometryMath.cos(open) : steep, spread, flat };
+    return { steep: flat ? 1 / AutoMovieGeometryMath.cos(open) : steep, spread, bend: flat ? 0 : Infinity, flat };
   }
   return null;
 }

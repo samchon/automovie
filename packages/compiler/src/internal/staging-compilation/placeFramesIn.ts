@@ -75,5 +75,6 @@ export function placeFramesIn(props: {
     links: links.value,
     bases,
     kept: props.kept ?? [],
+    tolerance: props.staging.staging.tolerance.distance,
   });
 }

@@ -78,6 +78,7 @@ export function prepareFramePlayer(context: IMeasureContext, frames: readonly IA
     if (bases && "type" in bases) return bases;
     const answer = AutoMovieKinematicsFrameReading.place({
       bodies: context.motion.bodies, relations: relationsAt(context.motion, second, side), loose: [], frames: asked, links, bases, kept,
+      tolerance: context.staging.staging.tolerance.distance,
     });
     return answer.success ? answer.value : openMeasure(answer);
   };

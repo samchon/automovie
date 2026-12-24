@@ -30,7 +30,7 @@ export function holdFrame(
   if (link >= 0) still.set([0, 0, 0, 0, 0, 0, 1], 7 * link);
   const sweep: AutoMovieKinematicsTreeSweep.ISweep = { frames: still, velocities: null, derivatives: null, mass: null };
   const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = AutoMovieKinematicsFrameReading.place({
-    bodies: staging.bodies, relations: [], loose: [], frames: [frame], bases: null, kept: [],
+    bodies: staging.bodies, relations: [], loose: [], frames: [frame], bases: null, kept: [], tolerance: staging.staging.tolerance.distance,
     links: staging.bodies.map((_, index) => (index === body ? sweep : null)),
   });
   if (!placed.success) return placed;

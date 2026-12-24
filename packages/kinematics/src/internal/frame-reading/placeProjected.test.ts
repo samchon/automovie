@@ -69,10 +69,12 @@ const lay = (direction?: IAutoMovieVector3, onto: readonly number[] = [1]): IAut
   of: [{ type: "fixed", body: 0, link: 0, site: -1, transform: { position: at(0, 0, 0), rotation: STILL } }],
   bodies: Int32Array.from(onto), statements: new Int32Array(), moment: -1,
 });
-const placeAt = (rig: IAutoMovieResolvedRig, second: number = 0, start: IAutoMovieRigidTransform = START, frame: IAutoMovieResolvedFrame = lay(ALONG)) => {
+const placeAt = (
+  rig: IAutoMovieResolvedRig, second: number = 0, start: IAutoMovieRigidTransform = START, frame: IAutoMovieResolvedFrame = lay(ALONG), tolerance: number = 1e-3,
+) => {
   const stands: boolean = rig.rig.links[0]!.solids[0]!.kind === "terrain";
   return placeFrames({
-    bodies: [{ rig: SOURCE }, { rig }, { rig }], relations: [], loose: [], frames: [frame], bases: null, kept: [],
+    bodies: [{ rig: SOURCE }, { rig }, { rig }], relations: [], loose: [], frames: [frame], bases: null, kept: [], tolerance,
     links: [
       sweep(SOURCE, start, { linear: at(0.4, -0.3, 0.7), angular: at(25, -40, 10) }, second),
       sweep(rig, { position: at(0, 0, 0), rotation: STILL }, stands ? NONE : { linear: at(-0.2, 0.5, 0.1), angular: at(12, 30, -20) }, second),
@@ -115,6 +117,16 @@ describe("A frame laid onto a surface along a line", () => {
     ]);
     const { position } = acceptStaged(placeAt(rig, 0, START, lay()))[0]!.at;
     assert.ok(distance(position, at(START.position.x, 1.25, START.position.z)) < 1e-14);
+  });
+
+  test("a start that has sunk in by no more than the tolerance stands on the surface, whatever the size", () => {
+    for (const size of [0.01, 1, 100]) {
+      const rig: IAutoMovieResolvedRig = rigOf("box", [{ ...solid, transform: { position: at(0, 0, 0), rotation: STILL }, kind: "box", halfExtents: at(size, size, size) }]);
+      const sunk = (share: number): number =>
+        acceptStaged(placeAt(rig, 0, { position: at(0, size * (1 - 1e-3 * share), 0), rotation: STILL }, lay(), 1e-3 * size))[0]!.at.position.y;
+      assert.ok(Math.abs(sunk(0.9) - size) < 1e-12 * size);
+      assert.ok(Math.abs(sunk(1.1) + size) < 1e-12 * size);
+    }
   });
 
   test("where the surface settles no place or no direction the frame is drawn with what is assumed, and told", () => {

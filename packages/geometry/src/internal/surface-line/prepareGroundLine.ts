@@ -8,6 +8,7 @@ import type { ISurfaceCrossing } from "./ISurfaceCrossing";
 import type { ISurfaceLineBody } from "./ISurfaceLineBody";
 import { crossLatticeGround } from "./crossLatticeGround";
 import { prepareGroundBend } from "./prepareGroundBend";
+import { prepareGroundSheet } from "./prepareGroundSheet";
 import { prepareTriangleLine } from "./prepareTriangleLine";
 
 /** Share of the greatest coordinate within which a place on the triangles becomes one on the rule. */
@@ -44,6 +45,7 @@ export function prepareGroundLine(ground: IAutoMovieEnvironmentGroundGeometry): 
       }).sort((a, b) => a.distance - b.distance);
     },
     bend: prepareGroundBend(rule, sample),
+    sheet: prepareGroundSheet(ground),
   };
 
   function covers(x: number, z: number): boolean {

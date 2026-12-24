@@ -14,12 +14,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { LINE_SUNK } from "../frame-reading/LINE_SUNK";
 import { listLines } from "../frame-reading/listLines";
 import type { IFrameRates } from "./IFrameRates";
+import type { ILaidStretch } from "./ILaidStretch";
 import type { IRateGround } from "./IRateGround";
 import { laidStretch } from "./laidStretch";
 import { placeMiddle } from "./placeMiddle";
+import { sheetStretch } from "./sheetStretch";
 
 const STILL: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
@@ -38,8 +39,9 @@ interface IStanding {
  * With `n` the normal, `e` the line, `v_o` the speed of its start and `v_s` that of the surface at the
  * place, the place moves with `v_o − e (n·v_o)/(n·e) + e (n·v_s)/(n·e)`, so by no more than
  * `(|v_o| + |v_s|) / |n·e|`. `|n·e|` has a least value all around the place that is met half way as
- * long as the surface is that of one convex solid and nothing else comes near the line. The normal
- * turns with the surface, and on a ball of radius `r` by the slip over `r` besides. `+Z` is laid onto
+ * long as the surface is that of one convex solid, or one sheet of a mesh or of a ground, and nothing
+ * else comes near the line. The normal turns with the surface, and by its bend over the slip besides, on
+ * a ball of radius `r` by the slip over `r`. `+Z` is laid onto
  * the surface, so it turns by what the source and the normal turn, over the sine of the angle between
  * both.
  *
@@ -57,7 +59,7 @@ export function projectedRates(
   const { rule } = frame;
   if (rule.type !== "projected") return "The frame is not laid onto a surface.";
   const along: IAutoMovieVector3 = rule.direction ?? { x: 0, y: -1, z: 0 };
-  const { bodies } = ground.staging;
+  const { bodies, staging: { tolerance: { distance: sunk } } } = ground.staging;
   const lines = Array.from(frame.bodies).flatMap((body) => listLines(bodies[body]!.rig).map((line) => ({ line, body })));
   const links: readonly IAutoMovieResolvedFrameFixed[] = lines.map(({ line, body }) => (line.inWorld
     ? { type: "fixed", body: -1, link: -1, site: -1, transform: STILL }
@@ -73,7 +75,7 @@ export function projectedRates(
     if (typeof rates === "string") return rates;
     const at: IAutoMovieRigidTransform = middle[number + 1]!;
     solids.push({ line, at, rates, name: bodies[body]!.id });
-    const found = AutoMovieGeometrySurfaceLineOperations.meetSurfaceLine(line.body, ...seenFrom(at), LINE_SUNK);
+    const found = AutoMovieGeometrySurfaceLineOperations.meetSurfaceLine(line.body, ...seenFrom(at), sunk);
     if (found !== null && (met === null || found.distance < met.distance))
       met = { number, distance: found.distance, normal: AutoMovieGeometryQuaternion.rotateVector(at.rotation, found.normal) };
   }
@@ -81,33 +83,31 @@ export function projectedRates(
 
   const { number, distance, normal } = met;
   const { line: { body, solid }, at: under, rates: carrier, name }: IStanding = solids[number]!;
-  if (solid.kind === "mesh" || solid.kind === "terrain")
-    // @todo Bound the slope of a ground and of a mesh around the line. Neither is convex, so the depths
-    // at some lines tell nothing of those between them. It needs the triangles near a line.
-    return `A frame is laid onto ${name}, whose surface is no convex solid, and how steep that is around it is not known.`;
 
   const half: number = (ground.interval.end - ground.interval.start) / 2;
   const [speed, spin, rises, turns] = [inner.place[1]!, inner.turn[1]!, carrier.place[1]!, carrier.turn[1]!];
   const place: IAutoMovieVector3 = addScaled(source.position, along, distance);
   const arm: number = length(AutoMovieGeometryRigidTransform.preparePoint(AutoMovieGeometryRigidTransform.inverse(under))(place));
   const moved: number = half * (speed + rises + turns * arm);
-  const jumps = (reason: string): IFrameRates | string => (moved < ground.staging.staging.tolerance.distance
+  const jumps = (reason: string): IFrameRates | string => (moved < sunk
     ? reason
     // Its place is finite at every second. Beside a rate without a bound no greatest length of it counts.
     : { place: Float64Array.of(inner.place[0]! + Math.abs(distance), Infinity, Infinity, Infinity, Infinity), turn: Float64Array.of(1, Infinity, Infinity, Infinity, Infinity) });
   const rests: boolean = moved === 0 && turns === 0;
-  const stretch: ReturnType<typeof laidStretch> = rests
-    ? { steep: 1, spread: 0, flat: true }
-    : laidStretch(body, ...seenFrom(under), moved, half * turns, distance);
-  if (stretch === null || distance - stretch.spread - moved <= -LINE_SUNK)
+  const stretch: ILaidStretch | null = rests
+    ? { steep: 1, spread: 0, bend: 0, flat: true }
+    : body.sheet === null
+      ? laidStretch(body, ...seenFrom(under), moved, half * turns, distance)
+      : sheetStretch(body, ...seenFrom(under), moved, half * turns, distance, sunk);
+  if (stretch === null || distance - stretch.spread - moved <= -sunk)
     return jumps(`A frame is laid onto ${name} at an edge of its surface, where it can jump.`);
 
-  const { steep, spread, flat } = stretch;
+  const { steep, spread, bend, flat } = stretch;
   const slips: number = rises + turns * (arm + moved + spread);
   const first: number = steep * (speed + slips);
   if (!isClear(half * Math.max(speed, first))) return jumps(`A frame is laid onto ${name} where something else comes near its line, so what the line meets first can change.`);
 
-  const round: number = flat ? 0 : solid.kind === "sphere" || solid.kind === "capsule" ? (first + slips) / solid.radius : Infinity;
+  const round: number = flat ? 0 : solid.kind === "sphere" || solid.kind === "capsule" ? (first + slips) / solid.radius : bend * (first + slips);
   const tilt: number = turns + round;
   const ahead: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(source.rotation, { x: 0, y: 0, z: 1 });
   const upright: number = angleBetween(normal, ahead);
@@ -133,7 +133,7 @@ export function projectedRates(
   function isClear(aside: number): boolean {
     const others: readonly IStanding[] = solids.filter((_, index) => index !== number);
     if (others.length === 0) return true;
-    const ends: readonly IAutoMovieVector3[] = [addScaled(source.position, along, -LINE_SUNK), place];
+    const ends: readonly IAutoMovieVector3[] = [addScaled(source.position, along, -sunk), place];
     const { value: tube } = AutoMovieGeometrySurfaceGapOperations.prepareSurfaceGap({ kind: "points", parts: [ends], radius: 0, disc: null });
     return tube !== null && others.every(({ line: { gap }, at, rates }) => {
       const surface = gap();

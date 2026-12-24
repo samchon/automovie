@@ -68,7 +68,9 @@ export function prepareBodyPlacing(
       if (!from.success) return from;
       links[one] = from.value;
     }
-    const placed = AutoMovieKinematicsFrameReading.place({ bodies: staging.bodies, relations: [], loose: [], frames: [start.in], links, bases: null, kept: [] });
+    const placed = AutoMovieKinematicsFrameReading.place({
+      bodies: staging.bodies, relations: [], loose: [], frames: [start.in], links, bases: null, kept: [], tolerance: staging.staging.tolerance.distance,
+    });
     if (!placed.success) return placed;
     return sweep(body, Rigid.prepareCompose(placed.value[0]!.at)(start.place), start.values, { linear: ZERO, angular: ZERO }, new Float64Array(start.values.length));
   }

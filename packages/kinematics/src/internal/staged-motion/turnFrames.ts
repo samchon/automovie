@@ -18,12 +18,14 @@ const STILL: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotati
  * @param producer Name of the service that asks.
  * @param frames The frames, with the numbers of the instants of the motion.
  * @param paths The place of each frame in what was asked.
+ * @param tolerance Greatest error of a length, metres.
  */
 export function turnFrames(
   producer: string,
   motion: IAutoMovieStagedMotion,
   frames: readonly IAutoMovieResolvedFrame[],
   paths: readonly (readonly (string | number)[])[],
+  tolerance: number,
 ): { readonly turners: readonly FrameTurner[]; readonly errors: readonly StagedFinding[] } {
   const seconds: readonly (number | null)[] = motion.instants.map(({ second }) => second);
   const comes = (frame: IAutoMovieResolvedFrame): boolean =>
@@ -44,7 +46,7 @@ export function turnFrames(
     let placer: FramePlacer | undefined = key === null ? undefined : links.get(key);
     if (!placer) {
       const followed: IAutoMovieResolvedFrame = frame.type === "fixed" ? { ...frame, site: -1, transform: STILL } : frame;
-      placer = followFrames(producer, motion, [followed], seconds, [paths[index]!], errors);
+      placer = followFrames(producer, motion, [followed], seconds, [paths[index]!], tolerance, errors);
       if (key !== null) links.set(key, placer);
     }
     const place: FramePlacer = placer;

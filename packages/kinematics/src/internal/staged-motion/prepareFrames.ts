@@ -85,7 +85,7 @@ export function prepareFrames(
     return found;
   });
   const told: StagedFinding[] = [...report.errors, ...report.told, ...report.warnings];
-  const placer: FramePlacer = followFrames(PRODUCER, motion, frames, moments.seconds, props.frames.map((_, index) => ["frames", index]), told);
+  const placer: FramePlacer = followFrames(PRODUCER, motion, frames, moments.seconds, props.frames.map((_, index) => ["frames", index]), props.tolerance, told);
   const read = ({ second, side }: AutoMovieKinematicsFramePlaying.IRead) => placer(second, side ?? "right");
   return answerWith({ read, batch: (requests) => requests.map(read) }, told);
 }

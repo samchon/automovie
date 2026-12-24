@@ -26,6 +26,7 @@ import { trackLoose } from "./trackLoose";
  * @param seconds The second of each moment that a frame can name, `null` for one that never
  *   comes.
  * @param paths The place of each frame in what was asked.
+ * @param tolerance Greatest error of a length, metres.
  * @param told What is wrong with a frame, or was assumed for it, is added here.
  */
 export function followFrames(
@@ -34,6 +35,7 @@ export function followFrames(
   frames: readonly (IAutoMovieResolvedFrame | null)[],
   seconds: readonly (number | null)[],
   paths: readonly (readonly (string | number)[])[],
+  tolerance: number,
   told: StagedFinding[],
 ): FramePlacer {
   const wants = markChains(motion, frames.filter((frame) => frame !== null));
@@ -48,7 +50,7 @@ export function followFrames(
     for (const frame of own) {
       if (frame.type !== "derived" || frame.rule.type !== "held" || kept.has(frame)) continue;
       const second: number | null = seconds[frame.moment] ?? null;
-      const placed = second === null ? null : followFrames(producer, motion, frame.of, seconds, [paths[index]!], told)(second, "right")[0]!;
+      const placed = second === null ? null : followFrames(producer, motion, frame.of, seconds, [paths[index]!], tolerance, told)(second, "right")[0]!;
       if (placed) {
         kept.set(frame, { frame, at: placed.at });
         continue;
@@ -71,7 +73,7 @@ export function followFrames(
     const played = playMoment(playback, second, side, true);
     const scene: Omit<AutoMovieKinematicsFrameReading.IProps, "frames"> = {
       bodies: motion.bodies, relations: weighs ? relationsAt(motion, played.second, played.side) : [], loose: placeTracks(tracks, played),
-      links: motion.bodies.map((_, number) => played.bodies.get(number)?.links ?? null), bases: null, kept: [...kept.values()],
+      links: motion.bodies.map((_, number) => played.bodies.get(number)?.links ?? null), bases: null, kept: [...kept.values()], tolerance,
     };
     return (wanted: readonly IAutoMovieResolvedFrame[]) => AutoMovieKinematicsFrameReading.place({ ...scene, frames: wanted });
   };

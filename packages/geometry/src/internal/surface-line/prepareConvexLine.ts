@@ -15,6 +15,7 @@ export function prepareConvexLine(solid: IAutoMoviePhysicalShape | IAutoMovieRig
   const back: IAutoMovieQuaternion = inverse(rotation);
   const span: ReturnType<typeof preparePhysicalShapeSpan> = preparePhysicalShapeSpan(solid);
   return {
+    sheet: null,
     crossings: (from, along, start) => {
       const own: IAutoMovieVector3 = rotateVector(back, subtract(from, position));
       const way: IAutoMovieVector3 = rotateVector(back, along);

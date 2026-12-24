@@ -47,7 +47,7 @@ const poseAt = (body: number, second: number): IAutoMovieResolvedPose.IBody => {
 const sweepAt = (second: number): readonly AutoMovieKinematicsTreeSweep.ISweep[] =>
   bodies.map(({ rig }, body) => acceptStaged(AutoMovieKinematicsTreeSweep.sweep({ rig, pose: poseAt(body, second), want: { velocities: true, mass: true } })));
 const place = (frames: readonly IAutoMovieResolvedFrame[], change: Partial<AutoMovieKinematicsFrameReading.IProps> = {}, second: number = 0) =>
-  placeFrames({ bodies, relations: [], loose: [], frames, links: sweepAt(second), bases: null, kept: [], ...change });
+  placeFrames({ bodies, relations: [], loose: [], frames, links: sweepAt(second), bases: null, kept: [], tolerance: 1e-3, ...change });
 
 const fixed = (body: number, link: number, position: IAutoMovieVector3, rotation: IAutoMovieRigidTransform["rotation"] = STILL): IAutoMovieResolvedFrame =>
   ({ type: "fixed", body, link, site: -1, transform: { position, rotation } });

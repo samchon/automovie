@@ -19,6 +19,12 @@ export namespace AutoMovieKinematicsFramePlaying {
 
     /** The frames that are followed. */
     readonly frames: readonly IAutoMovieFrameReference[];
+
+    /**
+     * Greatest error of a length, metres, as the staging of the motion states it. The motion does not
+     * keep it. A frame that is laid onto a surface needs it to be laid as it was in the staging.
+     */
+    readonly tolerance: number;
   }
 
   /** One reading. */

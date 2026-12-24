@@ -153,6 +153,50 @@ describe("A line that meets a solid", () => {
   });
 });
 
+describe("A surface around a line", () => {
+  test("where it is one sheet, every line beside it meets it no farther off than its steepest part allows", () => {
+    const found: Record<string, number> = {};
+    for (const [name, solid] of [["mesh", octahedron()], ...Object.entries(RULES).map(([rule, one]) => [rule, ground(one)] as const)] as const) {
+      const body: ISurfaceLineBody = prepare(solid);
+      found[name] = 0;
+      for (const [from, along] of lines(60)) {
+        const middle: ISurfaceMeeting | null = meetSurfaceLine(body, from, along, 0);
+        if (middle === null) continue;
+        const radius: number = 0.02;
+        const sheet = body.sheet!(from, along, radius, middle.distance - 0.15, middle.distance + 0.15);
+        if (sheet === null) continue;
+        ++found[name]!;
+        assert.ok(-V.dot(middle.normal, along) >= sheet.against - 1e-12, name);
+        const steep: number = Math.sqrt(1 - sheet.against ** 2) / sheet.against;
+        const side: IAutoMovieVector3 = V.normalize(V.cross(along, at(0.3, 0.2, 0.9)));
+        const other: IAutoMovieVector3 = V.cross(along, side);
+        for (let step: number = 0; step < 12; ++step) {
+          const aside: IAutoMovieVector3 = V.addScaled(V.scale(side, radius * Math.cos(step)), other, radius * Math.sin(step));
+          const beside: ISurfaceMeeting = meetSurfaceLine(body, V.add(from, aside), along, 0)!;
+          assert.ok(Math.abs(beside.distance - middle.distance) <= steep * radius + 1e-9, `${name}: ${beside.distance - middle.distance}`);
+          assert.ok(-V.dot(beside.normal, along) >= sheet.against - 1e-9, name);
+          if (Number.isFinite(sheet.bend)) assert.ok(V.distance(beside.normal, middle.normal) <= sheet.bend * V.distance(beside.point, middle.point) + 1e-9, name);
+          if (sheet.flat) assert.ok(V.distance(beside.normal, middle.normal) < 1e-9, name);
+        }
+      }
+    }
+    for (const [name, count] of Object.entries(found)) assert.ok(count > 10, `${name}: ${count}`);
+  });
+
+  test("an edge of a mesh, a face that looks away and the rim of a ground leave no sheet", () => {
+    const flat = prepare({
+      ...base, kind: "mesh", closed: false, indices: Uint32Array.from([0, 1, 2, 0, 2, 3]),
+      positions: Float64Array.from([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1]),
+    });
+    assert.deepEqual(flat.sheet!(at(0.2, 1, 0.1), DOWN, 0.1, 0, 2), { against: 1, bend: 0, flat: true });
+    assert.equal(flat.sheet!(at(0.95, 1, 0.1), DOWN, 0.1, 0, 2), null);
+    assert.equal(flat.sheet!(at(0.2, -1, 0.1), at(0, 1, 0), 0.1, 0, 2), null);
+    const level: ISurfaceLineBody = prepare(ground(RULES.level!));
+    assert.deepEqual(level.sheet!(at(0, 1, 0), DOWN, 0.1, 0, 2), { against: 1, bend: 0, flat: true });
+    assert.equal(level.sheet!(at(2.95, 1, 0), DOWN, 0.1, 0, 2), null);
+  });
+});
+
 describe("A line that meets a ground", () => {
   test("straight down it is met at the height of its rule, and no place outside of it is", () => {
     const hole: IAutoMovieEnvironmentPlanPoint[] = [{ x: 1, z: 1 }, { x: 2, z: 1 }, { x: 2, z: 2 }, { x: 1, z: 2 }];
