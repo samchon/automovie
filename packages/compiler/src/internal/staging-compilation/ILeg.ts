@@ -1,5 +1,6 @@
 import type { IAutoMovieResolvedDecision, IAutoMovieStagedState } from "@automovie/interface";
 
+import type { ILooseRun } from "./ILooseRun";
 import type { IMovement } from "./IMovement";
 
 /**
@@ -24,7 +25,13 @@ export interface ILeg {
   /** The seconds that curves wanted for durations that have begun, by the keys of `durationKeys`. */
   readonly curved: ReadonlyMap<string, number>;
 
-  // @todo The courses of round sides and the runs of loose things, which no state holds.
+  /**
+   * The runs of loose things up to `second`. Their numbers are those of the reading that each was
+   * run with, and only `end` of the last one, `fits` and `parted` are carried on.
+   */
+  readonly loose: readonly ILooseRun[];
+
+  // @todo The courses of round sides, which no state holds.
 
   /**
    * The finished curves up to `second`, and beyond it for bodies that the decision does not
