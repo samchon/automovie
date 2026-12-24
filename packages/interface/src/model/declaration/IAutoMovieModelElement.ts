@@ -53,7 +53,7 @@ export interface IAutoMovieModelElement {
   /**
    * Flat sRGB swatch; its surface material's when absent. When that states none,
    * a part with a `texture` shows the image in its own colours, and any other
-   * part is a mid grey.
+   * part is a grey that a warning names.
    *
    * @pattern ^#[0-9A-Fa-f]{6}$
    */
@@ -69,8 +69,8 @@ export interface IAutoMovieModelElement {
   opacity?: number;
 
   /**
-   * Microfacet roughness of the surface; its surface material's when absent, and
-   * 0.8 when that states none.
+   * Microfacet roughness of the surface; its surface material's when absent. When
+   * that states none, a warning names the part and the value that it is drawn with.
    *
    * @minimum 0
    * @maximum 1

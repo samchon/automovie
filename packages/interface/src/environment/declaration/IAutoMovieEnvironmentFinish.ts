@@ -18,8 +18,8 @@ export interface IAutoMovieEnvironmentFinish {
   metallic?: number;
 
   /**
-   * Microfacet roughness; its material's when absent, and 0.8 when that states
-   * none, as for a model's part.
+   * Microfacet roughness; its material's when absent. When that states none, a
+   * warning names the finish and the value that it is drawn with.
    *
    * @minimum 0
    * @maximum 1
