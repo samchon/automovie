@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeDrumstick } from "../../models/music/AutoMovieArchetypeDrumstick";
 import { touching } from "../contact-surfaces/touching";
+import { DRUMSTICK_COLOR } from "./DRUMSTICK_COLOR";
 
 /**
  * A wooden drumstick along +Y, with its butt at the origin.
@@ -24,7 +25,7 @@ export function createDrumstick(
     0.565 * AutoMovieArchetypeUnits.INCH;
   const { bead } = params;
   const shaft: number = params.shaftFraction * length;
-  const color: string = params.color ?? "#c58b54";
+  const color: string = params.color ?? DRUMSTICK_COLOR;
   return {
     type: "model",
     location: params.location,

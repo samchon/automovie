@@ -3,10 +3,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { DRUMSTICK_COLOR } from "../../internal/percussion-geometry/DRUMSTICK_COLOR";
 import { createDrumstick } from "../../internal/percussion-geometry/createDrumstick";
 
 /** Constructs a wooden drumstick. */
 export namespace AutoMovieArchetypeDrumstick {
+  /** The authored color of a drumstick, bare hickory's. */
+  export const COLOR: string = DRUMSTICK_COLOR;
+
   /**
    * The affordance ids:
    *

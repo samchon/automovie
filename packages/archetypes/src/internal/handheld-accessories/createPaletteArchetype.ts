@@ -32,6 +32,7 @@ export function createPaletteArchetype(
     ...PALETTE_FORMS[kind],
     ...params.form,
   };
+  const color: string = params.color ?? form.color;
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const thickness = quantity<Dimension>("thickness");
@@ -49,7 +50,7 @@ export function createPaletteArchetype(
             "board",
             rectangleOutline(width, depth),
             thickness,
-            form.color,
+            color,
             [
               circleOutline(scaled(0.5, quantity("thumbHole")), {
                 x: hold,
@@ -61,7 +62,7 @@ export function createPaletteArchetype(
             // One flat sheet, which a staging can cut.
             id: "board",
             shape: { type: "box", width, height: thickness, depth },
-            color: form.color,
+            color,
             ...sheetOf(params.sheet, "x", ["grip"]),
           },
     ],

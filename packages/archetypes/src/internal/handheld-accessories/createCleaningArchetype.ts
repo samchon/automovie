@@ -60,7 +60,7 @@ export function createCleaningArchetype(
       {
         id: kind,
         shape: { type: "box", width, height: thickness, depth: length },
-        color: form.color,
+        color: params.color ?? form.color,
         ...(params.kind === "cloth"
           ? sheetOf(params.sheet, "z", ["grip"])
           : params.squeeze === undefined

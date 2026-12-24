@@ -10,6 +10,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { FOAM_ROLLER_COLOR } from "./FOAM_ROLLER_COLOR";
 import { FOAM_ROLLER_UNITS } from "./FOAM_ROLLER_UNITS";
 
 /** A roller lying along `X` on the floor, solid or with a bore through it. */
@@ -27,7 +28,7 @@ export function createFoamRoller(
   } as const;
   const look = {
     id: "roller",
-    color: params.color ?? "#26282b",
+    color: params.color ?? FOAM_ROLLER_COLOR,
     surface: "foam",
     ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
   } as const;

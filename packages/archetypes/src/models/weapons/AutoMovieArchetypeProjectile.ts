@@ -406,7 +406,7 @@ export namespace AutoMovieArchetypeProjectile {
     /** The model's id, unique in a scene; `projectile` when absent. */
     id?: string;
 
-    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    /** What differs from {@link COLORS} and from the ball's in `BALLS`, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Support material for ground friction; omitted leaves ground friction unknown. */
@@ -433,9 +433,9 @@ export namespace AutoMovieArchetypeProjectile {
     ground: number;
   }
 
-  /** What has a colour of its own: a shaft's parts, a ball's fuze and a cartridge's paper. */
-  export type Colored = "shaft" | "head" | "vanes" | "fuze" | "paper";
+  /** What has a colour of its own: a shaft's parts, a ball and its fuze, and a cartridge's paper. */
+  export type Colored = "shaft" | "head" | "vanes" | "ball" | "fuze" | "paper";
 
   /** The authored colours of a projectile whose author states none; a ball has its own in `BALLS`. */
-  export const COLORS: Readonly<Record<Colored, string>> = PROJECTILE_COLORS;
+  export const COLORS: Readonly<Record<Exclude<Colored, "ball">, string>> = PROJECTILE_COLORS;
 }

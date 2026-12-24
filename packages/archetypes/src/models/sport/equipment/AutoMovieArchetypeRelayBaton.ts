@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { RELAY_BATON_COLOR } from "../../../internal/sport-implements/RELAY_BATON_COLOR";
 import { RELAY_BATON_REFERENCE } from "../../../internal/sport-implements/RELAY_BATON_REFERENCE";
 import { RELAY_BATON_UNITS } from "../../../internal/sport-implements/RELAY_BATON_UNITS";
 import { createRelayBatonArchetype } from "../../../internal/sport-implements/createRelayBatonArchetype";
@@ -56,6 +57,9 @@ export namespace AutoMovieArchetypeRelayBaton {
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = RELAY_BATON_UNITS;
+
+  /** The authored color of a relay baton. */
+  export const COLOR: string = RELAY_BATON_COLOR;
 
   /**
    * The parameters: the mass, and any size stated in place of its reference. The

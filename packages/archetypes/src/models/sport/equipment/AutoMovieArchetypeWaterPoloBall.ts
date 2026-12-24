@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { WATER_POLO_BALL_COLOR } from "../../../internal/ball-equipment/WATER_POLO_BALL_COLOR";
 import { WATER_POLO_BALL_BANDS } from "../../../internal/ball-equipment/WATER_POLO_BALL_BANDS";
 import { WATER_POLO_BALL_UNITS } from "../../../internal/ball-equipment/WATER_POLO_BALL_UNITS";
 import { WATER_POLO_BALL_WOMEN } from "../../../internal/ball-equipment/WATER_POLO_BALL_WOMEN";
@@ -49,6 +50,9 @@ export namespace AutoMovieArchetypeWaterPoloBall {
    * diameter, which the compiler finds from the circumference.
    */
   export type Dimension = "circumference" | "diameter" | "mass" | "wall";
+  /** The authored color of a water polo ball. */
+  export const COLOR: string = WATER_POLO_BALL_COLOR;
+
   /** Scene identity, whose sizes the ball has and any of them fixed. */
   export interface IParams extends Partial<Record<Exclude<Dimension, "diameter">, number>> {
     location?: IAutoMovieCompilerLocation;

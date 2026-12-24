@@ -14,6 +14,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { WEIGHT_PLATE_COLOR } from "./WEIGHT_PLATE_COLOR";
 import { WEIGHT_PLATE_UNITS } from "./WEIGHT_PLATE_UNITS";
 
 /**
@@ -35,7 +36,7 @@ export function createWeightPlate(
   const rise = quantity<Dimension>("openingRise");
   const radius = scaled(0.5, diameter);
   const bore = scaled(0.5, quantity<Dimension>("bore"));
-  const color = params.color ?? "#2c2f33";
+  const color = params.color ?? WEIGHT_PLATE_COLOR;
 
   const wall = (
     id: string,

@@ -216,11 +216,14 @@ export namespace AutoMovieArchetypeTree {
     vary: number;
   }
 
+  /** What has a color of its own. */
+  export type Colored = "bark" | "leaf";
+
   /** How a tree is drawn, `#rrggbb` for its colors. */
   export interface IForm {
     readonly wood: Readonly<IWood>;
     readonly leaf: Readonly<ILeaf>;
-    readonly colors: Readonly<Record<"bark" | "leaf", string>>;
+    readonly colors: Readonly<Record<Colored, string>>;
   }
 
   /** How each kind is drawn. */
@@ -244,6 +247,9 @@ export namespace AutoMovieArchetypeTree {
      * out.
      */
     readonly species?: ISpecies;
+
+    /** What differs from the colors of its form, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** What differs from the kind's entry in {@link FORMS}. */
     readonly form?: {

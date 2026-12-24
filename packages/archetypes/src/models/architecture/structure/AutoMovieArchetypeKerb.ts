@@ -99,6 +99,9 @@ export namespace AutoMovieArchetypeKerb {
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
 
+    /** Its color in place of its form's, as `#rrggbb`. */
+    color?: string;
+
     /** The model's id, unique in a scene; its name when absent. */
     id?: string;
   }

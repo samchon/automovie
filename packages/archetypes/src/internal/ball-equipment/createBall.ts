@@ -10,6 +10,7 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { BALL_BUILD_FORMS } from "./BALL_BUILD_FORMS";
 import { BALL_BUILD_REBOUNDS } from "./BALL_BUILD_REBOUNDS";
+import { BALL_COLOR } from "./BALL_COLOR";
 import { drawBall } from "./drawBall";
 
 /** Declare a ball or a puck, resting on the floor over the origin. */
@@ -35,7 +36,7 @@ export function createBall(
     parts: [
       {
         id: "ball",
-        color: params.color ?? form.color ?? "#f2f2f2",
+        color: params.color ?? form.color ?? BALL_COLOR,
         ...(form.material === undefined ? {} : { surface: material }),
         shape: shaped(shape),
         ...(form.hollow !== true

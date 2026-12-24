@@ -95,6 +95,9 @@ export namespace AutoMovieArchetypePalette {
     /** What differs from the kind's build in {@link FORMS}. */
     form?: Readonly<Partial<IForm>>;
 
+    /** Its color in place of its form's, as `#rrggbb`. */
+    color?: string;
+
     /** Sizes that differ from the kind's authored ones. */
     fixed?: Readonly<Partial<ISize>>;
 

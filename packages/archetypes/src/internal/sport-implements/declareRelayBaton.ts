@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { RELAY_BATON_COLOR } from "./RELAY_BATON_COLOR";
 
 /** A smooth round tube standing on its back end, open at both. */
 export function declareRelayBaton(
@@ -30,7 +31,7 @@ export function declareRelayBaton(
     parts: [
       {
         id: "tube",
-        color: params.color ?? "#d4a017",
+        color: params.color ?? RELAY_BATON_COLOR,
         shape: {
           type: "tube",
           stations: [

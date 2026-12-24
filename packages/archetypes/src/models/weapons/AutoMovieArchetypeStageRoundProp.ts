@@ -56,6 +56,7 @@ export namespace AutoMovieArchetypeStageRoundProp {
     AutoMovieArchetypeProjectile.IKindParams<"roundShot">,
     | "location"
     | "id"
+    | "colors"
     | "form"
     | "sizes"
     | "model"

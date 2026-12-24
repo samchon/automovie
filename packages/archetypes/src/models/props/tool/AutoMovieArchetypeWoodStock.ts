@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { WOOD_STOCK_COLORS } from "../../../internal/wood-stock/WOOD_STOCK_COLORS";
 import { WOOD_STOCK_REFERENCE } from "../../../internal/wood-stock/WOOD_STOCK_REFERENCE";
 import { WOOD_STOCK_UNITS } from "../../../internal/wood-stock/WOOD_STOCK_UNITS";
 import { createBoard } from "../../../internal/wood-stock/createBoard";
@@ -144,6 +145,9 @@ export namespace AutoMovieArchetypeWoodStock {
 
   /** Parameters of either kind. */
   export type IParams = IBoardParams | ISawhorseParams;
+
+  /** The authored color of each kind's wood. */
+  export const COLORS: Readonly<Record<Kind, string>> = WOOD_STOCK_COLORS;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

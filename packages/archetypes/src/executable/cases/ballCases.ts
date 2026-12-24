@@ -25,7 +25,7 @@ const ownPin = (changes: Partial<AutoMovieArchetypeBowlingPin.ICreateParams>) =>
     neckHeight: 0.135,
     headDiameter: 0.036,
     mass: 0.12,
-    color: "#3b7dd8",
+    colors: { body: "#3b7dd8" },
     ...changes,
   });
 

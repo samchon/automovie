@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { LANDING_MAT_COLOR } from "../../../internal/sport-implements/LANDING_MAT_COLOR";
 import { LANDING_MAT_PADS } from "../../../internal/sport-implements/LANDING_MAT_PADS";
 import { LANDING_MAT_REFERENCE } from "../../../internal/sport-implements/LANDING_MAT_REFERENCE";
 import { LANDING_MAT_UNITS } from "../../../internal/sport-implements/LANDING_MAT_UNITS";
@@ -80,6 +81,9 @@ export namespace AutoMovieArchetypeLandingMat {
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = LANDING_MAT_REFERENCE;
+
+  /** The authored color of a landing mat. */
+  export const COLOR: string = LANDING_MAT_COLOR;
 
   /**
    * The parameters: the kind, the front pads, the foam and the sizes. A mat without a

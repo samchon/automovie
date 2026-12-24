@@ -7,14 +7,12 @@ import type {
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { CARTRIDGE_BOX_BUILD } from "../../internal/costume-fittings/CARTRIDGE_BOX_BUILD";
-import { CARTRIDGE_BOX_TIN_COLOR } from "../../internal/costume-fittings/CARTRIDGE_BOX_TIN_COLOR";
 import { HOLSTER_COLORS } from "../../internal/costume-fittings/HOLSTER_COLORS";
 import { HOLSTER_MODELS } from "../../internal/costume-fittings/HOLSTER_MODELS";
 import { HOLSTER_SCABBARD_BLADES } from "../../internal/costume-fittings/HOLSTER_SCABBARD_BLADES";
 import { HOLSTER_SHEATH_BLADES } from "../../internal/costume-fittings/HOLSTER_SHEATH_BLADES";
 import { HOLSTER_SLOTS } from "../../internal/costume-fittings/HOLSTER_SLOTS";
 import { HOLSTER_STRAP } from "../../internal/costume-fittings/HOLSTER_STRAP";
-import { HOLSTER_THROAT_COLOR } from "../../internal/costume-fittings/HOLSTER_THROAT_COLOR";
 import { HOLSTER_UNITS } from "../../internal/costume-fittings/HOLSTER_UNITS";
 import { createHolsterArchetype } from "../../internal/seeded-parameters/createHolsterArchetype";
 import { HOLSTER_BANDS } from "../../internal/wearable-geometry/HOLSTER_BANDS";
@@ -331,6 +329,9 @@ export namespace AutoMovieArchetypeHolster {
     /** A retention strap over {@link STRAP}; an open top when absent. */
     strap?: Partial<IStrap>;
 
+    /** Color of the leather, as `#rrggbb`; that of {@link COLORS} when absent. */
+    color?: string;
+
     /** Never present: a holster is not made to a blade. */
     blade?: never;
 
@@ -346,8 +347,8 @@ export namespace AutoMovieArchetypeHolster {
     /** The blade the scabbard is made to; picked from the seed when absent. */
     blade?: ScabbardBlade;
 
-    /** Color of the metal throat; {@link THROAT_COLOR} when absent. */
-    throatColor?: string;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<BladeCarrierColored, string>>>;
 
     /** Never present: a scabbard has no ride. */
     model?: never;
@@ -364,8 +365,8 @@ export namespace AutoMovieArchetypeHolster {
     /** The blade the sheath is made to; picked from the seed when absent. */
     blade?: SheathBlade;
 
-    /** Color of the metal throat; {@link THROAT_COLOR} when absent. */
-    throatColor?: string;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<BladeCarrierColored, string>>>;
 
     /** Never present: a sheath has no ride. */
     model?: never;
@@ -386,6 +387,9 @@ export namespace AutoMovieArchetypeHolster {
      * @multipleOf 1
      */
     slots?: number;
+
+    /** Color of the tube, as `#rrggbb`; that of {@link COLORS} when absent. */
+    color?: string;
 
     /** Never present: a quiver has no ride. */
     model?: never;
@@ -416,8 +420,8 @@ export namespace AutoMovieArchetypeHolster {
     /** The inside and back of the box, over {@link BOX_BUILD}. */
     build?: Partial<IBoxBuild>;
 
-    /** Color of the tins, as `#rrggbb`; {@link TIN_COLOR} when absent. */
-    tinColor?: string;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<PouchColored, string>>>;
 
     /** Never present: a cartridge box has no ride. */
     model?: never;
@@ -518,14 +522,32 @@ export namespace AutoMovieArchetypeHolster {
     apart: number;
   }
 
-  /** The authored color of each kind. */
-  export const COLORS: Readonly<Record<Kind, string>> = HOLSTER_COLORS;
+  /** What of a scabbard and a sheath has a color of its own: the body with its tip, and the metal `throat`. */
+  export type BladeCarrierColored = "body" | "throat";
 
-  /** The authored color of a blade carrier's metal throat. */
-  export const THROAT_COLOR: string = HOLSTER_THROAT_COLOR;
+  /** What of a cartridge box has a color of its own. */
+  export type PouchColored = "leather" | "tins";
 
-  /** The authored color of a cartridge box's tins. */
-  export const TIN_COLOR: string = CARTRIDGE_BOX_TIN_COLOR;
+  /** The colors of each kind, as `#rrggbb`. */
+  export interface IColors {
+    /** A holster's leather. */
+    holster: string;
+
+    /** A scabbard's. */
+    scabbard: Readonly<Record<BladeCarrierColored, string>>;
+
+    /** A sheath's. */
+    sheath: Readonly<Record<BladeCarrierColored, string>>;
+
+    /** A quiver's tube. */
+    quiver: string;
+
+    /** A cartridge box's. */
+    pouch: Readonly<Record<PouchColored, string>>;
+  }
+
+  /** The colors of each kind whose author states none; all of them are authored. */
+  export const COLORS: Readonly<IColors> = HOLSTER_COLORS;
 
   /** The tins of the 1841 manual in an authored sheet, and authored loops. */
   export const BOX_BUILD: Readonly<IBoxBuild> = CARTRIDGE_BOX_BUILD;
@@ -554,11 +576,5 @@ export namespace AutoMovieArchetypeHolster {
 
     /** The model's id, unique in a scene; `holster` when absent. */
     id?: string;
-
-    /**
-     * Color of the leather, wood or tube, as `#rrggbb`; that of {@link COLORS}
-     * when absent.
-     */
-    color?: string;
   }
 }

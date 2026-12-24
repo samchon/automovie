@@ -94,6 +94,9 @@ export namespace AutoMovieArchetypeFieldGoal {
     | "lacrosseGoal"
     | "handballGoal";
 
+  /** What has a color of its own: the `frame` of posts and crossbar, each `stay` and the `net`. */
+  export type Colored = "frame" | "stay" | "net";
+
   /** The net behind a goal and the stays it hangs on, metres. */
   export interface IPocket {
     /** How far behind the mouth the net stands on the ground, at least `crest`. */
@@ -114,9 +117,6 @@ export namespace AutoMovieArchetypeFieldGoal {
   export interface IFrame {
     /** Round pipe or square bar. */
     section: "round" | "square";
-
-    /** Their paint, `#rrggbb`. */
-    color: string;
   }
 
   /**
@@ -141,8 +141,8 @@ export namespace AutoMovieArchetypeFieldGoal {
       Partial<IFrame> {
     location?: IAutoMovieCompilerLocation;
 
-    /** Colors of the stays and of the net in place of the authored ones, as `#rrggbb`. */
-    colors?: Readonly<Partial<Record<"stay" | "net", string>>>;
+    /** Colors in place of the authored ones, as `#rrggbb`; the frame has that of its sport. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The model's id, unique in a scene; `fieldGoal` when absent. */
     id?: string;

@@ -6,6 +6,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { BASKET_COLOR } from "./BASKET_COLOR";
 import { BASKET_MODELS } from "./BASKET_MODELS";
 import { BASKET_UNITS } from "./BASKET_UNITS";
 import { declareTrayWell } from "./declareTrayWell";
@@ -48,7 +49,7 @@ export function createCarryBasketArchetype(
   AutoMovieArchetypeCarryBasket.Affordance,
   Dimension
 > {
-  const { color = "#b08d57", grip: bar, clearance, fold = FOLD } = params;
+  const { color = BASKET_COLOR, grip: bar, clearance, fold = FOLD } = params;
   const drawn = drawTray(params, BASKET_MODELS, seed);
   const well = declareTrayWell<Dimension>(color);
   const grip = quantity<Dimension>("grip");

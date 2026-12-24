@@ -20,11 +20,10 @@ export function createHolsterArchetype(
   AutoMovieArchetypeHolster.Affordance,
   AutoMovieArchetypeHolster.Dimension
 > {
-  const kind: AutoMovieArchetypeHolster.Kind = params.kind;
-  if (kind === "pouch") return declareCartridgeBox(params, seed);
-  const draw = drawHolster(kind, params, seed);
-  if (kind === "scabbard" || kind === "sheath")
-    return declareBladeCarrier(kind, draw, params);
-  if (kind === "quiver") return declareQuiver(draw, params);
+  if (params.kind === "pouch") return declareCartridgeBox(params, seed);
+  const draw = drawHolster(params.kind, params, seed);
+  if (params.kind === "scabbard" || params.kind === "sheath")
+    return declareBladeCarrier(params.kind, draw, params);
+  if (params.kind === "quiver") return declareQuiver(draw, params);
   return declareHolster(draw, params);
 }

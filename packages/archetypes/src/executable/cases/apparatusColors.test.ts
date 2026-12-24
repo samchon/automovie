@@ -7,9 +7,11 @@ import { AutoMovieArchetypeCableMachine } from "../../models/gym/AutoMovieArchet
 import { AutoMovieArchetypeLegPress } from "../../models/gym/AutoMovieArchetypeLegPress";
 import { AutoMovieArchetypeSpringboard } from "../../models/gym/AutoMovieArchetypeSpringboard";
 import { AutoMovieArchetypeTrapBar } from "../../models/gym/AutoMovieArchetypeTrapBar";
+import { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
 import { AutoMovieArchetypeGolfClub } from "../../models/sport/equipment/AutoMovieArchetypeGolfClub";
 import { AutoMovieArchetypeKendoMen } from "../../models/sport/equipment/AutoMovieArchetypeKendoMen";
 import { AutoMovieArchetypeSnowboard } from "../../models/sport/equipment/AutoMovieArchetypeSnowboard";
+import { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
 import { AutoMovieArchetypeThrowingCircle } from "../../models/sport/field/AutoMovieArchetypeThrowingCircle";
 import { GYM_INPUTS } from "./internal/GYM_INPUTS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
@@ -27,7 +29,9 @@ describe("colors of sport and gym apparatus", () => {
   // One for each way in which a creator hands the colors on to what draws its parts.
   const made: Readonly<Record<string, IAutoMovieModelDeclaration<string, string>>> = {
     balanceBeam: AutoMovieArchetypeBalanceBeam.create({ ...GYM_INPUTS.balanceBeam, colors: all(AutoMovieArchetypeBalanceBeam.COLORS) }),
+    bowlingPin: AutoMovieArchetypeBowlingPin.create({ colors: all(AutoMovieArchetypeBowlingPin.COLORS) }, 1),
     cableMachine: AutoMovieArchetypeCableMachine.create({ ...GYM_INPUTS.cableMachine.crossover, colors: all(AutoMovieArchetypeCableMachine.COLORS) }),
+    footballGoal: AutoMovieArchetypeFieldGoal.create({ ...SPORT_INPUTS.footballGoal, kind: "footballGoal", colors: { frame: OWN, stay: OWN, net: OWN } }, 1),
     golfClub: AutoMovieArchetypeGolfClub.create({ ...SPORT_INPUTS.iron, kind: "driver", colors: all(AutoMovieArchetypeGolfClub.COLORS) }, 1),
     kendoMen: AutoMovieArchetypeKendoMen.create({ ...SPORT_INPUTS.men, colors: all(AutoMovieArchetypeKendoMen.COLORS) }),
     snowboard: AutoMovieArchetypeSnowboard.create({ ...SPORT_INPUTS.snowboard, colors: all(AutoMovieArchetypeSnowboard.COLORS) }),

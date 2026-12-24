@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeWoodStock } from "../../models/props/tool/AutoMo
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { WOOD_STOCK_COLORS } from "./WOOD_STOCK_COLORS";
 import { WOOD_STOCK_UNITS } from "./WOOD_STOCK_UNITS";
 import { woodStockOptions } from "./woodStockOptions";
 
@@ -31,7 +32,7 @@ export function createSawhorse(
   AutoMovieArchetypeWoodStock.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, color = "#b98d58", ...fixed } = params;
+  const { kind: _kind, location, id, color = WOOD_STOCK_COLORS.sawhorse, ...fixed } = params;
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const legRadius = scaled(0.5, quantity<Dimension>("legDiameter"));

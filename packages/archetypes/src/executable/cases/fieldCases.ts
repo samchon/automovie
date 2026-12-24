@@ -183,7 +183,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "field-street-goal": {
     create: () => AutoMovieArchetypeFieldGoal.create({
-      section: "round", color: "#e3702a", width: 1.8, height: 1.2, bar: 0.05, mass: 9,
+      section: "round", colors: { frame: "#e3702a" }, width: 1.8, height: 1.2, bar: 0.05, mass: 9,
       pocket: { base: 0.7, crest: 0.7, pitch: 0.1, stay: 0.012 },
     }),
     promises: [

@@ -99,6 +99,9 @@ export namespace AutoMovieArchetypeCleaning {
     /** What differs from the kind's build in {@link FORMS}. */
     form?: Readonly<Partial<IForm>>;
 
+    /** Its color in place of its form's, as `#rrggbb`. */
+    color?: string;
+
     /** The model's id, unique in a scene; the kind when absent. */
     id?: string;
   }

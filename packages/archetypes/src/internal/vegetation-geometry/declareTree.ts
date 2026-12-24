@@ -70,7 +70,7 @@ export function declareTree(
     ...form.leaf,
     ...params.form?.leaf,
   };
-  const colors = { ...form.colors, ...params.form?.colors };
+  const colors = { ...form.colors, ...params.form?.colors, ...params.colors };
   const { bark } = colors;
   // The branches wind up the trunk, each turned the divergence from the last
   // and a gap higher, the first at the branch height.

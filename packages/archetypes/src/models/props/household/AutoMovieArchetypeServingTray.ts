@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { TRAY_COLOR } from "../../../internal/tableware-geometry/TRAY_COLOR";
 import { TRAY_MODELS } from "../../../internal/tableware-geometry/TRAY_MODELS";
 import { TRAY_UNITS } from "../../../internal/tableware-geometry/TRAY_UNITS";
 import { createServingTrayArchetype } from "../../../internal/tableware-geometry/createServingTrayArchetype";
@@ -59,6 +60,9 @@ export namespace AutoMovieArchetypeServingTray {
     | "rightGrip"
     | "push"
     | "rest";
+
+  /** The authored color of a serving tray. */
+  export const COLOR: string = TRAY_COLOR;
 
   /** Source location, model and authored sizes. */
   export interface IParams extends Partial<Record<Dimension, number>> {

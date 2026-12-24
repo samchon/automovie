@@ -80,6 +80,9 @@ export namespace AutoMovieArchetypeNecklace {
     pendant: string;
   }
 
+  /** What has a color of its own: the `loop` with its clasp and the `pendant`. */
+  export type Colored = "loop" | "pendant";
+
   /** The shape of a clasp, in shares of its length. */
   export interface IClasp {
     /** The body's radius; the gate lies on it. */
@@ -166,6 +169,9 @@ export namespace AutoMovieArchetypeNecklace {
 
     /** What differs from the kind's build in {@link FORMS}. */
     form?: Readonly<Partial<IForm>>;
+
+    /** What differs from the colors of its form, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** What was measured of the chain's or ribbon's cross section; stiff when absent. */
     matter?: IAutoMovieModelLine.IMatter;

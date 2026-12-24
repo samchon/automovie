@@ -50,6 +50,7 @@ export namespace AutoMovieArchetypeStageBallProp {
     AutoMovieArchetypeProjectile.IKindParams<"ball">,
     | "location"
     | "id"
+    | "colors"
     | "form"
     | "material"
     | "diameter"

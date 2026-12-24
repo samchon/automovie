@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { BOWLING_PIN_COLORS } from "./BOWLING_PIN_COLORS";
 import { BOWLING_PIN_FIGURES } from "./BOWLING_PIN_FIGURES";
 import { BOWLING_PIN_PROFILE } from "./BOWLING_PIN_PROFILE";
 
@@ -97,8 +98,7 @@ export function declareBowlingPin(
     }),
     { y: middle, outer: radius },
   ];
-  const color: string = params.color ?? "#f7f2e9";
-  const bandColor: string = params.bandColor ?? "#b12731";
+  const colors = { ...BOWLING_PIN_COLORS, ...params.colors };
   return {
     type: "model",
     location: params.location,
@@ -111,13 +111,13 @@ export function declareBowlingPin(
           { id, from, to, band },
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
           id,
-          color: band ? bandColor : color,
+          color: band ? colors.bands : colors.body,
           shape: { type: "tube", stations: stations.slice(from, to + 1) },
         }),
       ),
       {
         id: "crown",
-        color,
+        color: colors.body,
         shape: {
           type: "tube",
           stations: [

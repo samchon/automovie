@@ -21,7 +21,7 @@ import { declareGoalPocket } from "./declareGoalPocket";
 export function declareFieldGoal(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeFieldGoal.Dimension>,
   params: AutoMovieArchetypeFieldGoal.IParams,
-  { name, section, color }: Readonly<AutoMovieArchetypeFieldGoal.IFrame & { name: string }>,
+  { name, section, color }: Readonly<AutoMovieArchetypeFieldGoal.IFrame & { name: string; color: string }>,
   pocket: AutoMovieArchetypeFieldGoal.IPocket | null,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFieldGoal.Affordance,

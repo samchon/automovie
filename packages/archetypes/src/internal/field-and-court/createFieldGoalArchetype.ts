@@ -17,7 +17,7 @@ export function createFieldGoalArchetype(
   params: AutoMovieArchetypeFieldGoal.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeFieldGoal.Affordance, Dimension> {
-  const { kind, pocket: own, section, color, mesh: _mesh, ...fixed } = params;
+  const { kind, pocket: own, section, colors, mesh: _mesh, ...fixed } = params;
   const { name, ...frame } =
     kind === undefined
       ? { ...FIELD_GOAL_FRAMES.footballGoal, name: "goal" }
@@ -59,7 +59,7 @@ export function createFieldGoalArchetype(
     {
       name,
       section: section ?? frame.section,
-      color: color ?? frame.color,
+      color: colors?.frame ?? frame.color,
     },
     pocket,
   );

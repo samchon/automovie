@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeServingTray } from "../../models/props/household/AutoMovieArchetypeServingTray";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { TRAY_COLOR } from "./TRAY_COLOR";
 import { TRAY_MODELS } from "./TRAY_MODELS";
 import { declareTrayWell } from "./declareTrayWell";
 import { drawTray } from "./drawTray";
@@ -24,7 +25,7 @@ export function createServingTrayArchetype(
   AutoMovieArchetypeServingTray.Dimension
 > {
   const well = declareTrayWell<AutoMovieArchetypeServingTray.Dimension>(
-    params.color ?? "#6b4a2f",
+    params.color ?? TRAY_COLOR,
   );
   const depth = { dimension: "depth" } as const;
   const wall = { dimension: "wall" } as const;

@@ -43,13 +43,14 @@ export function createNecklaceArchetype(
   AutoMovieArchetypeNecklace.Affordance,
   NecklaceDimension
 > {
-  const { matter, form: own, ...stated } = params;
+  const { matter, form: own, colors, ...stated } = params;
   const kind: AutoMovieArchetypeNecklace.Kind = params.kind;
   const form: AutoMovieArchetypeNecklace.IForm = {
     ...NECKLACE_FORMS[kind],
     ...own,
   };
-  const { name, color, material, clasp: closing } = form;
+  const { name, material, clasp: closing } = form;
+  const color: string = colors?.loop ?? form.color;
   const draw: IAutoMovieModelDraw<NecklaceDimension> = {
     family: FAMILIES[kind],
     units: NECKLACE_UNITS,
@@ -165,7 +166,7 @@ export function createNecklaceArchetype(
           radius,
           height: quantity<NecklaceDimension>("discThickness"),
         },
-        color: form.pendant,
+        color: colors?.pendant ?? form.pendant,
       },
       ...(closing !== null
         ? ([

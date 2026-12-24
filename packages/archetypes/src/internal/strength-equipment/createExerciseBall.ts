@@ -8,6 +8,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { EXERCISE_BALL_COLORS } from "./EXERCISE_BALL_COLORS";
 import { EXERCISE_BALL_UNITS } from "./EXERCISE_BALL_UNITS";
 import { sitting } from "../contact-surfaces/sitting";
 
@@ -40,7 +41,7 @@ export function createExerciseBall(
     parts: [
       {
         id: "ball",
-        color: params.color ?? (params.fill === "air" ? "#4a7fb5" : "#2c2f33"),
+        color: params.color ?? EXERCISE_BALL_COLORS[params.fill],
         shape: { type: "sphere", radius: scaled(0.5, diameter) },
         ...(params.fill === "air" ? { hollow: true as const } : {}),
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),

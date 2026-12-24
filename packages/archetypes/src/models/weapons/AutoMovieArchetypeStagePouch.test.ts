@@ -47,8 +47,7 @@ describe("AutoMovieArchetypeStagePouch", (): void => {
   test("takes its author's color for the leather and for the tins", (): void => {
     const { parts } = AutoMovieArchetypeStagePouch.create({
       ...COSTUME_INPUTS.pouch,
-      color: "#010203",
-      tinColor: "#040506",
+      colors: { leather: "#010203", tins: "#040506" },
     });
     for (const { id, color } of parts)
       assert.equal(color, id.startsWith("tin") ? "#040506" : "#010203", id);

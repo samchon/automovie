@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { BOWLING_PIN_COLORS } from "../../../internal/ball-equipment/BOWLING_PIN_COLORS";
 import { createBowlingPin } from "../../../internal/ball-equipment/createBowlingPin";
 
 /** Public ten-pin bowling-pin producer. */
@@ -56,6 +57,12 @@ export namespace AutoMovieArchetypeBowlingPin {
     | "headDiameter"
     | "mass";
 
+  /** What has a color of its own: the `body` and the two `bands` round the neck. */
+  export type Colored = "body" | "bands";
+
+  /** The colors of a pin whose author states none; both are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = BOWLING_PIN_COLORS;
+
   /** The `params` argument of `create`. */
   export interface ICreateParams extends Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
@@ -66,10 +73,8 @@ export namespace AutoMovieArchetypeBowlingPin {
      * @default "published"
      */
     sizes?: "published" | "specimen";
-    /** The pin's colour; white when absent. */
-    color?: string;
-    /** The colour of the two neck bands; red when absent. */
-    bandColor?: string;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
     /**
      * Scene object ID, distinct across the rack; the archetype's name when
      * absent.

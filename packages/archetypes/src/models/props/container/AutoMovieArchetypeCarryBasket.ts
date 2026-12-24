@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { BASKET_COLOR } from "../../../internal/tableware-geometry/BASKET_COLOR";
 import { BASKET_MODELS } from "../../../internal/tableware-geometry/BASKET_MODELS";
 import { BASKET_UNITS } from "../../../internal/tableware-geometry/BASKET_UNITS";
 import { createCarryBasketArchetype } from "../../../internal/tableware-geometry/createCarryBasketArchetype";
@@ -64,6 +65,9 @@ export namespace AutoMovieArchetypeCarryBasket {
    * `fold` that lets the handle down, upright at zero.
    */
   export type Affordance = "grip" | "inside" | "fold";
+
+  /** The authored color of a carrying basket. */
+  export const COLOR: string = BASKET_COLOR;
 
   /** Source location, model and authored sizes. */
   export interface IParams extends Partial<Record<Dimension, number>> {

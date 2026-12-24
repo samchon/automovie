@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeWaterPoloBall } from "../../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
 import { touching } from "../contact-surfaces/touching";
+import { WATER_POLO_BALL_COLOR } from "./WATER_POLO_BALL_COLOR";
 
 /** A sphere centred on the origin, taken in one hand. */
 export function declareWaterPoloBall(
@@ -26,7 +27,7 @@ export function declareWaterPoloBall(
     parts: [
       {
         id: "ball",
-        color: params.color ?? "#edc93b",
+        color: params.color ?? WATER_POLO_BALL_COLOR,
         shape: { type: "sphere", radius },
         hollow: params.wall === undefined ? true : { dimension: "wall" },
       },

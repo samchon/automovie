@@ -29,6 +29,8 @@ export function declareProjectileBall(
   const fuzeHeight = { operator: "-", left: length, right: diameter } as const;
   const made = params.material;
   const surface = made ?? ball.surface;
+  // Another material brings its own look where the author states no color.
+  const color = params.colors?.ball ?? (made === undefined ? ball.color : undefined);
   const coefficient =
     params.dragCoefficient === undefined
       ? ball.drag
@@ -59,8 +61,7 @@ export function declareProjectileBall(
         : []),
       {
         id: kind,
-        // Another material brings its own look.
-        ...(made === undefined ? { color: ball.color } : {}),
+        ...(color === undefined ? {} : { color }),
         ...(surface === null ? {} : { surface }),
         shape: { type: "sphere", radius },
       },

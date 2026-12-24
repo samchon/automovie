@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { WOOD_STOCK_COLORS } from "./WOOD_STOCK_COLORS";
 import { WOOD_STOCK_UNITS } from "./WOOD_STOCK_UNITS";
 import { woodStockOptions } from "./woodStockOptions";
 
@@ -23,7 +24,7 @@ export function createBoard(
   params: AutoMovieArchetypeWoodStock.IBoardParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, color = "#c89f6a", ...fixed } = params;
+  const { kind: _kind, location, id, color = WOOD_STOCK_COLORS.board, ...fixed } = params;
   const { cut: line, hold } = fixed;
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");

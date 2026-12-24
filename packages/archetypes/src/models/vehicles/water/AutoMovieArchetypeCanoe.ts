@@ -62,6 +62,7 @@ export namespace AutoMovieArchetypeCanoe {
     AutoMovieArchetypeBoat.IParams,
     | "location"
     | "id"
+    | "colors"
     | "length"
     | "beam"
     | "depth"

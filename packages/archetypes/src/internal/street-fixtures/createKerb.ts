@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { KERB_BANDS } from "./KERB_BANDS";
+import { KERB_COLOR } from "./KERB_COLOR";
 import { KERB_FORMS } from "./KERB_FORMS";
 import { KERB_UNITS } from "./KERB_UNITS";
 
@@ -23,7 +24,8 @@ export function createKerb(
   const form: AutoMovieArchetypeKerb.IForm = params.form ?? KERB_FORMS[params.kind];
   const published: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     params.form === undefined ? KERB_BANDS[params.kind] : {};
-  const { name, bedded, color = "#9a9a96" } = form;
+  const { name, bedded } = form;
+  const color: string = params.color ?? form.color ?? KERB_COLOR;
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
   const length = quantity<Dimension>("length");

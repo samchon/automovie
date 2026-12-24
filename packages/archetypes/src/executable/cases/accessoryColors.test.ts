@@ -23,6 +23,7 @@ import { AutoMovieArchetypeLipstick } from "../../models/props/equipment/AutoMov
 import { AutoMovieArchetypeLongCane } from "../../models/props/equipment/AutoMovieArchetypeLongCane";
 import { AutoMovieArchetypeLure } from "../../models/props/equipment/AutoMovieArchetypeLure";
 import { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
+import { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
 import { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
 import { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
 import { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/AutoMovieArchetypePlayingCard";
@@ -32,6 +33,7 @@ import { AutoMovieArchetypeSnorkel } from "../../models/props/equipment/AutoMovi
 import { AutoMovieArchetypeToothbrush } from "../../models/props/equipment/AutoMovieArchetypeToothbrush";
 import { AutoMovieArchetypeBook } from "../../models/props/household/AutoMovieArchetypeBook";
 import { AutoMovieArchetypeChopsticks } from "../../models/props/household/AutoMovieArchetypeChopsticks";
+import { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
 import { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
 import { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
 import { AutoMovieArchetypeHandkerchief } from "../../models/props/household/AutoMovieArchetypeHandkerchief";
@@ -122,7 +124,10 @@ describe("colors of small accessories", () => {
     hose: AutoMovieArchetypeHoseLine.create({ colors: all(AutoMovieArchetypeHoseLine.COLORS) }),
     lighter: AutoMovieArchetypeLighter.create({ model: "J26", colors: all(AutoMovieArchetypeLighter.COLORS) }),
     lipstick: AutoMovieArchetypeLipstick.create({ ...CARE_INPUTS.lipstick, capLength: 0.03, colors: all(AutoMovieArchetypeLipstick.COLORS) }, 1),
-    necklace: AutoMovieArchetypeNecklace.create({ kind: "chain", form: { color: OWN, pendant: OWN } }, 1),
+    necklace: AutoMovieArchetypeNecklace.create({ kind: "chain", colors: { loop: OWN, pendant: OWN } }, 1),
+    palette: AutoMovieArchetypePalette.create({ kind: "palette", color: OWN }),
+    sewnCloth: AutoMovieArchetypePalette.create({ kind: "cloth", color: OWN }),
+    sponge: AutoMovieArchetypeCleaning.create({ kind: "sponge", mass: 0.02, color: OWN }, 1),
     roundel: AutoMovieArchetypeScenicStandard.create({ kind: "roundel", ...standard, colors: { panel: OWN, staff: OWN } }),
   };
   for (const [name, declaration] of Object.entries(made))

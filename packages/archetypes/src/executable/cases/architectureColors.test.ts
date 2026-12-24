@@ -19,6 +19,7 @@ import { AutoMovieArchetypeAtm } from "../../models/architecture/structure/AutoM
 import { AutoMovieArchetypeDrawbridge } from "../../models/architecture/structure/AutoMovieArchetypeDrawbridge";
 import { AutoMovieArchetypeFloorHazardPatch } from "../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
 import { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
+import { AutoMovieArchetypeKerb } from "../../models/architecture/structure/AutoMovieArchetypeKerb";
 import { AutoMovieArchetypePayStation } from "../../models/architecture/structure/AutoMovieArchetypePayStation";
 import { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
 import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";
@@ -42,6 +43,7 @@ describe("colors of openings, stairs and fixed machines", () => {
     turnstile: AutoMovieArchetypeGate.create({ ...BUILDING_INPUTS.turnstile, colors: all(AutoMovieArchetypeGate.COLORS) }, 1),
     speedGate: AutoMovieArchetypeGate.create({ ...BUILDING_INPUTS.speedGate, colors: all(AutoMovieArchetypeGate.COLORS) }, 1),
     hatch: AutoMovieArchetypeHatch.create({ ...BUILDING_INPUTS.hatch, color: OWN }, 1),
+    kerb: AutoMovieArchetypeKerb.create({ kind: "kerb", height: 0.12, color: OWN }, 1),
     saloonDoor: AutoMovieArchetypeSaloonDoor.create({ ...BUILDING_INPUTS.saloonDoor, color: OWN }, 1),
     sectionalDoor: AutoMovieArchetypeSectionalDoor.create({ ...BUILDING_INPUTS.sectionalDoor, colors: all(AutoMovieArchetypeSectionalDoor.COLORS) }, 1),
     casement: AutoMovieArchetypeWindow.create({ ...BUILDING_INPUTS.casement, colors: all(AutoMovieArchetypeWindow.COLORS) }, 1),

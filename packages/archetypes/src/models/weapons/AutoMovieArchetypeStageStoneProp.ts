@@ -55,6 +55,7 @@ export namespace AutoMovieArchetypeStageStoneProp {
     AutoMovieArchetypeProjectile.IKindParams<"stone">,
     | "location"
     | "id"
+    | "colors"
     | "form"
     | "sizes"
     | "material"

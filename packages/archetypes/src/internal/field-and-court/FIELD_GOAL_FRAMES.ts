@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoM
  * nets and their stays is authored.
  */
 export const FIELD_GOAL_FRAMES: Readonly<
-  Record<AutoMovieArchetypeFieldGoal.Kind, Readonly<AutoMovieArchetypeFieldGoal.IFrame & { name: string; pocket: AutoMovieArchetypeFieldGoal.IPocket }>>
+  Record<AutoMovieArchetypeFieldGoal.Kind, Readonly<AutoMovieArchetypeFieldGoal.IFrame & { name: string; color: string; pocket: AutoMovieArchetypeFieldGoal.IPocket }>>
 > = {
   footballGoal: {
     name: "football goal",

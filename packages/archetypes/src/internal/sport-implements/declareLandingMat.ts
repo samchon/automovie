@@ -10,6 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { LANDING_MAT_COLOR } from "./LANDING_MAT_COLOR";
 
 /**
  * A foam bed on the floor, its length along the jump, with two pads before it
@@ -39,7 +40,7 @@ export function declareLandingMat(
     depth: Measure,
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
     id,
-    color: params.color ?? "#2f5d9e",
+    color: params.color ?? LANDING_MAT_COLOR,
     shape: { type: "box", width, height, depth },
     ...(params.foam === undefined
       ? {}
