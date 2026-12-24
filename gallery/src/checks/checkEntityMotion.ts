@@ -7,6 +7,7 @@ import type { IScene } from "../scenes/structures/IScene";
 import { TakeCompute } from "../takes/package/TakeCompute";
 import { takeEntityMotion } from "../takes/package/takeEntityMotion";
 import type { checkSceneTakes } from "./checkSceneTakes";
+import { measureStoredTurns } from "./measureStoredTurns";
 
 /**
  * Hold everything an entity study moves to the bound that any motion keeps, whatever
@@ -16,6 +17,9 @@ import type { checkSceneTakes } from "./checkSceneTakes";
  * ground however short the time, so each interval between stored frames is halved
  * toward the half where the thing goes farther, and the last halvings must shrink its
  * way. That bound needs no speed limit for any kind of thing.
+ *
+ * A joint must also turn by less than half a turn between two stored frames, because
+ * the player shows no more.
  *
  * @todo The compiler audits only people. Once its audit reads contacts, clearance and
  *   custody of every subject, it judges these studies and this search goes.
@@ -29,7 +33,7 @@ export namespace checkEntityMotion {
     takes: takes.map((_: IScene.ITake, index: number): number => index),
     readTrack: ({ composition, compiler }): number => {
       const motion = composition.entityMotion!;
-      const { live } = takeEntityMotion(composition, motion, TakeCompute.PROP, false, undefined, undefined, compiler);
+      const { live, turns } = takeEntityMotion(composition, motion, TakeCompute.PROP, false, undefined, undefined, compiler);
       const failures: string[] = [];
       let judged: number = 0;
       for (const [channel, read] of live) {
@@ -38,6 +42,8 @@ export namespace checkEntityMotion {
         failures.push(...jumps.map(({ name, seconds, step }: IJump): string =>
           `${channel}${name} jumps by ${step} at ${seconds} s`));
       }
+      for (const [subject, read] of turns)
+        failures.push(...measureStoredTurns(read, motion.end).map((line: string): string => `${id}: ${subject} ${line}`));
       assert.equal(failures.length, 0, failures.join("\n"));
       return judged;
     },

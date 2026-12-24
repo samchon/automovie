@@ -27,6 +27,7 @@ import { checkReadOrder } from "./checkReadOrder";
 import { checkSceneTakes } from "./checkSceneTakes";
 import { checkSledEffort } from "./checkSledEffort";
 import { checkSportImpacts } from "./checkSportImpacts";
+import { checkStoredTurns } from "./checkStoredTurns";
 import { checkTextileScenes } from "./checkTextileScenes";
 import { checkTourists } from "./checkTourists";
 import { checkTrouserSquat } from "./checkTrouserSquat";
@@ -124,6 +125,7 @@ export namespace sceneChecks {
     { name: "Digits on what they pick up", readers: checkDigitContacts.READERS, probe: null },
     { name: "Physical bounds of human motion", readers: checkHumanMotion.READERS, probe: null },
     { name: "Entity motion without a jump", readers: checkEntityMotion.READERS, probe: null },
+    { name: "Joints below half a turn between stored frames", readers: checkStoredTurns.READERS, probe: null },
     { name: "Wardrobe footwear worn on the foot", readers: checkWardrobeFootwear.READERS, probe: null },
     { name: "Balance responses and bus braking", readers: [checkBalanceScene], probe: null },
     {

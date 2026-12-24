@@ -405,9 +405,26 @@ describe("sceneChecks.CHECKS", () => {
   });
 });
 
-/** Reject a validly encoded multi-frame track that holds an authored motion still. */
-test("the scene verdict rejects a baked aircraft that never moves", (): void => {
+/**
+ * The stored frames cannot show a propeller at 1,800 rpm, which turns two and a half
+ * times between two of them.
+ *
+ * @todo A take that is a compiled motion plays the joint itself, and this verdict becomes null.
+ */
+test("the scene verdict names the propeller that turns too fast for the stored frames", (): void => {
   const [job] = checkSceneTakes.list(["entity-aircraft-climb"]);
+  assert.ok(job);
+  const composition = checkSceneTakes.compose(job);
+  const take = TakeCompute.take(composition, SCENE_FPS);
+  assert.ok("track" in take);
+  const verdict: string = checkVerdict(job, composition, take) ?? "";
+  assert.match(verdict, /entity-aircraft-climb: \S+ propeller turns -?900\.0 degrees between stored frames 0 and 1,/);
+  assert.equal(verdict.split("\n").length, 1, verdict);
+});
+
+/** Reject a validly encoded multi-frame track that holds an authored motion still. */
+test("the scene verdict rejects a baked bird that never moves", (): void => {
+  const [job] = checkSceneTakes.list(["entity-bird-walk"]);
   assert.ok(job);
   const composition = checkSceneTakes.compose(job);
   const take = TakeCompute.take(composition, SCENE_FPS);

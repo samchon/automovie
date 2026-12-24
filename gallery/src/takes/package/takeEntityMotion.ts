@@ -279,8 +279,10 @@ export function takeEntityMotion(
   for (const [index, { read, name, hull }] of waterReaders.entries())
     live.set(`water[${index}]:${name}`, (seconds: number): unknown =>
       read([seconds], hull === undefined ? undefined : [readers[hull]!(seconds)[0]!.position]).value);
+  const turns: Map<string, (seconds: number) => Readonly<Record<string, number>>> = new Map();
+  for (const [subject, plan] of plans) if (plan.turns !== undefined) turns.set(subject, plan.turns);
   let recorded: number = 0;
-  return { live, record };
+  return { live, turns, record };
 
   function record(fps: number): IAutoMovieResult<ITake, IAutoMovieError, ITake | null> {
     const primary: boolean = recorded++ === 0;
@@ -395,6 +397,9 @@ export namespace takeEntityMotion {
 
     /** The live displayed value of each channel; empty for a refused study. */
     live: ReadonlyMap<string, (seconds: number) => unknown>;
+
+    /** The angles in degrees, with every whole turn, of each subject that has a joint about one axis. */
+    turns: ReadonlyMap<string, (seconds: number) => Readonly<Record<string, number>>>;
   }
 }
 
@@ -404,6 +409,7 @@ function settled(
 ): takeEntityMotion.IRecorder {
   return {
     live: new Map(),
+    turns: new Map(),
     record: (): IAutoMovieResult<ITake, IAutoMovieError, ITake | null> => ({
       ...result,
       errors: [...result.errors],

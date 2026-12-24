@@ -288,6 +288,9 @@ export namespace playgroundEntityLaw {
     /** A displayed fallback with no realized law interval. */
     unrealized?: true;
     at: (seconds: number) => ISample;
+
+    /** The angle of each joint about one axis, degrees with every whole turn. Absent without such a joint. */
+    turns?: (seconds: number) => Readonly<Record<string, number>>;
   }
 
   /** The root in the world and each driven part relative to the model. */
@@ -329,7 +332,17 @@ function draw<Link extends string>(
     }
   })();
   const driven: ReadonlySet<string> = new Set(reader.drivenParts);
+  const turning: readonly Link[] = plan.entity.rig.bones
+    .filter(({ joint }) => joint.type === "revolute" || joint.type === "continuous")
+    .map(({ bone }) => bone);
   return {
+    ...(turning.length === 0 ? {} : {
+      turns: (seconds: number): Record<string, number> => {
+        const { travels } = plan.pose(seconds);
+        // A joint that the pose leaves out stands at rest.
+        return Object.fromEntries(turning.map((link): [string, number] => [link, travels[link] ?? 0]));
+      },
+    }),
     start: reader.start,
     end: reader.end,
     instants: reader.instants,
