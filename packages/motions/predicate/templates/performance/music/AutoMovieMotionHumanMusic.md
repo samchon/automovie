@@ -34,7 +34,7 @@ The violin, the string by its site, the hand, the direction, the travel of the h
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `violin-bow-down` and `violin-bow-up` ask for `contact` before `lift`, for a frog that goes at least 0.35 m between them and for the right hand's grip at both. `violin-bow-frog-down` and `violin-bow-frog-up` start and end the stroke at the frog over the middle of the string, and ask for the end of the hair on the string's own site there. The tests beside the file ask for the order of the travel, for a bow in the left hand and for a string of any name.
+The cases `violin-bow-down` and `violin-bow-up` ask for `contact` before `lift`, for a frog that goes at least 0.35 m between them and stays lower than the tip by the tilt, and for the right hand's grip at both. `violin-bow-frog-down` and `violin-bow-frog-up` start and end the stroke at the frog over the middle of the string, and ask for the end of the hair on the string's own site there. The tests beside the file ask for the order of the travel, for a bow in the left hand and for a string of any name.
 
 - satisfied: true
 
@@ -48,13 +48,13 @@ The fretting `Hand.pressSites` takes the chords on the string targets with the t
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The chords, the tempo, the bars, the depth of the neck, the strum, the picking and the moves of the body are parameters. `STRUM`, `PICKING`, `CHORD_SHAPES` and `MOVES` are exported tables an author may replace. Fret and beat numbers are added up from the chord list. The compiler finds each string and fret on the instrument.
+The chords, the tempo, the bars, the depth of the neck, the strum, the picking and the moves of the body are parameters. `STRUM`, `PICKING`, `CHORD_SHAPES` and `MOVES` are exported tables an author may replace. Fret and beat numbers are added up from the chord list. The compiler finds each string and fret on the instrument. Which way across the strings is down follows from the hand that strums, for whom the guitar is strung.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `ensemble-guitar-strum` and `ensemble-guitar-fingerpick` ask for the beats in order and for an index finger at the fifth fret when the second chord sounds. The first also asks for a stroke that goes down at least 60 mm over the second beat, the second for the index finger down on the strings when its eighth sounds. `ensemble-guitar-strap` asks a standing player with the guitar before the hips for the same finger, for a strumming hand that goes over the strings and back once in each of four beats, and for a standing end. The tests beside the file ask when the fingers of a chord land and leave, for the way of the strum and for a silent stroke above the strings.
+The cases `ensemble-guitar-strum` and `ensemble-guitar-fingerpick` ask for the beats in order and for an index finger at the fifth fret when the second chord sounds. The first also asks for a stroke that goes down at least 60 mm over the second beat, the second for the index finger down on the strings when its eighth sounds. `ensemble-guitar-strap` asks a standing player with the guitar before the hips for the same finger, for a strumming hand that goes over the strings and back once in each of four beats, and for a standing end. `ensemble-guitar-left` asks the same stroke and the same chord of the other hands on a guitar strung for the left one, with its highest string lowest. The tests beside the file ask when the fingers of a chord land and leave, for the way of the strum with either hand and for a silent stroke above the strings.
 
 - satisfied: true
 
@@ -82,21 +82,19 @@ The case `ensemble-drums-rock` asks for the crash on the first beat, for the rig
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One `Reach.arm` holds the mouthpiece at the mouth in the axes of the head, `Pose.add` fills and empties the chest for each phrase, `Hand.pressSites` presses valves or keys, and `Groove.over` moves the trunk and with it the bell. On an instrument whose keys have no site, a second `Reach.arm` lays the other hand over their row.
+One `Reach.arm` holds the mouthpiece at the mouth in the axes of the head, `Pose.add` fills and empties the chest for each phrase, `Hand.pressSites` presses valves or keys, and `Groove.over` moves the trunk and with it the bell.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The phrases, the fingering, the keys, the press, the tempo and the intensity are parameters. `INTENSITIES` is an exported table, and `facing` replaces the usual slant of the instrument. The beats of the phrases are added up.
+The phrases, the fingering, the keys, the press, the tempo and the intensity are parameters. `INTENSITIES` is an exported table, and `facing` replaces the usual slant of the instrument. The beats of the phrases are added up. Each finger presses the site of its own key, and `keys` replaces those of the instrument.
 
-A flute and a saxophone played without `keys` close their fingers by `Pose.add` at the knuckles, by the author's degrees, because their models give a row of keys one site. That is a joint angle where a contact belongs. It is tagged at the function: once each key has a site, the fingers press those.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `ensemble-wind-flute`, `ensemble-wind-saxophone` and `ensemble-wind-trumpet` ask for the phrases in order, for the mouthpiece on the mouth through both, and for an instrument that keeps its place to the head all the while. The saxophone and the trumpet ask for a front that rises at least 20 mm into the first beat of the second bar. The tests beside the file ask for the breath before each phrase, for the valves in order, and for an author's own keys on a flute.
+The cases `ensemble-wind-flute`, `ensemble-wind-saxophone` and `ensemble-wind-trumpet` ask for the phrases in order, for the mouthpiece on the mouth through both, for an instrument that keeps its place to the head all the while, and for the index and the middle finger on their keys when these are down. The saxophone and the trumpet ask for a front that rises at least 20 mm into the first beat of the second bar. The tests beside the file ask for the breath before each phrase, for the valves in order, and for the keys of a flute, its own and an author's.
 
 - satisfied: true
 

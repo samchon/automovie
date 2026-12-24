@@ -9,6 +9,7 @@ import {
   AutoMovieArchetypeSeat,
   AutoMovieArchetypeWindInstrument,
 } from "@automovie/archetypes";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanPlay } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
@@ -39,12 +40,12 @@ const stick = (id: string) => AutoMovieArchetypeInstrument.createDrumstick({
 });
 
 /** A site of each wind instrument away from the lips. */
-const HANDS = { flute: "rightKeyRow", saxophone: "rightKeys", trumpet: "valve2" } as const;
+const HANDS = { flute: "rightKeyRow", saxophone: "rightKeys", trumpet: "valve3" } as const;
 
 const MUSIC = { opening: 1.2, release: 1 } as const;
 
-const guitar = () => AutoMovieArchetypeGuitar.create({
-  location: LOCATION, id: "guitar", bodyLength: 0.508, bodyWidth: 0.397, bodyDepth: 0.124, mass: 1.93,
+const guitar = (handed: "right" | "left" = "right") => AutoMovieArchetypeGuitar.create({
+  handed, location: LOCATION, id: "guitar", bodyLength: 0.508, bodyWidth: 0.397, bodyDepth: 0.124, mass: 1.93,
   neckThickness: 0.022, head: 0.19, headWidthRatio: 1.6,
 }, 1);
 
@@ -138,6 +139,30 @@ export function ensembleFeatures(): readonly IMotionFeatureCase[] {
           },
       ],
     })),
+    // The mirror image: the neck to the player's right, the left hand over the strings.
+    workCase({
+      name: "ensemble-guitar-left",
+      props: [CHAIR, socialActCase.loose(
+        "guitar", guitar("left"), socialActCase.at(0.1, 0.72, 0.22, 180, { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2 }),
+      )],
+      before: [seated("chair")],
+      play: Music.playGuitar({
+        ...MUSIC, guitar: "guitar", stance: "seated", style: "strum", dominantHand: "left", bpm: 90, bars: 2, neckDepth: 0.03,
+        chordChanges: [{ beat: 1, fret: 0, shape: "open" }, { beat: 5, fret: 5, shape: "barre" }],
+      }),
+      promises: [
+        actingOrder("beat.1", "beat.5", "beat.8"),
+        {
+          type: "meet", a: region("indexTipRight"), b: siteAt("guitar", "fret5"), during: actingAt("beat.5"), within: 0.05,
+        },
+        {
+          type: "travel", point: region("indexTipLeft"), from: actingEvent("beat.1.4"), to: actingEvent("beat.2.2"),
+          measure: "height", maximum: -0.06,
+        },
+        // The highest string is the lowest one in the air, and the hand comes to it last.
+        { type: "past", point: siteAt("guitar", "string6"), of: siteAt("guitar", "string1"), along: UP, during: actingAt("beat.1"), minimum: 0 },
+      ],
+    }),
     // The guitar hangs before the hips, and the player stands.
     workCase({
       name: "ensemble-guitar-strap",
@@ -200,8 +225,8 @@ export function ensembleFeatures(): readonly IMotionFeatureCase[] {
       ],
     }),
     ...([
-      ["flute", "embouchure", 25], ["saxophone", "mouthpiece", 25], ["trumpet", "mouthpiece", 0.014],
-    ] as const).map(([kind, mouthpiece, press]) => workCase({
+      ["flute", "embouchure", 0.0016, "rightKey"], ["saxophone", "mouthpiece", 0.0038, "rightKey"], ["trumpet", "mouthpiece", 0.014, "valve"],
+    ] as const).map(([kind, mouthpiece, press, key]) => workCase({
       name: `ensemble-wind-${kind}`,
       props: [socialActCase.inHand(
         "horn",
@@ -218,7 +243,10 @@ export function ensembleFeatures(): readonly IMotionFeatureCase[] {
         actingOrder("beat.1", "beat.4.3", "beat.5", "beat.8"),
         { type: "meet", a: siteAt("horn", mouthpiece), b: region("mouth"), during: actingDuring("beat.1", end) },
         // The mouthpiece keeps one slant to the face, so the whole instrument goes with the head.
-        { type: "stays", point: siteAt("horn", HANDS[kind]), on: { type: "joint", bone: "head" }, during: actingDuring("beat.1", end), within: 0.01 },
+        { type: "stays", point: siteAt("horn", HANDS[kind]), on: { type: "joint", bone: "head" }, during: actingDuring("beat.1", end), within: AutoMovieGeometryFilmToleranceOperations.FILM_SITE },
+        // Each finger is on its own key when the key is down.
+        { type: "meet", a: region("indexTipRight"), b: siteAt("horn", `${key}1`), during: actingAt("beat.1", "beat.2", "beat.5") },
+        { type: "meet", a: region("middleTipRight"), b: siteAt("horn", `${key}2`), during: actingAt("beat.2", "beat.4", "beat.6") },
         // The trunk bends back on the first beat of a bar and takes the front of the instrument up.
         ...(kind === "flute" ? [] : [{
           type: "travel" as const, point: siteAt("horn", kind === "trumpet" ? "valve3" : "bell"),

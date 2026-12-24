@@ -2,6 +2,7 @@ import {
   AutoMovieArchetypeInstrument,
   AutoMovieArchetypeViolin,
 } from "@automovie/archetypes";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
@@ -75,6 +76,17 @@ export function violinFeatures(): readonly IMotionFeatureCase[] {
           to: "lift",
           // Most of a bow's hair of about two thirds of a metre goes by.
           minimum: 0.35,
+        },
+        // The bow is tilted as on the highest string: the hand holds its end lower than the tip,
+        // so the hair keeps off the string beside.
+        {
+          type: "past",
+          point: { type: "site", prop: "bow", site: "hairTip" },
+          of: { type: "site", prop: "bow", site: "hairFrog" },
+          along: { x: 0, y: 1, z: 0 },
+          as: "share",
+          during: { type: "between", from: "contact", to: "lift" },
+          minimum: Math.sin(((STROKE.tilt - AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE) * Math.PI) / 180),
         },
         ...(drawn === whole
           ? [{

@@ -109,6 +109,13 @@ export namespace AutoMovieMotionHumanMusic {
   export interface IBow extends Omit<IAutoMovieMotionHumanInstrumentStroke.IBowHair, "string"> {
     violin: string;
 
+    /**
+     * Degrees the bow turns about the string from level with the belly, positive where its
+     * half on the side of the highest string goes down. The highest string of a violin takes
+     * the most and the lowest one less than 0.
+     */
+    tilt: number;
+
     /** The site of the string on the instrument, such as `string1`, the highest one of a violin. */
     string: string;
     direction: "down" | "up";
@@ -203,6 +210,7 @@ export namespace AutoMovieMotionHumanMusic {
 
   /** Inputs of `playGuitar`. */
   export interface IPlayGuitar extends musicPlay.IMusic {
+    /** The guitar, strung for the hand that strums. */
     guitar: string;
 
     /** The guitar lies on the thigh of a sitter, or hangs from the strap it was put on with. */
@@ -248,6 +256,9 @@ export namespace AutoMovieMotionHumanMusic {
    */
   export function playGuitar(p: IPlayGuitar): IAutoMovieMotionHumanPlay {
     const hand: AutoMovieHumanSide = p.dominantHand ?? "right";
+    // The +Z of a string's frame goes to the low strings of a guitar for the right hand; one for
+    // the left hand is its mirror image.
+    const low: 1 | -1 = hand === "right" ? 1 : -1;
     const count: number = p.bars * (p.meter ?? 4);
     const clock = Groove.clock({ ...p, count, parts: 4 });
     const { at } = clock;
@@ -264,12 +275,12 @@ export namespace AutoMovieMotionHumanMusic {
       const stops: readonly IGuitarStop[] = typeof shape === "string" ? GUITAR_SHAPES[shape] : shape;
       return [
         ...stops.map(({ digit, string, above }): Press => ({ ...span, digit, target: place(string, fret + above) })),
-        // The thumb lies behind the neck, across from the fingers.
+        // The thumb lies behind the neck, across from the fingers, and points to the low strings.
         {
           ...span, digit: "thumbPad",
           target: {
             type: "proportional", of: place(3, fret + 1), y: { metres: -p.neckDepth },
-            facing: { y: { x: 0, y: -1, z: 0 }, z: { x: 0, y: 0, z: 1 } },
+            facing: { y: { x: 0, y: -1, z: 0 }, z: { x: 0, y: 0, z: low } },
           },
         },
       ];
@@ -305,13 +316,14 @@ export namespace AutoMovieMotionHumanMusic {
               effector: p.plectrum === undefined
                 ? { type: "hand", side: hand, surface: "indexTip" }
                 : { type: "held", prop: p.plectrum, site: "pickTip" },
-              // From one turn of the stroke to the other, fastest over the strings.
+              // From one turn of the stroke to the other, fastest over the strings: down from
+              // the low ones to the high ones, and up the other way.
               place: {
                 x: 0,
                 y: { from: lift, waves: value === "sound" ? [{ amplitude: lift, turns: 0.5, phase: 180 }] : [] },
-                z: { from: 0, waves: [{ amplitude: reach, turns: 0.5, phase: eighth % 2 === 0 ? -90 : 90 }] },
+                z: { from: 0, waves: [{ amplitude: reach, turns: 0.5, phase: (eighth % 2 === 0 ? 90 : -90) * low }] },
               },
-              forward, up: { x: 0, y: -1, z: 0 },
+              forward: { ...forward, z: -low * forward.z }, up: { x: 0, y: -1, z: 0 },
               start: at(eighth * 2 - 1), end: at(eighth * 2 + 1),
             })),
           }),
@@ -451,22 +463,20 @@ export namespace AutoMovieMotionHumanMusic {
     intensity?: keyof typeof WIND_INTENSITIES | IWindIntensity;
 
     /**
-     * What the fingers of the other hand hold down on each beat, read over and over:
-     * the valves of a trumpet, 1 to 3, or the fingers on the keys, 1 for the index. With
-     * `keys` it counts their rows.
+     * What the fingers of the other hand hold down on each beat, read over and over: the
+     * rows of `keys` from 1 on. Of the instrument's own these are the valves of a trumpet, 1
+     * to 3, and the keys under the right hand of a flute or a saxophone, 1 for the index and
+     * 4 for the little finger of a flutist.
      */
     fingering: readonly (readonly number[])[];
 
     /**
-     * The key each finger presses, in the order `fingering` counts them, for an instrument
-     * whose keys have sites; those of the instrument when absent.
+     * The key each finger presses, in the order `fingering` counts them; those of the
+     * instrument when absent.
      */
     keys?: readonly IWindKey[];
 
-    /**
-     * Metres a valve or a key goes down. For a flute or a saxophone without `keys`, degrees
-     * a finger closes over the row it lies on.
-     */
+    /** Metres a valve or a key goes down under the finger. */
     press: number;
 
     /**
@@ -485,12 +495,10 @@ export namespace AutoMovieMotionHumanMusic {
    *
    * @param p The instrument, the phrases, the fingers and the way of playing.
    * @returns The passage.
-   * @todo Waits for the models of a flute and a saxophone to give each key a site. Then the
-   *   fingers press those as they press valves, and no joint of a finger is turned here.
    */
   export function playWindInstrument(p: IPlayWind): IAutoMovieMotionHumanPlay {
-    const { mouthpiece, holder, facing, over, keys }: IWindHold = WIND_HOLDS[p.instrumentKind];
-    const pressed: readonly IWindKey[] | undefined = p.keys ?? keys;
+    const { mouthpiece, holder, facing, keys: own }: IWindHold = WIND_HOLDS[p.instrumentKind];
+    const keys: readonly IWindKey[] = p.keys ?? own;
     const intensity: IWindIntensity = typeof p.intensity === "object"
       ? p.intensity
       : WIND_INTENSITIES[p.intensity ?? "expressive"];
@@ -504,7 +512,6 @@ export namespace AutoMovieMotionHumanMusic {
     const beats = clock.windows.map((beat, index) => ({
       ...beat, fingers: p.fingering[index % p.fingering.length]!,
     }));
-    const finger = (index: number) => (["Index", "Middle", "Ring", "Little"] as const)[index - 1]!;
     return musicPlay({
       name: "playWindInstrument", music: p, clock, moves: intensity.moves,
       held: [{ prop: p.prop, side: holder }],
@@ -530,33 +537,13 @@ export namespace AutoMovieMotionHumanMusic {
             },
           }],
         }),
-        ...(pressed !== undefined
-          ? pressing(player, beats.flatMap(({ time, close, fingers }) => fingers.map((index): Press => {
-            const { digit, site, drive }: IWindKey = pressed[index - 1]!;
-            return {
-              digit, target: { type: "site", entity: p.prop, site }, travel: p.press, time, hold: close,
-              ...(drive === undefined ? {} : { drive }),
-            };
-          })))
-          : over === undefined ? [] : [
-            Reach.arm<string>({
-              side: player, back: "end",
-              stages: [{
-                type: "goal", start: "upbeat", end: clock.last,
-                goal: {
-                  effector: { type: "hand", side: player, surface: "middlePad" },
-                  target: { type: "site", entity: p.prop, site: over }, align: "contact", track: "live",
-                },
-              }],
-            }),
-            ...beats.filter(({ fingers }) => fingers.length !== 0).map(({ leave, time, close, fingers }): Operand =>
-              Pose.add<string>({
-                angles: Object.fromEntries(fingers.map((index) => [
-                  `${player}${finger(index)}Proximal`, [p.press, 0, 0],
-                ])),
-                start: leave, end: close, rise: { start: leave, end: time }, fall: { start: time, end: close },
-              })),
-          ]),
+        ...pressing(player, beats.flatMap(({ time, close, fingers }) => fingers.map((index): Press => {
+          const { digit, site, drive }: IWindKey = keys[index - 1]!;
+          return {
+            digit, target: { type: "site", entity: p.prop, site }, travel: p.press, time, hold: close,
+            ...(drive === undefined ? {} : { drive }),
+          };
+        }))),
       ],
     });
   }
@@ -591,6 +578,12 @@ export namespace AutoMovieMotionHumanMusic {
 
     /** The way the bow goes; a down-bow starts at the frog. */
     direction: "down" | "up";
+
+    /**
+     * Degrees the bow turns about this string, as in `bowViolin`, since each string of an
+     * arched bridge has its own; that of `bowing` when absent.
+     */
+    tilt?: number;
 
     /** How many times the hand rocks on the finger through the note; none when absent. */
     vibrato?: number;
@@ -650,13 +643,13 @@ export namespace AutoMovieMotionHumanMusic {
           digit: note.finger, travel: 0, time: at(note.from - 1), hold: at(note.to - 2),
           target: { type: "string", entity: p.cello, site: `string${note.string}`, fret: semitone(note) },
         }])),
-        ...notes.flatMap(({ string, direction, vibrato, from, to }): Operand[] => [
+        ...notes.flatMap(({ string, direction, tilt = p.bowing.tilt, vibrato, from, to }): Operand[] => [
           {
             type: "drawAcross",
             props: {
               side: bowHand, edge: { prop: p.bow, from: "hairFrog", to: "hairTip" },
               bar: { type: "site", entity: p.cello, site: `string${string}` },
-              at: p.bowing.sounding, tilt: p.bowing.tilt, clearance: p.bowing.clearance,
+              at: p.bowing.sounding, tilt, clearance: p.bowing.clearance,
               travel: direction === "down" ? travel : [travel[1], travel[0]],
               // The elbow rises to the low strings with the plane of the bow.
               elbow: { type: "forearmLevel" },

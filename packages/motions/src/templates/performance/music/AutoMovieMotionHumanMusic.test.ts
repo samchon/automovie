@@ -101,9 +101,30 @@ test("a guitar passage frets each chord before it sounds and strums down on the 
   assert.ok(down?.type === "course" && up?.type === "course");
   assert.deepEqual([down.start, down.end, up.end], ["upbeat.2", "beat.1.2", "beat.1.4"]);
   assert.deepEqual(down.effector, { type: "held", prop: "pick", site: "pickTip" });
-  assert.deepEqual(down.place.z, { from: 0, waves: [{ amplitude: 0.06, turns: 0.5, phase: -90 }] });
+  assert.deepEqual(down.place.z, { from: 0, waves: [{ amplitude: 0.06, turns: 0.5, phase: 90 }] });
+  assert.deepEqual(down.forward, { x: 0, y: -0.4, z: -1 });
   // The stroke that sounds nothing stays above the strings.
   assert.deepEqual(up.place.y, { from: 0.015, waves: [] });
+});
+
+test("a guitar for the left hand is strummed and fretted as the mirror image of one for the right", () => {
+  const passage = (dominantHand: "left" | "right") => {
+    const work = Music.playGuitar({
+      guitar: "guitar", stance: "standingStrap", style: "strum", bpm: 90, bars: 1, neckDepth: 0.03, dominantHand,
+      opening: 1, release: 1, moves: [], chordChanges: [{ beat: 1, fret: 0, shape: "open" }],
+    }).binding?.groups?.work ?? [];
+    const [frets, strum] = work;
+    assert.ok(frets?.type === "pressSites" && strum?.type === "reachArm");
+    const down = strum.props.stages[0];
+    const thumb = frets.props.contacts.find(({ digit }) => digit === "thumbPad")?.target;
+    assert.ok(down?.type === "course" && down.forward !== undefined && thumb !== undefined && "type" in thumb && thumb.type === "proportional");
+    return { frets: frets.props.side, strums: strum.props.side, phase: down.place.z, tip: down.forward.z, thumb: thumb.facing };
+  };
+  const [right, left] = [passage("right"), passage("left")];
+  assert.deepEqual([right.frets, right.strums, left.frets, left.strums], ["left", "right", "right", "left"]);
+  assert.deepEqual(left.phase, { from: 0, waves: [{ amplitude: 0.06, turns: 0.5, phase: -90 }] });
+  assert.equal(left.tip, -right.tip);
+  assert.deepEqual([right.thumb?.z, left.thumb?.z], [{ x: 0, y: 0, z: 1 }, { x: 0, y: 0, z: -1 }]);
 });
 
 test("a rock beat crosses hi-hat and snare on the backbeat with both feet on their pedals", () => {
@@ -171,12 +192,13 @@ test("a horn stays at the lips over all phrases and each phrase opens on a breat
   assert.deepEqual(valves.props.contacts.slice(0, 3).map(({ drive }) => drive), ["valve1", "valve1", "valve3"]);
 });
 
-test("the keys of an author's instrument are pressed one by one, and a flute without them is played over its row", () => {
+test("the keys of an author's instrument are pressed one by one, and a flute without them by its own", () => {
   const tune = {
-    prop: "flute", instrumentKind: "flute", bpm: 96, phraseBars: [1], fingering: [[1], [2]], opening: 1, release: 1, moves: [],
+    prop: "flute", instrumentKind: "flute", bpm: 96, phraseBars: [1], fingering: [[1], [2, 4]], opening: 1, release: 1, moves: [],
   } as const;
   const own = Music.playWindInstrument({
-    ...tune, press: 0.003, keys: [{ digit: "indexTip", site: "keyF", drive: "keyF" }, { digit: "middleTip", site: "keyE" }],
+    ...tune, press: 0.003, fingering: [[1], [2]],
+    keys: [{ digit: "indexTip", site: "keyF", drive: "keyF" }, { digit: "middleTip", site: "keyE" }],
   });
   const pressed = (own.binding?.groups?.work ?? []).find((part) => part.type === "pressSites");
   assert.ok(pressed?.type === "pressSites");
@@ -184,10 +206,13 @@ test("the keys of an author's instrument are pressed one by one, and a flute wit
     ["indexTip", { type: "site", entity: "flute", site: "keyF" }, "keyF", 0.003],
     ["middleTip", { type: "site", entity: "flute", site: "keyE" }, undefined, 0.003],
   ]);
-  const row = Music.playWindInstrument({ ...tune, press: 25 });
-  const work = row.binding?.groups?.work ?? [];
-  assert.equal(work.filter(({ type }) => type === "pressSites").length, 0);
-  assert.equal(work.filter(({ type }) => type === "reachArm").length, 2);
+  const usual = (Music.playWindInstrument({ ...tune, press: 0.0016 }).binding?.groups?.work ?? []).find((part) => part.type === "pressSites");
+  assert.ok(usual?.type === "pressSites");
+  assert.deepEqual(usual.props.contacts.slice(0, 3).map(({ digit, target, drive, time }) => [digit, target, drive, time]), [
+    ["indexTip", { type: "site", entity: "flute", site: "rightKey1" }, "rightKey1Hinge", "beat.1"],
+    ["middleTip", { type: "site", entity: "flute", site: "rightKey2" }, "rightKey2Hinge", "beat.2"],
+    ["littleTip", { type: "site", entity: "flute", site: "rightLittleKey" }, "rightLittleKeyHinge", "beat.2"],
+  ]);
 });
 
 test("each cello note is stopped before its bow stroke and the bow turns at the note", () => {
@@ -196,9 +221,12 @@ test("each cello note is stopped before its bow stroke and the bow turns at the 
     bowing: { tilt: 0, sounding: -0.3, travel: [0.1, 0.9], clearance: 0.02 },
     phrases: [
       { string: 4, direction: "down", position: "first", beats: 2 },
-      { string: 1, direction: "up", position: "thumb", finger: "indexTip", vibrato: 5, beats: 2 },
+      { string: 1, direction: "up", tilt: 20, position: "thumb", finger: "indexTip", vibrato: 5, beats: 2 },
     ],
   });
+  assert.deepEqual(
+    (play.binding?.groups?.work ?? []).flatMap((part) => part.type === "drawAcross" ? [part.props.tilt] : []), [0, 20],
+  );
   const work = play.binding?.groups?.work ?? [];
   assert.equal(work.filter(({ type }) => type === "contact").length, 3);
   const frets = work.find((part) => part.type === "pressSites");

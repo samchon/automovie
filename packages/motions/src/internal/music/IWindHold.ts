@@ -14,8 +14,5 @@ export interface IWindHold {
   readonly facing: IAutoMovieMotionFrameTargetProportional.IFacing;
 
   /** What each finger of the other hand presses, from the index on. */
-  readonly keys?: readonly IWindKey[];
-
-  /** The row of keys the other hand lies over on an instrument whose keys have no site of their own. */
-  readonly over?: string;
+  readonly keys: readonly IWindKey[];
 }
