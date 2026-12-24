@@ -160,14 +160,14 @@ function nails(
   positions: ArrayLike<number>,
   normals: ArrayLike<number> | null,
   indices: ArrayLike<number>,
-): Pick<IHumanSkinRegions, "edge" | "nail" | "nailPlaces" | "nailSides"> {
+): Pick<IHumanSkinRegions, "edge" | "nail" | "nailPlaces" | "nailSides" | "nailRoots"> {
   const plate: Uint8Array = Uint8Array.from(
     skin.owners,
     (name: string): number => Number(name.endsWith(".nail")),
   );
   const nail: [number[], number[]] = [[], []];
   const edge: [number[], number[]] = [[], []];
-  const { places, sides }: ReturnType<typeof placeHumanNails> =
+  const { places, sides, roots }: ReturnType<typeof placeHumanNails> =
     placeHumanNails(positions, normals, indices, skin.coordinates, plate);
   for (let v: number = 0; v < places.length; ++v) {
     if (plate[skin.coordinates[3 * v]!] !== 1) continue;
@@ -177,7 +177,7 @@ function nails(
     edge[0].push(v);
     edge[1].push(1 - bed);
   }
-  return { nail: mask(...nail), edge: mask(...edge), nailPlaces: places, nailSides: sides };
+  return { nail: mask(...nail), edge: mask(...edge), nailPlaces: places, nailSides: sides, nailRoots: roots };
 }
 
 /** ESTIMATE: share of the full flush that an ear takes. */

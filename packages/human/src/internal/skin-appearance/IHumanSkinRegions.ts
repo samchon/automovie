@@ -37,9 +37,15 @@ export interface IHumanSkinRegions {
   /** Free edges of the nails. */
   readonly edge: IHumanSkinMask;
 
-  /** Place per vertex between the root of its nail, 0, and the free border, 1; zero elsewhere. */
+  /**
+   * Place per vertex between the root of its nail, 0, and the free border, 1. The skin that
+   * touches a nail has its place in that nail's frame too. Zero elsewhere.
+   */
   readonly nailPlaces: Float32Array;
 
-  /** Square of the place per vertex across its nail, 0 in the middle and 1 at the sides. */
+  /** Square of the place per vertex across its nail, 0 in the middle and 1 at the mean of its sides. */
   readonly nailSides: Float32Array;
+
+  /** Place per vertex past the arc at the root of its nail, 0 on it, in lengths of the nail. */
+  readonly nailRoots: Float32Array;
 }
