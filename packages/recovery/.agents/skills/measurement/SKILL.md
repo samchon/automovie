@@ -19,7 +19,7 @@ Name the source of every scale:
 | --- | --- | --- |
 | Reference | A known length between registered sites in the measured plane | Metric lengths in that plane |
 | Stature | Supplied stature, or the mean that referenced views measure | Lengths relative to that stature |
-| Assumed | An author's explicit baseline width or seed, or the height to expect of an unscaled person | A labeled preview, no metric length |
+| Assumed | An author's explicit baseline width or seed, or the height to expect of an unscaled person | A labeled preview, whose lengths are all assumed |
 | Relative | The model's own height | Ratios only, no metric length |
 
 - A span never measures the scale it establishes, and a ruler at unknown depth fixes none.
