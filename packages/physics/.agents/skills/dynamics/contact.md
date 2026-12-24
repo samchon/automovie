@@ -14,7 +14,7 @@ Check continuous clearance under [Keep the accuracy](../../../../../.agents/skil
 
 Test cloth edges against opposing triangle interiors, even when every vertex clears the surface. Check for cloth wholly inside a closed obstacle.
 
-On a failed sweep, restore the last certified state and discard its rejected momentum. Count each attempt against the same solve budget.
+On a failed sweep, go on from the last certified state without the rejected momentum, play the best state reached and report what stays undecided. Count each attempt against the same solve budget.
 
 ## Respond to a moving surface
 

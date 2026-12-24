@@ -5,6 +5,7 @@
 - [State each law](.agents/skills/contracts/clauses.md#no-subject-knowledge) over shapes, masses, joints, materials, contacts and loads that the caller supplies.
 - Answer with the state reached and what is wrong beside it. Leave out only what cannot be read.
 - [Cite](../../.agents/skills/development/foreign-source.md#evidence) the source of each domain algorithm, solver and numerical coefficient.
+- In shipped source, import implementation code only from the public root of `@automovie/geometry`, and no `node:` module or `three`. The compiler reaches this package through the registration and read contracts of `interface` that it injects. Never import `@automovie/compiler`.
 
 | Task | Skill |
 | --- | --- |

@@ -7,7 +7,7 @@ description: Defines what every physics service must prove about its source.
 
 A contract is a list of clauses that a function must keep, each checked against its source. Answer the [clauses](clauses.md) before writing a service, and again after changing anything it reaches.
 
-A service is the function behind a query that this package installs in the compiler. Export it from its own file in `src/services/`. Keep its helpers in `src/internal/`.
+A service is the function behind a query that this package installs in the compiler, with every input explicit. Every domain algorithm, physical calculation, admission, selection, solve, sample and check of this package lies in one. Export it from its own file in `src/services/`. Keep its helpers in `src/internal/`.
 
 ## Verdict
 

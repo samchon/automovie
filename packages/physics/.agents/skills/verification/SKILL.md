@@ -14,7 +14,7 @@ description: Verifies physical laws, continuous clearance certificates, simulati
 - Test contact, friction, support and retention separately under [contact and clearance](../dynamics/contact.md), and require common translation to dissipate zero frictional energy.
 - Verify constrained solves against exact projections, active-set additions, rank-deficient or infeasible inputs, curved constraints and stall detection, with the residual and the reason of the end beside the state reached.
 - Verify cloth, soft-body and fluid services for rest-shape preservation, winding and non-inversion, substep convergence, and invariance under mesh reflection or diagonal flips.
-- Verify checkpoint replay against an uninterrupted run over the whole interval, including ownership changes and refusal of stale or altered checkpoints.
+- Verify checkpoint replay against an uninterrupted run over the whole interval, including ownership changes and the reported conflict of a stale or altered checkpoint.
 
 ## Work counts and measured performance
 

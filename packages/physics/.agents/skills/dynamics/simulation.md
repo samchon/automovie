@@ -18,4 +18,4 @@ When an attachment passes to a new support, match the incoming anchor to the out
 
 Save every state that carries between steps, such as velocities and contact state. A display frame alone cannot resume a run.
 
-Resume from the last checkpoint whose [key](../../../../../.agents/skills/optimization/reuse.md#key) covers the inputs that affect its prefix, including the initial state and step schedule, and integrate the remainder. Start at the first step if no checkpoint qualifies.
+Resume from the last checkpoint whose [key](../../../../../.agents/skills/optimization/reuse.md#key) covers the inputs that affect its prefix, including the initial state and step schedule, and integrate the remainder. Start at the first step if no checkpoint qualifies. When a supplied state does not fit its request, report the conflict and go on from its places and speeds alone.
