@@ -63,7 +63,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
   function createMultiRegionFixture(
     scalePositions: number,
     scaleDeltas: number,
-    spineY: number,
+    heightOfB: number,
   ): IAutoMovieModel {
     const basePos: number[] = [
       -1.2, 0.2, 0, -0.8, 0.2, 0, -1.0, 0.6, 0, -0.2, 0.8, 0, 0.2, 0.8, 0, 0.0,
@@ -130,7 +130,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       ],
       skin: {
         method: "dual-quaternion",
-        joints: ["hips", "spine"],
+        joints: ["a", "b"],
         boneIndices: [
           0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0,
           0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
@@ -172,13 +172,13 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       skeleton: {
         id: "rig",
         bones: [
-          { bone: "hips", parent: null, rest, constraint: null },
+          { bone: "a", parent: null, rest, constraint: null },
           {
-            bone: "spine",
-            parent: "hips",
+            bone: "b",
+            parent: "a",
             rest: {
               ...rest,
-              translation: { x: 0, y: spineY, z: 0 },
+              translation: { x: 0, y: heightOfB, z: 0 },
             },
             constraint: null,
           },
@@ -275,7 +275,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     const bentPose: IAutoMoviePose = {
       skeleton: "rig",
       root: null,
-      joints: [{ bone: "spine", flexion: 35, abduction: 15, twist: -20 }],
+      joints: [{ bone: "b", flexion: 35, abduction: 15, twist: -20 }],
     };
 
     const scene: THREE.Scene = new THREE.Scene();
@@ -361,7 +361,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
         normals: new Map([["body", reshapedMesh.normals!]]),
         morphDeltas: new Map([["body", shapeDeltas]]),
         restTransforms: {
-          spine: {
+          b: {
             ...rest,
             translation: { x: 0, y: 1.05, z: 0 },
           },
@@ -483,7 +483,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
         positions: new Map([["body", posScratch]]),
         morphDeltas: new Map([["body", stepDeltas]]),
         restTransforms: {
-          spine: {
+          b: {
             ...rest,
             translation: { x: 0, y: 0.95 + 0.1 * ((step % 10) / 9), z: 0 },
           },
@@ -518,7 +518,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     const poseUploads: IUploads = drawFrame(
       {
         ...bentPose,
-        joints: [{ bone: "spine", flexion: 10, abduction: 5, twist: 0 }],
+        joints: [{ bone: "b", flexion: 10, abduction: 5, twist: 0 }],
       },
       0.5,
     );
@@ -714,7 +714,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
               skin: {
                 method: "dual-quaternion",
                 influences: 8,
-                joints: ["hips", "spine"],
+                joints: ["a", "b"],
                 boneIndices: [
                   0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0,
                   1, 0, 1,
@@ -735,10 +735,10 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       skeleton: {
         id: "rig",
         bones: [
-          { bone: "hips", parent: null, rest, constraint: null },
+          { bone: "a", parent: null, rest, constraint: null },
           {
-            bone: "spine",
-            parent: "hips",
+            bone: "b",
+            parent: "a",
             rest: { ...rest, translation: { x: 0, y: 1.2, z: 0 } },
             constraint: null,
           },
@@ -760,7 +760,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       const densePose: IAutoMoviePose = {
         skeleton: "rig",
         root: null,
-        joints: [{ bone: "spine", flexion: 30, abduction: -15, twist: 25 }],
+        joints: [{ bone: "b", flexion: 30, abduction: -15, twist: 25 }],
       };
       denseInst.applyPose(densePose);
       const headMesh: THREE.SkinnedMesh = denseInst.model.parts.get(

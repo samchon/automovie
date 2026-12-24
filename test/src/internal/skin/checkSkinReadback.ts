@@ -17,10 +17,6 @@ import * as THREE from "three";
  * Compare GPU and scene queries on a translated and rotated patch and a
  * shoulder-height strip. The scale acts around a rotated pivot after a live
  * relative morph. A near half turn makes errors in pivot cancellation visible.
- *
- * @todo Waits for `interface` to type the joints of a mesh's skin by the names of
- *   its own rig. Then the strip has the joints `a` and `b` here and in
- *   `checkSparseMorphWebGL2`, and no name of a person stands in either.
  */
 export function checkSkinReadback(): number[] {
   const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer();
@@ -70,7 +66,7 @@ export function checkSkinReadback(): number[] {
           skin: {
             method,
             ...(influences === 8 ? { influences: 8 } : {}),
-            joints: ["hips", "leftUpperArmTwist1"],
+            joints: ["a", "b"],
             boneIndices,
             weights,
           },
@@ -128,11 +124,11 @@ export function checkSkinReadback(): number[] {
           ],
           skeleton: {
             id: "rig",
-            bones: [{ bone: "hips", parent: null, rest, constraint: null }],
+            bones: [{ bone: "a", parent: null, rest, constraint: null }],
             helpers: [
               {
-                bone: "leftUpperArmTwist1",
-                parent: "hips",
+                bone: "b",
+                parent: "a",
                 rest: {
                   ...rest,
                   translation: { x: 0.25, y: 1.75, z: 0 },
@@ -165,7 +161,7 @@ export function checkSkinReadback(): number[] {
             },
             helpers: [
               {
-                bone: "leftUpperArmTwist1",
+                bone: "b",
                 flexion: null,
                 abduction: null,
                 twist: null,
@@ -179,7 +175,7 @@ export function checkSkinReadback(): number[] {
             turns.push({
               ...scaled,
               helpers: [{
-                bone: "leftUpperArmTwist1",
+                bone: "b",
                 flexion: 10,
                 abduction: 15,
                 twist: 20,
