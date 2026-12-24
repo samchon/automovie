@@ -1,6 +1,6 @@
 # Declarations
 
-Identify the use that needs the declaration. Check what the user must control and what a consumer must observe. Test whether an existing composition already expresses it. Keep a distinct family or variant only for a distinct requirement. Remove redundant options, add missing constraints and replace assumptions that hold for one specimen.
+Identify the use that needs the declaration, what the user must control and what a consumer must observe. Keep a distinct family or variant only for a distinct requirement that no existing composition expresses.
 
 ## Owners
 
