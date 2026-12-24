@@ -40,9 +40,12 @@ import { says } from "./says";
  * The keys of a flute and of a saxophone and the valves of a trumpet go down with the finger that is on them.
  */
 export function songCases(): readonly IStagedCase[] {
-  const seven: readonly IBeat[] = [DOWN, [-0.2, -0.6], INWARD, [0.6, -0.1], OUT, [-0.7, 0], LIFT];
+  const four: readonly IBeat[] = [DOWN, INWARD, OUT, LIFT];
   return [
-    conducted([DOWN, LIFT]), conducted([DOWN, OUT, LIFT]), conducted([DOWN, INWARD, OUT, LIFT]), conducted(seven),
+    conducted("2-4", 96, [DOWN, LIFT]), conducted("3-4", 96, [DOWN, OUT, LIFT]), ...[60, 96, 140].map((tempo) => conducted("4-4", tempo, four)),
+    conducted("5-4", 96, [DOWN, INWARD, [0.6, -0.1], OUT, LIFT]), conducted("7-8", 96, [DOWN, [-0.2, -0.6], INWARD, [0.6, -0.1], OUT, [-0.7, 0], LIFT]),
+    // Each beat of four has three parts: the beat itself and two small ones that go up from it.
+    conducted("12-8", 140, four.flatMap(([inward, up]): readonly IBeat[] => [[inward, up], [0.8 * inward, up + 0.2], [0.9 * inward, up + 0.1]])),
     blown("flute"), blown("saxophone"), blown("trumpet"), sung(), onStand("quiet-first", 1), onStand("belt-first", 0),
   ];
 }
@@ -56,13 +59,13 @@ const INWARD: IBeat = [0.9, -0.4];
 const OUT: IBeat = [-1, -0.3];
 const LIFT: IBeat = [-0.2, 0.7];
 
-/** The tip of the baton is at the place of each beat when the beat comes. */
-function conducted(beats: readonly IBeat[]): IStagedCase {
-  const [size, seconds, centre] = [0.14, 60 / 96, { x: -0.2, y: 1.25, z: 0.4 }];
+/** The tip of the baton is at the place of each beat when the beat comes, for one bar at so many beats a minute. */
+function conducted(meter: string, tempo: number, beats: readonly IBeat[]): IStagedCase {
+  const [size, seconds, centre] = [0.14, 60 / tempo, { x: -0.2, y: 1.25, z: 0.4 }];
   const tip = onPart("baton", "top");
   const [first, ...others] = [LIFT, ...beats].map(([inward, up], index) =>
     propAct.comes(tip, shifted(worldAt({ x: centre.x + size * inward, y: centre.y + size * up, z: centre.z }), undefined, turnedBy("x", 80)), index === 0 ? 0.45 : seconds, propAct.nearly(20)));
-  return companyCase(`music-conduct-${beats.length}-beats`, {
+  return companyCase(`music-conduct-${meter}-at-${tempo}`, {
     seconds: 0.3 + 0.45 + (beats.length + 0.6) * seconds, boxes: [stick.loose(stick({ id: "baton", radius: 0.004, length: 0.35, mass: 0.015 }))],
     does: () => [
       inHand.holds("baton", barGrip.join("right", { on: upright(shifted(onPart("baton", "middle"), { y: -0.14 })), radius: 0.004, hold: "firm" })), handShown({ shape: "pinched", from: STAGE_START, lasts: null }),
