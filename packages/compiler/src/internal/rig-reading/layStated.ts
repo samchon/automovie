@@ -20,8 +20,10 @@ import { rigFinding } from "./rigFinding";
  * reported and ends where the measured one does. A coordinate that is not there is reported
  * and changes nothing.
  *
- * A site, an end, a material or a loose part replaces the made one of its id, and a joint
- * that a stated loose part names leaves the made one. Everything else is added.
+ * Each stated member of an end replaces that of the made one of its id, so a declaration
+ * that says how an end hangs keeps the bend that follows from its fold. A site, a material
+ * or a loose part replaces the made one of its id whole, and a joint that a stated loose
+ * part names leaves the made one. Everything else is added.
  */
 export function layStated(made: IOpenRig, stated: IAutoMovieModelProducts["statedRig"], report: IRigFinding[]): IOpenRig {
   if (stated === null) return made;
@@ -75,7 +77,7 @@ export function layStated(made: IOpenRig, stated: IAutoMovieModelProducts["state
     joints: [...joints.values()],
     couplings: [...(made.couplings ?? []), ...(couplings ?? [])],
     sites: replace(made.sites ?? [], sites ?? []),
-    ends: replace(made.ends, ends ?? []),
+    ends: replace(made.ends, (ends ?? []).map((end) => ({ ...made.ends.find((one) => one.id === end.id), ...end }))),
     materials: replace(made.materials ?? [], materials ?? []),
     ...(made.loose === undefined && loose === undefined
       ? {}

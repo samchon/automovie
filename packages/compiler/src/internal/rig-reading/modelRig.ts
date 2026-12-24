@@ -11,6 +11,7 @@ import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { assumedBorders } from "./assumedBorders";
+import { chartSymmetries } from "./chartSymmetries";
 import { coupledJoints } from "./coupledJoints";
 import { errorsOf } from "./errorsOf";
 import { layStated } from "./layStated";
@@ -57,7 +58,7 @@ export function modelRig(products: IModelSource): IAutoMovieStagingResult<IMadeR
   const springs = modelSprings(source, tree, bare, report);
   const sites: readonly IAutoMovieRigSite[] = [...sheets.sites, ...reach.sites, ...wheels.sites];
   const loose: readonly IAutoMovieRigLoose[] = [...springs.loose, ...sheets.loose, ...cords];
-  const rig = layStated(
+  const rig = chartSymmetries(source, layStated(
     {
       type: "rig",
       id: source.id,
@@ -71,7 +72,7 @@ export function modelRig(products: IModelSource): IAutoMovieStagingResult<IMadeR
     },
     source.statedRig,
     report,
-  );
+  ));
   const placed: IAutoMovieStagingResult<IMadeRig, IMadeRig> = placeEnds(rig);
   return rigAnswer(
     placed.value,

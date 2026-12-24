@@ -35,6 +35,18 @@ describe("What a declaration states for its rig", (): void => {
     assert.equal(layStated(made, null, report), made);
   });
 
+  test("lays the stated members of an end over the made one of its id", (): void => {
+    const bend = { type: "travel", joint: "neck", direction: { x: 0, y: 0, z: 1 } } as const;
+    const reaching: IOpenRig = { ...made, ends: [{ id: "tip", from: "root", site: "tip", bend }, { id: "hook", from: "root", site: "hook" }] };
+    const { ends } = layStated(reaching, {
+      ends: [{ id: "tip", from: "root", site: "tip", hangs: true }, { id: "rim", from: "neck", site: "rim" }],
+    }, []);
+    assert.deepEqual(ends, [
+      { id: "tip", from: "root", site: "tip", bend, hangs: true }, { id: "hook", from: "root", site: "hook" },
+      { id: "rim", from: "neck", site: "rim" },
+    ]);
+  });
+
   test("takes a joint out of the made loose part when a stated one swings it", (): void => {
     const swings: IOpenRig = { ...made, loose: [{ type: "joints", id: "root#springs", joints: ["neck", "stem"] }] };
     const loose = (joints: readonly string[]) => layStated(swings, { loose: [{ type: "joints", id: "own", joints }] }, []).loose;
