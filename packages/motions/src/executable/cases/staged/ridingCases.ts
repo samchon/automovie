@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeBicycle, AutoMovieArchetypeHorse, AutoMovieArchetypeMotorcycle } from "@automovie/archetypes";
+import { AutoMovieArchetypeBarrel, AutoMovieArchetypeBicycle, AutoMovieArchetypeHorse, AutoMovieArchetypeIceSkate, AutoMovieArchetypeMotorcycle, AutoMovieArchetypeSki } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieRigidTransform, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -14,17 +14,17 @@ import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
-import { AutoMovieMotionForce } from "../../../primitives/outside/AutoMovieMotionForce";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionMount } from "../../../templates/carrier/AutoMovieMotionMount";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -34,24 +34,27 @@ import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { goesWay } from "./goesWay";
 import { gripOf } from "./gripOf";
+import { handAt } from "./handAt";
+import { inCar } from "./inCar";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { placeOnSeat } from "./placeOnSeat";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { rollsOn } from "./rollsOn";
+import { softThing } from "./softThing";
 import { stick } from "./stick";
 import { thingStays } from "./thingStays";
 import { upright } from "./upright";
 
 /**
  * Riders of a motorcycle, a scooter, a bicycle, a horse at the trot and a barrel that bucks, somebody
- * who mounts a motorcycle, somebody who gets on a horse and off it, somebody on a board that is towed,
+ * who mounts a motorcycle, somebody who gets on a horse and off it, somebody on two skis behind a car,
  * and somebody on two skates.
  *
  * All places, degrees and seconds are chosen. The crank of the bicycle drives the rear wheel through
- * the chain of its model. The reins of the horse are the stiff ones of its model, and the hands stay
- * where these are held.
+ * the chain of its model. The reins of the horse are limp leather. The hands bear them before the
+ * belly, and they hang to the bit from there.
  */
 export function ridingCases(): readonly IStagedCase[] {
   return [
@@ -177,6 +180,9 @@ function trotted(): IStagedCase {
           id: "rides", location: here(), from: STAGE_START, arrives: 0.4, lasts: null, balanced: [], pose: UNSTATED, carrier: null,
           seats: [side("left"), side("right"), rein("left"), rein("right")],
         }),
+        ...SIDES.map((hand) => propAct.keeps(`${hand} hand bears a rein`, STAGE_START, propAct.comes(
+          onPart("a", `${hand}Palm`), handAt(hand, { ...limbs.reach(0.12, -0.5, 0.55), fingers: { x: -0.3, y: 0, z: 1 }, palm: { x: -1, y: -0.3, z: -0.3 } }), 0.4, propAct.within(25),
+        ))),
         sits(seat, at("posts/begin")),
         AutoMovieMotionPassage.repeat({
           id: "posts", location: here(), from: at(STAGE_START.id, 2 * period), period: { least: period, most: period }, count: 3,
@@ -191,81 +197,89 @@ function trotted(): IStagedCase {
   });
 }
 
-/** One hand holds on before the hips and the other one is free, while the barrel pitches and heaves. */
+/** One hand holds on before the hips and the other one is free, while a steel drum that lies on its side pitches and heaves. */
 function bucked(): IStagedCase {
-  const top: IAutoMovieFrameReference = onPart("barrel", "top");
+  // It lies along the way, so what looks up is the side that was its rear.
+  const top: IAutoMovieFrameReference = shifted(onPart("barrel"), { y: DRUM.height / 2, z: -DRUM.diameter / 2 }, turnedBy("x", -90));
   const { a, b, ...join } = gripOf({ side: "left", on: top, at: { x: 0, y: 0, z: 0.25 }, before: {} });
-  const mark = (seconds: number, degrees: number, up: number): goesWay.IMark => ({ at: seconds, place: { x: 0, y: 1 + up, z: 0 }, turned: turnedBy("x", degrees) });
+  const mark = (seconds: number, degrees: number, up: number): goesWay.IMark => ({ at: seconds, place: { x: 0, y: 1.2 + up, z: 0 }, turned: turnedBy("x", degrees) });
   return companyCase("riding-bucking-barrel", {
-    seconds: 5, persons: [], boxes: [stick.loose(placeBox({ id: "barrel", half: { x: 0.16, y: 0.2, z: 0.6 }, mass: 80, at: { x: 0, y: 1, z: 0 } }))],
-    things: (person) => [placeOnSeat({ person, seat: top, back: 0, sole: 0.6, values: ASTRIDE })],
+    seconds: 5, persons: [],
+    things: (person) => [inHand.loose(AutoMovieArchetypeBarrel.create({ location: here(), id: "barrel", kind: "steelDrum", sizes: "specimen", ...DRUM })), placeOnSeat({ person, seat: top, back: 0, sole: 0.6, values: ASTRIDE })],
     does: () => [
-      goesWay("barrel", { type: "world" }, [mark(0, 0, 0), mark(1.2, 0, 0), mark(1.7, 12, 0.08), mark(2.2, -12, 0), mark(2.7, 14, 0.1), mark(3.2, -14, 0), mark(3.7, 12, 0.08), mark(4.4, 0, 0), mark(5, 0, 0)]),
+      goesWay("barrel", { type: "world" }, [mark(0, 0, 0), mark(1.2, 0, 0), mark(1.7, 12, 0.08), mark(2.2, -12, 0), mark(2.7, 14, 0.1), mark(3.2, -14, 0), mark(3.7, 12, 0.08), mark(4.4, 0, 0), mark(5, 0, 0)], top),
       sits(top, null), propAct.shapes("left closes", STAGE_START, "left", FINGERS.gripped, 0.6, null),
       AutoMovieMotionContact.hold({ ...join, a: b, b: a, id: "left hand holds on", location: here(), from: BEGIN, arrives: 0.6, lasts: null, stance: UNSTATED }),
     ],
   });
 }
 
-/** Both hands hold the bar of a rope that a sledge pulls, and the board follows it. */
+/** Both hands hold the bar of a rope that is made fast low at the rear of a car, and each foot goes along on its ski. */
 function towed(): IStagedCase {
-  const goes = (thing: string, y: number, z: number) => goesWay(thing, { type: "world" }, [{ at: 0, place: { x: 0, y, z }, speed: 1.5 }, { at: 4, place: { x: 0, y, z: z + 6 }, speed: 1.5 }]);
+  const [seconds, speed, rope]: readonly [number, number, number] = [4, 1.5, 6.1];
+  const goes = (thing: string, from: IAutoMovieFrameReference, led?: IAutoMovieFrameReference) => goesWay(thing, from, [{ at: 0, place: ORIGIN, speed }, { at: seconds, place: { ...ORIGIN, z: seconds * speed }, speed }], led);
   const bar: IAutoMovieFrameReference = upright(onPart("bar"));
-  return companyCase("riding-towed-board", {
-    seconds: 4, persons: [],
+  const stance = (side: AutoMovieHumanSide): IAutoMovieFrameReference => onPart(`${side}Ski`, "stance");
+  /** Behind the bumper. */
+  const hitch: IAutoMovieFrameReference = shifted(onPart("car", "rearSeat"), { y: -0.2, z: -1.75 });
+  return companyCase("riding-towed-skis", {
+    seconds, persons: [],
     boxes: [
-      stick.loose(placeBox({ id: "board", half: { x: 0.25, y: 0.015, z: 0.7 }, mass: 4, at: { x: 0, y: 0.015, z: -6 } })), stick.loose(placeBox({ id: "sledge", half: { x: 0.5, y: 0.25, z: 1 }, mass: 300, at: { x: 0, y: 0.25, z: 3 } })),
       stick.loose(stick({ id: "bar", radius: 0.015, length: 0.4, mass: 0.4 })),
+      softThing.cord({ id: "rope", in: hitch, radius: 0.006, density: 0.08, bend: 2e-5, from: ORIGIN, to: { x: 0, y: 0.15 * rope, z: -Math.sqrt(1 - 0.15 ** 2) * rope }, sites: { car: 0, bar: 1 } }),
     ],
     things: (person) => {
-      const rider: IPlacedModel = placePerson({ id: "a", person, at: { x: 0, y: 0, z: 0 } });
-      return [{ ...rider, body: { ...rider.body, start: { ...rider.body.start!, in: onPart("board", "top") } } }];
+      const rider: IPlacedModel = placePerson({ id: "a", person, at: { x: 0, y: SKI.thickness + SKI.camber, z: 0 } });
+      return [
+        inCar.sedan("button", []), ...SIDES.map((side) => inHand.loose(AutoMovieArchetypeSki.create({ location: here(), id: `${side}Ski`, size: "169cm", ...SKI }))),
+        { ...rider, body: { ...rider.body, start: { ...rider.body.start!, in: { type: "projected", from: shifted(hitch, { z: -rope - 0.35 }), onto: ["ground"] } } } },
+      ];
     },
     does: () => [
-      goes("board", 0.015, -6), goes("sledge", 0.25, 3),
-      AutoMovieMotionContact.bear({
-        id: "a stands", location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED,
-        ends: [bears("leftHeel"), bears("leftToePads"), bears("rightHeel"), bears("rightToePads")],
-      }),
+      goes("car", held(onPart("car"), STAGE_START)), ...rollsOn("car", ["frontLeftSpin", "frontRightSpin", "rearLeftSpin", "rearRightSpin"]),
+      // The tip of a ski looks along the -Z of its stance.
+      ...SIDES.map((side) => goes(`${side}Ski`, facing(held(onPart("a", `${side}Sole`), STAGE_START)), shifted(stance(side), undefined, turnedBy("y", 180)))),
+      stoodOn(stance),
       ...closes(),
       ...SIDES.map((side) => AutoMovieMotionContact.hold({
         ...barGrip.join(side, { on: bar, radius: 0.015, x: side === "left" ? 0.1 : -0.1 }), id: `${side} hand holds the bar`, location: here(), from: STAGE_START, lead: 0, lasts: null, stance: UNSTATED,
       })),
       propAct.keeps("the bar is before the chest", STAGE_START, propAct.comes(bar, onPart("a", "chest"), 0.8, { x: SLACK, y: bounded(0.2), z: { type: "bounded", least: 0.3, most: 0.55 }, turnX: OPEN, turnY: OPEN, turnZ: OPEN })),
-      // The rope reaches from the bar to the rear of the sledge.
-      AutoMovieMotionForce.pull({ id: "rope pulls", location: here(), from: STAGE_START, a: onPart("bar"), b: shifted(onPart("sledge"), { z: -1 }), length: 7.7, stretch: null, lasts: null }),
+      propAct.joins("rope is fast", STAGE_START, { a: onPart("rope", "car"), b: hitch, hold: propAct.ANYHOW }, null), propAct.joins("rope has the bar", STAGE_START, { a: onPart("rope", "bar"), b: onPart("bar"), hold: propAct.ANYHOW }, null),
+      promised("the rider comes along", here(), at(STAGE_START.id, seconds), { type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a"), along: AXES.ahead }, { least: 5.5 }),
     ],
   });
 }
 
 /** Each foot stays on its own skate. The left one pushes out and comes back, then the right one, and both coast. */
 function skated(): IStagedCase {
-  const [half, speed, wide, seconds] = [0.04, 1.5, 0.26, 5] as const;
+  const [speed, wide, seconds] = [1.5, 0.26, 5] as const;
+  const boot = (side: AutoMovieHumanSide): IAutoMovieFrameReference => onPart(`${side}Skate`, "boot");
   const [first, second, takes] = [0.4, 2.1, 1.5] as const;
   const goes = (side: AutoMovieHumanSide, pushes: number) => {
     const sign: number = outOf(side);
     const mark = (when: number, out: number = 0, behind: number = 0, turned: number = 0, up: number = 0): goesWay.IMark =>
-      ({ at: when, place: { x: sign * out, y: up - half, z: speed * when - behind }, turned: turnedBy("y", sign * turned), ...(out === 0 ? { speed } : {}) });
-    return goesWay(`${side}Skate`, facing(held(onPart("a", `${side}Sole`), STAGE_START)), [mark(0), mark(pushes), mark(pushes + 0.7, wide, 0.18, 20), mark(pushes + 1.1, 0.12, 0.12, 8, 0.05), mark(pushes + takes), mark(seconds)]);
+      ({ at: when, place: { x: sign * out, y: up, z: speed * when - behind - HEEL }, turned: turnedBy("y", sign * turned), ...(out === 0 ? { speed } : {}) });
+    return goesWay(`${side}Skate`, facing(held(onPart("a", `${side}Sole`), STAGE_START)), [mark(0), mark(pushes), mark(pushes + 0.7, wide, 0.18, 20), mark(pushes + 1.1, 0.12, 0.12, 8, 0.05), mark(pushes + takes), mark(seconds)], boot(side));
   };
   const apart = (along: IAutoMovieVector3) => ({ type: "distance", from: onPart("a", "rightSole"), to: onPart("a", "leftSole"), along }) as const;
-  return companyCase("riding-roller-skates", {
-    seconds, persons: [{ id: "a", at: { x: 0, y: 2 * half, z: -4 }, moves: true }],
-    boxes: SIDES.map((side) => stick.loose(placeBox({ id: `${side}Skate`, half: { x: 0.04, y: half, z: 0.15 }, mass: 1.2, at: { x: 0, y: half, z: 0 } }))),
+  return companyCase("riding-ice-skates", {
+    seconds, persons: [{ id: "a", at: { x: 0, y: SKATE.steel + SKATE.holder + SKATE.sole, z: -4 }, moves: true }],
+    things: () => SIDES.map((side) => inHand.loose(AutoMovieArchetypeIceSkate.create({ location: here(), id: `${side}Skate`, ...SKATE }))),
     does: () => [
-      goes("left", first), goes("right", second),
-      AutoMovieMotionContact.bear({
-        id: "a stands", location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED,
-        ends: [bears("leftHeel", "leftSkate"), bears("leftToePads", "leftSkate"), bears("rightHeel", "rightSkate"), bears("rightToePads", "rightSkate")],
-      }),
+      goes("left", first), goes("right", second), stoodOn(boot),
       ...[first, second].map((pushes, turn) => promised(`push ${turn} is wide`, here(), at(STAGE_START.id, pushes + 0.7), apart(AXES.left), { least: wide })),
       promised("both skates coast side by side", here(), at(STAGE_START.id, seconds - 0.1), apart(AXES.ahead), { least: -0.05, most: 0.05 }),
     ],
   });
 }
 
-function bears(part: string, thing: string = "board"): IAutoMovieMotionJoin {
-  return { a: onPart(thing, "top"), b: onPart("a", part), hold: keptFrom(STAGE_START) };
+/** Each foot stays where it is on what it stands on. */
+function stoodOn(under: (side: AutoMovieHumanSide) => IAutoMovieFrameReference): IAutoMovieStagingGroup {
+  const bears = (side: AutoMovieHumanSide, part: string): IAutoMovieMotionJoin => ({ a: under(side), b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START) });
+  return AutoMovieMotionContact.bear({
+    id: "a stands", location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED, ends: SIDES.flatMap((side) => FOOT_PARTS.map((part) => bears(side, part))) as [IAutoMovieMotionJoin, ...IAutoMovieMotionJoin[]],
+  });
 }
 
 /** The rider is on the seat from the begin on, and leans as the arms ask for it. */
@@ -309,13 +323,22 @@ function bicycle(): IAutoMovieModelDeclaration {
 
 function horse(): IAutoMovieModelDeclaration {
   return AutoMovieArchetypeHorse.create({
-    location: here(), id: "horse", body: AutoMovieArchetypeHorse.BODY, withersHeight: 1.72, girth: 2.04, mass: 640, saddleBehind: 0.45, tack: "saddle", maneGrip: 0.03, maneRun: 0.2, leadGrip: 0.3, reinGrip: 0.2, reinWidth: 0.016,
+    location: here(), id: "horse", body: AutoMovieArchetypeHorse.BODY, withersHeight: 1.72, girth: 2.04, mass: 640, saddleBehind: 0.45, tack: "saddle", maneGrip: 0.03, maneRun: 0.2, leadGrip: 0.3, reinGrip: 0.2, reinWidth: 0.016, reinCord: REIN,
     seatSize: 0.4318, saddleMass: 5.4, stirrupWidth: 0.12, stirrupDrop: 0.675, swing: 35, segments: 6, letOut: 0.1, takeUp: 0.1,
   }, 1);
 }
 
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
+/** A drum of 30 gallons, which a knee goes over on each side. */
+const DRUM = { diameter: 0.46, height: 0.74, mass: 17 } as const;
+/** The weight of the rider presses the arch of a ski nearly flat. */
+const SKI = { thickness: 0.016, camber: 0.001 } as const;
+const SKATE = { mass: 0.7, width: 0.1, sole: 0.045, collar: 0.115, holder: 0.029, steel: 0.015, thickness: 0.003 } as const;
+/** Metres from the middle of a boot back to where the heel stands in it. */
+const HEEL: number = AutoMovieArchetypeIceSkate.REFERENCE.foot / 4;
 const FRAME = { seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225, forkRise: 0.2, forkBack: 0.3 } as const;
+/** A flat strap of leather, which hardly stretches. */
+const REIN = { matter: { stretch: null, bend: 2e-3, twist: 2e-3, damping: 0.5, source: "Chosen for a leather rein of 16 mm." }, linearMass: 0.08 } as const;
 /** Radius of the grips of a motorcycle and a scooter. */
 const MACHINE_GRIP: number = FRAME.gripDiameter / 2;
 /** Seconds and metres of a stride, and their number. */

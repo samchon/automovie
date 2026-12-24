@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeElevator, AutoMovieArchetypeRailCarriage, AutoMovieArchetypeTransitBus } from "@automovie/archetypes";
+import { AutoMovieArchetypeElevator, AutoMovieArchetypeMovingWalkway, AutoMovieArchetypeRailCarriage, AutoMovieArchetypeTransitBus } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -11,7 +11,6 @@ import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { turnedBy } from "../../../internal/statement/turnedBy";
@@ -33,12 +32,11 @@ import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
 import { stepsTo } from "./stepsTo";
-import { stick } from "./stick";
 import { withJoints } from "./withJoints";
 
 /**
- * Passengers who board a bus, a train and a lift, stand in a bus that brakes and step onto a floor
- * that goes past.
+ * Passengers who board a bus, a train and a lift, stand in a bus that brakes and step onto a moving
+ * walkway.
  *
  * All places, degrees and seconds are chosen.
  * The straps of the bus hang by their weight, so they swing with it and with the hand that holds one.
@@ -168,19 +166,21 @@ function standing(): IStagedCase {
   });
 }
 
-/** Two steps onto a floor that goes to the left past the person, who goes on with it. */
+/** Two steps from the landing over the comb onto a pallet of a walkway that runs ahead, and the person goes on with it. */
 function movingFloor(): IStagedCase {
-  const [speed, begins]: readonly [number, number] = [0.5, -1.2];
-  /** A place on the floor that is ahead of the person at a second. */
-  const ahead = (x: number, seconds: number): IAutoMovieFrameReference => shifted(onPart("belt", "top"), { x: x - begins - speed * seconds, z: -0.1 });
-  const land = (count: number): number => 0.3 + stepsTo.lasts({ seconds: 0.5, steps: [{ side: "right", to: { type: "world" } }, { side: "left", to: { type: "world" } }] }, count);
-  const way = { seconds: 0.5, steps: [{ side: "right", to: ahead(-0.05, land(1)), lift: 0.08 }, { side: "left", to: ahead(0.12 + speed * 0.5, land(2)), lift: 0.08 }] } as const satisfies Pick<stepsTo.IWay, "seconds" | "steps">;
-  return companyCase("transit-step-onto-moving-floor", {
-    seconds: 3.2, persons: [{ id: "a", moves: true }], boxes: [stick.loose(placeBox({ id: "belt", half: { x: 3, y: 0.05, z: 0.5 }, mass: 400, at: { x: begins, y: 0.05, z: 0.75 } }))],
+  const [seconds, speed]: readonly [number, number] = [3.2, 0.5];
+  // The pallet is still below as the case begins, and just past the comb as the first foot lands.
+  const run = (when: number) => [{ of: "run", value: speed * when - 0.6, rate: speed }] as const;
+  const pallet = (x: number): IAutoMovieFrameReference => shifted(onPart("walkway", "pallet1"), { x });
+  return companyCase("transit-step-onto-moving-walkway", {
+    seconds, persons: [{ id: "a", at: { x: 0, y: 0, z: -0.15 }, moves: true }],
+    things: () => [withJoints(placeModel({
+      declaration: AutoMovieArchetypeMovingWalkway.create({ location: here(), id: "walkway", length: 10, width: 1, handrail: 0.9, plate: 0.05, landing: 1, railDiameter: 0.08, railOffset: 0.1, mass: 2500 }), at: { x: 0, y: 0, z: 0 }, fixed: true,
+    }), [{ of: "run", value: run(0)[0].value }])],
     does: () => [
-      standsUntil("a", at("steps on/begin")), stepsTo({ id: "steps on", from: BEGIN, ...way }),
-      goesWay("belt", { type: "world" }, [{ at: 0, place: { x: begins, y: 0.05, z: 0.75 } }, { at: 3.2, place: { x: begins + 3.2 * speed, y: 0.05, z: 0.75 } }]),
-      promised("the person goes along", here(), at(STAGE_START.id, 3.2), { type: "distance", from: held(onPart("a"), at("steps on/end")), to: onPart("a"), along: AXES.left }, { least: 0.5 }),
+      standsUntil("a", at("steps on/begin")), stepsTo({ id: "steps on", from: BEGIN, seconds: 0.5, steps: [{ side: "right", to: pallet(-0.1), lift: 0.08 }, { side: "left", to: pallet(0.1), lift: 0.08 }] }),
+      AutoMovieMotionPosture.play({ id: "band runs", location: here(), from: STAGE_START, body: "walkway", pace: { type: "keyed" }, keys: [{ when: 0, values: run(0) }, { when: seconds, values: run(seconds) }] }),
+      promised("the person goes along", here(), at(STAGE_START.id, seconds), { type: "distance", from: held(onPart("a"), at("steps on/end")), to: onPart("a"), along: AXES.ahead }, { least: 0.5 }),
     ],
   });
 }

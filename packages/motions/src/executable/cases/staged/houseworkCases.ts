@@ -1,5 +1,5 @@
 import {
-  AutoMovieArchetypeBed, AutoMovieArchetypeCleaning, AutoMovieArchetypeGarmentStorage, AutoMovieArchetypeIroningSet, AutoMovieArchetypeMirror, AutoMovieArchetypePillow,
+  AutoMovieArchetypeBed, AutoMovieArchetypeCleaning, AutoMovieArchetypeGarmentStorage, AutoMovieArchetypeIroningSet, AutoMovieArchetypeMattress, AutoMovieArchetypeMirror, AutoMovieArchetypePillow,
   AutoMovieArchetypeStageJacket, AutoMovieArchetypeTableware, AutoMovieArchetypeVacuumCleaner, AutoMovieArchetypeWateringCan, AutoMovieArchetypeWindow, AutoMovieArchetypeWindowCovering,
 } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
@@ -180,22 +180,24 @@ function makesBed(): IStagedCase {
 
 /** One hand lifts the near edge of a mattress while the other one brings the hem of the sheet below it, lets go and pushes it farther in. */
 function tucksCorner(): IStagedCase {
-  const [near, half, degrees] = [0.36, { x: 0.5, y: 0.09, z: 0.45 }, 6.5];
+  const [near, half, thickness, degrees] = [0.36, { x: 0.95, z: 0.45 }, 0.18, 6.5];
   const [mattress, hem, palm] = [onPart("mattress"), onPart("sheet", "hem"), onPart("a", "rightPalm")];
   // It turns about the lower edge at its far side.
   const tilted = (angle: number): IAutoMovieFrameReference => {
     const [sine, cosine] = [Math.sin((angle * Math.PI) / 180), Math.cos((angle * Math.PI) / 180)];
-    return outAt({ x: 0, y: BED + half.y * cosine + half.z * sine, z: near + 2 * half.z + half.y * sine - half.z * cosine }, { x: 0, y: cosine, z: sine }, { x: 0, y: -sine, z: cosine });
+    return outAt({ x: 0, y: BED + half.z * sine, z: near + 2 * half.z - half.z * cosine }, { x: 0, y: cosine, z: sine }, AXES.left);
   };
   const below = (z: number): IAutoMovieFrameReference => outAt({ x: -0.12, y: BED + 0.03, z }, AXES.up, AXES.ahead);
-  const lies = { x: 0, y: BED + half.y, z: near + half.z } as const;
-  const [pushed, edge] = [at("brings hem/arrival3", 0.1), shifted(onPart("mattress", "bottom"), { x: -0.2, z: -half.z + 0.05 })];
+  const lies = { x: 0, y: BED, z: near + half.z } as const;
+  // It lies across the way with its left side to the person, and a palm goes below that side.
+  const [pushed, edge] = [at("brings hem/arrival3", 0.1), outAt({ x: half.z - 0.05, y: 0, z: 0.2 }, AXES.down, AXES.right, mattress)];
   return companyCase("housework-tuck-corner", {
     seconds: 0.3 + 0.9 + 0.5 + 1.8 + 0.8 + 0.4,
+    things: () => [lying(AutoMovieArchetypeMattress.create({ location: here(), id: "mattress", sizes: "specimen", width: 2 * half.z, length: 2 * half.x, thickness, mass: 14 }), { at: lies, facing: 90 })],
     boxes: [
-      // The frame of the bed is shorter than the mattress, so a hand reaches below the edge.
-      placeBox({ id: "frame", half: { x: half.x, y: BED / 2, z: half.z - 0.06 }, mass: null, at: { x: 0, y: BED / 2, z: lies.z + 0.06 } }), placeBox({ id: "mattress", half, mass: 14, at: lies }),
-      softThing.cloth({ id: "sheet", width: 0.6, length: 0.7, ...LINEN, at: { x: -0.12, y: BED + 2 * half.y + 0.002, z: near - 0.2 + 0.35 }, sites: { hem: [4, 0] } }),
+      // The base of the bed is a plain box, narrower than the mattress, so a hand reaches below the edge.
+      placeBox({ id: "frame", half: { x: half.x, y: BED / 2, z: half.z - 0.06 }, mass: null, at: { x: 0, y: BED / 2, z: lies.z + 0.06 } }),
+      softThing.cloth({ id: "sheet", width: 0.6, length: 0.7, ...LINEN, at: { x: -0.12, y: BED + thickness + 0.002, z: near - 0.2 + 0.35 }, sites: { hem: [4, 0] } }),
     ],
     does: () => [
       thingStays("mattress", at("lifts/begin")),
@@ -204,7 +206,7 @@ function tucksCorner(): IStagedCase {
       // The hem hangs before the edge with its upper side to the person, so the fingers come to it from above.
       ...takesMatter({ id: "brings hem", side: "right", site: hem, from: BEGIN, reaches: 1.1, fingers: AXES.back, places: [[outAt({ x: -0.12, y: BED + 0.03, z: near - 0.04 }, AXES.up, AXES.back), 0.3], [outAt({ x: -0.12, y: BED + 0.03, z: near + 0.12 }, AXES.up, AXES.back), 0.4]], until: pushed }),
       propAct.leads("tucks", pushed, facing(palm), [[below(near - 0.02), 0.35], [below(near + 0.12), 0.35], [below(near - 0.02), 0.3]], nearly(30)), propAct.home(at("tucks/arrival2"), "right", 0.7),
-      seen.moved(shifted(mattress, { z: -half.z }), "lifts/begin", "lifts/arrival0", { least: 0.09, most: 0.11 }, seen.UP), seen.moved(hem, "brings hem/arrival2", "brings hem/arrival3", { least: 0.14 }, seen.AHEAD),
+      seen.moved(shifted(mattress, { x: half.z }), "lifts/begin", "lifts/arrival0", { least: 0.09, most: 0.11 }, seen.UP), seen.moved(hem, "brings hem/arrival2", "brings hem/arrival3", { least: 0.14 }, seen.AHEAD),
     ],
   });
 }

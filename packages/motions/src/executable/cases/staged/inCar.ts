@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeCar } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { keptFrom } from "../../../internal/statement/keptFrom";
@@ -13,6 +13,7 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
@@ -69,15 +70,15 @@ export namespace inCar {
   /** Metres from the floor to the top of the cushion: what the driver's height over the floor leaves below the hip point. */
   export const CUSHION: number = 0.1825;
 
-  /** The parked sedan. */
-  export function sedan(start: "key" | "button", values: readonly IAutoMovieStagingValue[]): IPlacedModel {
+  /** The parked sedan, with the ground below its middle at a place. */
+  export function sedan(start: "key" | "button", values: readonly IAutoMovieStagingValue[], place: IAutoMovieVector3 = ORIGIN): IPlacedModel {
     const { body, ...placed } = placeModel({
       declaration: AutoMovieArchetypeCar.create({
         location: here(), id: "car", kind: "sedan", drive: "left", cockpit: { transmission: "automatic", start, parkingBrake: "lever" },
         steeringDiameter: 0.37, steeringAngle: 22, pedalTravel: 0.05, bonnetSwing: 52, recline: 28, bumpTravel: 0.075, droopTravel: 0.08, seatHeight: 0.28, hipAboveSeat: 0.0975,
         pedalPlane: 60, seatAft: 0.85, frontOverhang: 0.9, steeringRatio: 16, lockTurns: 2.4, bootSwing: 90, wheelDiameter: 0.632,
         measurements: { corolla: { height: 1.445, mass: 1360 }, camry: { length: 4.9, mass: 1580 } },
-      }, 1), at: { x: 0, y: 0, z: 0 }, fixed: true,
+      }, 1), at: place, fixed: true,
     });
     return { ...placed, body: { ...body, start: { ...body.start!, values } } };
   }

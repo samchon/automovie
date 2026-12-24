@@ -1,9 +1,10 @@
-import { AutoMovieArchetypeCraftTool, AutoMovieArchetypeVacuumCleaner } from "@automovie/archetypes";
+import { AutoMovieArchetypeCar, AutoMovieArchetypeCraftTool, AutoMovieArchetypeKerb, AutoMovieArchetypeVacuumCleaner, AutoMovieArchetypeWoodStock } from "@automovie/archetypes";
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
+import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -23,6 +24,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
 import { goesAlong } from "./goesAlong";
+import { inCar } from "./inCar";
 import { inHand } from "./inHand";
 import { knelt } from "./knelt";
 import { liesOnBack } from "./liesOnBack";
@@ -34,7 +36,6 @@ import { standsUntil } from "./standsUntil";
 import { stick } from "./stick";
 import { tableAt } from "./tableAt";
 import { upright } from "./upright";
-import { workBench } from "./workBench";
 
 /**
  * Work with a tool whose end follows a line, a vacuumed floor, a laid brick, a plank between two
@@ -53,7 +54,7 @@ export function taskCases(): readonly IStagedCase[] {
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
 /** A tool in the right hand whose end is brought to the first place of its line and then follows it. */
-interface ILined {
+interface ILined extends Pick<companyCase.ICompany, "persons"> {
   readonly things?: () => readonly IPlacedModel[];
   readonly boxes?: readonly IAutoMovieStagingBody[];
   readonly holds: () => readonly IAutoMovieStagingStatement[];
@@ -131,33 +132,37 @@ function vacuums(): IStagedCase {
   });
 }
 
-/** The roll goes over the top of a limb, never into it, and comes down on its other side. */
+/** Somebody holds out the left forearm. The roll goes over the top of it, never into it, and comes down on its other side. */
 function bandages(): IStagedCase {
-  const [limb, roll, way, wide, strip] = [0.03, 0.018, 0.05, 0.04, 0.3];
-  const middle = { x: -0.05, y: 1.15, z: 0.32 } as const;
+  const [limb, roll, way, wide, strip] = [0.04, 0.018, 0.065, 0.04, 0.3];
+  // Level and to the other person, its `+Y` runs back to the elbow and its `+Z` looks up. The middle of the bandage is so many metres toward the hand.
+  const [forearm, middle] = [onPart("b", "leftLowerArm"), -0.14];
   const round = (degrees: number): IAutoMovieFrameReference => {
     const angle: number = (degrees * Math.PI) / 180;
-    return outAt({ x: middle.x + way * Math.sin(angle), y: middle.y + way * Math.cos(angle), z: middle.z + 0.1 }, AXES.ahead, AXES.down);
+    return outAt({ x: -way * Math.sin(angle), y: middle + 0.1, z: way * Math.cos(angle) }, AXES.up, AXES.back, forearm);
   };
-  /** The bandage begins below the limb, at its near end, and runs to the right. */
-  const below = { x: middle.x, y: middle.y - limb * Math.SQRT1_2 - 0.001, z: middle.z + 0.07 } as const;
+  /** The bandage begins below the limb, at its far end, and runs to the right. */
+  const below = (along: number): IAutoMovieFrameReference => outAt({ x: 0, y: middle + 0.07 + along, z: -limb - 0.001 }, AXES.ahead, AXES.left, forearm);
   const fast = (end: "Left" | "Right", along: number) => [
-    propAct.joins(`the begin is fast ${end}`, STAGE_START, { a: onPart("bandage", `near${end}`), b: worldAt({ ...below, z: below.z + along }), hold: propAct.ANYHOW }, null),
+    propAct.joins(`the begin is fast ${end}`, STAGE_START, { a: onPart("bandage", `near${end}`), b: below(along), hold: propAct.ANYHOW }, null),
     propAct.joins(`the roll has it ${end}`, STAGE_START, { a: onPart("bandage", `far${end}`), b: shifted(onPart("roll", "middle"), { y: 0.02 + along, z: roll * Math.SQRT1_2 }), hold: propAct.ANYHOW, closes: 0.6 }, null),
   ];
-  const arm = workBench.leaned(placeBox({ id: "limb", half: { x: limb * Math.SQRT1_2, y: 0.12, z: limb * Math.SQRT1_2 }, mass: null, at: middle }), { position: { ...middle, z: middle.z + 0.15 }, rotation: turnedBy("x", 90) });
   return lined("task-wrap-bandage", {
+    persons: [{ id: "a" }, { id: "b", at: { x: 0.13, y: 0, z: 0.67 }, facing: 180 }],
     boxes: [
-      arm, stick.loose(stick({ id: "roll", radius: roll * Math.SQRT1_2, length: 0.1, mass: 0.03 })),
-      softThing.cloth({ id: "bandage", width: wide, length: strip, density: 0.1, bend: 5e-6, in: outAt(below, AXES.up, AXES.right), at: { x: 0, y: 0, z: strip / 2 } }),
+      stick.loose(stick({ id: "roll", radius: roll * Math.SQRT1_2, length: 0.1, mass: 0.03 })),
+      softThing.cloth({ id: "bandage", width: wide, length: strip, density: 0.1, bend: 5e-6, in: below(0), at: { x: 0, y: 0, z: strip / 2 } }),
     ],
     holds: () => [
+      AutoMovieMotionContact.hold({
+        id: "b holds out the arm", location: here(), from: STAGE_START, lead: 0, a: outAt(limbs.arms({ x: 0.31, y: 0.4, z: 0.22 }, "b"), AXES.back, AXES.up, held(onPart("b"), STAGE_START)), b: forearm, hold: propAct.nearly(10), lasts: null, stance: UNSTATED,
+      }),
       ...fast("Left", wide / 2), ...fast("Right", -wide / 2),
       // The far end of the roll looks along the limb, and the hand has the near one.
       inHand.pinched("roll", { at: { x: 0, y: -0.03, z: 0 }, out: AXES.back, fingers: AXES.up }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, null),
     ],
     end: onPart("roll", "top"), first: round(-160), hold: propAct.nearly(20), stops: [[round(-80), 0.3], [round(0), 0.3], [round(80), 0.3], [round(160), 0.3]],
-    also: [seen.past(onPart("roll", "top"), worldAt(middle), seen.UP, "works/arrival1", { least: 0.045 })],
+    also: [seen.past(onPart("roll", "top"), shifted(forearm, { y: middle }), seen.UP, "works/arrival1", { least: 0.045 })],
   });
 }
 
@@ -213,16 +218,16 @@ function laysBrick(): IStagedCase {
   });
 }
 
-/** Two people keep a plank level between them by its ends and walk it to its place. */
+/** Two people keep a square timber level between them by its ends and walk it to its place. */
 function carriesPlank(): IStagedCase {
-  const [grip, radius, aside] = [0.45, 0.03, 0.65];
+  const [grip, radius, aside] = [0.45, 0.02, 0.65];
   const gait = { step: 0.3, steps: 3, seconds: 0.6 } as const;
-  const plank = onPart("plank", "middle");
+  const plank = shifted(onPart("plank"), { y: radius });
   const place = { x: 0, y: 0.95, z: 0.33 } as const;
   const hand = (person: "a" | "b") => barGrip.join(person === "a" ? "left" : "right", { person, on: plank, x: person === "a" ? -grip : grip, radius });
   return companyCase("task-carry-plank", {
     seconds: 1 + goesAlong.lasts(gait) + 0.7, persons: [{ id: "a", at: { x: -aside, y: 0, z: 0 }, moves: true }, { id: "b", at: { x: aside, y: 0, z: 0 }, moves: true }],
-    boxes: [stick.loose(placeBox({ id: "plank", half: { x: grip + 0.05, y: radius, z: radius }, mass: 6, at: place }))],
+    things: () => [inHand.loose(AutoMovieArchetypeWoodStock.create({ location: here(), id: "plank", kind: "board", length: 2 * grip + 0.1, width: 2 * radius, thickness: 2 * radius, mass: 0.8 }))],
     does: () => [
       ...(["a", "b"] as const).flatMap((person) => [standsUntil(person, at(`${person} goes/begin`)), goesAlong({ ...gait, person, id: `${person} goes`, from: at(STAGE_START.id, 1) })]),
       inHand.holds("plank", hand("a")), AutoMovieMotionContact.hold({ ...hand("b"), id: "b holds", location: here(), from: STAGE_START, lead: 1, lasts: null, stance: UNSTATED }),
@@ -235,16 +240,19 @@ function carriesPlank(): IStagedCase {
   });
 }
 
-/** Somebody on the back has the palm up against a plate over the shoulder, and then the arm is down again. */
+/** Somebody on the back between the two runways of a car that stands high has the palm up against its floor over the shoulder, and then the arm is down again. */
 function worksBelow(): IStagedCase {
-  const plate = 0.62;
+  const raised = 0.45;
+  /** The lower side of the floor, which is so many metres thick. */
+  const under: number = raised + AutoMovieArchetypeCar.FLOOR - AutoMovieArchetypeCar.BUILD.sheet.floor;
+  const runway = (side: "left" | "right"): IPlacedModel => placeModel({
+    declaration: AutoMovieArchetypeKerb.create({ location: here(), id: `${side}Runway`, form: { name: "runway", bedded: false }, height: raised, length: 0.4, depth: 5, mass: 2000 }), at: { x: side === "left" ? 0.77 : -0.77, y: 0, z: -2.5 }, fixed: true,
+  });
   return companyCase("task-work-under-car", {
-    seconds: 3, persons: [], things: (person) => [liesOnBack.placed({ id: "a", person, at: { x: 0, y: 0, z: 0 } })],
-    boxes: [placeBox({ id: "car", half: { x: 0.8, y: 0.02, z: 0.5 }, mass: null, at: { x: 0, y: plate + 0.02, z: -0.45 } })],
+    seconds: 3, persons: [], things: (person) => [liesOnBack.placed({ id: "a", person, at: { x: 0, y: 0, z: 0 } }), inCar.sedan("button", [], { x: 0, y: raised, z: 0 }), runway("left"), runway("right")],
     does: () => [
       liesOnBack.stays("a"), propAct.shapes("opens", BEGIN, "right", FINGERS.flat, 0.4, at("pushes/end")),
-      // The +X of an underside runs to the right.
-      propAct.presses("pushes", BEGIN, "rightPalm", [[shifted(onPart("car", "bottom"), { x: 0.2 }), 0.8, 0.6]], { hold: propAct.nearly(20), clear: 0.05 }), propAct.home(at("pushes/end"), "right", 0.8),
+      propAct.presses("pushes", BEGIN, "rightPalm", [[outAt({ x: -0.2, y: under, z: -0.45 }, AXES.down, AXES.ahead), 0.8, 0.6]], { hold: propAct.nearly(20), clear: 0.05 }), propAct.home(at("pushes/end"), "right", 0.8),
       seen.past("rightPalm", "sternum", seen.UP, ["pushes/contact0", "pushes/leave0"], { least: limbs.arm(0.52) }),
     ],
   });

@@ -1,6 +1,6 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
-import { AutoMovieArchetypeBox, AutoMovieArchetypeDesktopKeyboard } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import { AutoMovieArchetypeBox, AutoMovieArchetypeDesktopKeyboard, AutoMovieArchetypeTablet } from "@automovie/archetypes";
+import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -11,7 +11,6 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
@@ -19,13 +18,16 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
 import type { fingerBends } from "./fingerBends";
+import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { outAt } from "./outAt";
 import { pair } from "../../../internal/expression/pair";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
@@ -97,17 +99,19 @@ function turnsSeated(): IStagedCase {
   ]));
 }
 
-/** A glass that leans back from the person. The pad of the index is drawn over it from the left to the right. */
+/** One hand holds a tablet from behind before the breast. The pad of the other index is drawn over it from the left to the right. */
 function swipes(side: AutoMovieHumanSide): IStagedCase {
-  const [stroke, x] = [0.04, side === "right" ? -0.18 : 0.18];
-  const { start: _, ...glass } = placeBox({ id: "screen", half: { x: 0.09, y: 0.005, z: 0.06 }, mass: null, at: { x: 0, y: 0, z: 0 } });
-  const screen: IAutoMovieStagingBody = { ...glass, start: { in: { type: "world" }, place: { position: { x, y: 1.25, z: 0.4 }, rotation: turnedBy("x", -75) } } };
+  const [stroke, screen] = [0.04, onPart("tablet", "face")];
+  const [holds, across]: readonly [AutoMovieHumanSide, number] = side === "right" ? ["left", 0.5] : ["right", -0.5];
   const pad = onPart("a", `${side}IndexPad`);
   return companyCase(`everyday-swipe-${side}`, {
-    seconds: 2, boxes: [screen],
+    seconds: 2.6, things: () => [inHand.loose(AutoMovieArchetypeTablet.create({ location: here(), id: "tablet", model: "wifi" }))],
     does: () => [
+      inHand.pinched("tablet", { side: holds, at: { x: 0, y: 0.09, z: 0 }, out: AXES.back, fingers: { x: across, y: 0.866, z: 0 }, before: { y: 0.02, z: 0.03 } }), propAct.shapes("holds", STAGE_START, holds, FINGERS.cupped, 0.2, null),
+      // Of the breastbone `+Y` looks ahead and `+Z` up. The glass looks to the eyes with its `+Z` down.
+      propAct.brings("shows", STAGE_START, [propAct.comes(screen, outAt(limbs.arms({ x: 0, y: 0.55, z: 0 }), { x: 0, y: -0.87, z: 0.5 }, { x: 0, y: -0.5, z: -0.87 }, onPart("a", "sternum")), 0.6, propAct.within(12))], 2),
       propAct.shapes("points", BEGIN, side, FINGERS.one, 0.4, at("swipes/end")),
-      propAct.slides({ id: "swipes", from: BEGIN, on: onPart("screen", "top"), end: pad, arrives: 0.5, tilt: 50, points: [[stroke, 0], [-stroke, 0, 0.4]] }), propAct.home(at("swipes/end"), side, 0.5),
+      propAct.slides({ id: "swipes", from: at("shows/brought"), on: shifted(screen, undefined, turnedBy("y", 180)), end: pad, arrives: 0.6, tilt: 50, points: [[stroke, 0], [-stroke, 0, 0.4]] }), propAct.home(at("swipes/end"), side, 0.5),
       seen.moved(pad, "swipes/contact", "swipes/end", { least: -2 * stroke - 0.005, most: -2 * stroke + 0.005 }, seen.LEFT),
     ],
   });
