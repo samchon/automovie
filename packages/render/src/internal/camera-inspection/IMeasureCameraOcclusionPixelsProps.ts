@@ -5,12 +5,12 @@ import * as THREE from "three";
  */
 export interface IMeasureCameraOcclusionPixelsProps {
   /**
-   * Native Draw renderer, with the default framebuffer selected.
+   * The renderer that draws the delivery.
    */
   renderer: THREE.WebGLRenderer;
 
   /**
-   * Original scene before inspection, with its source semantic binding.
+   * Original scene before inspection.
    */
   scene: THREE.Scene;
 

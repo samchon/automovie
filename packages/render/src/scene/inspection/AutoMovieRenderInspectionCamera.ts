@@ -374,13 +374,29 @@ export namespace AutoMovieRenderInspectionCamera {
     "findings" | "coverage"
   >;
 
-  /** Isolated and visible pixel counts in one native sharp observation. */
+  /** How much of a subject the delivery camera sees. */
   export interface IMeasuredPlacedPixels {
-    /** Whole delivery pixels occupied by the target alone and behind occluders. */
+    /**
+     * Samples the subject has alone, and those of them the whole scene leaves
+     * it. A small subject is sampled finer than the delivery's raster, so the
+     * two compare with each other and not with a count of delivered pixels.
+     */
     readonly pixels: IAutoMovieCameraInspection.IPixels;
 
-    /** Number of masks drawn. A box outside the raster needs none. */
-    readonly passes: 0 | 1 | 2;
+    /** Number of pictures drawn. A subject outside the raster needs none. */
+    readonly passes: number;
+
+    /** The bodies that hide the subject, from the one that hides most on. */
+    readonly hiders: readonly IHidingBody[];
+  }
+
+  /** A body that stands before a subject. */
+  export interface IHidingBody {
+    /** Inspection path of the body. */
+    readonly path: string;
+
+    /** Samples of the subject it hides. */
+    readonly pixels: number;
   }
 
   /** Observes required-subject framing from the original delivered projection. */
@@ -517,8 +533,8 @@ export namespace AutoMovieRenderInspectionCamera {
    *
    * Viewer budgets can defer checks. Capture and delivery also audit authored
    * pixel coverage. A side cut is a warning. Near-surface coverage is checked
-   * only against an authored limit. Unreadable meshes make that coverage
-   * unsupported.
+   * only against an authored limit, in the Viewer without the meshes the CPU
+   * cannot read, which make that coverage unsupported there.
    *
    * @param props The placed sample and the requirements active at its time.
    * @returns Findings and one coverage row per check and requirement.
@@ -532,8 +548,8 @@ export namespace AutoMovieRenderInspectionCamera {
   /**
    * Measure isolated and visible delivery pixels at the settled sample.
    *
-   * Supply the native renderer and a unique semantic root. Refuse when opaque
-   * depth ranges overlap and their image order cannot be established.
+   * Supply the native renderer. Every drawn surface is counted, whatever its
+   * material and whatever bends it, and one seen through hides its share.
    *
    * @param sample Original placed scene, projection, raster and host mode.
    * @param target The semantic root of the required drawable.

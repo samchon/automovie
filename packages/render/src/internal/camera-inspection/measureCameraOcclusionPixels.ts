@@ -7,270 +7,168 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
-import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
+import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
+import { findOutlineBody } from "../render-modes/findOutlineBody";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { maskRoots } from "../semantic-mask/maskRoots";
 import { nearestSemanticMaskRoot } from "../semantic-mask/nearestSemanticMaskRoot";
 import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
-import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
-import { isLine } from "../three-kinds/isLine";
-import { isMaterial } from "../three-kinds/isMaterial";
 import { isMesh } from "../three-kinds/isMesh";
-import { isPoints } from "../three-kinds/isPoints";
-import { isSprite } from "../three-kinds/isSprite";
-import type { ICameraOcclusionDrawRange } from "./ICameraOcclusionDrawRange";
-import type { ICameraOcclusionDrawable } from "./ICameraOcclusionDrawable";
+import type { IBodyPictures } from "./IBodyPictures";
 import type { ICameraOcclusionLease } from "./ICameraOcclusionLease";
 import type { ICameraOcclusionRegion } from "./ICameraOcclusionRegion";
+import type { ICameraOcclusionScratch } from "./ICameraOcclusionScratch";
 import type { IMeasureCameraOcclusionPixelsProps } from "./IMeasureCameraOcclusionPixelsProps";
-import { nativeOpaqueMaterial } from "./nativeOpaqueMaterial";
-import { nativeRenderCallbacks } from "./nativeRenderCallbacks";
-import { projectRange } from "./projectRange";
+import { OCCLUSION_SAMPLES } from "./OCCLUSION_SAMPLES";
+import { countSubjectPixels } from "./countSubjectPixels";
+import { readSubjectRange } from "./readSubjectRange";
 import { refuseCameraMeasurement } from "./refuseCameraMeasurement";
-import { renderCameraOcclusionMasks } from "./renderCameraOcclusionMasks";
 import { subjectRegion } from "./subjectRegion";
+import { withBodyPictures } from "./withBodyPictures";
+import { withCameraOcclusionScratch } from "./withCameraOcclusionScratch";
+
+type Measured = IAutoMovieResult<
+  AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels,
+  IAutoMoviePlacedPixelsError,
+  null
+>;
 
 /**
- * Measure target-only and composited pixel occupancy for an admitted Draw
- * frame.
+ * Measure how much of a subject the delivery camera sees, from two drawn
+ * pictures: the subject alone, and the whole scene.
  *
- * Only the delivered pixels the subject's projected bounds can reach are
- * rendered. The scratch framebuffer covers that rectangle, and the viewport
- * keeps the full delivery raster at a negative offset, so each scratch sample
- * is rasterized at the same position, by the same camera, as in the delivered
- * frame. Pixels outside the rectangle cannot hold the subject. The audit has no
- * budget: it runs only in the capture and delivery hosts, which must complete
- * it, so any refusal is a scene or renderer the binary masks cannot reproduce.
+ * Both hold the number of the body at each sample, so any surface is counted as
+ * it is drawn, whatever its material, and what hides the subject is known by
+ * name. A surface that is seen through hides its share. A subject that has few
+ * samples at the delivery's raster is drawn again with finer ones, through the
+ * same camera.
  *
- * @param props Renderer, original scene and camera, required subject and
- *   delivered raster.
- * @returns The isolated and visible pixel counts with the passes rendered, or
- *   the reason the frame cannot be audited this way.
+ * Only the window the subject can reach is drawn. The subject is what stands
+ * beneath `target`, without what the scene's semantic mask gives to others.
+ *
+ * @returns The counted samples and the bodies that hide the subject, or why this
+ *   renderer cannot draw such a picture.
  */
 export function measureCameraOcclusionPixels(
   props: IMeasureCameraOcclusionPixelsProps,
   lease?: ICameraOcclusionLease,
-): IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> {
+): Measured {
   const { renderer, scene, camera, target, width, height, factor } = props;
-  const sampleWidth: number = width * factor;
-  const sampleHeight: number = height * factor;
-  function unsupported(
-    reason: string,
-  ): IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> {
+  const context: WebGLRenderingContext | WebGL2RenderingContext = renderer.getContext();
+  function refuse(reason: string): Measured {
     return refuseCameraMeasurement(
       "placed-pixels",
       "unmeasured",
       "$input",
       { width, height, target: target.name },
       reason,
-      "Use a supported delivery renderer and an unambiguous placed target.",
+      "Audit a raster of at least one pixel on a WebGL2 renderer that draws float pictures.",
     );
   }
-  if (
-    factor < 1 ||
-    width <= 0 ||
-    height <= 0 ||
-    sampleWidth * sampleHeight * 4 <= 0
-  )
-    return unsupported("invalid delivery pixel audit request");
-
-  const context: WebGLRenderingContext | WebGL2RenderingContext =
-    renderer.getContext();
-  const attributes: WebGLContextAttributes | null =
-    context.getContextAttributes();
-  if (
-    renderer.getRenderTarget() !== null ||
-    renderer.getPixelRatio() !== 1 ||
-    renderer.getScissorTest() ||
-    context.isContextLost() ||
-    attributes === null ||
-    !attributes.depth ||
-    attributes.antialias ||
-    attributes.stencil ||
-    renderer.xr.enabled ||
-    renderer.shadowMap.enabled ||
-    !renderer.autoClear ||
-    !renderer.autoClearColor ||
-    !renderer.autoClearDepth ||
-    renderer.clippingPlanes.length !== 0 ||
-    renderer.capabilities.reversedDepthBuffer ||
-    renderer.capabilities.logarithmicDepthBuffer ||
-    camera.coordinateSystem !== THREE.WebGLCoordinateSystem ||
-    camera.reversedDepth ||
-    scene.overrideMaterial !== null ||
-    !nativeRenderCallbacks(scene)
-  )
-    return unsupported("unsupported delivery render state");
-
-  const depthBits: number = context.getParameter(context.DEPTH_BITS);
-  const maxRenderbuffer: number = context.getParameter(
-    context.MAX_RENDERBUFFER_SIZE,
-  );
-  const maximum: number = Math.min(
-    maxRenderbuffer,
-    renderer.capabilities.maxTextureSize,
-  );
-  const viewport: ArrayLike<number> = context.getParameter(
-    context.MAX_VIEWPORT_DIMS,
-  );
-  if (
-    depthBits < 16 ||
-    depthBits > 32 ||
-    sampleWidth > (viewport[0] ?? 0) ||
-    sampleHeight > (viewport[1] ?? 0)
-  )
-    return unsupported("unsupported delivery framebuffer");
-
-  const binding: IAutoMovieSemanticMaskBinding | null = readSceneSemanticMask(
-    scene,
-  );
-  if (binding === null)
-    return unsupported("no admitted source semantic binding");
-  const roots: Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> = maskRoots({
-    scene,
-    mask: binding.mask,
-  });
-  const required: IAutoMovieSemanticMaskEntry | undefined = roots.get(target);
-  let duplicateTargetRoot: boolean = false;
-  if (required !== undefined) {
-    for (const [node, entry] of roots) {
-      if (node !== target && entry.id === required.id) {
-        duplicateTargetRoot = true;
-        break;
-      }
-    }
-  }
-  if (
-    required === undefined ||
-    required.slot !== null ||
-    binding.mask.entries.some(
-      (entry: IAutoMovieSemanticMaskEntry): boolean =>
-        entry.slot !== null && entry.owner === required.id,
-    ) ||
-    duplicateTargetRoot
-  )
-    return unsupported("ambiguous required subject mask root");
+  if (width < 1 || height < 1 || factor < 1)
+    return refuse("The delivery raster has no pixels.");
+  if (context.isContextLost() || context.getExtension("EXT_color_buffer_float") === null)
+    return refuse("This renderer cannot draw a float picture.");
 
   updateWorldPlacement(camera);
   scene.updateMatrixWorld();
-  const projection: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(
-    camera.projectionMatrix,
-    camera.matrixWorldInverse,
-  );
-  const subjects: ICameraOcclusionDrawRange = {
-    min: new THREE.Vector3(Infinity, Infinity, Infinity),
-    max: new THREE.Vector3(-Infinity, -Infinity, -Infinity),
-  };
-  const drawables: ICameraOcclusionDrawable[] = [];
-  const bounds: THREE.Box3 = new THREE.Box3();
-  let reason: string | undefined;
-  scene.traverseVisible((object: THREE.Object3D): void => {
-    if (reason !== undefined || !object.layers.test(camera.layers)) return;
-    if (!isMesh(object)) {
-      if (
-        isLine(object) ||
-        isPoints(object) ||
-        isSprite(object)
-      )
-        reason = "unsupported drawable in delivery scene";
-      return;
-    }
-    const material: THREE.Material | THREE.Material[] = object.material;
-    if (isMaterial(material) && !material.visible) return;
-    const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
-      object.geometry.getAttribute("position");
-    if (
-      object.constructor !== THREE.Mesh ||
-      !nativeRenderCallbacks(object) ||
-      hasGeometryMorphTargets(object.geometry) ||
-      !isBufferAttribute(position) ||
-      !isMaterial(material) ||
-      !nativeOpaqueMaterial(material)
-    ) {
-      reason = "unsupported opaque coverage in delivery scene";
-      return;
-    }
-    if (object.geometry.boundingBox === null)
-      object.geometry.computeBoundingBox();
-    const localBounds: THREE.Box3 | null = object.geometry.boundingBox;
-    if (localBounds === null) bounds.makeEmpty();
-    else bounds.copy(localBounds).applyMatrix4(object.matrixWorld);
-    const range: ICameraOcclusionDrawRange | undefined = projectRange(
-      bounds,
-      projection,
-    );
-    if (range === undefined) {
-      reason = "unsupported clip-space bounds";
-      return;
-    }
-    const onTarget: boolean = nearestSemanticMaskRoot(object, roots)?.id === required.id;
-    if (onTarget) {
-      subjects.min.min(range.min);
-      subjects.max.max(range.max);
-    }
-    drawables.push({
-      mesh: object,
-      material,
-      layers: object.layers.mask,
-      required: onTarget,
-      range,
-    });
-  });
-  if (reason !== undefined) return unsupported(reason);
-  if (subjects.min.x === Infinity)
-    return unsupported("no admitted required drawable");
+  const subject: ReadonlySet<THREE.Mesh> = listSubject(scene, camera, target);
+  if (subject.size === 0) return refuse("The subject draws no surface for this camera.");
 
-  const region: ICameraOcclusionRegion | undefined = subjectRegion(
-    subjects,
-    sampleWidth,
-    sampleHeight,
-    factor,
-  );
-  if (region === undefined)
-    return {
-      success: true,
-      value: { passes: 0, pixels: { isolated: 0, visible: 0 } },
-    };
-  if (region.width > maximum || region.height > maximum)
-    return unsupported("unsupported delivery framebuffer");
-
-  // A second, composite pass is needed only when a blocker may cover the subject.
-  const maxDepthValue: number =
-    depthBits < 31
-      ? (1 << depthBits) - 1
-      : depthBits === 31
-        ? 2147483647
-        : 4294967295;
-  const depthMargin: number = 16 / maxDepthValue;
-  let passes: 1 | 2 = 1;
-  for (const drawable of drawables) {
-    if (drawable.required) continue;
-    const { min, max } = drawable.range;
-    if (
-      max.x + 2 / sampleWidth < subjects.min.x ||
-      min.x - 2 / sampleWidth > subjects.max.x ||
-      max.y + 2 / sampleHeight < subjects.min.y ||
-      min.y - 2 / sampleHeight > subjects.max.y ||
-      min.z - depthMargin > subjects.max.z
-    )
-      continue;
-    if (max.z + depthMargin >= subjects.min.z)
-      return unsupported("ambiguous target and blocker depth order");
-    passes = 2;
+  const viewport: ArrayLike<number> = context.getParameter(context.MAX_VIEWPORT_DIMS);
+  const range: ReturnType<typeof readSubjectRange> = readSubjectRange(subject, camera);
+  /** The subject's window at so many samples along a side of a delivered pixel. */
+  function look(scale: number): IBodyPictures.IWindow | undefined {
+    const rasterWidth: number = width * scale;
+    const rasterHeight: number = height * scale;
+    const region: ICameraOcclusionRegion | undefined = subjectRegion(range, rasterWidth, rasterHeight, 1);
+    return region === undefined ? undefined : { ...region, rasterWidth, rasterHeight };
   }
-  return renderCameraOcclusionMasks(
-    {
-      renderer,
-      scene,
-      camera,
-      sampleWidth,
-      sampleHeight,
-      region,
-      factor,
-      depthBits,
-      drawables,
-      passes,
-    },
-    lease,
-  );
+  function fits(window: IBodyPictures.IWindow | undefined): boolean {
+    return window !== undefined &&
+      window.rasterWidth <= viewport[0]! && window.rasterHeight <= viewport[1]! &&
+      Math.max(window.width, window.height) <= renderer.capabilities.maxTextureSize &&
+      window.width * window.height <= OCCLUSION_SAMPLES.most;
+  }
+
+  let scale: number = factor;
+  while (scale > 1 && !fits(look(scale))) --scale;
+  let window: IBodyPictures.IWindow | undefined = look(scale);
+  if (window === undefined)
+    return { success: true, value: { passes: 0, pixels: { isolated: 0, visible: 0 }, hiders: [] } };
+  if (!fits(window)) return refuse("The delivery raster is larger than this renderer draws.");
+
+  function audit(scratch: ICameraOcclusionScratch): Measured {
+    return withBodyPictures(
+      { renderer, scene, camera, solid: subject },
+      ({ bodies, draw }: IBodyPictures): Measured => {
+        let passes: number = 1;
+        let alone: Float32Array = draw(scratch.isolated, window!, subject);
+        const found: number = countSubjectPixels(alone, alone, (): boolean => true).isolated;
+        if (found === 0)
+          return { success: true, value: { passes, pixels: { isolated: 0, visible: 0 }, hiders: [] } };
+        let finer: number = Math.ceil(scale * Math.sqrt(OCCLUSION_SAMPLES.least / found));
+        while (finer > scale && !fits(look(finer))) --finer;
+        if (finer > scale) {
+          window = look(finer)!;
+          alone = draw(scratch.isolated, window, subject);
+          ++passes;
+        }
+        const counted: ReturnType<typeof countSubjectPixels> = countSubjectPixels(
+          alone,
+          draw(scratch.whole, window!),
+          (body: number): boolean => {
+            const mesh: THREE.Mesh | undefined = findOutlineBody(bodies, body)?.mesh;
+            return mesh !== undefined && subject.has(mesh);
+          },
+        );
+        const hiders: Map<string, number> = new Map();
+        for (const [body, samples] of counted.hiders) {
+          const mesh: THREE.Mesh | undefined = findOutlineBody(bodies, body)?.mesh;
+          if (mesh === undefined) continue;
+          const path: string = readRenderInspectionEntityPath({ root: scene, object: mesh });
+          hiders.set(path, (hiders.get(path) ?? 0) + samples);
+        }
+        return {
+          success: true,
+          value: {
+            passes: passes + 1,
+            pixels: { isolated: counted.isolated, visible: counted.visible },
+            hiders: [...hiders]
+              .map(([path, pixels]): AutoMovieRenderInspectionCamera.IHidingBody => ({ path, pixels }))
+              .sort((a, b): number => b.pixels - a.pixels),
+          },
+        };
+      },
+    );
+  }
+  return lease !== undefined && lease.renderer === renderer
+    ? audit(lease.scratch)
+    : withCameraOcclusionScratch(audit);
+}
+
+/** The visible meshes of the subject on the camera's layers. */
+function listSubject(
+  scene: THREE.Scene,
+  camera: THREE.Camera,
+  target: THREE.Object3D,
+): ReadonlySet<THREE.Mesh> {
+  const binding: IAutoMovieSemanticMaskBinding | null = readSceneSemanticMask(scene);
+  const roots: Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> | undefined =
+    binding === null ? undefined : maskRoots({ scene, mask: binding.mask });
+  const own: string | undefined = roots?.get(target)?.id;
+  const meshes: Set<THREE.Mesh> = new Set();
+  // What is above the target may be hidden, which hides the target too.
+  scene.traverseVisible((object: THREE.Object3D): void => {
+    if (!isMesh(object) || !object.layers.test(camera.layers) || !stands(object)) return;
+    if (own !== undefined && nearestSemanticMaskRoot(object, roots!)?.id !== own) return;
+    meshes.add(object);
+  });
+  return meshes;
+
+  function stands(object: THREE.Object3D): boolean {
+    for (let above: THREE.Object3D | null = object; above !== null; above = above.parent)
+      if (above === target) return true;
+    return false;
+  }
 }

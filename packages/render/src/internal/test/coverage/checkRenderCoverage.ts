@@ -22,6 +22,7 @@ import { checkFilmRestoration } from "./checkFilmRestoration";
 import { checkForwardFlow } from "./checkForwardFlow";
 import { checkOutlineLines } from "./checkOutlineLines";
 import { checkSlopeVariance } from "./checkSlopeVariance";
+import { checkSubjectVisibility } from "./checkSubjectVisibility";
 import { finishRenderCoverage } from "./finishRenderCoverage";
 import type { IContextResourceTracker } from "./IContextResourceTracker";
 import { trackContextResources } from "./trackContextResources";
@@ -636,6 +637,7 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
     checkSlopeVariance(renderer, errors, report);
     checkOutlineLines(renderer, errors, report);
     checkForwardFlow(renderer, errors, report);
+    checkSubjectVisibility(renderer, errors, report);
     const gl = renderer.getContext();
     if (gl.getError() !== gl.NO_ERROR) errors.push("WebGL error");
   } catch (error) {

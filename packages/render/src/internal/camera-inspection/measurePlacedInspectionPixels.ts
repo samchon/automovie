@@ -9,11 +9,7 @@ import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/Aut
 import { measureCameraOcclusionPixels } from "./measureCameraOcclusionPixels";
 import { refuseCameraMeasurement } from "./refuseCameraMeasurement";
 
-/**
- * Measure native isolated and visible pixels for a unique semantic root.
- *
- * Refuse opaque surfaces whose overlapping depth ranges leave draw order unknown.
- */
+/** Measure the isolated and visible pixels of a subject in a capture or delivery. */
 export function measurePlacedInspectionPixels(
   sample: IAutoMovieRenderDrawScene.IPlacedSample,
   target: Object3D | undefined,

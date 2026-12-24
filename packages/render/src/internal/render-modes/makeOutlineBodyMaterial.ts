@@ -14,11 +14,16 @@ import { createSurfaceVertexShader } from "../vertex-deformation/createSurfaceVe
  *
  * `uBody` is the number of the mesh. An instance or a batched object adds its
  * index to it, so `numberOutlineBodies` leaves room for them.
+ *
+ * `uCover` is the share of its pixels a see-through surface takes, spread
+ * evenly over the picture, so that a count of pixels weighs it by what it hides.
+ *
+ * @reference J. Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare", SIGGRAPH 2014 course, interleaved gradient noise
  */
 export function makeOutlineBodyMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     clipping: true,
-    uniforms: { uBody: { value: 0 } },
+    uniforms: { uBody: { value: 0 }, uCover: { value: 1 } },
     vertexShader: createSurfaceVertexShader(
       `
       uniform float uBody;
@@ -40,12 +45,17 @@ export function makeOutlineBodyMaterial(): THREE.ShaderMaterial {
     ),
     fragmentShader: `
       layout( location = 1 ) out highp vec4 turnColor;
+      uniform float uCover;
       varying vec3 vPlace;
       varying vec3 vTurn;
       flat varying float vBody;
       #include <clipping_planes_pars_fragment>
       void main() {
         #include <clipping_planes_fragment>
+        if ( uCover < 1.0 ) {
+          vec2 grain = gl_FragCoord.xy + 5.588238 * mod( vBody, 64.0 );
+          if ( fract( 52.9829189 * fract( dot( grain, vec2( 0.06711056, 0.00583715 ) ) ) ) >= uCover ) discard;
+        }
         vec3 face = normalize( cross( dFdx( vPlace ), dFdy( vPlace ) ) );
         vec3 turn = dot( vTurn, vTurn ) > 0.0 ? normalize( vTurn ) : face;
         if ( dot( turn, face ) < 0.0 ) turn = - turn;
