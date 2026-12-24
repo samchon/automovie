@@ -8,7 +8,7 @@ import { PELL_REFERENCE } from "../../internal/stage-prop-geometry/PELL_REFERENC
 import { PELL_UNITS } from "../../internal/stage-prop-geometry/PELL_UNITS";
 import { createPellArchetype } from "../../internal/stage-prop-geometry/createPellArchetype";
 
-/** Public operations for Auto Movie Archetype Pell. */
+/** Declares the upright post that a swordsman strikes in drill. */
 export namespace AutoMovieArchetypePell {
   /**
    * A pell: the upright post a swordsman strikes in solo drill.

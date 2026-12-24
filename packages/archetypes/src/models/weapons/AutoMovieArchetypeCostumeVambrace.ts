@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createCostumeVambraceArchetype } from "../../internal/costume-fittings/createCostumeVambraceArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 
-/** Public operations for Auto Movie Archetype Costume Vambrace. */
+/** Declares a vambrace that is worn as costume. */
 export namespace AutoMovieArchetypeCostumeVambrace {
   /**
    * Worn forearm costume.

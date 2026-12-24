@@ -5,7 +5,7 @@ import type {
 
 import { createScissorsArchetype } from "../../../internal/handheld-accessories/createScissorsArchetype";
 
-/** Public operations for Auto Movie Archetype Scissors. */
+/** Declares a pair of scissors on one pivot. */
 export namespace AutoMovieArchetypeScissors {
   /**
    * A pair of scissors lying flat, its two blades on one pivot.

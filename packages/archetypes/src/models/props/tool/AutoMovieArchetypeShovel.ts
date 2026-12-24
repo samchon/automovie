@@ -4,7 +4,7 @@ import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geome
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { createShovelArchetype } from "../../../internal/hand-tool-geometry/createShovelArchetype";
 
-/** Public operations for Auto Movie Archetype Shovel. */
+/** Declares a shovel with a D grip. */
 export namespace AutoMovieArchetypeShovel {
   /**
    * Shovel resting on its blade edge with a two-hand shaft and top D grip.

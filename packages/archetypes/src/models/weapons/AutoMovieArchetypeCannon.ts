@@ -14,7 +14,7 @@ import { CANNON_UNITS } from "../../internal/stage-mechanisms/CANNON_UNITS";
 import { SWIVEL_GUN_BUILD } from "../../internal/stage-mechanisms/SWIVEL_GUN_BUILD";
 import { createCannonArchetype } from "../../internal/stage-mechanisms/createCannonArchetype";
 
-/** Constructs the cannon archetype from its recipe. */
+/** Declares a field gun on its carriage. */
 export namespace AutoMovieArchetypeCannon {
   /**
    * A cannon on its carriage: the 6-pdr bronze field gun, Model 1839-1844, on

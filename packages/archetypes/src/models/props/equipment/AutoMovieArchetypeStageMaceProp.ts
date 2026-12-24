@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createStageWeaponPropArchetype } from "../../../internal/stage-prop-geometry/createStageWeaponPropArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
 
-/** Public operations for Auto Movie Archetype Stage Mace Prop. */
+/** Declares a padded mace for the stage. */
 export namespace AutoMovieArchetypeStageMaceProp {
   /**
    * A padded mace for the stage: a ball on a shaft that one hand holds, standing on

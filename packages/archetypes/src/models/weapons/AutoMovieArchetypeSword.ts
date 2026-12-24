@@ -15,7 +15,7 @@ import type { ICreateSwordShapesShape } from "../../internal/stage-prop-geometry
 import { SWORD_UNITS } from "../../internal/stage-prop-geometry/SWORD_UNITS";
 import { createSwordArchetype } from "../../internal/stage-prop-geometry/createSwordArchetype";
 
-/** Public operations for Auto Movie Archetype Sword. */
+/** Declares a blade that is held by its hilt, from a longsword to a knife. */
 export namespace AutoMovieArchetypeSword {
   /**
    * A blade held by its hilt: a longsword, an arming sword, a sabre, a katana,

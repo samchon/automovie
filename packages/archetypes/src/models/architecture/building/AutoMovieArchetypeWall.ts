@@ -10,7 +10,10 @@ import { WALL_MASONRY_MODULE } from "../../../internal/mounted-fixtures/WALL_MAS
 import { WALL_UNITS } from "../../../internal/mounted-fixtures/WALL_UNITS";
 import { createWallArchetype } from "../../../internal/mounted-fixtures/createWallArchetype";
 
-/** Constructs the wall archetype from its recipe. */
+/**
+ * Declares a piece of wall, high enough to lean on or low enough to sit on or climb
+ * over.
+ */
 export namespace AutoMovieArchetypeWall {
   /**
    * A piece of wall: a full-height wall to lean on, or a low wall to sit on,

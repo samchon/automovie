@@ -5,7 +5,7 @@ import type {
 
 import { createFoldingKnifeArchetype } from "../../../internal/hand-tool-geometry/createFoldingKnifeArchetype";
 
-/** Public operations for Auto Movie Archetype Folding Knife. */
+/** Declares a folding knife whose blade locks open. */
 export namespace AutoMovieArchetypeFoldingKnife {
   /**
    * A folding knife whose blade swings from inside its handle to open and locks

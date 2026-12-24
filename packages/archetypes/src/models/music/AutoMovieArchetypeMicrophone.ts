@@ -12,7 +12,7 @@ import { MICROPHONE_UNITS } from "../../internal/instrument-construction/MICROPH
 import { createMicrophoneArchetype } from "../../internal/instrument-construction/createMicrophoneArchetype";
 import { MICROPHONE_REFERENCE } from "../../internal/microphone/MICROPHONE_REFERENCE";
 
-/** Constructs the microphone archetype from its recipe. */
+/** Declares a microphone in the hand or on a boom stand. */
 export namespace AutoMovieArchetypeMicrophone {
   /**
    * A microphone: a handheld vocal microphone, or a tripod boom stand that

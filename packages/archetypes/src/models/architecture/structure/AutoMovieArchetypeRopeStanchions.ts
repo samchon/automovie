@@ -7,7 +7,7 @@ import type {
 import { createRopeStanchionsArchetype } from "../../../internal/mounted-fixtures/createRopeStanchionsArchetype";
 import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
 
-/** Public operations for Auto Movie Archetype Rope Stanchions. */
+/** Declares two standing posts with a rope between them. */
 export namespace AutoMovieArchetypeRopeStanchions {
   /**
    * Two freestanding stanchions with grip frames on their shafts and the rope

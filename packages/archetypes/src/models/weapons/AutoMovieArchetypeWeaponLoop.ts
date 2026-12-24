@@ -12,7 +12,7 @@ import { WEAPON_LOOP_MODELS } from "../../internal/costume-fittings/WEAPON_LOOP_
 import { WEAPON_LOOP_UNITS } from "../../internal/costume-fittings/WEAPON_LOOP_UNITS";
 import { createWeaponLoopArchetype } from "../../internal/costume-fittings/createWeaponLoopArchetype";
 
-/** Public operations for Auto Movie Archetype Weapon Loop. */
+/** Declares a belt loop or a back sleeve that carries a club. */
 export namespace AutoMovieArchetypeWeaponLoop {
   /**
    * A carrier worn on the body (`IHumanProp.worn`) for a club: a belt loop a

@@ -4,7 +4,7 @@ import { createStageBladeCarrierArchetype } from "../../internal/costume-fitting
 import { STAGE_BLADE_CARRIER_KINDS } from "../../internal/stage-prop-geometry/STAGE_BLADE_CARRIER_KINDS";
 import type { AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
 
-/** Public operations for Auto Movie Archetype Stage Blade Carrier. */
+/** Declares a scabbard or a sheath that is worn. */
 export namespace AutoMovieArchetypeStageBladeCarrier {
   /**
    * Worn blade carrier silhouette.

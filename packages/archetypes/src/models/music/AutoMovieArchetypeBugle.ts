@@ -7,7 +7,7 @@ import { BUGLE_BUILD } from "../../internal/instrument-construction/BUGLE_BUILD"
 import { createBugleArchetype } from "../../internal/instrument-construction/createBugleArchetype";
 import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
-/** Public operations for Auto Movie Archetype Bugle. */
+/** Declares a bugle of one coiled tube with a flared bell. */
 export namespace AutoMovieArchetypeBugle {
   /**
    * A bugle with a hand grip and lip socket.

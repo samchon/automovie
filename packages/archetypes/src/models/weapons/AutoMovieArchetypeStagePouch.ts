@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createStagePouchArchetype } from "../../internal/stage-mechanisms/createStagePouchArchetype";
 import type { AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
 
-/** Public operations for Auto Movie Archetype Stage Pouch. */
+/** Declares a cartridge box that is worn, with its lid. */
 export namespace AutoMovieArchetypeStagePouch {
   /**
    * Worn stage pouch.

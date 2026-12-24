@@ -19,7 +19,7 @@ import { createSmokingArchetype } from "../../../internal/handheld-accessories/c
 import { AutoMovieArchetypeLighter } from "../household/AutoMovieArchetypeLighter";
 import { AutoMovieArchetypeCigarette } from "./AutoMovieArchetypeCigarette";
 
-/** Public operations for Auto Movie Archetype Smoking. */
+/** Declares any smoking prop by its kind, for a recipe that was saved. */
 export namespace AutoMovieArchetypeSmoking {
   /**
    * Read a saved smoking prop recipe and call the producer for its kind.

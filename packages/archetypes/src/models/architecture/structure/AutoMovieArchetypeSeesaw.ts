@@ -7,7 +7,7 @@ import type {
 import { SEESAW_UNITS } from "../../../internal/mounted-fixtures/SEESAW_UNITS";
 import { declareSeesaw } from "../../../internal/mounted-fixtures/declareSeesaw";
 
-/** Constructs the seesaw archetype from its recipe. */
+/** Declares a playground seesaw with a seat at each end. */
 export namespace AutoMovieArchetypeSeesaw {
   /**
    * A playground seesaw: a pivot post with a beam along `z` balanced on it, a

@@ -12,7 +12,7 @@ import { WEAPON_RACK_SLOTS } from "../../internal/costume-fittings/WEAPON_RACK_S
 import { WEAPON_RACK_UNITS } from "../../internal/costume-fittings/WEAPON_RACK_UNITS";
 import { createWeaponRackArchetype } from "../../internal/costume-fittings/createWeaponRackArchetype";
 
-/** Public operations for Auto Movie Archetype Weapon Rack. */
+/** Declares a floor rack in which weapons stand upright. */
 export namespace AutoMovieArchetypeWeaponRack {
   /**
    * A floor weapon rack: a base with a row of slots and a top rail with a notch

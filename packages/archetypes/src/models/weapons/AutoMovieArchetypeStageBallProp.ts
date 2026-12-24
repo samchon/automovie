@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createProjectileArchetype } from "../../internal/projectile-geometry/createProjectileArchetype";
 import type { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 
-/** Public operations for Auto Movie Archetype Stage Ball Prop. */
+/** Declares a musket's lead ball. */
 export namespace AutoMovieArchetypeStageBallProp {
   /**
    * A musket ball: a lead sphere on the floor, taken between the fingertips.

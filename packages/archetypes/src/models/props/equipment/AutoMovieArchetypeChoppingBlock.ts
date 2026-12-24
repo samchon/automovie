@@ -7,7 +7,7 @@ import type {
 import { CHOPPING_BLOCK_UNITS } from "../../../internal/handheld-accessories/CHOPPING_BLOCK_UNITS";
 import { createChoppingBlockArchetype } from "../../../internal/handheld-accessories/createChoppingBlockArchetype";
 
-/** Constructs the chopping block archetype from its recipe. */
+/** Declares a sawn round of wood on which logs are split. */
 export namespace AutoMovieArchetypeChoppingBlock {
   /**
    * A chopping block: a sawn round standing on its end, on which logs are

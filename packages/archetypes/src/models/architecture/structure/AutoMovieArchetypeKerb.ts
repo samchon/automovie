@@ -11,7 +11,7 @@ import { KERB_BANDS } from "../../../internal/street-fixtures/KERB_BANDS";
 import { KERB_UNITS } from "../../../internal/street-fixtures/KERB_UNITS";
 import { createKerb } from "../../../internal/street-fixtures/createKerb";
 
-/** Public operations for Auto Movie Archetype Kerb. */
+/** Declares a road's kerb, or a single step on its own. */
 export namespace AutoMovieArchetypeKerb {
   /**
    * The kinds:

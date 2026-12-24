@@ -7,7 +7,7 @@ import type {
 import { LURE_UNITS } from "../../../internal/handheld-accessories/LURE_UNITS";
 import { createLureArchetype } from "../../../internal/handheld-accessories/createLureArchetype";
 
-/** Constructs the lure archetype from its recipe. */
+/** Declares a fishing plug with a diving lip and two treble hooks. */
 export namespace AutoMovieArchetypeLure {
   /**
    * A small fishing plug: a tapered body the line ties to at its `eye`, with a

@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createBoatArchetype } from "../../../internal/watercraft-geometry/createBoatArchetype";
 import type { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
 
-/** Public operations for Auto Movie Archetype Canoe. */
+/** Declares a tandem canoe with two fixed seats. */
 export namespace AutoMovieArchetypeCanoe {
   /**
    * Build a tandem canoe with two fixed seats facing the bow.

@@ -7,7 +7,10 @@ import { CRAFT_TOOL_FORMS } from "../../../internal/hand-tool-geometry/CRAFT_TOO
 import { CRAFT_TOOL_KINDS } from "../../../internal/hand-tool-geometry/CRAFT_TOOL_KINDS";
 import { createCraftTool } from "../../../internal/hand-tool-geometry/createCraftTool";
 
-/** Public operations for Auto Movie Archetype Craft Tool. */
+/**
+ * Declares a slender hand tool that works by its tip, such as a brush, a baton or a
+ * needle.
+ */
 export namespace AutoMovieArchetypeCraftTool {
   /**
    * A slender hand tool worked by its tip: an artist's paintbrush, a

@@ -7,7 +7,7 @@ import type {
 import { CRUTCH_BANDS } from "../../../internal/handheld-accessories/CRUTCH_BANDS";
 import { createCrutchArchetype } from "../../../internal/handheld-accessories/createCrutchArchetype";
 
-/** Constructs the crutch archetype from its recipe. */
+/** Declares a forearm crutch with an open cuff. */
 export namespace AutoMovieArchetypeCrutch {
   /**
    * A single digital forearm crutch with an open half cuff, a handle along `+Z`

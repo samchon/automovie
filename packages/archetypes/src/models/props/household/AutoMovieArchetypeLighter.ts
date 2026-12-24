@@ -7,7 +7,7 @@ import type { SmokingPropDrawModel } from "../../../internal/handheld-accessorie
 import { createLighterArchetype } from "../../../internal/handheld-accessories/createLighterArchetype";
 import type { AutoMovieArchetypeSmoking } from "../equipment/AutoMovieArchetypeSmoking";
 
-/** Constructs the digital pocket lighter from its recipe. */
+/** Declares a pocket lighter with its wheel and button. */
 export namespace AutoMovieArchetypeLighter {
   /**
    * Digital pocket lighter with a grip, wheel, button and effect locator.

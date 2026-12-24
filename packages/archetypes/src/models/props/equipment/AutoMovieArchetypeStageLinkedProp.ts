@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createStageWeaponPropArchetype } from "../../../internal/stage-prop-geometry/createStageWeaponPropArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
 
-/** Public operations for Auto Movie Archetype Stage Linked Prop. */
+/** Declares a padded flail for the stage. */
 export namespace AutoMovieArchetypeStageLinkedProp {
   /**
    * A padded flail for the stage: a shaft with a grip, and a ball on two hinged

@@ -12,7 +12,7 @@ import type { IStandingFittings } from "../../../internal/vehicle-structures/ISt
 import type { StandingRailAffordance } from "../../../internal/vehicle-structures/StandingRailAffordance";
 import type { AutoMovieArchetypeRailPlatform } from "./AutoMovieArchetypeRailPlatform";
 
-/** Constructs the rail carriage archetype from its recipe. */
+/** Declares the middle car of a rapid-transit train. */
 export namespace AutoMovieArchetypeRailCarriage {
   /**
    * The affordance ids. The car's origin is centred at rail-top height, `Z`

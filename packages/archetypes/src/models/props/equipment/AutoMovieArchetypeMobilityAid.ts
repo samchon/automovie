@@ -15,7 +15,7 @@ import { AutoMovieArchetypeCane } from "./AutoMovieArchetypeCane";
 import { AutoMovieArchetypeInfusionStand } from "./AutoMovieArchetypeInfusionStand";
 import { AutoMovieArchetypeWalker } from "./AutoMovieArchetypeWalker";
 
-/** Constructs the mobility aid archetype from its recipe. */
+/** Declares any walking aid by its kind, for a recipe that was saved. */
 export namespace AutoMovieArchetypeMobilityAid {
   /**
    * Replay a saved mobilityAid variant with the original dimensions, identifier

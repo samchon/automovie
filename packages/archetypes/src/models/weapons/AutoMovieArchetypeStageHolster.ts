@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createStageHolsterArchetype } from "../../internal/stage-prop-geometry/createStageHolsterArchetype";
 import type { AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
 
-/** Public operations for Auto Movie Archetype Stage Holster. */
+/** Declares a holster that is worn on a belt. */
 export namespace AutoMovieArchetypeStageHolster {
   /**
    * Worn belt holster silhouette.

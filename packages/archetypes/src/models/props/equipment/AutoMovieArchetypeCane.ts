@@ -6,7 +6,7 @@ import type {
 import { createCaneArchetype } from "../../../internal/mobility-aid-geometry/createCaneArchetype";
 import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
 
-/** Public operations for Auto Movie Archetype Cane. */
+/** Declares a walking cane with an offset handle. */
 export namespace AutoMovieArchetypeCane {
   /**
    * An offset walking cane with a handle over its shaft and a downward floor

@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createBoatArchetype } from "../../../internal/watercraft-geometry/createBoatArchetype";
 import type { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
 
-/** Public operations for Auto Movie Archetype Rowboat. */
+/** Declares a rowboat with a fixed seat and two oars. */
 export namespace AutoMovieArchetypeRowboat {
   /**
    * Fixed-seat rowboat.

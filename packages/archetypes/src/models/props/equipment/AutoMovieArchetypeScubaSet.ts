@@ -9,7 +9,7 @@ import { SCUBA_SET_REFERENCE } from "../../../internal/wearable-geometry/SCUBA_S
 import { SCUBA_SET_UNITS } from "../../../internal/wearable-geometry/SCUBA_SET_UNITS";
 import { createScubaSetArchetype } from "../../../internal/wearable-geometry/createScubaSetArchetype";
 
-/** Constructs the scuba set archetype from its recipe. */
+/** Declares a scuba cylinder on a jacket, with its valve, hose and second stage. */
 export namespace AutoMovieArchetypeScubaSet {
   /**
    * A scuba cylinder on a buoyancy jacket, with a valve, a first stage and a hose

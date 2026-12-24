@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createCostumeCuirassArchetype } from "../../internal/costume-fittings/createCostumeCuirassArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 
-/** Public operations for Auto Movie Archetype Costume Cuirass. */
+/** Declares a cuirass that is worn as costume. */
 export namespace AutoMovieArchetypeCostumeCuirass {
   /**
    * Worn cuirass costume.

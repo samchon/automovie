@@ -12,7 +12,7 @@ import type { StagePeriodGunConstructionContact }from "../../internal/stage-prop
 import type { StagePeriodGunConstructionDimension } from "../../internal/stage-prop-geometry/StagePeriodGunConstructionDimension";
 import { createStagePercussionRifleArchetype } from "../../internal/stage-prop-geometry/createStagePercussionRifleArchetype";
 
-/** Public operations for Auto Movie Archetype Stage Percussion Rifle. */
+/** Declares a rifle whose hammer falls on a percussion cap. */
 export namespace AutoMovieArchetypeStagePercussionRifle {
   /**
    * An inert percussion rifle silhouette for the screen.

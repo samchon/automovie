@@ -9,7 +9,7 @@ import { BIN_UNITS } from "../../../internal/mounted-fixtures/BIN_UNITS";
 import { createBinArchetype } from "../../../internal/mounted-fixtures/createBinArchetype";
 import { BIN_MODELS } from "../../../internal/street-fixtures/BIN_MODELS";
 
-/** Constructs the bin archetype from its recipe. */
+/** Declares a waste container with a hinged lid, on two wheels or as a dumpster. */
 export namespace AutoMovieArchetypeBin {
   /**
    * A waste container standing on the ground: a two-wheeled bin or a front-load

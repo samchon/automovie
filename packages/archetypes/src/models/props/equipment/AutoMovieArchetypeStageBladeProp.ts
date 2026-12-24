@@ -12,7 +12,7 @@ import { AutoMovieArchetypeStageFencingProp } from "./AutoMovieArchetypeStageFen
 import { AutoMovieArchetypeStagePracticeSwordProp } from "./AutoMovieArchetypeStagePracticeSwordProp";
 import { AutoMovieArchetypeStageTwoHandedSwordProp } from "./AutoMovieArchetypeStageTwoHandedSwordProp";
 
-/** Constructs the stage blade prop archetype from its recipe. */
+/** Declares a padded sword, for sport or the stage. */
 export namespace AutoMovieArchetypeStageBladeProp {
   /**
    * A padded sword for sport or the stage: a foil, an épée, a sabre, a shinai or a

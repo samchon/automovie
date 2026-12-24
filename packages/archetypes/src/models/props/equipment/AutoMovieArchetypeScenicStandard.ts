@@ -9,7 +9,7 @@ import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SCENIC_STANDARD_UNITS } from "../../../internal/handheld-accessories/SCENIC_STANDARD_UNITS";
 import { createScenicStandardArchetype } from "../../../internal/handheld-accessories/createScenicStandardArchetype";
 
-/** Constructs the scenic standard archetype from its recipe. */
+/** Declares a standard on a staff, with a banner or a round sign. */
 export namespace AutoMovieArchetypeScenicStandard {
   /**
    * A carried processional standard with a banner panel or a round sign. The

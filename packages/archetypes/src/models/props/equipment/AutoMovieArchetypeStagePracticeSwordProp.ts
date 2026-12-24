@@ -5,7 +5,7 @@ import type { StageBladeConstructionSpan } from "../../../internal/stage-prop-ge
 import { createStageBladePropArchetype } from "../../../internal/stage-prop-geometry/createStageBladePropArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
 
-/** Public operations for Auto Movie Archetype Stage Practice Sword Prop. */
+/** Declares a padded shinai, the practice sword of kendo. */
 export namespace AutoMovieArchetypeStagePracticeSwordProp {
   /**
    * A padded shinai, the practice sword of kendo, with its binding and a long grip

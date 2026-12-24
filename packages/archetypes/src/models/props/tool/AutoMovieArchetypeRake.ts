@@ -9,7 +9,7 @@ import { RAKE_FORMS } from "../../../internal/hand-tool-geometry/RAKE_FORMS";
 import { RAKE_UNITS } from "../../../internal/hand-tool-geometry/RAKE_UNITS";
 import { createRakeArchetype } from "../../../internal/hand-tool-geometry/createRakeArchetype";
 
-/** Constructs the rake archetype from its recipe. */
+/** Declares a garden rake or a hoe. */
 export namespace AutoMovieArchetypeRake {
   /**
    * A garden rake or a hoe: a crosswise head on a long handle, pulled along the

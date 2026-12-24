@@ -10,7 +10,7 @@ import { UMBRELLA_UNITS } from "../../../internal/handheld-accessories/UMBRELLA_
 import { createUmbrellaArchetype } from "../../../internal/handheld-accessories/createUmbrellaArchetype";
 import type { AutoMovieArchetypeUmbrellaRunner } from "./AutoMovieArchetypeUmbrellaRunner";
 
-/** Constructs the umbrella archetype from its recipe. */
+/** Declares a stick umbrella, open or closed. */
 export namespace AutoMovieArchetypeUmbrella {
   /**
    * A stick umbrella, open over the head or closed and carried.

@@ -6,7 +6,7 @@ import type { StageBladeConstructionSpan } from "../../../internal/stage-prop-ge
 import { createStageBladePropArchetype } from "../../../internal/stage-prop-geometry/createStageBladePropArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
 
-/** Public operations for Auto Movie Archetype Stage Fencing Prop. */
+/** Declares a padded foil, épée or sabre. */
 export namespace AutoMovieArchetypeStageFencingProp {
   /**
    * A padded foil, épée or sabre.

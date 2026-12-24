@@ -10,7 +10,7 @@ import { CELL_FRONT_UNITS } from "../../../internal/mounted-fixtures/CELL_FRONT_
 import { createCellFrontArchetype } from "../../../internal/mounted-fixtures/createCellFrontArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
-/** Constructs the cell front archetype from its recipe. */
+/** Declares the barred front of a prison cell, as wide as the cell. */
 export namespace AutoMovieArchetypeCellFront {
   /**
    * A prison cell's barred front across the cell's width: upright round bars at

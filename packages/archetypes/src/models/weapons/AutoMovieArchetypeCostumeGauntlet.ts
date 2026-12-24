@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createCostumeGauntletArchetype } from "../../internal/costume-fittings/createCostumeGauntletArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 
-/** Public operations for Auto Movie Archetype Costume Gauntlet. */
+/** Declares a gauntlet that is worn as costume. */
 export namespace AutoMovieArchetypeCostumeGauntlet {
   /**
    * Worn gauntlet costume.

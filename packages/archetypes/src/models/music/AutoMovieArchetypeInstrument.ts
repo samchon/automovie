@@ -20,7 +20,7 @@ import { AutoMovieArchetypeUprightPiano } from "./AutoMovieArchetypeUprightPiano
 import { AutoMovieArchetypeViolin } from "./AutoMovieArchetypeViolin";
 import type { AutoMovieArchetypeViolinBow } from "./AutoMovieArchetypeViolinBow";
 
-/** Constructs the instrument archetype from its recipe. */
+/** Declares any musical instrument by its kind, for a recipe that was saved. */
 export namespace AutoMovieArchetypeInstrument {
   /**
    * Reads a saved instrument recipe using its canonical producer.

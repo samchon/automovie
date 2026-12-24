@@ -11,7 +11,7 @@ import { KAYAK_PADDLE_UNITS } from "../../../internal/watercraft-geometry/KAYAK_
 import { KAYAK_PADDLE_COLORS } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_COLORS";
 import { createKayakPaddleArchetype } from "../../../internal/watercraft-geometry/createKayakPaddleArchetype";
 
-/** Constructs the kayak paddle archetype from its recipe. */
+/** Declares a kayak's paddle with a blade at either end. */
 export namespace AutoMovieArchetypeKayakPaddle {
   /**
    * Build a straight kayak paddle of two halves joined at a ferrule.

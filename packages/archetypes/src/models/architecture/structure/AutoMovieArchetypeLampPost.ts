@@ -6,7 +6,7 @@ import type {
 import { createLampPostArchetype } from "../../../internal/street-fixtures/createLampPostArchetype";
 import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
 
-/** Public operations for Auto Movie Archetype Lamp Post. */
+/** Declares a lamp post with a luminaire on its top. */
 export namespace AutoMovieArchetypeLampPost {
   /**
    * A lamp post with a ground base, upright grip and post-top luminaire.

@@ -5,7 +5,7 @@ import type {
 
 import { createEaselArchetype } from "../../../internal/handheld-accessories/createEaselArchetype";
 
-/** Public operations for Auto Movie Archetype Easel. */
+/** Declares an easel with a canvas on it. */
 export namespace AutoMovieArchetypeEasel {
   /**
    * An easel standing on the floor with a canvas upright on it.

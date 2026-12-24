@@ -8,7 +8,10 @@ import { DRAGGED_DIMENSIONS } from "../../../internal/wheeled-carriages/DRAGGED_
 import { DRAGGED_UNITS } from "../../../internal/wheeled-carriages/DRAGGED_UNITS";
 import { createDraggedArchetype } from "../../../internal/wheeled-carriages/createDraggedArchetype";
 
-/** Public operations for Auto Movie Archetype Dragged. */
+/**
+ * Declares a load that a horse draws along the ground, such as a plough, a harrow, a
+ * log or a sledge.
+ */
 export namespace AutoMovieArchetypeDragged {
   /**
    * A load drawn along the ground by a horse's traces rather than rolled on

@@ -4,7 +4,7 @@ import { COSTUME_HELMET_KINDS } from "../../internal/costume-fittings/COSTUME_HE
 import { createCostumeHelmetArchetype } from "../../internal/costume-fittings/createCostumeHelmetArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 
-/** Public operations for Auto Movie Archetype Costume Helmet. */
+/** Declares a helmet that is worn as costume. */
 export namespace AutoMovieArchetypeCostumeHelmet {
   /**
    * Worn helmet costume.

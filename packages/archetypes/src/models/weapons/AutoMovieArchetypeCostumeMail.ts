@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createCostumeMailArchetype } from "../../internal/costume-fittings/createCostumeMailArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 
-/** Public operations for Auto Movie Archetype Costume Mail. */
+/** Declares a mail shirt that is worn as costume. */
 export namespace AutoMovieArchetypeCostumeMail {
   /**
    * Worn mail costume.

@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createProjectileArchetype } from "../../internal/projectile-geometry/createProjectileArchetype";
 import type { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 
-/** Public operations for Auto Movie Archetype Stage Round Prop. */
+/** Declares a field gun's iron round shot. */
 export namespace AutoMovieArchetypeStageRoundProp {
   /**
    * A field gun's round shot: an iron ball on the floor, taken in two hands.

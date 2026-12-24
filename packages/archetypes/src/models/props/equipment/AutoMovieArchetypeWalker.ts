@@ -9,7 +9,7 @@ import { createRollatorArchetype } from "../../../internal/mobility-aid-geometry
 import { createWalkerArchetype } from "../../../internal/mobility-aid-geometry/createWalkerArchetype";
 import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
 
-/** Public operations for Auto Movie Archetype Walker. */
+/** Declares a walking frame that folds, or a four-wheeled rollator. */
 export namespace AutoMovieArchetypeWalker {
   /**
    * A walking frame on two front wheels and two rear feet with a paired

@@ -4,7 +4,7 @@ import { createProjectileArchetype } from "../../internal/projectile-geometry/cr
 import { STAGE_SHAFT_TOKEN_KINDS } from "../../internal/stage-prop-geometry/STAGE_SHAFT_TOKEN_KINDS";
 import type { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 
-/** Public operations for Auto Movie Archetype Stage Shaft Token. */
+/** Declares an arrow or a crossbow bolt. */
 export namespace AutoMovieArchetypeStageShaftToken {
   /**
    * An arrow or a crossbow bolt: a shaft upright on its nock, with a head and

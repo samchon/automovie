@@ -11,7 +11,7 @@ import { DOUBLE_SCULL_REFERENCE } from "../../../internal/watercraft-geometry/DO
 import { DOUBLE_SCULL_UNITS } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_UNITS";
 import { createDoubleScullArchetype } from "../../../internal/watercraft-geometry/createDoubleScullArchetype";
 
-/** Constructs the double scull archetype from its recipe. */
+/** Declares a racing shell for two rowers with two sculls each. */
 export namespace AutoMovieArchetypeDoubleScull {
   /**
    * Build a two-station racing shell with four articulated sculls.

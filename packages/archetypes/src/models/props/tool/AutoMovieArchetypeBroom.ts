@@ -4,7 +4,7 @@ import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geome
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { createBroomArchetype } from "../../../internal/hand-tool-geometry/createBroomArchetype";
 
-/** Public operations for Auto Movie Archetype Broom. */
+/** Declares a broom for two hands. */
 export namespace AutoMovieArchetypeBroom {
   /**
    * Broom with a low brushing head and a two-hand shaft.

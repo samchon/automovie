@@ -7,7 +7,7 @@ import type {
 import { INFANT_UNITS } from "../../../internal/handheld-accessories/INFANT_UNITS";
 import { createInfantArchetype } from "../../../internal/handheld-accessories/createInfantArchetype";
 
-/** Constructs the infant archetype from its recipe. */
+/** Declares a swaddled infant that is carried. */
 export namespace AutoMovieArchetypeInfant {
   /**
    * A swaddled infant: a coarse bundle with a head, carried as a prop. Its

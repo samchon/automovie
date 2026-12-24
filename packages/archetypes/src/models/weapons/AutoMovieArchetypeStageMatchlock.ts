@@ -12,7 +12,7 @@ import type { StagePeriodGunConstructionContact }from "../../internal/stage-prop
 import type { StagePeriodGunConstructionDimension } from "../../internal/stage-prop-geometry/StagePeriodGunConstructionDimension";
 import { createStageMatchlockArchetype } from "../../internal/stage-prop-geometry/createStageMatchlockArchetype";
 
-/** Public operations for Auto Movie Archetype Stage Matchlock. */
+/** Declares a gun whose serpentine lowers a glowing match. */
 export namespace AutoMovieArchetypeStageMatchlock {
   /**
    * An inert matchlock silhouette for the screen.

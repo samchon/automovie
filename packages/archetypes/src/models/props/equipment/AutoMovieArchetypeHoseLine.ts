@@ -6,7 +6,7 @@ import type {
 
 import { createHoseLineArchetype } from "../../../internal/handheld-accessories/createHoseLineArchetype";
 
-/** Public operations for Auto Movie Archetype Hose Line. */
+/** Declares a straight run of charged hose with its nozzle. */
 export namespace AutoMovieArchetypeHoseLine {
   /**
    * A straight run of charged hose ending in a nozzle.

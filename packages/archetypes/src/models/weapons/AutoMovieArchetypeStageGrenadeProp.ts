@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createProjectileArchetype } from "../../internal/projectile-geometry/createProjectileArchetype";
 import type { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 
-/** Public operations for Auto Movie Archetype Stage Grenade Prop. */
+/** Declares a hand grenade of a steel ball and a fuze. */
 export namespace AutoMovieArchetypeStageGrenadeProp {
   /**
    * A hand grenade: a steel ball with its fuze on top, held in one hand.

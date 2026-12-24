@@ -8,7 +8,7 @@ import { GUITAR_BUILD } from "../../internal/stringed-instruments/GUITAR_BUILD";
 import type { AutoMovieArchetypeCello } from "./AutoMovieArchetypeCello";
 import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
-/** Public operations for Auto Movie Archetype Guitar. */
+/** Declares a steel-string guitar with frets, strings and tuning pegs. */
 export namespace AutoMovieArchetypeGuitar {
   /**
    * A steel-string guitar with a hollow waisted body, numbered fret and string

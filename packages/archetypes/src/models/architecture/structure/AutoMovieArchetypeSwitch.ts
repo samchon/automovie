@@ -10,7 +10,7 @@ import { SWITCH_BANDS } from "../../../internal/mounted-fixtures/SWITCH_BANDS";
 import { SWITCH_UNITS } from "../../../internal/mounted-fixtures/SWITCH_UNITS";
 import { createSwitchArchetype } from "../../../internal/mounted-fixtures/createSwitchArchetype";
 
-/** Constructs the switch archetype from its recipe. */
+/** Declares a control on a wall that a finger presses, a rocker or a button. */
 export namespace AutoMovieArchetypeSwitch {
   /**
    * A wall control pressed with a finger: a rocker light switch or a round call

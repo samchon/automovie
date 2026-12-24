@@ -4,7 +4,7 @@ import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geome
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { createMopArchetype } from "../../../internal/hand-tool-geometry/createMopArchetype";
 
-/** Public operations for Auto Movie Archetype Mop. */
+/** Declares a flat mop whose pad turns on its shaft. */
 export namespace AutoMovieArchetypeMop {
   /**
    * Flat mop with a wide pad on a two-hand shaft. The pad turns on a cross, so it

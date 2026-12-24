@@ -13,7 +13,7 @@ import { MAGAZINE_ROUNDS } from "../../internal/stage-prop-geometry/MAGAZINE_ROU
 import { MAGAZINE_UNITS } from "../../internal/stage-prop-geometry/MAGAZINE_UNITS";
 import { createMagazineArchetype } from "../../internal/stage-prop-geometry/createMagazineArchetype";
 
-/** Constructs the magazine archetype from its recipe. */
+/** Declares a box magazine that comes off its gun. */
 export namespace AutoMovieArchetypeMagazine {
   /**
    * A detachable box magazine: a pistol's or a rifle's.

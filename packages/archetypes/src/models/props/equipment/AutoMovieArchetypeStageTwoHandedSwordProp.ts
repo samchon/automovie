@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createStageBladePropArchetype } from "../../../internal/stage-prop-geometry/createStageBladePropArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
 
-/** Public operations for Auto Movie Archetype Stage Two Handed Sword Prop. */
+/** Declares a padded longsword for two hands. */
 export namespace AutoMovieArchetypeStageTwoHandedSwordProp {
   /**
    * A padded longsword: a long flat blade, a crossguard and a grip for two hands,

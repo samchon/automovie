@@ -6,7 +6,7 @@ import type {
 import { createSandbagArchetype } from "../../../internal/mounted-fixtures/createSandbagArchetype";
 import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
 
-/** Public operations for Auto Movie Archetype Sandbag. */
+/** Declares a filled sandbag, laid on the ground. */
 export namespace AutoMovieArchetypeSandbag {
   /**
    * A filled sandbag with a low crossing surface and a grasp at each end.

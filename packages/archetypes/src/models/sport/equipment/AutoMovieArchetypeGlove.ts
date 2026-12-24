@@ -9,7 +9,7 @@ import { GLOVE_REFERENCE } from "../../../internal/wearable-geometry/GLOVE_REFER
 import { GLOVE_UNITS } from "../../../internal/wearable-geometry/GLOVE_UNITS";
 import { createGloveArchetype } from "../../../internal/wearable-geometry/createGloveArchetype";
 
-/** Public operations for Auto Movie Archetype Glove. */
+/** Declares a fielder's glove or a catcher's mitt of baseball. */
 export namespace AutoMovieArchetypeGlove {
   /**
    * The kinds of baseball glove:

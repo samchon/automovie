@@ -9,7 +9,7 @@ import { SWIM_FIN_REFERENCE } from "../../../internal/wearable-geometry/SWIM_FIN
 import { SWIM_FIN_UNITS } from "../../../internal/wearable-geometry/SWIM_FIN_UNITS";
 import { createSwimFinArchetype } from "../../../internal/wearable-geometry/createSwimFinArchetype";
 
-/** Constructs the swim fin archetype from its recipe. */
+/** Declares a rubber swimming fin that holds the whole foot. */
 export namespace AutoMovieArchetypeSwimFin {
   /**
    * Build one rubber full-foot swimming fin.

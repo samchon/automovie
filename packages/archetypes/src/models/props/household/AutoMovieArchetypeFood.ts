@@ -13,7 +13,7 @@ import { FOOD_STALK } from "../../../internal/handheld-accessories/FOOD_STALK";
 import { FOOD_UNITS } from "../../../internal/handheld-accessories/FOOD_UNITS";
 import { createFoodArchetype } from "../../../internal/handheld-accessories/createFoodArchetype";
 
-/** Constructs the food archetype from its recipe. */
+/** Declares food that a hand takes to the mouth. */
 export namespace AutoMovieArchetypeFood {
   /**
    * Food a hand takes to the mouth: a loaf of bread, an apple or a chicken

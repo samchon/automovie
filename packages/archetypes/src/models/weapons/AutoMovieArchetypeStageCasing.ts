@@ -8,7 +8,7 @@ import { STAGE_CASING_REFERENCE } from "../../internal/stage-prop-geometry/STAGE
 import { STAGE_CASING_UNITS } from "../../internal/stage-prop-geometry/STAGE_CASING_UNITS";
 import { createStageCasingArchetype } from "../../internal/stage-prop-geometry/createStageCasingArchetype";
 
-/** Public operations for Auto Movie Archetype Stage Casing. */
+/** Declares a spent rifle casing. */
 export namespace AutoMovieArchetypeStageCasing {
   /**
    * An inert spent rifle casing for the screen.

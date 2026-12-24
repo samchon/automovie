@@ -9,7 +9,7 @@ import { LONG_CANE_BANDS } from "../../../internal/handheld-accessories/LONG_CAN
 import { LONG_CANE_UNITS } from "../../../internal/handheld-accessories/LONG_CANE_UNITS";
 import { createLongCaneArchetype } from "../../../internal/handheld-accessories/createLongCaneArchetype";
 
-/** Constructs the long cane archetype from its recipe. */
+/** Declares a blind traveller's long white cane. */
 export namespace AutoMovieArchetypeLongCane {
   /**
    * A long white cane: a straight rigid shaft swept ahead of a blind

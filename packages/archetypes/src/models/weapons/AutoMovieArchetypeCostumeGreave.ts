@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createCostumeGreaveArchetype } from "../../internal/costume-fittings/createCostumeGreaveArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 
-/** Public operations for Auto Movie Archetype Costume Greave. */
+/** Declares a greave that is worn as costume. */
 export namespace AutoMovieArchetypeCostumeGreave {
   /**
    * Worn lower-leg costume.

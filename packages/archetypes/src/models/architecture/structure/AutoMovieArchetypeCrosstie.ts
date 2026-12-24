@@ -6,7 +6,7 @@ import type {
 import { createCrosstieArchetype } from "../../../internal/mounted-fixtures/createCrosstieArchetype";
 import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
 
-/** Public operations for Auto Movie Archetype Crosstie. */
+/** Declares a timber crosstie of a railway. */
 export namespace AutoMovieArchetypeCrosstie {
   /**
    * A timber railway crosstie with its upper face and forward edge available to

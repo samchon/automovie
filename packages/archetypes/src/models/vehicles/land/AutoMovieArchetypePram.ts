@@ -11,7 +11,7 @@ import { PRAM_WHEEL } from "../../../internal/vehicle-structures/PRAM_WHEEL";
 import { PRAM_COLORS } from "../../../internal/vehicle-structures/PRAM_COLORS";
 import { createPramArchetype } from "../../../internal/vehicle-structures/createPramArchetype";
 
-/** Constructs the pram archetype from its recipe. */
+/** Declares a pram that is pushed by a bar at its back. */
 export namespace AutoMovieArchetypePram {
   /**
    * A pram (a baby carriage): a bassinet on a four-wheeled chassis, pushed by a

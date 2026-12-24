@@ -8,7 +8,7 @@ import type { ScenicParadeBannerAffordance } from "../../../internal/handheld-ac
 import type { ScenicParadeBannerDimension } from "../../../internal/handheld-accessories/ScenicParadeBannerDimension";
 import { createScenicParadeBannerArchetype } from "../../../internal/handheld-accessories/createScenicParadeBannerArchetype";
 
-/** Constructs the scenic parade banner archetype from its recipe. */
+/** Declares a wide banner on two poles that two people carry. */
 export namespace AutoMovieArchetypeScenicParadeBanner {
   /**
    * A wide parade banner carried as one prop by two performers. The pole bases

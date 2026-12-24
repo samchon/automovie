@@ -11,7 +11,7 @@ import { CANOE_PADDLE_UNITS } from "../../../internal/watercraft-geometry/CANOE_
 import { CANOE_PADDLE_COLORS } from "../../../internal/watercraft-geometry/CANOE_PADDLE_COLORS";
 import { createCanoePaddleArchetype } from "../../../internal/watercraft-geometry/createCanoePaddleArchetype";
 
-/** Constructs the canoe paddle archetype from its recipe. */
+/** Declares a canoe's paddle with one blade and a T grip. */
 export namespace AutoMovieArchetypeCanoePaddle {
   /**
    * Build a single-blade wooden canoe paddle with a transverse T-grip.

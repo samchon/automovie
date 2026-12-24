@@ -6,7 +6,7 @@ import type {
 import { createInfusionStandArchetype } from "../../../internal/mobility-aid-geometry/createInfusionStandArchetype";
 import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
 
-/** Public operations for Auto Movie Archetype Infusion Stand. */
+/** Declares an infusion stand on castors, with bag hooks. */
 export namespace AutoMovieArchetypeInfusionStand {
   /**
    * A mobile infusion stand on castors with a tube grip, a sliding inner tube

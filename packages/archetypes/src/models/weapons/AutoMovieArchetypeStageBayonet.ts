@@ -6,7 +6,7 @@ import type {
 import { STAGE_BAYONET_SIZES } from "../../internal/stage-prop-geometry/STAGE_BAYONET_SIZES";
 import { createStageBayonetArchetype } from "../../internal/stage-prop-geometry/createStageBayonetArchetype";
 
-/** Public operations for Auto Movie Archetype Stage Bayonet. */
+/** Declares a socket bayonet for a musket. */
 export namespace AutoMovieArchetypeStageBayonet {
   /**
    * An inert socket bayonet for the musket of `AutoMovieArchetypeLongGun`.

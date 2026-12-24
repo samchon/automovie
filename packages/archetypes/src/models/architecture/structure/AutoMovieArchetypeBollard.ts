@@ -6,7 +6,7 @@ import type {
 import { createBollardArchetype } from "../../../internal/street-fixtures/createBollardArchetype";
 import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
 
-/** Public operations for Auto Movie Archetype Bollard. */
+/** Declares a steel bollard on the ground. */
 export namespace AutoMovieArchetypeBollard {
   /**
    * A ground-standing steel bollard with a shaft grip and a top surface.

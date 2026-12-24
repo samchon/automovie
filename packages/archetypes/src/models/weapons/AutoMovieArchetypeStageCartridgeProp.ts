@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createProjectileArchetype } from "../../internal/projectile-geometry/createProjectileArchetype";
 import type { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 
-/** Public operations for Auto Movie Archetype Stage Cartridge Prop. */
+/** Declares a musket's paper cartridge. */
 export namespace AutoMovieArchetypeStageCartridgeProp {
   /**
    * A musket's paper cartridge, upright on its ball end and pinched at its

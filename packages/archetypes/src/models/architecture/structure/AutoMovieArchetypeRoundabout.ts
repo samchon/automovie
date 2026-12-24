@@ -7,7 +7,7 @@ import type {
 import { ROUNDABOUT_UNITS } from "../../../internal/mounted-fixtures/ROUNDABOUT_UNITS";
 import { declareRoundabout } from "../../../internal/mounted-fixtures/declareRoundabout";
 
-/** Constructs the roundabout archetype from its recipe. */
+/** Declares a playground roundabout that its riders push round. */
 export namespace AutoMovieArchetypeRoundabout {
   /**
    * A playground roundabout: a round platform with upright grab bars on a spindle,

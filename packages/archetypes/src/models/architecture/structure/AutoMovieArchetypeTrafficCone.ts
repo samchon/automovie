@@ -7,7 +7,7 @@ import { createTrafficConeArchetype } from "../../../internal/street-fixtures/cr
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
 
-/** Public operations for Auto Movie Archetype Traffic Cone. */
+/** Declares a hollow traffic cone on its square foot. */
 export namespace AutoMovieArchetypeTrafficCone {
   /**
    * A hollow traffic cone with its top grasp and square base on the pavement.

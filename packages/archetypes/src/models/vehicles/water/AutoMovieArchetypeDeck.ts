@@ -12,7 +12,7 @@ import { DECK_UNITS } from "../../../internal/vehicle-structures/DECK_UNITS";
 import { createDeckArchetype } from "../../../internal/vehicle-structures/createDeckArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
-/** Constructs the deck archetype from its recipe. */
+/** Declares a stretch of a ship's open deck between its guardrails. */
 export namespace AutoMovieArchetypeDeck {
   /**
    * A stretch of a ship's flush weather deck between its two sides, with

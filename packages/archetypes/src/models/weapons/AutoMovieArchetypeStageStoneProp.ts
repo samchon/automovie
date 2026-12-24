@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createProjectileArchetype } from "../../internal/projectile-geometry/createProjectileArchetype";
 import type { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 
-/** Public operations for Auto Movie Archetype Stage Stone Prop. */
+/** Declares a stone to throw. */
 export namespace AutoMovieArchetypeStageStoneProp {
   /**
    * A throwing stone: a granite sphere on the ground, held in one hand, whose

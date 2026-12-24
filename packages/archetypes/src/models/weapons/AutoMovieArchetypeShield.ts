@@ -19,7 +19,7 @@ import { SHIELD_REFERENCE } from "../../internal/stage-prop-geometry/SHIELD_REFE
 import { SHIELD_UNITS } from "../../internal/stage-prop-geometry/SHIELD_UNITS";
 import { createShieldArchetype } from "../../internal/stage-prop-geometry/createShieldArchetype";
 
-/** Constructs the shield archetype from its recipe. */
+/** Declares a round shield, held in the fist or strapped to the forearm. */
 export namespace AutoMovieArchetypeShield {
   /**
    * A round shield: a fist-held buckler, a larger round shield, or one strapped to

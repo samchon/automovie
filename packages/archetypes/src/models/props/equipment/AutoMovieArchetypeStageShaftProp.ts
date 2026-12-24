@@ -4,7 +4,7 @@ import { STAGE_SHAFT_PROP_KINDS } from "../../../internal/stage-prop-geometry/ST
 import { createStageWeaponPropArchetype } from "../../../internal/stage-prop-geometry/createStageWeaponPropArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
 
-/** Public operations for Auto Movie Archetype Stage Shaft Prop. */
+/** Declares a padded pike, shuo or halberd for the stage. */
 export namespace AutoMovieArchetypeStageShaftProp {
   /**
    * A padded pike, shuo or halberd for the stage: a shaft upright on its foot under

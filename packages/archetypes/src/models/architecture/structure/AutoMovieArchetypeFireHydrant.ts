@@ -6,7 +6,7 @@ import type {
 import { createFireHydrantArchetype } from "../../../internal/street-fixtures/createFireHydrantArchetype";
 import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
 
-/** Public operations for Auto Movie Archetype Fire Hydrant. */
+/** Declares a fire hydrant with its operating nut and its outlets. */
 export namespace AutoMovieArchetypeFireHydrant {
   /**
    * A ground-standing hydrant with its operating nut and the outlets it has, one

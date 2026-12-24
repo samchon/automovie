@@ -4,7 +4,7 @@ import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geome
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { createForestAxeArchetype } from "../../../internal/hand-tool-geometry/createForestAxeArchetype";
 
-/** Public operations for Auto Movie Archetype Forest Axe. */
+/** Declares a forest axe. */
 export namespace AutoMovieArchetypeForestAxe {
   /**
    * Forest axe with a shaft hold and a head-face marker.

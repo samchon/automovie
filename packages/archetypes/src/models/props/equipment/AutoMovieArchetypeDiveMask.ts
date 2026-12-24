@@ -9,7 +9,7 @@ import { DIVE_MASK_REFERENCE } from "../../../internal/wearable-geometry/DIVE_MA
 import { DIVE_MASK_UNITS } from "../../../internal/wearable-geometry/DIVE_MASK_UNITS";
 import { createDiveMaskArchetype } from "../../../internal/wearable-geometry/createDiveMaskArchetype";
 
-/** Constructs the dive mask archetype from its recipe. */
+/** Declares a diving mask over the eyes and the nose. */
 export namespace AutoMovieArchetypeDiveMask {
   /**
    * A diving mask over the eyes and nose. Its origin is the lens' centre, `+Z`

@@ -28,7 +28,7 @@ import { AutoMovieArchetypeForestAxe } from "./AutoMovieArchetypeForestAxe";
 import { AutoMovieArchetypeMop } from "./AutoMovieArchetypeMop";
 import { AutoMovieArchetypeShovel } from "./AutoMovieArchetypeShovel";
 
-/** Constructs the long tool archetype from its recipe. */
+/** Declares any tool on a long shaft by its kind, for a recipe that was saved. */
 export namespace AutoMovieArchetypeLongTool {
   /**
    * Read a saved long implement recipe and call the producer for its kind.

@@ -10,7 +10,7 @@ import { SCENIC_SHIP_REFERENCE } from "../../../internal/watercraft-geometry/SCE
 import { SCENIC_SHIP_COLORS } from "../../../internal/watercraft-geometry/SCENIC_SHIP_COLORS";
 import { createScenicShipArchetype } from "../../../internal/watercraft-geometry/createScenicShipArchetype";
 
-/** Public operations for Auto Movie Archetype Scenic Ship. */
+/** Declares a fictional ship with a deck for people. */
 export namespace AutoMovieArchetypeScenicShip {
   /**
    * A fictional ship for people on deck. The root sits at the still-water line,

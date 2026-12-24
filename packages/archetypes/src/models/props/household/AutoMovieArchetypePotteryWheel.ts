@@ -5,7 +5,7 @@ import type {
 
 import { createPotteryWheelArchetype } from "../../../internal/handheld-accessories/createPotteryWheelArchetype";
 
-/** Public operations for Auto Movie Archetype Pottery Wheel. */
+/** Declares a potter's wheel with the clay that is thrown on it. */
 export namespace AutoMovieArchetypePotteryWheel {
   /**
    * A potter's wheel: a wheel head turning on a stand, with a form of clay

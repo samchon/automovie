@@ -4,7 +4,7 @@ import { createBowArchetype } from "../../internal/archery-geometry/createBowArc
 import { STAGE_HAND_BOW_PROP_KINDS } from "../../internal/stage-prop-geometry/STAGE_HAND_BOW_PROP_KINDS";
 import { AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
 
-/** Public operations for Auto Movie Archetype Stage Hand Bow Prop. */
+/** Declares a bow that is drawn by hand. */
 export namespace AutoMovieArchetypeStageHandBowProp {
   /**
    * A bow held in one hand and drawn with the other: its limbs bend as the string

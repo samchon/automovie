@@ -13,7 +13,7 @@ import { AutoMovieArchetypeStageMaceProp } from "./AutoMovieArchetypeStageMacePr
 import { AutoMovieArchetypeStagePoleBladeProp } from "./AutoMovieArchetypeStagePoleBladeProp";
 import { AutoMovieArchetypeStageShaftProp } from "./AutoMovieArchetypeStageShaftProp";
 
-/** Constructs the stage weapon prop archetype from its recipe. */
+/** Declares a padded weapon on a shaft for the stage, with a head of any form. */
 export namespace AutoMovieArchetypeStageWeaponProp {
   /**
    * A padded weapon on a shaft for the stage. The mace has a round

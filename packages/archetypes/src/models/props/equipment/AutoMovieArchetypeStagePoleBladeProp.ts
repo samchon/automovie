@@ -4,7 +4,7 @@ import { STAGE_POLE_BLADE_PROP_KINDS } from "../../../internal/stage-prop-geomet
 import { createStageWeaponPropArchetype } from "../../../internal/stage-prop-geometry/createStageWeaponPropArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
 
-/** Public operations for Auto Movie Archetype Stage Pole Blade Prop. */
+/** Declares a padded blade on a pole for the stage. */
 export namespace AutoMovieArchetypeStagePoleBladeProp {
   /**
    * A padded blade on a pole for the stage, held in both hands.

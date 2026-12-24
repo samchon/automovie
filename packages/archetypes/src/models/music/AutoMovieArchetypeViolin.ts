@@ -8,7 +8,7 @@ import { VIOLIN_BUILD } from "../../internal/stringed-instruments/VIOLIN_BUILD";
 import type { AutoMovieArchetypeCello } from "./AutoMovieArchetypeCello";
 import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
-/** Public operations for Auto Movie Archetype Violin. */
+/** Declares a violin with its strings, neck and pegs. */
 export namespace AutoMovieArchetypeViolin {
   /**
    * A violin with a hollow body, four bowed-string contacts, a neck grasp and

@@ -11,7 +11,7 @@ import { MIRROR_SIZES } from "../../../internal/mounted-fixtures/MIRROR_SIZES";
 import { MIRROR_UNITS } from "../../../internal/mounted-fixtures/MIRROR_UNITS";
 import { createMirrorArchetype } from "../../../internal/mounted-fixtures/createMirrorArchetype";
 
-/** Constructs the mirror archetype from its recipe. */
+/** Declares a framed mirror on a wall, or a cheval mirror on the floor. */
 export namespace AutoMovieArchetypeMirror {
   /**
    * A mirror: a framed mirror on a wall, or a standing (cheval) mirror on the

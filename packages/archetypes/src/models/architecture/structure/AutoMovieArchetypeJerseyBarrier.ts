@@ -7,7 +7,7 @@ import { JERSEY_BARRIER_LOWER_FACE } from "../../../internal/street-fixtures/JER
 import { createJerseyBarrierArchetype } from "../../../internal/street-fixtures/createJerseyBarrierArchetype";
 import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
 
-/** Public operations for Auto Movie Archetype Jersey Barrier. */
+/** Declares a concrete road barrier with sloped sides. */
 export namespace AutoMovieArchetypeJerseyBarrier {
   /**
    * A concrete road barrier with its base, upper face and front edge retained

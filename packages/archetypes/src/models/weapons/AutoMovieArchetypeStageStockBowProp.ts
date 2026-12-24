@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createBowArchetype } from "../../internal/archery-geometry/createBowArchetype";
 import { type AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
 
-/** Public operations for Auto Movie Archetype Stage Stock Bow Prop. */
+/** Declares a crossbow with its stock, string and trigger. */
 export namespace AutoMovieArchetypeStageStockBowProp {
   /**
    * A crossbow: a bow across the end of a stock, spanned by a crank or by hand

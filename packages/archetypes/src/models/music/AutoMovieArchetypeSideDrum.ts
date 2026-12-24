@@ -8,7 +8,7 @@ import { createSideDrumArchetype } from "../../internal/instrument-construction/
 import type { AutoMovieArchetypeDrumKit } from "./AutoMovieArchetypeDrumKit";
 import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
-/** Public operations for Auto Movie Archetype Side Drum. */
+/** Declares a side drum with its two skins, hoops and snares. */
 export namespace AutoMovieArchetypeSideDrum {
   /**
    * A side drum with separate batter-head and carrier contacts.

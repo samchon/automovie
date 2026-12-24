@@ -7,7 +7,7 @@ import type {
 import { SNORKEL_UNITS } from "../../../internal/handheld-accessories/SNORKEL_UNITS";
 import { createSnorkelArchetype } from "../../../internal/handheld-accessories/createSnorkelArchetype";
 
-/** Constructs the snorkel archetype from its recipe. */
+/** Declares a snorkel with its mouthpiece and tube. */
 export namespace AutoMovieArchetypeSnorkel {
   /**
    * Build a snorkel with a mouthpiece and a vertical tube beside the head.

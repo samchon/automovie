@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createStageHammerPropArchetype } from "../../../internal/stage-prop-geometry/createStageHammerPropArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "../equipment/AutoMovieArchetypeStageWeaponProp";
 
-/** Public operations for Auto Movie Archetype Stage Hammer Prop. */
+/** Declares a padded war hammer for the stage. */
 export namespace AutoMovieArchetypeStageHammerProp {
   /**
    * A padded war hammer for the stage: a block that stands out to one side of the

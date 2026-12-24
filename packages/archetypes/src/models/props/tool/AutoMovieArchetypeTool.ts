@@ -27,7 +27,7 @@ import { AutoMovieArchetypeHandSaw } from "./AutoMovieArchetypeHandSaw";
 import { AutoMovieArchetypeScrewdriver } from "./AutoMovieArchetypeScrewdriver";
 import { AutoMovieArchetypeTableKnife } from "./AutoMovieArchetypeTableKnife";
 
-/** Constructs the tool archetype from its recipe. */
+/** Declares any tool by its kind, for a recipe that was saved. */
 export namespace AutoMovieArchetypeTool {
   /**
    * Read a saved tool recipe and call the producer for its kind.

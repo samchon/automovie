@@ -12,7 +12,7 @@ import { CLUB_REFERENCE } from "../../internal/stage-prop-geometry/CLUB_REFERENC
 import { AutoMovieArchetypeBaseballBat } from "../sport/equipment/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypePracticeBaton } from "./AutoMovieArchetypePracticeBaton";
 
-/** Constructs the club archetype from its recipe. */
+/** Declares any club by its kind, for a recipe that was saved. */
 export namespace AutoMovieArchetypeClub {
   /**
    * Reads a saved club recipe using its canonical producer.

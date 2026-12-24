@@ -7,7 +7,7 @@ import { STAGE_FOOTWEAR_KINDS } from "../../../internal/wearable-geometry/STAGE_
 import { STAGE_FOOTWEAR_REFERENCE } from "../../../internal/wearable-geometry/STAGE_FOOTWEAR_REFERENCE";
 import { createStageFootwearArchetype } from "../../../internal/wearable-geometry/createStageFootwearArchetype";
 
-/** Public operations for Auto Movie Archetype Stage Footwear. */
+/** Declares an open shoe for the stage that a foot goes into. */
 export namespace AutoMovieArchetypeStageFootwear {
   /**
    * An open-footwear stage prop with a clear upper cavity.

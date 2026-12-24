@@ -4,7 +4,7 @@ import type { ISmokingPropDrawParams } from "../../../internal/handheld-accessor
 import { createCigaretteArchetype } from "../../../internal/handheld-accessories/createCigaretteArchetype";
 import type { AutoMovieArchetypeSmoking } from "./AutoMovieArchetypeSmoking";
 
-/** Public operations for Auto Movie Archetype Cigarette. */
+/** Declares a cigarette, with its filter and the end that burns. */
 export namespace AutoMovieArchetypeCigarette {
   /**
    * Inert cigarette proxy with a pinch, filter contact and lit-end locator.

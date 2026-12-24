@@ -6,7 +6,7 @@ import type {
 import { createSignPostArchetype } from "../../../internal/street-fixtures/createSignPostArchetype";
 import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
 
-/** Public operations for Auto Movie Archetype Sign Post. */
+/** Declares an upright post with a sign on it. */
 export namespace AutoMovieArchetypeSignPost {
   /**
    * An upright square post carrying a sign blank above its grip span, a STOP sign's

@@ -7,7 +7,7 @@ import type {
 import { SWING_UNITS } from "../../../internal/mounted-fixtures/SWING_UNITS";
 import { createSwingArchetype } from "../../../internal/mounted-fixtures/createSwingArchetype";
 
-/** Constructs the swing archetype from its recipe. */
+/** Declares a playground swing on two chains. */
 export namespace AutoMovieArchetypeSwing {
   /**
    * A playground swing: a crossbeam on two posts and a seat hung on two chains

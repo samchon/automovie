@@ -10,7 +10,7 @@ import { SPACECRAFT_BUILD } from "../../../internal/vehicle-structures/SPACECRAF
 import { SPACECRAFT_UNITS } from "../../../internal/vehicle-structures/SPACECRAFT_UNITS";
 import { createSpacecraftArchetype } from "../../../internal/vehicle-structures/createSpacecraftArchetype";
 
-/** Constructs the spacecraft archetype from its recipe. */
+/** Declares a fictional spacecraft with a cabin to stand in and a hatch. */
 export namespace AutoMovieArchetypeSpacecraft {
   /**
    * A fictional civilian spacecraft set with an occupiable cabin, rear boarding

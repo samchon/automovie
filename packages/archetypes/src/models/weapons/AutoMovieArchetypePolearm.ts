@@ -16,7 +16,7 @@ import { POLEARM_REFERENCE } from "../../internal/stage-prop-geometry/POLEARM_RE
 import { POLEARM_UNITS } from "../../internal/stage-prop-geometry/POLEARM_UNITS";
 import { createPolearmArchetype } from "../../internal/stage-prop-geometry/createPolearmArchetype";
 
-/** Constructs the polearm archetype from its recipe. */
+/** Declares a weapon on a long shaft: a staff, a spear or a lance. */
 export namespace AutoMovieArchetypePolearm {
   /**
    * A weapon on a long shaft: a staff or a spear held in two hands, or a

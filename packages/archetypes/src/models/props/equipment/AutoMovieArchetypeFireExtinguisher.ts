@@ -6,7 +6,7 @@ import type {
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createFireExtinguisherArchetype } from "../../../internal/handheld-accessories/createFireExtinguisherArchetype";
 
-/** Public operations for Auto Movie Archetype Fire Extinguisher. */
+/** Declares a stored-pressure fire extinguisher. */
 export namespace AutoMovieArchetypeFireExtinguisher {
   /**
    * A stored-pressure fire extinguisher standing on its base.

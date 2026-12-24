@@ -9,7 +9,7 @@ import { AXILLARY_CRUTCH_BANDS } from "../../../internal/handheld-accessories/AX
 import { AXILLARY_CRUTCH_UNITS } from "../../../internal/handheld-accessories/AXILLARY_CRUTCH_UNITS";
 import { createAxillaryCrutchArchetype } from "../../../internal/handheld-accessories/createAxillaryCrutchArchetype";
 
-/** Constructs the axillary crutch archetype from its recipe. */
+/** Declares a crutch that bears under the arm. */
 export namespace AutoMovieArchetypeAxillaryCrutch {
   /**
    * An axillary (underarm) crutch: a shaft from its rubber tip to its underarm

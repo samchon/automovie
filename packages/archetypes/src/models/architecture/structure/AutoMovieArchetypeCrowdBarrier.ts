@@ -6,7 +6,7 @@ import type {
 import { createCrowdBarrierArchetype } from "../../../internal/street-fixtures/createCrowdBarrierArchetype";
 import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
 
-/** Public operations for Auto Movie Archetype Crowd Barrier. */
+/** Declares a steel crowd barrier with feet and pickets. */
 export namespace AutoMovieArchetypeCrowdBarrier {
   /**
    * A steel crowd barrier with feet, pickets and an accessible upper rail.

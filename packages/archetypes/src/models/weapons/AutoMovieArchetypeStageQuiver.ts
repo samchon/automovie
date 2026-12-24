@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createStageQuiverArchetype } from "../../internal/stage-prop-geometry/createStageQuiverArchetype";
 import type { AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
 
-/** Public operations for Auto Movie Archetype Stage Quiver. */
+/** Declares a quiver that is worn, with a place for each arrow. */
 export namespace AutoMovieArchetypeStageQuiver {
   /**
    * Worn quiver silhouette.

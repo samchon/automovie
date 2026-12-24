@@ -7,7 +7,7 @@ import { createUprightPianoArchetype } from "../../internal/instrument-construct
 import { UPRIGHT_PIANO_BUILD } from "../../internal/keyboard-mechanisms/UPRIGHT_PIANO_BUILD";
 import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
-/** Public operations for Auto Movie Archetype Upright Piano. */
+/** Declares an upright piano whose keys, pedals and lids move. */
 export namespace AutoMovieArchetypeUprightPiano {
   /**
    * An upright piano with articulating keys, fallboard, lid and pedals.
