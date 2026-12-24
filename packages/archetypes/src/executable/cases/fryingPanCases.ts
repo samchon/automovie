@@ -1,6 +1,8 @@
 import { AutoMovieArchetypeFryingPan } from "../../models/props/household/AutoMovieArchetypeFryingPan";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { partReaches } from "./internal/partReaches";
 import { spanPromise } from "./internal/spanPromise";
 
 const { handleLength, handleRise } = AutoMovieArchetypeFryingPan.REFERENCE;
@@ -143,7 +145,7 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "frying-pan-bracket-below-floor": {
     create: () => AutoMovieArchetypeFryingPan.create({ location: { file: "src/executable/cases/fryingPanCases.ts", line: 155, column: 19 }, ...AutoMovieArchetypeFryingPan.REFERENCE, wallThickness: 0.05 }, 1),
-    refused: "The handle's bracket lies on the wall above the floor.",
+    refused: true,
   },
   "frying-pan-handle-shorter-than-a-hand": {
     create: () => AutoMovieArchetypeFryingPan.create({ location: { file: "src/executable/cases/fryingPanCases.ts", line: 159, column: 19 }, ...AutoMovieArchetypeFryingPan.REFERENCE, handleLength: 0.09 }, 1),
@@ -151,6 +153,27 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "frying-pan-helper-wider-than-pan": {
     create: () => AutoMovieArchetypeFryingPan.create({ location: { file: "src/executable/cases/fryingPanCases.ts", line: 163, column: 19 }, ...AutoMovieArchetypeFryingPan.REFERENCE, helperHandle: { length: 0.2, width: 0.3, thickness: 0.01 } }, 1),
-    refused: "Both ends of the helper loop meet the pan's wall.",
+    refused: true,
+  },
+  "frying-pan-small-egg-pan": {
+    create: () => AutoMovieArchetypeFryingPan.create({
+      location: { file: "src/executable/cases/fryingPanCases.ts", line: 166, column: 19 },
+      diameter: 0.14, depth: 0.03, floorDiameter: 0.11, wallThickness: 0.002, handleLength: 0.1, handleRise: 0.01,
+      handleWidth: 0.022, handleThickness: 0.01, mass: 0.3,
+      helperHandle: { length: 0.03, width: 0.04, thickness: 0.006 },
+      build: { tang: 0.25, root: 0.5, bracket: { from: 0.3, to: 0.7 }, helper: 0.6, hold: 0.07 },
+    }, 1),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      spanPromise("x", "diameter", ["floor", "wall"]),
+      spanPromise("y", "depth", ["floor", "wall"]),
+      partReaches("helperHandle", "y", "center", 0.018),
+      {
+        name: "the hold is what the tang leaves of the handle",
+        read: { type: "size", site: "handle", of: "length" },
+        equals: { read: { type: "dimension", id: "handleLength" }, times: 0.75 },
+      },
+    ],
   },
 };

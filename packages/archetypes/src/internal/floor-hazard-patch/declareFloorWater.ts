@@ -12,7 +12,12 @@ const LOOKS = {
   wetFloorPatch: { name: "wet floor patch", color: "#a9bac6" },
 } as const;
 
-/** A level sheet of water on the floor inside the stated outline. */
+/**
+ * A level sheet of water on the floor inside the stated outline.
+ *
+ * @todo The sheet is solid and its friction one coefficient. The compiler has no
+ *   liquid film that a sole presses out and slides on at speed; one replaces both.
+ */
 export function declareFloorWater(
   params: AutoMovieArchetypeFloorHazardPatch.IWaterParams,
   seed?: number,

@@ -5,11 +5,20 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
+import { difference } from "../authored-measures/difference";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { BARREL_BANDS } from "./BARREL_BANDS";
 import { BARREL_DRUMS } from "./BARREL_DRUMS";
 import { BARREL_UNITS } from "./BARREL_UNITS";
+import { BARREL_WALLS } from "./BARREL_WALLS";
 
-/** An upright empty barrel with its axis along model `+Y`. */
+/**
+ * An upright closed barrel with its axis along model `+Y`: a thin wall with two
+ * heads, and what it holds, which is weighed and not drawn.
+ *
+ * @todo The contents are one block. The compiler has no liquid that moves in a
+ *   tilted vessel; one replaces it.
+ */
 export function createBarrelArchetype(
   params: AutoMovieArchetypeBarrel.IParams,
   seed?: number,
@@ -17,7 +26,8 @@ export function createBarrelArchetype(
   AutoMovieArchetypeBarrel.Affordance,
   AutoMovieArchetypeBarrel.Dimension
 > {
-  const { kind, model, location, id, ...fixed } = params;
+  const { kind, model, location, id, sizes, wall: stated, contents, ...fixed } = params;
+  const wall = stated ?? BARREL_WALLS[kind];
   const mass = { dimension: "mass" } as const;
   const height = { dimension: "height" } as const;
   const radius = { operator: "*", left: 0.5, right: { dimension: "diameter" } } as const;
@@ -25,17 +35,22 @@ export function createBarrelArchetype(
     family: "barrel",
     units: BARREL_UNITS,
     seed,
-    fixed,
+    fixed: { ...fixed, load: contents?.mass },
+    limits: {
+      load: { unit: "kg", minimum: 0, maximum: null, source: "Weighed contents." },
+    },
     choices: { kind: { value: kind, options: {
       steelDrum: {
-        bands: BARREL_BANDS.steelDrum,
-        choices: { model: { value: model, options: {
-          DWG20459: { figures: BARREL_DRUMS.steelDrum!.DWG20459 },
-          DWG20443: { figures: BARREL_DRUMS.steelDrum!.DWG20443 },
-        } } },
+        choices: { sizes: specimenChoice(sizes, BARREL_BANDS.steelDrum, BARREL_UNITS, undefined, {
+          choices: { model: { value: model, options: {
+            DWG20459: { figures: BARREL_DRUMS.steelDrum!.DWG20459 },
+            DWG20443: { figures: BARREL_DRUMS.steelDrum!.DWG20443 },
+          } } },
+          fixes: ["height", "mass"],
+        }) },
       },
       keg: {
-        bands: BARREL_BANDS.keg,
+        choices: { sizes: specimenChoice(sizes, BARREL_BANDS.keg, BARREL_UNITS) },
         limits: { mass: {
           required: true, minimum: 0, maximum: null, open: "minimum",
           unit: "kg", source: "Measured empty keg.",
@@ -53,10 +68,36 @@ export function createBarrelArchetype(
         shape: { type: "cylinder", radius, height },
         color: kind === "keg" ? "#b9bec4" : "#4a6b8a",
         surface: "steel",
+        hollow: wall,
       },
+      ...(contents === undefined
+        ? []
+        : [
+            {
+              id: "contents",
+              shape: {
+                type: "cylinder" as const,
+                radius: difference<AutoMovieArchetypeBarrel.Dimension>(radius, wall),
+                height: contents.depth ?? difference<AutoMovieArchetypeBarrel.Dimension>(height, 2 * wall),
+              },
+              mass: { dimension: "load" as const },
+              opacity: 0,
+            },
+          ]),
     ],
+    relations: contents === undefined
+      ? []
+      : [{ type: "inside", things: ["contents"], of: kind }],
     connections: [
       { parent: { part: null }, child: { part: kind, align: { y: "min" } } },
+      ...(contents === undefined
+        ? []
+        : [
+            {
+              parent: { part: null, offset: { y: wall } },
+              child: { part: "contents", align: { y: "min" as const } },
+            },
+          ]),
     ],
     sites: [
       ...(
@@ -87,6 +128,9 @@ export function createBarrelArchetype(
         at: { part: kind, align: { y: "max" } },
       },
     ],
-    physics: { mass, material: "steel", rests: "steel" },
+    physics: {
+      mass: contents === undefined ? mass : { operator: "+", left: mass, right: { dimension: "load" } },
+      material: "steel", rests: "steel",
+    },
   };
 }

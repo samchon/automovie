@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { FACE_MASK_BUILD } from "../../../internal/face-mask/FACE_MASK_BUILD";
 import { FACE_MASK_UNITS } from "../../../internal/face-mask/FACE_MASK_UNITS";
 import { createFaceMaskArchetype } from "../../../internal/face-mask/createFaceMaskArchetype";
 
@@ -80,7 +81,37 @@ export namespace AutoMovieArchetypeFaceMask {
      * held by its ear loops and nose wire.
      */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
+    /** Sizes in place of those of `BUILD`. */
+    build?: Partial<IBuild>;
   }
+
+  /** A mask's cords, wire and pleats. */
+  export interface IBuild {
+    /** An ear loop's radius, metres. */
+    cord: number;
+
+    /** The loops' density beside the shell's and the wire's. */
+    cordDensity: number;
+
+    /** Heights where a loop leaves the mask, shares of its height. */
+    loops: { lower: number; upper: number };
+
+    /** Heights of a surgical mask's three pleats, shares of its height. */
+    pleats: { lower: number; middle: number; upper: number };
+
+    /** Length of the nose wire on a flat mask, a share of its width. */
+    bridge: number;
+
+    /**
+     * A cup's nose wire seen from the middle of its rim, degrees: how far it
+     * leans from straight up toward the front, and how far it runs to each side.
+     */
+    wire: { lean: number; spread: number };
+  }
+
+  /** The stock cords, wire and pleats: all of it is authored. */
+  export const BUILD: Readonly<IBuild> = FACE_MASK_BUILD;
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

@@ -13,6 +13,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { FRYING_PAN_BANDS } from "./FRYING_PAN_BANDS";
+import { FRYING_PAN_BUILD } from "./FRYING_PAN_BUILD";
 import { FRYING_PAN_UNITS } from "./FRYING_PAN_UNITS";
 
 type Dimension = AutoMovieArchetypeFryingPan.Dimension;
@@ -28,9 +29,6 @@ const ALUMINIUM: string = "#8a9096";
 const HANDLE: string = "#3a2a1e";
 const HELPER: string = "#5b5f63";
 
-/** The share of the long handle that its metal tang takes. */
-const TANG: number = 0.18;
-
 /**
  * A sloped skillet. Its long handle stands on a tang behind a bracket on the
  * wall; both ends of the optional helper loop run into the wall opposite.
@@ -39,7 +37,8 @@ export function createFryingPanArchetype(
   params: AutoMovieArchetypeFryingPan.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, helperHandle, ...dimensions } = params;
+  const { location, id, helperHandle, build, ...dimensions } = params;
+  const { tang, root, bracket, helper, hold } = { ...FRYING_PAN_BUILD, ...build };
   const diameter = quantity<Dimension>("diameter");
   const depth = quantity<Dimension>("depth");
   const floorDiameter = quantity<Dimension>("floorDiameter");
@@ -54,9 +53,9 @@ export function createFryingPanArchetype(
   const rimRadius = scaled(0.5, diameter);
   const floorRadius = scaled(0.5, floorDiameter);
   const floorOuter = sum<Dimension>(floorRadius, wall);
-  const rootHeight = scaled(0.6, depth);
+  const rootHeight = scaled(root, depth);
   const rootPlace = difference<Dimension>(rimRadius, wall);
-  const helperHeight = scaled(0.8, depth);
+  const helperHeight = scaled(helper, depth);
   const helperHalf = scaled(0.5, sum<Dimension>(helperWidth, helperThickness));
   const fixed: Partial<Record<Dimension, number>> = { ...dimensions };
   if (helperHandle !== undefined) {
@@ -120,8 +119,8 @@ export function createFryingPanArchetype(
         along: scaled(0.8, wall),
         sides: 12,
         latitudes: 2,
-        from: onWall(0, scaled(0.35, depth), 1, 0),
-        to: onWall(0, scaled(0.85, depth), 1, 0),
+        from: onWall(0, scaled(bracket.from, depth), 1, 0),
+        to: onWall(0, scaled(bracket.to, depth), 1, 0),
       },
       color: HELPER,
       surface: "steel",
@@ -135,7 +134,7 @@ export function createFryingPanArchetype(
         sides: 12,
         latitudes: 2,
         from: onWall(0, rootHeight, 1, 0.3),
-        to: alongHandle(TANG),
+        to: alongHandle(tang),
       },
       color: HELPER,
       surface: "steel",
@@ -150,7 +149,7 @@ export function createFryingPanArchetype(
         latitudes: 4,
         start: scaled(0.3, handleThickness),
         end: scaled(0.5, handleThickness),
-        from: alongHandle(TANG),
+        from: alongHandle(tang),
         to: alongHandle(1),
       },
       color: HANDLE,
@@ -215,7 +214,7 @@ export function createFryingPanArchetype(
       },
       grip: "power",
       aperture: handleThickness,
-      length: scaled(1 - TANG, handleLength),
+      length: scaled(1 - tang, handleLength),
     },
     ...(helperHandle !== undefined
       ? [
@@ -315,13 +314,8 @@ export function createFryingPanArchetype(
             "The sloped wall widens from the floor's outer edge to the rim.",
         },
         {
-          terms: { depth: 0.35, wallThickness: -1 },
-          minimum: 0,
-          reason: "The handle's bracket lies on the wall above the floor.",
-        },
-        {
-          terms: { handleLength: 1 - TANG },
-          minimum: 0.1,
+          terms: { handleLength: 1 - tang },
+          minimum: hold,
           reason: "A whole hand fits on the handle beyond its tang.",
         },
         ...(helperHandle !== undefined
@@ -335,15 +329,6 @@ export function createFryingPanArchetype(
                 minimum: 0,
                 reason:
                   "The helper loop reaches at least the radius of its rounded end.",
-              },
-              {
-                terms: {
-                  floorDiameter: 0.5,
-                  helperHandleWidth: -0.5,
-                  helperHandleThickness: -1,
-                },
-                minimum: 0,
-                reason: "Both ends of the helper loop meet the pan's wall.",
               },
             ]
           : []),

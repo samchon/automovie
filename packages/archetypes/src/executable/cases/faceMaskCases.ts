@@ -4,6 +4,7 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
+import { partReaches } from "./internal/partReaches";
 import { refusalCases } from "./internal/refusalCases";
 import { spanPromise } from "./internal/spanPromise";
 
@@ -92,6 +93,24 @@ export const faceMaskCases: Readonly<Record<string, IArchetypeCase>> = {
   "faceMask-respirator-small": {
     create: () => mask("respirator", { width: 0.11, height: 0.12, depth: 0.04 }),
     promises: [...WORN, spanPromise("z", "depth", ["shell"])],
+  },
+  "faceMask-with-its-own-cords-and-pleats": {
+    create: () => AutoMovieArchetypeFaceMask.create({
+      location: { file: "src/executable/cases/faceMaskCases.ts", line: 96, column: 19 },
+      kind: "pleatedSurgical",
+      ...AutoMovieArchetypeFaceMask.REFERENCE.pleatedSurgical,
+      build: {
+        cord: 0.002, bridge: 0.6, loops: { lower: 0.1, upper: 0.9 },
+        pleats: { lower: 0.3, middle: 0.5, upper: 0.7 },
+      },
+    }),
+    promises: [
+      ...WORN,
+      partReaches("loopLeft-1", "y", "center", 0.0855),
+      partReaches("loopLeft-3", "y", "center", 0.0095),
+      partReaches("pleatLower-2", "y", "center", 0.0285, 1e-3),
+      { name: "a finger passes round the cord", read: { type: "size", site: "earLoopLeft", of: "aperture" }, equals: 0.004 },
+    ],
   },
   ...refusalCases((change: Partial<Record<AutoMovieArchetypeFaceMask.AuthoredDimension, number>>) => mask("cloth", change), {
     "faceMask-without-mass": [{ mass: 0 }, "A weighed mask."],

@@ -221,6 +221,30 @@ export const floorCushionCases: Readonly<Record<string, IArchetypeCase>> = {
       ...handle,
     ],
   },
+  "floor-cushion-half-empty-bean-bag": {
+    create: () =>
+      AutoMovieArchetypeFloorCushion.create({
+        location: { file: FILE, line: 216, column: 7 },
+        kind: "beanBag",
+        ...REFERENCE.beanBag,
+        height: 0.22,
+        bolsterHeight: 0.3,
+        mass: 3,
+        slump: [{ up: 0, out: 0.95 }, { up: 0.3, out: 1 }, { up: 0.75, out: 0.8 }, { up: 1, out: 0.5 }],
+      }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      spanPromise("y", "height", ["body"]),
+      spanPromise("x", "diameter", ["body"]),
+      seatAt("height"),
+      {
+        name: "the seat is as wide as the stated top",
+        read: { type: "size", site: "seat", of: "width" },
+        equals: { read: { type: "dimension", id: "diameter" }, times: 0.5 },
+      },
+    ],
+  },
   "floor-cushion-zabuton-seam-too-tall": refused(() =>
     zabuton({ seam: 0.09 }),
   ),

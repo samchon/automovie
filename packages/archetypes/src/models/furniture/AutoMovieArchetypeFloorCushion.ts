@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { BEAN_BAG_SLUMP } from "../../internal/floor-cushion/BEAN_BAG_SLUMP";
 import { FLOOR_CUSHION_REFERENCE } from "../../internal/floor-cushion/FLOOR_CUSHION_REFERENCE";
 import { FLOOR_CUSHION_UNITS } from "../../internal/floor-cushion/FLOOR_CUSHION_UNITS";
 import { createFloorCushionArchetype } from "../../internal/floor-cushion/createFloorCushionArchetype";
@@ -122,7 +123,25 @@ export namespace AutoMovieArchetypeFloorCushion {
       Record<BeanBagDimension, number> {
     /** Selects the bean bag. */
     kind: "beanBag";
+
+    /**
+     * The settled bag's outline from the floor, `up` 0, to its flat top, `up` 1;
+     * `SLUMP` when absent. A bag with little filling spreads lower down.
+     */
+    slump?: readonly ISlump[];
   }
+
+  /** One height of a settled bag. */
+  export interface ISlump {
+    /** Share of the seat height, greater than the one before. */
+    up: number;
+
+    /** Share of the largest radius. */
+    out: number;
+  }
+
+  /** The stock outline of a well filled bag: all of it is authored. */
+  export const SLUMP: readonly ISlump[] = BEAN_BAG_SLUMP;
 
   /** Source location, required kind and the authored layout of that kind. */
   export type IParams = IZabutonParams | IPoufParams | IBeanBagParams;

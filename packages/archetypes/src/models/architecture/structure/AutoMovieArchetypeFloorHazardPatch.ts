@@ -8,6 +8,7 @@ import type {
 
 import { FLOOR_HAZARD_REFERENCE } from "../../../internal/floor-hazard-patch/FLOOR_HAZARD_REFERENCE";
 import { FLOOR_HAZARD_UNITS } from "../../../internal/floor-hazard-patch/FLOOR_HAZARD_UNITS";
+import { WET_FLOOR_SIGN_BUILD } from "../../../internal/floor-hazard-patch/WET_FLOOR_SIGN_BUILD";
 import { createFloorHazardPatchArchetype } from "../../../internal/floor-hazard-patch/createFloorHazardPatchArchetype";
 
 /** Declares a puddle, a wet floor patch or the sign that warns of one. */
@@ -127,7 +128,28 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
     ISign & {
       /** The sign. */
       kind: "wetFloorSign";
+
+      /** Sizes in place of those of `SIGN_BUILD`. */
+      build?: Partial<ISignBuild>;
     };
+
+  /** A sign's cap and carrying bar, metres. */
+  export interface ISignBuild {
+    /** Length of the bar between its posts' middles. */
+    bar: number;
+
+    /** Radius of the bar and its posts. */
+    rod: number;
+
+    /** The bar's middle above the cap, room for the fingers. */
+    rise: number;
+
+    /** Height of the cap over the panels' upper edges. */
+    cap: number;
+  }
+
+  /** The stock cap and bar: all of it is authored. */
+  export const SIGN_BUILD: Readonly<ISignBuild> = WET_FLOOR_SIGN_BUILD;
 
   /** Water or a sign. */
   export type IParams = IWaterParams | ISignParams;

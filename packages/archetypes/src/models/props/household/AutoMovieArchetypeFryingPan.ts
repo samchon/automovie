@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { FRYING_PAN_BANDS } from "../../../internal/frying-pan/FRYING_PAN_BANDS";
+import { FRYING_PAN_BUILD } from "../../../internal/frying-pan/FRYING_PAN_BUILD";
 import { FRYING_PAN_REFERENCE } from "../../../internal/frying-pan/FRYING_PAN_REFERENCE";
 import { FRYING_PAN_UNITS } from "../../../internal/frying-pan/FRYING_PAN_UNITS";
 import { createFryingPanArchetype } from "../../../internal/frying-pan/createFryingPanArchetype";
@@ -128,5 +129,29 @@ export namespace AutoMovieArchetypeFryingPan {
 
     /** Adds the short helper loop opposite the long handle. Absent, none. */
     helperHandle?: IHelperHandle;
+
+    /** Places in place of those of `BUILD`. */
+    build?: Partial<IBuild>;
   }
+
+  /** Where the pan's handles are fixed. */
+  export interface IBuild {
+    /** The share of the long handle that its metal tang takes. */
+    tang: number;
+
+    /** Height of the long handle's root, a share of `depth`. */
+    root: number;
+
+    /** The bracket's lower and upper end on the wall, shares of `depth`. */
+    bracket: { from: number; to: number };
+
+    /** Height of the helper loop, a share of `depth`. */
+    helper: number;
+
+    /** The least length beyond the tang, metres: the hand that is to hold it. */
+    hold: number;
+  }
+
+  /** The stock places: all of it is authored. */
+  export const BUILD: Readonly<IBuild> = FRYING_PAN_BUILD;
 }

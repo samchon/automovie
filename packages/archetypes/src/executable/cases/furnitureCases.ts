@@ -13,6 +13,8 @@ import { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArche
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { liesOn } from "./internal/liesOn";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
 import { standsOnFloor } from "./internal/standsOnFloor";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
@@ -132,6 +134,53 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "furniture-load-tote-of-the-author": {
+    create: () => AutoMovieArchetypeLoad.create({
+      location: { file: "src/executable/cases/furnitureCases.ts", line: 137, column: 19 },
+      kind: "crate", length: 0.4, height: 0.22, depth: 0.3, mass: 1.6, load: 8,
+      build: { wall: 0.005, hole: { width: 0.1, height: 0.03, drop: 0.02 } },
+    }),
+    promises: [
+      { name: "the tote weighs itself and what it holds", read: { type: "mass" }, equals: 9.6, within: 1e-9 },
+      partReaches("end-left", "x", "max", 0.2),
+      partReaches("end-right", "x", "min", -0.2),
+      partReaches("side-front", "z", "max", 0.15),
+      partReaches("side-back", "z", "min", -0.15),
+      partReaches("crate", "y", "min", 0),
+      // The contents end under the holes.
+      partReaches("contents", "y", "min", 0.005),
+      partReaches("contents", "y", "max", 0.17),
+      {
+        name: "a finger under the lip passes through the end",
+        read: {
+          type: "crossings",
+          from: { at: { x: 0.25, y: 0.185, z: 0 } },
+          to: { at: { x: 0.18, y: 0.185, z: 0 } },
+        },
+        most: 0,
+      },
+      ...placedAt("left", { x: 0.2, y: 0.2, z: 0 }),
+      { name: "the hold is as wide as the hole", read: { type: "size", site: "left", of: "length" }, equals: 0.1 },
+      ...placedAt("top", { x: 0, y: 0.22, z: 0 }),
+    ],
+  },
+  "furniture-load-flat-long-sack": {
+    create: () => AutoMovieArchetypeLoad.create({
+      location: { file: "src/executable/cases/furnitureCases.ts", line: 166, column: 19 },
+      kind: "sack", length: 0.8, height: 0.12, depth: 0.5, mass: 40, edge: 0.05,
+    }),
+    promises: [
+      partReaches("sack", "x", "max", 0.4),
+      partReaches("sack", "y", "max", 0.12),
+      partReaches("sack", "y", "min", 0),
+      ...placedAt("left", { x: 0.4, y: 0.06, z: 0 }),
+      { name: "a hand takes the whole end", read: { type: "size", site: "left", of: "length" }, equals: 0.5 },
+    ],
+  },
+  "furniture-load-crate-lower-than-its-holes": {
+    create: () => AutoMovieArchetypeLoad.create({ location: { file: "src/executable/cases/furnitureCases.ts", line: 178, column: 19 }, ...LOAD_INPUTS.crate, height: 0.07 }),
+    refused: "The grip holes lie under the top lip and over the floor.",
+  },
   "furniture-bookcase": {
     create: () =>
       AutoMovieArchetypeBookcase.create(
@@ -238,6 +287,24 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
         most: 0.603,
       },
     ],
+  },
+  "furniture-barrel-half-full-pail": {
+    create: () => AutoMovieArchetypeBarrel.create({
+      location: { file: "src/executable/cases/furnitureCases.ts", line: 300, column: 19 },
+      kind: "steelDrum", sizes: "specimen", diameter: 0.3, height: 0.36, mass: 1.5, wall: 0.0005,
+      contents: { mass: 12, depth: 0.17 },
+    }),
+    promises: [
+      ...barrelHandling(),
+      { name: "the pail weighs itself and what it holds", read: { type: "mass" }, equals: 13.5, within: 1e-9 },
+      partReaches("steelDrum", "x", "max", 0.15),
+      partReaches("contents", "y", "min", 0.0005),
+      partReaches("contents", "y", "max", 0.1705),
+    ],
+  },
+  "furniture-barrel-overfilled": {
+    create: () => AutoMovieArchetypeBarrel.create({ location: { file: "src/executable/cases/furnitureCases.ts", line: 314, column: 19 }, ...LOAD_INPUTS.keg, contents: { mass: 50, depth: 0.7 } }, 3),
+    refused: true,
   },
   "furniture-safe-right-hinge": {
     create: () =>

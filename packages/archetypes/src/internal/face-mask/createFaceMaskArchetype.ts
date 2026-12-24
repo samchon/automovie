@@ -14,6 +14,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { FACE_MASK_BUILD } from "./FACE_MASK_BUILD";
 import { FACE_MASK_UNITS } from "./FACE_MASK_UNITS";
 
 type Dimension = AutoMovieArchetypeFaceMask.Dimension;
@@ -28,20 +29,22 @@ const CLOTH: string = "#4b5563";
 const CUP: string = "#eef0ee";
 const LOOP: string = "#f4f4f2";
 
-/**
- * Where a cup's nose wire lies, seen from the middle of its rim: how far it leans
- * from straight up toward the front, and its places to each side, degrees. An
- * authored shape.
- */
-const WIRE_LEAN: number = 26;
-const WIRE_PLACES = [25, 12.5, 0, -12.5, -25] as const;
+/** Places along a cup's nose wire, shares of its spread to each side. */
+const WIRE_PLACES = [1, 0.5, 0, -0.5, -1] as const;
 
-/** A mask whose inner face is the plane Z zero and whose chin edge is at Y zero. */
+/**
+ * A mask whose inner face is the plane Z zero and whose chin edge is at Y zero.
+ *
+ * @todo Each ear loop is three stiff bars. The compiler has no elastic cord that
+ *   stretches round an ear and pulls; one replaces them with its measured
+ *   stiffness and slack length.
+ */
 export function createFaceMaskArchetype(
   params: AutoMovieArchetypeFaceMask.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind, location, id, sheet, ...fixed } = params;
+  const { kind, location, id, sheet, build, ...fixed } = params;
+  const { cord, cordDensity, loops, pleats, bridge, wire } = { ...FACE_MASK_BUILD, ...build };
   const limp = sheetOf(sheet, "x", ["earLoopLeft", "earLoopRight", "noseBridge"]);
   const width = quantity("width");
   const height = quantity("height");
@@ -51,10 +54,9 @@ export function createFaceMaskArchetype(
   const halfWidth = scaled(0.5, width);
   const west = scaled(-1, halfWidth);
   const halfHeight = scaled(0.5, height);
-  const lowerQuarter = scaled(0.25, height);
-  const upperQuarter = scaled(0.75, height);
+  const lower = scaled(loops.lower, height);
+  const upper = scaled(loops.upper, height);
   const middle = scaled(0.5, sum(depth, thickness));
-  const wire = scaled(0.25, thickness);
   const cup: boolean = kind === "respirator";
   /** Round bars from each place to the next, numbered from 1. */
   const bars = (
@@ -78,7 +80,7 @@ export function createFaceMaskArchetype(
         ? {
             part: "shell",
             cast: {
-              from: { part: null, offset: { y, z: wire } },
+              from: { part: null, offset: { y, z: cord } },
               toward: { x: sign, y: 0, z: 0 },
               stop: "exit",
             },
@@ -88,13 +90,12 @@ export function createFaceMaskArchetype(
       part: null,
       offset: { x: side, y, z: scaled(-1, loopReach) },
     });
-    // Authored: elastic cord against the filter and the wire.
     return bars(
       id,
-      wire,
+      cord,
       LOOP,
-      [root(upperQuarter), back(upperQuarter), back(lowerQuarter), root(lowerQuarter)],
-      0.3,
+      [root(upper), back(upper), back(lower), root(lower)],
+      cordDensity,
     );
   };
   /** The place on the shell's front straight behind a point before the mask. */
@@ -160,9 +161,9 @@ export function createFaceMaskArchetype(
         },
         ...(kind === "pleatedSurgical"
           ? [
-              ...pleat("pleatLower", lowerQuarter),
-              ...pleat("pleatMiddle", halfHeight),
-              ...pleat("pleatUpper", upperQuarter),
+              ...pleat("pleatLower", scaled(pleats.lower, height)),
+              ...pleat("pleatMiddle", scaled(pleats.middle, height)),
+              ...pleat("pleatUpper", scaled(pleats.upper, height)),
             ]
           : []),
       ];
@@ -170,19 +171,19 @@ export function createFaceMaskArchetype(
   const wirePlaces: readonly Anchor[] = (
     cup
       ? WIRE_PLACES.map(
-          (z): Anchor => ({
+          (share): Anchor => ({
             part: "shell",
             cast: {
               from: {
                 part: null,
                 offset: { y: halfHeight },
-                turn: { x: WIRE_LEAN, z },
+                turn: { x: wire.lean, z: share * wire.spread },
               },
               stop: "exit",
             },
           }),
         )
-      : [-0.25, 0, 0.25].map((share) =>
+      : [-0.5 * bridge, 0, 0.5 * bridge].map((share) =>
           onFront(scaled(share, width), difference(height, scaled(0.5, thickness))),
         )
   ).map((place): Anchor => ({ ...place, reach: { y: scaled(0.5, thickness) } }));
@@ -210,12 +211,12 @@ export function createFaceMaskArchetype(
     symmetry: "none",
     at: {
       part: null,
-      offset: { x, y: halfHeight, z: scaled(-1, loopReach) },
+      offset: { x, y: scaled(0.5, sum(lower, upper)), z: scaled(-1, loopReach) },
       facing: { out: { x: out, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
     },
     grip: "precision",
-    aperture: scaled(2, wire),
-    length: halfHeight,
+    aperture: 2 * cord,
+    length: difference(upper, lower),
   });
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
@@ -252,7 +253,7 @@ export function createFaceMaskArchetype(
       },
       grip: "precision",
       aperture: scaled(2, thickness),
-      length: scaled(0.25, width),
+      length: scaled(0.5 * bridge, width),
     },
     {
       id: "chinEdge",

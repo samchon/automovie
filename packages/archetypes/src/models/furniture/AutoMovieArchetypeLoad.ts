@@ -3,22 +3,25 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
 import { LOAD_BANDS } from "../../internal/furniture-geometry/LOAD_BANDS";
+import { LOAD_CRATE_BUILD } from "../../internal/furniture-geometry/LOAD_CRATE_BUILD";
 import { LOAD_UNITS } from "../../internal/furniture-geometry/LOAD_UNITS";
 import { createLoadArchetype } from "../../internal/furniture-geometry/createLoadArchetype";
 
 /**
- * Constructs a crate or sack proxy with paired end grips and a stacking
+ * Constructs an open crate or a filled sack with paired end grips and a stacking
  * surface.
  */
 export namespace AutoMovieArchetypeLoad {
   /**
    * Build a floor-standing rectangular load with its length along X.
    *
-   * Crate grip frames lie 0.03 metres below the top at each short end. Sack
-   * grip frames use half height. `top` describes the solid upper face.
+   * A crate is open above, and its grip frames lie at the upper edge of a hole
+   * through each short end. What it holds lies on its floor, undrawn. Sack grip
+   * frames use half height. `top` is the crate's lip or the sack's upper face.
    *
    * @param params Kind, optional scene ID, measured box, mass and a crate's
    *   contents.
@@ -76,7 +79,22 @@ export namespace AutoMovieArchetypeLoad {
      * @minimum 0
      */
     load: number;
+
+    /** Sizes in place of those of `CRATE_BUILD`. */
+    build?: Partial<ICrateBuild>;
   }
+
+  /** What a crate is made of, metres. */
+  export interface ICrateBuild {
+    /** Thickness of the floor, sides and ends. */
+    wall: number;
+
+    /** The hole through each end, its upper edge `drop` under the crate's lip. */
+    hole: { width: number; height: number; drop: number };
+  }
+
+  /** The stock crate: all of it is authored. */
+  export const CRATE_BUILD: Readonly<ICrateBuild> = LOAD_CRATE_BUILD;
 
   /** A filled sack, whose `mass` includes its contents. */
   export interface ISackParams extends ISharedParams {
@@ -85,6 +103,12 @@ export namespace AutoMovieArchetypeLoad {
 
     /** Only zero is admitted: the contents are already in `mass`. */
     load?: number;
+
+    /** Radius of the sack's four long edges, metres; an authored 0.04 when absent. */
+    edge?: number;
+
+    /** How deep an indenter sank into the filled sack. Without it the sack is rigid. */
+    squeeze?: IAutoMovieModelYieldSqueeze;
   }
 
   /** Where the load is declared, its measured box and its own mass. */
