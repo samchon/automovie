@@ -5,8 +5,7 @@
 | Task | Skill |
 | --- | --- |
 | Write or change a service, or its evidence statement | [Contracts](.agents/skills/contracts/SKILL.md) |
-| Build, join, trim or query curves, surfaces, solids or garment cuts, or resolve a model or environment layout | [Geometry](.agents/skills/geometry/SKILL.md) |
-| Solve a chain in closed form or apply joint ranges | [Chains](.agents/skills/geometry/chains.md) |
+| Build, join, trim or query curves, surfaces, solids or garment cuts, resolve a layout, solve a chain or apply joint ranges | [Geometry](.agents/skills/geometry/SKILL.md) |
 | Certify signs or roots, solve a linear system, or draw reproducible values | [Numerics](.agents/skills/numerics/SKILL.md) |
 | Verify geometry, numerical bounds, edits or cost | [Verification](.agents/skills/verification/SKILL.md) |
 
