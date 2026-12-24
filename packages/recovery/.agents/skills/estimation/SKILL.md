@@ -13,6 +13,7 @@ A fit finds parameters that explain the observations. [Qualification](../qualifi
 - **Ambiguity:** where a second pose explains the data almost as well, as for a flat target far away, keep `pose` and `alternatives` until another view decides.
 - **Rejection:** preserve the reason for every rejected corner and view. Once refinement starts, never improve a trial by removing an observation.
 - **Rank:** require full undamped rank before each camera trial, because damping hides a singular camera mode.
+- **Cost:** never compare costs across robust losses.
 - **Lens:** add a term only when coverage and held-out views determine it. Admit a lens only on a disk where a bound proves the correction strictly monotone. A failed bound leaves it undecided, not rejected.
 - **Map:** start from the view pair that fixes its points best, never from the order of the views. When a landmark fails after a view is registered, drop the whole attempt, name it and keep the previous map. Never drop the landmark to pass. Views that no qualified observation ties to the map start another one with its own frame.
 - **Limits:** limit only what has a meaning for the result, such as observations, iterations and random trials with the confidence they reach. Offer totals and memory limits as optional fields without a built-in number, and leave time to the caller. On a stop, keep what was found and name every view that was not tried.

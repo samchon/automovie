@@ -19,12 +19,12 @@ Name the source of every scale:
 | --- | --- | --- |
 | Reference | A known length between registered sites in the measured plane | Metric lengths in that plane |
 | Stature | Supplied stature, or the mean that referenced views measure | Lengths relative to that stature |
-| Assumed | An author's explicit baseline width or seed | A preview labelled with that assumption |
-| Relative | The model's own height | Ratios only |
+| Assumed | An author's explicit baseline width or seed | A labelled preview, no metric length |
+| Relative | The model's own height | Ratios only, no metric length |
 
 - A span never measures the scale it establishes, and a ruler at unknown depth fixes none.
 - Without a metric anchor, refit at each trial stature across the feasible range and report only that range.
-- Leave out an invalid reference and name it. Never present another scale as that reference.
+- Leave out an invalid reference and name it. Never present another scale as that reference. Replacing a reference invalidates every estimate derived from it.
 
 ## Silhouettes and portraits
 
