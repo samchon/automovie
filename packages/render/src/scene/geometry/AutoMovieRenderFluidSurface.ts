@@ -20,7 +20,9 @@ export namespace AutoMovieRenderFluidSurface {
    * Each particle is one instance of a sphere at its position, with its
    * declared size as the diameter, so guide passes, shadows and masks treat the
    * drops as any other instanced mesh. The object borrows a supplied material
-   * and owns its default material.
+   * and owns its default material. A supplied shader can read each drop's age
+   * ratio from the instanced attribute `aAge`, to fade or shrink it over its
+   * life.
    */
   export function buildSprayObject(
     props: IBuildFluidSprayObjectProps,

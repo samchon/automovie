@@ -22,13 +22,13 @@ describe("buildFluidSpray", (): void => {
         spray: "jet",
         index,
         position,
-        ageRatio: 0.5,
+        ageRatio: (index + 1) / 8,
         size,
       })),
     };
   }
 
-  /** Every corner of every drawn drop lies half a diameter from its place. */
+  /** Each drop's corners lie half a diameter from its place, and it has its age. */
   function assertDrops(
     spray: IAutoMovieRenderFluidSprayObject,
     drops: IAutoMovieFluidSpraySample,
@@ -39,6 +39,10 @@ describe("buildFluidSpray", (): void => {
     const placement: THREE.Matrix4 = new THREE.Matrix4();
     const corner: THREE.Vector3 = new THREE.Vector3();
     drops.particles.forEach((particle, index: number): void => {
+      assert.equal(
+        spray.object.geometry.getAttribute("aAge").getX(index),
+        particle.ageRatio,
+      );
       spray.object.getMatrixAt(index, placement);
       const place: THREE.Vector3 = new THREE.Vector3().copy(particle.position);
       for (let i: number = 0; i < corners.count; ++i) {

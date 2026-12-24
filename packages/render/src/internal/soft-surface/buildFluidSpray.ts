@@ -15,7 +15,10 @@ import type { IBuildFluidSprayObjectProps } from "./IBuildFluidSprayObjectProps"
  * size as the diameter. The drops are therefore ordinary geometry: every guide
  * pass, shadow and mask treats them as it treats any instanced mesh.
  *
- * Each update writes the instance matrices in place. Storage grows by doubling
+ * The instanced attribute `aAge` holds each particle's age ratio for a supplied
+ * shader; the default material does not read it.
+ *
+ * Each update writes the instance values in place. Storage grows by doubling
  * when a sample holds more particles than any before it.
  */
 export function buildFluidSpray(
@@ -41,17 +44,26 @@ export function buildFluidSpray(
     props.sample.particles.length,
   );
   mesh.name = "water-spray";
+  let ages: THREE.InstancedBufferAttribute = new THREE.InstancedBufferAttribute(
+    new Float32Array(props.sample.particles.length),
+    1,
+  );
+  geometry.setAttribute("aAge", ages);
   const placement: THREE.Matrix4 = new THREE.Matrix4();
   function upload(sample: IAutoMovieFluidSpraySample): void {
     const count: number = sample.particles.length;
     if (count > mesh.instanceMatrix.count) {
       // The renderer frees the buffers bound at disposal and binds new ones at
       // the next draw.
+      const capacity: number = Math.max(count, mesh.instanceMatrix.count * 2);
       mesh.dispose();
+      geometry.dispose();
       mesh.instanceMatrix = new THREE.InstancedBufferAttribute(
-        new Float32Array(Math.max(count, mesh.instanceMatrix.count * 2) * 16),
+        new Float32Array(capacity * 16),
         16,
       );
+      ages = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1);
+      geometry.setAttribute("aAge", ages);
     }
     sample.particles.forEach(
       (particle: IAutoMovieFluidSprayParticle, index: number): void => {
@@ -63,8 +75,10 @@ export function buildFluidSpray(
             particle.position.z,
           );
         mesh.setMatrixAt(index, placement);
+        ages.setX(index, particle.ageRatio);
       },
     );
+    ages.needsUpdate = true;
     mesh.count = count;
     mesh.instanceMatrix.needsUpdate = true;
     mesh.boundingBox = null;

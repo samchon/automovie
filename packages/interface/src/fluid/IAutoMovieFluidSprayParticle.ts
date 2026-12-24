@@ -5,7 +5,8 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * step.
  *
  * `buildFluidSpray` draws each particle as a sphere at its position, with its
- * size as the diameter. It does not read ageRatio.
+ * size as the diameter. A supplied shader can read ageRatio from the instanced
+ * attribute `aAge`; the default material does not.
  */
 export interface IAutoMovieFluidSprayParticle {
   /** Id of the emitter that spawned it. */
