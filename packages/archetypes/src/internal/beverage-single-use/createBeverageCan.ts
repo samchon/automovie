@@ -10,14 +10,16 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { neverBack } from "../rig-ties/neverBack";
+import { pushedBy } from "../rig-ties/pushedBy";
 import { BEVERAGE_SINGLE_USE_BUILD } from "./BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_UNITS } from "./BEVERAGE_SINGLE_USE_UNITS";
 
 /**
  * A sealed, hollow drink can with a recessed lid. Its tab bends at the opening's
  * edge off a small plate that the rivet holds to the lid. Lifting the tab by its
- * finger end tips its nose over that edge, and the opening's flap folds down
- * into the can.
+ * finger end tips its nose over that edge and pushes the opening's flap down
+ * into the can. The flap stays there when the tab is laid back.
  */
 export function createBeverageCan(
   params: AutoMovieArchetypeBeverageSingleUse.ICanParams,
@@ -277,10 +279,7 @@ export function createBeverageCan(
           offset: { y: body, z: mouthEdge },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        // The flap follows a stroke of its own, which meets the nose at the end
-        // of the tab's lift.
         travel: fold,
-        follows: { type: "stroke", id: "pullTab" },
         carries: ["mouthFlap"],
         rides: null,
       },
@@ -342,6 +341,12 @@ export function createBeverageCan(
         rides: null,
       },
     ]),
+    rig: {
+      couplings: [
+        pushedBy<Dimension>("mouthFlap", "pullTab", fold, lift),
+        neverBack<Dimension>("mouthFlap", fold),
+      ],
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "aluminium",

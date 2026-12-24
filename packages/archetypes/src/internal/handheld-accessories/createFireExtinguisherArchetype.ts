@@ -100,6 +100,11 @@ export function createFireExtinguisherArchetype(
           minimum: 0,
           reason: "The pin passes through both cheeks.",
         },
+        {
+          terms: { pinPull: 1, pinReach: -1, webWidth: -0.5 },
+          minimum: 0,
+          reason: "The drawn pin leaves the lever's web.",
+        },
       ],
       choices: {
         kind: {
@@ -264,8 +269,6 @@ export function createFireExtinguisherArchetype(
     ],
     joints: [
       {
-        // The pin holds the lever by its place in the web. A staging draws the
-        // pin before it presses the lever.
         id: "lever",
         kind: "hinge",
         rides: null,
@@ -356,6 +359,21 @@ export function createFireExtinguisherArchetype(
         },
       },
     ]),
+    rig: {
+      couplings: [
+        {
+          // The lever is free once the pin's tail has left its web.
+          type: "latch",
+          id: "leverLock",
+          locked: { of: "lever" },
+          by: { of: "pin" },
+          free: {
+            least: sum(q("pinReach"), scaled(0.5, q("webWidth"))),
+            most: q("pinPull"),
+          },
+        },
+      ],
+    },
     physics: { mass: quantity("mass"), material: "steel" },
   };
 }

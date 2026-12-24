@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { OVERHEAD_BIN_BUILD } from "../../../internal/overhead-bin/OVERHEAD_BIN_BUILD";
 import { OVERHEAD_BIN_REFERENCE } from "../../../internal/overhead-bin/OVERHEAD_BIN_REFERENCE";
 import { OVERHEAD_BIN_UNITS } from "../../../internal/overhead-bin/OVERHEAD_BIN_UNITS";
 import { createOverheadBinArchetype } from "../../../internal/overhead-bin/createOverheadBinArchetype";
@@ -37,7 +38,7 @@ export namespace AutoMovieArchetypeOverheadBin {
    * - `doorHinge`: the door's hinge along `-X` at its top edge, `doorTravel` up
    *   and out.
    * - `latch`: the push button on the door face, pressed along `-Y` of its
-   *   frame.
+   *   frame. It holds the shut door until it is pressed.
    * - `opening`: the shell's front opening inside its walls, `+Z` through.
    * - `shelfSurface`: the level floor of the bin where luggage rests, from the
    *   opening back to the rounded rear corner, `+Y` up.
@@ -89,7 +90,19 @@ export namespace AutoMovieArchetypeOverheadBin {
 
     /** Scene object ID, defaulting to `overheadBin`. */
     id?: string;
+
+    /** What differs from `BUILD`. */
+    build?: Readonly<Partial<IBuild>>;
   }
+
+  /** How the latch is made. */
+  export interface IBuild {
+    /** The share of the latch's travel after which it lets the door go. */
+    release: number;
+  }
+
+  /** The authored build of a bin whose author states none. */
+  export const BUILD: Readonly<IBuild> = OVERHEAD_BIN_BUILD;
 
   /** No measured range was read; every dimension is stated. */
   export const BANDS: Readonly<

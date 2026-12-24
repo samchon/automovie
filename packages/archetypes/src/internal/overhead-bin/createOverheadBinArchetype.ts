@@ -10,6 +10,8 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { shutUntil } from "../rig-ties/shutUntil";
+import { OVERHEAD_BIN_BUILD } from "./OVERHEAD_BIN_BUILD";
 import { OVERHEAD_BIN_UNITS } from "./OVERHEAD_BIN_UNITS";
 
 type Dimension = AutoMovieArchetypeOverheadBin.Dimension;
@@ -34,8 +36,8 @@ const ENDS = [
  * Every outline is a side view: local X runs forward, local Y up and the
  * thickness across the bin, so left (`+X` of the model) is local `-Z`.
  *
- * The latch frees the door by the staging that presses it, and the open door
- * stays where the staging leaves it.
+ * The latch holds the shut door until it is pressed. The open door stays where
+ * it is left.
  */
 export function createOverheadBinArchetype(
   params: AutoMovieArchetypeOverheadBin.IParams,
@@ -44,7 +46,8 @@ export function createOverheadBinArchetype(
   AutoMovieArchetypeOverheadBin.Affordance,
   Dimension
 > {
-  const { location, id, ...fixed } = params;
+  const { location, id, build: made, ...fixed } = params;
+  const build = { ...OVERHEAD_BIN_BUILD, ...made };
   const corner = quantity<Dimension>("cornerRadius");
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
@@ -333,6 +336,15 @@ export function createOverheadBinArchetype(
         depth: difference(depth, corner),
       },
     ]),
+    rig: {
+      couplings: [
+        shutUntil<Dimension>(
+          "doorHinge",
+          "latch",
+          scaled(build.release, quantity<Dimension>("latchTravel")),
+        ),
+      ],
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

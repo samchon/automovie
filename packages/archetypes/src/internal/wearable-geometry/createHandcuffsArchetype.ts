@@ -21,6 +21,7 @@ import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { HANDCUFFS_BANDS } from "./HANDCUFFS_BANDS";
+import { HANDCUFFS_BUILD } from "./HANDCUFFS_BUILD";
 import { HANDCUFFS_MODELS } from "./HANDCUFFS_MODELS";
 import { HANDCUFFS_REFERENCE } from "./HANDCUFFS_REFERENCE";
 import { HANDCUFFS_UNITS } from "./HANDCUFFS_UNITS";
@@ -47,6 +48,7 @@ const CUFFS = [
     swing: "swing",
     wear: "wear",
     keyhole: "keyhole",
+    key: "wornKey",
     sign: 1,
     near: "max",
     far: "min",
@@ -60,6 +62,7 @@ const CUFFS = [
     swing: "linkedSwing",
     wear: "linkedWear",
     keyhole: "linkedKeyhole",
+    key: "linkedKey",
     sign: -1,
     near: "min",
     far: "max",
@@ -72,13 +75,14 @@ const CUFFS = [
  * half and a single strand round its `+Z` half that swings on a pin opposite the
  * box, through the slot of the box and between the fixed two.
  *
- * The single strand turns freely both ways. A staging that locks the cuff turns
- * it inward alone.
+ * While its toothed end is in the box, the single strand turns inward alone, tooth
+ * by tooth, until the key lifts the pawl. Out of the box it turns both ways.
  */
 export function createHandcuffsArchetype(
-  { location, id, model, ...stated }: AutoMovieArchetypeHandcuffs.IParams,
+  { location, id, model, build, ...stated }: AutoMovieArchetypeHandcuffs.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const { tooth } = { ...HANDCUFFS_BUILD, ...build };
   const chain = quantity<Dimension>("chain");
   const strand = quantity<Dimension>("strand");
   const link = quantity<Dimension>("link");
@@ -370,6 +374,36 @@ export function createHandcuffsArchetype(
         color: NICKEL,
       },
     ],
+    rig: {
+      channels: CUFFS.map(({ key }) => ({
+        id: key,
+        unit: "share" as const,
+        range: { least: 0, most: 1 },
+        rest: 0,
+      })),
+      couplings: CUFFS.map(({ swing, key }) => {
+        // From the tightest place to the one where the toothed end leaves the slot.
+        const held = {
+          least: scaled<Dimension>(-1, quantity<Dimension>("tightening")),
+          most: scaled<Dimension>(180 / Math.PI, {
+            operator: "/",
+            left: slotDepth,
+            right: pivot,
+          }),
+        };
+        return {
+          type: "sum" as const,
+          id: `${swing}Pawl`,
+          terms: [{ coordinate: { of: swing }, factor: 1 }],
+          range: held,
+          while: [
+            { coordinate: { of: swing }, range: held },
+            { coordinate: { of: key }, range: { least: 0, most: 0 } },
+          ],
+          oneWay: { toward: "smaller" as const, pitch: tooth },
+        };
+      }),
+    },
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

@@ -80,6 +80,9 @@ export namespace AutoMovieArchetypeLiddedCase {
 
   /** One latch, a plate over a keeper on the lid. */
   export interface ILatch {
+    /** The share of its turn after which it lets the lid go. */
+    release: number;
+
     /** Distance between the two as a share of the case's width. */
     apart: number;
 

@@ -32,7 +32,7 @@ const dim = quantity<Dimension>;
  *
  * A front lid is a tray hinged along the right (`-X`) edge of the seam. A top
  * lid lies between the walls, hinged along the back, and carries the handle that
- * stands on it.
+ * stands on it. Only a zip holds it shut while the bag hangs from that handle.
  */
 export function declareBagShell(
   kind: Closed,
@@ -108,7 +108,6 @@ function declareFrontOpening(
     ],
     joints: [
       {
-        // A staging opens the zip or the latch before it lifts the lid.
         id: "lid",
         kind: "hinge",
         at: {
@@ -211,8 +210,6 @@ function declareTopOpening(
     ],
     joints: [
       {
-        // The lid stays at rest while the bag hangs from the handle on it: only
-        // a staging that opens the zip or the latch turns it.
         id: "lid",
         kind: "hinge",
         at: {

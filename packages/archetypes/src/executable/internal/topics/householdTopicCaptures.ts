@@ -62,7 +62,7 @@ export const householdTopicCaptures: Readonly<
       takeawayCup: beverageSingleUseCases["beverage-single-use-cup"]!.create(),
       takeawayCupWithStraw: beverageSingleUseCases["beverage-single-use-cup-with-straw"]!.create(),
       beverageCan: can,
-      beverageCanOpen: atTravelEnd(can, "pullTab"),
+      beverageCanOpen: atTravelEnds(can, ["pullTab", "mouthFlap"]),
     });
   },
   "watering-can": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>

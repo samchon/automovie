@@ -39,7 +39,7 @@ export const beverageSingleUseCases: Readonly<Record<string, IArchetypeCase>> = 
   },
   "beverage-single-use-can-open": {
     create: () => AutoMovieArchetypeBeverageSingleUse.create({ location: { file: "src/executable/cases/beverageSingleUseCases.ts", line: 41, column: 19 }, kind: "beverageCan", ...R.beverageCan }, 1),
-    state: travelEndState("pullTab"),
+    state: travelEndState({ pullTab: "travel", mouthFlap: "travel" }),
     promises: [
       travelPromise("pullTab"), travelPromise("mouthFlap"),
       { name: "the drink runs out through the opening", read: { type: "crossings", from: { at: { y: 0.06, z: 0.015 } }, to: { at: { y: 0.13, z: 0.015 } } }, equals: 0 },
@@ -78,7 +78,7 @@ export const beverageSingleUseCases: Readonly<Record<string, IArchetypeCase>> = 
   },
   "beverage-single-use-slim-can-open": {
     create: () => AutoMovieArchetypeBeverageSingleUse.create({ location: { file: "src/executable/cases/beverageSingleUseCases.ts", line: 33, column: 19 }, kind: "beverageCan", diameter: 0.057, neckDiameter: 0.053, height: 0.146, shoulderHeight: 0.006, recessDepth: 0.005, wallThickness: 0.001, tabLength: 0.021, tabWidth: 0.012, tabThickness: 0.001, mass: 0.012, build: { mouth: { centre: 0.55, across: 0.36, along: 0.33 }, lift: 50, fold: 80 } }),
-    state: travelEndState("pullTab"),
+    state: travelEndState({ pullTab: "travel", mouthFlap: "travel" }),
     promises: [
       MASS_PROMISE, travelPromise("pullTab"), spanPromise("x", "diameter"),
       { name: "the flap folds as far as its author says", read: { type: "travel", joint: "mouthFlap" }, equals: 80, within: 1e-9 },

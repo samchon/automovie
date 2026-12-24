@@ -200,6 +200,7 @@ export function createLiddedCaseArchetype(
         }),
       ),
     ]),
+    rig: fittings.rig,
     physics: { mass, material: "wood" },
   };
 }

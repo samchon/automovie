@@ -87,7 +87,8 @@ export namespace AutoMovieArchetypeWalker {
    *
    * - `leftGrip`, `rightGrip`, `tip`: as on the frame.
    * - `seat`: the folding seat's top.
-   * - `leftBrakeLever`, `rightBrakeLever`: hinges that squeeze each lever up.
+   * - `leftBrakeLever`, `rightBrakeLever`: hinges that squeeze each lever up and
+   *   hold the rear wheel on its side.
    * - `seatFold`: the hinge lifting the seat about its rear edge.
    * - `frontLeftWheelSpin` and the three like it: the wheels' cranks.
    * - `frontLeftSwivel`, `frontRightSwivel`: the front forks, which turn half
@@ -214,6 +215,9 @@ export namespace AutoMovieArchetypeWalker {
 
     /** How far it runs under the grip, of the grip's length. */
     reach: number;
+
+    /** The share of its squeeze from which it holds its rear wheel. */
+    stop: number;
   }
 
   /** The rollator's authored build. */

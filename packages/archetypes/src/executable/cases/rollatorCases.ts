@@ -35,7 +35,7 @@ const OWN = {
   build: {
     grip: 1.5,
     rod: 0.5,
-    lever: { drop: 2.2, reach: 0.7 },
+    lever: { drop: 2.2, reach: 0.7, stop: 0.6 },
     rim: 0.7,
     trail: 0.2,
   },

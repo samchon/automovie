@@ -154,6 +154,29 @@ export function createBagArchetype(
     ],
     joints: fittings.joints,
     sites: touching(fittings.sites),
+    ...(shell !== undefined && zip !== undefined
+      ? {
+          rig: {
+            coordinates: [
+              {
+                // The lid lifts no farther than the zip is open.
+                coordinate: { of: "lid" },
+                rangeBy: {
+                  coordinate: { of: "zipSlide" },
+                  rows: [
+                    { at: 0, least: 0, most: 0 },
+                    {
+                      at: scaled(build.zip.reach, dim("width")),
+                      least: 0,
+                      most: build.opening,
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        }
+      : {}),
     physics: {
       mass: loaded ? sum(dim("mass"), dim("load")) : dim("mass"),
       material: "composite",

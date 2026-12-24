@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HANDCUFFS_BANDS } from "../../../internal/wearable-geometry/HANDCUFFS_BANDS";
+import { HANDCUFFS_BUILD } from "../../../internal/wearable-geometry/HANDCUFFS_BUILD";
 import { HANDCUFFS_MODELS } from "../../../internal/wearable-geometry/HANDCUFFS_MODELS";
 import { HANDCUFFS_REFERENCE } from "../../../internal/wearable-geometry/HANDCUFFS_REFERENCE";
 import { HANDCUFFS_UNITS } from "../../../internal/wearable-geometry/HANDCUFFS_UNITS";
@@ -54,7 +55,9 @@ export namespace AutoMovieArchetypeHandcuffs {
    *   about the ring's axis. The rest closes it into the lock box at the drawn
    *   perimeter; a positive travel swings it out, away from the double strand,
    *   as far as `opening`, and a negative travel closes it tighter through the
-   *   lock box, as far as `tightening`.
+   *   lock box, as far as `tightening`. A pawl in the box lets it close alone.
+   *   The rig's channels `wornKey` and `linkedKey` turn the key in each box from
+   *   0 to 1, and a turned key lifts its pawl.
    * - `keyhole`, `linkedKeyhole`: each lock box's keyhole in its upper face, `+Y`
    *   out of it.
    * - `hold`: the chain at its middle, `+X` along it, a power grip round the
@@ -137,7 +140,19 @@ export namespace AutoMovieArchetypeHandcuffs {
 
     /** The scene identifier, `handcuffs` when absent. */
     readonly id?: string;
+
+    /** What differs from `BUILD`. */
+    readonly build?: Readonly<Partial<IBuild>>;
   }
+
+  /** How a cuff's lock is made. */
+  export interface IBuild {
+    /** Degrees that the single strand turns from one tooth to the next. */
+    tooth: number;
+  }
+
+  /** The authored lock of a pair whose author states none. */
+  export const BUILD: Readonly<IBuild> = HANDCUFFS_BUILD;
 
   /** A Peerless pair, closed inside the perimeter the maker prints. */
   export interface IMadeParams extends IBase {

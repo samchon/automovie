@@ -46,10 +46,8 @@ const SIDES = [
  * apart by a bar behind the seat and one under its front edge, a handle running
  * back from each rear post with a squeeze brake lever hung under its grip, and
  * a seat that lies on the side rails and folds up about its rear edge. The front
- * wheels trail in forks that swivel under the front legs.
- *
- * A squeezed lever holds no wheel by itself. The staging that squeezes it stops
- * them.
+ * wheels trail in forks that swivel under the front legs. A squeezed lever holds
+ * the rear wheel on its side.
  */
 export function createRollatorArchetype(
   params: AutoMovieArchetypeWalker.IRollatorParams,
@@ -392,6 +390,24 @@ export function createRollatorArchetype(
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
     ]),
+    rig: {
+      couplings: SIDES.map(({ side, brake }) => ({
+        type: "sum" as const,
+        id: `rear${side}Brake`,
+        terms: [{ coordinate: { of: `rear${side}WheelSpin` }, factor: 1 }],
+        range: { least: 0, most: 0 },
+        while: [
+          {
+            coordinate: { of: brake },
+            range: {
+              least: scaled(lever.stop, quantity<Dimension>("brakeTravel")),
+              most: quantity<Dimension>("brakeTravel"),
+            },
+          },
+        ],
+        at: "engaged" as const,
+      })),
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

@@ -7,6 +7,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
+import { shutUntil } from "../rig-ties/shutUntil";
 
 type Dimension = AutoMovieArchetypeLiddedCase.Dimension;
 type Model = IAutoMovieModelDeclaration<
@@ -27,11 +28,14 @@ const CORNERS = [
 
 /**
  * Two latches at the front, each a plate that turns down off a keeper on the
- * lid, and an angle strip along each upright edge of the case.
+ * lid, and an angle strip along each upright edge of the case. Each latch holds
+ * the shut lid until it is turned down.
  */
 export function declareCaseFittings(
   build: AutoMovieArchetypeLiddedCase.IBuild,
-): Required<Pick<Model, "parts" | "connections" | "joints" | "sites">> & {
+): Required<
+  Pick<Model, "parts" | "connections" | "joints" | "sites" | "rig">
+> & {
   /** The keepers, which the lid carries. */
   keepers: readonly string[];
 } {
@@ -135,7 +139,6 @@ export function declareCaseFittings(
         ),
       ]),
     ],
-    // A staging turns both latches down before it lifts the lid.
     joints: LATCHES.map(({ id, side }) => ({
       id,
       kind: "hinge",
@@ -166,5 +169,10 @@ export function declareCaseFittings(
       length: latch.width,
     })),
     keepers: LATCHES.map(({ id }) => `${id}-keeper`),
+    rig: {
+      couplings: LATCHES.map(({ id }) =>
+        shutUntil<Dimension>("hinge", id, latch.release * latch.turn),
+      ),
+    },
   };
 }

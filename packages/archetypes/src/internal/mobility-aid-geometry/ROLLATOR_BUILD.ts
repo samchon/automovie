@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeWalker } from "../../models/props/equipment/Auto
 export const ROLLATOR_BUILD: AutoMovieArchetypeWalker.IRollatorBuild = {
   grip: 1.3,
   rod: 0.6,
-  lever: { drop: 2, reach: 0.8 },
+  lever: { drop: 2, reach: 0.8, stop: 0.5 },
   rim: 0.8,
   trail: 0.15,
 };
