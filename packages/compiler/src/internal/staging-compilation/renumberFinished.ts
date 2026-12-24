@@ -98,7 +98,7 @@ export function renumberFinished(
     },
     loose: finished.loose.map((course) => ({
       ...course,
-      bodies: course.bodies.map((body) => bodies[body]!).filter((body) => body !== -1).sort(),
+      bodies: course.bodies.map((body) => bodies[body]!).filter((body) => body !== -1).sort((a, b) => a - b),
       before: course.before === null ? null : moveRun(course.before),
       runs: course.runs.map(moveRun),
       stopped: course.stopped.map(moveRun),
