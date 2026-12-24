@@ -27,7 +27,7 @@ A session of `@automovie/compiler` builds the body from the same parameters. `@a
 
 ## Upgrading an older production
 
-Eight things change on a realistic skin that an older production already describes.
+Eleven things change on a realistic skin that an older production already describes.
 
 - `appearance.skin.seed` now also places the uneven colour of the face, so a production that states a seed gets another arrangement of the same strength. Leave the seed out to keep the arrangement of older versions.
 - The colour of the lips continues a few millimetres behind their edge, so the narrow gap between resting lips follows the person's own colour.
@@ -37,6 +37,9 @@ Eight things change on a realistic skin that an older production already describ
 - The skin under the eyes is as dark as before, and slightly redder than the cheek instead of greyer.
 - The lips pass into the skin around them over a millimetre or two, without the pale specks that could show inside their edge.
 - A nail ends in a narrow light edge that follows its own border. A blunt white patch stood at its tip before.
+- `piecesChord` of a skin's construction is gone. State `accuracy` in metres instead, the greatest error of a point of the drawn skin. It now decides the detail of the whole skin and of the mouth. Without it the skin is exact to a tenth of a millimetre.
+- A bent knee turns the shin about the shin's own length. The turn swung the shin sideways before.
+- Each toe takes the skin around its own bones. The skin between the toes and at the ball of the foot follows them a little differently.
 
 ## Learn more
 
