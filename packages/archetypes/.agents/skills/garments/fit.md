@@ -8,7 +8,7 @@ Require uncovered and undecided areas of the required skin to be reported separa
 
 ## Contact
 
-Check the reported contact of cloth against the body, other layers and itself separately, including where coverage passes. Keep the worst pair, time and [separation witnesses](../verification/SKILL.md#form-and-fit). An undecided interval leaves clearance unverified.
+Check the reported contact of cloth against the body, other layers and itself separately, including where coverage passes. Keep the worst pair, time and [separation witnesses](../verification/SKILL.md). An undecided interval leaves clearance unverified.
 
 After changing one piece, recheck the whole garment for contact, layer order, seam error, strain and coverage. Moving one panel can pull a distant opening out of place.
 
