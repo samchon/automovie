@@ -30,32 +30,80 @@ type PersonTarget = Extract<IAutoMovieMotionTarget, IPersonCue>;
  * stands where and what they do.
  */
 export namespace SceneBuild {
-  /** Author a harmonic swing in the X/Y plane, landing facing +X. */
+  /** The fall that ends a swing and the way its performer faces. */
+  export interface ISwing {
+    /** Vertical fall after the release, metres. */
+    drop: number;
+
+    /** Seconds after the landing. */
+    settle: number;
+
+    /** Height of the landing root over the floor point, metres. */
+    floorOffset: number;
+
+    /**
+     * Heading of the swing in degrees, 0 facing +Z. Needed only where the hips
+     * hang straight below the pivot; elsewhere the pivot gives it.
+     */
+    yaw?: number;
+  }
+
+  /**
+   * A harmonic swing that begins at rest and is let go at its lowest point.
+   *
+   * It swings in the upright plane through the hips and the pivot, and the
+   * performer lands facing the way it went. The performer starts at the origin
+   * and faces +Z.
+   *
+   * @param hips The hips at the start, world metres.
+   * @param pivot What the performer hangs on, world metres, above the hips.
+   * @param swing The fall and, for hips straight below the pivot, the heading.
+   * @param compiler The session to compute in; one of its own when absent.
+   * @returns The landing root, its heading in degrees, the second of the
+   *   release and the seconds of the whole.
+   * @throws {Error} When the pivot gives no heading and none is stated, or the
+   *   compiler refuses the swing.
+   */
   export function swing(
     hips: IAutoMovieVector3,
     pivot: IAutoMovieVector3,
-    drop: number,
-    settle: number,
-    floorOffset: number,
+    { drop, settle, floorOffset, yaw }: ISwing,
     compiler?: AutoMovieCompiler,
   ) {
+    const reach: number = Math.hypot(pivot.x - hips.x, pivot.z - hips.z);
+    if (reach === 0 && yaw === undefined)
+      throw new Error("The hips hang straight below the pivot, so the swing needs its yaw.");
+    const stated: number = ((yaw ?? 0) * Math.PI) / 180;
+    const ahead: IFloorPoint =
+      reach === 0
+        ? { x: Math.sin(stated), z: Math.cos(stated) }
+        : { x: (pivot.x - hips.x) / reach, z: (pivot.z - hips.z) / reach };
     const owned = compiler === undefined;
     const session = compiler ?? new AutoMovieCompiler();
     try {
+      // The swing is one of its own upright plane: metres ahead of the hips.
       const result = session.motion.physics.harmonicRelease({
-        hips,
-        pivot,
+        hips: { x: 0, y: hips.y, z: 0 },
+        pivot: { x: reach, y: pivot.y, z: 0 },
         drop,
         floorOffset,
-        landingRotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+        landingRotation: { x: 0, y: 0, z: 0, w: 1 },
         settle,
       });
       if (!result.success)
         throw new Error(result.errors.map((error) => error.reason).join("\n"));
+      const { landing, release, seconds } = result.value;
       return {
-        landing: result.value.landing,
-        release: result.value.release,
-        seconds: result.value.seconds,
+        // The hips land ahead of where they hung; the root stands where the
+        // turned performer has it below them.
+        landing: {
+          x: hips.x + ahead.x * landing.x - (hips.x * ahead.z + hips.z * ahead.x),
+          y: landing.y,
+          z: hips.z + ahead.z * landing.x - (hips.z * ahead.z - hips.x * ahead.x),
+        },
+        yaw: reach === 0 ? yaw! : (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI,
+        release,
+        seconds,
       };
     } finally {
       if (owned) session.close();
