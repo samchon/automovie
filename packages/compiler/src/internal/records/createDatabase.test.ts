@@ -178,6 +178,10 @@ test("two rows of one name are told, submitted or inline, and their declaration 
     db.bind("", [model])({}, parts),
   ];
   for (const { value } of inline) assert.equal(value, 2);
+  // The first row owns the name, whether its position or its content is read.
+  const twice: IAutoMovieModelDeclaration = { ...model, parts: [{ ...front, color: "#112233" }, { ...back, color: "#445566" }] };
+  assert.equal(db.bind("", [twice])({}, (context) =>
+    ({ success: true, value: context.member("model", model.id)?.child("parts")?.named(part.id)?.child("color")?.value })).value, "#112233");
   for (const told of [submitted.errors, ...inline.map(({ warnings }) => warnings ?? [])]) {
     assert.deepEqual(told.map(({ kind }) => kind), ["duplicate"]);
     assert.deepEqual(told[0]!.segments.slice(-3), ["parts", 1, "id"]);

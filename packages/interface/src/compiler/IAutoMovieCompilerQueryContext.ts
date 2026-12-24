@@ -76,7 +76,7 @@ export namespace IAutoMovieCompilerQueryContext {
 
   /** Only reading value observes the full subtree. A numeric key observes one slot. */
   export interface IProjection<Value> extends IAutoMovieCompilerQueryContext.IField<Value>, IChildren<Value> {
-    /** Refuse duplicate ids. A missing id remains a tracked negative dependency. */
+    /** The first row with the id owns it. A missing id remains a tracked negative dependency. */
     named(id: Value extends readonly Readonly<Record<"id", string>>[] ? string : never):
       Value extends readonly (infer Element)[] ? IAutoMovieCompilerQueryContext.IProjection<Element> | undefined : never;
   }

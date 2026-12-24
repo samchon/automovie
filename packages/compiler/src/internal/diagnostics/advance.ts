@@ -27,7 +27,7 @@ export function advance(
     const key = Array.isArray(data) && typeof segment === "string"
       ? selectChild(data, { id: segment }, selection)
       : segment;
-    data = key !== undefined && key !== -1 && data !== null && data !== undefined && Object.hasOwn(data, key)
+    data = key !== undefined && data !== null && data !== undefined && Object.hasOwn(data, key)
       ? (data as Record<PropertyKey, unknown>)[key] : undefined;
     if (!root || data === null || typeof data !== "object") continue;
     const location: IAutoMovieCompilerLocation | undefined = root.locations.get(

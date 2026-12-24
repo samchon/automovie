@@ -36,5 +36,5 @@ export interface IRequest extends ISelection {
   context?: IAutoMovieCompilerQueryContext;
 
   /** The finding that was thrown to end the request. */
-  refusal?: IAutoMovieCompilerFinding<"duplicate" | "cycle">;
+  refusal?: IAutoMovieCompilerFinding<"cycle">;
 }

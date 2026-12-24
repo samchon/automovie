@@ -26,7 +26,7 @@ test("all rows of a list are found by id in at most two passes over it", (): voi
   assert.equal(selectChild(moved, { id: "row31" }, request), 0);
   const repeated: readonly ISelector[] = [...rows, rows[0]!];
   for (let i: number = 0; i < 3; ++i) {
-    assert.equal(selectChild(repeated, { id: "row0" }, request), -1);
+    assert.equal(selectChild(repeated, { id: "row0" }, request), 0);
     assert.equal(selectChild(repeated, { id: "row1" }, request), 1);
   }
 });

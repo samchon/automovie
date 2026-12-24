@@ -34,8 +34,6 @@ export function inputHolds(
   let found: string | undefined = field?.digest;
   for (const step of rest) {
     const key: PropertyKey | undefined = selectChild(item, step, request);
-    // Several rows with this id. The computation has to run and meet them.
-    if (key === -1) return false;
     if (key === undefined) return read.digest === undefined;
     item = (item as Record<PropertyKey, unknown>)[key];
   }
