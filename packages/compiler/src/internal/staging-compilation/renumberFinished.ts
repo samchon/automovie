@@ -93,6 +93,7 @@ export function renumberFinished(
       pieces: movePieces(movement.pieces),
       slips: [],
       ...(movement.rests === undefined ? {} : { rests: movement.rests }),
+      ...(movement.sunk === undefined ? {} : { sunk: movement.sunk }),
     },
     loose: finished.loose.map((course) => ({
       ...course,

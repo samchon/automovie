@@ -83,6 +83,12 @@ export interface IMovement {
    */
   readonly rests?: ReadonlyMap<string, IRest>;
 
+  /**
+   * Metres by which contacts go into matter that gives way, by the `addressKey` of their relation. Absent
+   * as long as the steps still work on it.
+   */
+  readonly sunk?: ReadonlyMap<string, number>;
+
   /** What is wrong with what rolls in `pieces`. It is told for the movement that is played. */
   readonly slips: readonly IPasses.IFinding[];
 

@@ -30,6 +30,7 @@ import { findingsOf } from "./findingsOf";
 import { firstWay } from "./firstWay";
 import { groundTracks } from "./groundTracks";
 import { holdFindings } from "./holdFindings";
+import { holdSunk } from "./holdSunk";
 import { keepRests } from "./keepRests";
 import { layBase } from "./layBase";
 import { leadAround } from "./leadAround";
@@ -54,6 +55,7 @@ import { settleKept } from "./settleKept";
 import { settleSeconds } from "./settleSeconds";
 import { settleStep } from "./settleStep";
 import { standBase } from "./standBase";
+import { sinkContacts } from "./sinkContacts";
 import { startBodies } from "./startBodies";
 import { stretchTimes } from "./stretchTimes";
 import { tellAt } from "./tellAt";
@@ -68,6 +70,8 @@ import { valueOrBefore } from "./valueOrBefore";
  * What is stated is laid once for all, and before it the frames that hang on the seconds alone.
  * Behind it the values are found that a statement keeps from a later moment. Then each step finishes
  * its bodies on what the steps before it have finished, so nothing is repeated until two bodies agree.
+ * How deep a contact goes into matter that gives way is read once before them, from the weight on it, and
+ * is held from then on like a stated number.
  *
  * Within a step the first way of each root that its mass will carry says where the touches
  * rest, and from then on they are held there. The poses at the targets come next. What leaves a
@@ -138,6 +142,21 @@ export function playSteps(
     movement,
     isResumed ? timed.schedule.seconds[timed.begin]! : -Infinity,
   );
+  const sunk: ReadonlyMap<string, number> = sinkContacts(
+    timed,
+    movement.pieces,
+    leg?.finished?.sunk ?? new Map(),
+  );
+  if (sunk.size > 0) {
+    timed = holdSunk(timed, sunk);
+    begun = holdSunk(begun, sunk);
+    movement = valueOrBefore(
+      timed.passes,
+      [],
+      playMovement(timed, movement),
+      movement,
+    );
+  }
   prepareSolids(timed).findings.forEach((finding) =>
     timed.passes.tell(finding),
   );
@@ -374,7 +393,7 @@ export function playSteps(
     const played: IPlayedSteps = {
       type: "played",
       timed: begun,
-      movement: { ...movement, rests: listRests(begun.staging, timed.staging) },
+      movement: { ...movement, rests: listRests(begun.staging, timed.staging), sunk },
       tracks: timed.tracks,
       checked,
       held,
