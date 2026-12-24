@@ -664,10 +664,10 @@ export function installHumanModel(
               if (!member || !layers)
                 return unavailable("layers", "a registered dressing");
               if (!layers.length) return { success: true, value: [] };
-              const cuts: ReturnType<typeof dressingCuts> = dressingCuts(context, [
+              const cuts: ReturnType<typeof dressingCuts> = hear(dressingCuts(context, [
                 ...(typeof source !== "string" && "target" in source ? (source.scope ?? []) : []),
                 { type: "dressing", id: member.id },
-              ], layers, cut, readSection);
+              ], layers, cut, readSection));
               const neutral: IProjection<"wearer"> = results.wearer!();
               if (!cuts.success || !neutral.success) return {
                 success: false, value: null,

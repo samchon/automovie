@@ -29,6 +29,7 @@ export function dressingCuts(
   const errors: ReturnType<typeof admitDressingLayers> = admitDressingLayers(
     layers,
   );
+  const warnings: typeof errors = [];
   const cuts: IAutoMovieGarmentCut[] = [];
   for (const [index, layer] of layers.entries()) {
     const garment: ReturnType<typeof readLayerGarment> = readLayerGarment(
@@ -87,6 +88,8 @@ export function dressingCuts(
       garment,
       Object.fromEntries(sections),
     );
+    for (const warning of result.warnings ?? [])
+      warnings.push({ ...warning, segments: [...path, ...warning.segments] });
     if (!result.success) {
       for (const error of result.errors)
         errors.push({ ...error, segments: [...path, ...error.segments] });
@@ -99,7 +102,8 @@ export function dressingCuts(
       errors.push(humanFinding("human.layers", "closure", path, "a sewn topology", "A flat pattern cannot be worn."));
     cuts.push(result.value);
   }
+  const told = warnings.length ? { warnings } : {};
   return errors.length
-    ? { success: false, value: null, errors }
-    : { success: true, value: cuts };
+    ? { success: false, value: null, errors, ...told }
+    : { success: true, value: cuts, ...told };
 }
