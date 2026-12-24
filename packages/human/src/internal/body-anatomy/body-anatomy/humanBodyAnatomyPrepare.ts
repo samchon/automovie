@@ -51,16 +51,11 @@ export function humanBodyAnatomyPrepare(
     return estimate[name].value;
   }
 
-  const sections = { chest: false, waist: false, hip: false };
   function box(level: IAutoMovieHumanBodyBox.Level): IAutoMovieHumanBodyBox.IPlaceResult {
     const fields: IAutoMovieHumanBodyBox.IFields =
       HUMAN_BODY_BOX_FIELDS[level];
-    const breadth: number | undefined = given[fields.breadth];
-    const depth: number | undefined = given[fields.depth];
-    sections[level] = breadth !== undefined || depth !== undefined ||
-      (level === "waist" && given.waistHeight !== undefined);
     return humanBodyBoxPlace(
-      { breadth, depth, girth: given[fields.girth] },
+      { breadth: given[fields.breadth], depth: given[fields.depth], girth: given[fields.girth] },
       { breadth: likely(fields.breadth), depth: likely(fields.depth), girth: likely(fields.girth) },
     );
   }
@@ -165,7 +160,7 @@ export function humanBodyAnatomyPrepare(
       given.bodyFatPercentage ??
       humanBodyFatNavy(sex, likely("stature"), likely("neckCircumference"), waist.girth, hip.girth),
   };
-  return { params, measures, foot, hand, sections };
+  return { params, measures, foot, hand };
 
   function foot(side: "left" | "right"): IAutoMovieHumanFootFrame.IDimensions {
     const own: NonNullable<IAutoMovieHumanExtremityDimensions["feet"]>["left"] | undefined =
