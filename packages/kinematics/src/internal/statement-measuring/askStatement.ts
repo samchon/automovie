@@ -8,6 +8,7 @@ import type { AskedDirection } from "./AskedDirection";
 import type { StatementAsk } from "./StatementAsk";
 import { askHold } from "./askHold";
 import { askKeys } from "./askKeys";
+import { askMeasure } from "./askMeasure";
 import { askRange } from "./askRange";
 import { askSurfaces } from "./askSurfaces";
 import { orderBounds } from "./orderBounds";
@@ -16,8 +17,8 @@ import { tellMeasured } from "./tellMeasured";
 /**
  * Read from a statement what it asks of a pose at one second.
  *
- * A statement that wishes nothing of a pose gives an empty list. A wish for a speed gives
- * none either, because no pose can fulfil it. What cannot be read is left out, and why is told.
+ * A statement that wishes nothing of a pose gives an empty list. A wish for a speed or a force
+ * gives none either, because no pose can fulfil it. What cannot be read is left out, and why is told.
  */
 export function askStatement(
   props: Pick<AutoMovieKinematicsStatementMeasuring.IProps, "staging" | "second" | "side" | "seconds" | "ways" | "moved" | "rolled">,
@@ -54,20 +55,8 @@ export function askStatement(
       if (statement.aim.type === "frame") return hold(false, statement.aim.hold ?? {}, statement.aim.tolerance);
       const { readers, aim } = resolveMeasures(resolved, seconds);
       const reader: IMeasureReader = readers[0]!;
-      if (reader.type === "rate") return [];
       const own: number = aim!.tolerance ?? (reader.type === "angle" ? tolerance.angle : tolerance.distance);
-      if (reader.type === "solids" || reader.type === "distance" || reader.type === "angle" || reader.type === "coordinate") {
-        const asked = orderBounds(askRange(aim!, second, side), own, number, findings);
-        return [reader.type === "solids" ? { type: "solids", asked, tolerance: own } : { type: "measure", reader, asked, tolerance: own }];
-      }
-      // The balance of a mass is kept by the edges of what carries it, not by a row of the pose.
-      if (reader.type === "support") return [];
-      findings.push(tellMeasured(
-        number, "uncalculated", "A measure of places, of turns, of one coordinate or of a distance",
-        `The measure ${reader.type} needs forces, areas or time, and no pose is solved for it. The movement is what everything else makes it.`,
-        "State what the pose shall be, and leave this measure to a condition.",
-      ));
-      return [];
+      return askMeasure(staging, number, reader, orderBounds(askRange(aim!, second, side), own, number, findings), own, findings);
     }
     case "keys":
       return [{ type: "values", values: askKeys(resolved, statement, seconds, second, side), tolerance: { ...tolerance, ...statement.tolerance } }];

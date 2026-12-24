@@ -9,16 +9,13 @@ import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureRange } from "./IMeasureRange";
 import type { IMeasureSource } from "./IMeasureSource";
-import type { ISubmergible } from "./ISubmergible";
-import type { ITrack } from "./ITrack";
 import type { ITrackEnd } from "./ITrackEnd";
-import { listSolids } from "./listSolids";
 import { prepareTrack } from "./prepareTrack";
+import { prepareVolume } from "./prepareVolume";
 import { rangeOf } from "./rangeOf";
 import { sampleMeasure } from "./sampleMeasure";
 import { sourceOpen } from "./sourceOpen";
 import { speedRange } from "./speedRange";
-import { submergeSolid } from "./submergeSolid";
 
 /**
  * The volume of a solid, or of the solids of one link, that lies below the XZ plane of a
@@ -34,25 +31,16 @@ export function sourceVolume(
   plane: IAutoMovieResolvedFrame,
   interval: IAutoMovieMotionInterval,
 ): IMeasureSource {
-  const parts: { readonly track: ITrack; readonly solid: ISubmergible }[] = [];
-  for (const { body, links, solids } of of.parts)
-    for (const [number, { solid, link }] of listSolids(context.staging.bodies[body]!.rig).entries()) {
-      if (!links.includes(link) && !solids.includes(number)) continue;
-      const prepared: ISubmergible | null = submergeSolid(solid);
-      if (!prepared || solid.kind === "terrain") return sourceOpen("m3", `an inside of the solid ${solid.id}`);
-      const frame: IAutoMovieResolvedFrame = { type: "fixed", body, link, site: -1, transform: solid.transform };
-      parts.push({ track: prepareTrack(context, plane, frame, interval), solid: prepared });
-    }
-  if (parts.length === 0) return sourceOpen("m3", "a solid of the volume");
-  const below = ({ below: read }: ISubmergible, { place, axes }: ITrackEnd): readonly [number, number] =>
-    read(place[1]!, axes[1]!, axes[4]!, axes[7]!);
+  const prepared = prepareVolume(context.staging, of);
+  if (typeof prepared === "string") return sourceOpen("m3", prepared);
+  const parts = prepared.map(({ frame, ...part }) => ({ ...part, track: prepareTrack(context, plane, frame, interval) }));
   const mean = ([least, most]: readonly [number, number]): number => (least + most) / 2;
   const read = (second: number, side: AutoMovieCompilerSide): IMeasureRange | IMeasureOpen => {
     let [least, most]: [number, number] = [0, 0];
-    for (const { track, solid } of parts) {
+    for (const { track, below } of parts) {
       const end: ITrackEnd | IMeasureOpen = track.read(second, side);
       if ("type" in end) return end;
-      const one = below(solid, end);
+      const one = below(end);
       [least, most] = [least + one[0], most + one[1]];
     }
     const value: number = mean([least, most]);
@@ -63,10 +51,10 @@ export function sourceVolume(
     cuts: parts.flatMap(({ track }) => track.cuts),
     enclose: (start, end) => {
       const sum = { least: 0, most: 0, first: 0, last: 0 };
-      for (const { track, solid } of parts) {
+      for (const { track, solid, below } of parts) {
         const span = track.span(start, end);
         if ("type" in span) return span;
-        const [from, to] = [below(solid, span.begin), below(solid, span.end)];
+        const [from, to] = [below(span.begin), below(span.end)];
         const travel: number = (solid.surface / 2) * (span.speed + solid.arm * span.turning) * span.seconds;
         sum.least += Math.max(0, speedRange(from[0], to[0], travel)[0]);
         sum.most += Math.min(solid.whole[1], speedRange(from[1], to[1], travel)[1]);

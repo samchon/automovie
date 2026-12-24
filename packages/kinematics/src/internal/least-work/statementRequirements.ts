@@ -18,6 +18,7 @@ import { freeSince } from "./freeSince";
 import { heldReads } from "./heldReads";
 import { keyFaults } from "./keyFaults";
 import { lockFaults } from "./lockFaults";
+import { measureFaults } from "./measureFaults";
 import { rateFaults } from "./rateFaults";
 import { statementBounds } from "./statementBounds";
 import { statementFaults } from "./statementFaults";
@@ -154,7 +155,9 @@ export function statementRequirements(
     if (inner.type === "coordinate") {
       const bounds: IMeasureBounds = statementBounds(one, schedule.seconds).get(null)!;
       exact((asked) => coordinateFaults(props, number, bounds, measure.type === "rate" ? 1 : 0, tolerance ?? null, asked));
-    } else if (inner.type !== "distance" && inner.type !== "angle") open(`The measure "${measure.type}" is not bounded over time here.`);
+    } else if (measure.type === "cover" || measure.type === "volume" || measure.type === "comfort") add((asked) => measureFaults(props, number, asked));
+    // No pose is solved for a force, a slip or a balance, and clearances come with the request. The report reads them all.
+    else if (inner.type !== "distance" && inner.type !== "angle") return;
     else if (measure.type === "rate") add((asked) => rateFaults(props, number, inner, asked));
     else add((asked) => statementFaults(props, number, null, asked));
   }

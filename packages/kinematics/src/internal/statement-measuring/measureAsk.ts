@@ -6,8 +6,10 @@ import type { IComparedRow } from "./IComparedRow";
 import type { IMeasuringScene } from "./IMeasuringScene";
 import type { StatementAsk } from "./StatementAsk";
 import { measureAim } from "./measureAim";
+import { measureComfort } from "./measureComfort";
 import { measureHold } from "./measureHold";
 import { measurePlace } from "./measurePlace";
+import { measureSeen } from "./measureSeen";
 import { measureSolids } from "./measureSolids";
 import { measureValues } from "./measureValues";
 
@@ -26,6 +28,10 @@ export function measureAsk(
       return takeStaged(measurePlace(scene, ask), findings) ?? [];
     case "measure":
       return takeStaged(measureAim(staging, scene, ask, statement), findings) ?? [];
+    case "seen":
+      return takeStaged(measureSeen(scene, ask), findings) ?? [];
+    case "comfort":
+      return takeStaged(measureComfort(staging, scene, ask, statement), findings) ?? [];
     case "values":
       return measureValues(staging, scene, ask, statement, findings);
     case "solids":

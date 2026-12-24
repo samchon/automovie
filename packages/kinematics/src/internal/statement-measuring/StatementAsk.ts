@@ -1,4 +1,5 @@
 import type {
+  AutoMovieStagingUnit,
   IAutoMovieResolvedCoordinateUse,
   IAutoMovieResolvedFrame,
   IAutoMovieRigidTransform,
@@ -6,9 +7,11 @@ import type {
   IAutoMovieTolerance,
 } from "@automovie/interface";
 
+import type { IComfortUse } from "../motion-measuring/IComfortUse";
 import type { IMeasureReader } from "../motion-measuring/IMeasureReader";
 import type { AskedDirection } from "./AskedDirection";
 import type { IAskedRange } from "./IAskedRange";
+import type { ISeenPart } from "./ISeenPart";
 import type { ISurfacesAsk } from "./ISurfacesAsk";
 
 /**
@@ -43,6 +46,23 @@ export type StatementAsk =
       /** One measure within bounds. */
       readonly type: "measure";
       readonly reader: Extract<IMeasureReader, { readonly type: "distance" | "angle" | "coordinate" }>;
+      readonly asked: IAskedRange;
+      readonly tolerance: number;
+    }
+  | {
+      /** The sum of what is read of some parts by how they stand in a frame. */
+      readonly type: "seen";
+      readonly base: IAutoMovieResolvedFrame;
+      readonly parts: readonly ISeenPart[];
+      readonly unit: AutoMovieStagingUnit;
+      readonly asked: IAskedRange;
+      readonly tolerance: number;
+    }
+  | {
+      /** What the values of some coordinates of a body cost by their comfort. */
+      readonly type: "comfort";
+      readonly body: number;
+      readonly uses: readonly IComfortUse[];
       readonly asked: IAskedRange;
       readonly tolerance: number;
     }

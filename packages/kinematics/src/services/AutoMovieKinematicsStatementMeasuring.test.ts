@@ -26,6 +26,7 @@ import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { drawChain } from "../internal/test/drawChain";
+import { drawRig } from "../internal/test/drawRig";
 import { drawWheel } from "../internal/test/drawWheel";
 import { movingTrack } from "../internal/test/movingTrack";
 import { nudgePose } from "../internal/test/nudgePose";
@@ -121,8 +122,8 @@ describe("A statement on a pose", (): void => {
   /** The frame `of` shall stand in the frame `around` as `hold` says. */
   const wish = (around: IAutoMovieFrameReference, of: IAutoMovieFrameReference, hold: NonNullable<Extract<IAutoMovieStagingGoal["aim"], { type: "frame" }>["hold"]> = {}, id: string = "asked"): IAutoMovieStagingStatement =>
     ({ type: "goal", id, location, when: { type: "moment", at: at("start") }, aim: { type: "frame", in: around, frame: of, hold } });
-  const wishFor = (measured: IAutoMovieStagingMeasure, within: { readonly least?: number; readonly most?: number } = { least: 0, most: 0 }): IAutoMovieStagingStatement =>
-    ({ type: "goal", id: "asked", location, when: { type: "moment", at: at("start") }, aim: { type: "measure", measure: measured, within } });
+  const wishFor = (measured: IAutoMovieStagingMeasure, within: { readonly least?: number; readonly most?: number } = { least: 0, most: 0 }, tolerance?: number): IAutoMovieStagingStatement =>
+    ({ type: "goal", id: "asked", location, when: { type: "moment", at: at("start") }, aim: { type: "measure", measure: measured, within, ...(tolerance === undefined ? {} : { tolerance }) } });
   const relate = (a: IAutoMovieFrameReference, b: IAutoMovieFrameReference, more: Partial<IAutoMovieStagingRelation> = {}): IAutoMovieStagingStatement =>
     ({ type: "relation", id: "asked", location, during: from, a, b, meet: "frames", hold: {}, ...more });
 
@@ -189,6 +190,8 @@ describe("A statement on a pose", (): void => {
     angle: wishFor({ type: "angle", a: shade, axisA: Z, b: tip, axisB: { x: 0, y: 1, z: 0 } }),
     signed: wishFor({ type: "angle", a: shade, axisA: Z, b: tip, axisB: { x: 0, y: 1, z: 0 }, about: { x: 1, y: 0, z: 0 } }),
     coordinate: wishFor({ type: "coordinate", coordinate: { body: "arm", of: "joint-2" } }),
+    cover: wishFor({ type: "cover", of: { type: "body", body: "block", frame: "under" }, on: { type: "body", body: "ground", frame: "top" } }, {}, 0.01),
+    volume: wishFor({ type: "volume", of: { body: "block", part: "box" }, plane: { type: "offset", from: WORLD, by: place(0, 0.42, 0, degrees(5, 0, 3)) } }, {}, 1e-4),
     surfaces: relate(frame("ground", "top"), frame("block", "under"), { meet: "surfaces" }),
     round: relate(frame("ball", "skin"), frame("block", "above"), { meet: "surfaces", hold: { x: { type: "open" }, z: { type: "open" } } }),
     drum: relate(frame("block", "above"), frame("drum", "tread"), { meet: "surfaces", hold: { x: { type: "open" }, z: { type: "open" } } }),
@@ -609,6 +612,49 @@ describe("A statement on a pose", (): void => {
     const answer = ask({ ...stated, staging: { ...stated.staging, statements } });
     assert.deepEqual(refuseStaged(answer).map(({ kind }) => kind), ["unsupported"]);
     near(valueOf(answer.value, "y"), 0.4, 1e-12);
+  });
+
+  test("a covered area, a volume below a plane and a comfort change as they do by hand", (): void => {
+    const column = ({ rows, derivative }: AutoMovieKinematicsStatementMeasuring.IMeasured, index: number): readonly [value: number, change: number] => {
+      assert.equal(rows.length, 1);
+      return [rows[0]!.value, derivative[index]!];
+    };
+    // The upper block of 0.6 m stands out by 0.15 m along x, and a shift of its own root is the first column.
+    const blocks: stateBodies.IStated = stateBodies({
+      bodies: [{ rig: BLOCK, id: "low", fixed: true }, { rig: BLOCK, id: "high", place: place(0.15, 0.2, 0) }],
+      statements: [wishFor({ type: "cover", of: { type: "body", body: "high", frame: "under" }, on: { type: "body", body: "low", frame: "above" } }, { least: 1 }, 0.01)],
+    });
+    const [share, out] = column(acceptStaged(ask(blocks, { unknowns: blocks.unknowns })), 0);
+    near(share, 0.75, 1e-9);
+    near(out, -1 / 0.6, 1e-6);
+    // Half of a ball lies below a plane through its centre, and the plane cuts it in a full circle.
+    const sunk: stateBodies.IStated = stateBodies({
+      bodies: [{ rig: BALL, place: place(3, 1, 2) }],
+      statements: [wishFor({ type: "volume", of: { body: "ball", part: "round" }, plane: { type: "offset", from: WORLD, by: place(0, 1, 0) } }, { most: 0 }, 1e-4)],
+    });
+    const [below, rise] = column(acceptStaged(ask(sunk, { unknowns: sunk.unknowns })), 1);
+    near(below, (2 * Math.PI * 0.15 ** 3) / 3, 1e-12);
+    near(rise, -Math.PI * 0.15 ** 2, 1e-8);
+    // A square costs its factor times the square of the radians beyond rest, on either side its own.
+    const rig: IAutoMovieRig = drawRig([-1, 0, 1], () => ({ comfort: { type: "square", below: 5, above: 2 } }));
+    const bent: stateBodies.IStated = stateBodies({
+      bodies: [{ rig, values: [{ of: "j1", value: 20 }, { of: "j2", value: -30 }] }],
+      statements: [wishFor({ type: "comfort", body: rig.id }, { most: 0.5 }, 0.01)],
+    });
+    const measured = acceptStaged(ask(bent, { unknowns: bent.unknowns }));
+    const degree: number = Math.PI / 180;
+    const [cost, first] = column(measured, 6);
+    near(cost, 2 * (20 * degree) ** 2 + 5 * (30 * degree) ** 2, 1e-12);
+    near(first, 4 * 20 * degree ** 2, 1e-12);
+    near(measured.derivative[7]!, -10 * 30 * degree ** 2, 1e-12);
+  });
+
+  test("a wish for a power asks nothing of a pose, and a comfort that no rig states is told", (): void => {
+    const power = ask(mixed(wishFor({ type: "power", body: "arm" }, { most: 10 }, 1)));
+    assert.ok(power.success);
+    assert.deepEqual([power.value.rows, power.warnings ?? []], [[], []]);
+    const comfort = ask(mixed(wishFor({ type: "comfort", body: "ball" }, { most: 1 }, 0.1)));
+    assert.deepEqual([refuseStaged(comfort).map(({ kind }) => kind), comfort.value.rows], [["missing"], []]);
   });
 
   test("a wish for balance leaves the pose free and is no fault of it", (): void => {

@@ -1,12 +1,4 @@
-import { AutoMovieGeometryPlanarAreaOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type {
-  AutoMovieCompilerSide,
-  AutoMovieVector2Tuple,
-  IAutoMovieMotionInterval,
-  IAutoMovieResolvedFrame,
-  IAutoMovieResolvedFrameFixed,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieCompilerSide, IAutoMovieMotionInterval, IAutoMovieResolvedFrame } from "@automovie/interface";
 
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
@@ -15,13 +7,8 @@ import type { IMeasureSource } from "./IMeasureSource";
 import type { ITrack } from "./ITrack";
 import type { ITrackEnd } from "./ITrackEnd";
 import type { ITrackSpan } from "./ITrackSpan";
-import { anchorFrame } from "./anchorFrame";
-import { commonArea } from "./commonArea";
-import { cutOutline } from "./cutOutline";
-import { findSite } from "./findSite";
 import { heightRange } from "./heightRange";
-import { outlineSurface } from "./outlineSurface";
-import { pointAxis } from "./pointAxis";
+import { prepareCover } from "./prepareCover";
 import { prepareTrack } from "./prepareTrack";
 import { rangeOf } from "./rangeOf";
 import { sampleMeasure } from "./sampleMeasure";
@@ -42,33 +29,11 @@ export function sourceCover(
   on: IAutoMovieResolvedFrame,
   interval: IAutoMovieMotionInterval,
 ): IMeasureSource {
-  const outline = (frame: IAutoMovieResolvedFrame): readonly AutoMovieVector2Tuple[] | string => {
-    const fixed: IAutoMovieResolvedFrameFixed | null = anchorFrame(frame);
-    if (!fixed || fixed.body < 0 || fixed.site < 0) return "surface of a frame without a site";
-    const { rig } = context.staging.bodies[fixed.body]!;
-    const { id, surface } = findSite(rig, fixed.site);
-    return outlineSurface(surface) ?? `surface of ${id}`;
-  };
-  const siteOf = (frame: IAutoMovieResolvedFrame): IAutoMovieResolvedFrame => {
-    // The outline is stated in the site's own frame, whatever place on it was named.
-    const fixed: IAutoMovieResolvedFrameFixed = anchorFrame(frame)!;
-    const { on: owner } = findSite(context.staging.bodies[fixed.body]!.rig, fixed.site);
-    return owner.type === "link" ? { ...fixed, transform: owner.frame } : fixed;
-  };
-  const [own, other] = [outline(of), outline(on)];
-  if (typeof own === "string") return sourceOpen("share", own);
-  if (typeof other === "string") return sourceOpen("share", other);
-  const [parts, base] = [cutOutline(own), cutOutline(other)];
-  const area: number = Math.abs(AutoMovieGeometryPlanarAreaOperations.measureTuplePlanarArea(own));
-  if (!parts || !base) return sourceOpen("share", "surface with an outline that does not cross itself");
-  const corners: readonly IAutoMovieVector3[] = own.map(([x, z]) => ({ x, y: 0, z }));
-  const length: number = own.reduce((sum, [x, z], index) => {
-    const [nx, nz] = own[(index + 1) % own.length]!;
-    return sum + Math.sqrt((nx - x) ** 2 + (nz - z) ** 2);
-  }, 0);
-  const arm: number = Math.max(...corners.map(AutoMovieGeometryVector3.length));
+  const cover = prepareCover(context.staging, of, on);
+  if (typeof cover === "string") return sourceOpen("share", cover);
+  const { area, arm, base, corners, frame, length, share } = cover;
   const near: number = context.staging.staging.tolerance.distance;
-  const track: ITrack = prepareTrack(context, siteOf(on), siteOf(of), interval);
+  const track: ITrack = prepareTrack(context, base, frame, interval);
 
   /** Whether the site lies on the other one over a span, or why that has no answer. */
   const lies = (span: ITrackSpan): boolean | IMeasureOpen => {
@@ -81,16 +46,6 @@ export function sourceCover(
     const halve: boolean = found.some((one) => one === null);
     return { type: "open", missing: "a site that lies on the other one with all its corners or none", halve };
   };
-  const share = ({ place, axes }: ITrackEnd): number =>
-    commonArea(
-      parts.map((part) =>
-        part.map(([x, z]): AutoMovieVector2Tuple => {
-          const at: IAutoMovieVector3 = pointAxis(axes, { x, y: 0, z });
-          return [place[0]! + at.x, place[2]! + at.z];
-        }),
-      ),
-      base,
-    ) / area;
   const read = (second: number, side: AutoMovieCompilerSide): IMeasureRange | IMeasureOpen => {
     const end: ITrackEnd | IMeasureOpen = track.read(second, side);
     if ("type" in end) return end;
