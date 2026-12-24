@@ -2,7 +2,10 @@ import type {
   IAutoMovieResolvedPose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsEasedStep } from "@automovie/kinematics";
+import {
+  AutoMovieKinematicsCoordinateTolerance,
+  type AutoMovieKinematicsEasedStep,
+} from "@automovie/kinematics";
 
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IArrival } from "./IArrival";
@@ -157,6 +160,13 @@ export function fitRates(
       meet.time.peak,
       way,
       roomBehind(timed, answer.pose, one),
+      one.freedom === "root"
+        ? 0
+        : AutoMovieKinematicsCoordinateTolerance.allowance({
+            rig: staging.bodies[one.body]!.rig,
+            coordinate: one.freedom,
+            tolerance: staging.staging.tolerance,
+          }),
     );
     if (!step.success) return step;
     const seconds: number = (step.value.product * way) / rate;

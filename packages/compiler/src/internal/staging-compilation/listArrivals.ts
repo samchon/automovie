@@ -6,7 +6,10 @@ import type {
   IAutoMovieResolvedPose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsEasedStep } from "@automovie/kinematics";
+import {
+  AutoMovieKinematicsCoordinateTolerance,
+  type AutoMovieKinematicsEasedStep,
+} from "@automovie/kinematics";
 
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IArrival } from "./IArrival";
@@ -109,6 +112,11 @@ export function listArrivals(
                 value,
                 way,
               ),
+              AutoMovieKinematicsCoordinateTolerance.allowance({
+                rig: staging.bodies[body]!.rig,
+                coordinate: freedom,
+                tolerance: staging.staging.tolerance,
+              }),
             )
           : passes.shapeStep({
               peak: time.peak,
