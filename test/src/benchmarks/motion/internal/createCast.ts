@@ -3,18 +3,15 @@ import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieHumanInput,
-  IAutoMovieInstantReference,
   IAutoMovieModelDeclaration,
-  IAutoMovieRigidTransform,
-  IAutoMovieStaging,
-  IAutoMovieStagingBody,
   IAutoMovieStagingStatement,
-  IAutoMovieVector3,
 } from "@automovie/interface";
-import type * as Motions from "@automovie/motions";
 
+import type { sdkCruise } from "../../../fixtures/e2e-template-sdk/internal/sdkCruise.ts";
+import type { sdkDrive } from "../../../fixtures/e2e-template-sdk/internal/sdkDrive.ts";
 import type { sdkFrames } from "../../../fixtures/e2e-template-sdk/internal/sdkFrames.ts";
 import type { sdkStage } from "../../../fixtures/e2e-template-sdk/internal/sdkStage.ts";
+import type { sdkTrot } from "../../../fixtures/e2e-template-sdk/internal/sdkTrot.ts";
 import type { sdkWalk } from "../../../fixtures/e2e-template-sdk/internal/sdkWalk.ts";
 import type { IMotionStage } from "../stages/IMotionStage.ts";
 
@@ -26,8 +23,8 @@ interface IKind {
   /** The model that every subject of the kind shares, absent for a person. */
   model?(modules: createCast.IModules): IAutoMovieModelDeclaration;
 
-  /** Metres per second along `+Z` at which its root goes from the first moment to the last one. 0, its acts move it. */
-  readonly speed: number;
+  /** Metres per second along `+Z` at which its root goes from the first moment to the last one. Absent, its acts move it. */
+  speed?(modules: createCast.IModules): number;
 
   /** What it does at a place of the floor. */
   acts(props: IActs): readonly IAutoMovieStagingStatement[];
@@ -51,76 +48,29 @@ const LOCATION: IAutoMovieCompilerLocation = {
 /** Subjects in a row before the next row begins. */
 const COLUMNS = 20;
 
-/**
- * Seconds of one stride of a dog's trot, seconds for which a fore and a hind foot stand in it, and
- * the one speed at which they were measured: Choi et al. (2021), doi:10.3390/s21196366, Table 1.
- */
-const TROT = { stride: 0.57, fore: 0.23, hind: 0.21, speed: 2.69 } as const;
+/** Strides of each dog. The whole cast plays as long as the dogs trot. */
 const STRIDES = 5;
-
-/** The whole cast plays as long as the dogs trot. */
-const SECONDS: number = STRIDES * TROT.stride;
 
 const KINDS = {
   /** A person who walks 1.25 m and stops. */
   person: {
-    spacing: { x: 1.5, z: 4 }, speed: 0,
+    spacing: { x: 1.5, z: 4 },
     acts: ({ modules: { sdkWalk, sdkFrames }, id, at }: IActs) => [sdkWalk({
       id: `${id}Walks`, person: id, location: LOCATION, from: sdkFrames.moment("start"), at, metres: 1.25, steps: 4, seconds: 0.55, within: 0.02,
     })],
   },
-  /**
-   * A dog that trots through its place at one speed.
-   *
-   * At the first and the last moment the left fore and the right hind foot are in the middle of
-   * their stance, and the other two pass them in the air. That both feet of a pair go together
-   * is a choice of the staging.
-   */
+  /** A dog that trots through its place at one speed. */
   dog: {
-    spacing: { x: 1.5, z: 9 }, speed: TROT.speed,
+    spacing: { x: 1.5, z: 9 }, speed: ({ sdkTrot }: createCast.IModules) => sdkTrot.SPEED,
     model: ({ archetypes }: createCast.IModules) =>
       archetypes.AutoMovieArchetypeDog.create({ id: "dog", location: LOCATION, mass: 22 }, 1),
-    acts: ({ modules: { motions, sdkFrames }, id }: IActs) => {
-      const { beside, moment, near, on, stood } = sdkFrames;
-      const start: IAutoMovieInstantReference = moment("start");
-      const foot = (limb: string, first: boolean) => {
-        const seconds: number = limb.endsWith("Fore") ? TROT.fore : TROT.hind;
-        // Where the foot stands follows from where the body is in the middle of its stance.
-        const stands = (share: number) => ({
-          a: beside(sdkFrames.facing(stood(on(id, limb), start)), { z: share * TROT.stride * TROT.speed }), b: on(id, limb), hold: near(20),
-        });
-        const [middle, bears]: readonly [number, number] = [first ? 1 : 0.5, seconds / TROT.stride];
-        return {
-          beside: { ...stands(0), from: start, to: moment("start", seconds / 2) },
-          end: {
-            id: limb, phase: middle - bears / 2, hangs: !first, limb: null,
-            contacts: [{ ...stands(middle), from: 0, to: bears, begin: { over: 0, clear: 0.04 }, end: { over: 0, clear: 0.04 } }],
-          },
-        } as const;
-      };
-      const [left, right] = [foot("leftFore", true), foot("rightHind", true)];
-      return [motions.AutoMovieMotionPassage.steps({
-        id: `${id}Trots`, location: LOCATION, from: start,
-        ends: [left.end, right.end, foot("rightFore", false).end, foot("leftHind", false).end], beside: [left.beside, right.beside],
-        period: { least: TROT.stride, most: TROT.stride }, count: STRIDES,
-        shift: { in: { type: "world" }, by: { position: { x: 0, y: 0, z: TROT.stride * TROT.speed }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-        carrier: null, balanced: [],
-      })];
-    },
+    acts: ({ modules: { sdkTrot }, id }: IActs) => [sdkTrot.steps({ id: `${id}Trots`, dog: id, location: LOCATION, strides: STRIDES })],
   },
   /** A car that rolls straight on at walking pace. */
   car: {
-    spacing: { x: 4, z: 12 }, speed: 3,
+    spacing: { x: 4, z: 12 }, speed: () => 3,
     model: ({ car }: createCast.IModules) => car("car"),
-    acts: ({ compiler, modules: { motions, sdkFrames }, id, model }: IActs) => {
-      const gear = compiler.model.product(model!, { type: "runningGear" });
-      if (!gear.success) throw new Error(JSON.stringify(gear.errors));
-      if (gear.value === null || !("wheels" in gear.value)) throw new Error(`${model!.id} has no wheels.`);
-      return gear.value.wheels.map(({ spin }) => motions.AutoMovieMotionContact.roll({
-        id: `${id} ${spin} rolls`, location: LOCATION, from: sdkFrames.moment("start"),
-        a: sdkFrames.on("floor", "top"), b: sdkFrames.on(id, `${spin}#tread`), way: null, lasts: null,
-      }));
-    },
+    acts: ({ compiler, modules: { sdkDrive }, id, model }: IActs) => sdkDrive(compiler, model!, id, LOCATION).rolls,
   },
 } as const satisfies Readonly<Record<string, IKind>>;
 
@@ -151,33 +101,21 @@ export function createCast(
     const member: IMember = cast[index % cast.length]!;
     return { ...member, id: `${member.name}-${index}`, at: { x: spacing.x * (index % COLUMNS), z: spacing.z * Math.floor(index / COLUMNS) } };
   });
-  const { sdkFrames, sdkStage, person } = modules;
-  const staging: IAutoMovieStaging = sdkStage(compiler, {
-    id: "cast", location: LOCATION, end: sdkFrames.moment("start", SECONDS),
+  const { sdkCruise, sdkFrames, sdkStage, sdkTrot, person } = modules;
+  const seconds: number = STRIDES * sdkTrot.STRIDE;
+  const staging = sdkStage(compiler, {
+    id: "cast", location: LOCATION, end: sdkFrames.moment("start", seconds),
     floor: 10 + Math.max(...subjects.flatMap(({ at }: ISubject): number[] => [at.x, at.z])) + spacing.z,
     people: subjects.flatMap(({ id, model, at }: ISubject) => model === null ? [{ id, human: person, at }] : []),
     things: subjects.flatMap(({ id, model, at }: ISubject) => model === null ? [] : [{ id, model, at: { ...at, y: 0 } }]),
-    statements: [],
+    statements: subjects.flatMap(({ id, kind, model, at }: ISubject): readonly IAutoMovieStagingStatement[] => kind.acts({ compiler, modules, id, model, at })),
   });
-  const bodies: ReadonlyMap<string, IAutoMovieStagingBody> = new Map(staging.bodies.map((body: IAutoMovieStagingBody) => [body.id, body]));
-  const speeds: ReadonlyMap<string, number> = new Map(subjects.map(({ id, kind }: ISubject) => [id, kind.speed]));
   return {
     declarations: [...new Set(subjects.map(({ model }: ISubject) => model ?? person))],
-    staging: {
-      ...staging,
-      // Who goes at one speed already has it at the first moment.
-      bodies: staging.bodies.map((body: IAutoMovieStagingBody): IAutoMovieStagingBody => {
-        const speed: number = speeds.get(body.id) ?? 0;
-        return speed === 0 ? body : { ...body, start: { ...body.start!, velocity: { linear: { x: 0, y: 0, z: speed } } } };
-      }),
-      statements: [
-        ...staging.statements,
-        ...subjects.flatMap(({ id, kind, model, at }: ISubject): readonly IAutoMovieStagingStatement[] => [
-          ...(kind.speed === 0 ? [] : [straight(modules, id, bodies.get(id)!.start!.place, kind.speed)]),
-          ...kind.acts({ compiler, modules, id, model, at }),
-        ]),
-      ],
-    },
+    staging: sdkCruise(staging, subjects.flatMap(({ id, kind }: ISubject) => {
+      const speed: number | undefined = kind.speed?.(modules);
+      return speed === undefined ? [] : [{ body: id, speed, seconds }];
+    })),
   };
 }
 
@@ -198,12 +136,12 @@ export declare namespace createCast {
     /** The models of the cast's animals. */
     readonly archetypes: typeof Archetypes;
 
-    /** The movements the cast performs. */
-    readonly motions: typeof Motions;
-
-    /** The frames that the stagings name, the floor with who stands on it, and a walk. */
+    /** The frames that the stagings name, the floor with who stands on it, and the ways to go. */
     readonly sdkFrames: typeof sdkFrames;
     readonly sdkStage: typeof sdkStage;
+    readonly sdkCruise: typeof sdkCruise;
+    readonly sdkDrive: typeof sdkDrive;
+    readonly sdkTrot: typeof sdkTrot;
     readonly sdkWalk: typeof sdkWalk;
 
     /** The body of every person. */
@@ -212,17 +150,4 @@ export declare namespace createCast {
     /** Declare the car under an id. */
     readonly car: (id: string) => IAutoMovieModelDeclaration;
   }
-}
-
-/** The root goes straight ahead from its place at one unchanging speed, to the last moment. */
-function straight({ sdkFrames }: createCast.IModules, id: string, { position, rotation }: IAutoMovieRigidTransform, speed: number): IAutoMovieStagingStatement {
-  const [start, end] = [sdkFrames.moment("start"), sdkFrames.moment("start", SECONDS)];
-  const velocity: IAutoMovieVector3 = { x: 0, y: 0, z: speed };
-  return {
-    type: "path", id: `${id} goes`, location: LOCATION, during: { type: "interval", from: start, to: end }, pace: { type: "keyed" },
-    course: {
-      type: "points", frame: sdkFrames.on(id), in: { type: "world" }, attitude: { type: "keyed", keys: [{ at: start, rotation }] },
-      points: [{ place: position, at: start, velocity }, { place: { ...position, z: position.z + speed * SECONDS }, at: end, velocity }],
-    },
-  };
 }

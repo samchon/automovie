@@ -1,6 +1,7 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieRigidTransform,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
@@ -63,6 +64,7 @@ export function sdkPlay(label: string, compiler: AutoMovieCompiler, staging: IAu
 
   return {
     motion,
+    read: (second, side) => reader.value.read(side === undefined ? { second } : { second, side }),
     second: (id) => {
       const found = motion.instants.find(({ statement }) => statement.path.join("/") === id);
       assert.ok(typeof found?.second === "number", `${label}: ${id} never came`);
@@ -87,6 +89,9 @@ export declare namespace sdkPlay {
   /** A staging that plays. */
   export interface IPlayed {
     readonly motion: IAutoMovieStagedMotion;
+
+    /** Every body at a second. Without a side, as it goes on from there. */
+    read(second: number, side?: AutoMovieCompilerSide): IAutoMovieStagedSample;
 
     /** The second of a declared moment, such as `walks/land1`. */
     second(id: string): number;
