@@ -114,17 +114,17 @@ function cycling(): IStagedCase {
 
 /** Legs, trunk and arms pull the handle one after the other, and go back the other way round. */
 function rowing(): IStagedCase {
-  // Metres from the feet's end of the rail, where the hips, the chest over them and the handle are.
+  // The machine fixes the foot plates. The hips, the chest over them and the handle go so far from there as the legs, the trunk and the arms are long.
   const at = (hips: number, lean: number, handle: number | null): IPose => ({
-    hips: { z: hips - ROWER }, chest: { z: hips - ROWER + lean }, arms: LOOSE, hands: GRIPPED,
-    ...(handle === null ? {} : { feet: [{ frame: shifted(onPart("machine", "leftGrip"), { x: -0.125 }), in: { type: "world" }, place: { x: 0, z: handle }, spread: { distance: 0.03, angle: 10 } }] }),
+    over: { z: PLATES - ROWER }, hips: limbs.metres({ z: hips }), chest: limbs.metres({ z: hips + lean }), arms: LOOSE, hands: GRIPPED,
+    ...(handle === null ? {} : { feet: [{ frame: shifted(onPart("machine", "leftGrip"), { x: -0.125 }), in: shifted({ type: "world" }, { z: PLATES }), place: { x: 0, z: limbs.metre(handle) }, spread: { distance: 0.03, angle: 10 } }] }),
   });
-  const [caught, driven, finished, away]: readonly [IPose, IPose, IPose, IPose] = [at(0.25, 0.13, 0.9), at(-0.17, 0.045, 0.36), at(-0.17, -0.065, -0.03), at(-0.17, 0.045, 0.34)];
+  const [caught, driven, finished, away]: readonly [IPose, IPose, IPose, IPose] = [at(-0.51, 0.13, 0.14), at(-0.93, 0.045, -0.4), at(-0.93, -0.065, -0.79), at(-0.93, 0.045, -0.42)];
   const raised = (side: AutoMovieBodySide): IPose => ({ hips: {}, arms: LOOSE, feet: [floorWay.raised(`${side}Foot`, { y: 0.48, z: 0.5 })] });
   const handle = onPart("machine", "leftGrip");
   return satCase("machine-rowing", { on: { x: 0, y: SEAT, z: ROWER } }, {
     positions: [
-      { ...raised("right"), name: "rightUp", arrives: 0.5 }, { hips: {}, arms: LOOSE, name: "rightOn", arrives: 0.4 }, { ...raised("left"), name: "leftUp", arrives: 0.5 }, { hips: {}, arms: LOOSE, name: "leftOn", arrives: 0.4 }, { ...at(0.25, 0.13, null), name: "catch1", arrives: 0.9 },
+      { ...raised("right"), name: "rightUp", arrives: 0.5 }, { hips: {}, arms: LOOSE, name: "rightOn", arrives: 0.4 }, { ...raised("left"), name: "leftUp", arrives: 0.5 }, { hips: {}, arms: LOOSE, name: "leftOn", arrives: 0.4 }, { ...at(-0.51, 0.13, null), name: "catch1", arrives: 0.9 },
       ...TWICE.flatMap((n) => [{ ...driven, name: `legsEnd${n}`, arrives: 0.6 }, { ...finished, name: `finish${n}`, arrives: 0.4 }, { ...away, name: `handsAway${n}`, arrives: 0.4 }, { ...caught, name: n === 1 ? "catch2" : "returned", arrives: 0.8 }]),
     ],
     contacts: [
@@ -187,10 +187,10 @@ function turning(body: string, of: string, rows: readonly (readonly [when: numbe
   return AutoMovieMotionPosture.play({ id: `${body} turns`, location: here(), from: STAGE_START, body, pace: { type: "keyed" }, keys: [first!, ...others] });
 }
 
-/** Metres that a part goes along the ground between two moments. */
+/** How far a part goes along the ground between two moments, as metres of the figure whose hips are 0.93 m high. */
 function along(part: seen.IPart, from: string, to: string, least: number, most: number): NonNullable<setCase.ISet["also"]> {
   const back: boolean = to.startsWith("legsEnd") || to.startsWith("finish");
-  return [seen.moved(part, `set/${from}`, `set/${to}`, least === 0 ? { least: -most, most } : { least, most }, { x: 0, y: 0, z: back ? -1 : 1 })];
+  return [seen.moved(part, `set/${from}`, `set/${to}`, { least: limbs.metre(least === 0 ? -most : least), most: limbs.metre(most) }, { x: 0, y: 0, z: back ? -1 : 1 })];
 }
 
 /** What the person sits on, which may itself move. */
@@ -210,10 +210,11 @@ const THRICE: readonly number[] = [1, 2, 3];
 const HOP: number = 0.19;
 const APEX: number = (STAGE_GRAVITY * HOP ** 2) / 8;
 
-/** Metres of an arm of the crank, from the ground to the seat of the rower, and ahead to where the person sits on it at the begin. */
+/** Metres of an arm of the crank, from the ground to the seat of the rower, and from the middle of the rail ahead to where the person sits at the begin and to the middle of the foot plates. */
 const CRANK: number = 0.165;
 const SEAT: number = 0.3556;
 const ROWER: number = 0.05;
+const PLATES: number = 0.76;
 
 const LOOSE = [0, 5] as const;
 const GRIPPED = onSides({ fingers: FINGERS.gripped });
