@@ -1,7 +1,5 @@
 export * from "./AutoMovieArchetypeCamera";
 export * from "./AutoMovieArchetypeDesktopKeyboard";
-export * from "./AutoMovieArchetypeDevice";
-export * from "./AutoMovieArchetypeKeyboard";
 export * from "./AutoMovieArchetypeLaptop";
 export * from "./AutoMovieArchetypePhone";
 export * from "./AutoMovieArchetypeRadio";

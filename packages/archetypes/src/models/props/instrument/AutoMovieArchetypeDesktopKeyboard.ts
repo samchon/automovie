@@ -1,11 +1,15 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { DESKTOP_KEYBOARD_BUILD } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_BUILD";
+import { KEYBOARD_HARDWARE_PITCH } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_PITCH";
+import { KEYBOARD_HARDWARE_UNITS } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_UNITS";
+import { DESKTOP_KEYBOARD_MODELS } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_MODELS";
 import { createDesktopKeyboardArchetype } from "../../../internal/handheld-electronics/createDesktopKeyboardArchetype";
-import type { AutoMovieArchetypeKeyboard } from "./AutoMovieArchetypeKeyboard";
 import { DESKTOP_KEYBOARD_COLORS } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_COLORS";
 
 /** A desktop keyboard with measured layouts and interaction surfaces. */
@@ -43,10 +47,20 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
   export type Model = "numericKeypad" | "touchId";
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The board's outside dimensions and its margin in metres and the whole mass in
+   * kilograms. A keyboard reads `width`, `depth`, `height`, `mass` and `margin`; the
+   * others belong to a laptop, whose deck is the same keyboard.
    */
-  export type Dimension = AutoMovieArchetypeKeyboard.Dimension;
+  export type Dimension =
+    | "width"
+    | "depth"
+    | "height"
+    | "mass"
+    | "margin"
+    | "closedHeight"
+    | "lidThickness"
+    | "lidMass"
+    | "opening";
 
   /**
    * The affordance ids. The keyboard lies flat with its front edge toward `+Z`,
@@ -55,20 +69,122 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
    * - `keys`: five 19.05 mm rows with the supplied front and side margin.
    * - `homeRow`: the home row, the third row from the front, ten keys wide and
    *   one key deep, framed at its middle, where the fingers rest to type.
-   * - Each character of the US layout (`AutoMovieArchetypeKeyboard.Key`): that
+   * - Each character of the US layout (`Key`): that
    *   key's cap, a key-pitch square at its centre, with the rows staggered as
    *   on an ANSI keyboard.
-   * - Each other key (`AutoMovieArchetypeKeyboard.NamedKey`): that key's cap.
+   * - Each other key (`NamedKey`): that key's cap.
    * - `aPress`, `digit1Press`, `enterPress` and so on
-   *   (`AutoMovieArchetypeKeyboard.Press`): the joint that presses the key; the
+   *   (`Press`): the joint that presses the key; the
    *   key's site goes down with it.
    */
   export type Affordance =
     | "homeRow"
     | "keys"
-    | AutoMovieArchetypeKeyboard.Key
-    | AutoMovieArchetypeKeyboard.NamedKey
-    | AutoMovieArchetypeKeyboard.Press;
+    | Key
+    | NamedKey
+    | Press;
+
+  /** The joint that presses each key down along `-Y`. */
+  export type Press = `${KeyName}Press`;
+
+  /**
+   * The name of every key, after the standard key codes of browsers with a letter
+   * for a letter. A key's cap is the part `<name>Cap`.
+   */
+  export type KeyName =
+    | Exclude<Key, Digit | "`" | "-" | "=" | "[" | "]" | "\\" | ";" | "'" | "," | "." | "/" | " ">
+    | `digit${Digit}`
+    | "backquote"
+    | "minus"
+    | "equal"
+    | "bracketLeft"
+    | "bracketRight"
+    | "backslash"
+    | "semicolon"
+    | "quote"
+    | "comma"
+    | "period"
+    | "slash"
+    | "space"
+    | NamedKey;
+
+  /** The digit keys' characters. */
+  export type Digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
+
+  /**
+   * The keys that type no character, each also the id of its contact site: one
+   * pitch deep and as wide as the key.
+   */
+  export type NamedKey =
+    | "backspace"
+    | "tab"
+    | "capsLock"
+    | "enter"
+    | "shiftLeft"
+    | "shiftRight"
+    | "controlLeft"
+    | "metaLeft"
+    | "altLeft"
+    | "altRight"
+    | "metaRight"
+    | "menu"
+    | "controlRight";
+
+  /**
+   * The character keys' site ids, one per character of the US layout and named by
+   * it in lower case, with `" "` for the space bar. Each is a key-pitch square at
+   * the key's centre in the frame of `keys`, with `+Y` up on the key's top, and
+   * goes down with the key.
+   */
+  export type Key =
+    | "a"
+    | "b"
+    | "c"
+    | "d"
+    | "e"
+    | "f"
+    | "g"
+    | "h"
+    | "i"
+    | "j"
+    | "k"
+    | "l"
+    | "m"
+    | "n"
+    | "o"
+    | "p"
+    | "q"
+    | "r"
+    | "s"
+    | "t"
+    | "u"
+    | "v"
+    | "w"
+    | "x"
+    | "y"
+    | "z"
+    | "0"
+    | "1"
+    | "2"
+    | "3"
+    | "4"
+    | "5"
+    | "6"
+    | "7"
+    | "8"
+    | "9"
+    | "`"
+    | "-"
+    | "="
+    | "["
+    | "]"
+    | "\\"
+    | ";"
+    | "'"
+    | ","
+    | "."
+    | "/"
+    | " ";
 
   /** A maker's keyboard or one of the author's own sizes. */
   export type IParams = IPublishedParams | ISpecimenParams;
@@ -133,4 +249,18 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
 
   /** The authored colours of a desktop keyboard whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = DESKTOP_KEYBOARD_COLORS;
+
+  /** Units of every dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = KEYBOARD_HARDWARE_UNITS;
+
+  /** Each model's sizes and mass as its maker states them, taken whole. */
+  export const MODELS: Readonly<
+    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
+  > = DESKTOP_KEYBOARD_MODELS;
+
+  /** Distance between the centres of two neighbouring keys, metres. */
+  export const PITCH: number = KEYBOARD_HARDWARE_PITCH;
+
+  /** No dimension has a sampling range; every figure is a model's or the author's. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = {};
 }

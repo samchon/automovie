@@ -1,6 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import type { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -212,4 +211,4 @@ export function declarePhone(
   };
 }
 
-type Dimension = AutoMovieArchetypeDevice.Dimension;
+type Dimension = AutoMovieArchetypePhone.Dimension;

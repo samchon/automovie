@@ -1,6 +1,5 @@
 import { KEYBOARD_INPUTS } from "./internal/KEYBOARD_INPUTS";
 import { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
-import { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
 import { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
 import { AutoMovieArchetypeTablet } from "../../models/props/instrument/AutoMovieArchetypeTablet";
@@ -92,10 +91,6 @@ const LAPTOP_SCREEN: readonly IArchetypePromise[] = (
 
 /** The devices' cases. */
 export const deviceCases: Readonly<Record<string, IArchetypeCase>> = {
-  "device-dispatch-phone-screen": {
-    create: () => AutoMovieArchetypeDevice.create({ kind: "phone" }, 1),
-    promises: screenPromises("glass", { axis: "z", side: "max" }),
-  },
   "device-phone-screen": {
     create: () => AutoMovieArchetypePhone.create({ }, 1),
     promises: screenPromises("glass", { axis: "z", side: "max" }),

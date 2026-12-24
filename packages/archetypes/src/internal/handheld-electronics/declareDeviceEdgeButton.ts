@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
+import type { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -29,7 +29,7 @@ export function declareDeviceEdgeButton(
   edge: "x-min" | "x-max" | "y-max",
   at: Length,
   key: Readonly<Record<"length" | "breadth" | "depth" | "travel", Length>>,
-  fit: Pick<AutoMovieArchetypeDevice.IEdgeKey, "plate" | "opening" | "room">,
+  fit: Pick<AutoMovieArchetypePhone.IEdgeKey, "plate" | "opening" | "room">,
   frame: Readonly<Record<"depth" | "z", Length>>,
   colors: Readonly<Record<"key" | "plate", string>>,
 ): IDeviceEdgeButton {
@@ -118,7 +118,7 @@ export function declareDeviceEdgeButton(
     ],
   };
 }
-type Dimension = AutoMovieArchetypeDevice.Dimension;
+type Dimension = AutoMovieArchetypePhone.Dimension;
 
 type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 

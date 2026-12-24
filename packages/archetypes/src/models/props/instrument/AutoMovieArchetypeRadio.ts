@@ -1,11 +1,14 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { RADIO_BUILD } from "../../../internal/handheld-electronics/RADIO_BUILD";
+import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
+import { RADIO_MODELS } from "../../../internal/handheld-electronics/RADIO_MODELS";
 import { createRadioArchetype } from "../../../internal/handheld-electronics/createRadioArchetype";
-import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
+import type { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
 import { RADIO_COLORS } from "../../../internal/handheld-electronics/RADIO_COLORS";
 
 /**
@@ -30,7 +33,7 @@ export namespace AutoMovieArchetypeRadio {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRadio.Affordance,
-    AutoMovieArchetypeDevice.Dimension
+    AutoMovieArchetypeRadio.Dimension
   > {
     return createRadioArchetype(params, seed);
   }
@@ -119,7 +122,7 @@ export namespace AutoMovieArchetypeRadio {
     };
 
     /** The talk key. */
-    talk: AutoMovieArchetypeDevice.IEdgeKey;
+    talk: AutoMovieArchetypePhone.IEdgeKey;
 
     /**
      * The antenna: its `x` from the middle toward `+X` and its diameter, of the
@@ -159,4 +162,12 @@ export namespace AutoMovieArchetypeRadio {
 
   /** The authored colours of a two-way radio whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = RADIO_COLORS;
+
+  /** Units of every dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = HANDHELD_DEVICE_UNITS;
+
+  /** Each model's sizes and mass as its maker states them, taken whole. */
+  export const MODELS: Readonly<
+    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
+  > = RADIO_MODELS;
 }

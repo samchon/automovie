@@ -1,5 +1,4 @@
 import { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
-import { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
 import { AutoMovieArchetypeRadio } from "../../models/props/instrument/AutoMovieArchetypeRadio";
 import { AutoMovieArchetypeRemote } from "../../models/props/instrument/AutoMovieArchetypeRemote";
@@ -297,10 +296,9 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
       radio({}, { volume: { x: 0.4, diameter: 0.2, height: 0.1, travel: 180 } }),
     faults: "volumeKnob reaches",
   },
-  "device-dispatch-own-remote": {
+  "device-remote-of-the-stock-build": {
     create: () =>
-      AutoMovieArchetypeDevice.create({
-        kind: "remote",
+      AutoMovieArchetypeRemote.create({
         sizes: "specimen",
         width: 0.05,
         height: 0.15,

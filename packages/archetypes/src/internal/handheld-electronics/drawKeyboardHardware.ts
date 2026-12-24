@@ -1,16 +1,14 @@
-import type {
-  IAutoMovieModelDraw,
-  IAutoMovieModelOption,
-} from "@automovie/interface";
+import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKeyboard } from "../../models/props/instrument/AutoMovieArchetypeKeyboard";
+import type { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { DESKTOP_KEYBOARD_MODELS } from "./DESKTOP_KEYBOARD_MODELS";
 import type { IKeyboardHardwareInputs } from "./IKeyboardHardwareInputs";
-import { KEYBOARD_HARDWARE_MODELS } from "./KEYBOARD_HARDWARE_MODELS";
 import { KEYBOARD_HARDWARE_PITCH } from "./KEYBOARD_HARDWARE_PITCH";
 import { KEYBOARD_HARDWARE_UNITS } from "./KEYBOARD_HARDWARE_UNITS";
+import { LAPTOP_MODELS } from "./LAPTOP_MODELS";
 
-type Dimension = AutoMovieArchetypeKeyboard.Dimension;
+type Dimension = AutoMovieArchetypeDesktopKeyboard.Dimension;
 
 /** What a maker states of each kind and an author's own one states too. */
 const FIXES = {
@@ -18,50 +16,25 @@ const FIXES = {
   laptop: ["width", "depth", "closedHeight", "mass"],
 } as const;
 
+const MODELS = {
+  keyboard: DESKTOP_KEYBOARD_MODELS,
+  laptop: LAPTOP_MODELS,
+} as const;
+
 /**
  * The dimensions of a keyboard or a laptop: a maker's model whole, or the
  * author's own sizes.
  */
 export function drawKeyboardHardware(
-  kind: AutoMovieArchetypeKeyboard.Kind,
+  kind: keyof typeof FIXES,
   params: IKeyboardHardwareInputs,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
-  const option = (
-    of: AutoMovieArchetypeKeyboard.Kind,
-  ): IAutoMovieModelOption<Dimension> => ({
-    choices: {
-      sizes: specimenChoice<Dimension>(
-        params.sizes,
-        {},
-        KEYBOARD_HARDWARE_UNITS,
-        undefined,
-        {
-          choices: {
-            model: {
-              value: params.model,
-              options: Object.fromEntries(
-                Object.entries<AutoMovieArchetypeKeyboard.Figures>(
-                  KEYBOARD_HARDWARE_MODELS[of],
-                ).map(([model, figures]) => [model, { figures }]),
-              ),
-            },
-          },
-          fixes: FIXES[of],
-        },
-      ),
-    },
-  });
-  const {
-    width, depth, height, mass, closedHeight, lidThickness, lidMass, opening, margin,
-  } = params;
   return {
-    family: "keyboard",
+    family: kind,
     units: KEYBOARD_HARDWARE_UNITS,
     seed,
-    fixed: {
-      width, depth, height, mass, closedHeight, lidThickness, lidMass, opening, margin,
-    },
+    fixed: params,
     limits: {
       margin: {
         required: true,
@@ -85,10 +58,25 @@ export function drawKeyboardHardware(
       { terms: { width: 1, margin: -2 }, minimum: 15 * KEYBOARD_HARDWARE_PITCH, reason: "The ANSI block spans fifteen key pitches." },
     ],
     choices: {
-      kind: {
-        value: kind,
-        options: { keyboard: option("keyboard"), laptop: option("laptop") },
-      },
+      sizes: specimenChoice<Dimension>(
+        params.sizes,
+        {},
+        KEYBOARD_HARDWARE_UNITS,
+        undefined,
+        {
+          choices: {
+            model: {
+              value: params.model,
+              options: Object.fromEntries(
+                Object.entries<Readonly<Partial<Record<Dimension, number>>>>(
+                  MODELS[kind],
+                ).map(([model, figures]) => [model, { figures }]),
+              ),
+            },
+          },
+          fixes: FIXES[kind],
+        },
+      ),
     },
   };
 }

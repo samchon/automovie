@@ -1,6 +1,5 @@
 import { KEYBOARD_INPUTS } from "./internal/KEYBOARD_INPUTS";
 import { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
-import { AutoMovieArchetypeKeyboard } from "../../models/props/instrument/AutoMovieArchetypeKeyboard";
 import { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -183,10 +182,6 @@ export const keyboardCases: Readonly<Record<string, IArchetypeCase>> = {
       "Value outside Inset from the typing edge and sides.",
     ],
   }),
-  "keyboard-dispatch-desktop": {
-    create: () => AutoMovieArchetypeKeyboard.create({ ...KEYBOARD_INPUTS.keyboard, kind: "keyboard" }, 3),
-    promises,
-  },
   "keyboard-desktop-keys": {
     create: () => AutoMovieArchetypeDesktopKeyboard.create({ ...KEYBOARD_INPUTS.keyboard }, 3),
     promises,

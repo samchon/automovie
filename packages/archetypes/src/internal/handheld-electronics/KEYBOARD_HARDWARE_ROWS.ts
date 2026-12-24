@@ -1,16 +1,16 @@
-import type { AutoMovieArchetypeKeyboard } from "../../models/props/instrument/AutoMovieArchetypeKeyboard";
+import type { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
 
 /** A key with its width in pitches, and the character it types if it types one. */
 type Key =
   | readonly [
       name: Exclude<
-        AutoMovieArchetypeKeyboard.KeyName,
-        AutoMovieArchetypeKeyboard.NamedKey
+        AutoMovieArchetypeDesktopKeyboard.KeyName,
+        AutoMovieArchetypeDesktopKeyboard.NamedKey
       >,
       width: number,
-      character: AutoMovieArchetypeKeyboard.Key,
+      character: AutoMovieArchetypeDesktopKeyboard.Key,
     ]
-  | readonly [name: AutoMovieArchetypeKeyboard.NamedKey, width: number];
+  | readonly [name: AutoMovieArchetypeDesktopKeyboard.NamedKey, width: number];
 
 /** One row of keys, left to right. Each row is fifteen pitches wide. */
 interface IKeyboardHardwareRow {

@@ -1,8 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import type { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
+import { HANDHELD_DEVICE_UNITS } from "./HANDHELD_DEVICE_UNITS";
 import { PHONE_BUILD } from "./PHONE_BUILD";
+import { PHONE_MODELS } from "./PHONE_MODELS";
 import { declarePhone } from "./declarePhone";
 import { drawHandheldDevice } from "./drawHandheldDevice";
 import { PHONE_COLORS } from "./PHONE_COLORS";
@@ -13,14 +14,14 @@ export function createPhoneArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePhone.Affordance,
-  AutoMovieArchetypeDevice.Dimension
+  AutoMovieArchetypePhone.Dimension
 > {
   return declarePhone(
     {
       type: "model",
       location: params.location,
       id: params.id ?? "device",
-      draw: drawHandheldDevice("phone", params, seed),
+      draw: drawHandheldDevice<AutoMovieArchetypePhone.Dimension>("phone", HANDHELD_DEVICE_UNITS, PHONE_MODELS, params, seed),
     },
     { ...PHONE_BUILD, ...params.build },
     { ...PHONE_COLORS, ...params.colors },

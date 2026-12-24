@@ -1,11 +1,14 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { TABLET_BUILD } from "../../../internal/handheld-electronics/TABLET_BUILD";
+import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
+import { TABLET_MODELS } from "../../../internal/handheld-electronics/TABLET_MODELS";
 import { createTabletArchetype } from "../../../internal/handheld-electronics/createTabletArchetype";
-import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
+import type { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
 import { TABLET_COLORS } from "../../../internal/handheld-electronics/TABLET_COLORS";
 
 /**
@@ -30,7 +33,7 @@ export namespace AutoMovieArchetypeTablet {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTablet.Affordance,
-    AutoMovieArchetypeDevice.Dimension
+    AutoMovieArchetypeTablet.Dimension
   > {
     return createTabletArchetype(params, seed);
   }
@@ -115,7 +118,7 @@ export namespace AutoMovieArchetypeTablet {
     lens: { x: number; y: number; diameter: number };
 
     /** The power key; its `at` runs from the middle toward `+X`. */
-    topButton: AutoMovieArchetypeDevice.IEdgeKey;
+    topButton: AutoMovieArchetypePhone.IEdgeKey;
   }
 
   /** The authored build. */
@@ -126,4 +129,12 @@ export namespace AutoMovieArchetypeTablet {
 
   /** The authored colours of a tablet whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = TABLET_COLORS;
+
+  /** Units of every dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = HANDHELD_DEVICE_UNITS;
+
+  /** Each model's sizes and mass as its maker states them, taken whole. */
+  export const MODELS: Readonly<
+    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
+  > = TABLET_MODELS;
 }

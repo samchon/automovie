@@ -1,6 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import type { AutoMovieArchetypeTablet } from "../../models/props/instrument/AutoMovieArchetypeTablet";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -11,7 +10,9 @@ import { extrudedPart } from "../device-parts/extrudedPart";
 import { paintedMark } from "../device-parts/paintedMark";
 import { placeAt } from "../device-parts/placeAt";
 import { roundedOutline } from "../device-parts/roundedOutline";
+import { HANDHELD_DEVICE_UNITS } from "./HANDHELD_DEVICE_UNITS";
 import { TABLET_BUILD } from "./TABLET_BUILD";
+import { TABLET_MODELS } from "./TABLET_MODELS";
 import { declareDeviceEdgeButton } from "./declareDeviceEdgeButton";
 import { deviceOutline } from "./deviceOutline";
 import { drawHandheldDevice } from "./drawHandheldDevice";
@@ -85,7 +86,7 @@ export function createTabletArchetype(
     location: params.location,
     id: params.id ?? "device",
     name: "tablet",
-    draw: drawHandheldDevice("tablet", params, seed),
+    draw: drawHandheldDevice<AutoMovieArchetypeTablet.Dimension>("tablet", HANDHELD_DEVICE_UNITS, TABLET_MODELS, params, seed),
     parts: [
       extrudedPart(
         "body",
@@ -163,4 +164,4 @@ export function createTabletArchetype(
   };
 }
 
-type Dimension = AutoMovieArchetypeDevice.Dimension;
+type Dimension = AutoMovieArchetypeTablet.Dimension;

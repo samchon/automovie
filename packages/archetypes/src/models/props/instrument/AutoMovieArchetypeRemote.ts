@@ -1,11 +1,14 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { REMOTE_BUILD } from "../../../internal/handheld-electronics/REMOTE_BUILD";
+import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
+import { REMOTE_MODELS } from "../../../internal/handheld-electronics/REMOTE_MODELS";
 import { createRemoteArchetype } from "../../../internal/handheld-electronics/createRemoteArchetype";
-import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
+import type { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
 import { REMOTE_COLORS } from "../../../internal/handheld-electronics/REMOTE_COLORS";
 
 /** Constructs an upright remote with two grasp frames and front keys that press. */
@@ -23,7 +26,7 @@ export namespace AutoMovieArchetypeRemote {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRemote.Affordance,
-    AutoMovieArchetypeDevice.Dimension
+    AutoMovieArchetypeRemote.Dimension
   > {
     return createRemoteArchetype(params, seed);
   }
@@ -44,6 +47,9 @@ export namespace AutoMovieArchetypeRemote {
    */
   export type Affordance = "button" | "grip" | "pinch" | `key${number}`;
 
+  /** Apple's Siri Remote. */
+  export type Model = "siri";
+
   /** A maker's remote or one of the author's own sizes. */
   export type IParams = IPublishedParams | ISpecimenParams;
 
@@ -51,7 +57,7 @@ export namespace AutoMovieArchetypeRemote {
   export interface IPublishedParams
     extends ICommonParams, Partial<Record<Dimension, number>> {
     sizes?: "published";
-    model?: "siri";
+    model?: Model;
   }
 
   /** A remote of the author's own sizes. */
@@ -108,7 +114,7 @@ export namespace AutoMovieArchetypeRemote {
     };
 
     /** How a hand holds it. */
-    hold: AutoMovieArchetypeDevice.IHold;
+    hold: AutoMovieArchetypePhone.IHold;
   }
 
   /** The authored build. */
@@ -119,4 +125,12 @@ export namespace AutoMovieArchetypeRemote {
 
   /** The authored colours of a remote whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = REMOTE_COLORS;
+
+  /** Units of every dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = HANDHELD_DEVICE_UNITS;
+
+  /** Each model's sizes and mass as its maker states them, taken whole. */
+  export const MODELS: Readonly<
+    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
+  > = REMOTE_MODELS;
 }

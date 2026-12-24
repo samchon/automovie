@@ -83,7 +83,11 @@ import { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieAr
 import { AutoMovieArchetypeLight } from "../../models/props/household/AutoMovieArchetypeLight";
 import { AutoMovieArchetypeTableware } from "../../models/props/household/AutoMovieArchetypeTableware";
 import { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
-import { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
+import { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
+import { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
+import { AutoMovieArchetypeRadio } from "../../models/props/instrument/AutoMovieArchetypeRadio";
+import { AutoMovieArchetypeRemote } from "../../models/props/instrument/AutoMovieArchetypeRemote";
+import { AutoMovieArchetypeTablet } from "../../models/props/instrument/AutoMovieArchetypeTablet";
 import { AutoMovieArchetypeLongTool } from "../../models/props/tool/AutoMovieArchetypeLongTool";
 import { AutoMovieArchetypeTool } from "../../models/props/tool/AutoMovieArchetypeTool";
 import { AutoMovieArchetypeCueTable } from "../../models/sport/court/AutoMovieArchetypeCueTable";
@@ -137,6 +141,15 @@ import { mechanismTopicCaptures } from "./topics/mechanismTopicCaptures";
 import { householdTopicCaptures } from "./topics/householdTopicCaptures";
 import { wornTopicCaptures } from "./topics/wornTopicCaptures";
 
+/** One of each handheld device. */
+const DEVICES = {
+  phone: () => AutoMovieArchetypePhone.create({}, 1),
+  camera: () => AutoMovieArchetypeCamera.create({}, 1),
+  remote: () => AutoMovieArchetypeRemote.create({}, 1),
+  tablet: () => AutoMovieArchetypeTablet.create({}, 1),
+  walkieTalkie: () => AutoMovieArchetypeRadio.create({}, 1),
+} as const;
+
 /**
  * The archetypes the capture subjects module draws, by subject name: subjects
  * that each hold every kind of a few related producers at the middle of their
@@ -175,9 +188,8 @@ export function archetypeCaptureCatalog(): Readonly<
       createStillArchetypeCaptureSubject(compiler, {
         ...archetypeCaptureKinds(
           "device",
-          AutoMovieArchetypeDevice.KINDS,
-          (kind: AutoMovieArchetypeDevice.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeDevice.create({ kind }, 1),
+          ["phone", "camera", "remote", "tablet", "walkieTalkie"] as const,
+          (kind): IAutoMovieModelDeclaration => DEVICES[kind](),
         ),
         ...archetypeCaptureKinds(
           "smoking",

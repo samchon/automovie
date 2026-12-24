@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
+import type { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { roundedOutline } from "../device-parts/roundedOutline";
@@ -42,4 +42,4 @@ export function deviceOutline(
   ];
 }
 
-type Dimension = AutoMovieArchetypeDevice.Dimension;
+type Dimension = AutoMovieArchetypePhone.Dimension;

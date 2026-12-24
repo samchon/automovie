@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
-import type { AutoMovieArchetypeKeyboard } from "../../models/props/instrument/AutoMovieArchetypeKeyboard";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -16,7 +15,7 @@ import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { KEYBOARD_HARDWARE_PITCH } from "./KEYBOARD_HARDWARE_PITCH";
 import { KEYBOARD_HARDWARE_ROWS } from "./KEYBOARD_HARDWARE_ROWS";
 
-type Dimension = AutoMovieArchetypeKeyboard.Dimension;
+type Dimension = AutoMovieArchetypeDesktopKeyboard.Dimension;
 
 /** The key block, in pitches: five rows from the space bar to the digits. */
 const BLOCK = { width: 15, depth: 5 } as const;

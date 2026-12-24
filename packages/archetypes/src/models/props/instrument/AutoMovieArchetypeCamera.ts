@@ -1,9 +1,12 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { CAMERA_BUILD } from "../../../internal/handheld-electronics/CAMERA_BUILD";
+import { CAMERA_UNITS } from "../../../internal/handheld-electronics/CAMERA_UNITS";
+import { CAMERA_MODELS } from "../../../internal/handheld-electronics/CAMERA_MODELS";
 import { createCameraArchetype } from "../../../internal/handheld-electronics/createCameraArchetype";
 import { CAMERA_COLORS } from "../../../internal/handheld-electronics/CAMERA_COLORS";
 
@@ -159,4 +162,12 @@ export namespace AutoMovieArchetypeCamera {
 
   /** The authored colours of a compact camera whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = CAMERA_COLORS;
+
+  /** Units of every dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = CAMERA_UNITS;
+
+  /** Each model's sizes and mass as its maker states them, taken whole. */
+  export const MODELS: Readonly<
+    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
+  > = CAMERA_MODELS;
 }

@@ -1,8 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import type { AutoMovieArchetypeRemote } from "../../models/props/instrument/AutoMovieArchetypeRemote";
+import { HANDHELD_DEVICE_UNITS } from "./HANDHELD_DEVICE_UNITS";
 import { REMOTE_BUILD } from "./REMOTE_BUILD";
+import { REMOTE_MODELS } from "./REMOTE_MODELS";
 import { declareRemote } from "./declareRemote";
 import { drawHandheldDevice } from "./drawHandheldDevice";
 import { REMOTE_COLORS } from "./REMOTE_COLORS";
@@ -13,14 +14,14 @@ export function createRemoteArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRemote.Affordance,
-  AutoMovieArchetypeDevice.Dimension
+  AutoMovieArchetypeRemote.Dimension
 > {
   return declareRemote(
     {
       type: "model",
       location: params.location,
       id: params.id ?? "device",
-      draw: drawHandheldDevice("remote", params, seed),
+      draw: drawHandheldDevice<AutoMovieArchetypeRemote.Dimension>("remote", HANDHELD_DEVICE_UNITS, REMOTE_MODELS, params, seed),
     },
     { ...REMOTE_BUILD, ...params.build },
     { ...REMOTE_COLORS, ...params.colors },

@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
+import type { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 
@@ -12,7 +12,7 @@ import { scaled } from "../authored-measures/scaled";
  * pinch across its width near the bottom.
  */
 export function declareDeviceGrips(
-  hold: AutoMovieArchetypeDevice.IHold,
+  hold: AutoMovieArchetypePhone.IHold,
 ): readonly IAutoMovieModelDeclaration.INode<
   IAutoMovieModelSite<"grip" | "pinch">,
   Dimension
@@ -45,4 +45,4 @@ export function declareDeviceGrips(
   ];
 }
 
-type Dimension = AutoMovieArchetypeDevice.Dimension;
+type Dimension = AutoMovieArchetypePhone.Dimension;

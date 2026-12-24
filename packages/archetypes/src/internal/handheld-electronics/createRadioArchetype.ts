@@ -1,6 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import type { AutoMovieArchetypeRadio } from "../../models/props/instrument/AutoMovieArchetypeRadio";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -11,7 +10,9 @@ import { paintedMark } from "../device-parts/paintedMark";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { roundPart } from "../device-parts/roundPart";
+import { HANDHELD_DEVICE_UNITS } from "./HANDHELD_DEVICE_UNITS";
 import { RADIO_BUILD } from "./RADIO_BUILD";
+import { RADIO_MODELS } from "./RADIO_MODELS";
 import { declareDeviceEdgeButton } from "./declareDeviceEdgeButton";
 import { deviceOutline } from "./deviceOutline";
 import { drawHandheldDevice } from "./drawHandheldDevice";
@@ -77,7 +78,7 @@ export function createRadioArchetype(
     location: params.location,
     id: params.id ?? "device",
     name: "walkie-talkie",
-    draw: drawHandheldDevice("walkieTalkie", params, seed),
+    draw: drawHandheldDevice<AutoMovieArchetypeRadio.Dimension>("radio", HANDHELD_DEVICE_UNITS, RADIO_MODELS, params, seed),
     parts: [
       extrudedPart("body", deviceOutline(build.corner, { "x-min": key }), shell, colors.case),
       extrudedPart(
@@ -186,4 +187,4 @@ export function createRadioArchetype(
   };
 }
 
-type Dimension = AutoMovieArchetypeDevice.Dimension;
+type Dimension = AutoMovieArchetypeRadio.Dimension;

@@ -1,11 +1,13 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { PHONE_BUILD } from "../../../internal/handheld-electronics/PHONE_BUILD";
+import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
+import { PHONE_MODELS } from "../../../internal/handheld-electronics/PHONE_MODELS";
 import { createPhoneArchetype } from "../../../internal/handheld-electronics/createPhoneArchetype";
-import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
 import { PHONE_COLORS } from "../../../internal/handheld-electronics/PHONE_COLORS";
 
 /**
@@ -26,7 +28,7 @@ export namespace AutoMovieArchetypePhone {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePhone.Affordance,
-    AutoMovieArchetypeDevice.Dimension
+    AutoMovieArchetypePhone.Dimension
   > {
     return createPhoneArchetype(params, seed);
   }
@@ -63,6 +65,9 @@ export namespace AutoMovieArchetypePhone {
     | "sideButtonPush"
     | "topEdge";
 
+  /** Apple's iPhone 16 and iPhone 16 Plus. */
+  export type Model = "iphone16" | "iphone16Plus";
+
   /** A maker's phone or one of the author's own sizes. */
   export type IParams = IPublishedParams | ISpecimenParams;
 
@@ -70,7 +75,7 @@ export namespace AutoMovieArchetypePhone {
   export interface IPublishedParams
     extends ICommonParams, Partial<Record<Dimension, number>> {
     sizes?: "published";
-    model?: "iphone16" | "iphone16Plus";
+    model?: Model;
   }
 
   /** A phone of the author's own sizes. */
@@ -122,13 +127,46 @@ export namespace AutoMovieArchetypePhone {
     microphone: { width: number; depth: number; corner: number };
 
     /** The wake key. */
-    sideButton: AutoMovieArchetypeDevice.IEdgeKey;
+    sideButton: IEdgeKey;
 
     /** The selfie grip: its middle from the case's, of the width, its height and its length. */
     selfie: { x: number; y: number; length: number };
 
     /** How a hand holds it. */
-    hold: AutoMovieArchetypeDevice.IHold;
+    hold: IHold;
+  }
+
+  /**
+   * A key in an edge of an upright case, flush with it. `at` is its middle along
+   * the edge: a share of the height on a side edge, and of the width from the
+   * middle toward `+X` on the top. Its `length` along the edge is a share of the
+   * same measure; its `breadth` across the case, its `depth` into it and its
+   * `travel` are shares of the thickness.
+   *
+   * The `plate` that holds it is so many key lengths long and the `opening` in
+   * that plate so many times the key's size. The `room` behind the key is so
+   * many strokes deep, at least one.
+   */
+  export interface IEdgeKey {
+    at: number;
+    length: number;
+    breadth: number;
+    depth: number;
+    travel: number;
+    plate: number;
+    opening: number;
+    room: number;
+  }
+
+  /**
+   * How a hand holds an upright case: the middle `y` and the `length` of the grip
+   * on its back, of the height, and the height of the lateral `pinch` above the
+   * bottom edge in metres.
+   */
+  export interface IHold {
+    y: number;
+    length: number;
+    pinch: number;
   }
 
   /** The authored build. */
@@ -139,4 +177,12 @@ export namespace AutoMovieArchetypePhone {
 
   /** The authored colours of a phone whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = PHONE_COLORS;
+
+  /** Units of every dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = HANDHELD_DEVICE_UNITS;
+
+  /** Each model's sizes and mass as its maker states them, taken whole. */
+  export const MODELS: Readonly<
+    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
+  > = PHONE_MODELS;
 }

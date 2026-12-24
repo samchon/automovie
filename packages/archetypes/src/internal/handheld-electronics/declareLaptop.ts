@@ -1,6 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKeyboard } from "../../models/props/instrument/AutoMovieArchetypeKeyboard";
 import type { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -14,7 +13,7 @@ import { KEYBOARD_HARDWARE_PITCH } from "./KEYBOARD_HARDWARE_PITCH";
 import { KEYBOARD_HARDWARE_ROWS } from "./KEYBOARD_HARDWARE_ROWS";
 import { declareKeyboard } from "./declareKeyboard";
 
-type Dimension = AutoMovieArchetypeKeyboard.Dimension;
+type Dimension = AutoMovieArchetypeLaptop.Dimension;
 
 /** The caps of the row next to the palm rest. */
 const FRONT_ROW = KEYBOARD_HARDWARE_ROWS.filter(({ row }) => row === 2).flatMap(

@@ -1,11 +1,15 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { LAPTOP_BUILD } from "../../../internal/handheld-electronics/LAPTOP_BUILD";
+import { KEYBOARD_HARDWARE_UNITS } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_UNITS";
+import { LAPTOP_MODELS } from "../../../internal/handheld-electronics/LAPTOP_MODELS";
 import { createLaptopArchetype } from "../../../internal/handheld-electronics/createLaptopArchetype";
-import type { AutoMovieArchetypeKeyboard } from "./AutoMovieArchetypeKeyboard";
+import type { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKeyboard";
 import { LAPTOP_COLORS } from "../../../internal/handheld-electronics/LAPTOP_COLORS";
 
 /** A laptop from the measured Air models and their input contacts. */
@@ -42,7 +46,7 @@ export namespace AutoMovieArchetypeLaptop {
   export type Model = "air13" | "air15";
 
   /** The model's lengths in metres and mass in kilograms. */
-  export type Dimension = AutoMovieArchetypeKeyboard.Dimension;
+  export type Dimension = AutoMovieArchetypeDesktopKeyboard.Dimension;
 
   /**
    * The affordance ids. The deck lies flat with its typing edge toward `+Z`:
@@ -50,7 +54,7 @@ export namespace AutoMovieArchetypeLaptop {
    * - `keys`: five 19.05 mm rows with the supplied front and side margin.
    * - `homeRow`: the home row, the third row from the front, ten keys wide and
    *   one key deep, framed like `keys`, where the fingers rest to type.
-   * - Each character of the US layout (`AutoMovieArchetypeKeyboard.Key`): that
+   * - Each character of the US layout (`AutoMovieArchetypeDesktopKeyboard.Key`): that
    *   key's cap, a key-pitch square at its centre, with the rows staggered as
    *   on an ANSI keyboard.
    * - Each other key and the joint that presses each key, as on
@@ -77,9 +81,9 @@ export namespace AutoMovieArchetypeLaptop {
     | "powerButton"
     | "trackpad"
     | Display
-    | AutoMovieArchetypeKeyboard.Key
-    | AutoMovieArchetypeKeyboard.NamedKey
-    | AutoMovieArchetypeKeyboard.Press;
+    | AutoMovieArchetypeDesktopKeyboard.Key
+    | AutoMovieArchetypeDesktopKeyboard.NamedKey
+    | AutoMovieArchetypeDesktopKeyboard.Press;
 
   /**
    * The display's affordance ids, both riding `hinge`:
@@ -183,4 +187,15 @@ export namespace AutoMovieArchetypeLaptop {
 
   /** The authored colours of a laptop whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = LAPTOP_COLORS;
+
+  /** Units of every dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = KEYBOARD_HARDWARE_UNITS;
+
+  /** Each model's sizes and mass as its maker states them, taken whole. */
+  export const MODELS: Readonly<
+    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
+  > = LAPTOP_MODELS;
+
+  /** No dimension has a sampling range; every figure is a model's or the author's. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = {};
 }
