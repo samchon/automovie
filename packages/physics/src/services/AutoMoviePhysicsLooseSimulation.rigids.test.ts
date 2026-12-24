@@ -240,6 +240,8 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     const load = found.loads.find(({ body }) => body === 9);
     assert.ok(load);
     near(load.force.coefficients[load.force.coefficients.length - 8], -3 * G, 0.01, "weight of three");
+    assert.deepEqual(found.pushed.map(({ body }) => body), [9]);
+    assert.ok(found.pushed[0].force >= 3 * G - 0.01, `the plate is pushed by ${found.pushed[0].force}`);
     assert.deepEqual(found.assumed.map(({ friction, sliding, restitution }) => [friction, sliding, restitution]), [[0.5, 0.5, 0], [0.5, 0.5, 0], [0.5, 0.5, 0]]);
   });
 

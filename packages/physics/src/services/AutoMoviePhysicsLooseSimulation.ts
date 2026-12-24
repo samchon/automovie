@@ -516,6 +516,13 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly loads: readonly AutoMoviePhysicsInfluenceMeasuring.IApplied[];
 
     /**
+     * How hard each led body is pushed by all of these loads together, in rising order of the bodies. One
+     * without an entry got nothing, so its movement stands as it is. Of the others whoever knows their
+     * weight tells whether it shifts their balance, and only then has to move them again and to ask twice.
+     */
+    readonly pushed: readonly IPushed[];
+
+    /**
      * Impacts, holds that let go, links that came off, and parts that were cut or torn, in order of time. Of a cut
      * the first place at which it opens is one, and of a cord each tear.
      */
@@ -538,6 +545,18 @@ export namespace AutoMoviePhysicsLooseSimulation {
      * only what they meet and the fluid around them.
      */
     readonly undamped: readonly IPart[];
+  }
+
+  /** The greatest push on a led body. */
+  export interface IPushed {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Greatest common force of a sixtieth of a second, newtons. */
+    readonly force: number;
+
+    /** Greatest common moment about the place of one of these pushes, newton metres. */
+    readonly moment: number;
   }
 
   /** What happened at one second. */

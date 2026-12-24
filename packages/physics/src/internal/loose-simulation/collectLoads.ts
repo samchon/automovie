@@ -1,6 +1,7 @@
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluenceMeasuring } from "../../services/AutoMoviePhysicsInfluenceMeasuring";
+import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseLoad } from "./ILooseLoad";
@@ -18,19 +19,24 @@ import { readRigidFrame } from "./readRigidFrame";
  * It is the momentum that the steps and the impacts of the frame hand over, divided by its
  * time. So a push of a thousandth of a second is not lost, and the sum over time is that of
  * the steps.
+ *
+ * Beside it stands how hard each body is pushed at most by all of it together.
  */
 export function collectLoads(
   one: ILooseCase,
   frames: readonly ILooseFrame[],
-): readonly AutoMoviePhysicsInfluenceMeasuring.IApplied[] {
+): { readonly loads: readonly AutoMoviePhysicsInfluenceMeasuring.IApplied[]; readonly pushed: readonly AutoMoviePhysicsLooseSimulation.IPushed[] } {
   const { movers, rigids } = one;
   const free: ReadonlySet<number> = new Set(
     rigids.filter(({ link }) => link === 0).map(({ body }) => body),
   );
   const sums: Map<string, { readonly statement: number; readonly body: number; readonly link: number; readonly values: Float64Array }> = new Map();
+  const wholes: Map<number, Float64Array> = new Map();
   for (const [index, { start, end, steps }] of frames.entries()) {
     // Resting frames repeat the steps of their first one, whose seconds make up the whole.
     const whole: number = steps.reduce((sum, { length }) => sum + length, 0);
+    /** Where the first push of the frame meets each body. The moment of all of them is that about this place. */
+    const places: Map<number, readonly [number, number, number]> = new Map();
     for (const { loads, pushes, state, second: own, length } of steps) {
       const second: number = Math.min(end, Math.max(start, own));
       const origins: Map<string, Float64Array> = new Map();
@@ -66,9 +72,27 @@ export function collectLoads(
           v + c * x - a * z,
           w + a * y - b * x,
         ];
-        for (let k: number = 0; k < 6; ++k)
-          sum.values[6 * index +
-          k] += part * share[k];
+        const all: Float64Array = wholes.get(body) ??
+          new Float64Array(6 * frames.length);
+        wholes.set(body, all);
+        const place: readonly [number, number, number] = places.get(body) ??
+          point;
+        places.set(body, place);
+        const [p, q, r]: readonly number[] = point.map(
+          (value, axis) => value - place[axis],
+        );
+        const common: readonly number[] = [
+          x,
+          y,
+          z,
+          u + q * z - r * y,
+          v + r * x - p * z,
+          w + p * y - q * x,
+        ];
+        for (let k: number = 0; k < 6; ++k) {
+          sum.values[6 * index + k] += part * share[k];
+          all[6 * index + k] += part * common[k];
+        }
       }
       for (const load of loads) add(load, length / whole);
       for (const push of pushes) add(push, 1 / whole);
@@ -78,7 +102,17 @@ export function collectLoads(
     frames[0].start,
     ...frames.map(({ end }) => end),
   ]);
-  return [...sums.values()].map(({ statement, body, link, values }) => {
+  const pushed = [...wholes].sort(([a], [b]) => a - b).map(([body, values]) => {
+    const most = (from: number): number => frames.reduce(
+      (greatest, _, frame) => {
+        const [x, y, z] = values.subarray(6 * frame + from);
+        return Math.max(greatest, Math.sqrt(x * x + y * y + z * z));
+      },
+      0,
+    );
+    return { body, force: most(0), moment: most(3) };
+  });
+  const loads = [...sums.values()].map(({ statement, body, link, values }) => {
     function write(from: number): IAutoMovieStagedCurve {
       const coefficients: Float64Array = new Float64Array(12 * frames.length);
       for (let frame: number = 0; frame < frames.length; ++frame)
@@ -88,4 +122,5 @@ export function collectLoads(
     }
     return { statement, body, link, force: write(0), moment: write(3) };
   });
+  return { loads, pushed };
 }

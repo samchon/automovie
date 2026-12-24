@@ -59,6 +59,7 @@ export function simulateLoose(
         assumed: [],
         undamped,
         loads: [],
+        pushed: [],
         pieces: storeRigids(whole, []),
         end: still.map(({ end }) => end),
         depth: 0,
@@ -108,7 +109,7 @@ export function simulateLoose(
         ) => block),
       ]),
       pieces: storeRigids(one, frames),
-      loads: collectLoads(one, frames),
+      ...collectLoads(one, frames),
       end: [...end, ...still.map(({ end }) => end)],
       depth: Math.max(...frames.map(({ depth }) => depth)),
       step: Math.min(

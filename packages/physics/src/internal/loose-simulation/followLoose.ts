@@ -91,6 +91,7 @@ export function followLoose(
       ]),
       pieces: [],
       loads: [],
+      pushed: [],
       events: [],
       end: [...end, ...still.map((own) => own.end)],
       depth: Math.max(...spans.flat().map(({ depth }) => depth)),

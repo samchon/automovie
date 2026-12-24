@@ -1,8 +1,10 @@
 import type {
   IAutoMovieResolvedPieces,
+  IAutoMovieRigLoose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { chooseMover } from "../internal/loose-simulation/chooseMover";
 import { followLoose } from "../internal/loose-simulation/followLoose";
 import type { AutoMoviePhysicsLooseSimulation } from "./AutoMoviePhysicsLooseSimulation";
 
@@ -21,6 +23,45 @@ export namespace AutoMoviePhysicsLooseFollowing {
   export interface IBody extends Pick<AutoMoviePhysicsLooseSimulation.IBody, "body" | "rig" | "loose"> {
     /** The movement that places its root and its joints. */
     readonly pieces: IAutoMovieResolvedPieces;
+  }
+
+  /** What decides how a loose part is moved. */
+  export interface IChoice {
+    /** Its kind of matter. */
+    readonly type: IAutoMovieRigLoose["type"];
+
+    /** Whether some of its points are fixed to a link. */
+    readonly held: boolean;
+
+    /** Whether the author asks for a simulation of it. */
+    readonly simulated: boolean;
+
+    /** What the statements of the staging do with it, in any order. */
+    readonly stated: readonly IStated[];
+  }
+
+  /**
+   * What a statement does with a loose part. It is `held` at a place or to something, `pushed` by an influence,
+   * `cut`, brought to another rest shape, or a contact says how it answers where it is `met`.
+   */
+  export type IStated = "held" | "pushed" | "cut" | "shaped" | "met";
+
+  /** What moves a loose part. */
+  export type IChosen =
+    | { readonly by: "lag"; readonly because: null }
+    | { readonly by: "simulation"; readonly because: "asked" | "joints" | "unheld" | "stated" };
+
+  /**
+   * Tell what moves a loose part.
+   *
+   * It follows what holds it, and a simulation is what the author asks for: by name, or by a statement whose effect only
+   * forces show, such as a hand that draws at a rope, a wind on a flag or a cut. A part that nothing holds and one of joints have nothing that
+   * they could follow, so they are simulated.
+   *
+   * It reads what is stated and nothing of the movement, so one part is moved in one way through all of its life.
+   */
+  export function choose(choice: IChoice): IChosen {
+    return chooseMover(choice);
   }
 
   /**

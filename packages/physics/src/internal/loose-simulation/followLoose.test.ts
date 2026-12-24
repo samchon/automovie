@@ -59,6 +59,14 @@ describe("Loose parts that follow what holds them", (): void => {
     assert.ok(Math.abs(read.value.end[0].places[13] + 1) < 1e-3);
   });
 
+  test("a held part follows until something is stated that only forces show", (): void => {
+    const held: AutoMoviePhysicsLooseFollowing.IChoice = { type: "cord", held: true, simulated: false, stated: [] };
+    const choose = (more: Partial<AutoMoviePhysicsLooseFollowing.IChoice>): string | null => AutoMoviePhysicsLooseFollowing.choose({ ...held, ...more }).because;
+    assert.deepEqual([choose({}), choose({ type: "sheet", stated: ["met", "shaped"] })], [null, null]);
+    assert.deepEqual([choose({ stated: ["met", "pushed"] }), choose({ stated: ["cut"] }), choose({ stated: ["held"] })], ["stated", "stated", "stated"]);
+    assert.deepEqual([choose({ simulated: true }), choose({ type: "joints" }), choose({ held: false })], ["asked", "joints", "unheld"]);
+  });
+
   test("what is fixed goes exactly with its link", (): void => {
     const { value } = AutoMoviePhysicsLooseFollowing.follow(hang([[0, 1], [0], [0]], [0, 0, 0, 1], {}));
     assert.deepEqual([...value.end[0].places.slice(0, 3)], [5, zero.y, zero.z]);
