@@ -16,7 +16,7 @@ const REST = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, 
 
 /** A deck of 4 m by 2 m that a hinge at its near end raises, between two grounds 4 m apart. */
 function laid(
-  ways: readonly IAutoMovieEnvironmentWay[], space?: IAutoMovieEnvironmentObject["space"],
+  ways: readonly IAutoMovieEnvironmentWay[], space?: IAutoMovieEnvironmentObject["space"], grounds?: readonly string[],
 ): { state: IEnvironmentState; faults: EnvironmentFault[] } {
   // The layout reads no more of a publication and its scene than this.
   const model = {
@@ -38,7 +38,7 @@ function laid(
   const faults: EnvironmentFault[] = [];
   const state = environmentLayout({ scope: [], models, source: { type: "environment", id: "yard", entries: [
     ground("near", -10), ground("far", 4),
-    { type: "place", id: "bridge", content: { type: "object", model: DECK, ways, ...(space && { space }) } },
+    { type: "place", id: "bridge", content: { type: "object", model: DECK, ways, ...(space && { space }), ...(grounds && { grounds }) } },
   ] } }, digestTestContent, (fault) => { faults.push(fault); });
   return { state, faults };
 }
@@ -87,6 +87,17 @@ describe("environmentWay", () => {
       ["over", "over", "lost", "lost"].map((id) => ["yard/bridge/" + id, 4]));
     for (const [i, width] of [1.4, 1.4, 1.6, 1.6].entries())
       assert.ok(Math.abs(state.portals[i]!.width - width) <= 1e-12, String(state.portals[i]!.width));
+  });
+
+  it("lays the sites that the object names as ground, and tells which it cannot", () => {
+    const { state, faults } = laid([OVER], undefined, ["heel", "toe", "heel", "hinge"]);
+    assert.deepEqual(faults.map(({ segments }) => segments),
+      [2, 3].map((i) => ["entries", "bridge", "content", "grounds", i]));
+    const own = state.patches.filter(({ support }) => support.entryId === "yard/bridge");
+    assert.deepEqual(own.map(({ support, walkable, depth }) => [support.surfaceId, support.spaceId, walkable, depth]),
+      ["heel", "toe"].map((name) => ["yard/bridge/" + name, "yard/bridge", true, 0]));
+    assert.deepEqual(own[1]!.support.boundary.map(({ x, y, z }) => [x, y + 0, z]),
+      [[-0.7, 0, 3.75], [0.7, 0, 3.75], [0.7, 0, 4.25], [-0.7, 0, 4.25]]);
   });
 
   it("tells what of a way it cannot follow, and leaves out only the way that goes nowhere", () => {

@@ -1,4 +1,4 @@
-import type { IAutoMovieEnvironmentObject } from "@automovie/interface";
+import type { IAutoMovieEnvironmentObject, IAutoMovieSpace } from "@automovie/interface";
 
 import { prepareCompose } from "../rigid-transforms/rigidTransform";
 import { EnvironmentFault } from "./EnvironmentFault";
@@ -6,6 +6,7 @@ import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentKind } from "./IEnvironmentKind";
 import { environmentPatch } from "./environmentPatch";
 import { environmentWay } from "./environmentWay";
+import { supportArea } from "./supportArea";
 
 /** Stand a model in its place, with the faces that carry others and the ways that it offers. */
 export function environmentObject(
@@ -17,22 +18,33 @@ export function environmentObject(
   const model = builder.lookup(id, body.model);
   const owner: string = qualify([id]);
   const spaceId: string = body.space ? qualify([id, body.space.id]) : owner;
-  if (body.space) builder.landings.set(owner, spaceId);
+  const grounds: readonly string[] = body.grounds ?? [];
+  if (body.space || grounds.length) builder.landings.set(owner, spaceId);
+  for (const name of grounds) builder.landings.set(qualify([id, name]), spaceId);
   return () => {
     const at = ["entries", id, "content"];
     builder.place([id], frame, model, body.prop);
-    if (body.space) {
-      const { surfaces, walkable } = body.space;
-      if (walkable.some((key) => !surfaces.some((s) => s.id === key)))
-        report(new EnvironmentFault([...at, "space", "walkable"], "Unresolved walkable surface"));
-      const patches = surfaces.flatMap((surface) => attempt([...at, "space", "surfaces", surface.id], () =>
-        // The parts of the object are its body below the face.
-        [{ ...environmentPatch(owner, spaceId, surface, frame, walkable.includes(surface.id)),
-          ...(model.scene.parts.length ? { depth: 0 } : {}) }]) ?? []);
-      builder.space(spaceId, [id, body.space.id], patches);
-    }
+    if (!body.space && !grounds.length && !body.ways?.length) return;
+    const { surfaces = [], walkable = [] }: Partial<IAutoMovieSpace> = body.space ?? {};
+    if (walkable.some((key) => !surfaces.some((s) => s.id === key)))
+      report(new EnvironmentFault([...at, "space", "walkable"], "Unresolved walkable surface"));
+    const taken = new Set<string>(surfaces.map((surface) => surface.id));
+    const patches = [
+      ...surfaces.flatMap((surface) => attempt([...at, "space", "surfaces", surface.id], () =>
+        [environmentPatch(owner, spaceId, surface, frame, walkable.includes(surface.id))]) ?? []),
+      ...grounds.flatMap((name, i) => attempt([...at, "grounds", i], () => {
+        const site = model.scene.affordances?.find((one) => one.id === name);
+        const area = site ? supportArea(site) : null;
+        if (!area) throw new EnvironmentFault([], (site ? "The site has no area: " : "Missing site ") + name);
+        if (taken.size === taken.add(name).size) throw new EnvironmentFault([], "Duplicate ground " + name);
+        return [environmentPatch(owner, spaceId, { id: name, kind: "site", polygon: [...area.outline],
+          height: { kind: "constant", value: 0 }, ...(site?.load !== undefined && { load: site.load }) }, world(area.frame), true)];
+      }) ?? []),
+    ];
+    // The parts of the object are its body below the faces.
+    builder.space(spaceId, body.space ? [id, body.space.id] : [id],
+      model.scene.parts.length ? patches.map((patch) => ({ ...patch, depth: 0 })) : patches);
     if (!body.ways?.length) return;
-    if (!body.space) builder.space(spaceId, [id], []);
     const names = new Set<string>();
     for (const way of body.ways) attempt([...at, "ways", way.id], () => {
       if (names.size === names.add(way.id).size)

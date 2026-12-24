@@ -26,6 +26,15 @@ export interface IAutoMovieEnvironmentObject {
   /** Patches in the model's space that carry others; none when absent. */
   space?: IAutoMovieSpace;
 
+  /**
+   * Sites of the model with an area on which a body walks, such as a deck, a ramp or the
+   * treads of a stair, as they stand in the model at rest. Each is one patch of ground
+   * beside those of `space`. None when absent.
+   *
+   * @uniqueItems
+   */
+  grounds?: readonly string[];
+
   /** Ways over or through the model between other places; none when absent. */
   ways?: readonly IAutoMovieEnvironmentWay[];
 
