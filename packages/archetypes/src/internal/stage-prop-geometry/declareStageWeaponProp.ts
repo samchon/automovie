@@ -22,16 +22,19 @@ export function declareStageWeaponProp(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeStageWeaponProp.IParams,
   form: AutoMovieArchetypeStageWeaponProp.IForm,
+  axe: Readonly<AutoMovieArchetypeStageWeaponProp.IAxe>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageWeaponProp.Affordance,
   Dimension
 > {
   const { kind } = params;
   const dim = quantity<Dimension>;
-  const head = headOf(kind, form, {
-    ...STAGE_WEAPON_COLORS,
-    ...params.colors,
-  });
+  const head = headOf(
+    kind,
+    form,
+    { ...STAGE_WEAPON_COLORS, ...params.colors },
+    axe,
+  );
   return {
     type: "model",
     location: params.location,
@@ -80,6 +83,7 @@ const headOf = (
   kind: AutoMovieArchetypeStageWeaponProp.Kind,
   { head, axe, sideBlade }: AutoMovieArchetypeStageWeaponProp.IForm,
   colors: Readonly<Record<AutoMovieArchetypeStageWeaponProp.Colored, string>>,
+  outline: Readonly<AutoMovieArchetypeStageWeaponProp.IAxe>,
 ): IStageWeaponHead => {
   switch (head) {
     case "ball":
@@ -89,7 +93,7 @@ const headOf = (
     case "block":
       return declareStageHammerHead(colors.head);
     case "upright":
-      return declareStageShaftHead(axe, colors.head);
+      return declareStageShaftHead(axe ? outline : undefined, colors.head);
     case "blade":
       return declareStagePoleBladeHead(
         OUTLINES[kind]!,

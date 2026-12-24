@@ -1249,12 +1249,12 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       AutoMovieArchetypeStageMatchlock.create({
         sizes: { overall: 1.4, barrel: 1, depth: 0.13, width: 0.06, mass: 4 },
         build: { radius: 0.015, bore: 0.018, triggerDrop: 0.038 },
-        lock: { panAhead: 0.025, cock: 50 },
+        lock: { panAhead: 0.025, panRise: 0.006, cock: 50 },
       }),
     state: { cock: 50 },
     promises: [
       ...placedAt("muzzle", { x: 0, y: 0, z: 1.4 }),
-      ...placedAt("pan", { x: -0.02, y: 0.009, z: 0.425 }),
+      ...placedAt("pan", { x: -0.02, y: 0.01, z: 0.425 }),
       {
         name: "a rod's line down the bore is clear to the breech plug",
         read: {

@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { foreignSizes } from "../authored-measures/foreignSizes";
+import { STAGE_AXE } from "./STAGE_AXE";
 import { STAGE_SHAFT_LAWS } from "./STAGE_SHAFT_LAWS";
 import { STAGE_SHAFT_PART_LAWS } from "./STAGE_SHAFT_PART_LAWS";
 import { STAGE_SHAFT_UNITS } from "./STAGE_SHAFT_UNITS";
@@ -38,14 +39,15 @@ const ROUND: Constraint = {
   reason: "The head's round ends lie within its length.",
 };
 
-const AXE: readonly Constraint[] = [
+/** The axe's root lies within the head's height. */
+const rooted = (root: number): readonly Constraint[] => [
   {
-    terms: { height: 1, axeHeight: -1, axeLength: -0.2 },
+    terms: { height: 1, axeHeight: -1, axeLength: -0.5 * root },
     minimum: 0,
     reason: "The axe grows from the upright head.",
   },
   {
-    terms: { axeHeight: 1, axeLength: -0.2, height: -1, headLength: 1 },
+    terms: { axeHeight: 1, axeLength: -0.5 * root, height: -1, headLength: 1 },
     minimum: 0,
     reason: "The axe grows from the upright head.",
   },
@@ -75,7 +77,8 @@ export function createStageWeaponPropArchetype(
   Dimension
 > {
   const { kind } = params;
-  const { colors: _colors, ...fixed } = params;
+  const { colors: _colors, axe: outline, ...fixed } = params;
+  const axe = { ...STAGE_AXE, ...outline };
   const form: AutoMovieArchetypeStageWeaponProp.IForm = {
     ...STAGE_WEAPON_FORMS[kind],
     ...params.form,
@@ -101,7 +104,7 @@ export function createStageWeaponPropArchetype(
           keysOf(laws).map((key) => [key, `The prop has a ${key}.`]),
         ),
       }),
-      constraints: constraintsOf(form),
+      constraints: constraintsOf(form, axe.root),
       choices: {
         kind: {
           value: kind,
@@ -118,19 +121,20 @@ export function createStageWeaponPropArchetype(
     },
     params,
     form,
+    axe,
   );
 }
 
-const constraintsOf = ({
-  head,
-  axe,
-}: AutoMovieArchetypeStageWeaponProp.IForm): readonly Constraint[] => {
+const constraintsOf = (
+  { head, axe }: AutoMovieArchetypeStageWeaponProp.IForm,
+  root: number,
+): readonly Constraint[] => {
   const held = holdOf("gripHeight");
   switch (head) {
     case "ball":
       return held;
     case "upright":
-      return [...held, ROUND, ...(axe ? AXE : [])];
+      return [...held, ROUND, ...(axe ? rooted(root) : [])];
     case "block":
       return [...held, BLOCK];
     case "links":

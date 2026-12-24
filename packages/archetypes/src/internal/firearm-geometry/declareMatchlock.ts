@@ -33,16 +33,15 @@ export function declareMatchlock(
       {
         id: "pan",
         color: steel,
-        shape: { type: "box", width: 0.02, height: 0.008, depth: 0.03 },
+        shape: { type: "box", ...sizes.pan },
       },
       {
         id: "serpentine",
         color: steel,
         shape: {
           type: "box",
-          width: 0.008,
+          ...sizes.arm,
           height: sizes.serpentine,
-          depth: 0.012,
         },
       },
       {
@@ -52,7 +51,7 @@ export function declareMatchlock(
           type: "strut",
           radius: sizes.cord,
           from: jaw,
-          to: { part: "pan", offset: { x: -0.002, y: 0.007 } },
+          to: { part: "pan", offset: { x: -sizes.burn.side, y: sizes.burn.up } },
         },
       },
       {
@@ -72,7 +71,11 @@ export function declareMatchlock(
       {
         parent: {
           part: null,
-          offset: { x: -sizes.panSide, y: 0.005, z: breech + sizes.panAhead },
+          offset: {
+            x: -sizes.panSide,
+            y: sizes.panRise,
+            z: breech + sizes.panAhead,
+          },
         },
         child: { part: "pan" },
       },
@@ -98,7 +101,7 @@ export function declareMatchlock(
         at: {
           part: "serpentine",
           align: { x: "min" },
-          offset: { y: 0.005 - 0.5 * sizes.serpentine },
+          offset: { y: sizes.thumb - 0.5 * sizes.serpentine },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
       },

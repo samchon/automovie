@@ -4,9 +4,6 @@ import { caughtUntil } from "../rig-ties/caughtUntil";
 import type { IFirearmFlintlock } from "../stage-mechanisms/IFirearmFlintlock";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 
-/** The spur's end from the cock's head, up and back, metres. Authored. */
-const SPUR = { y: 0.008, z: -0.016 } as const;
-
 /**
  * A flintlock on the right of a gun's breech, the rear end of its part
  * `barrel`: the pan holding the priming by the touch hole, the frizzen standing
@@ -24,7 +21,7 @@ export function declareFlintlock<Dimension extends string = string>(
   freed: IAutoMovieModelDeclaration.IBind<number, Dimension>,
 ): IFirearmMechanism<"cock" | "spur" | "frizzen" | "pan", Dimension> {
   const { side, pan, frizzen, cock, rise, height } = flintlock;
-  const { plate, depth, steel, jaw, full, open } = flintlock;
+  const { plate, depth, steel, jaw, spur, full, open } = flintlock;
   const hole = {
     part: "barrel",
     align: { y: "min" },
@@ -73,7 +70,11 @@ export function declareFlintlock<Dimension extends string = string>(
           radius: jaw,
           round: true,
           from: head,
-          to: { ...head, axes: "model", offset: SPUR },
+          to: {
+            ...head,
+            axes: "model",
+            offset: { y: spur.up, z: -spur.back },
+          },
         },
       },
     ],

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { STAGE_AXE } from "../../../internal/stage-prop-geometry/STAGE_AXE";
 import { STAGE_SHAFT_DISPLAY_HEIGHTS } from "../../../internal/stage-prop-geometry/STAGE_SHAFT_DISPLAY_HEIGHTS";
 import { STAGE_WEAPON_FORMS } from "../../../internal/stage-prop-geometry/STAGE_WEAPON_FORMS";
 import { createStageWeaponPropArchetype } from "../../../internal/stage-prop-geometry/createStageWeaponPropArchetype";
@@ -280,6 +281,30 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     color: string;
   }
 
+  /**
+   * The outline of an axe and of the hook opposite: heights of the axe's length, and
+   * `corner` of its reach.
+   */
+  export interface IAxe {
+    /** The axe's height where it leaves the head. */
+    root: number;
+
+    /** The height of its straight edge. */
+    edge: number;
+
+    /** How far out its two corners stand. */
+    corner: number;
+
+    /** The hook's height where it leaves the head. */
+    hook: number;
+
+    /** How far the hook's point lies below its middle. */
+    droop: number;
+  }
+
+  /** The axe of an author who states none; authored. */
+  export const AXE: Readonly<IAxe> = STAGE_AXE;
+
   /** The display height of each outline for an author who has none, metres. */
   export const HEIGHTS: Readonly<Record<Kind, number>> =
     STAGE_SHAFT_DISPLAY_HEIGHTS;
@@ -294,6 +319,9 @@ export namespace AutoMovieArchetypeStageWeaponProp {
 
     /** What stands beside the outline's head that differs from `FORMS`. */
     form?: Readonly<Partial<Omit<IForm, "head">>>;
+
+    /** The outline of its axe and hook, over {@link AXE}. */
+    axe?: Readonly<Partial<IAxe>>;
 
     /** Scene-unique model id. */
     id?: string;

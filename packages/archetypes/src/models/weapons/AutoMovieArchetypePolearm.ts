@@ -8,7 +8,7 @@ import type {
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { POLEARM_BANDS } from "../../internal/stage-prop-geometry/POLEARM_BANDS";
 import { POLEARM_FORMS } from "../../internal/stage-prop-geometry/POLEARM_FORMS";
-import { POLEARM_LANCE_LENGTH } from "../../internal/stage-prop-geometry/POLEARM_LANCE_LENGTH";
+import { POLEARM_LANCE } from "../../internal/stage-prop-geometry/POLEARM_LANCE";
 import { POLEARM_MODELS } from "../../internal/stage-prop-geometry/POLEARM_MODELS";
 import { POLEARM_REFERENCE } from "../../internal/stage-prop-geometry/POLEARM_REFERENCE";
 import { POLEARM_UNITS } from "../../internal/stage-prop-geometry/POLEARM_UNITS";
@@ -84,7 +84,7 @@ export namespace AutoMovieArchetypePolearm {
    * The read lance's overall length, metres: the Pattern 1894's 2.76 m (Royal
    * Armouries).
    */
-  export const LANCE_LENGTH: number = POLEARM_LANCE_LENGTH;
+  export const LANCE_LENGTH: number = POLEARM_LANCE.length;
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind

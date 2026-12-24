@@ -9,7 +9,6 @@ import { countLimit } from "../authored-measures/countLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { WEAPON_RACK_BUILD } from "./WEAPON_RACK_BUILD";
 import { WEAPON_RACK_MODELS } from "./WEAPON_RACK_MODELS";
-import { WEAPON_RACK_SLOTS } from "./WEAPON_RACK_SLOTS";
 import { WEAPON_RACK_UNITS } from "./WEAPON_RACK_UNITS";
 import { declareWeaponRack } from "./declareWeaponRack";
 
@@ -50,8 +49,9 @@ export function createWeaponRackArchetype(
   AutoMovieArchetypeWeaponRack.Affordance,
   AutoMovieArchetypeWeaponRack.Dimension
 > {
-  const { width, depth, height, base, post, mass, slots = WEAPON_RACK_SLOTS } = params;
-  const { seat, notch } = { ...WEAPON_RACK_BUILD, ...params.build };
+  const build = { ...WEAPON_RACK_BUILD, ...params.build };
+  const { seat, notch } = build;
+  const { width, depth, height, base, post, mass, slots = build.slots } = params;
   const draw: IAutoMovieModelDraw<Dimension> = {
     family: "weaponRack",
     units: WEAPON_RACK_UNITS,

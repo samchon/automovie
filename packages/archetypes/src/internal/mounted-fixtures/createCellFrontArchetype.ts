@@ -7,9 +7,9 @@ import type { AutoMovieArchetypeCellFront } from "../../models/architecture/buil
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { CELL_FRONT_BANDS } from "./CELL_FRONT_BANDS";
-import { CELL_FRONT_FLAT_WIDTH } from "./CELL_FRONT_FLAT_WIDTH";
 import { CELL_FRONT_UNITS } from "./CELL_FRONT_UNITS";
 import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
+import { FIXTURE_SIZES } from "./FIXTURE_SIZES";
 import { declareCellFront } from "./declareCellFront";
 
 /** Declare a barred front across a prison cell's width. */
@@ -22,7 +22,7 @@ export function createCellFrontArchetype(
     family: "cellFront",
     units: CELL_FRONT_UNITS,
     seed,
-    fixed: { flatWidth: CELL_FRONT_FLAT_WIDTH, ...given },
+    fixed: { flatWidth: FIXTURE_SIZES.cellFront.flatWidth, ...given },
     choices: {
       source: specimenChoice<Dimension>(
         source,

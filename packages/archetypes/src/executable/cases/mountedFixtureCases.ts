@@ -1365,6 +1365,18 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "mirror-cheval-with-more-room": {
+    create: () =>
+      AutoMovieArchetypeMirror.create({ ...MIRROR_INPUTS.cheval, build: { play: 0.01 } }),
+    promises: [
+      {
+        name: "the panel hangs a centimetre off its posts",
+        read: { type: "gap", from: ["panel"], to: ["post-left"] },
+        equals: 0.01,
+        within: 1e-9,
+      },
+    ],
+  },
   ...faultyCases(standingMirror, {
     "mirror-cheval-all-post": [{ post: 0.26 }, "The two posts leave room for a glass between them."],
     "mirror-cheval-pinned-over-its-top": [{ pivot: 1.7 }, "The panel hangs on pins under its upper edge."],

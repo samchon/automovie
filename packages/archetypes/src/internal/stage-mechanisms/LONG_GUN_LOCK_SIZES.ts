@@ -1,19 +1,27 @@
 import { FIREARM_FLINTLOCK } from "./FIREARM_FLINTLOCK";
 import type { ILongGunLockSizes } from "./ILongGunLockSizes";
 
-/** Authored places, sizes and angles of the long guns' mechanisms. */
+/**
+ * Authored places, sizes and angles of the long guns' mechanisms. Only the count of
+ * a musket's pipes is read.
+ *
+ * @reference Museums Victoria ST 21813, Short Land pattern musket,
+ *   https://collections.museumsvictoria.com.au/items/373555: its four brass
+ *   ramrod tubes.
+ */
 export const LONG_GUN_LOCK_SIZES: Readonly<ILongGunLockSizes> = {
   flint: FIREARM_FLINTLOCK,
   rod: {
     radius: 0.0055,
     below: 0.022,
+    pipes: 4,
     pipe: 0.1,
     ring: 0.01,
     band: 0.008,
     play: 0.0006,
     drop: 0.0095,
   },
-  stud: { back: 0.03, width: 0.005, height: 0.005, length: 0.006 },
+  stud: { back: 0.03, width: 0.005, height: 0.005, length: 0.006, approach: 0.12 },
   bolt: {
     reach: 0.06,
     stroke: 0.09,

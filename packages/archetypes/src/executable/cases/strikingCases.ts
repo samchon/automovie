@@ -967,6 +967,17 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("rear", "x", 180),
     ],
   },
+  "stage-weapon-halberd-own-hook": {
+    create: () => padded({ kind: "halberd", axeLength: 0.4, axe: { hook: 0.2 } }),
+    promises: [
+      {
+        name: "the hook leaves the head as high as its author says",
+        read: { type: "extent", parts: ["hook"], along: "y" },
+        equals: 0.08,
+        within: 1e-9,
+      },
+    ],
+  },
   "stage-weapon-broad-pole-blade": {
     create: () =>
       padded({

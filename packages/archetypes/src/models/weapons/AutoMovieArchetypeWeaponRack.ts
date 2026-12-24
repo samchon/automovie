@@ -8,7 +8,6 @@ import type {
 import { WEAPON_RACK_BANDS } from "../../internal/costume-fittings/WEAPON_RACK_BANDS";
 import { WEAPON_RACK_BUILD } from "../../internal/costume-fittings/WEAPON_RACK_BUILD";
 import { WEAPON_RACK_MODELS } from "../../internal/costume-fittings/WEAPON_RACK_MODELS";
-import { WEAPON_RACK_SLOTS } from "../../internal/costume-fittings/WEAPON_RACK_SLOTS";
 import { WEAPON_RACK_UNITS } from "../../internal/costume-fittings/WEAPON_RACK_UNITS";
 import { createWeaponRackArchetype } from "../../internal/costume-fittings/createWeaponRackArchetype";
 
@@ -42,9 +41,6 @@ export namespace AutoMovieArchetypeWeaponRack {
     return createWeaponRackArchetype(params, seed);
   }
 
-  /** The slots along the base until the author states another count: the makers' six. */
-  export const SLOTS: number = WEAPON_RACK_SLOTS;
-
   /**
    * The affordance ids:
    *
@@ -62,8 +58,8 @@ export namespace AutoMovieArchetypeWeaponRack {
    * - `base`: base height; cited at 3 cm on `medievalExtreme`, required on `gladney`.
    * - `post`: post diameter and top-rail square section.
    * - `mass`: kilograms.
-   * - `slots`: how many weapons stand side by side, a count; {@link SLOTS} until
-   *   stated.
+   * - `slots`: how many weapons stand side by side, a count; that of
+   *   {@link BUILD} until stated.
    */
   export type Dimension =
     | "width"
@@ -103,11 +99,14 @@ export namespace AutoMovieArchetypeWeaponRack {
     /** A notch in the rail: its size along `X` and how deep it is. */
     notch: Readonly<Record<"width" | "depth", number>>;
 
+    /** The slots along the base where `slots` states no other count. */
+    slots: number;
+
     /** Color of the whole rack, as `#rrggbb`. */
     color: string;
   }
 
-  /** What `build` changes; all of it is authored. */
+  /** What `build` changes: the makers' six slots, and the rest authored. */
   export const BUILD: Readonly<IBuild> = WEAPON_RACK_BUILD;
 
   /** Source location, model selection and authored rack dimensions. */

@@ -10,8 +10,8 @@ import { projected } from "../authored-measures/projected";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { CONTROL_BANDS } from "./CONTROL_BANDS";
 import { CONTROL_LEVERS } from "./CONTROL_LEVERS";
-import { CONTROL_RISE } from "./CONTROL_RISE";
 import { CONTROL_UNITS } from "./CONTROL_UNITS";
+import { FIXTURE_SIZES } from "./FIXTURE_SIZES";
 
 /** The sizes of a ball lever: one of its maker's, or its author's own. */
 export function drawLever(
@@ -22,7 +22,7 @@ export function drawLever(
     family: "control",
     units: CONTROL_UNITS,
     seed,
-    fixed: { ...params, rise: params.rise ?? CONTROL_RISE },
+    fixed: { ...params, rise: params.rise ?? FIXTURE_SIZES.lever.rise },
     bands: CONTROL_BANDS,
     limits: {
       rise: {

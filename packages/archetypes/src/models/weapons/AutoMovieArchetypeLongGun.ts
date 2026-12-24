@@ -176,6 +176,12 @@ export namespace AutoMovieArchetypeLongGun {
     /** The fore-end's length. */
     foreEndLength: number;
 
+    /**
+     * The fore-end's middle behind the muzzle, of the barrel's length. A gun with a
+     * ramrod has it at the rearmost pipe instead.
+     */
+    foreEndAt: number;
+
     /** The fore-end's density against the steel's, a ratio. */
     foreEndDensity: number;
 

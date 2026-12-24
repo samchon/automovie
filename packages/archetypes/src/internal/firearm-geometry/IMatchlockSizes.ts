@@ -11,6 +11,19 @@ export interface IMatchlockSizes {
   panSide: number;
   panAhead: number;
 
+  /** The pan's size, and its middle above the barrel's line. */
+  pan: Readonly<Record<"width" | "height" | "depth", number>>;
+  panRise: number;
+
+  /** The serpentine's section across the gun and along it. */
+  arm: Readonly<Record<"width" | "depth", number>>;
+
+  /** The thumb's place on the serpentine above its lower end. */
+  thumb: number;
+
+  /** Where the burning end lies from the pan's middle: outward and up. */
+  burn: Readonly<Record<"side" | "up", number>>;
+
   /** The match cord's radius. */
   cord: number;
 

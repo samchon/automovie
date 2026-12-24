@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
-import { LONG_GUN_BARREL_RADIUS } from "../firearm-geometry/LONG_GUN_BARREL_RADIUS";
+import { LONG_GUN_BUILD } from "../firearm-geometry/LONG_GUN_BUILD";
 import { declareSocketBayonet } from "../firearm-geometry/declareSocketBayonet";
 import { STAGE_BAYONET_SIZES } from "./STAGE_BAYONET_SIZES";
 
@@ -15,7 +15,7 @@ export function createStageBayonetArchetype(
   return declareSocketBayonet(
     params.location,
     params.id,
-    params.barrelRadius ?? LONG_GUN_BARREL_RADIUS,
+    params.barrelRadius ?? LONG_GUN_BUILD.barrelRadius,
     { ...STAGE_BAYONET_SIZES, ...params.build },
   );
 }

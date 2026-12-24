@@ -2,14 +2,12 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
 import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
-import { LONG_GUN_LOCK_BAYONET_APPROACH } from "../stage-mechanisms/LONG_GUN_LOCK_BAYONET_APPROACH";
-import { LONG_GUN_LOCK_PIPES } from "../stage-mechanisms/LONG_GUN_LOCK_PIPES";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import { declareFlintlock } from "./declareFlintlock";
 import { declareOpenBarrel } from "./declareOpenBarrel";
 
 /**
- * A musket's flintlock, its ramrod in four open pipes under the barrel, its head
+ * A musket's flintlock, its ramrod in its open pipes under the barrel, its head
  * at the muzzle, and the bayonet's seat over the muzzle, with the stud on the
  * barrel that its slot takes. The rod draws forward until its tail leaves the
  * front pipe.
@@ -33,7 +31,7 @@ export function declareMusketAction(
     facing: { out: { x: 0, y: 0, z: 1 } },
   } as const;
   const pipes: readonly number[] = Array.from(
-    { length: LONG_GUN_LOCK_PIPES },
+    { length: rod.pipes },
     (_, k) => k,
   );
   /** A pipe's rear end, from its place along the barrel. */
@@ -130,7 +128,7 @@ export function declareMusketAction(
       {
         // A socket bayonet starts here and slides straight back over the muzzle.
         id: "bayonetEntry",
-        at: { ...muzzle, offset: { z: LONG_GUN_LOCK_BAYONET_APPROACH } },
+        at: { ...muzzle, offset: { z: stud.approach } },
       },
     ],
     rig: lock.rig,

@@ -21,7 +21,6 @@ import { declareMusketAction } from "../firearm-geometry/declareMusketAction";
 import { declareSlidingAction } from "../firearm-geometry/declareSlidingAction";
 import type { ILongGunLockSizes } from "./ILongGunLockSizes";
 import { LONG_GUN_KINDS } from "./LONG_GUN_KINDS";
-import { LONG_GUN_LOCK_PIPES } from "./LONG_GUN_LOCK_PIPES";
 import { LONG_GUN_LOCK_SIZES } from "./LONG_GUN_LOCK_SIZES";
 import { LONG_GUN_UNITS } from "./LONG_GUN_UNITS";
 
@@ -31,7 +30,7 @@ import { LONG_GUN_UNITS } from "./LONG_GUN_UNITS";
  * It is one of the kind's read guns whole, unless the author gives the sizes of a
  * specimen, and asks for each size its parts have that no read gun states. The
  * supporting hand takes a gun with a ramrod at the rearmost pipe and any other
- * under the middle of its barrel.
+ * at its fore-end's place under the barrel.
  *
  * @reference The Manual Exercise, as Ordered by His Majesty, in 1764,
  *   https://battlefields.org/learn/primary-sources/manual-exercise-ordered-his-majesty-1764:
@@ -87,7 +86,7 @@ export function createLongGunArchetype(
   const step: Quantity = {
     operator: "/",
     left: { operator: "-", left: barrel, right: lock.rod.pipe },
-    right: LONG_GUN_LOCK_PIPES,
+    right: lock.rod.pipes,
   };
   const hold: Quantity =
     form.action === "flintlock"
@@ -99,7 +98,7 @@ export function createLongGunArchetype(
       : {
           operator: "-",
           left: length,
-          right: { operator: "*", left: barrel, right: 0.55 },
+          right: { operator: "*", left: barrel, right: build.foreEndAt },
         };
   return declareLongGun(
     form,

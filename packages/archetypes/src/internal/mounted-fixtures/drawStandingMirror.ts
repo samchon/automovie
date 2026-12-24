@@ -8,8 +8,8 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { optionalLimit } from "../authored-measures/optionalLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { FIXTURE_SIZES } from "./FIXTURE_SIZES";
 import { MIRROR_BANDS } from "./MIRROR_BANDS";
-import { MIRROR_GLASS } from "./MIRROR_GLASS";
 import { MIRROR_UNITS } from "./MIRROR_UNITS";
 
 /** The sizes of a standing mirror: its maker's, or its author's own. */
@@ -21,7 +21,7 @@ export function drawStandingMirror(
     family: "mirror",
     units: MIRROR_UNITS,
     seed,
-    fixed: { ...params, glass: params.glass ?? MIRROR_GLASS },
+    fixed: { ...params, glass: params.glass ?? FIXTURE_SIZES.mirror.glass },
     limits: {
       mass: authoredLimit("kg", "The complete mirror has a weight."),
       glass: authoredLimit("m", "The glass has a thickness."),

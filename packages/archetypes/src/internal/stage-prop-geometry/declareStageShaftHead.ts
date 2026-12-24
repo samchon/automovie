@@ -13,9 +13,11 @@ import type { IStageWeaponHead } from "./IStageWeaponHead";
 /**
  * An upright head with round ends, up to the display height. An axe stands from its
  * middle toward `+X` and a hook opposite, where it has them.
+ *
+ * @param axe The outline of the axe and the hook, on a head that has them.
  */
 export function declareStageShaftHead(
-  axe: boolean,
+  axe: Readonly<AutoMovieArchetypeStageWeaponProp.IAxe> | undefined,
   color: string,
 ): IStageWeaponHead {
   const dim = quantity<Dimension>;
@@ -60,17 +62,17 @@ export function declareStageShaftHead(
       ? [
           ornament,
           side("sideOrnament", reach, [
-            [0, -0.2],
-            [0.85, -0.5],
-            [1, -0.2],
-            [1, 0.2],
-            [0.85, 0.5],
-            [0, 0.2],
+            [0, -0.5 * axe.root],
+            [axe.corner, -0.5],
+            [1, -0.5 * axe.edge],
+            [1, 0.5 * axe.edge],
+            [axe.corner, 0.5],
+            [0, 0.5 * axe.root],
           ]),
           side("hook", scaled(-1, dim("hookReach")), [
-            [0, 0.15],
-            [1, -0.05],
-            [0, -0.15],
+            [0, 0.5 * axe.hook],
+            [1, -axe.droop],
+            [0, -0.5 * axe.hook],
           ]),
         ]
       : [ornament],

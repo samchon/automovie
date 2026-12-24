@@ -14,7 +14,7 @@ import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
 import { POLEARM_BANDS } from "./POLEARM_BANDS";
 import { POLEARM_FORMS } from "./POLEARM_FORMS";
-import { POLEARM_LANCE_LENGTH } from "./POLEARM_LANCE_LENGTH";
+import { POLEARM_LANCE } from "./POLEARM_LANCE";
 import { POLEARM_LAWS } from "./POLEARM_LAWS";
 import { POLEARM_MODELS } from "./POLEARM_MODELS";
 import { POLEARM_REFERENCE } from "./POLEARM_REFERENCE";
@@ -195,7 +195,7 @@ export function createPolearmArchetype(
                         limits: {
                           headLength: {
                             minimum: 0,
-                            maximum: POLEARM_LANCE_LENGTH,
+                            maximum: POLEARM_LANCE.length,
                             open: "both",
                             required: true,
                             unit: "m",
@@ -205,7 +205,7 @@ export function createPolearmArchetype(
                         laws: {
                           length: {
                             operator: "-",
-                            left: POLEARM_LANCE_LENGTH,
+                            left: POLEARM_LANCE.length,
                             right: { dimension: "headLength" },
                           },
                         },

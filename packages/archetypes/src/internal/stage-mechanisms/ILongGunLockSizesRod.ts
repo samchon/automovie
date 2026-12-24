@@ -6,6 +6,9 @@ export interface ILongGunLockSizesRod {
   /** The rod's line below the barrel's. */
   below: number;
 
+  /** How many pipes hold it. */
+  pipes: number;
+
   /** The front pipe's middle behind the muzzle. */
   pipe: number;
 

@@ -11,8 +11,8 @@ import { specimenChoice } from "../authored-measures/specimenChoice";
 import { BOARD_BANDS } from "./BOARD_BANDS";
 import { BOARD_FORMS } from "./BOARD_FORMS";
 import { BOARD_SIZES } from "./BOARD_SIZES";
-import { BOARD_TRAY_HEIGHT } from "./BOARD_TRAY_HEIGHT";
 import { BOARD_UNITS } from "./BOARD_UNITS";
+import { FIXTURE_SIZES } from "./FIXTURE_SIZES";
 import { declareBoard } from "./declareBoard";
 
 type Dimension = AutoMovieArchetypeBoard.Dimension;
@@ -53,7 +53,7 @@ export function createBoardArchetype(
     units: BOARD_UNITS,
     seed,
     fixed: form.tray
-      ? { ...params, trayHeight: params.trayHeight ?? BOARD_TRAY_HEIGHT }
+      ? { ...params, trayHeight: params.trayHeight ?? FIXTURE_SIZES.board.trayHeight }
       : params,
     limits,
     choices: {

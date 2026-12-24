@@ -7,6 +7,7 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { MIRROR_BANDS } from "../../../internal/mounted-fixtures/MIRROR_BANDS";
+import { MIRROR_BUILD } from "../../../internal/mounted-fixtures/MIRROR_BUILD";
 import { MIRROR_SIZES } from "../../../internal/mounted-fixtures/MIRROR_SIZES";
 import { MIRROR_UNITS } from "../../../internal/mounted-fixtures/MIRROR_UNITS";
 import { createMirrorArchetype } from "../../../internal/mounted-fixtures/createMirrorArchetype";
@@ -176,7 +177,25 @@ export namespace AutoMovieArchetypeMirror {
 
           /** Colors in place of the authored ones: of the wood, the pins and the glass. */
           colors?: Readonly<Partial<Record<"wood" | "iron" | "glass", string>>>;
+
+          /** What the mirror is made to, over {@link BUILD}. */
+          build?: Partial<IBuild>;
         });
+
+  /** How a standing mirror is made. */
+  export interface IBuild {
+    /** The room between a post and the panel beside it, metres. */
+    play: number;
+
+    /** A pin's diameter, of the panel's thickness. */
+    pin: number;
+
+    /** The rail's diameter, of the feet's height. */
+    rail: number;
+  }
+
+  /** The build of a standing mirror whose author states none; authored. */
+  export const BUILD: Readonly<IBuild> = MIRROR_BUILD;
 
   /** The published figure of each free dimension, by kind. */
   export const BANDS: Readonly<
