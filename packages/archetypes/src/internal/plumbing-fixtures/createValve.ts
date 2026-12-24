@@ -16,7 +16,16 @@ type Dimension = AutoMovieArchetypeValve.Dimension;
 const IRON: string = "#4d5357";
 const RED: string = "#c8102e";
 
-/** A round body on a pipe, whose handwheel raises a gate out of the bore. */
+/** The two ends of the pipe and of the body, the gate's slot between them. */
+const ENDS = [
+  { pipe: "pipe", body: "body", sign: -1 },
+  { pipe: "pipeFar", body: "bodyFar", sign: 1 },
+] as const;
+
+/**
+ * A round body on a pipe, whose handwheel raises a gate out of the bore into the
+ * hollow bonnet, through a slot of the gate's own thickness.
+ */
 export function createValve(
   params: AutoMovieArchetypeValve.IParams,
   seed?: number,
@@ -33,6 +42,14 @@ export function createValve(
   const bodyLength = quantity<Dimension>("bodyLength");
   const lead = quantity<Dimension>("stemLead");
   const gate = quantity<Dimension>("gateThickness");
+  const wall = quantity<Dimension>("pipeWall");
+  const bonnet = scaled(0.5, quantity<Dimension>("bonnetDiameter"));
+  const bonnetHeight = quantity<Dimension>("bonnetHeight");
+  /** One of the two lengths a slot of the gate's thickness leaves of a tube. */
+  const half = (length: typeof gate) => scaled(0.5, difference(length, gate));
+  /** The middle of such a length along the pipe. */
+  const beside = (length: typeof gate, sign: 1 | -1) =>
+    scaled(0.25 * sign, sum(length, gate));
   const hub = {
     part: "stem",
     align: { y: "max" },
@@ -114,12 +131,18 @@ export function createValve(
           reason: "The bonnet stands on the body.",
         },
         {
-          terms: { bonnetDiameter: 1, gateThickness: -1 },
+          terms: { bonnetDiameter: 1, pipeWall: -2, bore: -1 },
           minimum: 0,
           reason: "The gate rises into the bonnet.",
         },
         {
-          terms: { bonnetHeight: 1, pipeWall: 1, bore: -1 },
+          terms: { bodyLength: 1, gateThickness: -1 },
+          minimum: 0.001,
+          reason: "The body stands on both sides of the gate.",
+        },
+        {
+          // Under a dished top, one wall thick over one wall of dish.
+          terms: { bonnetHeight: 1, pipeWall: -1, bore: -1 },
           minimum: 0,
           reason: "The raised gate stays under the bonnet's top.",
         },
@@ -132,32 +155,67 @@ export function createValve(
         things: ["rim", ...spokes.map((spoke) => spoke.id)],
         from: ["bonnet"],
       },
+      {
+        type: "apart",
+        things: ["gate"],
+        from: [
+          ...ENDS.flatMap((end) => [end.pipe, end.body]),
+          "chamber",
+          "bonnet",
+        ],
+      },
     ],
     parts: [
+      ...ENDS.flatMap(
+        (end) =>
+          [
+            {
+              id: end.pipe,
+              color: IRON,
+              surface: "steel",
+              shape: {
+                type: "tube",
+                segments: 32,
+                stations: [
+                  { y: scaled(-0.5, half(pipeLength)), inner, outer },
+                  { y: scaled(0.5, half(pipeLength)), inner, outer },
+                ],
+              },
+            },
+            {
+              id: end.body,
+              color: IRON,
+              surface: "steel",
+              shape: {
+                type: "tube",
+                segments: 32,
+                stations: [
+                  { y: scaled(-0.5, half(bodyLength)), inner: outer, outer: body },
+                  { y: scaled(0.5, half(bodyLength)), inner: outer, outer: body },
+                ],
+              },
+            },
+          ] as const,
+      ),
       {
-        id: "pipe",
+        // The body round the gate: closed below, open into the bonnet.
+        id: "chamber",
         color: IRON,
         surface: "steel",
         shape: {
-          type: "tube",
-          segments: 32,
-          stations: [
-            { y: scaled(-0.5, pipeLength), inner, outer },
-            { y: scaled(0.5, pipeLength), inner, outer },
+          type: "extrusion",
+          outer: [
+            { x: scaled(-1, body), y: outer },
+            {
+              center: { x: 0, y: 0 },
+              radii: { x: body, y: body },
+              from: 180,
+              to: 360,
+            },
+            { x: body, y: outer },
           ],
-        },
-      },
-      {
-        id: "body",
-        color: IRON,
-        surface: "steel",
-        shape: {
-          type: "tube",
-          segments: 32,
-          stations: [
-            { y: scaled(-0.5, bodyLength), inner: outer, outer: body },
-            { y: scaled(0.5, bodyLength), inner: outer, outer: body },
-          ],
+          wall: { thickness: difference(body, outer), open: true },
+          depth: gate,
         },
       },
       {
@@ -165,13 +223,22 @@ export function createValve(
         id: "bonnet",
         color: IRON,
         shape: {
-          type: "cylinder",
-          radius: scaled(0.5, quantity<Dimension>("bonnetDiameter")),
-          height: quantity<Dimension>("bonnetHeight"),
+          type: "tube",
+          segments: 32,
+          stations: [
+            { y: 0, outer: bonnet, inner: difference(bonnet, wall) },
+            {
+              y: difference(bonnetHeight, scaled(2, wall)),
+              outer: bonnet,
+              inner: difference(bonnet, wall),
+            },
+            { y: difference(bonnetHeight, wall), outer: bonnet, inner: 0 },
+            { y: bonnetHeight, outer: bonnet, inner: 0 },
+          ],
         },
       },
       {
-        // A disc across the bore. The slot it slides through is not cut.
+        // A disc across the bore.
         id: "gate",
         color: "#b9bec4",
         shape: { type: "cylinder", radius: inner, height: gate },
@@ -184,9 +251,8 @@ export function createValve(
           radius: stem,
           from: { part: "bonnet", align: { y: "max" } },
           to: {
-            part: "pipe",
-            axes: "model",
-            offset: { y: quantity<Dimension>("height") },
+            part: null,
+            offset: { y: sum(body, quantity<Dimension>("height")) },
           },
         },
       },
@@ -204,13 +270,30 @@ export function createValve(
       ...spokes,
     ],
     connections: [
+      ...ENDS.flatMap(
+        (end) =>
+          [
+            {
+              parent: {
+                part: null,
+                offset: { x: beside(pipeLength, end.sign), y: body },
+                turn: { z: -90 },
+              },
+              child: { part: end.pipe },
+            },
+            {
+              parent: {
+                part: null,
+                offset: { x: beside(bodyLength, end.sign), y: body },
+                turn: { z: -90 },
+              },
+              child: { part: end.body },
+            },
+          ] as const,
+      ),
       {
-        parent: { part: null, offset: { y: body }, turn: { z: -90 } },
-        child: { part: "pipe" },
-      },
-      {
-        parent: { part: null, offset: { y: body }, turn: { z: -90 } },
-        child: { part: "body" },
+        parent: { part: null, offset: { y: body }, turn: { y: 90 } },
+        child: { part: "chamber" },
       },
       {
         parent: { part: null, offset: { y: body }, turn: { z: -90 } },

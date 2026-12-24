@@ -19,7 +19,8 @@ export namespace AutoMovieArchetypeValve {
    * of the maker's two valves read, whole, the model given or one drawn from the
    * seed, or a valve its author measured. It is declared closed, its gate across
    * the pipe. `wheel` is the handwheel, a wheel turned about `+Y`, seen from
-   * above against the clock, until its screw has raised the gate by the bore.
+   * above against the clock, until its screw has raised the gate by the bore
+   * through its slot in the body into the hollow bonnet.
    *
    * It rests on its iron pipe: steel on concrete
    * (`AutoMovieArchetypeFriction`).
@@ -76,7 +77,7 @@ export namespace AutoMovieArchetypeValve {
    * - `bore`: the pipe's nominal bore, its model's.
    * - `height`: the valve's height open above the pipe's axis, its model's.
    * - `wheel`: the handwheel's diameter, its model's.
-   * - `pipeLength`, `pipeWall`: the pipe's.
+   * - `pipeLength`, `pipeWall`: the pipe's; the bonnet's wall is as thick.
    * - `bodyDiameter`, `bodyLength`: the round body's, across and along the pipe.
    * - `gateThickness`: the gate's.
    * - `stemLead`: how far one turn of the wheel raises the gate.

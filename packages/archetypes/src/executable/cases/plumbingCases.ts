@@ -226,6 +226,10 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       { bonnetHeight: 0.08 },
       "The raised gate stays under the bonnet's top.",
     ],
+    "plumbing-valve-gate-wider-than-its-bonnet": [
+      { bonnetDiameter: 0.11 },
+      "The gate rises into the bonnet.",
+    ],
   }),
   "plumbing-valve-specimen": {
     create: () =>
@@ -784,7 +788,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "plumbing-valve-6in": {
-    create: () => AutoMovieArchetypeValve.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 258, column: 19 },  ...PLUMBING_INPUTS.valve, model: "6in" }, 2),
+    create: () => AutoMovieArchetypeValve.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 258, column: 19 },  ...PLUMBING_INPUTS.valve, model: "6in", bonnetDiameter: 0.18 }, 2),
     promises: [
       {
         name: "the 6 in valve's bore comes from its row",
