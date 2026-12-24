@@ -441,7 +441,8 @@ export namespace AutoMovieMotionPassage {
     export interface IContact extends IAutoMovieMotionJoin, ISpan {
       /**
        * Beat, or `begin`, at which the free end sets out for it, not before what holds the end
-       * lets go. `null` where it touches from the begin on.
+       * lets go. `null` where it touches from the begin on, or where a beat in between leads the
+       * end, which then passes on from there without a stop.
        */
       readonly sets: string | null;
     }
