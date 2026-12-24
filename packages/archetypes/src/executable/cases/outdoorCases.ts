@@ -167,6 +167,24 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "tent-with-its-front-shut": {
+    create: () => ownTent({}),
+    state: { frontLeftFlap: 90, frontRightFlap: 90 },
+    promises: [
+      {
+        name: "the shut flaps span the door behind its jambs",
+        read: { type: "extent", parts: ["flapFrontLeft", "flapFrontRight"], along: "x" },
+        equals: 1,
+        within: 1e-6,
+      },
+      {
+        name: "the back door stays open",
+        read: { type: "gap", from: ["flapBackLeft"], to: ["flapBackRight"] },
+        equals: 1,
+        within: 1e-6,
+      },
+    ],
+  },
   ...faultyCases(ownTent, {
     "tent-inner-tent-in-vestibule-cloth": [{ cabinLength: 3 }, " enters "],
     "tent-doorway-through-roof": [{ innerHeight: 1.5 }, "crosses itself"],

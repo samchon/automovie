@@ -15,6 +15,8 @@ import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
+import { declareTentDoors } from "./declareTentDoors";
+import { declareTentFrame } from "./declareTentFrame";
 
 /** The two sides of the ridge, and the two ends with a vestibule each. */
 const SIDES = ["Left", "Right"] as const;
@@ -27,16 +29,20 @@ const ENDS = ["Front", "Back"] as const;
  * The outer roof runs along the ridge between two upright side walls. At each
  * end a hip falls from the ridge to the lower, narrower end of the vestibule,
  * between two flanks that fall from the eaves. Every sheet is `canvas` thick,
- * the roof's measured upright. The poles, guy lines, door flaps and windows are
- * not declared.
+ * the roof's measured upright. Poles and guy lines hold it, and flaps shut its
+ * outer doors.
+ *
+ * @param cloth What was measured of the canvas, for limp flaps.
  */
 export function declareTent(
   draw: IAutoMovieModelDraw<Dimension>,
   location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
+  cloth: AutoMovieArchetypeTent.IParams["cloth"],
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTent.Affordance, Dimension> {
   const outer: string = "#c9c2a8";
   const inner: string = "#e6e1d2";
+  const doors = declareTentDoors(cloth, outer);
   const canvas: Bind = quantity("canvas");
   const centre: Bind = quantity("centre");
   const wall: Bind = quantity("wall");
@@ -70,8 +76,8 @@ export function declareTent(
     },
   });
 
-  const parts: Part[] = [];
-  const connections: Connection[] = [];
+  const parts: Part[] = [...declareTentFrame(), ...doors.parts];
+  const connections: Connection[] = [...doors.connections];
   for (const [side, x] of [
     ["Left", 1],
     ["Right", -1],
@@ -219,7 +225,8 @@ export function declareTent(
     ],
     parts,
     connections,
-    sites: touching((
+    joints: doors.joints,
+    sites: touching([...doors.sites, ...(
       [
         ["frontDoor", half("base"), doorWidth, door],
         ["backDoor", half("base", -1), doorWidth, door],
@@ -231,7 +238,7 @@ export function declareTent(
       at: { part: null, offset: { z } },
       width,
       height,
-    }))),
+    }))]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

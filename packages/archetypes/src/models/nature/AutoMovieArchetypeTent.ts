@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
@@ -16,10 +17,10 @@ export namespace AutoMovieArchetypeTent {
    * A relief family tent: UNHCR's family tent, a hollow ridge tent of cloth with
    * a vestibule at each end and an inner tent, whose doors stand open.
    *
-   * A performer walks in through an outer door and an inner one. The poles, guy
-   * lines, door flaps and windows are not drawn; the mass is the packed tent's
-   * and includes them. A `specimen` is a tent of the same form in its author's
-   * sizes.
+   * A performer walks in through an outer door and an inner one, past the pole in
+   * the middle of the cabin. Two flaps shut each outer door. Guy lines run from the
+   * eaves to pegs as far out as the walls are high. The mass is the packed tent's. A
+   * `specimen` is a tent of the same form in its author's sizes.
    *
    * @param params Source location, kind and any dimension the author fixes.
    * @param seed Draws within each free dimension's band.
@@ -44,12 +45,22 @@ export namespace AutoMovieArchetypeTent {
   /**
    * The affordance ids: outer vestibule doors (`frontDoor`, `backDoor`) and
    * the inner tent's doors (`frontInnerDoor`, `backInnerDoor`).
+   *
+   * Each outer door has two flaps, such as `frontLeftFlap`: the turn about its seam
+   * from open to shut, for a flap without `cloth`. `frontLeftFlapEdge` is the free
+   * edge that a hand takes, and `frontLeftFlapSeam` where a limp one is sewn on.
    */
   export type Affordance =
     | "frontDoor"
     | "backDoor"
     | "frontInnerDoor"
-    | "backInnerDoor";
+    | "backInnerDoor"
+    | Flap
+    | `${Flap}Edge`
+    | `${Flap}Seam`;
+
+  /** The flaps of the outer doors, by the tent's own left and right. */
+  export type Flap = `${"front" | "back"}${"Left" | "Right"}Flap`;
 
   /**
    * The free dimensions, metres unless stated (`mass` in kg).
@@ -101,6 +112,12 @@ export namespace AutoMovieArchetypeTent {
 
     /** Where its sizes come from; `published` when absent. */
     source?: Source;
+
+    /**
+     * What was measured of the canvas, its warp upright. With it the flaps of the
+     * doors are limp and hang from their seams; without it they turn as one piece.
+     */
+    cloth?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
 
     /** The model's id, unique in a scene; `tent` when absent. */
     id?: string;
