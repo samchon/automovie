@@ -14,7 +14,7 @@ export function obstacleSolid(
 ): IAutoMovieRigSolid {
   const named: Pick<IAutoMovieRigSolid, "id" | "material"> = {
     id,
-    material: material ?? id,
+    material: material?.id ?? id,
   };
   if (geometry.kind === "ground")
     return { ...named, kind: "terrain", ground: geometry };

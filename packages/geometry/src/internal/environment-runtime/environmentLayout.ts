@@ -595,7 +595,7 @@ export function environmentLayout(
     for (const [part, shapes] of Object.entries(model.solids))
       for (const [index, shape] of shapes.entries())
         state.collisions.push(environmentShape(id, part, index, frame, shape, fixed.includes(part),
-          model.publication.model.surfaces[part] ?? model.publication.model.material));
+          model.publication.model.surfaces[part] ?? model.publication.model.material, model.publication.model.substances));
     const scene = prop ? { ...model.scene, id } : model.scene;
     state.drawings.push({ placement: id, model: scene });
     if (prop) {

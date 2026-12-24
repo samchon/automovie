@@ -8,12 +8,15 @@ import type {
   IAutoMovieEnvironmentCollisionWorld,
   IAutoMovieEnvironmentGroundGeometry,
   IAutoMovieEnvironmentPlanPoint,
+  IAutoMovieModelSubstance,
+  IAutoMovieRigLink,
   IAutoMovieRigSite,
   IAutoMovieRigSolid,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { IMadeRig } from "./IMadeRig";
+import { modelMaterials } from "./modelMaterials";
 
 /**
  * Make the rig of an environment: one link that never moves, with a solid for each fixed
@@ -25,6 +28,8 @@ import type { IMadeRig } from "./IMadeRig";
  * A ground is met by its rule. A flat one without holes gives a patch too, with the id
  * `<space>/<surface>#patch`, so that a place on it can be named. A place that has the
  * id of the link is called `<id>#contact`.
+ *
+ * Its materials bring the friction they measured, as those of a model do.
  */
 export function environmentRig(
   id: string,
@@ -35,19 +40,19 @@ export function environmentRig(
     position: { x: 0, y: 0, z: 0 },
     rotation: AutoMovieGeometryQuaternion.identity(),
   };
-  const materials: ReadonlySet<string> = new Set(
-    world.anchored.map((shape) => shape.material ?? UNKNOWN),
+  const substances: Readonly<Record<string, IAutoMovieModelSubstance>> = Object.fromEntries(
+    world.anchored.flatMap(({ material }): readonly (readonly [string, IAutoMovieModelSubstance])[] =>
+      material === null ? [] : [[material.id, material]]),
   );
-  return {
-    type: "rig",
-    id,
-    links: [{ id: GROUND, mass: null, solids: world.anchored.map(solidOf) }],
-    sites: [
+  const links: readonly IAutoMovieRigLink[] = [
+    { id: GROUND, mass: null, solids: world.anchored.map(solidOf) },
+  ];
+  const sites: readonly IAutoMovieRigSite[] = [
       ...world.anchored.flatMap((
         { id: solid, material, geometry },
       ): readonly IAutoMovieRigSite[] => {
         if (geometry.kind !== "ground") return [];
-        const named: Pick<IAutoMovieRigSite, "material"> = { material: material ?? UNKNOWN };
+        const named: Pick<IAutoMovieRigSite, "material"> = { material: material?.id ?? UNKNOWN };
         const flat: Pick<IAutoMovieRigSite, "on" | "surface"> | null = flatGround(geometry);
         return [
           { id: solid, on: { type: "link", id: GROUND, frame: still }, surface: { type: "solid", solid }, ...named },
@@ -59,8 +64,13 @@ export function environmentRig(
         on: { type: "link", id: GROUND, frame: anchor.frame },
         surface: { type: "point" },
       })),
-    ],
-    materials: [...materials].map((material) => ({ id: material })),
+  ];
+  return {
+    type: "rig",
+    id,
+    links,
+    sites,
+    materials: modelMaterials({ substances, outcome: null, restitution: null, yields: {} }, links, [], sites),
   };
 }
 
@@ -75,7 +85,7 @@ function solidOf(
 ): IAutoMovieRigSolid {
   const named: Pick<IAutoMovieRigSolid, "id" | "material"> = {
     id,
-    material: material ?? UNKNOWN,
+    material: material?.id ?? UNKNOWN,
   };
   if (geometry.kind === "ground")
     return { ...named, kind: "terrain", ground: geometry };

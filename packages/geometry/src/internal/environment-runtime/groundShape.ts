@@ -5,11 +5,11 @@ import type {
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
-import { materialId } from "../physical-material/materialId";
+import { materialRecord } from "../physical-material/materialRecord";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentFrame } from "./environmentFrame";
 
-/** A ground patch as a fixed collider, naming its material by identifier. */
+/** A ground patch as a fixed collider with the record of its material. */
 export function groundShape(
   { support, rule, onward, depth }: IEnvironmentState.IPatch, digest: (
     value: unknown,
@@ -54,7 +54,7 @@ export function groundShape(
     partId: null,
     frame: environmentFrame(),
     bounds,
-    material: material === null ? null : materialId(material),
+    material: material === null ? null : materialRecord(material),
     anchored: true,
     geometry: {
       kind: "ground",
