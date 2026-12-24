@@ -25,10 +25,10 @@ import { FILM_OCCLUSION_SHADERS } from "../../internal/film-compositing/FILM_OCC
  * scale and slope, and edges stay sharp. Every fragment reads only its own
  * block of texels and the uniforms of this draw, never an earlier frame.
  *
- * The steps crowd toward the shaded point, as in Intel's XeGTAO v1.30
- * (`XeGTAO_MainPass`): step `i` of `n` lies at the squared share
- * `((i + 0.5) / n)^2` of the projected radius, at least one pixel away, and is
- * snapped to the centre of a depth texel.
+ * The steps grow by one constant factor: step `i` of `n` lies `r^((i + 0.5) / n)`
+ * pixels away, `r` being the projected radius in pixels, and is snapped to the
+ * centre of a depth texel. The number of steps that meet a surface therefore
+ * depends on its size over its distance, and not on how far away it lies.
  */
 export const AutoMovieRenderFilmOcclusionShaders: AutoMovieRenderFilmOcclusionShaders.ISources =
   FILM_OCCLUSION_SHADERS;
