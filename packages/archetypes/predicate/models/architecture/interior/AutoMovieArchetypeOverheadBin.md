@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A shell open to the front carries a curved door on a hinge at its top edge, and a push latch rides on that door. All sizes are the author's, as no bin was read. The latch is a push button. No catch holds the closed door and no strut the open one, and neither is declared.
+A shell open to the front carries a curved door on a hinge at its top edge, and a push latch rides on that door. All sizes are the author's, as no bin was read. The latch is a push button. The compiler has no interlock and no held end of travel, so pressing the latch does not free the door and nothing holds the open door up. A `@todo` on `createOverheadBinArchetype` names both.
 
 - satisfied: false
 

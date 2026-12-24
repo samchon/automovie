@@ -21,7 +21,6 @@ type Outline = readonly IAutoMovieModelDeclaration.IBind<
 const SHELL: string = "#e4e2dc";
 const DOOR: string = "#d6d3cc";
 
-
 const ENDS = [
   { name: "left", sign: -0.5 },
   { name: "right", sign: 0.5 },
@@ -33,6 +32,10 @@ const ENDS = [
  *
  * Every outline is a side view: local X runs forward, local Y up and the
  * thickness across the bin, so left (`+X` of the model) is local `-Z`.
+ *
+ * @todo The compiler has no interlock between two joints and no joint that a
+ *   spring or a catch holds at one end: the latch does not free the door, and
+ *   the open door stays up only while a performance holds it.
  */
 export function createOverheadBinArchetype(
   params: AutoMovieArchetypeOverheadBin.IParams,
