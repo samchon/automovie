@@ -9,7 +9,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { CAR_LOOKS } from "./CAR_LOOKS";
 import type { ICarCockpit } from "./ICarCockpit";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
@@ -31,6 +30,7 @@ export function declareCarControls(
 ): ICarGroup {
   const { steeringDiameter, steeringAngle, lockTurns, pedalTravel } = l.d;
   const { footOffset, footLength } = l.d;
+  const { steering, pedal } = l.build;
   const rim = { part: "steering-rim" };
   const radius: Bind<number> = { operator: "*", left: 0.5, right: steeringDiameter };
   const spoke: Bind<number> = { operator: "*", left: -1, right: radius } as const;
@@ -70,15 +70,11 @@ export function declareCarControls(
   const fittings =
     cockpit === undefined
       ? undefined
-      : declareCarSteeringFittings(cockpit.start, l.d.hornPress, l.d.buttonPress);
+      : declareCarSteeringFittings(l, cockpit.start);
   const stems =
     cockpit === undefined
       ? undefined
-      : declareCarPedalStems(
-          ["pedal-accelerator", ...pedals.map(({ part }) => part)],
-          pedalTravel,
-          l.floor,
-        );
+      : declareCarPedalStems(l, ["pedal-accelerator", ...pedals.map(({ part }) => part)]);
   return {
     parts: [
       {
@@ -86,44 +82,51 @@ export function declareCarControls(
         shape: {
           type: "tube",
           segments: 32,
-          stations: [-0.015, 0.015].map((y) => ({
-            y, outer: radius, inner: { operator: "-" as const, left: radius, right: 0.03 },
+          stations: [-0.5 * steering.rim, 0.5 * steering.rim].map((y) => ({
+            y,
+            outer: radius,
+            inner: { operator: "-" as const, left: radius, right: steering.rim },
           })),
         },
-        ...CAR_LOOKS.dark,
+        ...l.looks.dark,
       },
       ...declareBars<CarDimension>([
         {
           id: "steering-column",
-          radius: 0.02,
-          from: { ...rim, offset: { y: -0.3 } },
+          radius: steering.column,
+          from: { ...rim, offset: { y: -steering.length } },
           to: rim,
-          ...CAR_LOOKS.grey,
+          ...l.looks.grey,
         },
         {
           id: "steering-spoke",
-          radius: 0.008,
+          radius: steering.spoke,
           from: { ...rim, offset: { x: spoke } },
           to: { ...rim, offset: { x: radius } },
-          ...CAR_LOOKS.metal,
+          ...l.looks.metal,
         },
       ]),
       ...(fittings?.parts ?? []),
       ...(stems?.parts ?? []),
       {
         id: "pedal-accelerator",
-        shape: { type: "box", width: 0.05, height: 0.01, depth: 0.08 },
-        ...CAR_LOOKS.dark,
+        shape: {
+          type: "box",
+          width: pedal.accelerator.width,
+          height: pedal.thickness,
+          depth: pedal.accelerator.depth,
+        },
+        ...l.looks.dark,
       },
       ...pedals.map(({ part }) => ({
         id: part,
         shape: {
           type: "box" as const,
-          width: 0.07,
-          height: 0.01,
-          depth: 0.06,
+          width: pedal.foot.width,
+          height: pedal.thickness,
+          depth: pedal.foot.depth,
         },
-        ...CAR_LOOKS.dark,
+        ...l.looks.dark,
       })),
     ],
     connections: [
@@ -171,7 +174,7 @@ export function declareCarControls(
         ],
         rides: null,
         grip: "power",
-        aperture: 0.03,
+        aperture: steering.rim,
         radius,
         travel: { operator: "*", left: 180, right: lockTurns },
       },
@@ -184,8 +187,8 @@ export function declareCarControls(
           ...(cockpit === undefined ? [] : ["pedal-accelerator-stem"]),
         ],
         rides: null,
-        width: 0.05,
-        depth: 0.08,
+        width: pedal.accelerator.width,
+        depth: pedal.accelerator.depth,
         travel: pedalTravel,
       },
       ...pedals.map(
@@ -196,8 +199,8 @@ export function declareCarControls(
             at: { part, align: { y: "max" } },
             carries: [part, `${part}-stem`],
             rides: null,
-            width: 0.07,
-            depth: 0.06,
+            width: pedal.foot.width,
+            depth: pedal.foot.depth,
             travel: pedalTravel,
           }) as const,
       ),
@@ -215,7 +218,7 @@ export function declareCarControls(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
-        aperture: 0.03,
+        aperture: steering.rim,
       },
       {
         id: "topSteeringGrip",
@@ -227,7 +230,7 @@ export function declareCarControls(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "power",
-        aperture: 0.03,
+        aperture: steering.rim,
       },
       {
         id: "leftSteeringGrip",
@@ -239,7 +242,7 @@ export function declareCarControls(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
-        aperture: 0.03,
+        aperture: steering.rim,
       },
       ...(
         [

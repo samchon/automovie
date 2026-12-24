@@ -5,7 +5,6 @@ import type {
 
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { CAR_SHEETS } from "./CAR_SHEETS";
 import type { CarDimension } from "./CarDimension";
 import type { ICarLayout } from "./ICarLayout";
 
@@ -24,7 +23,7 @@ export function cutCarRearDoor(
     part: null,
     offset: { x, y: l.arch.height, z: l.arch.rear },
     turn: { x: scaled(-1, l.d.rearDoorCut) },
-    reach: { z: sum(l.arch.radius, CAR_SHEETS.lip) },
+    reach: { z: sum(l.arch.radius, l.build.sheet.lip) },
   };
   return {
     foot: {

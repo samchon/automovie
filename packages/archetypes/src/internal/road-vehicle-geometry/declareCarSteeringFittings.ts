@@ -3,32 +3,14 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { CAR_LOOKS } from "./CAR_LOOKS";
 import type { CarDimension } from "./CarDimension";
 import type { ICarGroup } from "./ICarGroup";
+import type { ICarLayout } from "./ICarLayout";
 
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
 /** The wheel's frame: `+X` to its left, `+Z` up its face, `+Y` to the driver. */
 const RIM = { part: "steering-rim" } as const;
-
-/** The hub's radius and how far it stands off the wheel's middle, metres. */
-const HUB = { radius: 0.05, back: -0.02, face: 0.008 } as const;
-
-/** The horn pad's radius, its thickness and its room once pressed, metres. */
-const PAD = { radius: 0.055, thickness: 0.02, room: 0.002 } as const;
-
-/** The stalk's radius, its distance behind the wheel and its tip, metres. */
-const STALK = { radius: 0.007, behind: -0.06, root: 0.018, tip: 0.14 } as const;
-
-/** Length of the stalk's tip that the fingers move, metres. */
-const TIP: number = 0.04;
-
-/** The column shroud's width and depth, and its two ends, metres. */
-const SHROUD = { width: 0.17, depth: 0.1, from: -0.22, to: -0.1 } as const;
-
-/** The ignition's radius, its place on the shroud and its length, metres. */
-const IGNITION = { radius: 0.018, x: -0.06, z: -0.028, length: 0.027 } as const;
 
 /**
  * What a cockpit adds at the steering wheel: a hub with the horn pad, and on
@@ -36,60 +18,61 @@ const IGNITION = { radius: 0.018, x: -0.06, z: -0.028, length: 0.027 } as const;
  * cylinder to turn, or a start button to press in its place.
  */
 export function declareCarSteeringFittings(
+  l: ICarLayout,
   start: "key" | "button",
-  hornPress: Bind<number>,
-  buttonPress: Bind<number>,
 ): Required<ICarGroup> {
+  const { horn, stalk, shroud, ignition } = l.build;
+  const { hornPress, buttonPress } = l.d;
   const starter = start === "key" ? "ignition-cylinder" : "start-button";
   const along = (y: Bind<number>, x: number = 0, z: number = 0) => ({
     ...RIM,
     offset: { x, y, z },
   });
   // Pressed home, the pad's back is off the hub and the button's on the shroud.
-  const pad = sum(hornPress, HUB.face + PAD.room);
+  const pad = sum(hornPress, horn.face + horn.room);
   const root: Bind<number> =
-    start === "key" ? SHROUD.to : sum(buttonPress, SHROUD.to);
+    start === "key" ? -shroud.near : sum(buttonPress, -shroud.near);
   return {
     parts: [
       ...declareBars<CarDimension>([
         {
           id: "steering-hub",
-          radius: HUB.radius,
-          from: along(HUB.back),
-          to: along(HUB.face),
-          ...CAR_LOOKS.dark,
+          radius: horn.hub,
+          from: along(-horn.back),
+          to: along(horn.face),
+          ...l.looks.dark,
         },
         {
           id: "horn-pad",
-          radius: PAD.radius,
+          radius: horn.pad,
           from: along(pad),
-          to: along(sum(pad, PAD.thickness)),
-          ...CAR_LOOKS.dark,
+          to: along(sum(pad, horn.thickness)),
+          ...l.looks.dark,
         },
         {
           id: "turn-stalk",
-          radius: STALK.radius,
-          from: along(STALK.behind, STALK.root),
-          to: along(STALK.behind, STALK.tip),
-          ...CAR_LOOKS.dark,
+          radius: stalk.radius,
+          from: along(-stalk.behind, stalk.root),
+          to: along(-stalk.behind, stalk.tip),
+          ...l.looks.dark,
         },
         {
           id: starter,
-          radius: IGNITION.radius,
-          from: along(root, IGNITION.x, IGNITION.z),
-          to: along(sum(root, IGNITION.length), IGNITION.x, IGNITION.z),
-          ...CAR_LOOKS.metal,
+          radius: ignition.radius,
+          from: along(root, ignition.x, ignition.z),
+          to: along(sum(root, ignition.length), ignition.x, ignition.z),
+          ...l.looks.metal,
         },
       ]),
       {
         id: "column-shroud",
         shape: {
           type: "strut",
-          section: { width: SHROUD.width, depth: SHROUD.depth },
-          from: along(SHROUD.from),
-          to: along(SHROUD.to),
+          section: { width: shroud.width, depth: shroud.depth },
+          from: along(-shroud.far),
+          to: along(-shroud.near),
         },
-        ...CAR_LOOKS.dark,
+        ...l.looks.dark,
       },
     ],
     connections: [],
@@ -105,9 +88,9 @@ export function declareCarSteeringFittings(
       {
         id: "turnSignalStalk",
         kind: "hinge",
-        at: along(STALK.behind),
-        travel: 10,
-        reverse: 10,
+        at: along(-stalk.behind),
+        travel: stalk.swing,
+        reverse: stalk.swing,
         carries: ["turn-stalk"],
         rides: null,
       },
@@ -116,10 +99,10 @@ export function declareCarSteeringFittings(
             id: "ignition",
             kind: "knob",
             at: { part: starter, align: { y: "max" } },
-            travel: 90,
+            travel: ignition.turn,
             carries: [starter],
             rides: null,
-            aperture: 2 * IGNITION.radius,
+            aperture: 2 * ignition.radius,
           }
         : {
             id: "startButton",
@@ -139,12 +122,12 @@ export function declareCarSteeringFittings(
           part: "turn-stalk",
           align: { y: "max" },
           axes: "model",
-          offset: { x: -0.5 * TIP },
+          offset: { x: -0.5 * stalk.grip },
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
         grip: "precision",
-        aperture: 2 * STALK.radius,
-        length: TIP,
+        aperture: 2 * stalk.radius,
+        length: stalk.grip,
       },
     ],
   };

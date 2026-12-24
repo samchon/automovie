@@ -5,8 +5,7 @@ import type {
 
 import { difference } from "../authored-measures/difference";
 import { sum } from "../authored-measures/sum";
-import { CAR_LOOKS } from "./CAR_LOOKS";
-import { CAR_SHEETS } from "./CAR_SHEETS";
+import { CAR_ARCH_SEGMENTS } from "./CAR_ARCH_SEGMENTS";
 import type { CarDimension } from "./CarDimension";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
@@ -26,7 +25,7 @@ type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
  * of the ends of travel the cases read.
  */
 export function declareCarArches(l: ICarLayout): ICarGroup {
-  const { liner } = CAR_SHEETS;
+  const { liner } = l.build.sheet;
   const boxed: boolean = l.kind === "van" || l.kind === "pickup";
   const lined = sum(l.arch.radius, liner);
   const { crown } = l.arch;
@@ -47,7 +46,7 @@ export function declareCarArches(l: ICarLayout): ICarGroup {
           ]
         : outlineCarArch(l, end, liner);
     const inside = l.arch.inside[end];
-    const skin = end === "front" ? CAR_SHEETS.skin : thickenCarFlank(l);
+    const skin = end === "front" ? l.build.sheet.skin : thickenCarFlank(l);
     return (
       [
         ["left", 1],
@@ -67,11 +66,11 @@ export function declareCarArches(l: ICarLayout): ICarGroup {
             radii: { x: l.arch.radius, y: l.arch.radius },
             from: 0,
             to: 180,
-            segments: CAR_SHEETS.segments,
+            segments: CAR_ARCH_SEGMENTS,
           },
           { x: difference(l.arch[end], l.arch.radius), y: l.floor },
         ],
-        ...CAR_LOOKS.dark,
+        ...l.looks.dark,
       }),
       declareCarPanel({
         id: `wheelhouse-wall-${end}-${side}`,
@@ -79,7 +78,7 @@ export function declareCarArches(l: ICarLayout): ICarGroup {
         inside,
         thickness: liner,
         outer: inner,
-        ...CAR_LOOKS.dark,
+        ...l.looks.dark,
       }),
     ]);
   });

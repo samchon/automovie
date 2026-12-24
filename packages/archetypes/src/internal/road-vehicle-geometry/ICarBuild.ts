@@ -1,0 +1,318 @@
+import type { ICarRecipeHandle } from "./ICarRecipeHandle";
+
+/**
+ * What a car is built to where neither its model nor its dimensions say more:
+ * thicknesses, fittings, controls and colours. Metres unless stated.
+ */
+export interface ICarBuild {
+  /** The body's sheets. */
+  sheet: {
+    /** The side panels. */
+    skin: number;
+
+    /** The lining of a wheelhouse, the firewall and the cowl. */
+    liner: number;
+
+    /** The strip of side panel between a wheel arch and the rear door. */
+    lip: number;
+
+    /** The roof. */
+    roof: number;
+
+    /** The bumper along the car. */
+    bumper: number;
+
+    /** The cabin's floor. */
+    floor: number;
+
+    /** The windscreen's glass. */
+    pane: number;
+
+    /** A van's side walls. */
+    wall: number;
+
+    /** The rear panel, a van's rear doors and a pickup's tailgate. */
+    rear: number;
+
+    /** The partition behind a van's or a pickup's last seat. */
+    partition: number;
+
+    /** A pickup bed's floor. */
+    bed: number;
+  };
+
+  /** The bonnet's lid: its thickness, its inset from each side, its front edge's depth as a seat. */
+  bonnet: { lid: number; inset: number; perch: number };
+
+  /**
+   * The engine between the front wheelhouses: its width as a share of the room
+   * between them, its height as a share of the room under the bonnet's leading
+   * edge, and what it leaves free to the bumper and to the firewall.
+   */
+  engine: { width: number; height: number; gap: number };
+
+  /** The roof's pillars: radius, middle inside the body's side, and the windscreen's lean back. */
+  pillar: { radius: number; inset: number; lean: number };
+
+  /** A wheel's hub cap outside its tyre: thickness, height as a share of the radius, width. */
+  hub: { cap: number; share: number; width: number };
+
+  /** A side door's leaf, its glass, and its outside handle's rod and stand-off. */
+  door: {
+    panel: number;
+    glass: number;
+
+    /** The glass inside the leaf's edges. */
+    inset: number;
+
+    /** The handle's radius. */
+    rod: number;
+
+    /** The handle outside the body's side. */
+    standoff: number;
+  };
+
+  /** An outside handle's drop below the belt, its place ahead of the door's edge and its length. */
+  handle: ICarRecipeHandle;
+
+  /** A van's sliding leaf off the body's side, and the returns of its opening. */
+  sliding: { stand: number; trim: number };
+
+  /** A van's rear door handles: their mounts' width and depth, and the rod off the leaf. */
+  cargoHandle: { mount: number; depth: number; standoff: number };
+
+  /** How far a van's rear doors and a pickup's tailgate open, degrees. */
+  opening: { cargoDoors: number; tailgate: number };
+
+  /** The boot: each lid's thickness and inset, and its floor above the cabin's. */
+  boot: { sedanLid: number; hatchLid: number; inset: number; load: number };
+
+  /** The seats. */
+  seat: {
+    /** A front seat's width. */
+    width: number;
+
+    /** The cushion's depth and thickness. */
+    depth: number;
+    cushion: number;
+
+    /** The back above its hinge and behind it. */
+    backHeight: number;
+    backDepth: number;
+
+    /** The seating reference ahead of the back's hinge. */
+    offset: number;
+
+    /** The last row's reclined back off the partition. */
+    gap: number;
+
+    /** The rear bench off a wheelhouse, and off a belt's reel in a pickup. */
+    besideWheelhouse: number;
+    besideReel: number;
+  };
+
+  /** The steering wheel's rim and spoke, and the column's radius and length. */
+  steering: { rim: number; spoke: number; column: number; length: number };
+
+  /** The steering wheel's hub and the horn's pad on it. */
+  horn: {
+    hub: number;
+
+    /** The hub behind and before the wheel's middle. */
+    back: number;
+    face: number;
+
+    /** The pad's radius, its thickness and its room once pressed. */
+    pad: number;
+    thickness: number;
+    room: number;
+  };
+
+  /** The turn-signal stalk. */
+  stalk: {
+    radius: number;
+    behind: number;
+
+    /** Its two ends from the column's middle, and the part the fingers move. */
+    root: number;
+    tip: number;
+    grip: number;
+
+    /** Its turn to either side, degrees. */
+    swing: number;
+  };
+
+  /** The column's shroud and its two ends behind the wheel. */
+  shroud: { width: number; depth: number; far: number; near: number };
+
+  /** The key's cylinder or the start button on the shroud, and the key's turn in degrees. */
+  ignition: { radius: number; x: number; z: number; length: number; turn: number };
+
+  /** The pedals' pads, and the guided stems that hold them. */
+  pedal: {
+    accelerator: { width: number; depth: number };
+
+    /** The brake's and the clutch's pad. */
+    foot: { width: number; depth: number };
+    thickness: number;
+
+    /** The stem's radius, and the guide's outer radius and bore. */
+    stem: number;
+    guide: number;
+    bore: number;
+
+    /** Room between the pressed pad and its guide. */
+    clear: number;
+
+    /** The stem in its guide at rest, and the guide past the pressed stem's foot. */
+    held: number;
+    past: number;
+
+    /** The stay's radius. */
+    stay: number;
+  };
+
+  /** The console between the front seats, its middle ahead of their reference. */
+  console: { width: number; height: number; length: number; ahead: number };
+
+  /** The gear lever on the console and its knob. */
+  gear: { radius: number; height: number; ahead: number; knob: number; knobLength: number };
+
+  /** The parking brake's lever on the console, or its button in the same place. */
+  parking: {
+    radius: number;
+
+    /** The lever's foot beside and behind the console's middle. */
+    beside: number;
+    behind: number;
+
+    /** The lever's head above the console and ahead of its middle. */
+    rise: number;
+    ahead: number;
+
+    /** The sleeve's radius, its start along the lever as a share, and its grip's length. */
+    sleeve: number;
+    sleeveStart: number;
+    grip: number;
+
+    /** The button's width, height and depth. */
+    button: readonly [number, number, number];
+  };
+
+  /** The rear-view mirror under the roof. */
+  mirror: {
+    width: number;
+    height: number;
+    glass: number;
+
+    /** The housing's width, height and depth. */
+    housing: readonly [number, number, number];
+
+    /** Its place ahead of the front seating reference and below the roof's top. */
+    ahead: number;
+    below: number;
+    stem: number;
+  };
+
+  /** A front door's outside mirror. */
+  doorMirror: {
+    width: number;
+    height: number;
+    glass: number;
+
+    /** The housing's width, height and depth. */
+    housing: readonly [number, number, number];
+
+    /** The housing's middle outside the body's side and behind the hinge. */
+    outside: number;
+    behind: number;
+
+    /** The arm's radius, and its root below the leaf's top, clear of the glass. */
+    arm: number;
+    root: number;
+  };
+
+  /** A door's inside latch: a lever on a stem that slides in a cup. */
+  latch: {
+    thickness: number;
+    height: number;
+    length: number;
+
+    /** The lever's middle below the leaf's top and ahead of its rear edge. */
+    drop: number;
+    ahead: number;
+
+    /** The stem's place ahead of the lever's middle and its radius. */
+    stemAhead: number;
+    stem: number;
+
+    /** The cup's outer radius and bore. */
+    cup: number;
+    bore: number;
+
+    /** The stem's foot off the panel, its length left in the cup, and the lever off the cup. */
+    foot: number;
+    held: number;
+    off: number;
+  };
+
+  /** What holds a belt beside a seat. */
+  belt: {
+    /** The guide inside its pillar's middle. */
+    inside: number;
+
+    /** A rear reel's middle ahead of the rear wheelhouse. */
+    clear: number;
+
+    /** The guide ahead of a pillar's middle, and ahead of a partition's rear. */
+    aheadPillar: number;
+    aheadPartition: number;
+
+    /** A partition's guide above the floor, and the stowed tongue below the guide. */
+    guideHeight: number;
+    rest: number;
+
+    /** Width, height and depth of the reel, the guide and the lower anchor. */
+    reel: readonly [number, number, number];
+    guide: readonly [number, number, number];
+    lower: readonly [number, number, number];
+
+    /** The buckle's width, depth and height, and the free room in its openings. */
+    buckle: { width: number; depth: number; height: number };
+    fit: number;
+
+    /** The release button beside the mouth and its travel. */
+    button: { x: number; width: number; height: number; depth: number; press: number };
+
+    /** The buckle's stalk. */
+    stalk: number;
+
+    /** A front buckle ahead of the cushion's rear edge, beside it and below its top. */
+    front: { ahead: number; beside: number; below: number };
+
+    /** A rear buckle from the bench's middle, ahead of its rear edge, over it, and the stalk in it. */
+    rear: { apart: number; ahead: number; above: number; sunk: number };
+  };
+
+  /** How dense the windows and the seats are beside the body, whose density is 1. */
+  density: { glass: number; cloth: number };
+
+  bodyColor: string;
+  doorColor: string;
+  glassColor: string;
+  seatColor: string;
+
+  /** The handles, hub caps, levers and the steering wheel's spoke. */
+  metalColor: string;
+
+  /** The steering wheel, the pedals, the console and the wheelhouses. */
+  trimColor: string;
+
+  /** The steering column and the pedals' guides. */
+  columnColor: string;
+  tyreColor: string;
+  engineColor: string;
+
+  /** The button that opens a belt's buckle. */
+  buckleButtonColor: string;
+}

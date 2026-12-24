@@ -20,7 +20,8 @@ const BODY = [
   "floor",
   "bumper",
   "front-panel",
-  "bonnet",
+  "firewall",
+  "engine",
   "bonnet-lid",
   "cowl",
   "wing-front-left",
@@ -136,6 +137,59 @@ function wheels(kind: AutoMovieArchetypeCar.Kind): Readonly<Record<string, IArch
   };
 }
 
+/** What stands under the lid and behind it, shut and wide open. */
+function front(kind: AutoMovieArchetypeCar.Kind): Readonly<Record<string, IArchetypeCase>> {
+  const engine: IArchetypePromise = {
+    name: "the engine stands free of the body round it",
+    read: {
+      type: "gap",
+      from: ["engine"],
+      to: [
+        "firewall",
+        "cowl",
+        "bumper",
+        "front-panel",
+        "bonnet-lid",
+        "wheelhouse-wall-front-left",
+        "wheelhouse-wall-front-right",
+      ],
+    },
+    least: 0.03,
+  };
+  return {
+    [`car-${kind}-front-shut`]: {
+      create: () => car(kind),
+      promises: [
+        engine,
+        ...(["cowl", "roof"] as const).map(
+          (part): IArchetypePromise => ({
+            name: `the windscreen meets the ${part}`,
+            read: { type: "gap", from: ["windscreen"], to: [part] },
+            most: 1e-6,
+          }),
+        ),
+        {
+          name: "the firewall closes the room up to the cowl",
+          read: { type: "gap", from: ["firewall"], to: ["cowl"] },
+          most: 1e-6,
+        },
+      ],
+    },
+    [`car-${kind}-bonnet-wide-open`]: {
+      create: () => car(kind),
+      state: travelEndState({ bonnet: "travel" }),
+      promises: [
+        engine,
+        {
+          name: "the raised lid stays off the windscreen",
+          read: { type: "gap", from: ["bonnet-lid"], to: ["windscreen"] },
+          least: 0.005,
+        },
+      ],
+    },
+  };
+}
+
 /** The rear doors shut over the arch, and their windows go down inside them. */
 function rearDoors(kind: "sedan" | "hatchback" | "pickup"): Readonly<Record<string, IArchetypeCase>> {
   const flank = kind === "pickup" ? "bed" : "boot";
@@ -180,6 +234,10 @@ export const carWheelCases: Readonly<Record<string, IArchetypeCase>> = {
   ...wheels("hatchback"),
   ...wheels("van"),
   ...wheels("pickup"),
+  ...front("sedan"),
+  ...front("hatchback"),
+  ...front("van"),
+  ...front("pickup"),
   ...rearDoors("sedan"),
   ...rearDoors("hatchback"),
   ...rearDoors("pickup"),
@@ -205,7 +263,7 @@ export const carWheelCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "gap",
           from: [`pedal-${pedal}`, `pedal-${pedal}-stem`, `pedal-${pedal}-guide`],
-          to: ["bonnet", "cowl", "wheelhouse-front-left", "wheelhouse-wall-front-left"],
+          to: ["firewall", "engine", "cowl", "wheelhouse-front-left", "wheelhouse-wall-front-left"],
         },
         least: 0.02,
       }),

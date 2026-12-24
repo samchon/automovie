@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 import type { CarDimension } from "./CarDimension";
+import type { ICarBuild } from "./ICarBuild";
+import type { ICarLooks } from "./ICarLooks";
 
 import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 
@@ -22,6 +24,12 @@ export interface ICarLayout {
 
   /** The class's dimensions; those of other classes are absent. */
   d: Readonly<Record<AutoMovieArchetypeCar.Dimension, Bind<number>>>;
+
+  /** What the car is built to beside its dimensions. */
+  build: ICarBuild;
+
+  /** The looks of its parts. */
+  looks: ICarLooks;
 
   /** Half the width. */
   half: Bind<number>;

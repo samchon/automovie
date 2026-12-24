@@ -10,8 +10,6 @@ import { sum } from "../authored-measures/sum";
 import { SEATBELT_TONGUE_REFERENCE } from "../seatbelt-tongue/SEATBELT_TONGUE_REFERENCE";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { CAR_LOOKS } from "./CAR_LOOKS";
-import { CAR_SHEETS } from "./CAR_SHEETS";
 import type { CarAffordance } from "./CarAffordance";
 import type { CarDimension } from "./CarDimension";
 import type { ICarGroup } from "./ICarGroup";
@@ -21,45 +19,6 @@ import { shiftCarAnchor } from "./shiftCarAnchor";
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
 const UP = { x: 0, y: 1, z: 0 };
-
-/** Middle of the pillars inside the body's side, metres. */
-const PILLAR: number = 0.03;
-
-/** A rear reel's middle ahead of the rear wheelhouse, metres. */
-const CLEAR: number = 0.04;
-
-/** The guide inside the pillar's middle, metres. */
-const INSIDE: number = 0.035;
-
-/** The guide ahead of a pillar's middle, and ahead of a partition's rear. */
-const AHEAD = { pillar: 0.035, partition: 0.07 } as const;
-
-/** Height of the guide on a partition above the cabin floor, metres. */
-const GUIDE_HEIGHT: number = 0.9;
-
-/** The stowed tongue below the guide, metres. */
-const REST: number = 0.2;
-
-/** The reel, narrow enough to stay 20 mm off the door leaf beside it, metres. */
-const REEL = [0.044, 0.08, 0.06] as const;
-
-/** The lower anchor plate on the reel's front, metres. */
-const LOWER = [0.04, 0.05, 0.008] as const;
-
-/** The buckle's width, depth and height, metres. */
-const BUCKLE = { width: 0.035, depth: 0.05, height: 0.07 } as const;
-
-/** Free room round the blade in the mouth and round the button, metres. */
-const FIT: number = 0.001;
-
-/** The release button beside the mouth: its place, sizes and travel, metres. */
-const BUTTON = {
-  x: 0.011,
-  width: 0.008,
-  height: 0.02,
-  depth: 0.03,
-  press: 0.002,
-} as const;
 
 /** One belt: the side of the car it hangs on and where its buckle stands. */
 interface IBelt {
@@ -93,11 +52,12 @@ interface IBelt {
  * rests below the guide, and the webbing a movement line through both.
  */
 export function declareCarBelts(l: ICarLayout): ICarGroup {
+  const held = l.build.belt;
   const rows = belts(l).map((belt) => {
     const x = scaled(belt.sign, belt.side);
     const below = shiftCarAnchor(belt.station, {
       x,
-      z: belt.pillar === undefined ? AHEAD.partition : AHEAD.pillar,
+      z: belt.pillar === undefined ? held.aheadPartition : held.aheadPillar,
     });
     return {
       ...belt,
@@ -110,47 +70,47 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
     rows.flatMap(({ name, sign, floor, below, pillar }) => [
       {
         id: `belt-reel-${name}`,
-        size: REEL,
+        size: held.reel,
         on: floor,
         by: { y: "min" as const },
-        ...CAR_LOOKS.dark,
+        ...l.looks.dark,
       },
       {
         id: `belt-guide-${name}`,
-        size: [0.02, 0.05, 0.06] as const,
+        size: held.guide,
         on:
           pillar === undefined
-            ? shiftCarAnchor(below, { y: GUIDE_HEIGHT })
+            ? shiftCarAnchor(below, { y: held.guideHeight })
             : {
                 part: pillar,
                 align: { y: "center" as const },
                 axes: "model" as const,
-                offset: { x: -sign * INSIDE, z: AHEAD.pillar },
+                offset: { x: -sign * held.inside, z: held.aheadPillar },
               },
-        ...CAR_LOOKS.dark,
+        ...l.looks.dark,
       },
       {
         id: `belt-anchor-${name}`,
-        size: LOWER,
+        size: held.lower,
         on: {
           part: `belt-reel-${name}`,
           align: { y: "min" as const, z: "max" as const },
         },
         by: { y: "min" as const, z: "min" as const },
-        ...CAR_LOOKS.metal,
+        ...l.looks.metal,
       },
       {
         id: `belt-button-${name}`,
-        size: [BUTTON.width, BUTTON.height, BUTTON.depth] as const,
+        size: [held.button.width, held.button.height, held.button.depth] as const,
         on: {
           part: `belt-buckle-${name}`,
           align: { z: "max" as const },
           axes: "model" as const,
-          offset: { x: BUTTON.x, y: BUTTON.press },
+          offset: { x: held.button.x, y: held.button.press },
           facing: { out: UP, along: { x: 1, y: 0, z: 0 } },
         },
         by: { y: "max" as const },
-        color: "#b3261e",
+        color: l.build.buckleButtonColor,
       },
     ]),
   );
@@ -162,30 +122,30 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
         id: `belt-buckle-${name}`,
         shape: {
           type: "extrusion" as const,
-          outer: rectangle(0, BUCKLE.width, BUCKLE.depth),
+          outer: rectangle(0, held.buckle.width, held.buckle.depth),
           holes: [
             rectangle(
               0,
-              SEATBELT_TONGUE_REFERENCE.thickness + 2 * FIT,
-              SEATBELT_TONGUE_REFERENCE.bladeWidth + 2 * FIT,
+              SEATBELT_TONGUE_REFERENCE.thickness + 2 * held.fit,
+              SEATBELT_TONGUE_REFERENCE.bladeWidth + 2 * held.fit,
             ),
             rectangle(
-              BUTTON.x,
-              BUTTON.width + 2 * FIT,
-              BUTTON.depth + 2 * FIT,
+              held.button.x,
+              held.button.width + 2 * held.fit,
+              held.button.depth + 2 * held.fit,
             ),
           ],
-          depth: BUCKLE.height,
+          depth: held.buckle.height,
         },
-        ...CAR_LOOKS.dark,
+        ...l.looks.dark,
       })),
       ...declareBars<CarDimension>(
         rows.map(({ name, stalk, buckle }) => ({
           id: `belt-stalk-${name}`,
-          radius: 0.008,
+          radius: held.stalk,
           from: stalk,
           to: buckle,
-          ...CAR_LOOKS.dark,
+          ...l.looks.dark,
         })),
       ),
     ],
@@ -206,7 +166,7 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
       at: { part: `belt-button-${name}`, align: { y: "max" as const } },
       carries: [`belt-button-${name}`],
       rides: null,
-      travel: BUTTON.press,
+      travel: held.button.press,
     })),
     sites: rows.flatMap(
       ({
@@ -230,7 +190,7 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
           at: {
             part: `belt-guide-${name}`,
             axes: "model",
-            offset: { y: -REST },
+            offset: { y: -held.rest },
             facing: { out: inward, along: UP },
           },
         },
@@ -275,9 +235,11 @@ function rectangle(
 /** The front pair and, except in a van, the bench's outer two places. */
 function belts(l: ICarLayout): IBelt[] {
   const { at } = l;
+  const held = l.build.belt;
+  const { inset } = l.build.pillar;
   const van: boolean = l.kind === "van";
   // A bar's middle inside the body, and the reel's inside the bed's walls.
-  const side: Bind<number> = difference(l.half, PILLAR + INSIDE);
+  const side: Bind<number> = difference(l.half, inset + held.inside);
   const front = (
     [
       { id: "driver", sign: l.side },
@@ -287,7 +249,7 @@ function belts(l: ICarLayout): IBelt[] {
     const inner = {
       part: `cushion-${id}`,
       align: { x: sign > 0 ? "min" : "max", y: "center", z: "min" },
-      offset: { z: 0.12 },
+      offset: { z: held.front.ahead },
     } as const;
     return {
       id,
@@ -301,7 +263,7 @@ function belts(l: ICarLayout): IBelt[] {
       buckle: {
         ...inner,
         align: { ...inner.align, y: "max" },
-        offset: { ...inner.offset, x: -sign * 0.0225, y: -0.02 },
+        offset: { ...inner.offset, x: -sign * held.front.beside, y: -held.front.below },
       },
     };
   });
@@ -320,7 +282,7 @@ function belts(l: ICarLayout): IBelt[] {
     const crease = {
       part: "cushion-rear",
       align: { x: "center", y: "max", z: "min" },
-      offset: { x: sign * 0.15, z: 0.06 },
+      offset: { x: sign * held.rear.apart, z: held.rear.ahead },
     } as const;
     return {
       id,
@@ -332,16 +294,16 @@ function belts(l: ICarLayout): IBelt[] {
         part: null,
         offset: {
           y: l.floor,
-          z: sum(l.arch.rear, sum(l.arch.radius, CAR_SHEETS.liner + CLEAR)),
+          z: sum(l.arch.rear, sum(l.arch.radius, l.build.sheet.liner + held.clear)),
         },
       },
       // A pickup's cab back stands where a sedan has its rear pillars, between
       // the bed's walls.
       ...(l.kind === "pickup"
-        ? { side: difference(scaled(0.5, l.d.bedWidth), PILLAR) }
+        ? { side: difference(scaled(0.5, l.d.bedWidth), inset) }
         : { side, pillar }),
-      stalk: { ...crease, offset: { ...crease.offset, y: -0.03 } },
-      buckle: { ...crease, offset: { ...crease.offset, y: 0.01 } },
+      stalk: { ...crease, offset: { ...crease.offset, y: -held.rear.sunk } },
+      buckle: { ...crease, offset: { ...crease.offset, y: held.rear.above } },
     };
   });
   return [...front, ...rear];

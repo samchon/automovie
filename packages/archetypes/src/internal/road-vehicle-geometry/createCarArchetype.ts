@@ -13,6 +13,8 @@ import { CAR_BODY_REASONS } from "./CAR_BODY_REASONS";
 import { CAR_BODY_REFERENCE } from "./CAR_BODY_REFERENCE";
 import { CAR_MODELS } from "./CAR_MODELS";
 import { CAR_RECIPE_UNITS } from "./CAR_RECIPE_UNITS";
+import { CAR_BUILD } from "./CAR_BUILD";
+import type { ICarBuild } from "./ICarBuild";
 import type { ICarGroup } from "./ICarGroup";
 import { declareCarArches } from "./declareCarArches";
 import { declareCarBelts } from "./declareCarBelts";
@@ -83,6 +85,8 @@ export function createCarArchetype(
   AutoMovieArchetypeCar.Dimension
 > {
   const { drive } = params;
+  const build: ICarBuild = { ...CAR_BUILD, ...params.build };
+  const engine: boolean = params.engine ?? true;
   const draw: IAutoMovieModelDraw<Dimension> = {
     family: "car",
     limits: {
@@ -100,7 +104,7 @@ export function createCarArchetype(
     units: CAR_RECIPE_UNITS,
     seed,
     fixed: params,
-    constraints: listCarConstraints(params.kind),
+    constraints: listCarConstraints(params.kind, build, engine),
     choices: {
       kind: {
         value: params.kind,
@@ -175,9 +179,9 @@ export function createCarArchetype(
     bedFloor: { dimension: "bedFloor" },
     frontOverhang: { dimension: "frontOverhang" },
     mass: { dimension: "mass" },
-  });
+  }, build);
   const groups: readonly ICarGroup[] = [
-    declareCarShell(layout),
+    declareCarShell(layout, engine),
     declareCarRear(layout),
     declareCarWheels(layout),
     declareCarArches(layout),

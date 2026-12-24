@@ -10,8 +10,6 @@ import { scaled } from "../authored-measures/scaled";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { CAR_LOOKS } from "./CAR_LOOKS";
-import { CAR_SHEETS } from "./CAR_SHEETS";
 import type { CarAffordance } from "./CarAffordance";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
@@ -37,8 +35,8 @@ export function declareCarWheels(l: ICarLayout): ICarGroup {
   const { wheelbase, wheelDiameter, steeringRatio, bumpTravel, droopTravel, tyreWidth } =
     l.d;
   const radius: Bind<number> = { operator: "*", left: 0.5, right: wheelDiameter };
-  const { cap } = CAR_SHEETS;
-  const hub: Bind<number> = { operator: "*", left: 1.6, right: radius };
+  const { cap } = l.build.hub;
+  const hub: Bind<number> = { operator: "*", left: l.build.hub.share, right: radius };
   const outer: Bind<number> = difference(difference(l.half, l.d.wheelInset), cap);
   const inner: Bind<number> = difference(outer, tyreWidth);
   const pivot: Bind<number> = difference(outer, scaled(0.5, tyreWidth));
@@ -51,7 +49,7 @@ export function declareCarWheels(l: ICarLayout): ICarGroup {
   const { parts, connections } = declareBoxes<CarDimension>(
     rows.map(({ name, side }) => ({
       id: `hub-${name}`,
-      size: [cap, hub, 0.05] as const,
+      size: [cap, hub, l.build.hub.width] as const,
       on: {
         part: `wheel-${name}`,
         align: { y: "max" },
@@ -60,7 +58,7 @@ export function declareCarWheels(l: ICarLayout): ICarGroup {
         turn: { x: 0, y: 0, z: 0 },
         offset: { x: { operator: "*", left: 0.5, right: { operator: "*", left: side, right: cap } } },
       } as const,
-      ...CAR_LOOKS.metal,
+      ...l.looks.metal,
     })),
   );
   return {
@@ -77,7 +75,7 @@ export function declareCarWheels(l: ICarLayout): ICarGroup {
             part: null,
             offset: { x: { operator: "*", left: side, right: outer }, y: radius, z },
           },
-          ...CAR_LOOKS.tyre,
+          ...l.looks.tyre,
         })),
       ),
       ...parts,

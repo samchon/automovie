@@ -6,7 +6,6 @@ import type {
 import { difference } from "../authored-measures/difference";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { CAR_LOOKS } from "./CAR_LOOKS";
 import type { CarDimension } from "./CarDimension";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
@@ -17,65 +16,54 @@ type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 const UP = { x: 0, y: 1, z: 0 };
 const AFT = { x: 0, y: 0, z: -1 };
 
-/** The rear-view glass's width and height, metres. */
-const GLASS = { width: 0.235, height: 0.06 } as const;
-
-/** The mirror's station ahead of the front seating reference point, metres. */
-const MIRROR: number = 0.35;
-
-/** Radius of the parking brake's sleeve, metres. */
-const SLEEVE: number = 0.016;
-
-/** Where the sleeve starts along the parking brake's lever, as a share. */
-const SLEEVE_START: number = 0.5;
-
-/** The parking brake's button, metres. */
-const SWITCH = [0.028, 0.008, 0.024] as const;
-
 /**
  * The console with its gear selector and the parking brake's lever or button,
- * and the rear-view mirror under the roof. Every place is an authored offset
- * from the seats, the floor and the roof.
+ * and the rear-view mirror under the roof.
  */
 export function declareCarCabin(
   l: ICarLayout,
   parkingBrake: "lever" | "button",
 ): ICarGroup {
+  const { gear, parking, mirror } = l.build;
+  const stand = l.build.console;
   const lever: boolean = parkingBrake === "lever";
   const roof: Bind<number> = difference(l.top, l.floor);
-  const mirrorFoot: Bind<number> = difference(roof, 0.12);
+  const mirrorFoot: Bind<number> = difference(roof, mirror.below);
   const onConsole = { part: "console", align: { y: "max" } } as const;
-  const gearFoot = { ...onConsole, offset: { z: 0.15 } } as const;
-  const gearHead = { ...onConsole, offset: { y: 0.16, z: 0.15 } } as const;
-  // The lever rises forward, so that a fist closes round it over the console.
-  const brakeFoot = { ...onConsole, offset: { x: 0.05, z: -0.15 } } as const;
+  const gearFoot = { ...onConsole, offset: { z: gear.ahead } } as const;
+  const gearHead = { ...onConsole, offset: { y: gear.height, z: gear.ahead } } as const;
+  // The lever rises forward, so that its sleeve stands off the console.
+  const brakeFoot = {
+    ...onConsole,
+    offset: { x: parking.beside, z: -parking.behind },
+  } as const;
   const brakeHead = {
     ...onConsole,
-    offset: { x: 0.05, y: 0.09, z: 0.05 },
+    offset: { x: parking.beside, y: parking.rise, z: parking.ahead },
   } as const;
   const mirrorAt = (y: Bind<number>): Bind<IAutoMovieModelAnchor> =>
-    shiftCarAnchor(l.at.seat, { y, z: MIRROR });
+    shiftCarAnchor(l.at.seat, { y, z: mirror.ahead });
   const boxes = declareBoxes<CarDimension>([
     {
       id: "console",
-      size: [0.16, 0.3, 0.6],
-      on: shiftCarAnchor(l.at.seat, { z: 0.15 }),
+      size: [stand.width, stand.height, stand.length],
+      on: shiftCarAnchor(l.at.seat, { z: stand.ahead }),
       by: { y: "min" },
-      ...CAR_LOOKS.dark,
+      ...l.looks.dark,
     },
     {
       id: "mirror-rear-housing",
-      size: [0.25, 0.075, 0.025],
+      size: mirror.housing,
       on: mirrorAt(mirrorFoot),
       by: { y: "max" },
-      ...CAR_LOOKS.dark,
+      ...l.looks.dark,
     },
     {
       id: "mirror-rear",
-      size: [GLASS.width, GLASS.height, 0.004],
+      size: [mirror.width, mirror.height, mirror.glass],
       on: { part: "mirror-rear-housing", align: { z: "min" } },
       by: { z: "max" },
-      ...CAR_LOOKS.glass,
+      ...l.looks.glass,
     },
     ...(lever
       ? []
@@ -83,10 +71,10 @@ export function declareCarCabin(
           {
             // Its foot stays off the console, so that it can go in.
             id: "parking-button",
-            size: SWITCH,
+            size: parking.button,
             on: { ...brakeFoot, offset: { ...brakeFoot.offset, y: l.d.buttonPress } },
             by: { y: "min" as const },
-            ...CAR_LOOKS.metal,
+            ...l.looks.metal,
           },
         ]),
   ]);
@@ -96,46 +84,49 @@ export function declareCarCabin(
       ...declareBars<CarDimension>([
         {
           id: "gear-lever",
-          radius: 0.012,
+          radius: gear.radius,
           from: gearFoot,
           to: gearHead,
-          ...CAR_LOOKS.metal,
+          ...l.looks.metal,
         },
         {
           id: "gear-knob",
-          radius: 0.025,
+          radius: gear.knob,
           from: gearHead,
-          to: { ...onConsole, offset: { y: 0.21, z: 0.15 } },
-          ...CAR_LOOKS.dark,
+          to: {
+            ...onConsole,
+            offset: { y: gear.height + gear.knobLength, z: gear.ahead },
+          },
+          ...l.looks.dark,
         },
         ...(lever
           ? [
               {
                 id: "parking-lever",
-                radius: 0.01,
+                radius: parking.radius,
                 from: brakeFoot,
                 to: brakeHead,
-                ...CAR_LOOKS.metal,
+                ...l.looks.metal,
               },
               {
                 id: "parking-grip",
-                radius: SLEEVE,
+                radius: parking.sleeve,
                 from: {
                   part: "parking-lever",
-                  align: { y: { share: SLEEVE_START } },
+                  align: { y: { share: parking.sleeveStart } },
                 },
                 to: brakeHead,
-                ...CAR_LOOKS.dark,
+                ...l.looks.dark,
               },
             ]
           : []),
         {
           // Its head goes into the roof's lower half.
           id: "mirror-stem",
-          radius: 0.006,
-          from: mirrorAt(difference(roof, 0.02)),
+          radius: mirror.stem,
+          from: mirrorAt(difference(roof, 0.5 * l.build.sheet.roof)),
           to: mirrorAt(mirrorFoot),
-          ...CAR_LOOKS.dark,
+          ...l.looks.dark,
         },
       ]),
     ],
@@ -178,7 +169,7 @@ export function declareCarCabin(
         symmetry: "round",
         at: { part: "gear-knob" },
         grip: "power",
-        aperture: 0.05,
+        aperture: 2 * gear.knob,
       },
       ...(lever
         ? [
@@ -192,8 +183,8 @@ export function declareCarCabin(
                 facing: { out: UP, along: "y" as const },
               },
               grip: "power" as const,
-              aperture: 2 * SLEEVE,
-              length: 0.1,
+              aperture: 2 * parking.sleeve,
+              length: parking.grip,
             },
           ]
         : []),
@@ -205,8 +196,8 @@ export function declareCarCabin(
           align: { z: "min" },
           facing: { out: AFT, along: { x: -1, y: 0, z: 0 } },
         },
-        width: GLASS.width,
-        depth: GLASS.height,
+        width: mirror.width,
+        depth: mirror.height,
       },
     ],
   };
