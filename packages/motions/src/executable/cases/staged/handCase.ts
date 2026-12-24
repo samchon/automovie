@@ -1,0 +1,119 @@
+import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
+
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { at } from "../../../internal/statement/at";
+import { held } from "../../../internal/statement/held";
+import { here } from "../../../internal/test/here";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { onPart } from "../../../internal/test/staging/onPart";
+import { AutoMovieMotionGesture } from "../../../templates/expression/expressive/AutoMovieMotionGesture";
+import type { IStagedCase } from "./IStagedCase";
+import { fingerBends } from "./fingerBends";
+import { handAt } from "./handAt";
+import { playRows } from "./playRows";
+import { promised } from "./promised";
+import { standingCase } from "./standingCase";
+
+/**
+ * The person `a` stands, shows strokes of the hands one after another in the act `gesture`, and
+ * lets the hands go back to where they hung.
+ *
+ * A hand that no stroke names is promised to stay where it hangs.
+ */
+export function handCase(name: string, { strokes, wears, aims = [], back = 0.5, also = [] }: handCase.IShown): IStagedCase {
+  const [{ arrives }] = strokes;
+  const shown: number = strokes.reduce((sum, stroke) => sum + stroke.arrives + (stroke.lasts ?? 0), 0);
+  const used: readonly AutoMovieHumanSide[] = SIDES.filter((side) => strokes.some(({ hands }) => hands[side] !== undefined));
+  // A hand keeps its fingers from one stroke to the next until a stroke changes them.
+  const fingers = (side: AutoMovieHumanSide, index: number): fingerBends.IFingers =>
+    strokes.slice(0, index + 1).reduce<fingerBends.IFingers>((kept, { hands }) => hands[side]?.fingers ?? kept, {});
+  const [first, ...others] = strokes.map(({ arrives: comes, lasts = 0, hands, meets = [] }, index): AutoMovieMotionGesture.IStroke => ({
+    arrives: comes, lasts, shakes: [],
+    places: [
+      ...used.flatMap((side) => {
+        const place: handAt.IPlace | undefined = hands[side]?.at;
+        return place === undefined ? [] : [{
+          end: onPart("a", `${side}${place.surface ?? "Palm"}`), target: handAt(side, place), hold: (place.surface ?? "Palm") === "Palm" ? NEARLY : ALONG, stance: UNSTATED,
+        }];
+      }),
+      ...meets.map(([end, target, hold]) => ({ end: onPart("a", end), target, ...(hold === undefined ? {} : { hold }), stance: UNSTATED })),
+    ],
+    shape: used.flatMap((side) => fingerBends(side, fingers(side, index))),
+  }));
+  return standingCase(name, BEGIN + shown + back + 0.3, () => [
+    AutoMovieMotionGesture.gesture({
+      id: "gesture", location: here(), from: at(STAGE_START.id, BEGIN), strokes: [first!, ...others], aims, stance: UNSTATED,
+      returns: used.map((side) => ({ end: palmOf(side), target: held(palmOf(side), STAGE_START), arrives: back, stance: UNSTATED })),
+    }),
+    ...(wears === undefined ? [] : [playRows("wears", BEGIN, [[0, none(wears)], [arrives, wears], [shown - arrives, wears], [back, none(wears)]])]),
+    ...SIDES.filter((side) => !used.includes(side)).map((side) =>
+      promised(`the ${side} hand stays`, here(), at("gesture/stroke0"), { type: "distance", from: held(palmOf(side), STAGE_START), to: palmOf(side) }, { most: 0.05 })),
+    ...also,
+  ]);
+}
+export namespace handCase {
+  /** What a person shows with the hands. */
+  export interface IShown {
+    /**
+     * The strokes in order.
+     *
+     * @minItems 1
+     */
+    readonly strokes: readonly [IStroke, ...IStroke[]];
+
+    /** Weights of the face and degrees of joints that come with the first stroke and go after the last one. */
+    readonly wears?: playRows.IShown;
+
+    /** What points at something. */
+    readonly aims?: AutoMovieMotionGesture.IGesture["aims"];
+
+    /** Seconds in which the hands go back. */
+    readonly back?: number;
+
+    /** Further acts and promises. */
+    readonly also?: readonly IAutoMovieStagingStatement[];
+  }
+
+  /** One stroke. */
+  export interface IStroke {
+    /** Seconds since the stroke before was left. */
+    readonly arrives: number;
+
+    /** Seconds for which it stands. Absent, it only passes. */
+    readonly lasts?: number;
+
+    /** Where each hand is, and its fingers where they change. */
+    readonly hands: Readonly<Partial<Record<AutoMovieHumanSide, IHand>>>;
+
+    /** Sites of the person that come to a frame. Their turns are open unless a hold states them. */
+    readonly meets?: readonly (readonly [end: string, target: IAutoMovieFrameReference, hold?: IAutoMovieDirections])[];
+  }
+
+  /** One hand. */
+  export interface IHand {
+    /** Absent, joints or a further end decide it. */
+    readonly at?: handAt.IPlace;
+
+    readonly fingers?: fingerBends.IFingers;
+  }
+}
+
+function palmOf(side: AutoMovieHumanSide): IAutoMovieFrameReference {
+  return onPart("a", `${side}Palm`);
+}
+
+function none(shown: playRows.IShown): playRows.IShown {
+  return Object.fromEntries(Object.keys(shown).map((key) => [key, 0]));
+}
+
+const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+
+/** Seconds of standing before the gesture. */
+const BEGIN: number = 0.3;
+
+/** A hand in the air says the same within ten degrees. */
+const TEN = { type: "bounded", least: -10, most: 10 } as const;
+const NEARLY: IAutoMovieDirections = { turnX: TEN, turnY: TEN, turnZ: TEN };
+
+/** A tip points that way and may turn about itself. */
+const ALONG: IAutoMovieDirections = { turnX: TEN, turnZ: TEN };
