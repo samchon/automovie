@@ -13,26 +13,15 @@ import { touching } from "../contact-surfaces/touching";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
+import { KEYBOARD_HARDWARE_BLOCK } from "./KEYBOARD_HARDWARE_BLOCK";
 import { KEYBOARD_HARDWARE_PITCH } from "./KEYBOARD_HARDWARE_PITCH";
 import { KEYBOARD_HARDWARE_ROWS } from "./KEYBOARD_HARDWARE_ROWS";
 
 type Dimension = AutoMovieArchetypeDesktopKeyboard.Dimension;
 
-/** The key block, in pitches: five rows from the space bar to the digits. */
-const BLOCK = { width: 15, depth: 5 } as const;
-
-/** Keys a typist's fingers rest on and reach along the home row. */
-const HOME_KEYS = 10;
-
-/**
- * The middle of `a` to `;`: 1.75 + 5 pitches from the block's left edge, three
- * quarters left of its middle.
- */
-const HOME = -0.75;
-
 /** Every key with its middle, in pitches from the block's middle. */
 const KEYS = KEYBOARD_HARDWARE_ROWS.flatMap(({ row, keys }) => {
-  let left = -BLOCK.width / 2;
+  let left = -KEYBOARD_HARDWARE_BLOCK.width / 2;
   return keys.map((key) => {
     const [name, width] = key;
     const x = left + width / 2;
@@ -40,6 +29,14 @@ const KEYS = KEYBOARD_HARDWARE_ROWS.flatMap(({ row, keys }) => {
     return { name, width, row, x, site: key.length === 3 ? key[2] : key[0] };
   });
 });
+
+/** Where a typist's fingers rest on and reach along the home row, from `a` to `;`, in pitches. */
+const HOME = (() => {
+  const row = KEYS.filter(({ site }) => site === "a" || site === ";");
+  const left = Math.min(...row.map(({ x, width }) => x - width / 2));
+  const right = Math.max(...row.map(({ x, width }) => x + width / 2));
+  return { x: (left + right) / 2, width: right - left };
+})();
 
 /**
  * A level board with its typing edge toward `+Z`: a frame on a bottom plate, and
@@ -72,7 +69,7 @@ export function declareKeyboard(
   const margin = quantity<Dimension>("margin");
   const middle = difference<Dimension>(
     scaled(0.5, depth),
-    sum(margin, palmRest + (BLOCK.depth * pitch) / 2),
+    sum(margin, palmRest + (KEYBOARD_HARDWARE_BLOCK.depth * pitch) / 2),
   );
   const travel = scaled(build.press, height);
   const cap = scaled(1 - build.floor - build.room * build.press, height);
@@ -94,7 +91,7 @@ export function declareKeyboard(
         scaled(1 - build.floor - build.proud, height),
         look.board,
         [
-          rectangleOutline<Dimension>(BLOCK.width * pitch, BLOCK.depth * pitch, {
+          rectangleOutline<Dimension>(KEYBOARD_HARDWARE_BLOCK.width * pitch, KEYBOARD_HARDWARE_BLOCK.depth * pitch, {
             x: 0,
             y: middle,
           }),
@@ -145,12 +142,12 @@ export function declareKeyboard(
         id: "keys",
         at: { part: null, offset: { y: height, z: middle } },
         width: difference(width, scaled(2, margin)),
-        depth: BLOCK.depth * pitch,
+        depth: KEYBOARD_HARDWARE_BLOCK.depth * pitch,
       },
       {
         id: "homeRow",
-        at: { part: null, offset: { x: HOME * pitch, y: height, z: middle } },
-        width: HOME_KEYS * pitch,
+        at: { part: null, offset: { x: HOME.x * pitch, y: height, z: middle } },
+        width: HOME.width * pitch,
         depth: pitch,
       },
       ...keys.map((key) => ({
