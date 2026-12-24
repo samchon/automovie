@@ -2,52 +2,21 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieGroundQueryPoint,
   IAutoMovieResult,
-  IAutoMovieWorldBlock,
   IAutoMovieWorldGroundSample,
   IAutoMovieWorldHeightfield,
-  IAutoMovieWorldPlacement,
   IAutoMovieWorldRamp,
   IAutoMovieWorldSurface,
   IAutoMovieWorldTerrain,
 } from "@automovie/interface";
 
-import { inspectWorldPlacements } from "../internal/world-placement/inspectWorldPlacements";
-import { standBlock } from "../internal/world-placement/standBlock";
 import { prepareReadGroundHeight } from "../internal/world-surface-height/prepareReadGroundHeight";
 import { prepareReadGroundSample } from "../internal/world-surface-height/prepareReadGroundSample";
 import { prepareWorldGround } from "../internal/world-surface-height/prepareWorldGround";
 import { prepareWorldHeightfield } from "../internal/world-surface-height/prepareWorldHeightfield";
 import { prepareWorldSurfaceHeight } from "../internal/world-surface-height/prepareWorldSurfaceHeight";
 
-/** Construct, query and inspect authored world geometry in metres with Y up. */
+/** Construct and query authored world ground in metres with Y up. */
 export namespace AutoMovieGeometryWorld {
-  /**
-   * Stand an upright primitive solid on a point, with the model and node that
-   * show it and the box in the world that it fills. A size that vanishes or
-   * overflows at that point is a finding, and then there is no block.
-   */
-  export function block(
-    input: IAutoMovieWorldBlock.IInput,
-  ): IAutoMovieResult<IAutoMovieWorldBlock, IAutoMovieConstraintError, null> {
-    return standBlock(input);
-  }
-
-  /**
-   * Name every contradiction of a world layout, none when it holds.
-   *
-   * It tells first the pairs of bodies whose boxes share volume, then the
-   * bodies without one surface below their whole footprint, then the routes
-   * that a body blocks, seen from above and over their whole width, then the
-   * landmarks reached from no walkable surface and no route. Boxes may touch
-   * each other, but not the width of a route. The heights of a surface are read
-   * below the corners of a footprint, so a rise between these is not seen.
-   */
-  export function inspectPlacements(
-    input: IAutoMovieWorldPlacement.IInput,
-  ): readonly IAutoMovieConstraintError[] {
-    return inspectWorldPlacements(input);
-  }
-
   /**
    * Bake a world-height callback into a rectangular, row-major lattice. The
    * callback runs once per point in increasing Z row and X column order.
