@@ -73,9 +73,11 @@ export function prepareHumanVisemeInspection(
   return {
     measure: (
       viseme: AutoMovieViseme,
+      beside: Readonly<Record<string, number>> = {},
     ): IAutoMovieInspectionDiagnostics.IFinding[] => {
       const expressionWeights: Record<string, number> = { ...rest };
       for (const { of, value } of AutoMovieHumanSounds[viseme]) expressionWeights[of] = value;
+      Object.assign(expressionWeights, beside);
       const update: IAutoMovieHumanSkinInstanceUpdateResult = probe.patch({ expressionWeights });
       if (!update.success)
         throw new Error(update.errors.map((e) => e.reason).join("; "));
