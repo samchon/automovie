@@ -138,7 +138,6 @@ export function createMovingWalkwayArchetype(
               ({
                 id,
                 symmetry: "round",
-                grip: "power",
                 at: {
                   part: null,
                   offset: { x: scaled(-1, handrail), y },
@@ -172,7 +171,6 @@ export function createMovingWalkwayArchetype(
           ({
             id: `${side}Handrail`,
             symmetry: "round",
-            grip: "power",
             at: {
               part: `${side}Rail`,
               axes: "model",

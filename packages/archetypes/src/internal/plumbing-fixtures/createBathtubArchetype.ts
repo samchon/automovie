@@ -134,7 +134,6 @@ export function createBathtubArchetype(
         },
         depth: halfWell,
         width: wellWidth,
-        back: wellDepth,
       }),
       {
         id: "backrest",

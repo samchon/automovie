@@ -114,7 +114,6 @@ export function createTapArchetype(
           offset: { y: leverHeight },
         },
         carries: [],
-        grip: "precision",
         aperture: leverWidth,
         travel: quantity<Dimension>("turn"),
       },

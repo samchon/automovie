@@ -283,7 +283,6 @@ export function createEscalatorArchetype(
             ([id, y]) =>
               ({
                 id,
-                grip: "power",
                 at: {
                   part: null,
                   offset: { x: scaled(-1, handrail), y },
@@ -315,7 +314,6 @@ export function createEscalatorArchetype(
           ({
             id: `${side}Handrail`,
             symmetry: "round",
-            grip: "power",
             at: {
               part: `${side}lowerRail`,
               axes: "model",

@@ -103,7 +103,6 @@ export function declareTripodBarrier(): ITurnstileAssembly {
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
         },
         to: { part: "arm-0", align: { y: "max" } },
-        grip: "power",
         aperture: armDiameter,
       },
       {

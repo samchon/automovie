@@ -330,7 +330,6 @@ export function createRangeArchetype(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "power",
         length: handle.length,
         aperture: 2 * handle.radius,
       },

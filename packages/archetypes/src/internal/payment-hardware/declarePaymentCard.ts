@@ -84,13 +84,11 @@ export function declarePaymentCard(
           axes: "model",
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: thickness,
         length: scaled(0.8, height),
       },
       {
         id: "chipEnd",
-        direction: "along",
         at: {
           part: "card",
           align: { x: "min" },
@@ -100,7 +98,6 @@ export function declarePaymentCard(
       },
       {
         id: "magstripe",
-        direction: "normal",
         at: {
           part: null,
           offset: {
@@ -114,7 +111,6 @@ export function declarePaymentCard(
       },
       {
         id: "tapFace",
-        direction: "normal",
         at: {
           part: null,
           offset: { y: thickness },

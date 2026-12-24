@@ -295,7 +295,6 @@ export function createRobotArmArchetype(
     sites: touching([
       {
         id: "grip",
-        direction: "along",
         at: {
           part: null,
           offset: { y: tipY, z: forearm },

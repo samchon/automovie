@@ -220,20 +220,17 @@ export function declareCardTerminal(
           align: { y: "min" },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: width,
         length: scaled(0.6, depth),
       },
       {
         id: "tapZone",
-        direction: "normal",
         at: { part: "screen", align: { y: "max" }, facing: up },
         width: screenWidth,
         depth: screenDepth,
       },
       {
         id: "pinKeys",
-        direction: "normal",
         at: {
           part: null,
           offset: {
@@ -269,7 +266,6 @@ export function declareCardTerminal(
         // The receipt is a sheet of its own, which a staging slides up out of the
         // slot.
         id: "receiptSlot",
-        direction: "along",
         at: {
           part: null,
           offset: {
@@ -284,7 +280,6 @@ export function declareCardTerminal(
         id: "tearBar",
         symmetry: "none",
         at: { part: "tearBar", align: { y: "max" }, facing: up },
-        grip: "precision",
         aperture: scaled(0.04, height),
         length: slotWidth,
       },

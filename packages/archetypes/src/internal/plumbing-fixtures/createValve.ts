@@ -312,7 +312,6 @@ export function createValve(
         id: "wheel",
         kind: "wheel",
         at: hub,
-        grip: "power",
         radius,
         carries: ["rim", ...spokes.map((spoke) => spoke.id)],
         // As many turns as the screw needs to raise the gate by the bore.
