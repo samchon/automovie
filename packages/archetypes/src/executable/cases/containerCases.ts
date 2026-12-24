@@ -17,25 +17,21 @@ import { HANDLE_CLEARANCE } from "./HANDLE_CLEARANCE";
 const UMBRELLA_RIBS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
 
 /**
- * The opened ribs' span along an axis: the canopy's width, the runner's
- * diameter (the ribs hang from its rim) and the corner of each rib's end leaning
- * out by the rib's thickness times the cosine of its 75 degrees.
+ * The opened ribs' span along an axis: the canopy's width and the corner of each
+ * rib's end leaning out by the rib's thickness times the cosine of its 75 degrees.
  */
 function umbrellaSpan(axis: "x" | "z"): IArchetypePromise.Bound {
   const thin: "x" | "z" = axis === "x" ? "z" : "x";
   return {
     read: { type: "dimension", id: "canopy" },
     plus: {
-      read: { type: "extent", parts: ["runner"], along: axis },
-      plus: {
-        // Rib 0 heads along Z and rib 2 a quarter turn on, along X.
-        read: {
-          type: "extent",
-          parts: [axis === "x" ? "rib-2" : "rib-0"],
-          along: thin,
-        },
-        times: Math.cos((75 * Math.PI) / 180),
+      // Rib 0 heads along Z and rib 2 a quarter turn on, along X.
+      read: {
+        type: "extent",
+        parts: [axis === "x" ? "rib-2" : "rib-0"],
+        along: thin,
       },
+      times: Math.cos((75 * Math.PI) / 180),
     },
   };
 }
@@ -252,7 +248,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         },
       ]),
       {
-        name: "opened, the ribs span the canopy's width plus the runner's diameter side to side, with the rib's corner leaning out",
+        name: "opened, the ribs span the canopy's width side to side, with the rib's corner leaning out",
         read: {
           type: "extent",
           parts: UMBRELLA_RIBS.map((k: number): string => `rib-${k}`),
@@ -262,7 +258,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
       {
-        name: "opened, the ribs span the canopy's width plus the runner's diameter front to back, with the rib's corner leaning out",
+        name: "opened, the ribs span the canopy's width front to back, with the rib's corner leaning out",
         read: {
           type: "extent",
           parts: UMBRELLA_RIBS.map((k: number): string => `rib-${k}`),

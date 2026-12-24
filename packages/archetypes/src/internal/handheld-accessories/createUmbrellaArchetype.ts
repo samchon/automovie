@@ -1,59 +1,71 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelCoupling,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
-import { UMBRELLA_CANOPY } from "./UMBRELLA_CANOPY";
-import { UMBRELLA_HANDLE } from "./UMBRELLA_HANDLE";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { UMBRELLA_BUILD } from "./UMBRELLA_BUILD";
 import { UMBRELLA_MODELS } from "./UMBRELLA_MODELS";
-import { UMBRELLA_RUNNER_OPEN } from "./UMBRELLA_RUNNER_OPEN";
-import { UMBRELLA_RUNNER_RIBS } from "./UMBRELLA_RUNNER_RIBS";
-import { UMBRELLA_RUNNER_STEP } from "./UMBRELLA_RUNNER_STEP";
-import { UMBRELLA_RUNNER_STRETCHER } from "./UMBRELLA_RUNNER_STRETCHER";
-import { UMBRELLA_RUNNER_STRETCHER_AT } from "./UMBRELLA_RUNNER_STRETCHER_AT";
-import { UMBRELLA_SHAFT } from "./UMBRELLA_SHAFT";
 import { UMBRELLA_UNITS } from "./UMBRELLA_UNITS";
 
 type UmbrellaDimension =
   | AutoMovieArchetypeUmbrella.Dimension
-  | "canopyRadius"
+  | "opening"
   | "droop"
+  | "ribRun"
   | "rib";
 
-type Declaration = IAutoMovieModelDeclaration<
-  AutoMovieArchetypeUmbrella.Affordance,
-  UmbrellaDimension
->;
-
-type Form = Required<
-  Pick<Declaration, "parts" | "connections" | "joints" | "sites">
-> &
-  Pick<Declaration, "repeats">;
-
-const METAL: string = "#2c2f33";
-const CLOTH: string = "#1f2a44";
-
-/** The notch at the shaft's top, where the canopy ends and the ribs hang. */
+/** The notch below the ferrule, from which the ribs hang. */
 const NOTCH = { part: "shaft", align: { y: "max" } } as const;
 
-/** The runner's radius, which is also the ribs' distance from the axis, metres. */
-const RUNNER: number = 0.012;
+/** The start of a rib, at its hinge. */
+const ROOT = { y: "min" } as const;
 
-/** The opened rib's droop below horizontal, degrees. */
-const DROOP: number = 90 - UMBRELLA_RUNNER_OPEN;
+/**
+ * How much of its way a closing runner leaves, metres. With rib and stretcher in
+ * one line the ribs could turn either way, so they stop just before.
+ */
+const LINED_UP: number = 1e-5;
 
-/** A stick umbrella standing on its handle, open or furled. */
+/**
+ * A stick umbrella standing on its handle. Its parts are the same open and closed:
+ * `open` chooses the angle at which the ribs stand at rest, and with it the
+ * runner's place, since a stretcher keeps its length.
+ *
+ * @todo The cloth follows its ribs in flat panels. The compiler has no cloth that
+ *   is stretched between moving bars, sags as they close and has a weight; it
+ *   replaces the skin `canopy`.
+ */
 export function createUmbrellaArchetype(
   params: AutoMovieArchetypeUmbrella.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeUmbrella.Affordance> {
-  const open: boolean = params.open;
-  const form: Form = open ? declareCanopy() : declareFurled();
+  const { open, model } = params;
+  const build: AutoMovieArchetypeUmbrella.IBuild = {
+    ...UMBRELLA_BUILD,
+    ...params.build,
+  };
+  const { ribThickness: thickness, runnerRadius: hub } = build;
+  const order: number[] = Array.from({ length: build.ribs }, (_, k) => k);
+
   const gripDiameter = { dimension: "gripDiameter" } as const;
-  const fixed: Partial<Record<string, number>> = {};
-  if (params.length !== undefined) fixed.length = params.length;
-  if (params.canopy !== undefined) fixed.canopy = params.canopy;
-  if (params.gripDiameter !== undefined)
-    fixed.gripDiameter = params.gripDiameter;
-  if (params.mass !== undefined) fixed.mass = params.mass;
+  const canopy = { dimension: "canopy" } as const;
+  const rib = { dimension: "rib" } as const;
+  const opening = { dimension: "opening" } as const;
+  const crank = { operator: "*", left: build.stretcherAt, right: rib } as const;
+  const rod = { operator: "*", left: build.stretcher, right: rib } as const;
+  const linkage = { operator: "+", left: crank, right: rod } as const;
+
+  // Read in the frame of one rib, whose +Z is the way it opens.
+  const hinge = { part: null, offset: { z: hub } } as const;
+  const joined = (of: string) =>
+    ({ part: of, align: ROOT, offset: { y: crank } }) as const;
+  const follows = (k: number): IFollows =>
+    open
+      ? { type: "line", id: "runner", line: `stretcher-${k}` }
+      : { type: "slider-crank", id: "runner", crank, rod, step: build.step };
   return {
     type: "model",
     location: params.location,
@@ -61,59 +73,66 @@ export function createUmbrellaArchetype(
     name: open ? "open umbrella" : "umbrella",
     draw: {
       family: "umbrella",
-      units: open
-        ? UMBRELLA_UNITS
-        : {
-            ...UMBRELLA_UNITS,
-            canopyRadius: "m",
-            droop: "degrees",
-            rib: "m",
-          },
+      units: {
+        ...UMBRELLA_UNITS,
+        opening: "degrees",
+        droop: "degrees",
+        ribRun: "m",
+        rib: "m",
+      },
       seed,
-      fixed,
+      fixed: {
+        length: params.length,
+        canopy: params.canopy,
+        gripDiameter: params.gripDiameter,
+        mass: params.mass,
+        opening: build.opening,
+      },
       limits: {
-        gripDiameter: {
+        ...authoredLimits<AutoMovieArchetypeUmbrella.Dimension>(UMBRELLA_UNITS, {
+          gripDiameter: "Measured umbrella handle grip diameter",
+        }),
+        opening: {
           required: true,
           minimum: 0,
-          maximum: null,
-          open: "minimum",
-          unit: "m",
-          source: "Measured umbrella handle grip diameter",
+          maximum: 180,
+          open: "both",
+          unit: "degrees",
+          source: "A rib opens from hanging and never stands straight up.",
         },
       },
       choices: {
         model: {
-          value: params.model,
-          options: {
-            classic: {
-              figures: open
-                ? UMBRELLA_MODELS.classic
-                : { ...UMBRELLA_MODELS.classic, droop: DROOP },
-            },
-            exec: {
-              figures: open
-                ? UMBRELLA_MODELS.exec
-                : { ...UMBRELLA_MODELS.exec, droop: DROOP },
-            },
-          },
+          value: model,
+          options:
+            model === "specimen"
+              ? {
+                  specimen: {
+                    limits: authoredLimits<AutoMovieArchetypeUmbrella.Dimension>(
+                      UMBRELLA_UNITS,
+                      {
+                        length: "The specimen reaches from its handle to its ferrule.",
+                        canopy: "The specimen has an open canopy.",
+                        mass: "The specimen has a mass.",
+                      },
+                    ),
+                  },
+                }
+              : {
+                  classic: { figures: UMBRELLA_MODELS.classic },
+                  exec: { figures: UMBRELLA_MODELS.exec },
+                },
         },
       },
-      ...(open
-        ? {}
-        : {
-            laws: {
-              canopyRadius: {
-                operator: "*",
-                left: 0.5,
-                right: { dimension: "canopy" },
-              },
-              rib: {
-                type: "incline",
-                run: "canopyRadius",
-                angle: "droop",
-              },
-            },
-          }),
+      laws: {
+        droop: { operator: "-", left: 90, right: opening },
+        ribRun: {
+          operator: "-",
+          left: { operator: "*", left: 0.5, right: canopy },
+          right: hub,
+        },
+        rib: { type: "incline", run: "ribRun", angle: "droop" },
+      },
     },
     parts: [
       {
@@ -121,26 +140,93 @@ export function createUmbrellaArchetype(
         shape: {
           type: "cylinder",
           radius: { operator: "*", left: 0.5, right: gripDiameter },
-          height: UMBRELLA_HANDLE,
+          height: build.handle,
         },
-        color: "#3a2a1e",
+        color: build.handleColor,
       },
       {
         id: "shaft",
         shape: {
           type: "cylinder",
-          radius: UMBRELLA_SHAFT,
+          radius: build.shaftRadius,
           height: {
             operator: "-",
-            left: { dimension: "length" },
-            right: UMBRELLA_HANDLE,
+            left: { operator: "-", left: { dimension: "length" }, right: build.handle },
+            right: build.ferrule,
           },
         },
-        color: METAL,
+        color: build.metalColor,
       },
-      ...form.parts,
+      ...(build.ferrule > 0
+        ? [
+            {
+              id: "ferrule",
+              shape: {
+                type: "cylinder" as const,
+                radius: build.ferruleRadius,
+                height: build.ferrule,
+              },
+              color: build.metalColor,
+            },
+          ]
+        : []),
+      {
+        id: "runner",
+        shape: { type: "cylinder", radius: hub, height: build.runner },
+        color: build.metalColor,
+      },
+      // The spokes of the notch, which hold the ribs' hinges off the shaft.
+      {
+        id: "socket",
+        shape: { type: "box", width: thickness, height: thickness, depth: hub },
+        color: build.metalColor,
+      },
+      // The lugs of the runner, which hold the stretchers' lower ends.
+      {
+        id: "lug",
+        shape: { type: "box", width: thickness, height: thickness, depth: thickness },
+        color: build.metalColor,
+      },
+      {
+        id: "rib",
+        shape: {
+          type: "strut",
+          section: {
+            width: thickness,
+            depth: thickness,
+            across: open ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 },
+          },
+          from: hinge,
+          to: {
+            ...hinge,
+            ...(open
+              ? { turn: { x: { operator: "*", left: -1, right: opening } } }
+              : {}),
+            reach: { y: { operator: "*", left: -1, right: rib } },
+          },
+        },
+        color: build.ribColor,
+      },
+      {
+        id: "canopy",
+        shape: {
+          type: "skin",
+          tubes: order.map((k) => {
+            const pair = [`rib-${k}`, `rib-${(k + 1) % build.ribs}`];
+            return { type: "cover", parts: pair, bones: pair };
+          }),
+        },
+        color: build.canopyColor,
+      },
     ],
-    repeats: form.repeats,
+    repeats: [
+      {
+        parts: ["socket", "lug", "rib"],
+        at: NOTCH,
+        course: { type: "circle" },
+        count: build.ribs,
+      },
+    ],
     connections: [
       {
         parent: { part: null },
@@ -150,9 +236,88 @@ export function createUmbrellaArchetype(
         parent: { part: "handle", align: { y: "max" } },
         child: { part: "shaft", align: { y: "min" } },
       },
-      ...form.connections,
+      ...(build.ferrule > 0
+        ? [
+            {
+              parent: NOTCH,
+              child: { part: "ferrule", align: { y: "min" as const } },
+            },
+          ]
+        : []),
+      { parent: hinge, child: { part: "socket", align: { z: "max" } } },
+      // Up from below, the lug comes to rest where its stretcher reaches the rib.
+      {
+        parent: {
+          part: null,
+          cast: {
+            from: {
+              part: null,
+              offset: {
+                y: {
+                  operator: "*",
+                  left: -1,
+                  right: { operator: "+", left: linkage, right: rod },
+                },
+                z: hub,
+              },
+            },
+            stop: { distance: rod, from: joined("rib") },
+          },
+        },
+        child: { part: "lug" },
+      },
+      {
+        parent: { part: "lug-0", offset: { z: -hub } },
+        child: { part: "runner" },
+      },
     ],
-    joints: form.joints,
+    lines: order.map((k) => ({
+      id: `stretcher-${k}`,
+      from: joined(`rib-${k}`),
+      to: { part: `lug-${k}` },
+      radius: build.stretcherRadius,
+      color: build.metalColor,
+    })),
+    joints: [
+      {
+        id: "runner",
+        kind: "slider",
+        at: {
+          part: "runner",
+          facing: {
+            out: { x: 0, y: 0, z: -1 },
+            along: { x: 0, y: open ? -1 : 1, z: 0 },
+          },
+        },
+        carries: ["runner", ...order.map((k) => `lug-${k}`)],
+        rides: null,
+        ...(open
+          ? {
+              travel: {
+                point: { part: "runner" },
+                plane: {
+                  ...NOTCH,
+                  offset: { y: { operator: "-", left: LINED_UP, right: linkage } },
+                } satisfies IPlace,
+              },
+            }
+          : {}),
+      },
+      ...order.map((k) => ({
+        id: `rib${k}` as const,
+        kind: "hinge" as const,
+        at: {
+          part: `socket-${k}`,
+          align: { z: "max" as const },
+          turn: { x: 90, z: 90 },
+        },
+        ...(open ? {} : { travel: opening }),
+        carries: [`rib-${k}`],
+        rides: null,
+        follows: follows(k),
+      })),
+    ],
+    relations: [{ type: "apart", things: ["runner"], from: ["handle"] }],
     sites: [
       {
         id: "grip",
@@ -164,9 +329,19 @@ export function createUmbrellaArchetype(
         },
         grip: "power",
         aperture: gripDiameter,
-        length: UMBRELLA_HANDLE,
+        length: build.handle,
       },
-      ...form.sites,
+      ...(open
+        ? [
+            {
+              id: "canopy" as const,
+              kind: "surface" as const,
+              at: NOTCH,
+              width: canopy,
+              depth: canopy,
+            },
+          ]
+        : []),
     ],
     physics: {
       mass: { dimension: "mass" },
@@ -176,118 +351,5 @@ export function createUmbrellaArchetype(
   };
 }
 
-/** The spread cloth, a disc of the open diameter under the shaft's top. */
-function declareCanopy(): Form {
-  const diameter = { dimension: "canopy" } as const;
-  return {
-    parts: [
-      {
-        id: "canopy",
-        shape: {
-          type: "cylinder",
-          radius: { operator: "*", left: 0.5, right: diameter },
-          height: UMBRELLA_CANOPY,
-        },
-        color: CLOTH,
-        // Authored, against the other parts: folded cloth beside the shaft.
-        density: 0.1,
-      },
-    ],
-    connections: [
-      { parent: NOTCH, child: { part: "canopy", align: { y: "max" } } },
-    ],
-    joints: [],
-    sites: [
-      {
-        id: "canopy",
-        kind: "surface",
-        at: { part: "canopy", align: { y: "max" } },
-        width: diameter,
-        depth: diameter,
-      },
-    ],
-  };
-}
-
-/** The ribs hanging along the shaft, and the runner that raises them. */
-function declareFurled(): Form {
-  const rib = { dimension: "rib" } as const;
-  const crank = {
-    operator: "*",
-    left: UMBRELLA_RUNNER_STRETCHER_AT,
-    right: rib,
-  } as const;
-  const rod = {
-    operator: "*",
-    left: UMBRELLA_RUNNER_STRETCHER,
-    right: rib,
-  } as const;
-  const drop = {
-    operator: "-",
-    left: { operator: "*", left: -1, right: crank },
-    right: rod,
-  } as const;
-  return {
-    parts: [
-      {
-        id: "runner",
-        shape: { type: "cylinder", radius: RUNNER, height: 0.03 },
-        color: METAL,
-      },
-      {
-        id: "rib",
-        shape: { type: "box", width: 0.004, height: rib, depth: 0.004 },
-        color: CLOTH,
-      },
-    ],
-    repeats: [
-      {
-        parts: ["rib"],
-        at: NOTCH,
-        course: { type: "circle" },
-        count: UMBRELLA_RUNNER_RIBS,
-        // Each copy's frame is turned to its heading, so the hinge is stated once.
-        joints: [
-          {
-            id: "rib",
-            kind: "hinge",
-            at: { part: "rib", align: { y: "max" }, turn: { x: 90, z: 90 } },
-            travel: UMBRELLA_RUNNER_OPEN,
-            carries: ["rib"],
-            rides: null,
-            follows: {
-              type: "slider-crank",
-              id: "runner",
-              crank,
-              rod,
-              step: UMBRELLA_RUNNER_STEP,
-            },
-          },
-        ],
-      },
-    ],
-    connections: [
-      {
-        parent: { ...NOTCH, offset: { y: drop } },
-        child: { part: "runner" },
-      },
-      {
-        parent: { part: null, offset: { z: RUNNER } },
-        child: { part: "rib", align: { y: "max" } },
-      },
-    ],
-    joints: [
-      {
-        id: "runner",
-        kind: "slider",
-        at: {
-          part: "runner",
-          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
-        },
-        carries: ["runner"],
-        rides: null,
-      },
-    ],
-    sites: [],
-  };
-}
+type IFollows = IAutoMovieModelDeclaration.INode<IAutoMovieModelCoupling, UmbrellaDimension>;
+type IPlace = IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, UmbrellaDimension>;

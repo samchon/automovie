@@ -2,24 +2,20 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Open, the canopy is a flat disc under the shaft's top. Furled, bare ribs hang from the notch and follow the runner through a `slider-crank` law, whose angles the compiler solves. The furled form has no cloth, and the open one no moving ribs.
+Open and furled, the umbrella has the same shaft, handle, ferrule, runner, ribs, stretchers and cloth. `open` states the angle at which the ribs stand at rest. The compiler finds the runner's place where a stretcher of the stated length reaches its rib, and turns the ribs by a `slider-crank` law from the furled rest and by the taut stretcher from the open one.
 
-What is broken: `open` picks one of two models in `src/internal/handheld-accessories/createUmbrellaArchetype.ts`, where one umbrella should open and close by its runner. The repair is one form whose ribs carry the canopy. The compiler has no cloth that folds between ribs, so a furled canopy cannot be shown until it has one.
+What is broken: the cloth is a skin of flat panels between neighboring ribs in `src/internal/handheld-accessories/createUmbrellaArchetype.ts`. It has no weight and does not sag as it closes. It shares the ribs' heat weights, so an umbrella that rests furled may open to a rim a little inside its ribs. The repair waits for a cloth of the compiler that is stretched between moving bars.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The rib's length is an `incline` law from the canopy's radius and the opened droop. Crank and rod are authored shares of that rib, and grip diameter must be given.
+The rib's length is an `incline` law from the canopy's radius less the ring of hinges and from the opened droop. Crank and rod are shares of that rib, stated as expressions, and the runner's place and its stop are asked for as a cast and a plane. The author may state the length, the canopy and the mass of any umbrella, and every size, count, angle and color of its build. Today's values are the defaults, and the grip diameter must be given.
 
-What is fixed: the lengths of the handle and the runner, the shaft's and the runner's radii, the canopy's thickness, the count and thickness of the ribs, how far they open, the stretcher's shares and the colours stand as constants beside `createUmbrellaArchetype.ts`, and no author can state another. The repair makes each a parameter with today's value as its default.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests take both catalogued models whole, close the hand on the 120 mm handle, furl the ribs on the runner and span the full canopy when open. The canopy cases run the mechanism.
-
-What is not tested: a length, a canopy or a mass that the author states in place of the catalogue's. Of the faults only the grip diameter's is.
+Tests take both catalogued models whole and one of the author's own sizes and build, close the hand on the 120 mm handle and report a grip without a diameter. They check that open and furled rests have the same parts and the same way between them, and that the ribs reach the full canopy. The tests of the two rests and of the author's own umbrella are new and have not run yet, and no picture of the cloth was drawn.
 
 - satisfied: false
