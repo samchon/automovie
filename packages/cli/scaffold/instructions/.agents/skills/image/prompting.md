@@ -12,7 +12,7 @@ Label each input as the endpoint expects, in its documented order, with its subj
 
 ## Consistency
 
-Repeat each subject's defining appearance from its record in every prompt, and generate related views as a set when supported. If a face, prop or wardrobe drifts, correct the input assignment or restore an accepted reference before changing words.
+Repeat each subject's defining appearance from its record in every prompt, and generate related views as a set when supported. If a face, prop or wardrobe drifts, correct the input assignment or restore an accepted reference.
 
 Consider a compatible character LoRA when references repeatedly fail to preserve a recurring character. Train on frozen canon and accepted images across poses, angles, lighting and shot sizes, and stop before samples merely copy the training images. Freeze the accepted weights and record the training images.
 

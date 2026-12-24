@@ -10,7 +10,7 @@ For a required cue the endpoint has yet to demonstrate, try the planned inputs o
 
 Run the [pre-submission check](prompts.md#pre-submission-check), and record exact input bytes and source revision. Check content policy, refusal billing and account limits. Describe scripted movement and impact, and refer refused beats to the user for an allowed alternative.
 
-Check the existing job before retrying. Keep downloaded originals separate.
+Check the existing job before retrying.
 
 ## Inspection and choice
 

@@ -23,7 +23,7 @@ Match the medium or rendering style of the [shared description](../video/diffusi
 
 Keep each accepted original with its content credentials under [media records](../production/media-records.md). Derive every story day's wardrobe, makeup or wound state, and every view, shot frame and variant, from the accepted references, and freeze the accepted set for each state.
 
-Compare each still with its record: identity, wardrobe, the number and shape of limbs and digits, scale against a door or figure, light direction and lettering.
+Compare each still with its record and the canon it depicts: identity, wardrobe, the number and shape of limbs and digits, scale against a door or figure, light direction and lettering.
 
 ## Turnaround views
 

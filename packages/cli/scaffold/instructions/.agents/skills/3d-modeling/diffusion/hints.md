@@ -10,7 +10,7 @@ Supply a reference image when appearance is decided. It shows:
 - a plain contrasting background or real transparency, because a gradient or reflective floor joins the shape
 - even diffuse light, because a shadow becomes a dark patch in the texture
 - a distant front or three-quarter view with a long lens, because perspective distortion becomes geometry
-- each small part the use needs, such as an eye, a finger or a lever, large enough to read and apart from its neighbours
+- each small part the use needs, such as an eye, a finger or a lever, large enough to read and apart from its neighbors
 
 If the model crops or removes backgrounds, provide a square image with a real alpha channel to protect the silhouette.
 

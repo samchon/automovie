@@ -6,6 +6,6 @@ Preserve the volumes and arrangement that identify the subject in the staged vie
 
 ## Image scale
 
-For a perspective camera with image height $H$ pixels and vertical field of view $\theta$, one metre at positive depth $d$ covers $p=H/(2d\tan(\theta/2))$ pixels. Use the depth of the part's nearest point visible in the shot. A detail of period $s$ metres, its smallest feature and the adjacent gap together, spans $ps$ pixels.
+Measure a detail in pixels at the depth of the part's nearest point visible in the shot, its smallest feature and the adjacent gap together.
 
-A circle of radius $r$ with $n$ equal segments leaves its curve by $r(1-\cos(\pi/n))$. Keep that error below one pixel footprint $1/p$ of the closest view and below the contact or clearance tolerance.
+Give a round edge enough segments to stay within one pixel of its curve in the closest view and within the contact or clearance tolerance.

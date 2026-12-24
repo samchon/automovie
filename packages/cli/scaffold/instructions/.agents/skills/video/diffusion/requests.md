@@ -25,12 +25,12 @@ Start with the simplest hint that shows each cue. Where it fails, add detail or 
 
 Combine only roles the endpoint accepts together.
 
-- **Hint video.** For an edit, send it as the source. For reference generation, send it as a reference and name what it supplies, such as blocking or camera movement.
-- **Control channels.** Render them with the hint in the [format the receiver accepts](../../motion/shot.md#align-the-controls), with crop, camera, temporal boundaries and frame anchors matched across inputs. Give a gray-layout adapter a readable blockout and any required first frame. The installed material channel supplies base color; supply other properties separately or change receivers.
-- **Canon references** for identity and appearance, bound as elements where supported. Check whether the endpoint restricts photorealistic ones.
-- **A [shot frame](../../image/render-control.md#shot-frames)** for a pose or view, in its timed role as first or last frame.
-- **An [accepted take](#chaining-requests)** to continue motion.
-- **Adopted dialogue audio** or a voice reference, when the endpoint can make the matching mouth or gesture.
+- Hint video: for an edit, send it as the source. For reference generation, send it as a reference and name what it supplies, such as blocking or camera movement.
+- Control channels: render them with the hint in the [format the receiver accepts](../../motion/shot.md#align-the-controls), with crop, camera, temporal boundaries and frame anchors matched across inputs. Give a gray-layout adapter a readable blockout and any required first frame. The installed material channel supplies base color; supply other properties separately or change receivers.
+- Canon references for identity and appearance, bound as elements where supported. Check whether the endpoint restricts photorealistic ones.
+- A [shot frame](../../image/render-control.md#shot-frames) for a pose or view, in its timed role as first or last frame.
+- An [accepted take](#chaining-requests) to continue motion.
+- Adopted dialogue audio or a voice reference, when the endpoint can make the matching mouth or gesture.
 
 ### Chaining requests
 

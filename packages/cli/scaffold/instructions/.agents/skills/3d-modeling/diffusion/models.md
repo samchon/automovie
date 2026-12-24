@@ -16,11 +16,11 @@ These facts were checked on 2026-12-23. A model that is not listed is as eligibl
 
 ## Shape techniques
 
-- **Geometry condition**: [Hunyuan3D-Omni](https://github.com/Tencent-Hunyuan/Hunyuan3D-Omni) takes point, voxel, box or pose conditions, [SpaceControl](https://github.com/spacecontrol3d/spacecontrol) works over TRELLIS, and the [TRELLIS variants](https://github.com/microsoft/TRELLIS) start from a mesh and a prompt.
-- **Texture on the given mesh**: [Hunyuan3D-Paint](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1), [TRELLIS.2](https://github.com/microsoft/TRELLIS.2) and [MV-Adapter](https://github.com/huanngzh/MV-Adapter), or hosted retexturing in [Meshy](https://docs.meshy.ai/en/api/retexture) or [Tripo](https://developers.tripo3d.com/en/docs/models-texture).
-- **Refinement of the given mesh**, together with an image: [UltraShape](https://github.com/PKU-YuanGroup/UltraShape-1.0) and [DetailGen3D](https://github.com/VAST-AI-Research/DetailGen3D).
-- **Views rendered from the shape**: [LooseControl](https://github.com/shariqfarooq123/LooseControl) for depth control from boxes, and [StableGen](https://github.com/sakalond/StableGen) for projection onto the shape.
-- **A body's skeleton**: Hunyuan3D-Omni takes a pose condition for a human skeleton, and Rodin rigging a custom bone hierarchy. For a body without a skeleton, use a rigging model.
+- Geometry condition: [Hunyuan3D-Omni](https://github.com/Tencent-Hunyuan/Hunyuan3D-Omni) takes point, voxel, box or pose conditions, [SpaceControl](https://github.com/spacecontrol3d/spacecontrol) works over TRELLIS, and the [TRELLIS variants](https://github.com/microsoft/TRELLIS) start from a mesh and a prompt.
+- Texture on the given mesh: [Hunyuan3D-Paint](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1), [TRELLIS.2](https://github.com/microsoft/TRELLIS.2) and [MV-Adapter](https://github.com/huanngzh/MV-Adapter), or hosted retexturing in [Meshy](https://docs.meshy.ai/en/api/retexture) or [Tripo](https://developers.tripo3d.com/en/docs/models-texture).
+- Refinement of the given mesh, together with an image: [UltraShape](https://github.com/PKU-YuanGroup/UltraShape-1.0) and [DetailGen3D](https://github.com/VAST-AI-Research/DetailGen3D).
+- Views rendered from the shape: [LooseControl](https://github.com/shariqfarooq123/LooseControl) for depth control from boxes, and [StableGen](https://github.com/sakalond/StableGen) for projection onto the shape.
+- A body's skeleton: Hunyuan3D-Omni takes a pose condition for a human skeleton, and Rodin rigging a custom bone hierarchy. For a body without a skeleton, use a rigging model.
 
 ## Rigging models
 

@@ -16,11 +16,11 @@ Dress a person under the garment instructions of the model guide, or [write a ga
 
 ## Set dressing
 
-Keep walkable surfaces, openings and handholds where the staging uses them. Replay the affected cuts in delivery cameras, and check whether a foreground piece, reflection or shadow exposes or hides a cue.
+Keep walkable surfaces, openings and handholds where the staging uses them. Replay affected reveals and cuts in delivery cameras, and check whether a foreground piece, reflection or shadow exposes or hides a cue.
 
 ## Light
 
-Take key light from a source the set explains. Stage a light if a [flame or screen](../../development/entities.md#flames-screens-and-lettering) must cast direct light. Find environment maps in [asset sources](../../3d-modeling/sources.md). Light a representative shot first and match its neighbors in cut order. Trace unclear losses by comparing [clay and beauty](../../visual-debugging/capture.md#conditions) from one camera.
+Take key light from a source the set explains. Stage a light if a [flame or screen](../../development/entities.md#flames-screens-and-lettering) must cast direct light. Find environment maps in [asset sources](../../3d-modeling/sources.md). Light a representative shot first and match its neighbors in cut order, checking where a viewer looks first and how faces, materials and backgrounds read. Trace unclear losses by comparing [clay and beauty](../../visual-debugging/capture.md#conditions) from one camera. Adjust contrast for competing areas before overall exposure.
 
 <!-- @reference `IAutoMovieLightBase.castShadow` and `IAutoMovieLightShadow` in `@automovie/interface` specify supported lights, the environment switch and shadow bounds. -->
 

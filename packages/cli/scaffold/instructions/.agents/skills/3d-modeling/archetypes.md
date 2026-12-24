@@ -6,7 +6,7 @@
 
 Search the [installed declarations](../development/sdk.md) of `@automovie/archetypes` by family. Match a variant's affordances, its named interaction sites, to the reach, support and travel the staged action requires. Fix known dimensions and options, seed only permitted variation, and keep these choices across shots.
 
-[Measure](inspection.md#measures) clearance and contact through the full travel of a moving part, such as a hand that follows a drawer.
+[Measure](inspection.md#measures) clearance and contact through the full travel of a moving part, such as a hand that follows a drawer. Seek into the hold and back to the start, and compare the visible contacts with continuous playback.
 
 ## Write a model
 

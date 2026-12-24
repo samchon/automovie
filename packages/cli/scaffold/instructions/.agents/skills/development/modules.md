@@ -32,6 +32,6 @@ Move modules that workspace productions share to `packages/<name>` with their un
 
 ## Documenting source
 
-Beside each authored value and relied-on default, name the fact or decision it realizes, and refer to that decision from dependent values. Cite the beat anchor and any governing study. For fixed text without an anchor, cite the scene file and identify the passage.
+Beside each authored value and relied-on default, name the fact or decision it realizes, and refer to that decision from dependent values. Explain a staging choice that changes how a beat reads. Cite the beat anchor and any governing study. For fixed text without an anchor, cite the scene file and identify the passage.
 
 Write doc comments under the [writing rules](../prompting/documentation.md).

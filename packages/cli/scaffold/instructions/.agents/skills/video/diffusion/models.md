@@ -6,7 +6,7 @@ Follow [model choice](../../production/model-choice.md). Verify which input role
 
 ## Editing and reference generation
 
-An editing endpoint changes the submitted video. A reference endpoint makes a new video that takes a character, camera path or action from it. Look for timed keyframes when a change must land at a particular instant.
+An editing endpoint changes the submitted video. A reference endpoint makes a new video that takes a character, camera path or action from it. Look for timed keyframes when a change must happen at a particular instant.
 
 - [Runway Aleph 2.0](https://docs.dev.runwayml.com/guides/models/) edits a source video using [targeted instructions](https://help.runwayml.com/hc/en-us/articles/52150503729171-Aleph-2-0-Prompting-Guide) and timed keyframes. Read the API's [input requirements](https://docs.dev.runwayml.com/assets/inputs/) before rendering the source.
 - [Seedance 2.5 on ModelArk](https://docs.byteplus.com/en/docs/ModelArk/seedance-2-5) distinguishes generation from a reference, editing and extension through the task type and prompt. Identify the edited or extended video separately from a video reference. Its [prompt guide](https://docs.byteplus.com/en/docs/ModelArk/seedance-2-5-prompt-guide) uses numbered references by media type in request order. Check the separate [audio switch](https://docs.byteplus.com/en/docs/ModelArk/create-video-generation-task-api) against the soundtrack plan.

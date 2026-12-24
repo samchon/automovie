@@ -24,7 +24,7 @@ Give the delivery in audible terms, in the documented delivery field or inline n
 
 Generate an exchange together where the endpoint supports the required turn-taking. Otherwise place separate takes against the cut.
 
-Try the line with the hardest reading or delivery first, [listen](listening.md) before batching, and [adopt the take](acquisition.md#take-adoption) with its text, controls and inputs.
+Try the line with the hardest reading or delivery first, and compare voices on the same words when casting. [Listen](listening.md) before batching, and [adopt the take](acquisition.md#take-adoption) with its text, controls and inputs.
 
 ## Voice cloning
 
@@ -38,7 +38,7 @@ Bind each character to the same accepted reference bytes throughout, record thei
 
 When the words and delivery already work but the voice drifts, convert the existing speech to the accepted voice. [Separate](film-sound.md#separation) dialogue from the mix first so music and effects are not converted with it.
 
-Compare duration and word boundaries with the source, then replace the dialogue stem and recheck [synchronization](../video/diffusion/finishing.md#partial-repair).
+Compare duration and word boundaries with the source, and listen for retained expression, voice identity and artifacts. Then replace the dialogue stem and recheck [synchronization](../video/diffusion/finishing.md#partial-repair).
 
 ## Effects and ambience
 
