@@ -12,7 +12,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
-import { LONG_GUN_TRIGGER } from "../stage-mechanisms/LONG_GUN_TRIGGER";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import { declareBoredTube } from "./declareBoredTube";
 import { declareLongGunForeEnd } from "./declareLongGunForeEnd";
@@ -221,7 +220,7 @@ export function declareLongGun(
           align: { z: "max" },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
-        travel: LONG_GUN_TRIGGER,
+        travel: build.triggerTravel,
         carries: ["trigger"],
         rides: null,
       },

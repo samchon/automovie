@@ -11,7 +11,6 @@ import { HANDGUN_ACTIONS_SIZES } from "../../internal/stage-mechanisms/HANDGUN_A
 import { HANDGUN_AMMUNITION } from "../../internal/stage-mechanisms/HANDGUN_AMMUNITION";
 import { HANDGUN_FRAMES } from "../../internal/stage-mechanisms/HANDGUN_FRAMES";
 import { HANDGUN_NAMES } from "../../internal/stage-mechanisms/HANDGUN_NAMES";
-import { HANDGUN_RACK } from "../../internal/stage-mechanisms/HANDGUN_RACK";
 import { HANDGUN_SIGHTS } from "../../internal/stage-mechanisms/HANDGUN_SIGHTS";
 import { HANDGUN_UNITS } from "../../internal/stage-mechanisms/HANDGUN_UNITS";
 import type { IFirearmFlintlock } from "../../internal/stage-mechanisms/IFirearmFlintlock";
@@ -192,9 +191,6 @@ export namespace AutoMovieArchetypeHandgun {
     roundColor: string;
     ballColor: string;
   }
-
-  /** Authored distance the slide is drawn back, metres. */
-  export const RACK: number = HANDGUN_RACK;
 
   /**
    * The affordance ids:

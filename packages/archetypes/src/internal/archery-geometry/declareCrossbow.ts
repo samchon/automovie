@@ -12,7 +12,6 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { caughtUntil } from "../rig-ties/caughtUntil";
 import { pushedBy } from "../rig-ties/pushedBy";
-import { BOW_STRING } from "../stage-prop-geometry/BOW_STRING";
 import { bowLimbCurve, type IBowLimbPlace } from "./bowLimbCurve";
 
 /**
@@ -140,7 +139,7 @@ export function declareCrossbow(
       {
         id: "nockingPoint",
         color: build.nockColor,
-        shape: { type: "sphere", radius: BOW_STRING },
+        shape: { type: "sphere", radius: build.string },
       },
       {
         id: "trigger",
@@ -329,7 +328,7 @@ export function declareCrossbow(
       ): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeBow.Dimension> => ({
         id: limb.line,
         color: build.stringColor,
-        radius: BOW_STRING,
+        radius: build.string,
         from: { part: limb.id, offset: place(limb.side, curve.braced.at(-1)!) },
         to: { part: "nockingPoint", contact: "nock" },
       }),

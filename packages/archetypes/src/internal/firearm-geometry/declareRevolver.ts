@@ -13,7 +13,6 @@ import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { caughtUntil } from "../rig-ties/caughtUntil";
 import { neverBack } from "../rig-ties/neverBack";
-import { HANDGUN_ACTIONS_CHAMBERS } from "../stage-mechanisms/HANDGUN_ACTIONS_CHAMBERS";
 import { HANDGUN_ACTIONS_HAMMER } from "../stage-mechanisms/HANDGUN_ACTIONS_HAMMER";
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
 import { declareHandgunHold } from "./declareHandgunHold";
@@ -50,7 +49,7 @@ export function declareRevolver(
   const back: Quantity = { operator: "-", left: breech, right: e.cylinder };
   /** The cylinder's turn after `chambers` chambers, degrees. */
   const turned = (chambers: number): number =>
-    (360 * chambers) / HANDGUN_ACTIONS_CHAMBERS;
+    (360 * chambers) / CHAMBERS.length;
   /** A chamber's middle about the cylinder's axis, the next one on the right. */
   const chamberAt = (k: number): { x: number; y: number } => {
     const angle: number = (turned(k) * Math.PI) / 180;
@@ -64,7 +63,7 @@ export function declareRevolver(
   const trough: number = 0.5 * e.door.height;
   const middle: number = loading.y - e.chamber;
   const chambers: readonly number[] = Array.from(
-    { length: HANDGUN_ACTIONS_CHAMBERS },
+    { length: CHAMBERS.length },
     (_, k) => k,
   );
   const loaded: readonly IAutoMovieModelDeclaration.INode<
@@ -76,7 +75,7 @@ export function declareRevolver(
       : chambers.slice(1).map((k) => ({
           id: `round-${k}`,
           color: e.roundColor,
-          mass: rounds / (HANDGUN_ACTIONS_CHAMBERS - 1),
+          mass: rounds / (CHAMBERS.length - 1),
           shape: {
             type: "strut",
             radius: 0.48 * e.chambers,
@@ -265,16 +264,7 @@ export function declareRevolver(
     sites: touching([
       ...hold.sites,
       ...declareHandgunSights({ dimension: "sightRadius" }, e.cylinder, e.bore),
-      ...(
-        [
-          "chamber1",
-          "chamber2",
-          "chamber3",
-          "chamber4",
-          "chamber5",
-          "chamber6",
-        ] as const
-      ).map(
+      ...CHAMBERS.map(
         (
           chamber,
           k: number,
@@ -330,3 +320,13 @@ type Quantity =
   | number
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+
+/** The cylinder's chambers, the first under the hammer. */
+const CHAMBERS = [
+  "chamber1",
+  "chamber2",
+  "chamber3",
+  "chamber4",
+  "chamber5",
+  "chamber6",
+] as const;

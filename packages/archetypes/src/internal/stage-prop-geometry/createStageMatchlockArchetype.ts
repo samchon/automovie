@@ -4,7 +4,6 @@ import type { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/Auto
 import { MATCHLOCK_SIZES } from "../firearm-geometry/MATCHLOCK_SIZES";
 import { declareMatchlock } from "../firearm-geometry/declareMatchlock";
 import { declarePeriodGun } from "../firearm-geometry/declarePeriodGun";
-import { LONG_GUN_TRIGGER } from "../stage-mechanisms/LONG_GUN_TRIGGER";
 import { STAGE_MATCHLOCK_PROFILE } from "./STAGE_MATCHLOCK_PROFILE";
 
 /** Declare an inert matchlock for the screen. */
@@ -23,7 +22,7 @@ export function createStageMatchlockArchetype(
     declareMatchlock(
       sizes.overall - sizes.barrel,
       { ...MATCHLOCK_SIZES, ...params.lock },
-      build.release * LONG_GUN_TRIGGER,
+      build.release * build.triggerTravel,
     ),
     params.location,
     params.id ?? "stageMatchlock",

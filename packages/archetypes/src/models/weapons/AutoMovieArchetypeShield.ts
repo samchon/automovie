@@ -9,11 +9,7 @@ import type {
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { SHIELD_BANDS } from "../../internal/stage-prop-geometry/SHIELD_BANDS";
-import { SHIELD_BINDING } from "../../internal/stage-prop-geometry/SHIELD_BINDING";
-import { SHIELD_BOARD } from "../../internal/stage-prop-geometry/SHIELD_BOARD";
-import { SHIELD_BOSS } from "../../internal/stage-prop-geometry/SHIELD_BOSS";
 import { SHIELD_FORMS } from "../../internal/stage-prop-geometry/SHIELD_FORMS";
-import { SHIELD_GRIP } from "../../internal/stage-prop-geometry/SHIELD_GRIP";
 import { SHIELD_MODELS } from "../../internal/stage-prop-geometry/SHIELD_MODELS";
 import { SHIELD_REFERENCE } from "../../internal/stage-prop-geometry/SHIELD_REFERENCE";
 import { SHIELD_UNITS } from "../../internal/stage-prop-geometry/SHIELD_UNITS";
@@ -97,18 +93,6 @@ export namespace AutoMovieArchetypeShield {
     color: string;
     density: number;
   }
-
-  /** Authored thickness of the board by kind, metres, where the author states none. */
-  export const BOARD: Readonly<Record<Kind, number>> = SHIELD_BOARD;
-
-  /** Authored radius of the boss, metres, where the author states none. */
-  export const BOSS: number = SHIELD_BOSS;
-
-  /**
-   * Authored diameter of the grip bar, which is the grip's `aperture`, metres,
-   * where the author states none.
-   */
-  export const GRIP: number = SHIELD_GRIP;
 
   /**
    * The affordance ids:
@@ -234,7 +218,7 @@ export namespace AutoMovieArchetypeShield {
 
   /** What a bound edge measures on any kind where its author says nothing. */
   export const BINDING: Readonly<Partial<Record<Dimension, number>>> =
-    SHIELD_BINDING;
+    SHIELD_REFERENCE.bound;
 
   /**
    * What each kind measures where its author says nothing, with the edge it has

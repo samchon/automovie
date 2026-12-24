@@ -9,16 +9,15 @@ import type {
 import { BOW_BANDS } from "../../internal/archery-geometry/BOW_BANDS";
 import { createBowArchetype } from "../../internal/archery-geometry/createBowArchetype";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
-import { BOW_BRACE } from "../../internal/stage-prop-geometry/BOW_BRACE";
 import { BOW_BRACES } from "../../internal/stage-prop-geometry/BOW_BRACES";
 import { BOW_CROSSBOW } from "../../internal/stage-prop-geometry/BOW_CROSSBOW";
 import { BOW_DRAW_LENGTH } from "../../internal/stage-prop-geometry/BOW_DRAW_LENGTH";
 import { BOW_MODELS } from "../../internal/stage-prop-geometry/BOW_MODELS";
-import { BOW_STRING } from "../../internal/stage-prop-geometry/BOW_STRING";
 import { BOW_UNITS } from "../../internal/stage-prop-geometry/BOW_UNITS";
 import { BOW_WEIGHTS } from "../../internal/stage-prop-geometry/BOW_WEIGHTS";
 import { AutoMovieArchetypeStageHandBowProp } from "./AutoMovieArchetypeStageHandBowProp";
 import { AutoMovieArchetypeStageStockBowProp } from "./AutoMovieArchetypeStageStockBowProp";
+import { HAND_BOW_BUILD } from "../../internal/archery-geometry/HAND_BOW_BUILD";
 
 /**
  * A bow that is braced, drawn and loosed: a longbow, a recurve, a horse bow or a
@@ -138,20 +137,20 @@ export namespace AutoMovieArchetypeBow {
   });
 
   /**
-   * A braced longbow's brace height, belly to string, as a share of its length
-   * nock to nock: one twelfth, the brace rule (Glasgow Archers, Brace Height,
+   * Each hand bow's build where its author gives none.
+   *
+   * A longbow's `brace` is one twelfth of its length, the brace rule (Glasgow
+   * Archers, Brace Height,
    * https://glasgowarchers1948.co.uk/2024/08/23/brace-height/), which gives
    * Ford's "six inches or so for a man's bow" on a six-foot bow (Theory and
    * Practice of Archery,
-   * https://gutenberg.org/cache/epub/41643/pg41643-images.html).
+   * https://gutenberg.org/cache/epub/41643/pg41643-images.html). The `string`
+   * is half as thick as the Mary Rose arrow nocks' median 3 mm width.
    */
-  export const BRACE: number = BOW_BRACE;
+  export const HAND_BOWS: Readonly<
+    Record<Exclude<Kind, "crossbow">, Readonly<IHandBow>>
+  > = HAND_BOW_BUILD;
 
-  /**
-   * The string's radius, metres: half the Mary Rose arrow nocks' median 3 mm
-   * width, the slot the string fills.
-   */
-  export const STRING: number = BOW_STRING;
   /**
    * The draw length each kind's draw force is stated at, metres, from the grip
    * to the drawn nock: the longbow approximations' read 30 in, the recurve
@@ -202,7 +201,7 @@ export namespace AutoMovieArchetypeBow {
    * - `length`: nock to nock along the string.
    * - `depth`: the stave's depth at its centre, back to belly, the grip's span.
    * - `brace`: a horse bow's and a recurve's brace height, belly to string; a
-   *   longbow's follows its length by `BRACE` unless it is given.
+   *   longbow's follows its length by its build in `HAND_BOWS` unless it is given.
    * - `draw`: the force holding the string drawn the kind's `DRAW_LENGTH`,
    *   newtons. A record that shapes no part.
    * - `riserLength`: the rigid middle of a bow that has a riser.
@@ -413,6 +412,9 @@ export namespace AutoMovieArchetypeBow {
 
     /** The share of the trigger's travel after which the nut lets the string go. */
     release: number;
+
+    /** The string's radius, metres. */
+    string: number;
 
     /** The stirrup tread's width along the foot, metres. */
     stirrup: number;

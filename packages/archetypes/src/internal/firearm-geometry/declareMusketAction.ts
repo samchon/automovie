@@ -4,7 +4,6 @@ import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieAr
 import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
 import { LONG_GUN_LOCK_BAYONET_APPROACH } from "../stage-mechanisms/LONG_GUN_LOCK_BAYONET_APPROACH";
 import { LONG_GUN_LOCK_PIPES } from "../stage-mechanisms/LONG_GUN_LOCK_PIPES";
-import { LONG_GUN_TRIGGER } from "../stage-mechanisms/LONG_GUN_TRIGGER";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import { declareFlintlock } from "./declareFlintlock";
 import { declareOpenBarrel } from "./declareOpenBarrel";
@@ -25,7 +24,7 @@ export function declareMusketAction(
   const lock = declareFlintlock<Dimension>(
     flint,
     build.steelColor,
-    build.release * LONG_GUN_TRIGGER,
+    build.release * build.triggerTravel,
   );
   const muzzle = {
     part: "barrel",

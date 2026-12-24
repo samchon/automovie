@@ -7,9 +7,11 @@ import { FIELD_GUN_CARRIAGE } from "../firearm-geometry/FIELD_GUN_CARRIAGE";
 import { FIELD_GUN_SERVICE } from "../firearm-geometry/FIELD_GUN_SERVICE";
 import { FIELD_GUN_SOURCE } from "../firearm-geometry/FIELD_GUN_SOURCE";
 import { FIELD_GUN_TUBE } from "../firearm-geometry/FIELD_GUN_TUBE";
-import { CANNON_CWT } from "./CANNON_CWT";
 import { CANNON_GRIFFITHS } from "./CANNON_GRIFFITHS";
 import { CANNON_SWIVEL } from "./CANNON_SWIVEL";
+
+/** Griffiths' hundredweight, kilograms. */
+const CWT: number = 112 * AutoMovieArchetypeUnits.POUND;
 
 /** The cited band of each dimension a model leaves, by kind. */
 export const CANNON_BANDS: Readonly<
@@ -80,8 +82,8 @@ export const CANNON_BANDS: Readonly<
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
-      (56 + 13.75) * CANNON_CWT,
-      (56 + 13.75) * CANNON_CWT,
+      (56 + 13.75) * CWT,
+      (56 + 13.75) * CWT,
       `${CANNON_GRIFFITHS}: the gun's 56 cwt and the carriage's 13 cwt 3 qr at 112 lb the hundredweight`,
     ),
   },

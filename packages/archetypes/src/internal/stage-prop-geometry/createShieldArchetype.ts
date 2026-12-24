@@ -8,7 +8,6 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { withReference } from "../authored-measures/withReference";
-import { SHIELD_BINDING } from "./SHIELD_BINDING";
 import { SHIELD_FORMS } from "./SHIELD_FORMS";
 import { SHIELD_LAWS } from "./SHIELD_LAWS";
 import { SHIELD_MODELS } from "./SHIELD_MODELS";
@@ -55,7 +54,7 @@ export function createShieldArchetype(
   const reference: Partial<Record<Dimension, number>> = {
     ...(form.hold === "strapped" ? SHIELD_REFERENCE.strapped : {}),
     ...SHIELD_REFERENCE[kind],
-    ...(form.edge === "bound" ? SHIELD_BINDING : {}),
+    ...(form.edge === "bound" ? SHIELD_REFERENCE.bound : {}),
   };
   const own = [
     ...(["diameter", "mass"] as const),

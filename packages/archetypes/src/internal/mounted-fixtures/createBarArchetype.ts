@@ -11,11 +11,10 @@ import { foreignSizes } from "../authored-measures/foreignSizes";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { BAR_BANDS } from "./BAR_BANDS";
 import { BAR_FORMS } from "./BAR_FORMS";
-import { BAR_GAP } from "./BAR_GAP";
-import { BAR_POST } from "./BAR_POST";
 import { BAR_UNITS } from "./BAR_UNITS";
 import { BAR_WALLS } from "./BAR_WALLS";
 import { declareBar } from "./declareBar";
+import { BAR_REFERENCE } from "./BAR_REFERENCE";
 
 /** Declare a level bar on two posts or on a wall. */
 export function createBarArchetype(
@@ -50,8 +49,8 @@ export function createBarArchetype(
       fixed: {
         ...params,
         ...(hung
-          ? { gap: params.gap ?? BAR_GAP }
-          : { post: params.post ?? BAR_POST }),
+          ? { gap: params.gap ?? BAR_REFERENCE.gap }
+          : { post: params.post ?? BAR_REFERENCE.post }),
       },
       limits,
       choices: {

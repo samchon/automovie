@@ -7,7 +7,6 @@ import { chamferedSection } from "../authored-measures/chamferedSection";
 import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
-import { LONG_GUN_TRIGGER } from "../stage-mechanisms/LONG_GUN_TRIGGER";
 import type { IStagePeriodGunBuild } from "../stage-prop-geometry/IStagePeriodGunBuild";
 import type { IStagePeriodGunSizes } from "../stage-prop-geometry/IStagePeriodGunSizes";
 import type { StagePeriodGunConstructionContact } from "../stage-prop-geometry/StagePeriodGunConstructionContact";
@@ -43,10 +42,13 @@ export function declarePeriodGun<Id extends string>(
   const breech: number = overall - barrel;
   const wrist: number = build.pull - build.handRoom;
   const middle: number = build.comb - 0.5 * depth;
-  const half = { width: 0.5 * width, chamfer: 0.12 * width };
+  const half = { width: 0.5 * width, chamfer: build.chamfer * width };
   // The fore-stock's upper face lies in the barrel's wall, clear of its bore.
   const bed: number = -0.5 * (build.radius + 0.5 * build.bore);
   const fore: number = 0.5 * (bed - build.foreDrop);
+  // The other hand's place reaches both ways to the nearer end of the fore-stock.
+  const reach: number = barrel - build.foreShort;
+  const hold: number = build.foreAt * barrel;
   // The barrel's rear end, read in the model's axes.
   const rear = { part: "barrel", align: { y: "min" }, axes: "model" } as const;
   return {
@@ -118,7 +120,7 @@ export function declarePeriodGun<Id extends string>(
                     y: -channel.below - fore,
                   }),
                 ],
-          depth: barrel - build.foreShort,
+          depth: reach,
         },
       },
       declareBoredTube<Dimension>(
@@ -164,7 +166,7 @@ export function declarePeriodGun<Id extends string>(
           align: { z: "max" },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
-        travel: LONG_GUN_TRIGGER,
+        travel: build.triggerTravel,
         carries: ["trigger"],
         rides: null,
       },
@@ -177,11 +179,11 @@ export function declarePeriodGun<Id extends string>(
         at: {
           part: "wrist",
           axes: "model",
-          offset: { y: -0.015 },
+          offset: { y: -build.gripDrop },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         aperture: 2 * build.wristRadius,
-        length: 0.09,
+        length: build.gripLength,
       },
       {
         id: "foreEnd",
@@ -189,11 +191,11 @@ export function declarePeriodGun<Id extends string>(
         at: {
           part: "fore-stock",
           align: { z: "min" },
-          offset: { z: 0.4 * barrel },
+          offset: { z: hold },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         aperture: build.foreHold,
-        length: 0.12,
+        length: 2 * Math.min(hold, reach - hold),
       },
       {
         id: "butt",
@@ -218,7 +220,7 @@ export function declarePeriodGun<Id extends string>(
         at: {
           part: "fore-stock",
           align: { y: "min", z: "max" },
-          offset: { z: -0.07 },
+          offset: { z: -build.slingBack },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },

@@ -8,10 +8,10 @@ import type {
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BAR_BANDS } from "../../../internal/mounted-fixtures/BAR_BANDS";
 import { BAR_FORMS } from "../../../internal/mounted-fixtures/BAR_FORMS";
-import { BAR_GAP } from "../../../internal/mounted-fixtures/BAR_GAP";
 import { BAR_UNITS } from "../../../internal/mounted-fixtures/BAR_UNITS";
 import { BAR_WALLS } from "../../../internal/mounted-fixtures/BAR_WALLS";
 import { createBarArchetype } from "../../../internal/mounted-fixtures/createBarArchetype";
+import { BAR_REFERENCE } from "../../../internal/mounted-fixtures/BAR_REFERENCE";
 
 /** Declares a level bar that a person holds or hangs from. */
 export namespace AutoMovieArchetypeBar {
@@ -77,10 +77,12 @@ export namespace AutoMovieArchetypeBar {
   export type Colored = "bar" | "support";
 
   /**
-   * A grab bar's gap to the wall behind it where its author states none, metres:
-   * the 1-1/2 in (38 mm) of 2010 ADA Standards 609.3.
+   * What holds a bar where its author states none, metres: a grab bar's `gap` to
+   * its wall, the 1-1/2 in (38 mm) of 2010 ADA Standards 609.3, and the authored
+   * diameter of a `post`.
    */
-  export const GAP: number = BAR_GAP;
+  export const REFERENCE: Readonly<Record<"gap" | "post", number>> =
+    BAR_REFERENCE;
 
   /**
    * The affordance id: `bar`, the whole bar, gripped from above at any site
@@ -94,8 +96,9 @@ export namespace AutoMovieArchetypeBar {
    * - `height`: the top of the bar above the floor.
    * - `diameter`: the bar's round section.
    * - `length`: along `+X`, from one support's axis to the other's.
-   * - `post`: the diameter of a high bar's or a rail's posts; 0.05 when absent.
-   * - `gap`: from a grab bar's back to its wall; `GAP` when absent.
+   * - `post`: the diameter of a high bar's or a rail's posts; `REFERENCE`'s when
+   *   absent.
+   * - `gap`: from a grab bar's back to its wall; `REFERENCE`'s when absent.
    * - `mass`: kilograms.
    */
   export type Dimension =

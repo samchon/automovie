@@ -4,7 +4,6 @@ import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieAr
 import { caughtUntil } from "../rig-ties/caughtUntil";
 import { pushedBy } from "../rig-ties/pushedBy";
 import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
-import { LONG_GUN_TRIGGER } from "../stage-mechanisms/LONG_GUN_TRIGGER";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import { declareBreechBlock } from "./declareBreechBlock";
 
@@ -97,7 +96,7 @@ export function declareLeverAction(
         caughtUntil<Dimension>(
           "hammer",
           "trigger",
-          build.release * LONG_GUN_TRIGGER,
+          build.release * build.triggerTravel,
           [lever.hammer],
         ),
       ],

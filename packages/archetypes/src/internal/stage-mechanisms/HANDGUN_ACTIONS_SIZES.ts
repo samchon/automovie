@@ -1,6 +1,5 @@
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 import { FIREARM_FLINTLOCK } from "./FIREARM_FLINTLOCK";
-import { HANDGUN_RACK } from "./HANDGUN_RACK";
 
 /** Authored places, sizes and colors of a handgun's build. */
 export const HANDGUN_ACTIONS_SIZES: Readonly<AutoMovieArchetypeHandgun.IBuild> = {
@@ -21,7 +20,7 @@ export const HANDGUN_ACTIONS_SIZES: Readonly<AutoMovieArchetypeHandgun.IBuild> =
     sight: 0.01,
     face: 0.085,
     port: 0.024,
-    rack: HANDGUN_RACK,
+    rack: 0.04,
   },
   revolverBore: 0.0115,
   chambers: 0.012,

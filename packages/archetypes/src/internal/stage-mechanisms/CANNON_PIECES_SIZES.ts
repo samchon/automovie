@@ -33,6 +33,7 @@ export const CANNON_PIECES_SIZES: Readonly<
   vent: 0.05,
   mortar: 0.4,
   bed: 0.4,
+  laid: 45,
   swivel: { pin: 0.15, arm: 0.12, spread: 0.12, tilt: 30, tiller: 0.4 },
   tubeColor: "#3f4246",
   woodColor: "#6b5a3e",

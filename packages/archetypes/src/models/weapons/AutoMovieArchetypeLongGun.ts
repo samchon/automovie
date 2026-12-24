@@ -11,11 +11,9 @@ import { LONG_GUN_CALIBRES } from "../../internal/firearm-geometry/LONG_GUN_CALI
 import { LONG_GUN_FORMS } from "../../internal/firearm-geometry/LONG_GUN_FORMS";
 import { LONG_GUN_MODELS } from "../../internal/firearm-geometry/LONG_GUN_MODELS";
 import type { ILongGunLockSizes } from "../../internal/stage-mechanisms/ILongGunLockSizes";
-import { LONG_GUN_FORE_END } from "../../internal/stage-mechanisms/LONG_GUN_FORE_END";
 import { LONG_GUN_KINDS } from "../../internal/stage-mechanisms/LONG_GUN_KINDS";
 import { LONG_GUN_LOCK_SIZES } from "../../internal/stage-mechanisms/LONG_GUN_LOCK_SIZES";
 import { LONG_GUN_NAMES } from "../../internal/stage-mechanisms/LONG_GUN_NAMES";
-import { LONG_GUN_TRIGGER } from "../../internal/stage-mechanisms/LONG_GUN_TRIGGER";
 import { LONG_GUN_UNITS } from "../../internal/stage-mechanisms/LONG_GUN_UNITS";
 import { createLongGunArchetype } from "../../internal/stage-mechanisms/createLongGunArchetype";
 
@@ -63,9 +61,6 @@ export namespace AutoMovieArchetypeLongGun {
 
   /** Each kind's model name. */
   export const NAMES: Readonly<Record<Kind, string>> = LONG_GUN_NAMES;
-
-  /** Authored diameter of the fore-end where the hand holds it, metres. */
-  export const FORE_END: number = LONG_GUN_FORE_END;
 
   /** What each kind is built of where its author says nothing. */
   export const FORMS: Readonly<Record<Kind, IForm>> = LONG_GUN_FORMS;
@@ -163,6 +158,9 @@ export namespace AutoMovieArchetypeLongGun {
     /** The grip's length. */
     gripLength: number;
 
+    /** How far the trigger is pulled. */
+    triggerTravel: number;
+
     /**
      * The share of the trigger's travel after which the sear lets the cock or
      * the hammer go.
@@ -212,9 +210,6 @@ export namespace AutoMovieArchetypeLongGun {
 
   /** The sizes of the long guns' mechanisms, by mechanism. */
   export type ILock = ILongGunLockSizes;
-
-  /** Authored pull of the trigger, metres. */
-  export const TRIGGER: number = LONG_GUN_TRIGGER;
 
   /**
    * The affordance ids:

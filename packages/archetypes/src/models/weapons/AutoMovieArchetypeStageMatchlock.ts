@@ -52,7 +52,7 @@ export namespace AutoMovieArchetypeStageMatchlock {
    *   the grasp exists at one turn only.
    * - `trigger`: the trigger's front face under the stock, its `+Y` ahead along
    *   `+Z`, where the finger lies and pulls back.
-   * - `foreEnd`: the fore-stock under the barrel, a 0.12 m handle the other hand
+   * - `foreEnd`: the fore-stock under the barrel, whose free length the other hand
    *   holds from below in a power grip round its 40 mm, with `+X` along `+Z`;
    *   any turn about it is the same grasp.
    * - `butt`: the butt plate's face, a working surface whose `+Y` points back

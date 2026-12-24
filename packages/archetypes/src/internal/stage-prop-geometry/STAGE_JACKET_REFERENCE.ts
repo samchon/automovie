@@ -1,9 +1,8 @@
 import type { AutoMovieArchetypeStageJacket } from "../../models/props/equipment/AutoMovieArchetypeStageJacket";
-import { STAGE_JACKET_WALL } from "./STAGE_JACKET_WALL";
 
 /** What a stage jacket measures where its author says nothing, metres; all authored. */
 export const STAGE_JACKET_REFERENCE = {
-  wall: STAGE_JACKET_WALL,
+  wall: 0.012,
   backRoom: 0.11,
   collarHeight: 0.036,
   collarDiameter: 0.036,

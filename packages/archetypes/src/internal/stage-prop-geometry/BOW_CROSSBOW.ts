@@ -18,7 +18,8 @@ import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchet
  * the stirrup's iron. `stirrupWidth` and `stirrupReach`, the stirrup's opening
  * across and ahead, are authored for a shod foot's breadth and height. The
  * cranequin's case and grip and the stirrup's height are authored too: the
- * stirrup stands ahead of the fore-end at the stock's top. The crossbow has no
+ * stirrup stands ahead of the fore-end at the stock's top. `string` is its
+ * radius, as thick as a hand bow's. The crossbow has no
  * `draw`, because
  * Payne-Gallwey states only a siege crossbow's 1,200 lb (p. 14).
  */
@@ -38,6 +39,7 @@ export const BOW_CROSSBOW: Readonly<AutoMovieArchetypeBow.ICrossbow> = {
   trigger: 8.25 * AutoMovieArchetypeUnits.INCH,
   triggerDiameter: 0.375 * AutoMovieArchetypeUnits.INCH,
   release: 0.5,
+  string: 0.0015,
   stirrup: (13 / 8) * AutoMovieArchetypeUnits.INCH,
   stirrupWidth: 0.12,
   stirrupReach: 0.1,

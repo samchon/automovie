@@ -339,6 +339,9 @@ export namespace AutoMovieArchetypeCannon {
 
     /** The bed's height, a share of its width. */
     bed: number;
+
+    /** The angle above level at which the tube is fixed on its bed, degrees. */
+    laid: number;
   }
 
   /** A swivel gun's tube, yoke and tiller. */
