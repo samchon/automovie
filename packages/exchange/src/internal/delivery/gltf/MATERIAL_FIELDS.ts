@@ -45,6 +45,12 @@ export const MATERIAL_FIELDS: ExportFieldRules<IAutoMovieMaterial> = {
   thicknessTexture: null,
   clearcoat: null,
   anisotropy: null,
+  fibre: {
+    feature: "material",
+    reason: "glTF has no light through a fibre. The stretched highlight is written.",
+    path: ["fibre"],
+    neutral: (): boolean => false,
+  },
   sheen: null,
   specularIntensity: null,
   specularIntensityTexture: null,

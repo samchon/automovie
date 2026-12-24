@@ -217,6 +217,9 @@ export const MATERIAL_INPUTS: {
       applyAnisotropyFrameShading(target);
     },
   },
+  // @todo The light through a fibre is not drawn yet: the stretched highlight of the
+  // row above shows in its place.
+  fibre: {},
   overlays: {
     textures: (overlays) =>
       overlays.flatMap((overlay) => [

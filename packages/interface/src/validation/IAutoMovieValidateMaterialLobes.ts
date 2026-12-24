@@ -5,9 +5,9 @@ import type { IAutoMovieViolationAppendRangeItemsSink } from "./IAutoMovieViolat
 /** Data and callback contracts shared by the ValidateMaterialLobes operations. */
 export namespace IAutoMovieValidateMaterialLobes {
   /**
-   * Admit the optional anisotropy, sheen and specular-intensity lobes of one
-   * material: record shapes, `[0, 1]` strengths and roughness, a rotation and a
-   * linear sheen colour.
+   * Admit the optional anisotropy, fibre, sheen and specular-intensity lobes of one
+   * material: record shapes, `[0, 1]` strengths and roughness, a rotation, a
+   * linear sheen colour, and fibres that have a direction and a spread.
    *
    * Absent lobes are left alone, because omission is the renderer's neutral
    * response. The anisotropy direction image is admitted with every other
