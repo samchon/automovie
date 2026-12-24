@@ -14,6 +14,6 @@ The author may state every size of a piece; height and base default to the feder
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests stand each piece of either side at the federation's height on a base 40 to 50 percent of it, and pinch it below the head. Cases measure what crowns each kind, build a knight of an author's sizes and refuse four that do not fit. A test turns the two knights to face each other, and one counts the queen's points and the rook's merlons. The cases and the last two tests have not run.
+Tests stand each piece of either side at the federation's height on a base 40 to 50 percent of it, and pinch it below the head. Cases measure what crowns each kind, build a knight of an author's sizes and refuse four that do not fit. A test turns the two knights to face each other, and one counts the queen's points and the rook's merlons.
 
-- satisfied: false
+- satisfied: true

@@ -14,6 +14,6 @@ Side, edge, pip and pip spacing are inputs. The common 16 mm fills the side, and
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A test centres the 16 mm cube over its lower face and matches its pinch and stacking sockets to that side. Another finds each number's pips on its own face of a 20 mm die. A case builds a die of 25 mm, and two refuse pips over the edge and pips that merge. All but the first have not run.
+A test centres the 16 mm cube over its lower face and matches its pinch and stacking sockets to that side. Another finds each number's pips on its own face of a 20 mm die. A case builds a die of 25 mm, and two refuse pips over the edge and pips that merge.
 
-- satisfied: false
+- satisfied: true

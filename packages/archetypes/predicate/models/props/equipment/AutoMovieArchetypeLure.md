@@ -14,6 +14,6 @@ Length, thickness and mass are required. Lip, hooks and wire follow them unless 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test centres the body's stated length on the origin and ties the eye at its +Z nose. Cases hang lip and hooks by their lengths on two plugs, swing both hooks back without a catch and refuse a plug without hooks. The cases have not run.
+The test centres the body's stated length on the origin and ties the eye at its +Z nose. Cases hang lip and hooks by their lengths on two plugs, swing both hooks back without a catch and refuse a plug without hooks.
 
-- satisfied: false
+- satisfied: true

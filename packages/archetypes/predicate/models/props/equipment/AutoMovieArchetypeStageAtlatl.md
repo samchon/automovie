@@ -14,6 +14,6 @@ Handle and spur stand at their setbacks from the two ends. Each size is the publ
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The bar stands at its stated length and weight. A test and the cases stand the spur at its setback and its rise over the face, build a longer thrower and refuse three. They have not run.
+The bar stands at its stated length and weight. A test and the cases stand the spur at its setback and its rise over the face, build a longer thrower and refuse three.
 
-- satisfied: false
+- satisfied: true

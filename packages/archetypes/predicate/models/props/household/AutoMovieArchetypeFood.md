@@ -14,6 +14,6 @@ An apple takes one catalogued portion whole, or the author's own diameter and ma
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests tear only the +X half by the stated travel, grip the 30 mm knuckle, stand a 3 inch apple under its stalk, and keep apples and drumstick weights in their bands over 200 seeds. Two more build an author's apple and drumstick and refuse three sizes that do not fit; they have not run.
+Tests tear only the +X half by the stated travel, grip the 30 mm knuckle, stand a 3 inch apple under its stalk, and keep apples and drumstick weights in their bands over 200 seeds. Two more build an author's apple and drumstick and refuse three sizes that do not fit.
 
-- satisfied: false
+- satisfied: true

@@ -14,6 +14,6 @@ Length, weight, staff, iron, socket, neck, exterior circle and the branches' thi
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Six feet long, 3.6 pounds and an inch and a half through the staff is what its case reads. `AutoMovieArchetypeStageWorm.test.ts` passes a line up the open middle and up through the winding branches at two sets of sizes, weighs the iron, and refuses an iron as heavy as the whole, branches without room and a closed middle. Those parts are written and not run.
+Six feet long, 3.6 pounds and an inch and a half through the staff is what its case reads. `AutoMovieArchetypeStageWorm.test.ts` passes a line up the open middle and up through the winding branches at two sets of sizes, weighs the iron, and refuses an iron as heavy as the whole, branches without room and a closed middle.
 
-- satisfied: false
+- satisfied: true

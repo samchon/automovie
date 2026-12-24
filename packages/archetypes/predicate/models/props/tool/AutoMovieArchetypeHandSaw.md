@@ -14,6 +14,6 @@ The grip is laid square to the line from the heel to the tooth line's middle, wh
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The blade runs from the heel to the full length, the cheeks reach its root, and the tooth line faces forward along the whole blade. The hand's place lies midway up the heel. A test counts the teeth of the drawn outline, by default and as an author states them, weighs the steel against the grip and refuses teeth as deep as the blade. That test is written and not run.
+The blade runs from the heel to the full length, the cheeks reach its root, and the tooth line faces forward along the whole blade. The hand's place lies midway up the heel. A test counts the teeth of the drawn outline, by default and as an author states them, weighs the steel against the grip and refuses teeth as deep as the blade.
 
-- satisfied: false
+- satisfied: true

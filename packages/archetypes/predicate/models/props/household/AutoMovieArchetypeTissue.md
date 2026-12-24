@@ -14,6 +14,6 @@ Length, width, thickness and mass are all required and go straight into the shee
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A test covers the whole upper side with the face and pinches through the middle. Another takes three sizes and weights, and `limpProps.test.ts` finds the sheet only where its paper is given; those two have not run.
+A test covers the whole upper side with the face and pinches through the middle. Another takes three sizes and weights, and `limpProps.test.ts` finds the sheet only where its paper is given.
 
-- satisfied: false
+- satisfied: true

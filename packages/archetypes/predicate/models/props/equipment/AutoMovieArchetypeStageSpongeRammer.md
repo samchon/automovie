@@ -14,6 +14,6 @@ The wool's own weight and the heads' sizes are named figures from the drill manu
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-It has its drill-book length, weight and staff thickness, and every part weighs more than nothing. `AutoMovieArchetypeStageSpongeRammer.test.ts` measures both heads at two sets of sizes and refuses heads that leave no staff and a neck thicker than its head. Those parts are written and not run.
+It has its drill-book length, weight and staff thickness, and every part weighs more than nothing. `AutoMovieArchetypeStageSpongeRammer.test.ts` measures both heads at two sets of sizes and refuses heads that leave no staff and a neck thicker than its head.
 
-- satisfied: false
+- satisfied: true

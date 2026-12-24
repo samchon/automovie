@@ -14,6 +14,6 @@ The comb's four measurements are the caller's, and so are a tooth's height, widt
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests hang the teeth below the spine, hold the spine sideways over its whole length, and face the tooth tips down at floor level. On a comb of an author's own teeth they count the row and measure every gap, and cases refuse teeth through the spine, thicker than it or without a gap. The tests of single teeth have not run.
+Tests hang the teeth below the spine, hold the spine sideways over its whole length, and face the tooth tips down at floor level. On a comb of an author's own teeth they count the row and measure every gap, and cases refuse teeth through the spine, thicker than it or without a gap.
 
-- satisfied: false
+- satisfied: true

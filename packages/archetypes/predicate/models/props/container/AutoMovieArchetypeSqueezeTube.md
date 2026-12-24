@@ -14,6 +14,6 @@ A catalogued diameter restricts the length to its own band, or the author states
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-One test finds a 15 mm cap on the catalogued diameter and twists it off in two turns. Another squeezes the body over its whole length in a power grip. A third builds a tube of an author's sizes and finds its give only where it was measured; it has not run.
+One test finds a 15 mm cap on the catalogued diameter and twists it off in two turns. Another squeezes the body over its whole length in a power grip. A third builds a tube of an author's sizes and finds its give only where it was measured.
 
-- satisfied: false
+- satisfied: true

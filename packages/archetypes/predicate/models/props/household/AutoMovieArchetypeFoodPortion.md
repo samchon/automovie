@@ -14,6 +14,6 @@ A table fills the three sides and the weight an author leaves out. The producer 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-One test cuts the steak 120 by 80 by 20 mm. The dish cases rest each kind on its base and pick it at the middle of its top. A case and a test build a steak of an author's sizes, weigh it as food and find its squeeze only where it is given; those have not run.
+One test cuts the steak 120 by 80 by 20 mm. The dish cases rest each kind on its base and pick it at the middle of its top. A case and a test build a steak of an author's sizes, weigh it as food and find its squeeze only where it is given.
 
-- satisfied: false
+- satisfied: true

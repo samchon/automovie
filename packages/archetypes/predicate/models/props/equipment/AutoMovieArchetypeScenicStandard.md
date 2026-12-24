@@ -14,6 +14,6 @@ Staff, head and mass come from the caller. The clear grip is the staff less its 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-For each kind the tests ground the shaft, mount the head on its front with the face outward, and grip the clear length beneath. The limp banner, a standard of other sizes and three refusals have not run.
+For each kind the tests ground the shaft, mount the head on its front with the face outward, and grip the clear length beneath. Others find the banner limp, build a standard of other sizes and refuse three that do not fit.
 
-- satisfied: false
+- satisfied: true

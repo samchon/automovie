@@ -14,6 +14,6 @@ A listed model brings its own length and weight, and an author's own rod states 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Each listed rod stands on its butt at the listed length and weight, is gripped round its handle and casts along itself from the tip. `AutoMovieArchetypeFishingRod.test.ts` bends a listed rod and an author's by every hinge while the handle stands still, and refuses a handle as long as the rod and a blank thicker than its handle. Those parts are written and not run.
+Each listed rod stands on its butt at the listed length and weight, is gripped round its handle and casts along itself from the tip. `AutoMovieArchetypeFishingRod.test.ts` bends a listed rod and an author's by every hinge while the handle stands still, and refuses a handle as long as the rod and a blank thicker than its handle.
 
-- satisfied: false
+- satisfied: true

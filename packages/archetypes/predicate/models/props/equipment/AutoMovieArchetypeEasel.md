@@ -14,6 +14,6 @@ Canvas width, height, centre and the mass are inputs. The frame's bars, ledge, r
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests rest the canvas on the ledge with its whole front toward -Z, and stand both legs on the floor beside and above it. For three canvases from 0.18 to 1.2 m wide they find every neighbouring part in contact, three feet on the floor and the mass centre between them. They fold the third leg and refuse five frames that do not fit. They are written and not run.
+Tests rest the canvas on the ledge with its whole front toward -Z, and stand both legs on the floor beside and above it. For three canvases from 0.18 to 1.2 m wide they find every neighbouring part in contact, three feet on the floor and the mass centre between them. They fold the third leg and refuse five frames that do not fit.
 
-- satisfied: false
+- satisfied: true

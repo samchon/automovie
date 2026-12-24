@@ -14,6 +14,6 @@ Six measurements are required. The bundle's length and weight are what the head 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests reach the given length with the head on top and support nape and back from -Z. A head that takes all the length or all the mass is refused. Cases let the head fall back past the nape and refuse a hold above the back and a neck past a right angle; they have not run.
+Tests reach the given length with the head on top and support nape and back from -Z. A head that takes all the length or all the mass is refused. Cases let the head fall back past the nape and refuse a hold above the back and a neck past a right angle.
 
-- satisfied: false
+- satisfied: true

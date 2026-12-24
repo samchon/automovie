@@ -14,6 +14,6 @@ Seventeen sizes are one authored line's, and the author may state any of them. T
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests run the hose to its bend behind the coupling, swing the bail back over the nozzle and end it ahead of the operator's hand, and let the backup keep the hose while the nozzle turns. Cases open the bail of a booster line of its own sizes and refuse six lines that nobody could couple or hold. They are written and not run.
+Tests run the hose to its bend behind the coupling, swing the bail back over the nozzle and end it ahead of the operator's hand, and let the backup keep the hose while the nozzle turns. Cases open the bail of a booster line of its own sizes and refuse six lines that nobody could couple or hold.
 
-- satisfied: false
+- satisfied: true

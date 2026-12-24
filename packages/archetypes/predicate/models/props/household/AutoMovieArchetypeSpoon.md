@@ -14,6 +14,6 @@ The bowl is placed so that its rim ends at the length given, by one subtraction.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeSpoon.test.ts` ends the rim at the authored length and faces the contact along +Z over the middle of the bowl. It crosses a round bowl and an oval one of an author's sizes and meets one floor from above and two walls from the side, and refuses a bowl no deeper than its wall. A tableware case measures 15 cm, and another refuses a bowl as long as the whole spoon. The test of the hollow is written and not run.
+The test `AutoMovieArchetypeSpoon.test.ts` ends the rim at the authored length and faces the contact along +Z over the middle of the bowl. It crosses a round bowl and an oval one of an author's sizes and meets one floor from above and two walls from the side, and refuses a bowl no deeper than its wall. A tableware case measures 15 cm, and another refuses a bowl as long as the whole spoon.
 
-- satisfied: false
+- satisfied: true

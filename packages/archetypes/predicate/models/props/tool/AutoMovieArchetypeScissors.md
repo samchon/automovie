@@ -14,6 +14,6 @@ Nine sizes are those of an authored pair unless the author states them. A half's
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests span the stated length from rings to tips about the origin, cut at mid-blade, open each ring to its bore and part the blades as the rings part. Cases open a tailor's shears wide and refuse five that no smith could build. The bore, the parting and the cases have not run.
+Tests span the stated length from rings to tips about the origin, cut at mid-blade, open each ring to its bore and part the blades as the rings part. Cases open a tailor's shears wide and refuse five that no smith could build.
 
-- satisfied: false
+- satisfied: true

@@ -14,6 +14,6 @@ The cords share what the pouch leaves of the whole length. Each size is the publ
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The published specimen keeps its 1.78 m and its 4 cm pouch, and the sling weighs what the author stated. A test meets the two cords where each has run its share of the length; cases build a shorter sling and refuse one. That test and these cases have not run.
+The published specimen keeps its 1.78 m and its 4 cm pouch, and the sling weighs what the author stated. A test meets the two cords where each has run its share of the length; cases build a shorter sling and refuse one.
 
-- satisfied: false
+- satisfied: true
