@@ -352,9 +352,4 @@ describe("planRoute", () => {
     assert.equal(error.limit, null);
     assert.equal(error.bound, 3);
   });
-
-  it("refuses a body that would go sideways on a curve", () => {
-    assert.throws(() => planRoute({ ...through(0.7), body: { ...walker, turning: { radius: 1, courses: [90] } } }), RangeError);
-    assert.throws(() => planRoute({ ...through(0.7), spacing: 0 }), RangeError);
-  });
 });

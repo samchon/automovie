@@ -4,11 +4,7 @@ import type {
   IAutoMovieRoutePlan,
 } from "@automovie/interface";
 
-import {
-  atan2Binary64,
-  hypotBinary64,
-  sinBinary64,
-} from "../binary64/binary64Operations";
+import { atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IIndexMinHeap } from "../priority-queue/IIndexMinHeap";
 import { createIndexMinHeap } from "../priority-queue/createIndexMinHeap";
@@ -47,6 +43,8 @@ import { turnRouteCurves } from "./turnRouteCurves";
  * A refusal also holds the way to the placement nearest to the goal that the strict
  * search reached, with every limit held along it.
  *
+ * @param props A positive spacing, and a body with a shape, a contact and a course, none of which goes
+ *   sideways on curves. `askRoute` sees to it.
  * @reference Dolgov, Thrun, Montemerlo and Diebel 2010, Path Planning for
  *   Autonomous Vehicles in Unknown Semi-structured Environments: exact poses in
  *   cells, and curves to the goal.
@@ -60,23 +58,9 @@ export function planRoute(
   ) =>
     (from === undefined || from <= at) && (until === undefined || at < until));
   const { radius, courses: degrees } = props.body.turning;
-  if (spacing <= 0)
-    throw new RangeError("The spacing of a route is not positive.");
-  if (
-    props.body.shapes.length === 0 ||
-    props.body.contacts.length === 0 ||
-    degrees.length === 0
-  )
-    throw new RangeError("A body needs a shape, a contact and a way to go.");
   const courses: readonly number[] = degrees.map((course) =>
     near(course * DEG2RAD),
   );
-  if (
-    radius > 0 &&
-    courses.some((course) => Math.abs(sinBinary64(course)) > weldDistance(Math.PI))
-  )
-    throw new RangeError("A body that turns on curves goes ahead or back only.");
-
   const ground: IRouteGround = prepareRouteGround(scene);
   const body: IRouteBody = prepareRouteBody(props.body, ground, spacing);
   const room: IRouteRoom = prepareRouteRoom(scene, body, props.body);

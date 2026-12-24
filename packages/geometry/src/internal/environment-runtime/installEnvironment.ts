@@ -16,6 +16,7 @@ import type {
   IAutoMovieJointClearance,
   IAutoMoviePassageObstacle,
   IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieRouteError,
   IAutoMovieRoutePlan,
   IAutoMovieSetPieceSupport,
@@ -29,7 +30,7 @@ import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { pathValue } from "../path-tree/pathValue";
 import { pathValues } from "../path-tree/pathValues";
-import { planRoute } from "../route-plan/planRoute";
+import { askRoute } from "../route-plan/askRoute";
 import { firstTouch } from "../solid-travel/firstTouch";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
@@ -184,8 +185,8 @@ export function installEnvironment(
     },
   });
   // A refused plan is a value here, since its error names a placement and no authored line.
-  const way = registry.register<IAutoMovieRoutePlan.IProps, ReturnType<typeof planRoute>,
-    AutoMovieEnvironmentFindingKind, ReturnType<typeof planRoute> | null>(
+  const way = registry.register<IAutoMovieRoutePlan.IProps, ReturnType<typeof askRoute>,
+    AutoMovieEnvironmentFindingKind, ReturnType<typeof askRoute> | null>(
     {
       name: "environment.route",
       execute(context, { input }) {
@@ -193,7 +194,7 @@ export function installEnvironment(
         const errors = finiteInputs("environment.route", asked);
         if (errors.length) return { success: false, value: null, errors };
         return environmentAttempt("environment.route", () =>
-          context.service("environment.route", planRoute, input),
+          context.service("environment.route", askRoute, input),
         );
       },
     },
@@ -314,7 +315,7 @@ export function installEnvironment(
         const plan = request.run({}, (context) => way(context, { input: { ...asked, scene } }));
         // The planner tells what is wrong in its own answer, so a plan without one gave nothing.
         const answer = plan.success ? plan.value : { ...plan, value: null };
-        return errors.length ? beside<IAutoMovieRoutePlan.IRoute, Told | IAutoMovieRouteError>(
+        return errors.length ? beside<IAutoMovieRoutePlan.IRoute, Told | IAutoMovieGeometryError | IAutoMovieRouteError>(
           { success: false, value: null, errors }, answer) : answer;
       },
       fixture: ({ environment, path }) => read(environment, (state) => {

@@ -29,6 +29,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieRigSolid,
   IAutoMovieRigidTransform,
+  IAutoMovieGeometryError,
   IAutoMovieRouteError,
   IAutoMovieRoutePlan,
   IAutoMovieSetPieceSupport,
@@ -132,7 +133,7 @@ export interface IAutoMovieCompilerEnvironment {
     request: IAutoMovieCompilerEnvironment.IRoute,
   ): IAutoMovieResult<
     IAutoMovieRoutePlan.IRoute,
-    IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale"> | IAutoMovieRouteError,
+    IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale"> | IAutoMovieGeometryError | IAutoMovieRouteError,
     IAutoMovieRoutePlan.IRoute | null
   >;
 

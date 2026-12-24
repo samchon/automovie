@@ -1,10 +1,11 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieRouteError,
   IAutoMovieRoutePlan,
 } from "@automovie/interface";
 
-import { planRoute } from "../internal/route-plan/planRoute";
+import { askRoute } from "../internal/route-plan/askRoute";
 
 /** Plan ways over the ground for bodies of any shape. */
 export namespace AutoMovieGeometryRoutePlan {
@@ -23,13 +24,17 @@ export namespace AutoMovieGeometryRoutePlan {
    * @returns The way, or the one place that stops the body, with what it needs
    *   there and what there is. A refusal holds the way to the reachable place that
    *   is nearest to the goal, without a piece where that is the start, and null
-   *   where the body cannot stand at the start.
-   * @throws {RangeError} When the spacing is not positive, the body has no shape,
-   *   contact or course, or a body with a radius of turning goes sideways.
+   *   where the body cannot stand at the start. A sideways course of a body with a
+   *   radius of turning is left out and told. Without a positive spacing, or a body
+   *   with a shape, a contact and a course, there is no way at all.
    */
   export function plan(
     props: IAutoMovieRoutePlan.IProps,
-  ): IAutoMovieResult<IAutoMovieRoutePlan.IRoute, IAutoMovieRouteError, IAutoMovieRoutePlan.IRoute | null> {
-    return planRoute(props);
+  ): IAutoMovieResult<
+    IAutoMovieRoutePlan.IRoute,
+    IAutoMovieGeometryError | IAutoMovieRouteError,
+    IAutoMovieRoutePlan.IRoute | null
+  > {
+    return askRoute(props);
   }
 }
