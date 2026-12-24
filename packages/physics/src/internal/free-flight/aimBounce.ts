@@ -36,7 +36,7 @@ const TRIAL: number = 100;
  * @param begin State about the centre of mass. Its speed is found.
  * @param target Place of the root.
  * @param time Seconds until it gets there.
- * @returns The state with its speed.
+ * @returns The state with its speed, and whether other begins do the same.
  */
 export function aimBounce(
   producer: string,
@@ -46,7 +46,7 @@ export function aimBounce(
   { statement, solid }: { readonly statement: number; readonly solid: number },
   target: { readonly statement: number; readonly at: IAutoMovieStagedCurve },
   time: number,
-): IAutoMovieStagingResult<Float64Array> {
+): IAutoMovieStagingResult<{ readonly state: Float64Array; readonly several: boolean }> {
   const { body, ball, gravity, solids, distance } = given;
   const response = solids[solid]?.response;
   const statements: readonly number[] = [statement, target.statement];
@@ -95,7 +95,7 @@ export function aimBounce(
       Cubic.readStagedCurve(flown.value.move.place, begins + time, "left", own);
       return Float64Array.from({ length: 3 }, (_, axis) => (own[axis] - place[axis]) / distance);
     }, Float64Array.of(guess.x, guess.y, guess.z), new Float64Array(3).fill((TRIAL * distance) / time), tangent);
-    if (found.type === "met") return { success: true, value: launch(found.values) };
+    if (found.type === "met") return { success: true, value: { state: launch(found.values), several: guesses.length > 1 } };
     miss = Math.min(miss, found.miss * distance);
   }
   return guesses.length === 0

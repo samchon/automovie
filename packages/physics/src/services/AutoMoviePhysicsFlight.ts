@@ -245,8 +245,26 @@ export namespace AutoMoviePhysicsFlight {
     /** Its impacts in order of time. */
     readonly touches: readonly ITouched[];
 
+    /** Where it came out of the solids that slow it, in order of time. */
+    readonly exits: readonly IExit[];
+
     /** With what it left. */
     readonly start: Required<IAutoMovieStagingVelocity>;
+
+    /**
+     * What nobody stated of the begin and was therefore chosen here. `speed` is the
+     * slowest one that does what is stated, or none at all. `time` is the earliest of
+     * several separate times at which a flight does it. `turning` is a begin without any.
+     */
+    readonly chosen: readonly ("speed" | "time" | "turning")[];
+
+    /**
+     * How many times as much a small error of the turning at the begin shifts the attitude
+     * at its wanted second as it does for a body that turns evenly. Near 1 the turn is
+     * steady. Far above it no holder lets go so exactly. It is that of the flight under the
+     * weight alone, and `null` when no attitude asked for the turning.
+     */
+    readonly sensitivity: number | null;
 
     /**
      * The touch at which the other side answers too, or `null` when it was flown to
@@ -265,6 +283,18 @@ export namespace AutoMoviePhysicsFlight {
 
     /** What it does. */
     readonly kind: "flies" | "slides" | "rolls" | "spins" | "rests";
+
+    /** Number of the solid that bears or holds it, or `null` in the air. */
+    readonly solid: number | null;
+  }
+
+  /** The end of an overlap with a solid that slows the body. */
+  export interface IExit {
+    /** Second. */
+    readonly second: number;
+
+    /** Number of the solid. */
+    readonly solid: number;
   }
 
   /** A touch with one of the solids. */

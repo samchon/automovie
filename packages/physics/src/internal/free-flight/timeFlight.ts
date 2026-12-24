@@ -2,12 +2,11 @@ import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFlightTiming } from "../../services/AutoMoviePhysicsFlightTiming";
 import { refuseInfluence } from "../influence/refuseInfluence";
-import type { IFlightTime } from "./IFlightTime";
 import { aimFlight } from "./aimFlight";
 import { prepareFlightCase } from "./prepareFlightCase";
 
 /** Find how long a body flies to its last place, whose second is not stated. */
-export function timeFlight(props: AutoMoviePhysicsFlightTiming.IProps): IAutoMovieStagingResult<IFlightTime> {
+export function timeFlight(props: AutoMoviePhysicsFlightTiming.IProps): IAutoMovieStagingResult<AutoMoviePhysicsFlightTiming.ITime> {
   const producer: string = "AutoMoviePhysicsFlightTiming.time";
   const { body: { body }, start, wishes, begins, tolerance } = props;
   if (!(tolerance.distance > 0 && tolerance.angle > 0))
@@ -24,5 +23,6 @@ export function timeFlight(props: AutoMoviePhysicsFlightTiming.IProps): IAutoMov
   const { time } = aimed.value;
   if (!time)
     return refuseInfluence(producer, "unsupported", body, "an open speed at the begin", `Body ${body} leaves with a given speed, and forces that depend on its state act on it. Only its flight tells when it is at its place.`, "State the second at which the flight ends, or leave the speed open.");
-  return { success: true, value: time };
+  const { least, most, prefers } = time;
+  return { success: true, value: { least, most, prefers } };
 }

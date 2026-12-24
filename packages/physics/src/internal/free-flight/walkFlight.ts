@@ -58,6 +58,7 @@ interface ISupport {
 export function walkFlight(producer: string, given: IFlightCase, begin: Float64Array, start: number, end: number): IAutoMovieStagingResult<IFlown> {
   const { body, ball, equal, gravity, outside, solids, distance, angle, near: far } = given;
   const touches: AutoMoviePhysicsFlight.ITouched[] = [];
+  const exits: AutoMoviePhysicsFlight.IExit[] = [];
   const stretches: AutoMoviePhysicsFlight.IStretch[] = [];
   const parts: { readonly move: AutoMoviePhysicsInfluencePreparing.IMove; readonly end: number }[] = [];
   /** Solids that are not tested until the body was so far from them. */
@@ -81,7 +82,7 @@ export function walkFlight(producer: string, given: IFlightCase, begin: Float64A
     // A body that is stopped where it begins still has a place there.
     if (parts.length === 0) parts.push({ move: holdRoot(writeRoot(body, now, state, 1), now), end: now + 1 });
     const move: AutoMoviePhysicsInfluencePreparing.IMove = joinFlightPieces(parts);
-    return { success: true, value: { move, stretches, touches, stopped, end: now, distance: worst, angle: twist } };
+    return { success: true, value: { move, stretches, touches, exits, stopped, end: now, distance: worst, angle: twist } };
   };
   /** Speed at which the point of the ball at a solid leaves it, and how hard it is pulled back. */
   const readRebound = ({ solid, second, normal: [nx, ny, nz] }: IFlightTouch, own: Float64Array): readonly [number, number] => {
@@ -103,11 +104,21 @@ export function walkFlight(producer: string, given: IFlightCase, begin: Float64A
     return edges && { touch, edges };
   };
 
-  if (given.links)
+  const slows = (solid: number): ReturnType<typeof refuseInfluence> | null => (body.mass !== null ? null
+    : refuseInfluence(producer, "missing", solid, "the mass of the body", `Solid ${solid} slows the body by ${solids[solid].resists} newtons, and the mass of the body is not known.`, "Give the body a mass, or its material a density."));
+
+  if (given.links) {
     for (const solid of meets) {
       const read = readGap(given, holdRoot(writeRoot(body, start, state, 1), start), solid, start);
       if (!read.success) return read;
       if (read.value.gap > far) continue;
+      if (solids[solid].response === null && solids[solid].keeps && read.value.gap < -far) {
+        // It begins inside, so it is slowed from the begin on.
+        const lacks = slows(solid);
+        if (lacks) return lacks;
+        passed.add(solid);
+        continue;
+      }
       near.set(solid, { gap: far, held: true });
       // A ball that lies still on a face, or moves along it, is borne by it.
       const { response, keeps } = solids[solid];
@@ -117,6 +128,8 @@ export function walkFlight(producer: string, given: IFlightCase, begin: Float64A
       if (settles([Math.abs(rebound[0]), rebound[1]])) support = findSupport(touch);
       if (support) near.delete(solid);
     }
+    if (passed.size > 0) ride = findRest(given, state, now, passed, end, 2 * still);
+  }
 
   for (let count: number = 0; now < end; ++count) {
     if (count >= PARTS)
@@ -211,8 +224,9 @@ export function walkFlight(producer: string, given: IFlightCase, begin: Float64A
       parts.push({ move: written, end: to });
       [worst, twist] = [Math.max(worst, written.distance), Math.max(twist, written.angle)];
       const before = stretches[stretches.length - 1];
-      if (before?.kind === kind) stretches[stretches.length - 1] = { kind, interval: { start: before.interval.start, end: to } };
-      else stretches.push({ kind, interval: { start: now, end: to } });
+      const solid: number | null = ride >= 0 ? ride : support ? support.touch.solid : null;
+      if (before?.kind === kind && before.solid === solid) stretches[stretches.length - 1] = { kind, solid, interval: { start: before.interval.start, end: to } };
+      else stretches.push({ kind, solid, interval: { start: now, end: to } });
       // The next flight is probably as long. A longer one is followed in more parts.
       ahead = touch ? 2 * (to - now) : 2 * ahead;
     }
@@ -223,6 +237,7 @@ export function walkFlight(producer: string, given: IFlightCase, begin: Float64A
     if (!touch) {
       if (left >= 0) {
         passed.delete(left);
+        exits.push({ second: now, solid: left });
         near.set(left, { gap: distance / 2, held: false });
       } else if (edge && support) {
         const { normal: [nx, ny, nz] } = support.touch;
@@ -238,11 +253,11 @@ export function walkFlight(producer: string, given: IFlightCase, begin: Float64A
       continue;
     }
 
-    const { response, keeps, resists } = solids[touch.solid];
+    const { response, keeps } = solids[touch.solid];
     if (!keeps) return finish(tell(touch, null));
     if (response === null) {
-      if (body.mass === null)
-        return refuseInfluence(producer, "missing", touch.solid, "the mass of the body", `Solid ${touch.solid} slows the body by ${resists} newtons, and the mass of the body is not known.`, "Give the body a mass, or its material a density.");
+      const lacks = slows(touch.solid);
+      if (lacks) return lacks;
       touches.push(tell(touch, { x: 0, y: 0, z: 0 }));
       passed.add(touch.solid);
       continue;

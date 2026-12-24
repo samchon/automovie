@@ -47,7 +47,7 @@ export function aimFlight(
   wishes: readonly AutoMoviePhysicsFlight.IWish[],
   begins: number,
 ): IAutoMovieStagingResult<IFlightAim> {
-  const { body, gravity, outside, distance, angle, near } = given;
+  const { number, body, gravity, outside, distance, angle, near } = given;
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const vector = (from: ArrayLike<number>, at: number): IAutoMovieVector3 => ({ x: from[at], y: from[at + 1], z: from[at + 2] });
   const attitude: IAutoMovieQuaternion = Quaternion.normalize(start.attitude);
@@ -61,13 +61,15 @@ export function aimFlight(
   const radians: number = Math3.radians(1);
   let turning: IAutoMovieVector3 = start.turning ? Vector.scale(start.turning, radians) : zero;
   let target: IAutoMovieQuaternion | null = null;
+  let sensitivity: number | null = null;
   if (turned && !start.turning) {
     const own: Float64Array = new Float64Array(4);
     Cubic.readStagedCurve(turned.at, turned.second, "left", own);
     target = Quaternion.normalize({ x: own[0], y: own[1], z: own[2], w: own[3] });
     const found = solveTurn(producer, body, attitude, begins, turned, target, angle);
     if (!found.success) return found;
-    turning = vector(found.value, 0);
+    turning = vector(found.value.turning, 0);
+    ({ sensitivity } = found.value);
   }
 
   /** A state about the centre of mass. An open speed is that of this centre, a closed one that of the root. */
@@ -96,16 +98,18 @@ export function aimFlight(
     return Vector.subtract(vector(state, 0), vector(writeRoot(body, begins + seconds, state, 1), 0));
   };
   const lost = (): ReturnType<typeof refuseInfluence> =>
-    refuseInfluence(producer, "missing", null, "an inertia about each axis", "The turning of the body cannot be followed, because it has no inertia about some axis.", "Give the body a solid with a volume, or state its inertia.");
+    refuseInfluence(producer, "missing", number, "an inertia about each axis", `The turning of body ${number} cannot be followed, because it has no inertia about some axis.`, "Give the body a solid with a volume, or state its inertia.");
 
   const places = wishes.filter((wish) => wish.type === "place");
   const timed = places.find(({ second }) => second !== null);
   const aims: boolean = places.length > 0;
   const last: AutoMoviePhysicsFlight.IWishPlace = timed ?? places[places.length - 1];
-  const others: readonly AutoMoviePhysicsFlight.IWish[] = wishes.filter(({ type }) => type === "speed" || type === "height" || type === "direction");
+  // On the way over a touch the speed is another one than that of the straight flight, so what is stated of it is judged at the end.
+  const bounces: boolean = aims && !closed && wishes.some(({ type }) => type === "touch");
+  const others: readonly AutoMoviePhysicsFlight.IWish[] = bounces ? [] : wishes.filter(({ type }) => type === "speed" || type === "height" || type === "direction");
 
   /** The time to a place without a second, with the turn that the body has by then. */
-  function findTime(pick: keyof IFlightTime, wished: readonly AutoMoviePhysicsFlight.IWish[]): IAutoMovieStagingResult<IFlightTime> {
+  function findTime(pick: "least" | "most" | "prefers", wished: readonly AutoMoviePhysicsFlight.IWish[]): IAutoMovieStagingResult<IFlightTime> {
     let offset: IAutoMovieVector3 | null = readOffset(0);
     for (let round: number = 0; round < ROUNDS; ++round) {
       const found = findFlightTime(producer, {
@@ -146,7 +150,7 @@ export function aimFlight(
     if (!(share > 0 && share < 1 && above > 0) || Vector.distance(flat(inner), Vector.scale(level, share)) > near)
       return refuseInfluence(producer, "conflict", pair, "a place on the way above the straight line to the last one", `No flight to the place of statement ${last.statement} passes that of statement ${pass.statement}.`, "Put it above the straight line between begin and end, and between both.");
     const seconds: number = Math.sqrt((2 * above) / (weight * share * (1 - share)));
-    return { success: true, value: { least: seconds, most: seconds, prefers: seconds } };
+    return { success: true, value: { least: seconds, most: seconds, prefers: seconds, several: false } };
   }
 
   let time: IFlightTime | null = null;
@@ -171,7 +175,7 @@ export function aimFlight(
         const [least, most] = [time.least, time.most].map((one, side) => (one === 0 || one === Infinity || one === arrival ? null : findTime(side === 0 ? "least" : "most", others)));
         if (least && !least.success) return least;
         if (most && !most.success) return most;
-        time = { least: least?.value.least ?? time.least, most: most?.value.most ?? time.most, prefers: arrival };
+        time = { ...time, least: least?.value.least ?? time.least, most: most?.value.most ?? time.most };
       }
     }
     if (!closed && arrival !== null) {
@@ -193,7 +197,25 @@ export function aimFlight(
       return refuseInfluence(producer, "missing", others.map(({ statement }) => statement), `a ${open} beside the ${named}`, `The begin has a ${named} and nothing tells its ${open}.`, `State its ${open}, or a place that it gets to.`);
     }
   }
-  if (!outside) return { success: true, value: { state: launch(join(speed)), arrival, time } };
+  /** The answer with what decided it and what nobody did. */
+  const answer = (values: ArrayLike<number>): IAutoMovieStagingResult<IFlightAim> => {
+    const size: number = Vector.length(vector(values, 0));
+    const same: number = arrival === null ? 0 : near / arrival;
+    const binding = bounds.filter(({ least, most }) => size <= least + same || size >= most - same);
+    const by: readonly AutoMoviePhysicsFlight.IWish[] = closed ? [] : timed ? [timed] : [...places.slice(-2), ...others.filter(({ type }) => type !== "speed"), ...binding];
+    const chosen: ("speed" | "time" | "turning")[] = [];
+    if (!closed && (aims ? !timed && time !== null && time.least < time.most : !height && !(direction && slow === fast))) chosen.push("speed");
+    if (!closed && time?.several) chosen.push("time");
+    if (!start.turning && !turned) chosen.push("turning");
+    return {
+      success: true,
+      value: {
+        state: launch(values), arrival, time, chosen, sensitivity,
+        decides: { speed: by.map(({ statement }) => statement), turning: turned && !start.turning ? [turned.statement] : [] },
+      },
+    };
+  };
+  if (!outside) return answer(join(speed));
 
   // The forces push both ends off. The begin so far is the first guess.
   const opens: readonly [boolean, boolean] = [!closed && aims, target !== null];
@@ -214,26 +236,27 @@ export function aimFlight(
       const found: IFlightWay | null = shot.fly(own, (4 * now * Vector.length(speed)) / weight);
       if (!found) break;
       const miss: number = readTop(found, up) - height.above;
-      if (Math.abs(miss) <= distance) return { success: true, value: { state: launch(own), arrival, time } };
+      if (Math.abs(miss) <= distance) return answer(own);
       const next: number = before && miss !== before[1] ? now - (miss * (now - before[0])) / (miss - before[1]) : now * (1 + 1 / 64);
       before = [now, miss];
       now = Math.min(2 * now, Math.max(now / 2, next));
     }
     return refuse("spent", Math.abs(before?.[1] ?? 0) / distance);
   }
-  if (!opens[0] && !opens[1]) return { success: true, value: { state: launch(join(speed)), arrival, time } };
+  if (!opens[0] && !opens[1]) return answer(join(speed));
   let values: Float64Array = join(speed);
   if (time && arrival !== null && opens[0]) {
     const across: IAutoMovieVector3 = direction ? Vector.cross(Vector.cross(direction.direction, gravity), direction.direction) : zero;
     const normal: IAutoMovieVector3 = Vector.length(across) === 0 ? across : Vector.scale(across, 1 / Vector.length(across));
     const guess: number = arrival;
+    const { several } = time;
     const reach = (bound: number): ((own: Float64Array) => number) => (own) => ((Vector.length(vector(own, 0)) - bound) * guess) / distance;
     const best = height ? shot.fit((_, way) => (readTop(way, up) - height.above) / distance, guess, values)
       : direction ? shot.fit((own) => (Vector.dot(vector(own, 0), normal) * guess) / distance, guess, values)
         : shot.fit("slowest", guess, values);
     if (best.type !== "met") return refuse(best.type, best.miss);
     ({ values } = best);
-    time = { least: best.time, most: best.time, prefers: best.time };
+    time = { least: best.time, most: best.time, prefers: best.time, several };
     const least: number = Vector.length(vector(values, 0));
     // A speed that shifts the end by less than what counts as met is the same speed.
     const same: number = near / best.time;
@@ -255,7 +278,7 @@ export function aimFlight(
         ends[side] = end.time;
         if (side === 1) ({ values } = end);
       }
-      time = { least: ends[0], most: ends[1], prefers: slow > least ? ends[1] : best.time };
+      time = { least: ends[0], most: ends[1], prefers: slow > least ? ends[1] : best.time, several };
     }
     arrival = time.prefers;
   } else {
@@ -263,5 +286,5 @@ export function aimFlight(
     if (found.type !== "met") return refuse(found.type, found.miss);
     ({ values } = found);
   }
-  return { success: true, value: { state: launch(values), arrival, time } };
+  return answer(values);
 }

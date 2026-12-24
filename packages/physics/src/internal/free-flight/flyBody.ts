@@ -27,8 +27,8 @@ export function flyBody(props: AutoMoviePhysicsFlight.IProps): IAutoMovieStaging
   const given = prepared.value;
   const aimed = aimFlight(producer, given, start, wishes, begins);
   if (!aimed.success) return aimed;
-  const { arrival } = aimed.value;
-  let { state } = aimed.value;
+  const { arrival, sensitivity } = aimed.value;
+  let { state, decides, chosen } = aimed.value;
   // The timing does not know the end, so its flights may differ by the time that counts as met.
   if (arrival !== null && begins + arrival > end + tolerance.time)
     return refuseInfluence(producer, "range", [begins + arrival, end], `an arrival up to second ${end}`, `Body ${number} gets to its last place at second ${begins + arrival}, and the flight ends at ${end}.`, "Let the flight last as long as its timing says, or state the second of the arrival.");
@@ -43,12 +43,14 @@ export function flyBody(props: AutoMoviePhysicsFlight.IProps): IAutoMovieStaging
       return refuseInfluence(producer, "missing", touch.statement, "a place behind the touch", `Statement ${touch.statement} asks for a touch, and nothing tells where the body goes from there.`, "State the place that it gets to, or its speed.");
     const bounced = aimBounce(producer, given, state, begins, touch, last, arrival);
     if (!bounced.success) return bounced;
-    state = bounced.value;
+    ({ state } = bounced.value);
+    decides = { ...decides, speed: [...decides.speed, touch.statement] };
+    if (bounced.value.several && !chosen.includes("speed")) chosen = ["speed", ...chosen];
   }
 
   const flown = walkFlight(producer, given, state, begins, end);
   if (!flown.success) return flown;
-  const { move, stretches, touches, stopped, end: last, distance, angle } = flown.value;
+  const { move, stretches, touches, exits, stopped, end: last, distance, angle } = flown.value;
   const { body, gravity, outside } = given;
   let top: number = 0;
   if (wishes.some(({ type }) => type === "height")) {
@@ -59,14 +61,14 @@ export function flyBody(props: AutoMoviePhysicsFlight.IProps): IAutoMovieStaging
     const way: IFlightWay | null = outside && prepareForcedWay(body, body.mass!, gravity, outside, state, begins, end, given.distance, given.angle);
     top = way ? readTop(way, up) : weight === 0 ? 0 : (rise * rise) / (2 * weight);
   }
-  const fault = checkFlight(producer, given, wishes, state, begins, top, flown.value);
+  const fault = checkFlight(producer, given, wishes, decides, state, begins, top, flown.value);
   if (fault) return fault;
   const [, , , , , , , x, y, z, a, b, c] = writeRoot(body, begins, state, 1);
   return {
     success: true,
     value: {
       pieces: { body: number, interval: { start: begins, end: last }, holder: -1, place: move.place, attitude: move.attitude, coordinates: [], still: new Float64Array() },
-      stretches, touches, stopped,
+      stretches, touches, exits, stopped, chosen, sensitivity,
       start: { linear: { x, y, z }, angular: { x: Math3.degrees(a), y: Math3.degrees(b), z: Math3.degrees(c) } },
       error: { distance, angle: Math3.degrees(angle) },
     },

@@ -9,6 +9,7 @@ import type { IAutoMovieQuaternion, IAutoMovieStagedCurve, IAutoMovieVector3 } f
 
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
 import { refuseInfluence } from "../influence/refuseInfluence";
+import type { IFlightAim } from "./IFlightAim";
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlown } from "./IFlown";
 import { findNearestPass } from "./findNearestPass";
@@ -20,6 +21,7 @@ import { findNearestPass } from "./findNearestPass";
  * the way of the others. What lies behind a stop is not judged, because the flight goes on
  * from there with another begin.
  *
+ * @param decides Statements that decided the begin. A refusal names them beside the missed one.
  * @param begin State about the centre of mass at the begin.
  * @param top Metres that it rises above the begin.
  * @returns The refusal, or `null` when all are met.
@@ -28,6 +30,7 @@ export function checkFlight(
   producer: string,
   { near, close }: IFlightCase,
   wishes: readonly AutoMoviePhysicsFlight.IWish[],
+  decides: IFlightAim["decides"],
   begin: Float64Array,
   begins: number,
   top: number,
@@ -39,9 +42,11 @@ export function checkFlight(
     return out;
   };
   const speed: IAutoMovieVector3 = { x: begin[7], y: begin[8], z: begin[9] };
-  const others = (statement: number): readonly number[] => [statement, ...wishes.flatMap((wish) => (wish.statement === statement ? [] : [wish.statement]))];
-  const refuse = (statement: number, value: number, expected: string, reason: string): ReturnType<typeof refuseInfluence> =>
-    refuseInfluence(producer, "conflict", [...others(statement), value], expected, `${reason} The begin is decided by what else is stated of the flight.`, "Drop or change one of the statements that bind its begin.");
+  const refuse = (statement: number, value: number, expected: string, reason: string, by: readonly number[] = decides.speed): ReturnType<typeof refuseInfluence> => {
+    const others: readonly number[] = [...new Set(by)].filter((other) => other !== statement);
+    return refuseInfluence(producer, "conflict", [statement, ...others, value], expected,
+      `${reason} ${others.length === 0 ? "The begin is given." : `The begin is decided by statement ${others.join(" and ")}.`}`, "Drop or change one of the statements that bind its begin, or leave it open.");
+  };
   for (const wish of wishes) {
     const { statement } = wish;
     if (wish.type === "place") {
@@ -67,7 +72,7 @@ export function checkFlight(
         return Quaternion.normalize({ x, y, z, w });
       });
       const miss: number = Vector.length(Rotation.rotationVectorLog(Quaternion.multiply(wanted, Quaternion.inverse(own))));
-      if (miss > close) return refuse(statement, Math3.degrees(miss), `at most ${Math3.degrees(close)} degrees`, `At second ${wish.second} the body misses the attitude of statement ${statement} by ${Math3.degrees(miss)} degrees.`);
+      if (miss > close) return refuse(statement, Math3.degrees(miss), `at most ${Math3.degrees(close)} degrees`, `At second ${wish.second} the body misses the attitude of statement ${statement} by ${Math3.degrees(miss)} degrees.`, decides.turning);
     } else if (wish.type === "speed") {
       const own: number = Vector.length(speed);
       // A speed that shifts the end by less than what counts as met is the same speed.

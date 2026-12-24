@@ -7,6 +7,9 @@ import type { IFlightBody } from "./IFlightBody";
 
 /** Everything of a flight that does not depend on its begin. */
 export interface IFlightCase {
+  /** Number of the body. */
+  readonly number: number;
+
   /** The body. */
   readonly body: IFlightBody;
 

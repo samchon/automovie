@@ -11,7 +11,9 @@ import { refuseInfluence } from "../influence/refuseInfluence";
 import { writeAttitude } from "../influence/writeAttitude";
 import type { IFlightBody } from "./IFlightBody";
 import type { ISystem } from "./ISystem";
+import { applyInertia } from "./applyInertia";
 import { integrateSystem } from "./integrateSystem";
+import { measureStretch } from "./measureStretch";
 import { solveDense } from "./solveDense";
 import { solveInertia } from "./solveInertia";
 import { turnInertia } from "./turnInertia";
@@ -65,7 +67,8 @@ interface ITry {
  * attitude with the sign of that number, which no swaying changes.
  *
  * @param angle Error of the attitude at the end, radians.
- * @returns Radians per second in the world.
+ * @returns Radians per second in the world, and how many times as much a small error of them
+ *   shifts the attitude at the end as it does for an even turn.
  * @reference Dullin and Tong, Twisting Somersault, SIAM Journal on Applied Dynamical
  *   Systems 15, 2016, theorem 1, for the law of the attitude under a constant momentum.
  */
@@ -77,7 +80,7 @@ export function solveTurn(
   { statement, second: end, turns }: AutoMoviePhysicsFlight.IWishAttitude,
   target: IAutoMovieQuaternion,
   angle: number,
-): IAutoMovieStagingResult<readonly [number, number, number]> {
+): IAutoMovieStagingResult<{ readonly turning: readonly [number, number, number]; readonly sensitivity: number }> {
   const seconds: number = end - start;
   const short: IAutoMovieVector3 = Rotation.rotationVectorLog(Quaternion.multiply(target, Quaternion.inverse(attitude)));
   const total: IAutoMovieVector3 = turns ? Vector.addScaled(short, turns.axis, 2 * Math.PI * turns.count) : short;
@@ -205,10 +208,21 @@ export function solveTurn(
   }
   writeAttitude(attitude.x, attitude.y, attitude.z, attitude.w, turn, 0);
   read(start, 1);
-  const [lx, ly, lz] = found.momentum;
+  const { momentum: [lx, ly, lz], change } = found;
+  const inertia: Float64Array = turnInertia(own, 6, turn);
+  // The end follows the momentum by `change`, and the momentum follows the turning by the inertia.
+  const follows: Float64Array = new Float64Array(9);
+  for (let column: number = 0; column < 3; ++column) {
+    const one: readonly number[] = applyInertia(inertia, [0, 1, 2].map((row) => (row === column ? 1 : 0)));
+    for (let row: number = 0; row < 3; ++row)
+      follows[3 * row + column] = (change[3 * row] * one[0] + change[3 * row + 1] * one[1] + change[3 * row + 2] * one[2]) / seconds;
+  }
   return {
     success: true,
-    value: solveInertia(turnInertia(own, 6, turn), [lx, ly, lz].map((one, row) =>
-      one - turn[3 * row] * own[12] - turn[3 * row + 1] * own[13] - turn[3 * row + 2] * own[14])),
+    value: {
+      sensitivity: measureStretch(follows),
+      turning: solveInertia(inertia, [lx, ly, lz].map((one, row) =>
+        one - turn[3 * row] * own[12] - turn[3 * row + 1] * own[13] - turn[3 * row + 2] * own[14])),
+    },
   };
 }

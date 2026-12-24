@@ -65,7 +65,7 @@ export function prepareFlightCase(
   return {
     success: true,
     value: {
-      body, gravity: weight, outside: reader, solids, links,
+      number: given.body, body, gravity: weight, outside: reader, solids, links,
       ball: round && only.kind === "sphere" ? only.radius : null,
       equal: body.firm && [greatest - xx, greatest - yy, greatest - zz, Math.abs(yz), Math.abs(zx), Math.abs(xy)].every((one) => one <= ROUNDING * greatest),
       distance: SHARE * tolerance.distance, angle: SHARE * Math3.radians(tolerance.angle),

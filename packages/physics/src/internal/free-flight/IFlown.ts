@@ -2,7 +2,7 @@ import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlig
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 
 /** What became of a body from its begin on. */
-export interface IFlown extends Pick<AutoMoviePhysicsFlight.IFlight, "stretches" | "touches" | "stopped"> {
+export interface IFlown extends Pick<AutoMoviePhysicsFlight.IFlight, "stretches" | "touches" | "exits" | "stopped"> {
   /** The root over the time. */
   readonly move: AutoMoviePhysicsInfluencePreparing.IMove;
 
