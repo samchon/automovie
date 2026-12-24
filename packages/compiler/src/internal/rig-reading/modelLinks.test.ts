@@ -99,4 +99,25 @@ describe("The mass and the solids of the links", (): void => {
     const unknown: IAutoMovieLinkBody = { link: "arm", parts: ["beam"], shapes: [], body: null };
     assert.equal(read(supplied([unknown]))("arm").mass, null);
   });
+
+  test("what lies in a room goes with its link, as full as at rest", (): void => {
+    const still = { inertia: origin, inertiaRotation: upright };
+    const source: IModelSource = modelSource({
+      joints: [arm],
+      fills: [{
+        part: "beam", share: 0.25, channels: [{ id: "filling", factor: 0.5 }],
+        rows: [
+          { share: 0, mass: { mass: 0, centerOfMass: origin, ...still } },
+          { share: 1, mass: { mass: 4, centerOfMass: { x: 0, y: 1.5, z: 0 }, ...still } },
+        ],
+      }],
+      statedRig: { channels: [{ id: "filling", unit: "share", range: null, rest: 0.5 }] },
+    });
+    const link = read(source)("arm");
+    assert.equal(link.mass?.mass, 2);
+    assert.deepEqual(link.mass?.centre, { x: 0, y: 0.5, z: 0 });
+    assert.equal(link.contents?.length, 1);
+    assert.equal(link.contents?.[0]?.rows[1]?.mass.mass, 4);
+    assert.equal(read(source)("root")?.contents, undefined);
+  });
 });

@@ -4,7 +4,7 @@ import type { IModelSource } from "../rig-reading/IModelSource";
 export function modelSource(given: Partial<IModelSource>): IModelSource {
   return {
     id: "thing", joints: [], solids: {}, affordances: [], contacts: [], entity: null, restLinks: null, statedRig: null,
-    masses: {}, moments: {}, unweighed: [], fixedParts: [], features: [], lines: [], beams: {}, substances: {}, frictions: {}, yields: {},
+    masses: {}, moments: {}, unweighed: [], fills: [], fixedParts: [], features: [], lines: [], beams: {}, substances: {}, frictions: {}, yields: {},
     drag: null, outcome: null, restitution: null, ...given,
   };
 }

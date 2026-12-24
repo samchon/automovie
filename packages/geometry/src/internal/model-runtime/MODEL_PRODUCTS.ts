@@ -12,6 +12,7 @@ import { physicalMaterial } from "../physical-material/physicalMaterial";
 import type { IModelRecord } from "./IModelRecord";
 import type { ModelIssues } from "./ModelIssues";
 import { assumedFriction } from "./assumedFriction";
+import { modelFills } from "./modelFills";
 import { modelFriction } from "./modelFriction";
 
 /** Read each product that a record holds without a computation of its own. */
@@ -34,6 +35,7 @@ export const MODEL_PRODUCTS: {
   masses: ({ model }) => model.masses,
   moments: ({ moments }) => moments,
   unweighed: ({ unweighed }) => unweighed,
+  fills: ({ scene }, _demand, issues) => modelFills(scene, issues),
   convexCells: ({ model }) => model.cells,
   solids: ({ solids }) => solids,
   fixedParts: ({ model, links }) => {

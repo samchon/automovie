@@ -41,6 +41,7 @@ export function readModelSource(
     ...fixedParts,
     ...joints.flatMap((joint) => joint.parts),
   ]);
+  const fills = take(model.product(key, { type: "fills" }), []);
   const features = take(model.product(key, { type: "features" }), []);
   const lines = take(model.product(key, { type: "lines" }), []);
   const beams = take(model.product(key, { type: "beams" }), {});
@@ -60,6 +61,7 @@ export function readModelSource(
     masses,
     moments,
     unweighed,
+    fills,
     fixedParts,
     features,
     lines,

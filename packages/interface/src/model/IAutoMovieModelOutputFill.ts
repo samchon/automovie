@@ -28,4 +28,13 @@ export interface IAutoMovieModelOutputFill {
    * @maximum 90
    */
   repose?: number;
+
+  /**
+   * Density of what lies in it, kilograms per cubic metre. Whoever carries the model
+   * then bears its contents as far as the room is full. The mass of the model stays that
+   * of the empty vessel. Absent, the contents are only drawn.
+   *
+   * @minimum 0
+   */
+  density?: number;
 }

@@ -1,10 +1,12 @@
 import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMoviePhysicalShape,
+  IAutoMovieRigContents,
   IAutoMovieRigLink,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -25,6 +27,9 @@ import { linkParts } from "./linkParts";
  * A body from outside states one mass for all its parts, and none of them has one of its
  * own. That mass holds. A body that is the sum of its parts lacks what one of them lacks.
  *
+ * What lies in a room goes with the link of the room, and the mass of that link holds it as
+ * full as it is while its channels rest.
+ *
  * A link that a supplied rig holds fixed is no link here. Its matter goes to the link
  * before it that moves.
  */
@@ -42,11 +47,13 @@ export function modelLinks(
   const unknown: Set<string> = new Set();
   if (source.entity === null) readParts();
   else readBodies(source.entity);
+  const contents: ReadonlyMap<string, readonly IAutoMovieRigContents[]> = readFills();
   return [...tree.frames.keys()].map(
     (id): IAutoMovieRigLink => ({
       id,
       mass: unknown.has(id) ? null : linkMass(masses.get(id) ?? []),
       solids: solids.get(id) ?? [],
+      ...(contents.has(id) && { contents: contents.get(id)! }),
     }),
   );
 
@@ -99,14 +106,65 @@ export function modelLinks(
         unknown.add(tree.root);
   }
 
+  function readFills(): ReadonlyMap<string, readonly IAutoMovieRigContents[]> {
+    const own: Map<string, IAutoMovieRigContents[]> = new Map();
+    const rests: ReadonlyMap<string, number> = new Map(
+      source.statedRig?.channels?.map(({ id, rest }) => [id, rest]),
+    );
+    for (const { part, share, channels, rows } of source.fills) {
+      const link: string = [...parts].find(([, those]) => those.includes(part))?.[0] ??
+        tree.root;
+      const toLink: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(
+        tree.frames.get(link)!,
+      );
+      const full: number = channels.reduce(
+        (sum, { id, factor }) => sum + factor * (rests.get(id) ?? 0),
+        share,
+      );
+      // Between two shares the contents are a mixture of both, as in every pose.
+      const next: number = rows.findIndex((row) => row.share > full);
+      const above: number = next < 0 ? rows.length - 1 : next;
+      const below: number = next < 0 ? above : Math.max(0, next - 1);
+      const way: number = above === below
+        ? 1
+        : (full - rows[below]!.share) / (rows[above]!.share - rows[below]!.share);
+      for (const [row, amount] of [[below, 1 - way], [above, way]] as const) {
+        const { mass } = rows[row]!;
+        if (amount > 0)
+          weigh(link, toLink, {
+            ...mass,
+            mass: amount * mass.mass,
+            inertia: AutoMovieGeometryVector3.scale(mass.inertia, amount),
+          });
+      }
+      own.set(link, [
+        ...(own.get(link) ?? []),
+        {
+          share,
+          channels,
+          rows: rows.map((row) => ({
+            share: row.share,
+            mass: linkMass([seenFrom(toLink, row.mass)]),
+          })),
+        },
+      ]);
+    }
+    return own;
+  }
+
   function weigh(
     link: string,
     toLink: IAutoMovieRigidTransform,
     part: IAutoMovieCombinePhysicalMassProperties.IPart,
   ): void {
-    const own: IAutoMovieCombinePhysicalMassProperties.IPart[] = masses.get(link) ??
-      [];
-    own.push({
+    masses.set(link, [...(masses.get(link) ?? []), seenFrom(toLink, part)]);
+  }
+
+  function seenFrom(
+    toLink: IAutoMovieRigidTransform,
+    part: IAutoMovieCombinePhysicalMassProperties.IPart,
+  ): IAutoMovieCombinePhysicalMassProperties.IPart {
+    return {
       mass: part.mass,
       centerOfMass: AutoMovieGeometryRigidTransform.preparePoint(toLink)(
         part.centerOfMass,
@@ -116,8 +174,7 @@ export function modelLinks(
         toLink.rotation,
         part.inertiaRotation,
       ),
-    });
-    masses.set(link, own);
+    };
   }
 
   function place(

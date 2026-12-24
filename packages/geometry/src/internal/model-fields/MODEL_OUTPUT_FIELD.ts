@@ -32,6 +32,7 @@ export const MODEL_OUTPUT_FIELD: ModelField.IRecord<IAutoMovieModelOutput> = {
           part: MODEL_PLACE.part,
           share: MODEL_PLACE.ratio,
           repose: MODEL_PLACE.degrees,
+          density: MODEL_PLACE.density,
         },
         stream: {
           type: MODEL_PLACE.fixed,
