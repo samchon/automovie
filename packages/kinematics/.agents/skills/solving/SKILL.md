@@ -5,8 +5,6 @@ description: Solves poses, fits paths and retargets clips inside the motion comp
 
 # Motion solving
 
-Poses, paths and the tolerances that accept them.
-
 | Task | Read |
 | --- | --- |
 | Solve a pose, reach, contact or meeting at an event | [Decisive poses](poses.md) |

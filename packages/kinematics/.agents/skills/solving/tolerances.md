@@ -8,7 +8,7 @@ Use the tolerance that the staging states. Where it states none, use these accur
 | Shared target reached | 0.001 m | A target that joints outside the chain also serve | Adopted value |
 | Joint limit | 0.001 rad | An angle past its range | Adopted value |
 
-A slide past its range takes the staging's tolerance of a distance, and an instant its tolerance of time. A speed or acceleration counts as within its limit while keeping it would take no more than that time longer.
+A slide past its range takes the staging's tolerance of a distance, and an instant its tolerance of time. Accept a speed or acceleration above its limit if keeping the limit would lengthen the movement by no more than the tolerance of time.
 
 When a target lies beyond a chain's reach, extend the chain toward it and move the free joints outside the chain that help. Play the nearest pose and report the remaining distance.
 

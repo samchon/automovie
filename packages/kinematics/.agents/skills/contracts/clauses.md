@@ -4,7 +4,7 @@
 
 The entire call path, with every helper, type and table, knows no action, body, body part or kind of object. The same unchanged code serves a person, a horse and a machine. It works on joint hierarchies with limits and masses, frames, constraints with priorities and tolerances, contacts and attachments that begin and end, paths, time and dependencies. Name the inputs that decide the result and where each comes from: the rig, the declaration or the scene.
 
-A rule, branch, constant or name that serves one motion, body or kind of object shows a wrong design, and so does code that grows with their number. The work is complete only when a declaration written after it plays on the unchanged code, under the [generality test](../compiler/SKILL.md#test-a-pass-for-generality).
+A rule, branch, constant or name that serves one motion, body or kind of object shows a wrong design, and so does code that grows with their number. The work is complete only when a declaration written after it plays on the unchanged code, under the [generality test](../compiler/declarations.md#test-a-pass-for-generality).
 
 Delete a part that breaks this clause whole and write it new, whatever its size, users, tests or cost. Never move the data of an action into a pass instead.
 

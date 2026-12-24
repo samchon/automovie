@@ -12,4 +12,4 @@ Derive expected values under [expectations](../../../../../.agents/skills/develo
 - Compare values, rates, contact intervals, events and findings separately, each in its order.
 - When counting work, tell a reused result from a skipped search.
 - Where placement order is a scheduling choice, permute it and compare the agreed clocks. Force a failed retry and require every role to read the previous agreement.
-- Measure cold preparation, edits, first read, sustained sampling and retained memory as separate [matched trials](../../../../../test/.agents/skills/benchmarks/SKILL.md), with all visible actors in the frame time left after rendering.
+- Measure cold preparation, edits, first read, sustained sampling and retained memory as separate [matched trials](../../../../../test/.agents/skills/benchmarks/SKILL.md). Sample all visible actors together and compare the time with what rendering leaves of a frame.
