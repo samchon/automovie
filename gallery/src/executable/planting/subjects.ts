@@ -2,10 +2,11 @@ import { AutoMovieGeometryPlantingGrowthOperations } from "@automovie/geometry";
 import type { IAutoMoviePlantingChild, IAutoMoviePlantingDomain } from "@automovie/interface";
 import {
   AutoMovieRenderSceneLayout,
+  AutoMovieRenderThreeKind,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderDrawSubject,
   type IAutoMovieRenderDrawView,
-  type IAutoMovieRenderPlantingObject,
+  type IAutoMovieRenderModelObject,
 } from "@automovie/render";
 import * as THREE from "three";
 
@@ -34,41 +35,20 @@ export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>
  */
 function buildPlanting(domain: IAutoMoviePlantingDomain): IAutoMovieRenderDrawScene {
   const { length, radius, children }: IAutoMoviePlantingDomain["structure"] = domain.structure;
-  const result = AutoMovieRenderSceneLayout.buildPlantingObject({
+  const result = AutoMovieGeometryPlantingGrowthOperations.modelPlanting({
+    id: domain.id,
     plant: AutoMovieGeometryPlantingGrowthOperations.growPlanting(domain),
-    arrangement: {
-      cluster: domain.id,
-      domain: domain.id,
-      placements: [
-        {
-          id: `${domain.id}/0`,
-          slot: 0,
-          translation: { x: 0, y: 0, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-          scale: { x: 1, y: 1, z: 1 },
-        },
-      ],
-      rejected: 0,
-      bounds: null,
+    detail: {
+      tolerance: STEM_TOLERANCE,
+      minRadius: 0,
+      joinDeg: JOIN_DEG,
+      organShare: 1,
+      maxOrganGrowth: 1,
     },
-    levels: [
-      {
-        tier: "full",
-        minimumPixels: 0,
-        deadband: 0,
-        detail: {
-          tolerance: STEM_TOLERANCE,
-          minRadius: 0,
-          joinDeg: JOIN_DEG,
-          leafShare: 1,
-          maxLeafGrowth: 1,
-        },
-      },
-    ],
   });
   if (!result.success)
     throw new Error(result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
-  const built: IAutoMovieRenderPlantingObject = result.value;
+  const built: IAutoMovieRenderModelObject = AutoMovieRenderSceneLayout.buildModel(result.value.model);
   const scene: THREE.Scene = new THREE.Scene();
   scene.background = new THREE.Color(0xeef1f5);
   const key: THREE.DirectionalLight = new THREE.DirectionalLight(0xffffff, 1.8);
@@ -98,7 +78,13 @@ function buildPlanting(domain: IAutoMoviePlantingDomain): IAutoMovieRenderDrawSc
       ),
     ),
     seek: async (): Promise<void> => {},
-    dispose: built.dispose,
+    dispose: (): void => {
+      built.object.traverse((object: THREE.Object3D): void => {
+        if (!AutoMovieRenderThreeKind.isMesh(object)) return;
+        object.geometry.dispose();
+        for (const material of [object.material].flat()) material.dispose();
+      });
+    },
   };
 }
 

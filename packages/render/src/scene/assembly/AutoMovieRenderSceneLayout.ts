@@ -1,9 +1,7 @@
 import type {
   IAutoMovieConstructionPolyline,
-  IAutoMovieGeometryError,
   IAutoMovieModel,
   IAutoMovieRenderSoftPropFrame,
-  IAutoMovieResult,
   IAutoMovieSceneDisplay,
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
@@ -14,7 +12,6 @@ import { buildMaterialLibrary as buildMaterialLibraryInternal } from "../../inte
 import { buildRenderScene } from "../../internal/scene-assembly/buildRenderScene";
 import { buildSceneConstruction } from "../../internal/scene-assembly/buildSceneConstruction";
 import { buildSceneModel } from "../../internal/scene-assembly/buildSceneModel";
-import { buildScenePlantingObject } from "../../internal/scene-assembly/buildScenePlantingObject";
 import { buildScenePropArticulation } from "../../internal/scene-assembly/buildScenePropArticulation";
 import { captureMetricFrame as captureMetricFrameInternal } from "../../internal/scene-assembly/captureMetricFrame";
 import { createMetricOrthographicCamera as createMetricOrthographicCameraInternal } from "../../internal/scene-assembly/createMetricOrthographicCamera";
@@ -22,8 +19,6 @@ import { createRenderSphereGeometry } from "../../internal/scene-assembly/create
 import { buildSceneSoftProps } from "../../internal/soft-surface/buildSceneSoftProps";
 import type { IAutoMovieRenderBuildPropArticulationProps } from "../animation/IAutoMovieRenderBuildPropArticulationProps";
 import type { IAutoMovieRenderBuiltPropArticulation } from "../animation/IAutoMovieRenderBuiltPropArticulation";
-import type { IAutoMovieRenderBuildPlantingObjectProps } from "../geometry/IAutoMovieRenderBuildPlantingObjectProps";
-import type { IAutoMovieRenderPlantingObject } from "../geometry/IAutoMovieRenderPlantingObject";
 import type { AutoMovieRenderTextureResolver } from "../material/AutoMovieRenderTextureResolver";
 import type { IAutoMovieRenderBuildMaterialLibraryProps } from "../material/IAutoMovieRenderBuildMaterialLibraryProps";
 import type { IAutoMovieRenderMaterialLibrary } from "../material/IAutoMovieRenderMaterialLibrary";
@@ -204,31 +199,6 @@ export namespace AutoMovieRenderSceneLayout {
     resolveTexture?: AutoMovieRenderTextureResolver,
   ): IAutoMovieRenderSceneSoftProps {
     return buildSceneSoftProps(scene, resolveTexture);
-  }
-
-  /**
-   * Draw one grown plant at every place of its arrangement.
-   *
-   * Each level of detail is two instanced meshes, the plant's whole wood with
-   * its tapers and joined limbs and its leaves, and each member is one matrix:
-   * its placement's full transform. A member scaled `(1.2, 0.9, 1.2)` is drawn
-   * with that same scale of each axis. Call `update` with the camera to choose
-   * the level and `edit` to draw changed inputs without rebuilding what stayed.
-   *
-   * What holds no triangle or no member is hidden and bounded at a point.
-   *
-   * @returns The planting object, which the caller mounts and disposes, with a
-   *   finding when no level of detail is stated and its group is therefore empty.
-   *   A null value comes with the finding at the level or limb refused.
-   */
-  export function buildPlantingObject(
-    props: IAutoMovieRenderBuildPlantingObjectProps,
-  ): IAutoMovieResult<
-    IAutoMovieRenderPlantingObject,
-    IAutoMovieGeometryError,
-    IAutoMovieRenderPlantingObject | null
-  > {
-    return buildScenePlantingObject(props);
   }
 
   /**

@@ -28,12 +28,15 @@ export const PLANTING_STUDY: IAutoMoviePlantingDomain = {
   },
   growth: { stage: 1, onset: 0 },
   pruning: { kind: "none" },
-  foliage: {
-    density: 14,
-    minLevel: 1,
-    size: { x: 0.04, y: 0.08, z: 0.04 },
-    scaleJitter: 0.2,
-    rollJitter: 0.1,
-  },
-  budget: { maxBranches: 13, maxLeaves: 160 },
+  organs: [
+    {
+      id: "leaf",
+      density: 14,
+      minLevel: 1,
+      size: { x: 0.04, y: 0.08, z: 0.04 },
+      scaleJitter: 0.2,
+      rollJitter: 0.1,
+    },
+  ],
+  budget: { maxBranches: 13, maxOrgans: 160 },
 };

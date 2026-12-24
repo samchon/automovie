@@ -3,18 +3,20 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshPlanting,
   IAutoMoviePlantingBranch,
-  IAutoMoviePlantingLeaf,
+  IAutoMoviePlantingGrownOrgan,
   IAutoMoviePlantingMeshPlan,
+  IAutoMoviePlantingOrganPlace,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import type { IKeptPlantingLeaves } from "./IKeptPlantingLeaves";
+import type { IKeptPlantingOrgan } from "./IKeptPlantingOrgan";
 import type { IPlantingLimb } from "./IPlantingLimb";
 import type { IPreparedPlantingMesh } from "./IPreparedPlantingMesh";
-import { keepPlantingLeaves } from "./keepPlantingLeaves";
+import { PLANTING_WOOD } from "./PLANTING_WOOD";
+import { keepPlantingOrgan } from "./keepPlantingOrgan";
 import { limbPlanting } from "./limbPlanting";
-import { plantingLeaf } from "./plantingLeaf";
+import { plantingOrganMesh } from "./plantingOrganMesh";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
@@ -36,16 +38,28 @@ export function preparePlantingMesh(
       path: "$input.detail.ringSpacing",
       value: detail.ringSpacing,
     });
-  const leaf: IAutoMovieMesh = plantingLeaf(plant);
-  if (leaf.indices === null || leaf.normals === null || leaf.uvs === null)
-    return refuseGeometry("mesh", "a plant's leaf needs indices, normals and texture coordinates", {
-      path: "$input.plant.leaf",
-      value: null,
-    });
+  for (const [index, organ] of plant.organs.entries()) {
+    const mesh: IAutoMovieMesh = plantingOrganMesh(organ);
+    if (mesh.indices === null || mesh.normals === null || mesh.uvs === null)
+      return refuseGeometry("mesh", "an organ of a plant needs indices, normals and texture coordinates", {
+        path: `$input.plant.organs[${index}].mesh`,
+        value: null,
+      });
+  }
   const limbs: IPlantingLimb[] = limbPlanting(plant, detail);
-  const kept: IKeptPlantingLeaves = keepPlantingLeaves(plant.leaves, detail);
+  const kept: IKeptPlantingOrgan[] = plant.organs.map(
+    (organ: IAutoMoviePlantingGrownOrgan): IKeptPlantingOrgan =>
+      keepPlantingOrgan(organ, detail),
+  );
   const drawn: Set<string> = new Set();
-  const wood: IAutoMoviePlantingMeshPlan.ICount = { vertices: 0, triangles: 0 };
+  const wood: IAutoMoviePlantingMeshPlan.IPart = {
+    id: PLANTING_WOOD,
+    vertices: 0,
+    triangles: 0,
+    drawn: [],
+    growth: 1,
+    cover: 1,
+  };
   for (const { branches, sides, points, rooted } of limbs) {
     for (const branch of branches) drawn.add(branch.id);
     // Each ring repeats its first corner where the texture closes, and an end
@@ -54,25 +68,30 @@ export function preparePlantingMesh(
     wood.vertices += points.length * (sides + 1) + ends * sides;
     wood.triangles += 2 * sides * (points.length - 1) + ends * (sides - 2);
   }
+  wood.drawn = plant.branches
+    .filter((branch: IAutoMoviePlantingBranch): boolean => drawn.has(branch.id))
+    .map((branch: IAutoMoviePlantingBranch): string => branch.id);
   return {
     success: true,
     value: {
       plan: {
-        wood,
-        leaves: {
-          vertices: kept.leaves.length * (leaf.positions.length / 3),
-          triangles: kept.leaves.length * (leaf.indices.length / 3),
-        },
-        branchIds: plant.branches
-          .filter((branch: IAutoMoviePlantingBranch): boolean => drawn.has(branch.id))
-          .map((branch: IAutoMoviePlantingBranch): string => branch.id),
-        leafIds: kept.leaves.map((item: IAutoMoviePlantingLeaf): string => item.id),
-        leafGrowth: kept.growth,
-        leafCover: kept.cover,
+        parts: [
+          wood,
+          ...kept.map((
+            { places, mesh, growth, cover }: IKeptPlantingOrgan,
+            index: number,
+          ): IAutoMoviePlantingMeshPlan.IPart => ({
+            id: plant.organs[index]!.id,
+            vertices: places.length * (mesh.positions.length / 3),
+            triangles: places.length * (mesh.indices!.length / 3),
+            drawn: places.map((place: IAutoMoviePlantingOrganPlace): string => place.id),
+            growth,
+            cover,
+          })),
+        ],
       },
       limbs,
       kept,
-      leaf,
     },
   };
 }

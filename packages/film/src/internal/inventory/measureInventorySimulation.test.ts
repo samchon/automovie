@@ -4,78 +4,11 @@ import type {
   IAutoMovieFluidDomain,
   IAutoMovieMeasureRenderSimulation,
   IAutoMovieRenderAnalysisGap,
-  IAutoMovieRenderPlanting,
 } from "@automovie/interface";
 import { test } from "vitest";
 
 import { measureInventorySimulation } from "./measureInventorySimulation";
 import { fluidDomain } from "../test/inventory/fluidDomain";
-import { plantingCluster } from "../test/inventory/plantingCluster";
-import { plantingRecipe } from "../test/inventory/plantingRecipe";
-
-/** What a bed of one plant costs, with its stated mesh counts. */
-function bed(
-  planting: Partial<IAutoMovieRenderPlanting>,
-): IAutoMovieMeasureRenderSimulation.IResult & {
-  gaps: IAutoMovieRenderAnalysisGap[];
-} {
-  const gaps: IAutoMovieRenderAnalysisGap[] = [];
-  return {
-    ...measureInventorySimulation({
-      subject: {
-        scene: { id: "empty", name: null, nodes: [], cameras: [], lights: [] },
-        models: [],
-        plantings: [
-          {
-            owner: null,
-            cluster: plantingCluster(),
-            domain: plantingRecipe({
-              foliage: {
-                density: 4,
-                minLevel: 1,
-                size: { x: 0.05, y: 0.1, z: 0.05 },
-                scaleJitter: 0,
-                rollJitter: 0,
-              },
-            }),
-            branchMaterial: null,
-            leafMaterial: null,
-            wood: { vertices: 100, triangles: 150 },
-            leaves: { vertices: 40, triangles: 20 },
-            ...planting,
-          },
-        ],
-      },
-      triangles: 0,
-      vertices: 0,
-      drawCalls: 0,
-      instanceSlots: 0,
-      simulatedNodes: 0,
-      gaps,
-      add: () => {},
-      cite: () => {},
-    }),
-    gaps,
-  };
-}
-
-test("costs a planting bed one matrix per member in each of its two batches", (): void => {
-  const { drawCalls, instanceSlots, triangles, vertices, simulatedBytes, gaps } = bed({});
-  // Six members, whatever the number of branches and leaves.
-  assert.deepEqual([drawCalls, instanceSlots], [2, 12]);
-  assert.deepEqual([triangles, vertices], [6 * (150 + 20), 6 * (100 + 40)]);
-  assert.deepEqual(gaps, []);
-  assert.equal(bed({ cluster: plantingCluster({ count: 1 }) }).simulatedBytes, simulatedBytes);
-});
-
-test("draws no leaf batch for a bare plant and states what it could not measure", (): void => {
-  const bare = bed({ domain: plantingRecipe() });
-  assert.deepEqual([bare.drawCalls, bare.instanceSlots, bare.triangles], [1, 6, 6 * 150]);
-  assert.deepEqual(
-    bed({ wood: null }).gaps.map(({ metric }) => metric),
-    ["triangles", "vertices", "geometryBytes"],
-  );
-});
 
 test("sums what drawables of any kind state and reports the one that states nothing", (): void => {
   const gaps: IAutoMovieRenderAnalysisGap[] = [];

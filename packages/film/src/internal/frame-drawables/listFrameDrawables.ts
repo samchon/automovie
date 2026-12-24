@@ -5,7 +5,6 @@ import type { IFrameDrawable } from "./IFrameDrawable";
 import { measureDrawable } from "./measureDrawable";
 import { measureEffect } from "./measureEffect";
 import { measureFlame } from "./measureFlame";
-import { measurePlanting } from "./measurePlanting";
 import { measureSoftPanel } from "./measureSoftPanel";
 import { measureWaterBody } from "./measureWaterBody";
 
@@ -81,18 +80,6 @@ export function listFrameDrawables(
       [AutoMovieFilmRenderNode.autoMovieSoftBodyNodeName(panel.domain.id)],
       (): IFrameDrawable.IMeasure => measureSoftPanel(id, panel),
       { owner: panel.owner },
-    );
-  }
-  // The group of a bed holds its wood and its leaves, so both take one colour.
-  for (const planting of subject.plantings ?? []) {
-    const id: string = `planting:${planting.cluster.id}`;
-    add(
-      id,
-      "planting",
-      `plantings["${planting.cluster.id}"]`,
-      [AutoMovieFilmRenderNode.autoMoviePlantingNodeName(planting.cluster.id)],
-      (): IFrameDrawable.IMeasure => measurePlanting(id, planting),
-      { owner: planting.owner },
     );
   }
   // The free surface of a bound domain is named after the domain, not the body.

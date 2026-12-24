@@ -6,7 +6,7 @@ import { growPlanting as internalGrowPlanting } from "../internal/planting-growt
 import { perpendicularFrame as internalPerpendicularFrame } from "../internal/planting-growth/perpendicularFrame";
 import { lowerPlantingInstallation as internalLowerPlantingInstallation } from "../internal/planting-installation/lowerPlantingInstallation";
 import { meshPlanting as internalMeshPlanting } from "../internal/planting-mesh/meshPlanting";
-import { prepareMeshPlanting as internalPrepareMeshPlanting } from "../internal/planting-mesh/prepareMeshPlanting";
+import { modelPlanting as internalModelPlanting } from "../internal/planting-mesh/modelPlanting";
 import { preparePlantingMesh as internalPreparePlantingMesh } from "../internal/planting-mesh/preparePlantingMesh";
 import { preparePlantingContainsPoint as internalPreparePlantingContainsPoint } from "../internal/planting-pruning/preparePlantingContainsPoint";
 import { preparePlantingPruningDistance as internalPreparePlantingPruningDistance } from "../internal/planting-pruning/preparePlantingPruningDistance";
@@ -18,6 +18,7 @@ import { validatePlantingInstallations as internalValidatePlantingInstallations 
 export namespace AutoMovieGeometryPlantingGrowthOperations {
   export const lowerPlantingInstallation = internalLowerPlantingInstallation;
   export const meshPlanting = internalMeshPlanting;
+  export const modelPlanting = internalModelPlanting;
   export const validatePlantingCluster = internalValidatePlantingCluster;
   export const validatePlantingDomain = internalValidatePlantingDomain;
   export const validatePlantingInstallations = internalValidatePlantingInstallations;
@@ -26,7 +27,6 @@ export namespace AutoMovieGeometryPlantingGrowthOperations {
   export const plantingCanopyBounds = internalPlantingCanopyBounds;
   export const growPlanting = internalGrowPlanting;
   export const plantingBudget = internalPlantingBudget;
-  export const prepareMeshPlanting = internalPrepareMeshPlanting;
   export const preparePlantingContainsPoint = internalPreparePlantingContainsPoint;
   export const preparePlantingMesh = internalPreparePlantingMesh;
   export const preparePlantingPruningDistance = internalPreparePlantingPruningDistance;

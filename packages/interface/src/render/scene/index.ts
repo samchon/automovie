@@ -51,8 +51,6 @@ export type * from "./IAutoMovieRenderModelCost";
 export type * from "./IAutoMovieRenderObservation";
 export type * from "./IAutoMovieRenderObservationBreach";
 export type * from "./IAutoMovieRenderOwnerCost";
-export type * from "./IAutoMovieRenderPlanting";
-export type * from "./IAutoMovieRenderPrototypeCost";
 export type * from "./IAutoMovieRenderReassembly";
 export type * from "./IAutoMovieRenderReport";
 export type * from "./IAutoMovieRenderSoftPanel";

@@ -2,43 +2,18 @@ import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometr
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
-  IAutoMoviePlantingDomain,
-  IAutoMoviePlantingFoliage,
-  IAutoMoviePlantingLeaf,
+  IAutoMoviePlantingOrgan,
+  IAutoMoviePlantingOrganPlace,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { bearLeaves } from "./bearLeaves";
-import { leavesOf } from "./leavesOf";
+import { bearOrgan } from "./bearOrgan";
+import { organsOf } from "./organsOf";
 
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 
-function recipe(foliage: IAutoMoviePlantingFoliage | null): IAutoMoviePlantingDomain {
-  return {
-    version: 1,
-    id: "shrub",
-    units: "meter",
-    seed: 3,
-    structure: {
-      levels: 1,
-      axis: { x: 0, y: 1, z: 0 },
-      length: 1,
-      radius: 0.05,
-      lengthRatio: 0.5,
-      radiusRatio: 0.5,
-      children: [{ id: "a", direction: { x: 1, y: 1, z: 0 }, offset: 1 }],
-      directionJitter: 0,
-      lengthJitter: 0,
-      gravitropism: 0,
-    },
-    growth: { stage: 1, onset: 0 },
-    pruning: { kind: "none" },
-    foliage,
-    budget: { maxBranches: 10, maxLeaves: 60 },
-  };
-}
-
-const still: IAutoMoviePlantingFoliage = {
+const still: IAutoMoviePlantingOrgan = {
+  id: "leaf",
   density: 2,
   minLevel: 0,
   size: { x: 0.1, y: 0.2, z: 0.01 },
@@ -47,15 +22,15 @@ const still: IAutoMoviePlantingFoliage = {
 };
 
 function bear(
-  foliage: IAutoMoviePlantingFoliage | null,
+  organ: IAutoMoviePlantingOrgan,
   length: number,
   level: number = 0,
-  count: number = leavesOf(foliage, level, length),
-): IAutoMoviePlantingLeaf[] {
-  return bearLeaves({
-    domain: recipe(foliage),
+  count: number = organsOf(organ, level, length),
+): IAutoMoviePlantingOrganPlace[] {
+  return bearOrgan({
+    organ,
+    seed: 3,
     branch: "trunk",
-    level,
     key: 5,
     base: { x: 0, y: 0, z: 0 },
     axis: { x: 0, y: 1, z: 0 },
@@ -67,7 +42,7 @@ function bear(
 }
 
 test("bears floor(density * length) leaves at the centres of equal spans", () => {
-  const leaves: IAutoMoviePlantingLeaf[] = bear(still, 1);
+  const leaves: IAutoMoviePlantingOrganPlace[] = bear(still, 1);
   assert.deepEqual(
     leaves.map((leaf) => [leaf.id, leaf.branch, leaf.translation, leaf.scale]),
     [
@@ -89,13 +64,12 @@ test("aligns an upright leaf without roll to identity", () => {
   }
 });
 
-test("bears nothing without foliage or below the foliage level", () => {
-  assert.deepEqual(bear(null, 1), []);
+test("bears nothing below its level", () => {
   assert.deepEqual(bear({ ...still, minLevel: 1 }, 1), []);
 });
 
 /** The middle of a blade's base edge, and its unit directions. */
-function pose(leaf: IAutoMoviePlantingLeaf): Record<"base" | "blade" | "face", IAutoMovieVector3> {
+function pose(leaf: IAutoMoviePlantingOrganPlace): Record<"base" | "blade" | "face", IAutoMovieVector3> {
   const blade: IAutoMovieVector3 = rotateVector(leaf.rotation, { x: 0, y: 1, z: 0 });
   return {
     base: {
@@ -110,7 +84,7 @@ function pose(leaf: IAutoMoviePlantingLeaf): Record<"base" | "blade" | "face", I
 
 test("stands an attached blade off the twig's surface at its insertion angle, upper face to the tip", () => {
   for (const insertionDeg of [20, 60, 90, 130]) {
-    const leaves: IAutoMoviePlantingLeaf[] = bear(
+    const leaves: IAutoMoviePlantingOrganPlace[] = bear(
       { ...still, density: 5, rollJitter: 0.7, scaleJitter: 0.4, attachment: { divergenceDeg: 137.5, petiole: 0.02, insertionDeg } },
       1,
     );
@@ -131,7 +105,7 @@ test("stands an attached blade off the twig's surface at its insertion angle, up
 });
 
 test("turns each attached leaf from the last by the divergence, counterclockwise seen from the tip", () => {
-  const leaves: IAutoMoviePlantingLeaf[] = bear(
+  const leaves: IAutoMoviePlantingOrganPlace[] = bear(
     { ...still, density: 4, attachment: { divergenceDeg: 90, petiole: 0, insertionDeg: 90 } },
     1,
   );

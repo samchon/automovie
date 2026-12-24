@@ -1,8 +1,6 @@
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
-import type { IAutoMovieMesh } from "../model/IAutoMovieMesh";
 import type { IAutoMoviePlantingBranch } from "./IAutoMoviePlantingBranch";
-import type { IAutoMoviePlantingFoliage } from "./IAutoMoviePlantingFoliage";
-import type { IAutoMoviePlantingLeaf } from "./IAutoMoviePlantingLeaf";
+import type { IAutoMoviePlantingGrownOrgan } from "./IAutoMoviePlantingGrownOrgan";
 import type { IAutoMovieSoftBounds } from "./IAutoMovieSoftBounds";
 
 /**
@@ -29,19 +27,13 @@ export interface IAutoMoviePlantingState {
   /** Branch segments in a stable depth-first authored order. */
   branches: IAutoMoviePlantingBranch[];
 
-  /** Leaf occurrences, in the order of the branches that bear them. */
-  leaves: IAutoMoviePlantingLeaf[];
+  /** What the branches bear, in the recipe's order of organs. */
+  organs: IAutoMoviePlantingGrownOrgan[];
 
   /**
-   * The leaf's mesh, as {@link IAutoMoviePlantingFoliage.leaf} states it; absent
-   * where the recipe leaves it to the stock blade.
-   */
-  leaf?: IAutoMovieMesh;
-
-  /**
-   * Recipe-frame envelope of emitted stems and leaves, or `null` when no
-   * geometry emerged. Stem support uses the larger end radius; leaf support
-   * includes every point of the leaf's mesh after emitted scale, rotation and
+   * Recipe-frame envelope of emitted stems and organs, or `null` when no
+   * geometry emerged. Stem support uses the larger end radius; organ support
+   * includes every point of the organ's mesh after emitted scale, rotation and
    * translation. Installation consumers carry its eight corners through each
    * member transform before checking clearance.
    */

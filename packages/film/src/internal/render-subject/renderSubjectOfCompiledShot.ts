@@ -2,17 +2,18 @@ import {
   IAutoMovieCompiledShotSource,
   IAutoMovieFluidDomain,
   IAutoMoviePlantingCluster,
-  IAutoMoviePlantingDomain,
   IAutoMoviePlantingInstallation,
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftFurnishing,
   IAutoMovieWaterFeature,
+  type IAutoMovieRenderDrawable,
   type IAutoMovieRenderSubject,
   type IAutoMovieRenderSubjectOfCompiledShot,
   type IAutoMovieRenderTextureResidency,
   type IAutoMovieRenderTextureSource,
 } from "@automovie/interface";
 
+import { AutoMovieFilmRenderNode } from "../../render/AutoMovieFilmRenderNode";
 import { bindingOf } from "./bindingOf";
 import { renderSubjectOfShot } from "./renderSubjectOfShot";
 import { spaceOwner } from "./spaceOwner";
@@ -39,13 +40,6 @@ export function renderSubjectOfCompiledShot(
     compiled.plantingInstallations ?? [],
     (installation: IAutoMoviePlantingInstallation): string =>
       installation.cluster,
-  );
-  const recipes: Map<string, IAutoMoviePlantingDomain> = new Map(
-    (compiled.plantingDomains ?? []).map(
-      (
-        domain: IAutoMoviePlantingDomain,
-      ): [string, IAutoMoviePlantingDomain] => [domain.id, domain],
-    ),
   );
   return renderSubjectOfShot({
     compiled,
@@ -98,35 +92,19 @@ export function renderSubjectOfCompiledShot(
         };
       },
     ),
-    plantings: (compiled.plantingClusters ?? []).map(
-      (
-        cluster: IAutoMoviePlantingCluster,
-      ): {
-        domain: IAutoMoviePlantingDomain;
-        cluster: IAutoMoviePlantingCluster;
-        owner: string | null;
-        branchMaterial: string | null;
-        leafMaterial: string | null;
-        wood: null;
-        leaves: null;
-      } => {
-        const domain: IAutoMoviePlantingDomain | undefined = recipes.get(
-          cluster.domain,
-        );
-        if (domain === undefined)
-          throw new Error(
-            `render subject cannot stage planting cluster "${cluster.id}": recipe "${cluster.domain}" is absent from the compiled shot`,
-          );
+    // How finely a plant is drawn is not in the shot, so neither is its cost.
+    drawables: (compiled.plantingClusters ?? []).map(
+      ({ id }: IAutoMoviePlantingCluster): IAutoMovieRenderDrawable => {
         const installation: IAutoMoviePlantingInstallation | undefined =
-          plantingOwner.get(cluster.id);
+          plantingOwner.get(id);
         return {
-          domain,
-          cluster,
+          id: `planting:${id}`,
+          kind: "planting",
+          label: null,
           owner: spaceOwner(installation?.environment, installation?.space),
-          branchMaterial: installation?.branchMaterial ?? null,
-          leafMaterial: installation?.leafMaterial ?? null,
-          wood: null,
-          leaves: null,
+          nodes: [AutoMovieFilmRenderNode.autoMovieInstanceSetNodeName(id)],
+          materials: [...new Set(Object.values(installation?.materials ?? {}))],
+          cost: null,
         };
       },
     ),

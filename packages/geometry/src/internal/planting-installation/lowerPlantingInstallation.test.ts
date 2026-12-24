@@ -31,8 +31,8 @@ const stem: IAutoMoviePlantingDomain = {
   },
   growth: { stage: 1, onset: 0 },
   pruning: { kind: "none" },
-  foliage: null,
-  budget: { maxBranches: 1, maxLeaves: 0 },
+  organs: [],
+  budget: { maxBranches: 1, maxOrgans: 0 },
 };
 
 const bed: IAutoMoviePlantingCluster = {
@@ -54,8 +54,6 @@ const pot: IAutoMoviePlantingInstallation = {
   cluster: "bed",
   kind: "potted",
   support: { kind: "boundary", boundary: "wall" },
-  branchMaterial: null,
-  leafMaterial: null,
   irrigation: null,
 };
 
@@ -119,16 +117,16 @@ test("derives one branching structure that every lobby member instances", () => 
   assert.deepEqual([frame.plant?.branches.length, frame.arrangement?.placements.length], [7, 6]);
 });
 
-test("grows foliage that outgrows its leaf cap up to that cap and tells it", () => {
+test("grows organs that outgrow their cap up to that cap and tells it", () => {
   const frame: IAutoMoviePlantingFrame = lowerPlantingInstallation({
     installation: plantingInstallation(),
     cluster: plantingCluster(),
-    domain: plantingRecipe({ foliage: { density: 4, minLevel: 1, size: { x: 0.05, y: 0.1, z: 0.05 }, scaleJitter: 0, rollJitter: 0 }, budget: { maxBranches: 64, maxLeaves: 2 } }),
+    domain: plantingRecipe({ organs: [{ id: "leaf", density: 4, minLevel: 1, size: { x: 0.05, y: 0.1, z: 0.05 }, scaleJitter: 0, rollJitter: 0 }], budget: { maxBranches: 64, maxOrgans: 2 } }),
   });
   assert.equal(frame.analysis.status, "derived");
   assert.equal(frame.plant?.branches.length, 7);
-  assert.equal(frame.plant?.leaves.length, 2);
-  assert.deepEqual(frame.plant?.findings?.map(({ path }) => path), ["$input.budget.maxLeaves"]);
+  assert.equal(frame.plant?.organs[0]?.places.length, 2);
+  assert.deepEqual(frame.plant?.findings?.map(({ path }) => path), ["$input.budget.maxOrgans"]);
 });
 
 test("runs nothing for a cluster of another recipe or an installation of another cluster", () => {

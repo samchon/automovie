@@ -79,7 +79,7 @@ export namespace IAutoMovieMeasureRenderSimulation {
      */
     triangles: number;
     /**
-     * Prior vertices plus measurable drawable bounds; missing planting costs
+     * Prior vertices plus measurable drawable bounds; costs that nobody states
      * are absent.
      */
     vertices: number;
@@ -88,10 +88,10 @@ export namespace IAutoMovieMeasureRenderSimulation {
      * multiplication.
      */
     drawCalls: number;
-    /** Prior slots plus effect caps and planting batch instance bounds. */
+    /** Prior slots plus effect caps and the instances that drawables state. */
     instanceSlots: number;
     /**
-     * Prior nodes plus effects, cloth, planting and domain-bound water
+     * Prior nodes plus effects, cloth, domain-bound water and all other
      * drawables.
      */
     simulatedNodes: number;

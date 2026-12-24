@@ -90,8 +90,8 @@ const stem: IAutoMoviePlantingDomain = {
   },
   growth: { stage: 1, onset: 0 },
   pruning: { kind: "none" },
-  foliage: null,
-  budget: { maxBranches: 1, maxLeaves: 0 },
+  organs: [],
+  budget: { maxBranches: 1, maxOrgans: 0 },
 };
 
 /** One member at `anchor` with unit scale and no yaw. */
@@ -122,8 +122,6 @@ function install(
     cluster: "bed",
     kind: "potted",
     support: { kind: "boundary", boundary: "wall" },
-    branchMaterial: null,
-    leafMaterial: null,
     irrigation: null,
     ...partial,
   };
@@ -438,11 +436,11 @@ describe("the lobby fern bed in its room", () => {
     assert.ok(check({ installations: [plantingInstallation(), plantingInstallation({ id: "roof-planting", cluster: "roof-bed" })], clusters: [plantingCluster(), plantingCluster({ id: "roof-bed" })] }).success);
   });
 
-  test("re-paths a recipe whose foliage outgrows its leaf cap instead of throwing", () => {
+  test("re-paths a recipe whose organs outgrow their cap instead of throwing", () => {
     refuses(
-      { domains: [plantingRecipe({ foliage: { density: 4, minLevel: 1, size: { x: 0.05, y: 0.1, z: 0.05 }, scaleJitter: 0, rollJitter: 0 }, budget: { maxBranches: 64, maxLeaves: 2 } })] },
+      { domains: [plantingRecipe({ organs: [{ id: "leaf", density: 4, minLevel: 1, size: { x: 0.05, y: 0.1, z: 0.05 }, scaleJitter: 0, rollJitter: 0 }], budget: { maxBranches: 64, maxOrgans: 2 } })] },
       "range",
-      "$input.domains[0].budget.maxLeaves",
+      "$input.domains[0].budget.maxOrgans",
     );
   });
 
@@ -475,7 +473,7 @@ describe("the lobby fern bed in its room", () => {
       plantingRecipe({
         structure: { ...plantingRecipe().structure, levels: 1, radius },
         growth: { stage, onset: 0 },
-        foliage: width === null ? null : { density: 2, minLevel: 0, size: { x: width, y: 1 / 8, z: 1 / 16 }, scaleJitter: 0, rollJitter: 0 },
+        organs: width === null ? [] : [{ id: "leaf", density: 2, minLevel: 0, size: { x: width, y: 1 / 8, z: 1 / 16 }, scaleJitter: 0, rollJitter: 0 }],
       });
     const fit = (domain: IAutoMoviePlantingDomain, xScale: number = 1, semantic: boolean = false): IAutoMovieConstraintValidation =>
       check({
@@ -500,7 +498,7 @@ describe("the lobby fern bed in its room", () => {
       indices: [0, 1, 2],
       skin: null,
     };
-    assert.ok(crosses(fit({ ...narrow, foliage: { ...narrow.foliage!, leaf: wide } })), "a leaf wider than the blade");
+    assert.ok(crosses(fit({ ...narrow, organs: [{ ...narrow.organs[0]!, mesh: wide }] })), "a leaf wider than the blade");
     assert.ok(fit(recipe(1 / 4, 1 / 2, 0)).success, "no growth, no volume");
     assert.ok(fit(recipe(1 / 4, 1 / 2), 1, true).success, "a semantic room");
   });

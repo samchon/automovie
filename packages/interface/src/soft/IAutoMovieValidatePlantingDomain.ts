@@ -4,7 +4,7 @@ import type { IAutoMoviePlantingDomain } from "./IAutoMoviePlantingDomain";
 export namespace IAutoMovieValidatePlantingDomain {
   /**
    * Recipe for checking scalar growth rules, sibling child identities, pruning,
-   * foliage and emission budgets. validatePlantingDomain checks version/metre
+   * organs and emission budgets. validatePlantingDomain checks version/metre
    * units and bounded levels before comparing plantingBudget's unpruned
    * population estimates to declared caps. It reports violations without
    * changing the recipe or emitting a tree; violations can retain authored
@@ -18,7 +18,7 @@ export namespace IAutoMovieValidatePlantingDomain {
    */
   export interface IProps {
     /**
-     * Structurally present recipe to inspect, including its own branch/leaf
+     * Structurally present recipe to inspect, including its own branch/organ
      * caps; it remains unchanged even when rejected.
      */
     domain: IAutoMoviePlantingDomain;

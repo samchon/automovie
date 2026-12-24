@@ -1,7 +1,7 @@
 import type { IAutoMoviePlantingState } from "@automovie/interface";
 
 /**
- * Produce a 32-bit FNV-1a diagnostic of selected branch and leaf geometry
+ * Produce a 32-bit FNV-1a diagnostic of selected branch and organ geometry
  * encoded as little-endian float64 bytes.
  */
 export function plantingStateDigest(state: IAutoMoviePlantingState): string {
@@ -14,7 +14,7 @@ export function plantingStateDigest(state: IAutoMoviePlantingState): string {
   }
   fold(state.stage);
   fold(state.branches.length);
-  fold(state.leaves.length);
+  fold(state.organs.length);
   for (const branch of state.branches) {
     fold(branch.level);
     fold(branch.start.x);
@@ -27,17 +27,20 @@ export function plantingStateDigest(state: IAutoMoviePlantingState): string {
     fold(branch.radiusEnd);
     fold(branch.pruned ? 1 : 0);
   }
-  for (const leaf of state.leaves) {
-    fold(leaf.translation.x);
-    fold(leaf.translation.y);
-    fold(leaf.translation.z);
-    fold(leaf.rotation.x);
-    fold(leaf.rotation.y);
-    fold(leaf.rotation.z);
-    fold(leaf.rotation.w);
-    fold(leaf.scale.x);
-    fold(leaf.scale.y);
-    fold(leaf.scale.z);
+  for (const { places } of state.organs) {
+    fold(places.length);
+    for (const { translation, rotation, scale } of places) {
+      fold(translation.x);
+      fold(translation.y);
+      fold(translation.z);
+      fold(rotation.x);
+      fold(rotation.y);
+      fold(rotation.z);
+      fold(rotation.w);
+      fold(scale.x);
+      fold(scale.y);
+      fold(scale.z);
+    }
   }
   return (hash >>> 0).toString(16).padStart(8, "0");
 }

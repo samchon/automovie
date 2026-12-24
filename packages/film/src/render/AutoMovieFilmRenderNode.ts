@@ -26,9 +26,12 @@ export namespace AutoMovieFilmRenderNode {
     return `water:${domain}`;
   }
 
-  /** Name of the viewer group drawing one planting cluster's batches. */
-  export function autoMoviePlantingNodeName(cluster: string): string {
-    return `planting:${cluster}`;
+  /**
+   * Name of the viewer group drawing the members of one instance set, which is
+   * also its semantic mask id.
+   */
+  export function autoMovieInstanceSetNodeName(instanceSet: string): string {
+    return `instance-set:${instanceSet}`;
   }
 
   /**

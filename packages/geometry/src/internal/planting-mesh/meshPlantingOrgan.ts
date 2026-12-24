@@ -1,26 +1,24 @@
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import type { IKeptPlantingLeaves } from "./IKeptPlantingLeaves";
+import type { IKeptPlantingOrgan } from "./IKeptPlantingOrgan";
 
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 
 /**
- * Place the leaf's mesh at every kept leaf, grown about its base, and write them
- * into one mesh.
+ * Place an organ's mesh at every kept place, grown about its base, and write
+ * them into one mesh.
  */
-export function meshPlantingLeaves(
-  kept: IKeptPlantingLeaves,
-  leaf: IAutoMovieMesh,
-): IAutoMovieMesh {
-  const width: number = leaf.positions.length / 3;
-  const corners: number = leaf.indices!.length;
-  const total: number = kept.leaves.length;
+export function meshPlantingOrgan(kept: IKeptPlantingOrgan): IAutoMovieMesh {
+  const { mesh }: IKeptPlantingOrgan = kept;
+  const width: number = mesh.positions.length / 3;
+  const corners: number = mesh.indices!.length;
+  const total: number = kept.places.length;
   const positions: number[] = new Array<number>(3 * width * total);
   const normals: number[] = new Array<number>(3 * width * total);
   const uvs: number[] = new Array<number>(2 * width * total);
   const indices: number[] = new Array<number>(corners * total);
-  for (const [at, { translation, rotation, scale }] of kept.leaves.entries()) {
+  for (const [at, { translation, rotation, scale }] of kept.places.entries()) {
     const x: IAutoMovieVector3 = rotateVector(rotation, { x: 1, y: 0, z: 0 });
     const y: IAutoMovieVector3 = rotateVector(rotation, { x: 0, y: 1, z: 0 });
     const z: IAutoMovieVector3 = rotateVector(rotation, { x: 0, y: 0, z: 1 });
@@ -40,24 +38,24 @@ export function meshPlantingLeaves(
       write(
         positions,
         3 * vertex,
-        leaf.positions[3 * from]! * scale.x * kept.growth,
-        ((leaf.positions[3 * from + 1]! + 0.5) * kept.growth - 0.5) * scale.y,
-        leaf.positions[3 * from + 2]! * scale.z * kept.growth,
+        mesh.positions[3 * from]! * scale.x * kept.growth,
+        ((mesh.positions[3 * from + 1]! + 0.5) * kept.growth - 0.5) * scale.y,
+        mesh.positions[3 * from + 2]! * scale.z * kept.growth,
       );
       positions[3 * vertex]! += translation.x;
       positions[3 * vertex + 1]! += translation.y;
       positions[3 * vertex + 2]! += translation.z;
       // Normals turn by the inverse of the scale.
-      const nx: number = leaf.normals![3 * from]! / scale.x;
-      const ny: number = leaf.normals![3 * from + 1]! / scale.y;
-      const nz: number = leaf.normals![3 * from + 2]! / scale.z;
+      const nx: number = mesh.normals![3 * from]! / scale.x;
+      const ny: number = mesh.normals![3 * from + 1]! / scale.y;
+      const nz: number = mesh.normals![3 * from + 2]! / scale.z;
       const size: number = Math.hypot(nx, ny, nz);
       write(normals, 3 * vertex, nx / size, ny / size, nz / size);
-      uvs[2 * vertex] = leaf.uvs![2 * from]!;
-      uvs[2 * vertex + 1] = leaf.uvs![2 * from + 1]!;
+      uvs[2 * vertex] = mesh.uvs![2 * from]!;
+      uvs[2 * vertex + 1] = mesh.uvs![2 * from + 1]!;
     }
     for (let corner: number = 0; corner < corners; ++corner)
-      indices[at * corners + corner] = at * width + leaf.indices![corner]!;
+      indices[at * corners + corner] = at * width + mesh.indices![corner]!;
   }
   return { positions, normals, uvs, indices, skin: null };
 }

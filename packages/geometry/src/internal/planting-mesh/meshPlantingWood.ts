@@ -26,7 +26,7 @@ const subtract = AutoMovieGeometryVector3.subtract;
  */
 export function meshPlantingWood(
   limbs: readonly IPlantingLimb[],
-  count: IAutoMoviePlantingMeshPlan.ICount,
+  count: Pick<IAutoMoviePlantingMeshPlan.IPart, "vertices" | "triangles">,
 ): IAutoMovieResult<IAutoMovieMesh, IAutoMovieGeometryError, null> {
   const positions: number[] = new Array<number>(3 * count.vertices);
   const normals: number[] = new Array<number>(3 * count.vertices);

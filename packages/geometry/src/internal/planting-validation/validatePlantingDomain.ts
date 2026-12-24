@@ -1,9 +1,9 @@
 import type {
   IAutoMovieConstraintValidation,
+  IAutoMoviePlantingAttachment,
   IAutoMoviePlantingBudget,
   IAutoMoviePlantingChild,
-  IAutoMoviePlantingFoliage,
-  IAutoMoviePlantingLeafAttachment,
+  IAutoMoviePlantingOrgan,
   IAutoMoviePlantingStructure,
   IAutoMovieValidatePlantingDomain,
   IAutoMovieViolationCollector,
@@ -12,6 +12,7 @@ import type {
 import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import { PLANTING_RECORD_BYTES } from "../planting-budget/PLANTING_RECORD_BYTES";
 import { plantingBudget } from "../planting-budget/plantingBudget";
+import { PLANTING_WOOD } from "../planting-mesh/PLANTING_WOOD";
 import { PROGRAM_HEAP_BYTES } from "../program-memory/PROGRAM_HEAP_BYTES";
 import { validateMesh } from "../shape-validation/validateMesh";
 import { direction } from "./direction";
@@ -212,95 +213,33 @@ export function validatePlantingDomain(
     );
   }
 
-  if (domain.foliage !== null) {
-    validatePlantingNumeric(
-      out,
-      `${root}.foliage.density`,
-      "foliage density",
-      domain.foliage.density,
-      0,
-      true,
-      Infinity,
-    );
-    validatePlantingInteger(
-      out,
-      `${root}.foliage.minLevel`,
-      "foliage minimum level",
-      domain.foliage.minLevel,
-      0,
-      Infinity,
-    );
+  // The wood takes the first id of the plant's parts.
+  const organIds = new Set<string>([PLANTING_WOOD]);
+  domain.organs.forEach((organ: IAutoMoviePlantingOrgan, index: number): void => {
+    const path: string = `${root}.organs[${index}]`;
+    if (organIds.has(organ.id))
+      out.push("type", `${path}.id`, `organ id "${organ.id}" is taken by another part`, organ.id);
+    organIds.add(organ.id);
+    validatePlantingNumeric(out, `${path}.density`, "organ density", organ.density, 0, true, Infinity);
+    validatePlantingInteger(out, `${path}.minLevel`, "organ minimum level", organ.minLevel, 0, Infinity);
     for (const axis of ["x", "y", "z"] as const)
-      validatePlantingNumeric(
-        out,
-        `${root}.foliage.size.${axis}`,
-        `leaf size ${axis}`,
-        domain.foliage.size[axis],
-        0,
-        true,
-        Infinity,
-      );
-    validatePlantingNumeric(
-      out,
-      `${root}.foliage.scaleJitter`,
-      "leaf scale jitter",
-      domain.foliage.scaleJitter,
-      0,
-      false,
-      1,
-    );
-    validatePlantingNumeric(
-      out,
-      `${root}.foliage.rollJitter`,
-      "leaf roll jitter",
-      domain.foliage.rollJitter,
-      0,
-      false,
-      1,
-    );
-    const { leaf }: IAutoMoviePlantingFoliage = domain.foliage;
-    if (leaf !== undefined) {
-      if (leaf.indices === null || leaf.normals === null || leaf.uvs === null)
-        out.push(
-          "type",
-          `${root}.foliage.leaf`,
-          "a plant's leaf needs indices, normals and texture coordinates",
-          null,
-        );
-      validateMesh(leaf, `${root}.foliage.leaf`, new Set(), out);
+      validatePlantingNumeric(out, `${path}.size.${axis}`, `organ size ${axis}`, organ.size[axis], 0, true, Infinity);
+    validatePlantingNumeric(out, `${path}.scaleJitter`, "organ scale jitter", organ.scaleJitter, 0, false, 1);
+    validatePlantingNumeric(out, `${path}.rollJitter`, "organ roll jitter", organ.rollJitter, 0, false, 1);
+    const { mesh }: IAutoMoviePlantingOrgan = organ;
+    if (mesh !== undefined) {
+      if (mesh.indices === null || mesh.normals === null || mesh.uvs === null)
+        out.push("type", `${path}.mesh`, "an organ of a plant needs indices, normals and texture coordinates", null);
+      validateMesh(mesh, `${path}.mesh`, new Set(), out);
     }
-    const attachment: IAutoMoviePlantingLeafAttachment | undefined =
-      domain.foliage.attachment;
+    const attachment: IAutoMoviePlantingAttachment | undefined = organ.attachment;
     if (attachment !== undefined) {
-      validatePlantingNumeric(
-        out,
-        `${root}.foliage.attachment.divergenceDeg`,
-        "leaf divergence",
-        attachment.divergenceDeg,
-        0,
-        false,
-        360,
-      );
-      validatePlantingNumeric(
-        out,
-        `${root}.foliage.attachment.petiole`,
-        "leaf petiole",
-        attachment.petiole,
-        0,
-        false,
-        Infinity,
-      );
-      validatePlantingNumeric(
-        out,
-        `${root}.foliage.attachment.insertionDeg`,
-        "leaf insertion",
-        attachment.insertionDeg,
-        0,
-        false,
-        180,
-      );
+      const at: string = `${path}.attachment`;
+      validatePlantingNumeric(out, `${at}.divergenceDeg`, "organ divergence", attachment.divergenceDeg, 0, false, 360);
+      validatePlantingNumeric(out, `${at}.petiole`, "organ petiole", attachment.petiole, 0, false, Infinity);
+      validatePlantingNumeric(out, `${at}.insertionDeg`, "organ insertion", attachment.insertionDeg, 0, false, 180);
     }
-  }
+  });
 
   validatePlantingInteger(
     out,
@@ -312,9 +251,9 @@ export function validatePlantingDomain(
   );
   validatePlantingInteger(
     out,
-    `${root}.budget.maxLeaves`,
-    "leaf cap",
-    domain.budget.maxLeaves,
+    `${root}.budget.maxOrgans`,
+    "organ cap",
+    domain.budget.maxOrgans,
     0,
     Infinity,
   );
@@ -355,31 +294,31 @@ export function validatePlantingDomain(
       budget.worstCaseBranches,
       Math.max(0, branchCap),
     );
-    const blades: number = Math.min(
-      budget.worstCaseLeaves,
-      Math.max(0, domain.budget.maxLeaves),
+    const organs: number = Math.min(
+      budget.worstCaseOrgans,
+      Math.max(0, domain.budget.maxOrgans),
     );
-    const bytes: number = (segments + blades) * PLANTING_RECORD_BYTES;
+    const bytes: number = (segments + organs) * PLANTING_RECORD_BYTES;
     if (bytes > PROGRAM_HEAP_BYTES)
       out.push(
         "range",
         `${root}.structure`,
-        `${segments} segments and ${blades} blades take ${bytes} bytes, but a program holds ${PROGRAM_HEAP_BYTES}`,
+        `${segments} segments and ${organs} organs take ${bytes} bytes, but a program holds ${PROGRAM_HEAP_BYTES}`,
         bytes,
         bytes - PROGRAM_HEAP_BYTES,
       );
-    // A recipe with no foliage rule bears nothing, so there is no emission to
-    // bound and the cap is only its own range check's business.
+    // A recipe without organs bears nothing, so there is no emission to bound and
+    // the cap is only its own range check's business.
     if (
-      domain.foliage !== null &&
-      budget.worstCaseLeaves > domain.budget.maxLeaves
+      domain.organs.length > 0 &&
+      budget.worstCaseOrgans > domain.budget.maxOrgans
     )
       out.push(
         "range",
-        `${root}.budget.maxLeaves`,
-        `the declared foliage rule bears ${budget.worstCaseLeaves} blades on an unpruned structure, which its own cap of ${domain.budget.maxLeaves} cuts off`,
-        domain.budget.maxLeaves,
-        budget.worstCaseLeaves - domain.budget.maxLeaves,
+        `${root}.budget.maxOrgans`,
+        `the declared organs number ${budget.worstCaseOrgans} on an unpruned structure, which its own cap of ${domain.budget.maxOrgans} cuts off`,
+        domain.budget.maxOrgans,
+        budget.worstCaseOrgans - domain.budget.maxOrgans,
       );
   }
 

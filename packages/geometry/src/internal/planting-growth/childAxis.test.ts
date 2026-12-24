@@ -31,8 +31,8 @@ function recipe(gravitropism: number, directionJitter: number): IAutoMoviePlanti
     },
     growth: { stage: 1, onset: 0 },
     pruning: { kind: "none" },
-    foliage: null,
-    budget: { maxBranches: 10, maxLeaves: 0 },
+    organs: [],
+    budget: { maxBranches: 10, maxOrgans: 0 },
   };
 }
 

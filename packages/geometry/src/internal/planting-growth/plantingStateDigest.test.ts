@@ -20,7 +20,7 @@ function state(stage: number, endY: number = 2): IAutoMoviePlantingState {
         pruned: false,
       },
     ],
-    leaves: [],
+    organs: [],
     bounds: null,
   };
 }

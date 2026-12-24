@@ -1,7 +1,7 @@
 import type { IAutoMovieCompiledShotSource } from "../../production/shot/IAutoMovieCompiledShotSource";
 import type { IAutoMovieRenderTextureResidency } from "../material/IAutoMovieRenderTextureResidency";
 import type { IAutoMovieRenderTextureSource } from "../material/IAutoMovieRenderTextureSource";
-import type { IAutoMovieRenderPlanting } from "./IAutoMovieRenderPlanting";
+import type { IAutoMovieRenderDrawable } from "./IAutoMovieRenderDrawable";
 import type { IAutoMovieRenderSoftPanel } from "./IAutoMovieRenderSoftPanel";
 import type { IAutoMovieRenderWaterBody } from "./IAutoMovieRenderWaterBody";
 
@@ -28,8 +28,8 @@ export namespace IAutoMovieRenderSubjectOfShot {
     waterBodies?: readonly IAutoMovieRenderWaterBody[];
     /** Declared cloth panels, if the production has any. */
     softBodies?: readonly IAutoMovieRenderSoftPanel[];
-    /** Declared planting clusters, if the production has any. */
-    plantings?: readonly IAutoMovieRenderPlanting[];
+    /** Anything else the shot draws, such as its planting clusters. */
+    drawables?: readonly IAutoMovieRenderDrawable[];
     /** Known texture dimensions, if the caller resolved the assets. */
     textures?: readonly IAutoMovieRenderTextureSource[];
     /** Other live scopes and context-retained texture storage, when not fresh. */

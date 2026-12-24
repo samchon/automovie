@@ -11,7 +11,6 @@ import type { IAutoMovieRenderTextureResidency } from "../material/IAutoMovieRen
 import type { IAutoMovieRenderTextureSource } from "../material/IAutoMovieRenderTextureSource";
 import type { IAutoMovieRenderDrawable } from "./IAutoMovieRenderDrawable";
 import type { IAutoMovieRenderFilm } from "./IAutoMovieRenderFilm";
-import type { IAutoMovieRenderPlanting } from "./IAutoMovieRenderPlanting";
 import type { IAutoMovieRenderSoftPanel } from "./IAutoMovieRenderSoftPanel";
 import type { IAutoMovieRenderWaterBody } from "./IAutoMovieRenderWaterBody";
 
@@ -74,17 +73,6 @@ export interface IAutoMovieRenderSubject {
   softBodies?: readonly IAutoMovieRenderSoftPanel[];
 
   /**
-   * Planting clusters the production grows.
-   *
-   * Like a panel, a bed of ferns is drawn geometry no scene node holds; unlike
-   * a panel, how finely one plant is drawn is the caller's choice, which is why
-   * the batching cost is exact here and the geometry cost is only as exact as
-   * the {@link IAutoMovieRenderPlanting.wood counts of one plant} the caller
-   * supplies.
-   */
-  plantings?: readonly IAutoMovieRenderPlanting[];
-
-  /**
    * Pictures the shot shows on `surface` affordances of placed props.
    *
    * Each track paints its whole face rectangle in the mask under
@@ -102,8 +90,8 @@ export interface IAutoMovieRenderSubject {
   flames?: readonly IAutoMovieFlameCue[];
 
   /**
-   * Anything else the frame draws, whatever it is: hair, smoke, a crowd of
-   * another program. The mask paints each in its own colour and the inventory
+   * Anything else the frame draws, whatever it is: hair, smoke, a bed of ferns,
+   * a crowd of another program. The mask paints each in its own colour and the inventory
    * counts what each costs, without knowing its kind.
    */
   drawables?: readonly IAutoMovieRenderDrawable[];

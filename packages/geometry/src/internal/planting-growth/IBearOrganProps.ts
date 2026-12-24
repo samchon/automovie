@@ -1,20 +1,20 @@
 import type {
-  IAutoMoviePlantingDomain,
+  IAutoMoviePlantingOrgan,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/** One grown branch whose leaves are borne. */
-export interface IBearLeavesProps {
-  /** The recipe. */
-  domain: IAutoMoviePlantingDomain;
+/** One organ and the grown branch that bears it. */
+export interface IBearOrganProps {
+  /** The organ. */
+  organ: IAutoMoviePlantingOrgan;
+
+  /** The recipe's seed. */
+  seed: number;
 
   /** The branch's id. */
   branch: string;
 
-  /** The branch's level, zero for the trunk. */
-  level: number;
-
-  /** The branch's seed key. */
+  /** The seed key of this organ on this branch. */
   key: number;
 
   /** The branch's base. */
@@ -32,6 +32,6 @@ export interface IBearLeavesProps {
   /** The branch's radius at the end of its grown length, metres. */
   radiusEnd: number;
 
-  /** The leaves that the branch bears, spread evenly over its length. */
+  /** How many the branch bears, spread evenly over its length. */
   count: number;
 }

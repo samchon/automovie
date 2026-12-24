@@ -33,12 +33,6 @@ export function validateInventory(
   }
   for (const [i, effect] of (subject.effects ?? []).entries())
     count(`$input.subject.effects[${i}].recipe.budget.maxParticles`, effect.recipe.budget.maxParticles, 1);
-  for (const [i, planting] of (subject.plantings ?? []).entries())
-    for (const part of ["wood", "leaves"] as const) {
-      const prototype = planting[part];
-      if (prototype) for (const field of ["triangles", "vertices"] as const)
-        count(`$input.subject.plantings[${i}].${part}.${field}`, prototype[field], 0);
-    }
   for (const [i, body] of (subject.waterBodies ?? []).entries())
     if (!body.domain) for (const field of ["cells", "particles"] as const) {
       const value: number | null = body[field];

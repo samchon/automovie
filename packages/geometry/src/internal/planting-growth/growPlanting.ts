@@ -1,10 +1,11 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieMesh,
   IAutoMoviePlantingBranch,
   IAutoMoviePlantingChild,
   IAutoMoviePlantingDomain,
-  IAutoMoviePlantingLeaf,
+  IAutoMoviePlantingGrownOrgan,
+  IAutoMoviePlantingOrgan,
+  IAutoMoviePlantingOrganPlace,
   IAutoMoviePlantingState,
   IAutoMoviePlantingStructure,
 } from "@automovie/interface";
@@ -13,7 +14,6 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
 import { AutoMovieGeometryRandom } from "../../random/AutoMovieGeometryRandom";
 import { missGeometry } from "../geometry-result/missGeometry";
 import { plantingCanopyBounds } from "../planting-bounds/plantingCanopyBounds";
-import { plantingLeaf } from "../planting-mesh/plantingLeaf";
 import { preparePlantingContainsPoint } from "../planting-pruning/preparePlantingContainsPoint";
 import { preparePlantingPruningDistance } from "../planting-pruning/preparePlantingPruningDistance";
 import { SALT_LENGTH } from "../planting-salts/SALT_LENGTH";
@@ -22,10 +22,10 @@ import type { IGrowPlantingEmitProps } from "./IGrowPlantingEmitProps";
 import type { IGrowPlantingEnd } from "./IGrowPlantingEnd";
 import type { IGrowPlantingTip } from "./IGrowPlantingTip";
 import type { IGrownPlantingBranch } from "./IGrownPlantingBranch";
-import { bearLeaves } from "./bearLeaves";
+import { bearOrgan } from "./bearOrgan";
 import { childAxis } from "./childAxis";
 import { jitter } from "./jitter";
-import { leavesOf } from "./leavesOf";
+import { organsOf } from "./organsOf";
 import { taperAt } from "./taperAt";
 import { unitOr } from "./unitOr";
 
@@ -33,15 +33,16 @@ const deriveSeed = AutoMovieGeometryRandom.deriveSeed;
 const mixSeed = AutoMovieGeometryMath.mixSeed;
 
 /**
- * Derive recipe-local depth-first branches and leaves at one normalized
+ * Derive recipe-local depth-first branches and what they bear at one normalized
  * growth stage, pruning emitted branches.
  *
  * The plant grows level by level. At the recipe's branch cap it keeps what grew
- * so far, so the finest twigs are missing first. At its leaf cap every
- * branch keeps the same share of its leaves. `findings` tells either.
+ * so far, so the finest twigs are missing first. At its organ cap every
+ * branch keeps the same share of what it bears. `findings` tells either.
  *
  * Each child draws from the stream of its own id under its parent, so adding,
- * dropping or reordering a sibling leaves it as it was. A child's radius may
+ * dropping or reordering a sibling leaves it as it was, and so does each organ
+ * on a branch. A child's radius may
  * follow its parent's taper at the fork. Both come from ProcThreeTree (68fe2ed,
  * `src/grow.js`, whose branch streams hash the branch's identity and whose
  * `childOriginCap` reads the parent's radius at the attachment).
@@ -67,10 +68,12 @@ export function growPlanting(
 
   const trunkKey: number = mixSeed(domain.seed, SALT_TRUNK);
   const forkRadiusRatio: number | undefined = structure.forkRadiusRatio;
-  // The leading 52 bits of each child id's hash, which a number holds exactly.
+  /** The leading 52 bits of an id's hash, which a number holds exactly. */
+  function idKey(kind: string, { id }: { id: string }): number {
+    return Number.parseInt(deriveSeed(kind, id).slice(0, 13), 16);
+  }
   const childKeys: number[] = structure.children.map(
-    (child: IAutoMoviePlantingChild): number =>
-      Number.parseInt(deriveSeed("planting-child", child.id).slice(0, 13), 16),
+    (child: IAutoMoviePlantingChild): number => idKey("planting-child", child),
   );
   // Every branch that may grow, level by level, with the ordinal of its parent
   // among the grown ones.
@@ -198,61 +201,74 @@ export function growPlanting(
     ({ branch }: IGrownPlantingBranch): IAutoMoviePlantingBranch => branch,
   );
 
-  const asked: number[] = ordered.map(
-    ({ props, length }: IGrownPlantingBranch): number =>
-      leavesOf(domain.foliage, props.level, length),
+  // How many each organ asks of each branch, organ by organ.
+  const asked: number[] = domain.organs.flatMap(
+    (organ: IAutoMoviePlantingOrgan): number[] =>
+      ordered.map(({ props, length }: IGrownPlantingBranch): number =>
+        organsOf(organ, props.level, length)
+      ),
   );
   const total: number = asked.reduce(
     (sum: number, count: number): number => sum + count,
     0,
   );
-  const room: number = Math.max(0, Math.floor(domain.budget.maxLeaves));
+  const room: number = Math.max(0, Math.floor(domain.budget.maxOrgans));
   if (total > room)
     findings.push(
       missGeometry(
         "construction",
-        `planting "${domain.id}" bears ${total} leaves, more than its cap of ${domain.budget.maxLeaves}; every branch keeps the same share of its own`,
+        `planting "${domain.id}" bears ${total} organs, more than its cap of ${domain.budget.maxOrgans}; every branch keeps the same share of its own`,
         {
-          path: "$input.budget.maxLeaves",
-          value: domain.budget.maxLeaves,
-          expected: `A cap of at least ${total} leaves.`,
+          path: "$input.budget.maxOrgans",
+          value: domain.budget.maxOrgans,
+          expected: `A cap of at least ${total} organs.`,
           fix: "Raise the cap, or state a lower density.",
         },
       ),
     );
-  // The leaves up to a branch, cut to the cap: the shares of all branches add
-  // up to the cap without a rest.
+  // The organs up to a branch, cut to the cap: the shares of all add up to the
+  // cap without a rest.
   function keep(count: number): number {
     return total <= room ? count : Math.floor((count / total) * room);
   }
-  const leaves: IAutoMoviePlantingLeaf[] = [];
+  let next: number = 0;
   let before: number = 0;
-  for (const [index, { branch, props, length }] of ordered.entries()) {
-    const after: number = before + asked[index]!;
-    for (const leaf of bearLeaves({
-      domain,
-      branch: props.id,
-      level: props.level,
-      key: props.key,
-      base: props.base,
-      axis: props.axis,
-      length,
-      radiusStart: branch.radiusStart,
-      radiusEnd: branch.radiusEnd,
-      count: keep(after) - keep(before),
-    }))
-      leaves.push(leaf);
-    before = after;
-  }
+  const organs: IAutoMoviePlantingGrownOrgan[] = domain.organs.map(
+    (organ: IAutoMoviePlantingOrgan): IAutoMoviePlantingGrownOrgan => {
+      const organKey: number = idKey("planting-organ", organ);
+      const places: IAutoMoviePlantingOrganPlace[] = ordered.flatMap(
+        ({ branch, props, length }: IGrownPlantingBranch): IAutoMoviePlantingOrganPlace[] => {
+          const after: number = before + asked[next++]!;
+          const count: number = keep(after) - keep(before);
+          before = after;
+          return bearOrgan({
+            organ,
+            seed: domain.seed,
+            branch: props.id,
+            key: mixSeed(organKey, props.key),
+            base: props.base,
+            axis: props.axis,
+            length,
+            radiusStart: branch.radiusStart,
+            radiusEnd: branch.radiusEnd,
+            count,
+          });
+        },
+      );
+      return {
+        id: organ.id,
+        ...(organ.mesh === undefined ? {} : { mesh: organ.mesh }),
+        places,
+      };
+    },
+  );
 
-  const leaf: IAutoMovieMesh | undefined = domain.foliage?.leaf;
   return {
     domain: domain.id,
     stage: domain.growth.stage,
     branches,
-    leaves,
-    ...(leaf === undefined ? {} : { leaf }),
-    bounds: plantingCanopyBounds(branches, leaves, plantingLeaf({ leaf })),
+    organs,
+    bounds: plantingCanopyBounds(branches, organs),
     ...(findings.length === 0 ? {} : { findings }),
   };
 }

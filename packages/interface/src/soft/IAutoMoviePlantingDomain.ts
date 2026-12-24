@@ -1,16 +1,16 @@
-import type { IAutoMoviePlantingFoliage } from "./IAutoMoviePlantingFoliage";
 import type { IAutoMoviePlantingGrowth } from "./IAutoMoviePlantingGrowth";
 import type { IAutoMoviePlantingLimits } from "./IAutoMoviePlantingLimits";
+import type { IAutoMoviePlantingOrgan } from "./IAutoMoviePlantingOrgan";
 import type { IAutoMoviePlantingStructure } from "./IAutoMoviePlantingStructure";
 import type { IAutoMoviePruningEnvelope } from "./IAutoMoviePruningEnvelope";
 
 /**
  * One deterministic planting recipe: a branching structure, a growth state, a
- * pruning envelope and a foliage rule.
+ * pruning envelope and the organs that the branches bear.
  *
  * There is **no species catalogue** here, and there will not be one. A fern, a
  * ficus, a wall of ivy and an aquatic reed differ by branching angles, ratios,
- * growth direction and leaf density, not by a name the engine would have to
+ * growth direction and organs, not by a name the engine would have to
  * recognise; shipping a `"monstera"` preset would be shipping content dressed
  * as capability. What a customer models is theirs. What this record provides is
  * the general parametric law and the deterministic derivation of it.
@@ -52,12 +52,15 @@ export interface IAutoMoviePlantingDomain {
 
   /**
    * Recipe-frame centreline pruning envelope; it does not clip stem thickness
-   * or leaf cards.
+   * or organs.
    */
   pruning: IAutoMoviePruningEnvelope;
 
-  /** The leaf rule, or `null` for a bare structure such as a winter branch. */
-  foliage: IAutoMoviePlantingFoliage | null;
+  /**
+   * What the branches bear, such as leaves, blossoms and fruit. A bare structure,
+   * such as a winter branch, has none.
+   */
+  organs: IAutoMoviePlantingOrgan[];
 
   /** Hard caps this recipe promises to stay inside. */
   budget: IAutoMoviePlantingLimits;

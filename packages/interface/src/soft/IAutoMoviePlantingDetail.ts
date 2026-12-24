@@ -1,6 +1,6 @@
 /**
  * How finely a grown plant is drawn. A coarser level raises the lengths and
- * lowers the leaf share; the plant itself stays as it grew, so what a coarse
+ * lowers the organ share; the plant itself stays as it grew, so what a coarse
  * level draws, every finer one draws too.
  */
 export interface IAutoMoviePlantingDetail {
@@ -37,18 +37,18 @@ export interface IAutoMoviePlantingDetail {
   joinDeg: number;
 
   /**
-   * Share of the leaves kept, by a rank each leaf takes from its id.
+   * Share of each kind of organ kept, by a rank each one takes from its id.
    *
    * @minimum 0
    * @maximum 1
    */
-  leafShare: number;
+  organShare: number;
 
   /**
-   * Largest factor on a kept leaf's length and width. Kept leaves grow about
-   * their bases until they cover what all the leaves covered, or to this.
+   * Largest factor on a kept organ's size. Kept organs grow about their bases
+   * until they cover what all of their kind covered, or to this.
    *
    * @minimum 1
    */
-  maxLeafGrowth: number;
+  maxOrganGrowth: number;
 }

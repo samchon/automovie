@@ -1,4 +1,4 @@
-/** Explicit branch and leaf population caps for one planting recipe. */
+/** Explicit branch and organ population caps for one planting recipe. */
 export interface IAutoMoviePlantingLimits {
   /**
    * Branch segments this recipe may emit; a positive integer.
@@ -8,9 +8,9 @@ export interface IAutoMoviePlantingLimits {
   maxBranches: number;
 
   /**
-   * Leaf occurrences this recipe may emit; a non-negative integer.
+   * Organs of all kinds this recipe may emit; a non-negative integer.
    *
    * @minimum 0
    */
-  maxLeaves: number;
+  maxOrgans: number;
 }

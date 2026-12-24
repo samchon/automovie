@@ -1,14 +1,6 @@
 import type { IFrameDrawableGap } from "./IFrameDrawableGap";
 
 export const FRAME_DRAWABLE_GAPS = {
-  prototype: {
-    metrics: ["triangles", "vertices", "geometryBytes"],
-    status: "not-run",
-    reason: (count: number, first: string): string =>
-      `${count} planting cluster(s) state no drawn prototype cost, starting with "${first}"`,
-    remedy:
-      "pass the vertex and triangle counts of one plant's wood and leaves, as its mesh plan states them, in the subject's plantings list",
-  },
   solver: {
     metrics: ["fluidCells", "fluidParticles"],
     status: "unsupported",

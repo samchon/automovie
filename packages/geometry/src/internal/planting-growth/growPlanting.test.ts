@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMoviePlantingDomain,
-  IAutoMoviePlantingFoliage,
+  IAutoMoviePlantingOrgan,
+  IAutoMoviePlantingOrganPlace,
   IAutoMoviePlantingState,
   IAutoMoviePruningEnvelope,
   IAutoMovieQuaternion,
@@ -12,6 +13,11 @@ import type {
 import { plantingRecipe } from "../test/render/plantingRecipe";
 import { growPlanting } from "./growPlanting";
 import { plantingStateDigest } from "./plantingStateDigest";
+
+/** All that a plant bears, organ after organ. */
+function borne(state: IAutoMoviePlantingState): IAutoMoviePlantingOrganPlace[] {
+  return state.organs.flatMap(({ places }) => places);
+}
 
 /** An upright 2 m trunk of radius 0.1 with one upright child at its tip. */
 function recipe(
@@ -39,8 +45,8 @@ function recipe(
     },
     growth: { stage, onset: 0 },
     pruning,
-    foliage: null,
-    budget: { maxBranches, maxLeaves: 0 },
+    organs: [],
+    budget: { maxBranches, maxOrgans: 0 },
   };
 }
 
@@ -60,7 +66,7 @@ test("grows the full trunk at stage one and bounds it", () => {
         pruned: false,
       },
     ],
-    leaves: [],
+    organs: [],
     bounds: { min: { x: -0.1, y: 0, z: -0.1 }, max: { x: 0.1, y: 2, z: 0.1 } },
   } satisfies IAutoMoviePlantingState);
 });
@@ -135,7 +141,7 @@ describe("the default fern's growth stages", () => {
 
   test("emerges nothing at stage zero and only a half-length trunk at a quarter stage", () => {
     const dormant: IAutoMoviePlantingState = at(0);
-    assert.deepEqual([dormant.branches.length, dormant.leaves.length, dormant.bounds, dormant.stage, dormant.domain], [0, 0, null, 0, "fern"]);
+    assert.deepEqual([dormant.branches.length, borne(dormant).length, dormant.bounds, dormant.stage, dormant.domain], [0, 0, null, 0, "fern"]);
     const young: IAutoMoviePlantingState = at(0.25);
     assert.equal(young.branches.length, 1);
     const [trunk] = young.branches;
@@ -175,7 +181,7 @@ describe("the default fern's growth stages", () => {
 
   test("extends a single level with no onset exactly by its stage", () => {
     const single: IAutoMoviePlantingState = growPlanting(
-      plantingRecipe({ structure: { ...plantingRecipe().structure, levels: 1 }, growth: { stage: 0.375, onset: 0 }, budget: { maxBranches: 4, maxLeaves: 0 } }),
+      plantingRecipe({ structure: { ...plantingRecipe().structure, levels: 1 }, growth: { stage: 0.375, onset: 0 }, budget: { maxBranches: 4, maxOrgans: 0 } }),
     );
     assert.equal(single.branches.length, 1);
     assert.ok(near(span(single.branches[0]!), 0.375));
@@ -193,7 +199,7 @@ describe("the default fern's fork radii", () => {
           ...(ratio === undefined ? {} : { forkRadiusRatio: ratio }),
         },
         pruning,
-        budget: { maxBranches: 64, maxLeaves: 0 },
+        budget: { maxBranches: 64, maxOrgans: 0 },
       }),
     );
   };
@@ -235,7 +241,7 @@ describe("the default fern's child frames", () => {
         gravitropism: props.gravitropism ?? 0,
         directionJitter: props.directionJitter ?? 0,
       },
-      budget: { maxBranches: 8, maxLeaves: 0 },
+      budget: { maxBranches: 8, maxOrgans: 0 },
     });
   const childDirection = (domain: IAutoMoviePlantingDomain): IAutoMovieVector3 => {
     const child = growPlanting(domain).branches[1]!;
@@ -270,24 +276,24 @@ describe("the default fern's child frames", () => {
 });
 
 describe("the default fern's foliage", () => {
-  const PLAIN: IAutoMoviePlantingFoliage = { density: 4, minLevel: 1, size: { x: 0.05, y: 0.1, z: 0.05 }, scaleJitter: 0, rollJitter: 0 };
-  const leafed = (foliage: IAutoMoviePlantingFoliage | null, axis: IAutoMovieVector3 = { x: 0, y: 1, z: 0 }): IAutoMoviePlantingState =>
-    growPlanting(plantingRecipe({ structure: { ...plantingRecipe().structure, axis }, foliage }));
+  const PLAIN: IAutoMoviePlantingOrgan = { id: "leaf", density: 4, minLevel: 1, size: { x: 0.05, y: 0.1, z: 0.05 }, scaleJitter: 0, rollJitter: 0 };
+  const leafed = (organ: IAutoMoviePlantingOrgan | null, axis: IAutoMovieVector3 = { x: 0, y: 1, z: 0 }): IAutoMoviePlantingState =>
+    growPlanting(plantingRecipe({ structure: { ...plantingRecipe().structure, axis }, organs: organ === null ? [] : [organ] }));
   const unit = (q: IAutoMovieQuaternion): boolean => near(Math.hypot(q.x, q.y, q.z, q.w), 1, 1e-12);
-  const on = (state: IAutoMoviePlantingState, branch: string): number => state.leaves.filter((leaf): boolean => leaf.branch === branch).length;
+  const on = (state: IAutoMoviePlantingState, branch: string): number => borne(state).filter((leaf): boolean => leaf.branch === branch).length;
 
   test("bears floor(density x length) leaves on each branch from the minimum level", () => {
     const plain: IAutoMoviePlantingState = leafed(PLAIN);
-    assert.equal(leafed(null).leaves.length, 0);
+    assert.equal(borne(leafed(null)).length, 0);
     // Two 0.5 m first-order branches bear 2 each, four 0.25 m second-order ones 1 each.
-    assert.deepEqual([plain.leaves.length, on(plain, "trunk/a"), on(plain, "trunk/a/a"), on(plain, "trunk")], [8, 2, 1, 0]);
+    assert.deepEqual([borne(plain).length, on(plain, "trunk/a"), on(plain, "trunk/a/a"), on(plain, "trunk")], [8, 2, 1, 0]);
     // From level 0 the 1 m trunk bears 4.
     assert.equal(on(leafed({ ...PLAIN, minLevel: 0 }), "trunk"), 4);
-    assert.ok(plain.leaves.every((leaf): boolean => plain.branches.some((branch): boolean => branch.id === leaf.branch)));
+    assert.ok(borne(plain).every((leaf): boolean => plain.branches.some((branch): boolean => branch.id === leaf.branch)));
   });
 
   test("places a leaf by a full transform carrying the blade's +y onto its branch by the shortest arc", () => {
-    const [first] = leafed(PLAIN).leaves;
+    const [first] = borne(leafed(PLAIN));
     // At (k + 1/2)/n = 1/4 of the 45-degree branch: (0, 0.5, 0) + 0.125 (1, 1, 0)/sqrt 2.
     const step: number = 0.125 / Math.SQRT2;
     assert.deepEqual([first!.branch, first!.id], ["trunk/a", "trunk/a:leaf#0"]);
@@ -296,21 +302,42 @@ describe("the default fern's foliage", () => {
     const expected: number[] = [0, 0, -Math.sqrt((1 - Math.SQRT1_2) / 2), Math.sqrt((1 + Math.SQRT1_2) / 2)];
     assert.ok([first!.rotation.x, first!.rotation.y, first!.rotation.z, first!.rotation.w].every((value: number, axis: number): boolean => near(value, expected[axis]!)));
     assert.deepEqual(first!.scale, PLAIN.size);
-    assert.ok(leafed(PLAIN).leaves.every((leaf): boolean => unit(leaf.rotation)));
+    assert.ok(borne(leafed(PLAIN)).every((leaf): boolean => unit(leaf.rotation)));
   });
 
   test("takes the half turn about +x on an exactly antiparallel branch", () => {
-    const trunkLeaf = leafed({ ...PLAIN, minLevel: 0 }, { x: 0, y: -1, z: 0 }).leaves.find((leaf): boolean => leaf.branch === "trunk")!;
+    const trunkLeaf = borne(leafed({ ...PLAIN, minLevel: 0 }, { x: 0, y: -1, z: 0 })).find((leaf): boolean => leaf.branch === "trunk")!;
     assert.ok(close(trunkLeaf.rotation, { x: 1, y: 0, z: 0 }));
     assert.ok(Object.is(trunkLeaf.rotation.w, 0));
   });
 
   test("varies seeded scale and roll inside the declared jitter, keeping unit rotations", () => {
-    const varied = leafed({ ...PLAIN, scaleJitter: 0.5, rollJitter: 1 }).leaves;
+    const varied = borne(leafed({ ...PLAIN, scaleJitter: 0.5, rollJitter: 1 }));
     assert.ok(new Set(varied.map((leaf): number => leaf.scale.y)).size > 1);
     assert.ok(varied.every((leaf): boolean => leaf.scale.y >= 0.05 && leaf.scale.y <= 0.15));
     assert.ok(new Set(varied.map((leaf): number => leaf.rotation.w)).size > 1);
     assert.ok(varied.every((leaf): boolean => unit(leaf.rotation)));
+  });
+});
+
+describe("a plant that bears several organs", () => {
+  const leaf: IAutoMoviePlantingOrgan = { id: "leaf", density: 8, minLevel: 1, size: { x: 0.05, y: 0.1, z: 0.05 }, scaleJitter: 0.5, rollJitter: 1 };
+  const fruit: IAutoMoviePlantingOrgan = { ...leaf, id: "fruit", density: 4 };
+
+  test("grows each as it grows alone, in the recipe's order and from streams of its own", () => {
+    const both: IAutoMoviePlantingState = growPlanting(plantingRecipe({ organs: [leaf, fruit] }));
+    assert.deepEqual(both.organs.map(({ id }) => id), ["leaf", "fruit"]);
+    assert.deepEqual(both.organs[0], growPlanting(plantingRecipe({ organs: [leaf] })).organs[0]);
+    assert.deepEqual(both.organs[1], growPlanting(plantingRecipe({ organs: [fruit] })).organs[0]);
+    const other: IAutoMoviePlantingState = growPlanting(plantingRecipe({ organs: [{ ...leaf, id: "blossom" }] }));
+    assert.notDeepEqual(borne(other).map(({ rotation }) => rotation), both.organs[0]!.places.map(({ rotation }) => rotation));
+  });
+
+  test("thins all of them by one share at the cap", () => {
+    const whole: IAutoMoviePlantingState = growPlanting(plantingRecipe({ organs: [leaf, fruit] }));
+    const total: number = borne(whole).length;
+    const cut: IAutoMoviePlantingState = growPlanting(plantingRecipe({ organs: [leaf, fruit], budget: { maxBranches: 64, maxOrgans: total / 2 } }));
+    assert.deepEqual(cut.organs.map(({ places }) => places.length), whole.organs.map(({ places }) => places.length / 2));
   });
 });
 
@@ -364,7 +391,7 @@ describe("the default fern's seeded determinism", () => {
     plantingRecipe({
       seed,
       structure: { ...plantingRecipe().structure, directionJitter: 0.5, lengthJitter: 0.5, gravitropism: 0.25 },
-      foliage: { density: 6, minLevel: 0, size: { x: 0.05, y: 0.125, z: 0.05 }, scaleJitter: 0.5, rollJitter: 1 },
+      organs: [{ id: "leaf", density: 6, minLevel: 0, size: { x: 0.05, y: 0.125, z: 0.05 }, scaleJitter: 0.5, rollJitter: 1 }],
     });
   const lengths = (state: IAutoMoviePlantingState, level: number): number[] => state.branches.filter((branch): boolean => branch.level === level).map(span);
   const once: IAutoMoviePlantingState = growPlanting(jittered(20_260_810));
@@ -384,7 +411,7 @@ describe("the default fern's seeded determinism", () => {
       const own = (branch: string): boolean => new RegExp(`^trunk(/${id})+$`).test(branch);
       return {
         branches: state.branches.filter((branch): boolean => own(branch.id)),
-        leaves: state.leaves.filter((leaf): boolean => own(leaf.branch)),
+        leaves: borne(state).filter((leaf): boolean => own(leaf.branch)),
       };
     };
     const c = { id: "c", direction: { x: 0, y: 1, z: 1 }, offset: 0.75 };
@@ -405,30 +432,30 @@ describe("the default fern's seeded determinism", () => {
   });
 
   test("grows whole levels first and thins the leaves of all branches alike at the caps", () => {
-    const leaves = (density: number, minLevel: number, maxLeaves: number): IAutoMoviePlantingDomain =>
-      plantingRecipe({ foliage: { density, minLevel, size: { x: 0.05, y: 0.1, z: 0.05 }, scaleJitter: 0, rollJitter: 0 }, budget: { maxBranches: 64, maxLeaves } });
+    const leaves = (density: number, minLevel: number, maxOrgans: number): IAutoMoviePlantingDomain =>
+      plantingRecipe({ organs: [{ id: "leaf", density, minLevel, size: { x: 0.05, y: 0.1, z: 0.05 }, scaleJitter: 0, rollJitter: 0 }], budget: { maxBranches: 64, maxOrgans } });
     const full: IAutoMoviePlantingState = growPlanting(plantingRecipe());
-    const cut: IAutoMoviePlantingState = growPlanting(plantingRecipe({ budget: { maxBranches: 3, maxLeaves: 512 } }));
+    const cut: IAutoMoviePlantingState = growPlanting(plantingRecipe({ budget: { maxBranches: 3, maxOrgans: 512 } }));
     // The trunk and both of its children, none of the third level.
     assert.deepEqual(cut.branches, full.branches.filter((branch): boolean => branch.level < 2));
     assert.deepEqual(cut.findings?.map(({ path }) => path), ["$input.budget.maxBranches"]);
 
     // Two limbs ask two leaves each and four twigs one each: 8 in all.
     const whole: IAutoMoviePlantingState = growPlanting(leaves(4, 1, 8));
-    assert.equal(whole.leaves.length, 8);
+    assert.equal(borne(whole).length, 8);
     assert.equal(whole.findings, undefined);
     const half: IAutoMoviePlantingState = growPlanting(leaves(4, 1, 4));
-    assert.equal(half.leaves.length, 4);
+    assert.equal(borne(half).length, 4);
     // Each half of the plant bears half of what is left.
-    assert.equal(half.leaves.filter((leaf): boolean => leaf.branch.startsWith("trunk/a")).length, 2);
-    assert.deepEqual(half.findings?.map(({ path }) => path), ["$input.budget.maxLeaves"]);
+    assert.equal(borne(half).filter((leaf): boolean => leaf.branch.startsWith("trunk/a")).length, 2);
+    assert.deepEqual(half.findings?.map(({ path }) => path), ["$input.budget.maxOrgans"]);
 
     // A trillion leaves a metre allocate no more than the cap.
-    assert.equal(growPlanting(leaves(1e12, 0, 16)).leaves.length, 16);
+    assert.equal(borne(growPlanting(leaves(1e12, 0, 16))).length, 16);
   });
 
   test("leaves the digest of the shape without what is told of it", () => {
-    const cut: IAutoMoviePlantingState = growPlanting(plantingRecipe({ budget: { maxBranches: 3, maxLeaves: 512 } }));
+    const cut: IAutoMoviePlantingState = growPlanting(plantingRecipe({ budget: { maxBranches: 3, maxOrgans: 512 } }));
     const { findings, ...shape }: IAutoMoviePlantingState = cut;
     assert.equal(findings?.length, 1);
     assert.equal(plantingStateDigest(shape), plantingStateDigest(cut));
