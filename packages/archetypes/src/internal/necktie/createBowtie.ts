@@ -8,6 +8,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { cordOf } from "../yielding-parts/cordOf";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { NECKTIE_LIMITS } from "./NECKTIE_LIMITS";
 import { NECKTIE_UNITS } from "./NECKTIE_UNITS";
@@ -15,7 +16,7 @@ import { NECKTIE_UNITS } from "./NECKTIE_UNITS";
 /**
  * Two wings about a centre knot with the band behind, front toward `+Z`.
  *
- * `band` is closed and stiff. The author sets it to the neck.
+ * A measured `band` is a limp ring that is fast at the knot.
  */
 export function createBowtie(
   params: AutoMovieArchetypeNecktie.IBowtieParams,
@@ -24,7 +25,7 @@ export function createBowtie(
   AutoMovieArchetypeNecktie.Affordance,
   AutoMovieArchetypeNecktie.Dimension
 > {
-  const { kind: _kind, location, id, sheet, ...fixed } = params;
+  const { kind: _kind, location, id, sheet, collar: matter, ...fixed } = params;
   const limp = sheetOf(sheet, "x", ["knot"]);
   const wingSpan = quantity("wingSpan");
   const wingHeight = quantity("wingHeight");
@@ -153,6 +154,7 @@ export function createBowtie(
         },
         color: "#16161a",
         surface: "fabric",
+        ...cordOf(matter, ["knot"]),
       },
     ],
     connections: [

@@ -64,8 +64,6 @@ const MOUTH = {
  * The spine is as high as the space between the hides. It turns about its lower
  * inner edge and the upper leaf about its upper inner edge, each by half of the
  * opening, so that both hides and the spine end in one plane at 180 degrees.
- *
- * Hide, spine and liners are stiff plates.
  */
 export function createWalletArchetype(
   { location, id, ...stated }: AutoMovieArchetypeWallet.IParams,

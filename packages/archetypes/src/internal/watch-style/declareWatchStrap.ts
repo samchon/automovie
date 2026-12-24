@@ -17,7 +17,7 @@ import { sheetOf } from "../yielding-parts/sheetOf";
  * The strap with the case seated on it: a straight band along Z, or a ring
  * round an oval wrist whose axis runs along X.
  *
- * A flat strap stays open, and a closed one is stiff and fits the stated wrist.
+ * A flat strap lies open, and a closed one fits the stated wrist.
  *
  * @param worn Whether the strap is closed round a wrist.
  * @param sheet What was measured of a flat strap; absent, it is stiff.

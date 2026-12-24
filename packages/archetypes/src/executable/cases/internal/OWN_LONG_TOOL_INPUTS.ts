@@ -23,7 +23,11 @@ export const OWN_LONG_TOOL_INPUTS = {
   fishingRod: {
     kind: "fishingRod", location, length: 3, shaftDiameter: 0.028,
     gripLength: 0.3, blankDiameter: 0.01, mass: 0.25,
-    bend: { shortest: 0.7, longest: 0.4 },
+    bend: {
+      shortest: 0.7,
+      longest: 0.4,
+      form: [{ at: 0, bend: 1 }, { at: 0.5, bend: 0.4 }, { at: 1, bend: 0.1 }],
+    },
   },
   forestAxe: {
     kind: "forestAxe", location, length: 0.8, edge: 0.11, headLength: 0.19,

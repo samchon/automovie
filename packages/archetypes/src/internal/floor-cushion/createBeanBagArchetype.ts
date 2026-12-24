@@ -11,11 +11,7 @@ import { carryHandle } from "./carryHandle";
 import { drawFloorCushion } from "./drawFloorCushion";
 import { sitting } from "../contact-surfaces/sitting";
 
-/**
- * A bean bag: a slumped round bag with a raised back bolster.
- *
- * The bag keeps the stated profile, however full it is.
- */
+/** A bean bag: a slumped round bag with a raised back bolster. */
 export function createBeanBagArchetype(
   params: AutoMovieArchetypeFloorCushion.IBeanBagParams,
   seed?: number,

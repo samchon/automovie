@@ -23,10 +23,12 @@ interface Options {
     /**
      * How the blank bends: its ends come within `shortest` of its length, 0.5
      * when absent, in links of at most `longest` metres, 0.2 when absent, by at
-     * most `halvings` halvings, 5 when absent.
+     * most `halvings` halvings, 5 when absent. `form` spreads the bend from the
+     * tip, at 0, to the handle, at 1: a fast rod bends most near its tip. Even when
+     * absent.
      */
     bend?: Partial<
-      Pick<IAutoMovieModelBend, "shortest" | "longest" | "halvings">
+      Pick<IAutoMovieModelBend, "shortest" | "longest" | "halvings" | "form">
     >;
   };
   forestAxe: {

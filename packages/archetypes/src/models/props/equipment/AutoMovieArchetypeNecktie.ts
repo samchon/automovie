@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
@@ -14,8 +15,8 @@ import { createNecktie } from "../../../internal/necktie/createNecktie";
 export namespace AutoMovieArchetypeNecktie {
   /**
    * Declare neckwear standing on its lowest point, front toward `+Z`, its
-   * collar loop behind toward `-Z`. The loop is a closed, rigid ring: it neither
-   * opens nor widens as the knot goes down.
+   * collar loop behind toward `-Z`. The loop is closed. With its measured `collar`
+   * it is limp and fast at the knot, and without it a rigid ring.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
@@ -134,6 +135,12 @@ export namespace AutoMovieArchetypeNecktie {
 
     /** Scene object ID, defaulting to the kind's name. */
     id?: string;
+
+    /**
+     * What was measured of the whole cross section of the loop round the neck. Without
+     * it the loop is a rigid ring.
+     */
+    collar?: IAutoMovieModelLine.IMatter;
   }
 
   /** Every measurement's unit. */

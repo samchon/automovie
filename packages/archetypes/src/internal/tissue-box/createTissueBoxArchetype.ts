@@ -44,7 +44,7 @@ const LAWS = {
  * one standing gathered in the slot.
  *
  * A measured tissue is limp above the slot, which holds it gathered; else it is
- * one stiff sheet. The next one does not follow it.
+ * one stiff sheet.
  */
 export function createTissueBoxArchetype(
   params: AutoMovieArchetypeTissueBox.IParams,

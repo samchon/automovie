@@ -13,8 +13,7 @@ import { drawLongImplement } from "./drawLongImplement";
  * A fishing rod standing on its butt, gripped round its handle and casting from
  * its tip. The blank bends between the tip and the handle.
  *
- * The blank has one thickness and one stiffness from its handle to its tip, so
- * it bends alike along its length.
+ * The bend is even along the blank unless its author states its `form`.
  */
 export function createFishingRodArchetype(
   params: AutoMovieArchetypeFishingRod.IParams,
@@ -66,6 +65,7 @@ export function createFishingRodArchetype(
         shortest: params.bend?.shortest ?? 0.5,
         longest: params.bend?.longest ?? 0.2,
         halvings: params.bend?.halvings ?? 5,
+        ...(params.bend?.form === undefined ? {} : { form: params.bend.form }),
       },
     ],
     sites: touching([

@@ -8,6 +8,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { cordOf } from "../yielding-parts/cordOf";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { NECKTIE_LIMITS } from "./NECKTIE_LIMITS";
 import { NECKTIE_UNITS } from "./NECKTIE_UNITS";
@@ -15,7 +16,7 @@ import { NECKTIE_UNITS } from "./NECKTIE_UNITS";
 /**
  * A four-in-hand hanging from its knot, its front toward `+Z`.
  *
- * `loop` is closed and stiff. The author sets it to the neck.
+ * A measured `loop` is a limp ring that is fast at the knot.
  */
 export function createNecktie(
   params: AutoMovieArchetypeNecktie.INecktieParams,
@@ -24,7 +25,7 @@ export function createNecktie(
   AutoMovieArchetypeNecktie.Affordance,
   AutoMovieArchetypeNecktie.Dimension
 > {
-  const { kind: _kind, location, id, sheet, ...fixed } = params;
+  const { kind: _kind, location, id, sheet, collar: matter, ...fixed } = params;
   const limp = sheetOf(sheet, "y", ["knot"]);
   const length = quantity("length");
   const knotSize = quantity("knotSize");
@@ -134,6 +135,7 @@ export function createNecktie(
         shape: { type: "torus", radius: collarRadius, tube: thickness },
         color: "#3a2247",
         surface: "fabric",
+        ...cordOf(matter, ["knot"]),
       },
     ],
     connections: [
