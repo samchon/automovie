@@ -82,12 +82,20 @@ export namespace AutoMovieKinematicsPoseJoining {
    * the knots have.
    *
    * A pose whose `before` differs in its rates leaves a bend there. One whose
-   * `before` differs in place is refused, unless its holder changes. Attitudes
-   * stay on one side, so none flips. A correction is the difference from the
-   * base in every number, so that their sum is again one cubic for each piece.
+   * `before` differs in place leaves a jump, which is played as it was solved.
+   * Attitudes stay on one side, so none flips. A correction is the difference from
+   * the base in every number, so that their sum is again one cubic for each piece.
    *
-   * Two knots at one second are refused. How near two of them may be was decided when
-   * the time was cut into phases, so no tolerance is compared here.
+   * The nearest curves are always made, and a finding names each difference from
+   * what was asked:
+   *
+   * - of two knots at one second the later one is taken. How near two of them may be
+   *   was decided when the time was cut into phases, so no tolerance is compared here.
+   * - an end with `nothing` that does not lie outside the knots is `kept`.
+   * - a root whose holder carries no rigid frame is stated in the world.
+   * - a root that the base states in another frame gets no correction there.
+   * - a pose without rates rests for an instant, and one without the body is passed.
+   *   A body that is in no pose has no curves in the answer.
    *
    * It chooses no knot and tests nothing between them. Whether the curves are
    * near enough is told by the search for what does not hold, which bounds the
@@ -96,7 +104,7 @@ export namespace AutoMovieKinematicsPoseJoining {
    *
    * The cost is one step for each knot and unknown.
    */
-  export function join(props: IProps): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
+  export function join(props: IProps): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
     return joinPoses(props);
   }
 }
