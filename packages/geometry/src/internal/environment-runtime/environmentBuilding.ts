@@ -45,7 +45,6 @@ import { openingFill } from "./openingFill";
 import { roomCells } from "./roomCells";
 import { roomWallFaces } from "./roomWallFaces";
 import { routeLink } from "./routeLink";
-import { uprightFrame } from "./uprightFrame";
 import { wallCorner } from "./wallCorner";
 
 // Pascal Editor d1a23f1d packages/core/src/building/wall-openings.ts:413-459
@@ -55,7 +54,7 @@ import { wallCorner } from "./wallCorner";
 // holes are rectangles is cut into boxes; any other is the prism over its face. What
 // reaches an end of the wall is cut there with the neighbour.
 export function environmentBuilding(
-  builder: IEnvironmentBuilder, id: string, declared: IAutoMovieEnvironmentBuilding, placed: IAutoMovieRigidTransform,
+  builder: IEnvironmentBuilder, id: string, declared: IAutoMovieEnvironmentBuilding, frame: IAutoMovieRigidTransform,
 ): () => void {
   type Path = IAutoMovieEnvironmentAnchor["path"];
   type V = IAutoMovieVector3;
@@ -66,7 +65,6 @@ export function environmentBuilding(
     placement: string | null;
   }
   const { state, publish, qualify, report } = builder;
-  const frame: IAutoMovieRigidTransform = uprightFrame(placed);
   // A wall or a slab without a thickness bounds its rooms and has no body.
   const body: IAutoMovieEnvironmentBuilding = {
     ...declared,
@@ -78,8 +76,10 @@ export function environmentBuilding(
   const emit: (() => void)[] = [];
   const path = ["entries", id, "content"];
   const slab: number = body.slabThickness;
-  if (placed.rotation.x || placed.rotation.z)
-    report(new EnvironmentFault(path, "Keep the building upright"));
+  // The building leans with its place. On its side or its roof its floors carry nobody.
+  const bears: boolean = rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }).y > 0;
+  if (!bears)
+    report(new EnvironmentFault(path, "The building lies over, so nothing stands on its floors"));
   if (!body.levels.length)
     report(new EnvironmentFault([...path, "levels"], "A building needs a storey"));
   for (const key of ["wallThickness", "slabThickness"] as const)
@@ -134,7 +134,7 @@ export function environmentBuilding(
       ) => ({ ...p, y })));
       // Architectural stations measure clearance from wall centrelines.
       // Walkable patches and furniture still use the inset floor.
-      const cells = roomCells(local, rings.map((ring) => ring.map((p) => point({ ...p, y }))), level.height);
+      const cells = roomCells(local, rings.map((ring) => ring.map((p) => ({ ...p, y }))), level.height, frame);
       const surfaces: string[] = [];
       layer.spaces.push({ id: local, kind: "room", parent: owner, cells, surfaces });
       const lower: V[][] = flights.filter((f) => f.to === local).map((f) => f.cut);
@@ -148,9 +148,8 @@ export function environmentBuilding(
         ({ x: p.x - center.x, y: 0, z: p.z - center.z }))));
       builder.landings.set(roomId, roomId);
       const floor = body.floor ?? body.finish;
-      const support = environmentPatch(owner, roomId, { id: local + "/floor", kind: "floor", height: { kind: "constant", value: center.y },
-        polygon: inside[0]!, holes, material: floor.material }, frame, true);
-      const rows: IEnvironmentState.IPatch[] = [{ ...support, headroom: level.height, depth: slab }];
+      const rows: IEnvironmentState.IPatch[] = bears ? [{ ...environmentPatch(owner, roomId, { id: local + "/floor", kind: "floor", height: { kind: "constant", value: center.y },
+        polygon: inside[0]!, holes, material: floor.material }, frame, true), headroom: level.height, depth: slab }] : [];
       patches.set(room, rows);
       if (level === levels[0]!.level)
         footprint.push(plan.inset(room, rings[0]!, -1).map(point));
@@ -379,7 +378,7 @@ export function environmentBuilding(
         spaceId, width: clear.x, height: clear.y,
         frame: leveled(environmentFrame({ x: clear.z, y: 0, z: side === "from" ? -half : half })) });
       const a = portal("from", spaceId);
-      const passage = fill.passage;
+      const passage = bears ? fill.passage : null;
       if (passage) {
         const floor = body.floor ?? body.finish;
         const ring = rect(passage.z - passage.x / 2, passage.z + passage.x / 2, -half, half)
@@ -398,7 +397,7 @@ export function environmentBuilding(
         elements: model ? [name] : [] });
       // The link runs through the middle of the whole opening, so a leaf beside it takes from both sides.
       const beside: number = passage ? passage.x - 2 * Math.abs(passage.z - clear.z) : 0;
-      emit.push(() => routeLink(state, key, a, b, [{ kind: "level", points: route, width: beside > 0 ? beside : clear.x,
+      emit.push(() => routeLink(state, key, a, b, [{ kind: route[0].y === route[1].y ? "level" : "grade", points: route, width: beside > 0 ? beside : clear.x,
         height: clear.y, spaceId, surfaceId: beside > 0 ? key + "/threshold" : null, availableStart: null }],
         "both", leaves.length ? key : null));
     });

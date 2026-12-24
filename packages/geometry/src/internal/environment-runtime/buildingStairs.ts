@@ -19,6 +19,7 @@ import {
   prepareCompose,
   preparePoint,
 } from "../rigid-transforms/rigidTransform";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
@@ -45,6 +46,8 @@ export function buildingStairs(
   type P = IAutoMovieEnvironmentPlanPoint;
   const END: IWayTurn = wayTurn(undefined, undefined, 0, {}, () => {});
   const world = prepareCompose(frame);
+  /** Whether the treads look up, as they do unless the building lies over. */
+  const bears: boolean = rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }).y > 0;
   const { qualify, publish, report, state } = builder;
   const seen = new Set<string>();
   const place = (id: string): string[] => [
@@ -227,7 +230,7 @@ export function buildingStairs(
           elements.push(element);
           layer.elements.push({ id: element, kind: tread === null ? "landing" : "tread", space: from });
         }
-        const patch = environmentPatch(
+        const patch = bears ? environmentPatch(
           owner,
           owner,
           {
@@ -239,7 +242,7 @@ export function buildingStairs(
           },
           base,
           true,
-        );
+        ) : null;
         // A flight that winds over itself is its own ceiling.
         let height: number = (done <= first ? lower!.height : rise + upper!.height) - y;
         if (legs.length > 1) for (const other of parts) {
@@ -248,17 +251,17 @@ export function buildingStairs(
           if (clear > 0) height = Math.min(height, clear);
           else buried = true;
         }
-        rows.push({ ...patch, headroom: height, depth: y - low });
+        if (patch) rows.push({ ...patch, headroom: height, depth: y - low });
         const [a, b] = [near, far].map(({ left, right }) => ({ x: (left.x + right.x) / 2, z: (left.z + right.z) / 2 })) as [P, P];
+        const [start, end] = [point({ ...a, y }), point({ ...b, y })];
         sections.push({
-          kind: tread === null ? "level" : "tread",
+          kind: tread !== null ? "tread" : start.y === end.y ? "level" : "grade",
           width,
           height,
-          surfaceId: patch.support.surfaceId,
+          surfaceId: patch?.support.surfaceId ?? null,
           spaceId: owner,
           availableStart: null,
-          points: tread === null ? [point({ ...a, y }), point({ ...b, y })]
-            : [point({ ...a, y: heights[tread - 1]! }), point({ ...a, y }), point({ ...b, y })],
+          points: tread === null ? [start, end] : [point({ ...a, y: heights[tread - 1]! }), start, end],
         });
       }
       if (buried) tell("The flight stands on its own lower steps. State a thickness that leaves room below it.");

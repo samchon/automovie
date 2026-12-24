@@ -242,6 +242,30 @@ test("a shared wall has a real aperture and a flight joins only the declared sto
   assert.equal(sample({ spaceId, x: 2, z: 3 })?.material, "stone");
 });
 
+test("a building leans with its place, and on its roof it carries nobody", (): void => {
+  const house = (degrees: number) => {
+    const half: number = degrees * Math.PI / 360;
+    return laid([{ type: "place", id: "house", place: { offset: { x: 0, y: 2, z: 0 }, turn: { x: 0, y: 0, z: Math.sin(half), w: Math.cos(half) } },
+      content: { type: "building", wallThickness: 0.2, slabThickness: 0.1, finish: { color: "#ffffff" },
+        levels: [{ id: "low", height: 2.8, rooms: [{ id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 } }] }] } }]);
+  };
+  const { state, faults } = house(10);
+  assert.deepEqual(faults, []);
+  const spaceId = "yard/house/low/hall";
+  const slope: number = Math.tan(10 * Math.PI / 180);
+  assert.ok(near(environmentGround(state.patches, new Set([spaceId]))({ spaceId, x: 3, z: 2 })!.height, 2 + 3 * slope));
+  // The middle of the room lies inside its cell, a metre above the leaning floor.
+  const { rotation } = state.anchors.find(({ path }) => path.join("/") === "house")!.frame;
+  const middle = preparePoint({ position: { x: 0, y: 2, z: 0 }, rotation })({ x: 3, y: 1, z: 2 });
+  const [cell] = state.layers[0]!.spaces.find(({ id }) => id === "low/hall")!.cells;
+  for (const { normal, offset } of cell!.planes)
+    assert.ok(normal.x * middle.x + normal.y * middle.y + normal.z * middle.z < offset);
+  const over = house(180);
+  assert.deepEqual(over.faults.map(({ message }) => message), ["The building lies over, so nothing stands on its floors"]);
+  assert.equal(over.state.patches.length, 0);
+  assert.ok(over.state.collisions.length > 0);
+});
+
 /** A cube of 1 m on the ground, given to each named entry, with a deck to stand on. */
 function crates(...owners: readonly string[]): {
   readonly model: { readonly type: "reference"; readonly target: "model"; readonly id: string }; readonly models: IEnvironmentInput["models"];

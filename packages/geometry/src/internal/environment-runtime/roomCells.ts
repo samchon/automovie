@@ -1,16 +1,24 @@
 import type {
   IAutoMovieConvexSpaceCell,
   IAutoMovieHalfSpacePlane,
+  IAutoMovieRigidTransform,
   IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { planarCross } from "../planar-intersection/planarCross";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { dot } from "../vectors/vector3/dot";
 
-/** Preserve a convex room as one cell so its internal diagonals never become inspection walls. */
+/**
+ * Preserve a convex room as one cell so its internal diagonals never become inspection walls.
+ *
+ * @param rings The level outline of the room, in the space of its building.
+ * @param frame Where the building stands.
+ */
 export function roomCells(
-  id: string, rings: IAutoMovieVector3[][], height: number,
+  id: string, rings: IAutoMovieVector3[][], height: number, frame: IAutoMovieRigidTransform,
 ): IAutoMovieConvexSpaceCell[] {
   const plan = (ring: IAutoMovieVector3[]): IAutoMovieVector2[] => ring.map(
     ({ x, z }) => ({ x, y: z }),
@@ -46,6 +54,9 @@ export function roomCells(
       const z: number = (p.x - q.x) / norm;
       planes.push({ normal: { x, y: 0, z }, offset: x * p.x + z * p.y });
     }
-    return { id: id + "/" + index, planes };
+    return { id: id + "/" + index, planes: planes.map((plane) => {
+      const normal: IAutoMovieVector3 = rotateVector(frame.rotation, plane.normal);
+      return { normal, offset: plane.offset + dot(normal, frame.position) };
+    }) };
   }
 }

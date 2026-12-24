@@ -426,7 +426,7 @@ export namespace AutoMovieArchetypeEnvironment {
   /**
    * Define a building from metre floor plans.
    *
-   * Each placement needs a world-upright frame. Room anchors are named
+   * It stands and leans as its place does. Room anchors are named
    * `<level>/<room>` and openings `<level>/<opening>`, the latter with their +Z
    * pointing from the first room toward the second or outdoors.
    *

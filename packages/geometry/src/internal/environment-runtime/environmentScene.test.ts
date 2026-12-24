@@ -39,6 +39,18 @@ test("a route leaves over a ground only once that ground is available", (): void
   assert.ok(Math.abs(open.value.length - 4) < 1e-9);
 });
 
+test("a route joins the grounds of two places by the walker's own step and gap", (): void => {
+  const crossing = (rise: number, apart: number) => {
+    const patches: IEnvironmentState.IPatch[] = [tile("near", -2), environmentPatch("deck", "deck", { id: "far", kind: "floor",
+      height: { kind: "constant", value: rise }, polygon: [{ x: -1, y: 0, z: apart }, { x: 1, y: 0, z: apart },
+        { x: 1, y: 0, z: 2 }, { x: -1, y: 0, z: 2 }] }, environmentFrame(), true)];
+    return go(environmentScene({ patches, collisions: patches.map((patch) => groundShape(patch, digestTestContent)) }, 0, new Map()), -1, 1);
+  };
+  // The walker takes a step of 0.2 m and a gap of 0.1 m.
+  assert.deepEqual([crossing(0.15, 0), crossing(0.25, 0), crossing(0, 0.08), crossing(0, 0.15)].map(({ success }) => success),
+    [true, false, true, false]);
+});
+
 test("a moved placement stands with its moved solids alone", (): void => {
   const patches: IEnvironmentState.IPatch[] = [tile("near", -3), tile("middle", -1), tile("far", 1)];
   const gate = (x: number) => environmentShape("yard/gate", "leaf", 0, environmentFrame({ x, y: 1, z: 0 }),
