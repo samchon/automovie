@@ -24,7 +24,6 @@ import { ovalForm } from "./ovalForm";
 import { primitiveForm } from "./primitiveForm";
 import { radialForms } from "./radialForms";
 import { stoneForm } from "./stoneForm";
-import { trackForm } from "./trackForm";
 
 /** Build the forms of one shape, beside what of its statement could not be followed. */
 export function modelForms({ shape, physical }: {
@@ -87,8 +86,6 @@ export function modelForms({ shape, physical }: {
         return drawn([stoneForm(shape, tell)]);
       case "net":
         return { success: true, value: [netForm(shape)] };
-      case "track":
-        return { success: true, value: [trackForm(shape)] };
       case "bar":
       case "path":
       case "strut":

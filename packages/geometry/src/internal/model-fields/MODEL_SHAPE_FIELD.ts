@@ -342,12 +342,6 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
         fields: { length: MODEL_PLACE.metres, depth: MODEL_PLACE.metres },
       },
     },
-    track: {
-      type: MODEL_PLACE.fixed,
-      path: { fields: SPATIAL_PATH },
-      section: { list: modelPlaneField() },
-      segments: MODEL_PLACE.ratio,
-    },
     sheet: {
       type: MODEL_PLACE.fixed,
       outline: { list: MODEL_OUTLINE_POINT_FIELD },

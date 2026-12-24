@@ -55,9 +55,10 @@ test("a hanging pole declared before its panel raises both while a later connect
 
 test("a drawn rail retains unequal span boundaries and carries its bank into distance stations", (): void => {
   const track: IModelInput = { ...panel, joints: [], connections: [], physics: null,
-    parts: [{ id: "rail", shape: { type: "track", segments: 2, path: { join: "straight", tilt: [0, 90, 0],
-      points: [0, 1, 5].map((z) => ({ x: 0, y: 0, z })) },
-      section: [{ x: -0.1, y: -0.2 }, { x: 0.1, y: -0.2 }, { x: 0.1, y: 0.2 }, { x: -0.1, y: 0.2 }] } }],
+    parts: [{ id: "rail", drawn: true, shape: { type: "extrusion",
+      outer: [{ x: -0.1, y: -0.2 }, { x: 0.1, y: -0.2 }, { x: 0.1, y: 0.2 }, { x: -0.1, y: 0.2 }],
+      course: { segments: 2, along: { join: "straight", tilt: [0, 90, 0],
+        points: [0, 1, 5].map((z) => ({ x: 0, y: 0, z })) } } } }],
     sites: [{ id: "turn", kind: "surface", at: { part: "rail", station: { distance: 1 } } }],
   };
   const record = compile(track);
@@ -188,7 +189,7 @@ test("a drawn crown attaches a single foliage mesh and weighs just its physical 
         place: { type: "twigs", count: 3, pitch: 42, start: 0.1, part: "wood" },
         stem: { length: 0.01, radius: 0.001, stiffness: 1e9, density: 400, damping: 0.1 },
         vary: { size: 0.2, tone: 0.4 } } },
-      { id: "wood", drawn: true, shape: { type: "growth", seed: 11, habit: "leader", height: 2, radius: 0.1,
+      { id: "wood", drawn: true, shape: { type: "growth", seed: 11, height: 2, radius: 0.1,
         levels: [{ length: 1, radius: 0.05, taper: 1, gnarl: 0, twist: 0, sections: 2, sides: 5 }] } },
     ],
     connections: [...panel.connections,

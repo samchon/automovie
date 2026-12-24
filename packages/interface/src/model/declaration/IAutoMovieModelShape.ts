@@ -29,7 +29,6 @@ import type { IAutoMovieModelShapeStrap } from "./IAutoMovieModelShapeStrap";
 import type { IAutoMovieModelShapeStrut } from "./IAutoMovieModelShapeStrut";
 import type { IAutoMovieModelShapeSweep } from "./IAutoMovieModelShapeSweep";
 import type { IAutoMovieModelShapeTorus } from "./IAutoMovieModelShapeTorus";
-import type { IAutoMovieModelShapeTrack } from "./IAutoMovieModelShapeTrack";
 import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
 
 /**
@@ -37,7 +36,7 @@ import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
  *
  * `strut`, `plate`, `oval`, `strap`, `drape`, `foliage`, `skin` and a scattered
  * `pattern` are laid by what they name, so no connection places them. `sweep`,
- * `revolution`, `net`, `track`, `sheet`, `growth`, `foliage`, `skin` and a
+ * `revolution`, `net`, `sheet`, `growth`, `foliage`, `skin` and a
  * `pattern` that is scattered or copies one of these are drawn surfaces without
  * mass or collider. `assembly` places a whole declared model as one part. Every
  * other shape is a solid unless its element explicitly requests drawing only.
@@ -70,7 +69,6 @@ export type IAutoMovieModelShape =
   | IAutoMovieModelShapeSweep
   | IAutoMovieModelShapeRevolution
   | IAutoMovieModelShapeNet
-  | IAutoMovieModelShapeTrack
   | IAutoMovieModelShapeSheet
   | IAutoMovieModelShapeGrowth
   | IAutoMovieModelShapeFoliage

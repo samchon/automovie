@@ -695,7 +695,6 @@ export function placeModel(
       case "stone":
       case "strap":
       case "sweep":
-      case "track":
       case "tube":
         return shape;
     }
