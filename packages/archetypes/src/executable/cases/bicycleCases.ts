@@ -30,6 +30,72 @@ export const bicycleCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         equals: 0,
       },
+      {
+        name: "the chain lies on the ring the right crank turns",
+        read: { type: "gap", from: ["chain-upper"], to: ["chainring"] },
+        most: 0.001,
+      },
     ],
+  },
+  "bicycle-turned": {
+    create: () =>
+      AutoMovieArchetypeBicycle.create({ location: { file: "src/executable/cases/bicycleCases.ts", line: 43, column: 7 }, gears: [{ chainring: 46, sprocket: 16 }] }, 2),
+    state: { steering: 40 },
+    promises: [
+      {
+        name: "the handlebar's left end goes back as the fork turns left",
+        read: {
+          type: "distance",
+          from: { site: "rightGrip" },
+          to: { site: "leftGrip" },
+          along: "z",
+        },
+        most: -0.1,
+      },
+      {
+        name: "the turned front wheel clears the frame",
+        read: { type: "gap", from: ["wheel-front"], to: ["down-tube", "chain-stay-left"] },
+        least: 0.005,
+      },
+      {
+        name: "the fork's blades run beside the turned tyre",
+        read: { type: "gap", from: ["wheel-front"], to: ["fork-left", "fork-right"] },
+        least: 0.005,
+      },
+    ],
+  },
+  "bicycle-of-a-childs-size": {
+    create: () =>
+      AutoMovieArchetypeBicycle.create({
+        location: { file: "src/executable/cases/bicycleCases.ts", line: 74, column: 7 },
+        gears: [{ chainring: 28, sprocket: 16 }], spokes: 20,
+        wheelDiameter: 0.4, tyreWidth: 0.045, tyreDepth: 0.04, forkOffset: 0.03, headAngle: 69,
+        bottomBracket: 0.2, crank: 0.115, stance: 0.17, chainstay: 0.3, frontHub: 0.09, rearHub: 0.11,
+        saddleHeight: 0.38, saddleWidth: 0.15, saddleLength: 0.2, reach: 0.3, stem: 0.05,
+        handlebarWidth: 0.48, mass: 7,
+      }),
+    promises: [
+      {
+        name: "each wheel stands on the ground",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["wheel-front"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-3,
+      },
+      {
+        name: "the rear tyre clears the seat tube",
+        read: { type: "gap", from: ["wheel-rear"], to: ["seat-tube"] },
+        least: 0.005,
+      },
+    ],
+  },
+  "bicycle-pedals-in-the-ground": {
+    create: () =>
+      AutoMovieArchetypeBicycle.create({ location: { file: "src/executable/cases/bicycleCases.ts", line: 104, column: 7 }, gears: [{ chainring: 46, sprocket: 16 }], bottomBracket: 0.15 }, 2),
+    refused: "The pedals pass over the ground.",
   },
 };

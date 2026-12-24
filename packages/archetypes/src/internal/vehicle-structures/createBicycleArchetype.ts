@@ -1,19 +1,48 @@
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { AXLE } from "./AXLE";
 import { BICYCLE_STEM_RISE } from "./BICYCLE_STEM_RISE";
-import { BICYCLE_UNITS } from "./BICYCLE_UNITS";
+import type { IBarRow } from "./IBarRow";
 import { UPRIGHT } from "./UPRIGHT";
+import { declareBars } from "./declareBars";
+import { declareBicycleChain } from "./declareBicycleChain";
+import { declareSpokedWheel } from "./declareSpokedWheel";
+import { drawBicycle } from "./drawBicycle";
 
-/** Two wheels, a frame, a saddle, handlebars and a crank with its pedals. */
+type Dimension = AutoMovieArchetypeBicycle.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+type Bar = IAutoMovieModelDeclaration.IBind<IBarRow, Dimension>;
+
+/** Authored thickness of a crank arm, metres. */
+const ARM: number = 0.02;
+
+/** Authored diameter of an axle, metres. */
+const SPINDLE: number = 0.009;
+
+const SIDES = [
+  { side: "left", sign: 1, pedal: "leftPedal", inner: "min" },
+  { side: "right", sign: -1, pedal: "rightPedal", inner: "max" },
+] as const;
+
+const PAINT = { color: "#b8412f", density: MATERIAL_DENSITIES.steel } as const;
+const METAL = { color: "#8a8d91", density: MATERIAL_DENSITIES.aluminium } as const;
+const BLACK = { color: "#22262b", density: MATERIAL_DENSITIES.rubber } as const;
+
+/**
+ * Two spoked wheels, one between a diamond frame's stays and one in a fork that
+ * turns in its head tube, a saddle, handlebars and a crank that drives the rear
+ * wheel by a chain.
+ */
 export function createBicycleArchetype(
   params: AutoMovieArchetypeBicycle.IParams,
   seed?: number,
@@ -21,302 +50,292 @@ export function createBicycleArchetype(
   AutoMovieArchetypeBicycle.Affordance,
   AutoMovieArchetypeBicycle.Dimension
 > {
-  const { location, id, gears, ...fixed } = params;
-  type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, AutoMovieArchetypeBicycle.Dimension>;
-  type Element = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBicycle.Dimension>;
-  const radius = scaled(0.5, { dimension: "wheelDiameter" } as const);
-  const headAngle = { dimension: "headAngle" } as const;
-  const crank = { dimension: "crank" } as const;
-  const bottomBracket = { dimension: "bottomBracket" } as const;
-  const gripDiameter = { dimension: "gripDiameter" } as const;
-  const saddleWidth = { dimension: "saddleWidth" } as const;
-  const saddleLength = { dimension: "saddleLength" } as const;
-  const pedalWidth = { dimension: "pedalWidth" } as const;
-  const pedalDepth = { dimension: "pedalDepth" } as const;
+  const radius: Value = scaled(0.5, quantity<Dimension>("wheelDiameter"));
+  const headAngle = quantity<Dimension>("headAngle");
+  const crank = quantity<Dimension>("crank");
+  const bottomBracket = quantity<Dimension>("bottomBracket");
+  const gripDiameter = quantity<Dimension>("gripDiameter");
+  const saddleWidth = quantity<Dimension>("saddleWidth");
+  const saddleLength = quantity<Dimension>("saddleLength");
+  const pedalWidth = quantity<Dimension>("pedalWidth");
+  const pedalDepth = quantity<Dimension>("pedalDepth");
+  const stance = quantity<Dimension>("stance");
+  const handlebar = quantity<Dimension>("handlebarWidth");
+  const tube: Value = scaled(0.5, quantity<Dimension>("frameTube"));
+  const stay: Value = scaled(0.5, quantity<Dimension>("stayTube"));
+  const lock = quantity<Dimension>("steeringLock");
+  const framed = { ...PAINT, hollow: quantity<Dimension>("frameWall") };
+  // The clear way beside a tyre, and a stay's middle as it passes one.
+  const clear: Value = sum(
+    scaled(0.5, quantity<Dimension>("tyreWidth")),
+    quantity<Dimension>("tyreGap"),
+  );
+  const beside: Value = sum(clear, stay);
   // The turn that lays the stem back below the horizontal, degrees: its rise is
   // `90 + BICYCLE_STEM_RISE - headAngle` above it.
-  const stemTurn = difference(headAngle, 90 + BICYCLE_STEM_RISE);
-  // The seat tube's lean from upright, degrees.
-  const lean = difference({ dimension: "seatAngle" } as const, 90);
-  // The handlebar's half-width and the crank arms' place across the frame.
-  const handlebar = { dimension: "handlebarWidth" } as const;
-  const stance = { dimension: "stance" } as const;
+  const stemTurn: Value = difference(headAngle, 90 + BICYCLE_STEM_RISE);
+  // The seat tube's and the steering axis's lean from upright, degrees.
+  const lean: Value = difference(quantity<Dimension>("seatAngle"), 90);
+  const raked = { x: difference(headAngle, 90) };
+  const arm: Value = difference(scaled(0.5, stance), ARM / 2);
 
-  const bracket: Anchor = {
-    part: null,
-    offset: { y: bottomBracket },
+  const bracket: Anchor = { part: null, offset: { y: bottomBracket } };
+  const seat: Anchor = {
+    ...bracket,
+    turn: { x: lean },
+    reach: { y: quantity<Dimension>("seatTube") },
   };
   const bars: Anchor = {
     part: "saddle",
     align: { y: "max", z: "max" },
-    offset: { z: { dimension: "reach" } },
+    offset: { z: quantity<Dimension>("reach") },
   };
+  // The stem's rear end, on the steering axis.
   const steerer: Anchor = {
     ...bars,
     turn: { x: stemTurn },
-    reach: { z: { operator: "*", left: -1, right: { dimension: "stem" } } },
+    reach: { z: scaled(-1, quantity<Dimension>("stem")) },
   };
-  const cluster: Anchor = {
-    part: "saddle",
-    align: { y: "max" },
-    offset: { y: -0.1, z: 0.02 },
-  };
-  const tubes: readonly (readonly [
-    string,
-    Anchor,
-    Anchor,
-  ])[] = [
-    ["seat-tube", bracket, { part: "saddle", align: { y: "min" } }],
-    ["down-tube", bracket, steerer],
-    ["top-tube", cluster, steerer],
+  // A place so far down the steering axis from there.
+  const down = (y: Value): Anchor => ({
+    part: "stem",
+    align: { y: "min" },
+    axes: "model",
+    turn: raked,
+    reach: { y: scaled(-1, y) },
+  });
+  // A place on the axis so far up from the front axle, and so far to its side.
+  const up = (y: Value, x: Value = 0): Anchor => ({
+    part: "axle-front",
+    axes: "model",
+    offset: { x },
+    turn: raked,
+    reach: { y, z: scaled(-1, quantity<Dimension>("forkOffset")) },
+  });
+  const crown: Value = sum(sum(radius, quantity<Dimension>("tyreGap")), stay);
+
+  const wheels = (
     [
-      "chain-stay",
-      bracket,
-      // Back at the axle's height until the stay's length from the bracket.
       {
-        part: null,
+        end: "rear",
+        spin: "rearSpin",
+        hub: "rearHub",
+        // Back at the axle's height until the stay's length from the bracket.
         cast: {
           from: { part: null, offset: { y: radius } },
           toward: { x: 0, y: 0, z: -1 },
-          stop: { distance: { dimension: "chainstay" }, from: bracket },
+          stop: { distance: quantity<Dimension>("chainstay"), from: bracket },
         },
       },
-    ],
-    ["seat-stay", cluster, { part: "chain-stay", align: { y: "max" } }],
-    [
-      "fork",
-      steerer,
-      // Down beside the steering axis, the fork's offset ahead, to the axle's height.
       {
-        part: null,
+        end: "front",
+        spin: "frontSpin",
+        hub: "frontHub",
+        // Down beside the steering axis, the fork's offset ahead, to the axle's height.
         cast: {
           from: {
             part: "stem",
             align: { y: "min" },
             axes: "model",
             turn: { x: sum(headAngle, 90) },
-            reach: { z: scaled(-1, { dimension: "forkOffset" } as const) },
+            reach: { z: scaled(-1, quantity<Dimension>("forkOffset")) },
           },
           stop: { plane: { part: null, offset: { y: radius } } },
         },
       },
-    ],
-    ["stem", steerer, bars],
-  ];
-  const wheels = [
-    { id: "wheel-rear", spin: "rearSpin", stay: "chain-stay" },
-    { id: "wheel-front", spin: "frontSpin", stay: "fork" },
-  ] as const;
-  const cranks = [
-    { side: "left", sign: 1, pedal: "leftPedal", inner: "min" },
-    { side: "right", sign: -1, pedal: "rightPedal", inner: "max" },
-  ] as const;
+    ] as const
+  ).map(({ end, spin, hub, cast }) => {
+    // The middle of what holds the axle, outside its hub.
+    const out: Value = sum(scaled(0.5, quantity<Dimension>(hub)), stay);
+    const at = (sign: number): Anchor => ({
+      part: null,
+      cast,
+      offset: { x: scaled(sign, sum(out, stay)) },
+    });
+    return {
+      spin,
+      out,
+      end,
+      axle: {
+        id: `axle-${end}`,
+        ...METAL,
+        radius: SPINDLE / 2,
+        from: at(-1),
+        to: at(1),
+      } satisfies Bar,
+      wheel: declareSpokedWheel<Dimension>({
+        id: `wheel-${end}`,
+        at: { part: `axle-${end}`, ...AXLE },
+        radius,
+        build: {
+          width: quantity<Dimension>("tyreWidth"),
+          tyre: quantity<Dimension>("tyreDepth"),
+          rim: quantity<Dimension>("wheelRim"),
+          hub: scaled(0.5, quantity<Dimension>("hubDiameter")),
+          hubLength: quantity<Dimension>(hub),
+          axle: SPINDLE / 2,
+          spoke: scaled(0.5, quantity<Dimension>("spokeDiameter")),
+          spokes: params.spokes ?? 28,
+        },
+        finish: {
+          tyre: { ...BLACK, surface: "rubber" },
+          rim: METAL,
+          spoke: { color: "#c9ced3", density: MATERIAL_DENSITIES.steel },
+        },
+      }),
+    };
+  });
+  const [rear, front] = wheels as [(typeof wheels)[number], (typeof wheels)[number]];
+  const chain = declareBicycleChain(params.gears[0]);
+
+  const bar = (
+    id: string,
+    size: Value,
+    from: Anchor,
+    to: Anchor,
+    finish: Pick<Bar, "color" | "density" | "hollow"> = framed,
+  ): Bar => ({ id, radius: size, from, to, ...finish });
+  const across = (part: string | null, x: Value): Anchor =>
+    part === null
+      ? { part: null, offset: { x, y: bottomBracket } }
+      : { part, axes: "model", offset: { x } };
   return {
-    id: id ?? "bicycle",
+    id: params.id ?? "bicycle",
     type: "model",
-    location,
+    location: params.location,
     name: "bicycle",
-    draw: {
-      family: "bicycle",
-      seed,
-      units: BICYCLE_UNITS,
-      fixed,
-      limits: {
-        wheelDiameter: LENGTH, forkOffset: LENGTH, bottomBracket: LENGTH,
-        crank: LENGTH, stance: LENGTH, saddleHeight: LENGTH, saddleWidth: LENGTH,
-        reach: LENGTH, handlebarWidth: LENGTH, gripDiameter: LENGTH,
-        chainstay: LENGTH, saddleLength: LENGTH, pedalWidth: LENGTH, pedalDepth: LENGTH,
-        headAngle: ANGLE, seatAngle: ANGLE, lean: ANGLE,
-        mass: {
-          minimum: 0, maximum: null, open: "minimum", required: true,
-          unit: "kg", source: "A complete bicycle has positive mass.",
-        },
-        ...(params.stem === undefined ? {} : { stem: LENGTH }),
-      },
-      choices: params.stem === undefined ? {
-        // Syncros RR 2.0 model 288123, -6 degrees, eight stock lengths.
-        // https://www.syncros.com/in/en/product/syncros-rr-2-0-stem
-        stemSize: {
-          options: {
-            "70mm": { figures: { stem: 0.07 } },
-            "80mm": { figures: { stem: 0.08 } },
-            "90mm": { figures: { stem: 0.09 } },
-            "100mm": { figures: { stem: 0.1 } },
-            "110mm": { figures: { stem: 0.11 } },
-            "120mm": { figures: { stem: 0.12 } },
-            "130mm": { figures: { stem: 0.13 } },
-            "140mm": { figures: { stem: 0.14 } },
-          },
-        },
-      } : undefined,
-    },
+    draw: drawBicycle(params, seed),
     runningGear: {
       type: "two-wheel",
       wheelbase: { along: "z", from: "rearSpin", to: "frontSpin" },
       rear: { along: "z", from: "rearSpin" },
       caster: difference(90, headAngle),
-      lean: { dimension: "lean" },
+      fork: "steering",
+      lean: quantity<Dimension>("lean"),
       wheels: [
         { spin: "frontSpin", radius: { along: "y", to: "frontSpin" } },
         { spin: "rearSpin", radius: { along: "y", to: "rearSpin" } },
       ],
-      chain: {
-        crank: "crank",
-        driven: "rearSpin",
-        gears,
-      },
+      chain: { crank: "crank", driven: "rearSpin", gears: params.gears },
     },
     parts: [
-      ...wheels.flatMap((wheel): Element[] => [
-        {
-          id: wheel.id,
-          shape: {
-            type: "strut",
-            radius,
-            from: {
-              part: wheel.stay,
-              align: { y: "max" },
-              axes: "model",
-              offset: { x: -0.012 },
-            },
-            to: {
-              part: wheel.stay,
-              align: { y: "max" },
-              axes: "model",
-              offset: { x: 0.012 },
-            },
-          },
-          color: "#22262b",
-          // A spoked wheel fills an authored fifth of the disc that stands for it.
-          density: 0.2,
-          surface: "rubber",
-        },
-        {
-          id: `${wheel.id}-marker`,
-          shape: {
-            type: "box",
-            width: 0.028,
-            height: scaled(0.76, radius),
-            depth: 0.008,
-          },
-          color: "#8a8d91",
-        },
-      ]),
-      ...tubes.map(
-        ([tube, from, to]): Element => ({
-          id: tube,
-          shape: { type: "strut", radius: 0.016, from, to },
-          color: "#b8412f",
+      ...wheels.flatMap(({ wheel }) => wheel.parts),
+      ...declareBars<Dimension>([
+        rear.axle,
+        front.axle,
+        // The frame.
+        bar("bottom-bracket", scaled(1.25, tube),
+          across(null, scaled(-1, sum(beside, stay))), across(null, sum(beside, stay))),
+        bar("seat-tube", tube, bracket, seat),
+        bar("seat-post", stay, seat, { part: "saddle", align: { y: "min" } }, METAL),
+        bar("head-tube", scaled(1.15, tube), up(sum(crown, scaled(2, stay))), down(scaled(1.25, tube))),
+        // High enough on the head tube to pass over the front tyre.
+        bar("down-tube", tube, bracket, {
+          part: "head-tube", align: { y: "min" }, offset: { y: scaled(3, tube) },
         }),
-      ),
-      {
-        id: "saddle",
-        shape: {
-          type: "box",
-          width: saddleWidth,
-          height: 0.03,
-          depth: saddleLength,
-        },
-        color: "#22262b",
-      },
-      {
-        id: "handlebar",
-        shape: {
-          type: "strut",
-          radius: scaled(0.5, gripDiameter),
-          from: {
-            part: "stem",
-            align: { y: "max" },
-            axes: "model",
-            offset: { x: scaled(-0.5, handlebar) },
-          },
-          to: {
-            part: "stem",
-            align: { y: "max" },
-            axes: "model",
-            offset: { x: scaled(0.5, handlebar) },
-          },
-        },
-        color: "#55595f",
-      },
-      ...cranks.flatMap(({ side, sign }): Element[] => [
-        {
-          id: `crank-${side}`,
-          shape: {
-            type: "strut",
-            radius: 0.01,
-            from: {
-              part: "seat-tube",
-              align: { y: "min" },
-              axes: "model",
-              offset: { x: scaled(sign / 2, stance) },
-            },
-            to: {
-              part: "seat-tube",
-              align: { y: "min" },
-              axes: "model",
-              offset: {
-                x: scaled(sign / 2, stance),
-                y: scaled(sign, crank),
-              },
-            },
-          },
-          color: "#8a8d91",
-        },
-        {
-          id: `pedal-${side}`,
-          shape: {
-            type: "box",
-            width: pedalWidth,
-            height: 0.02,
-            depth: pedalDepth,
-          },
-          color: "#22262b",
-        },
+        bar("top-tube", tube, seat, { part: "head-tube", align: { y: { share: 0.75 } } }),
+        ...SIDES.flatMap(({ side, sign }): Bar[] => [
+          // Closer together at the bracket, where the chainring passes outside.
+          bar(`chain-stay-${side}`, stay,
+            across(null, scaled(0.8 * sign, clear)), across("axle-rear", scaled(sign, rear.out))),
+          bar(`seat-stay-${side}`, stay,
+            { ...bracket, offset: { x: scaled(sign, clear), y: bottomBracket },
+              turn: { x: lean }, reach: { y: quantity<Dimension>("seatTube") } },
+            across("axle-rear", scaled(sign, rear.out))),
+          bar(`fork-${side}`, stay,
+            across("axle-front", scaled(sign, front.out)), up(crown, scaled(sign, beside))),
+        ]),
+        // What turns with the fork.
+        bar("fork-crown", stay, up(crown, scaled(-1, beside)), up(crown, beside)),
+        bar("steerer", scaled(0.7, tube), up(crown), steerer),
+        bar("stem", stay, steerer, bars, METAL),
+        bar("handlebar", scaled(0.5, gripDiameter),
+          { part: "stem", align: { y: "max" }, axes: "model", offset: { x: scaled(-0.5, handlebar) } },
+          { part: "stem", align: { y: "max" }, axes: "model", offset: { x: scaled(0.5, handlebar) } },
+          { ...METAL, color: "#55595f", hollow: quantity<Dimension>("frameWall") }),
+        // What turns with the crank.
+        bar("spindle", SPINDLE, across(null, scaled(-1, arm)), across(null, arm), METAL),
+        ...SIDES.map(({ side, sign }) =>
+          bar(`crank-${side}`, ARM / 2, across(null, scaled(sign, arm)),
+            { part: null, offset: { x: scaled(sign, arm), y: sum(bottomBracket, scaled(sign, crank)) } },
+            METAL),
+        ),
       ]),
+      ...chain.parts,
+      {
+        // Wide under the sitting bones, narrow between the thighs.
+        id: "saddle",
+        ...BLACK,
+        density: MATERIAL_DENSITIES.foamRubber,
+        shape: {
+          type: "convex",
+          points: [-0.015, 0.015].flatMap((y) =>
+            ([[0.5, -0.5], [0.5, -0.2], [0.15, 0.5]] as const).flatMap(([x, z]) =>
+              [-1, 1].map((sign) => ({
+                x: scaled(sign * x, saddleWidth), y, z: scaled(z, saddleLength),
+              })),
+            ),
+          ),
+        },
+      },
+      ...SIDES.map(({ side }) => ({
+        id: `pedal-${side}`,
+        ...BLACK,
+        density: MATERIAL_DENSITIES.nylon,
+        shape: { type: "box" as const, width: pedalWidth, height: 0.02, depth: pedalDepth },
+      })),
     ],
+    repeats: [...wheels.flatMap(({ wheel }) => wheel.repeats), ...chain.repeats],
     connections: [
       {
         parent: {
           ...bracket,
           turn: { x: lean },
-          reach: { y: { dimension: "saddleHeight" } as const },
+          reach: { y: quantity<Dimension>("saddleHeight") },
         },
-        child: {
-          part: "saddle",
-          align: { y: "max" },
-          turn: { x: lean },
-        },
+        child: { part: "saddle", align: { y: "max" }, turn: { x: lean } },
       },
-      ...wheels.map((wheel) => ({
-        parent: {
-          part: wheel.stay,
-          align: { y: "max" as const },
-          offset: { y: scaled(0.45, radius) },
-          ...UPRIGHT,
-        },
-        child: { part: `${wheel.id}-marker` },
-      })),
-      ...cranks.map(({ side, inner }) => ({
+      ...wheels.flatMap(({ wheel }) => wheel.connections),
+      ...chain.connections,
+      ...SIDES.map(({ side, sign, inner }) => ({
         parent: {
           part: `crank-${side}`,
           align: { y: "max" as const },
+          offset: { x: sign * (ARM / 2) },
           ...UPRIGHT,
         },
-        child: {
-          part: `pedal-${side}`,
-          align: { x: inner, y: "max" as const },
-        },
+        child: { part: `pedal-${side}`, align: { x: inner, y: "max" as const } },
       })),
     ],
     joints: [
-      ...wheels.map((wheel) => ({
-        id: wheel.spin,
-        kind: "knob" as const,
-        at: { part: wheel.stay, align: { y: "max" as const }, ...AXLE },
+      {
+        // The fork, in the frame's head tube.
+        id: "steering",
+        kind: "hinge",
+        at: down(0),
+        travel: lock,
+        reverse: lock,
+        carries: [
+          "axle-front", "fork-left", "fork-right", "fork-crown", "steerer", "stem", "handlebar",
+        ],
+        rides: null,
+      },
+      {
+        id: "frontSpin",
+        kind: "knob",
+        at: { part: "axle-front", ...AXLE },
         travel: 360,
-        carries: [wheel.id, `${wheel.id}-marker`],
-      })),
+        carries: front.wheel.moving,
+        rides: "steering",
+      },
+      {
+        id: "rearSpin",
+        kind: "knob",
+        at: { part: "axle-rear", ...AXLE },
+        travel: 360,
+        carries: [...rear.wheel.moving, ...chain.driven],
+        rides: null,
+      },
       {
         id: "crank",
         kind: "crank",
@@ -326,9 +345,10 @@ export function createBicycleArchetype(
           ...AXLE,
         },
         radius: crank,
-        carries: ["crank-left", "crank-right"],
+        carries: ["crank-left", "crank-right", "spindle", ...chain.driving],
+        rides: null,
       },
-      ...cranks.map(({ side }) => ({
+      ...SIDES.map(({ side }) => ({
         id: `${side}Spindle` as const,
         kind: "crank" as const,
         at: { part: `pedal-${side}`, align: { y: "max" as const }, ...AXLE },
@@ -336,7 +356,7 @@ export function createBicycleArchetype(
         follows: { type: "ratio" as const, id: "crank", ratio: -1 },
         carries: [],
       })),
-      ...cranks.map(({ side, pedal }) => ({
+      ...SIDES.map(({ side, pedal }) => ({
         id: pedal,
         kind: "pedal" as const,
         at: { part: `pedal-${side}`, align: { y: "max" as const } },
@@ -377,8 +397,25 @@ export function createBicycleArchetype(
         length: 0.12,
       })),
     ],
+    relations: [
+      {
+        type: "apart",
+        things: ["wheel-front"],
+        from: ["down-tube", "fork-left", "fork-right", "fork-crown"],
+      },
+      {
+        type: "apart",
+        things: ["wheel-rear"],
+        from: [
+          "seat-tube", "chain-stay-left", "chain-stay-right", "seat-stay-left", "seat-stay-right",
+        ],
+      },
+      ...(chain.driving.length === 0
+        ? []
+        : [{ type: "apart" as const, things: ["chainring"], from: ["chain-stay-right"] }]),
+    ],
     physics: {
-      mass: { dimension: "mass" },
+      mass: quantity<Dimension>("mass"),
       material: "composite",
       acoustic: "metal",
       rests: "rubber",
@@ -386,13 +423,3 @@ export function createBicycleArchetype(
     },
   };
 }
-
-const LENGTH = {
-  minimum: 0, maximum: null, open: "minimum", required: true,
-  unit: "m", source: "Positive frame, wheel and contact dimensions.",
-} as const;
-
-const ANGLE = {
-  minimum: 0, maximum: 90, open: "minimum", required: true,
-  unit: "degrees", source: "Forward road geometry measured from horizontal and lean from upright.",
-} as const;
