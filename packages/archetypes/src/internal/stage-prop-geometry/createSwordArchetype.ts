@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { SWORD_MODELS } from "../blade-geometry/SWORD_MODELS";
+import { CREATE_SWORD_SHAPES_SHAPES } from "./CREATE_SWORD_SHAPES_SHAPES";
 import { SWORD_UNITS } from "./SWORD_UNITS";
 import { declareSword } from "./declareSword";
 
@@ -28,6 +29,10 @@ export function createSwordArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSword.Affordance, Dimension> {
   const { longsword, armingSword, sabre } = SWORD_MODELS;
+  const shape: AutoMovieArchetypeSword.IShape = {
+    ...CREATE_SWORD_SHAPES_SHAPES[params.kind],
+    ...params.build,
+  };
   const fixed: Partial<Record<Dimension, number>> = {};
   if (params.bladeLength !== undefined) fixed.bladeLength = params.bladeLength;
   if (params.bladeWidth !== undefined) fixed.bladeWidth = params.bladeWidth;
@@ -50,11 +55,28 @@ export function createSwordArchetype(
     mass: authoredLimit("kg", `Author-supplied ${kind} mass`),
   });
 
-  return declareSword(params, {
+  return declareSword(params, shape, {
     family: "sword",
     units: SWORD_UNITS,
     seed,
     fixed,
+    constraints: [
+      {
+        terms: { hiltLength: 1 },
+        minimum: shape.guardHeight + (shape.cap ?? 2 * shape.pommel),
+        reason: "The hilt is longer than its guard and pommel.",
+      },
+      {
+        terms: { bladeWidth: 1 },
+        minimum: shape.thickness,
+        reason: "A blade is at least as wide as it is thick.",
+      },
+      {
+        terms: { bladeLength: 1 },
+        minimum: shape.curve,
+        reason: "The point lies farther from the guard than the blade bends.",
+      },
+    ],
     choices: {
       kind: {
         value: params.kind,

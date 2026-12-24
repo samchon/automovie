@@ -108,6 +108,38 @@ const paddedSabre = (
     ...changes,
   });
 
+/** A broad curved sword with a bow and a flat cap, every figure its author's. */
+const ownSword = (
+  build: Partial<AutoMovieArchetypeSword.IShape> = {},
+  changes: Partial<AutoMovieArchetypeSword.IKindParams<"katana">> = {},
+) =>
+  AutoMovieArchetypeSword.create({
+    location: { file: FILE, line: 112, column: 3 },
+    kind: "katana",
+    bladeLength: 0.6,
+    bladeWidth: 0.05,
+    hiltLength: 0.16,
+    balance: 0.1,
+    mass: 1.1,
+    ...changes,
+    build: {
+      curve: 0.05,
+      thickness: 0.008,
+      narrowing: 0.8,
+      pointLength: 0.2,
+      guardForm: "cross",
+      guard: 0.12,
+      guardHeight: 0.01,
+      guardWidth: 0.02,
+      bow: { reach: 0.055, radius: 0.003, knee: 0.5, share: 0.1 },
+      hilt: [0.4, 0.3, 0.2],
+      grip: 0.028,
+      pommel: 0.02,
+      cap: 0.015,
+      ...build,
+    },
+  });
+
 /** A padded long prop of its kind's own shares with changes laid over it. */
 const padded = (
   changes: Partial<AutoMovieArchetypeStageWeaponProp.IParams> &
@@ -820,6 +852,55 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
     ],
+  },
+  "weapon-sword-of-an-author": {
+    create: () => ownSword(),
+    promises: [
+      MASS_PROMISE,
+      partReaches("guard", "z", "max", 0.06),
+      partReaches("guard", "x", "max", 0.01),
+      partReaches("guard", "y", "min", -0.01),
+      partReaches("grip", "y", "min", -0.145),
+      partReaches("pommel", "y", "min", -0.16),
+      partReaches("pommel", "x", "max", 0.02),
+      partReaches("bow", "z", "max", 0.058),
+      partReaches("blade", "x", "max", 0.004),
+      facingPromise("edge", "z", 0),
+      {
+        name: "the point lies back by the curve",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "point" },
+          along: "z",
+        },
+        equals: -0.05,
+        within: 1e-9,
+      },
+    ],
+  },
+  "weapon-sword-with-a-cup": {
+    create: () =>
+      ownSword({ guardForm: "cup", guard: 0.1, guardHeight: 0.002, cupDepth: 0.05, bow: null }),
+    promises: [
+      MASS_PROMISE,
+      partReaches("guard", "y", "min", -0.05),
+      partReaches("guard", "y", "max", 0),
+      partReaches("guard", "x", "max", 0.05),
+      partReaches("grip", "y", "max", -0.002),
+    ],
+  },
+  "weapon-sword-hilt-without-a-grip": {
+    create: () => ownSword({}, { hiltLength: 0.02 }),
+    faults: "The hilt is longer than its guard and pommel.",
+  },
+  "weapon-sword-thicker-than-wide": {
+    create: () => ownSword({}, { bladeWidth: 0.006 }),
+    faults: "A blade is at least as wide as it is thick.",
+  },
+  "weapon-sword-shorter-than-its-bend": {
+    create: () => ownSword({}, { bladeLength: 0.04 }),
+    faults: "The point lies farther from the guard than the blade bends.",
   },
   "stage-blade-sabre-of-an-author": {
     create: () => paddedSabre(),

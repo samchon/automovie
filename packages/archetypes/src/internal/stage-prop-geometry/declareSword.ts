@@ -1,49 +1,254 @@
 import type {
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { CREATE_SWORD_SHAPES_NAMES } from "./CREATE_SWORD_SHAPES_NAMES";
-import { CREATE_SWORD_SHAPES_SHAPES } from "./CREATE_SWORD_SHAPES_SHAPES";
-import { SWORD_GRIP } from "./SWORD_GRIP";
-import { SWORD_GUARD } from "./SWORD_GUARD";
-import { SWORD_SEGMENTS } from "./SWORD_SEGMENTS";
-import { SWORD_TAPER } from "./SWORD_TAPER";
-import { SWORD_THICKNESS } from "./SWORD_THICKNESS";
+import { swordBladeSections } from "./swordBladeSections";
 
+type Affordance = AutoMovieArchetypeSword.Affordance;
 type Dimension = AutoMovieArchetypeSword.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
+
+/** How far along the blade its edges and flat are met. */
+const MIDDLE = 0.5;
 
 /**
- * A blade of flat boxes above a guard, a grip and a pommel, balanced at its
- * measured point.
+ * A ground blade above a guard, a grip and a pommel, balanced at its measured
+ * point.
  *
- * The blade leaves the guard along `+Y` and bends back toward `-Z` by the kind's
+ * The blade leaves the guard along `+Y` and bends back toward `-Z` by the shape's
  * `curve`. Its length is the straight distance from the guard to the point.
  */
 export function declareSword(
   params: AutoMovieArchetypeSword.IParams,
+  shape: AutoMovieArchetypeSword.IShape,
   draw: IAutoMovieModelDraw<Dimension>,
-): IAutoMovieModelDeclaration<AutoMovieArchetypeSword.Affordance, Dimension> {
-  const shape: AutoMovieArchetypeSword.IShape =
-    CREATE_SWORD_SHAPES_SHAPES[params.kind];
-  const bladeLength: Quantity = { dimension: "bladeLength" };
-  const bladeWidth: Quantity = { dimension: "bladeWidth" };
-  const hiltLength: Quantity = { dimension: "hiltLength" };
-  const grip: Quantity = {
-    operator: "-",
-    left: hiltLength,
-    right: SWORD_GUARD + 2 * shape.pommel,
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const bladeLength = quantity<Dimension>("bladeLength");
+  const bladeWidth = quantity<Dimension>("bladeWidth");
+  const hiltLength = quantity<Dimension>("hiltLength");
+  const { bow, guardForm, guardHeight } = shape;
+  const pommelHeight: number = shape.cap ?? 2 * shape.pommel;
+  const grip: Bind = difference(hiltLength, guardHeight + pommelHeight);
+  const radius: number = 0.5 * shape.guard;
+
+  const guard = (): Node<IAutoMovieModelElement>["shape"] => {
+    switch (guardForm) {
+      case "disc":
+        return { type: "cylinder", radius, height: guardHeight };
+      case "cup":
+        // The bowl opens toward the pommel and closes round the grip's end.
+        return {
+          type: "tube",
+          stations: [
+            { y: -shape.cupDepth, outer: radius, inner: radius - guardHeight },
+            {
+              y: -guardHeight,
+              outer: 0.5 * (radius + 0.5 * shape.grip),
+              inner: 0.5 * shape.grip,
+            },
+            { y: 0, outer: 0.5 * (radius + 0.5 * shape.grip) - guardHeight, inner: 0 },
+          ],
+        };
+      case "cross":
+        return {
+          type: "box",
+          width: shape.guardWidth,
+          height: guardHeight,
+          depth: shape.guard,
+        };
+    }
   };
-  /** A point on the blade half way along, degrees round it from its flat. */
-  const middle = (angle: number) =>
-    ({ part: "blade", station: { at: 0.5, angle } }) as const;
+
+  const parts: Node<IAutoMovieModelElement>[] = [
+    {
+      id: "blade",
+      color: shape.bladeColor,
+      shape: { type: "loft", outer: swordBladeSections(shape) },
+    },
+    {
+      id: "guard",
+      color: shape.guardColor,
+      share: shape.hilt[0],
+      shape: guard(),
+    },
+    {
+      id: "grip",
+      color: shape.gripColor,
+      share: shape.hilt[1],
+      shape: { type: "cylinder", radius: 0.5 * shape.grip, height: grip },
+    },
+    {
+      id: "pommel",
+      color: shape.pommelColor,
+      share: shape.hilt[2],
+      shape:
+        shape.cap === null
+          ? { type: "sphere", radius: shape.pommel }
+          : { type: "cylinder", radius: shape.pommel, height: shape.cap },
+    },
+  ];
+  if (bow !== null) {
+    // Down before the knuckles from the guard and in to the pommel.
+    const knee = {
+      part: null,
+      offset: { y: scaled(-bow.knee, hiltLength), z: bow.reach },
+    } as const;
+    parts.push(
+      {
+        id: "bow",
+        color: shape.guardColor,
+        share: 0.5 * bow.share,
+        shape: {
+          type: "strut",
+          radius: bow.radius,
+          round: true,
+          from: { part: null, offset: { y: -0.5 * guardHeight, z: bow.reach } },
+          to: knee,
+        },
+      },
+      {
+        id: "bowEnd",
+        color: shape.guardColor,
+        share: 0.5 * bow.share,
+        shape: {
+          type: "strut",
+          radius: bow.radius,
+          round: true,
+          from: knee,
+          to: {
+            part: null,
+            offset: { y: sum(scaled(-1, hiltLength), 0.5 * pommelHeight), z: shape.pommel },
+          },
+        },
+      },
+    );
+  }
+
+  const connections: Node<IAutoMovieModelConnection>[] = [
+    {
+      // The turn that lays the point back by the curve.
+      parent:
+        shape.curve > 0
+          ? {
+              part: null,
+              until: {
+                about: { x: -1, y: 0, z: 0 },
+                point: { x: 0, y: bladeLength, z: 0 },
+                plane: {
+                  part: null,
+                  offset: { z: -shape.curve },
+                  facing: { out: { x: 0, y: 0, z: -1 } },
+                },
+              },
+            }
+          : { part: null },
+      child: { part: "blade" },
+    },
+    {
+      parent: { part: null },
+      child:
+        guardForm === "cup" ? { part: "guard" } : { part: "guard", align: { y: "max" } },
+    },
+    {
+      parent: { part: null, offset: { y: -guardHeight } },
+      child: { part: "grip", align: { y: "max" } },
+    },
+    {
+      parent: { part: "grip", align: { y: "min" } },
+      child: { part: "pommel", align: { y: "max" } },
+    },
+  ];
+
+  /** A line from outside the blade to its middle, along one of the model's axes. */
+  const met = (from: Readonly<{ x: Bind; z: Bind }>, toward: "x" | "z", sign: 1 | -1) => ({
+    part: "blade",
+    cast: {
+      from: { part: "blade", offset: { ...from, y: scaled(MIDDLE, bladeLength) } },
+      toward: { x: 0, y: 0, z: 0, [toward]: -sign },
+    },
+    axes: "model" as const,
+    facing: {
+      out: { x: 0, y: 0, z: 0, [toward]: sign },
+      along: { x: 0, y: 1, z: 0 },
+    },
+  });
+  const start: number = 1 - shape.pointLength;
+  const reached: number = Math.min(MIDDLE / start, 1);
+  /** The blade's middle line where it is met, off the line to the point. */
+  const middle: Bind = sum(
+    shape.curve * MIDDLE * (1 - MIDDLE),
+    scaled(0.5 * shape.pointPlace * shape.narrowing * reached, bladeWidth),
+  );
+
+  const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
+    // Taken from the back. The blade leaves the thumb's side, and the little finger's when the grip is reversed.
+    ...([
+      { id: "grip", along: 1, taken: true },
+      { id: "reverseGrip", along: -1, taken: shape.reverse },
+    ] as const)
+      .filter((hold) => hold.taken)
+      .map(
+        (hold): Node<IAutoMovieModelSite<Affordance>> => ({
+          id: hold.id,
+          kind: "handle",
+          symmetry: "none",
+          at: {
+            part: "grip",
+            facing: {
+              out: { x: 0, y: 0, z: -1 },
+              along: { x: 0, y: hold.along, z: 0 },
+            },
+          },
+          grip: shape.hands === 2 ? "two-hand" : "power",
+          aperture: shape.grip,
+          length: grip,
+        }),
+      ),
+    ...([
+      { id: "edge", side: 1, sharp: true },
+      { id: "falseEdge", side: -1, sharp: shape.double },
+    ] as const)
+      .filter((edge) => edge.sharp)
+      .map(
+        (edge): Node<IAutoMovieModelSite<Affordance>> => ({
+          id: edge.id,
+          kind: "ledge",
+          direction: "normal",
+          at: met(
+            { x: 0, z: sum(middle, scaled(edge.side, bladeWidth)) },
+            "z",
+            edge.side,
+          ),
+          length: bladeLength,
+        }),
+      ),
+    {
+      id: "flat",
+      kind: "surface",
+      direction: "normal",
+      at: met({ x: shape.thickness, z: middle }, "x", 1),
+      width: bladeLength,
+      depth: scaled(1 - (1 - shape.narrowing) * reached, bladeWidth),
+    },
+    {
+      id: "point",
+      kind: "surface",
+      direction: "along",
+      at: { part: "blade", offset: { y: bladeLength } },
+    },
+  ];
 
   return {
     type: "model",
@@ -51,154 +256,27 @@ export function declareSword(
     id: params.id ?? params.kind,
     name: CREATE_SWORD_SHAPES_NAMES[params.kind],
     draw,
-    parts: [
-      {
-        id: "blade",
-        color: "#c9ccd1",
-        shape: {
-          type: "bar",
-          length: bladeLength,
-          bend: shape.curve,
-          width: SWORD_THICKNESS,
-          depth: bladeWidth,
-          taper: SWORD_TAPER,
-          segments: SWORD_SEGMENTS,
-        },
-      },
-      shape.disc
-        ? {
-            id: "guard",
-            color: "#3a3a3a",
-            share: shape.hilt[0],
-            shape: {
-              type: "cylinder",
-              radius: shape.guard / 2,
-              height: SWORD_GUARD,
-            },
-          }
-        : {
-            id: "guard",
-            color: "#8a8d91",
-            share: shape.hilt[0],
-            shape: {
-              type: "box",
-              width: params.kind === "rapier" ? shape.guard / 2 : SWORD_GUARD,
-              height: SWORD_GUARD,
-              depth: shape.guard,
-            },
-          },
-      {
-        id: "grip",
-        color: "#4a3324",
-        share: shape.hilt[1],
-        shape: { type: "cylinder", radius: SWORD_GRIP / 2, height: grip },
-      },
-      {
-        id: "pommel",
-        color: "#8a8d91",
-        share: shape.hilt[2],
-        shape: { type: "sphere", radius: shape.pommel },
-      },
+    parts,
+    connections,
+    relations: [
+      { type: "apart", things: ["blade"], from: ["grip", "pommel"] },
+      ...(bow === null
+        ? []
+        : [{ type: "apart" as const, things: ["bow", "bowEnd"], from: ["grip"] }]),
     ],
-    connections: [
-      {
-        parent: {
-          part: null,
-          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
-        },
-        child: { part: "blade", station: { at: 0 } },
-      },
-      { parent: { part: null }, child: { part: "guard", align: { y: "max" } } },
-      {
-        parent: { part: "guard", align: { y: "min" } },
-        child: { part: "grip", align: { y: "max" } },
-      },
-      {
-        parent: { part: "grip", align: { y: "min" } },
-        child: { part: "pommel", align: { y: "max" } },
-      },
-    ],
-    sites: touching([
-      // Taken from the back. The blade leaves the thumb's side, and the little finger's when the grip is reversed.
-      ...([
-        { id: "grip", along: 1, taken: true },
-        { id: "reverseGrip", along: -1, taken: shape.reverse },
-      ] as const)
-        .filter((hold) => hold.taken)
-        .map(
-          (
-            hold,
-          ): IAutoMovieModelDeclaration.INode<
-            IAutoMovieModelSite<AutoMovieArchetypeSword.Affordance>,
-            Dimension
-          > => ({
-            id: hold.id,
-            kind: "handle",
-            symmetry: "none",
-            at: {
-              part: "grip",
-              facing: {
-                out: { x: 0, y: 0, z: -1 },
-                along: { x: 0, y: hold.along, z: 0 },
-              },
-            },
-            grip: shape.hands === 2 ? "two-hand" : "power",
-            aperture: SWORD_GRIP,
-            length: grip,
-          }),
-        ),
-      ...([
-        { id: "edge", side: 1, sharp: true },
-        { id: "falseEdge", side: -1, sharp: shape.double },
-      ] as const)
-        .filter((edge) => edge.sharp)
-        .map(
-          (
-            edge,
-          ): IAutoMovieModelDeclaration.INode<
-            IAutoMovieModelSite<AutoMovieArchetypeSword.Affordance>,
-            Dimension
-          > => ({
-            id: edge.id,
-            kind: "ledge",
-            direction: "normal",
-            at: {
-              ...middle(90 * edge.side),
-              axes: "model",
-              facing: {
-                out: { x: 0, y: 0, z: edge.side },
-                along: { x: 0, y: 1, z: 0 },
-              },
-            },
-            length: bladeLength,
-          }),
-        ),
-      {
-        id: "flat",
-        kind: "surface",
-        direction: "normal",
-        at: middle(0),
-        width: bladeLength,
-        depth: { between: [middle(90), middle(-90)] },
-      },
-      {
-        id: "point",
-        kind: "surface",
-        direction: "along",
-        at: {
-          part: "blade",
-          station: { at: 1 },
-          facing: { out: { x: 0, y: 1, z: 0 } },
-        },
-      },
-    ]),
+    sites: touching(sites),
     physics: {
-      mass: { dimension: "mass" },
+      mass: quantity<Dimension>("mass"),
       material: "composite",
       acoustic: "metal",
       balance: {
-        at: { part: null, offset: { y: { dimension: "balance" } } },
-        against: ["guard", "grip", "pommel"],
+        at: { part: null, offset: { y: quantity<Dimension>("balance") } },
+        against: [
+          "guard",
+          "grip",
+          "pommel",
+          ...(bow === null ? [] : ["bow", "bowEnd"]),
+        ],
       },
     },
   };
