@@ -214,7 +214,8 @@ export namespace AutoMovieArchetypeBed {
    * The saved bed dimensions use metres, except `mass` in kilograms.
    *
    * `width` and `length` describe the mattress. `thickness` is mattress depth
-   * in Y. Platform `height` is the mattress top. Crib `height` is the top of
+   * in Y. Platform `height` is the mattress top, any height above the floor, and
+   * a seed draws one of an ordinary bed. Crib `height` is the top of
    * the frame and bunk `height` is its overall height. `overallLength` and
    * `overallWidth` describe applicable outer frames. `litter` is the support
    * height below a care bed's mattress. `rail` is measured from the mattress

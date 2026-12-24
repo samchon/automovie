@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A base with a mattress and a headboard stands flat on the floor, or on four feet once the author states a foot height. Only the raised one has side boards with grips under the corners, for a bed without a gap cannot be lifted. The two trade sizes are published; any other bed is a specimen whose sizes the author states. The mattress does not give.
+A base with a mattress and a headboard stands flat on the floor, or on four feet once the author states a foot height. Only the raised one has side boards with grips under the corners, for a bed without a gap cannot be lifted. The two trade sizes of the mattress are published, its top stands at any height the author states, and any other bed is a specimen whose sizes the author states. The mattress does not give.
 
 - satisfied: false
 
@@ -14,6 +14,6 @@ The base fills the height that the mattress and the feet leave, and the feet dro
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The bed test adds feet and grips only with a foot height. The lifting cases keep the mattress's top at its height on feet and let no part cross the hand under a grip. A specimen has an author's own width, feet and headboard; that case is written and has not run.
+The bed test adds feet and grips only with a foot height. The lifting cases keep the mattress's top at its height on feet and let no part cross the hand under a grip. A specimen has an author's own width, feet and headboard, and a low single stands at 0.35 m. The low bed is written and has not run.
 
 - satisfied: false

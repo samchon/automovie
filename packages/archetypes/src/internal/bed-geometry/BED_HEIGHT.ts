@@ -1,5 +1,9 @@
 /**
- * The bed heights a hospital bed study found safest to rise from.
+ * The heights a bed maker gives for ordinary beds at home.
+ *
+ * Another shop's guide says that most beds sold stand 22 to 26 inches high
+ * (https://www.mattressstoreslosangeles.com/blogs/mattress-buying-guide/how-tall-should-a-bed-be),
+ * which lies inside this range.
  */
 export const BED_HEIGHT: string =
-  "hospital bed height study, mid-range bed heights of 39 to 63 cm (DOI 10.1177/10711813251369356, https://stacks.cdc.gov/view/cdc/259417/cdc_259417_DS1.pdf)";
+  "Dreams, bed height guide: typically 18 to 36 inches from the floor, frame and mattress together (https://dreams.co.uk/bed-mattress-guide/bed-height-guide)";

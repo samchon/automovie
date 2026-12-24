@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { FURNITURE_FOOT } from "../furniture-geometry/FURNITURE_FOOT";
 import { furnitureOptions } from "../furniture-geometry/furnitureOptions";
@@ -37,12 +38,15 @@ export function drawBed(
   seed: number | undefined,
   room: number = BED_BUILD.single.sideBoardDrop + BED_BUILD.single.leastBase,
 ): IAutoMovieModelDraw<AutoMovieArchetypeBed.Dimension> {
-  const option = (of: AutoMovieArchetypeBed.Kind): Option => ({
+  const option = (
+    of: AutoMovieArchetypeBed.Kind,
+    bands: ReturnType<typeof publishedBands> = publishedBands(of),
+  ): Option => ({
     limits: OPTIONS[of].limits,
     choices: {
       sizes: specimenChoice<AutoMovieArchetypeBed.Dimension>(
         params.sizes,
-        publishedBands(of),
+        bands,
         BED_UNITS,
         undefined,
         of === "mattress"
@@ -54,10 +58,27 @@ export function drawBed(
       ),
     },
   });
-  const platform = (of: "single" | "double"): Option => ({
-    ...option(of),
-    limits: { ...OPTIONS[of].limits, footHeight: FURNITURE_FOOT },
-  });
+  // A home bed has no height of its own: its author states any, and the range
+  // of ordinary beds is for a seed alone.
+  const chosen = params.height !== undefined && params.sizes !== "specimen";
+  const platform = (of: "single" | "double"): Option => {
+    const { height: ordinary, ...others } = publishedBands(of);
+    return {
+      ...option(of, chosen ? others : { height: ordinary, ...others }),
+      limits: {
+        ...OPTIONS[of].limits,
+        footHeight: FURNITURE_FOOT,
+        ...(chosen
+          ? {
+              height: authoredLimit<AutoMovieArchetypeBed.Dimension>(
+                BED_UNITS.height,
+                "The mattress's top stands above the floor.",
+              ),
+            }
+          : {}),
+      },
+    };
+  };
   const {
     width,
     length,

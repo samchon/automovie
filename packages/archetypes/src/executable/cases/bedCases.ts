@@ -608,6 +608,22 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { backrestTurn: 61 },
     refused: true,
   },
+  "bed-single-low": {
+    create: () =>
+      AutoMovieArchetypePlatformBed.create(
+        { location, kind: "single", ...FURNITURE_INPUTS.bed.single, height: 0.35 },
+        6,
+      ),
+    promises: [
+      mattressOnSupport("base", "mattress"),
+      surfaceOnMattress("surface", "mattress"),
+      {
+        name: "the mattress's top stands as low as its author says",
+        read: { type: "distance", from: { at: {} }, to: { site: "surface" }, along: "y" },
+        equals: 0.35,
+      },
+    ],
+  },
   "bed-hospital-lowered-rails-down": {
     create: () =>
       AutoMovieArchetypeHospitalBed.create(

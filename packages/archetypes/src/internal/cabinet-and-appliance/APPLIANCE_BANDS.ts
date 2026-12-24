@@ -32,7 +32,7 @@ export const APPLIANCE_BANDS: Readonly<
     pullHeight: AutoMovieArchetypeBand.metres(
       ADA_RANGES.hardware.low,
       ADA_RANGES.hardware.high,
-      `${ADA_RANGES.hardware.source}; a cabinet's pulls share door hardware's range within ${ADA_RANGES.reach.source}`,
+      `Authored: the maker states no height for the handle, so it takes the range of a door's hardware, ${ADA_RANGES.hardware.source}`,
     ),
     mass: AutoMovieArchetypeBand.of("kg", 62, 62, APPLIANCE_FRIDGE),
   },
