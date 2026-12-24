@@ -5,6 +5,7 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { FEEDING_BOTTLE_BUILD } from "./FEEDING_BOTTLE_BUILD";
 import { FEEDING_BOTTLE_UNITS } from "./FEEDING_BOTTLE_UNITS";
 
@@ -168,7 +169,7 @@ export function createFeedingBottleArchetype(
         child: { part: "teat", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -187,7 +188,7 @@ export function createFeedingBottleArchetype(
         kind: "socket",
         at: { part: "teat", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: { mass, material: "plastic" },
   };
 }

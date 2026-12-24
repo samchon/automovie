@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { BAR_HOSPITALITY_BUILD } from "./BAR_HOSPITALITY_BUILD";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
 import { declareTamper } from "./declareTamper";
@@ -500,7 +501,7 @@ export function createEspressoMachine(
           ]
         : []),
     ],
-    sites: [
+    sites: touching([
       {
         id: "groupHead",
         kind: "surface",
@@ -542,7 +543,7 @@ export function createEspressoMachine(
         rides: null,
       },
       ...(tamped ? [tamper.grip] : []),
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "steel",

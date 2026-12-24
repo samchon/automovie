@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equip
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { boxPart } from "../device-parts/boxPart";
 import { circleOutline } from "../device-parts/circleOutline";
@@ -136,7 +137,7 @@ export function declareMedicalThermometer(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "buttonPad",
         kind: "surface",
@@ -176,7 +177,7 @@ export function declareMedicalThermometer(
         width: screenLength,
         depth: screenWidth,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }

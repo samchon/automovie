@@ -5,6 +5,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { BAR_HOSPITALITY_BUILD } from "./BAR_HOSPITALITY_BUILD";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
 
@@ -90,7 +91,7 @@ export function createShakerCap(
         child: { part: "top", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -105,7 +106,7 @@ export function createShakerCap(
         length: scaled(made.straight, height),
       },
       { id: "seat", kind: "socket", at: { part: null } },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "steel",

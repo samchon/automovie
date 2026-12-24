@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 import type { AutoMovieArchetypeStageBladeCarrier } from "../../models/weapons/AutoMovieArchetypeStageBladeCarrier";
+import { touching } from "../contact-surfaces/touching";
 import { FACING_WEARER } from "./FACING_WEARER";
 import { HOLSTER_COLORS } from "./HOLSTER_COLORS";
 import { HOLSTER_THROAT_COLOR } from "./HOLSTER_THROAT_COLOR";
@@ -100,7 +101,7 @@ export function declareBladeCarrier(
         child: { part: "throat", align: { z: "min" }, turn: UPRIGHT },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "mouth",
         kind: "socket",
@@ -116,7 +117,7 @@ export function declareBladeCarrier(
           facing: FACING_WEARER,
         },
       },
-    ],
+    ]),
     physics: params.mass === undefined ? null : { mass, material: "composite", acoustic: "soft" },
   };
 }

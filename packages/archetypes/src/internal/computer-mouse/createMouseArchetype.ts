@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeComputerMouse } from "../../models/props/instrum
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
@@ -106,7 +107,7 @@ export function createMouseArchetype(
       connections: [
         placeAt("pad", { y: scaled(0.5, padThickness) }, undefined, { x: 90 }),
       ],
-      sites: [
+      sites: touching([
         {
           id: "padSurface",
           kind: "surface",
@@ -120,7 +121,7 @@ export function createMouseArchetype(
           width: padWidth,
           depth: padDepth,
         },
-      ],
+      ]),
       physics: { mass, material: "composite", acoustic: "plastic" },
     };
 
@@ -251,7 +252,7 @@ export function createMouseArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "bodyGrip",
         kind: "handle",
@@ -286,7 +287,7 @@ export function createMouseArchetype(
         width: across(0.7),
         depth: scaled(0.8, length),
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }

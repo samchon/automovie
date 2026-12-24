@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMoldedCrate } from "../../models/props/container/AutoMovieArchetypeMoldedCrate";
+import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { MOLDED_CRATE_BUILD } from "./MOLDED_CRATE_BUILD";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
@@ -220,7 +221,7 @@ export function createMoldedCrateArchetype(
           : []),
       ]),
     ],
-    sites: [
+    sites: touching([
       declareScenicSupport(
         "inside",
         "floor",
@@ -244,7 +245,7 @@ export function createMoldedCrateArchetype(
             length: breadth,
           })
         : []),
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }

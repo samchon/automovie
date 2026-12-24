@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieArchetypeLiddedCase } from "../../models/props/container/AutoMovieArchetypeLiddedCase";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { touching } from "../contact-surfaces/touching";
 import { LIDDED_CASE_BUILD } from "./LIDDED_CASE_BUILD";
 import { LIDDED_CASE_UNITS } from "./LIDDED_CASE_UNITS";
 import { declareCaseFittings } from "./declareCaseFittings";
@@ -141,7 +142,7 @@ export function createLiddedCaseArchetype(
       },
       ...fittings.joints,
     ],
-    sites: [
+    sites: touching([
       {
         id: "inside",
         kind: "cavity",
@@ -189,7 +190,7 @@ export function createLiddedCaseArchetype(
           length: depth,
         }),
       ),
-    ],
+    ]),
     physics: { mass, material: "wood" },
   };
 }

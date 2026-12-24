@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCoin } from "../../models/props/equipment/AutoMovieArchetypeCoin";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { placeAt } from "../device-parts/placeAt";
 import { COIN_BUILD } from "./COIN_BUILD";
@@ -66,7 +67,7 @@ export function createCoinArchetype(
       },
     ],
     connections: [placeAt("face", { y: scaled(relief, thickness) })],
-    sites: [
+    sites: touching([
       {
         id: "edge",
         kind: "handle",
@@ -104,7 +105,7 @@ export function createCoinArchetype(
         width: scaled(2, faceRadius),
         depth: scaled(2, faceRadius),
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

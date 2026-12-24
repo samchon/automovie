@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
 import type { AutoMovieArchetypeWashingMachine } from "../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
+import { touching } from "../contact-surfaces/touching";
 import { WASHER_BUILD } from "./WASHER_BUILD";
 import { drawAppliance } from "./drawAppliance";
 
@@ -318,7 +319,7 @@ export function createWashingMachineArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "doorHandle",
         kind: "handle",
@@ -367,7 +368,7 @@ export function createWashingMachineArchetype(
           { x: left, y: 0, z: forward },
         ],
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }

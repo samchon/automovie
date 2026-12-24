@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCableCar } from "../../models/vehicles/rail/AutoMovieArchetypeCableCar";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { difference } from "../authored-measures/difference";
 import { placeAt } from "../device-parts/placeAt";
@@ -286,7 +287,7 @@ export function createCableCarArchetype(
       },
       { type: "apart", things: ["roof"], from: ["grip"] },
     ],
-    sites: [
+    sites: touching([
       {
         id: "floor",
         kind: "surface",
@@ -313,7 +314,7 @@ export function createCableCarArchetype(
             depth: seatDepth,
           }) as const,
       ),
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

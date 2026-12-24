@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePuck } from "../../models/sport/ball/AutoMovieArchetypePuck";
+import { touching } from "../contact-surfaces/touching";
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
 import { declareBallSites } from "./declareBallSites";
 
@@ -40,7 +41,7 @@ export function declarePuck(
     connections: [
       { parent: { part: null }, child: { part: "ball", align: { y: "min" } } },
     ],
-    sites: [
+    sites: touching([
       ...declareBallSites("power", length),
       {
         id: "rim",
@@ -54,7 +55,7 @@ export function declarePuck(
         width: diameter,
         depth: length,
       },
-    ],
+    ]),
     physics: {
       mass,
       material: "rubber",

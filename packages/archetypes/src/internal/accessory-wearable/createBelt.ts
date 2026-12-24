@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { ACCESSORY_LIMITS } from "./ACCESSORY_LIMITS";
 import { ACCESSORY_UNITS } from "./ACCESSORY_UNITS";
@@ -163,7 +164,7 @@ export function createBelt(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "buckle",
         kind: "handle",
@@ -218,7 +219,7 @@ export function createBelt(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "leather",

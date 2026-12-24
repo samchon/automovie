@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { UPRIGHT } from "./UPRIGHT";
 import { WEAPON_RACK_BUILD } from "./WEAPON_RACK_BUILD";
@@ -151,7 +152,7 @@ export function declareWeaponRack(
         child: { part: "rail", align: { y: "max", z: "min" } },
       },
     ],
-    sites: ([1, 2, 3, 4, 5, 6] as const).flatMap(
+    sites: touching(([1, 2, 3, 4, 5, 6] as const).flatMap(
       (
         slot,
       ): IAutoMovieModelDeclaration.INode<
@@ -189,7 +190,7 @@ export function declareWeaponRack(
           },
         ];
       },
-    ),
+    )),
     physics: { mass, material: "wood" },
   };
 }

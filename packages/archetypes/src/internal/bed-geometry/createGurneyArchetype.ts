@@ -5,6 +5,7 @@ import type { AutoMovieArchetypeGurney } from "../../models/furniture/AutoMovieA
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { BED_BUILD } from "./BED_BUILD";
 import { declareBedSites } from "./declareBedSites";
 import { declareCareRails } from "./declareCareRails";
@@ -81,10 +82,10 @@ export function createGurneyArchetype(
       ...(rails?.connections ?? []),
     ],
     joints: [...under.joints, ...(rails?.joints ?? [])],
-    sites: [
+    sites: touching([
       ...declareBedSites("mattress", width, length),
       ...(rails?.sites ?? []),
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

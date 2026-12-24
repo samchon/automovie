@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieArchetypeScenicBasket } from "../../models/props/container/AutoMovieArchetypeScenicBasket";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { SCENIC_BASKET_BUILDS } from "./SCENIC_BASKET_BUILDS";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
 import { declareScenicStack } from "./declareScenicStack";
@@ -143,7 +144,7 @@ function declareCoilBasket(
         travel: scaled(build.lift, height),
       },
     ],
-    sites: [
+    sites: touching([
       declareScenicSupport("top", "lid"),
       declareScenicSupport("inside", "foot", ["foot-wall"]),
       {
@@ -154,7 +155,7 @@ function declareCoilBasket(
         grip: "two-hand",
         length: width,
       },
-    ],
+    ]),
   };
 }
 
@@ -224,12 +225,12 @@ function declareFishBasket(
         }),
       ),
     ],
-    sites: [
+    sites: touching([
       declareScenicSupport(
         "inside",
         "floor",
         PANELS.map((panel) => `willow-panel-${panel}`),
       ),
-    ],
+    ]),
   };
 }

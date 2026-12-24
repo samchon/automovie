@@ -11,6 +11,7 @@ import type { AutoMovieArchetypeRamp } from "../../models/architecture/structure
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeRamp.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
@@ -181,7 +182,7 @@ export function declareRamp(
       },
     ],
     repeats,
-    sites: [
+    sites: touching([
       {
         id: "slope",
         kind: "surface",
@@ -211,7 +212,7 @@ export function declareRamp(
         depth: build.landing,
       },
       ...sites,
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

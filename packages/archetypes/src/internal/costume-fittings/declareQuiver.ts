@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import { touching } from "../contact-surfaces/touching";
 import { FACING_WEARER } from "./FACING_WEARER";
 import { HOLSTER_COLORS } from "./HOLSTER_COLORS";
 
@@ -57,7 +58,7 @@ export function declareQuiver(
         course: { type: "offset", offset: {} },
         count: slots,
         first: 1,
-        sites: [
+        sites: touching([
           {
             id: "slot",
             kind: "socket",
@@ -67,7 +68,7 @@ export function declareQuiver(
               spread: { index: "copy", radius: inner },
             },
           },
-        ],
+        ]),
       },
     ],
     connections: [
@@ -77,7 +78,7 @@ export function declareQuiver(
         child: { part: "bottom", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       { id: "socket", kind: "socket", at: { part: "tube", align: { y: "max" } } },
       {
         id: "belt",
@@ -97,7 +98,7 @@ export function declareQuiver(
           facing: FACING_WEARER,
         },
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "soft" },
   };
 }

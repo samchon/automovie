@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchet
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
@@ -122,7 +123,7 @@ export function declareCelloBody(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "endpin",
         kind: "socket",
@@ -218,7 +219,7 @@ export function declareCelloBody(
         aperture: scaled(2, stringRadius),
         length: { part: id },
       })),
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }

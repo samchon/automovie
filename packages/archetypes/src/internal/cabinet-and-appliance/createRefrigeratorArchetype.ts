@@ -8,6 +8,7 @@ import type {
 
 import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
 import type { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
+import { touching } from "../contact-surfaces/touching";
 import { REFRIGERATOR_BUILD } from "./REFRIGERATOR_BUILD";
 import { drawAppliance } from "./drawAppliance";
 
@@ -253,16 +254,16 @@ export function createRefrigeratorArchetype(
         },
         count: shelves,
         first: 1,
-        sites: [
+        sites: touching([
           {
             id: "shelf",
             kind: "stack-top",
             at: { part: "shelf", align: { y: "max" } },
           },
-        ],
+        ]),
       },
     ],
-    sites: [
+    sites: touching([
       ...doors.map(
         (
           leaf,
@@ -278,7 +279,7 @@ export function createRefrigeratorArchetype(
           grip: "power",
         }),
       ),
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }

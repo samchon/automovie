@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArch
 import type { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { BED_BUILD } from "./BED_BUILD";
 import { BED_CORNERS } from "./BED_CORNERS";
@@ -78,7 +79,7 @@ export function createBunkBedArchetype(
   });
   const rungs: IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, AutoMovieArchetypeBed.Dimension> = {
     parts: ["rung"],
-    sites: [
+    sites: touching([
       {
         id: "rung",
         kind: "bar",
@@ -91,7 +92,7 @@ export function createBunkBedArchetype(
         grip: "power",
         length: build.guardGap - POST / 2,
       },
-    ],
+    ]),
     at: stile(0),
     course: {
       type: "line",
@@ -186,7 +187,7 @@ export function createBunkBedArchetype(
         }),
       ),
     ],
-    sites: [
+    sites: touching([
       {
         id: "guard",
         kind: "bar",
@@ -230,7 +231,7 @@ export function createBunkBedArchetype(
         z: build.gripEnd,
         aperture: BASE,
       }),
-    ],
+    ]),
     physics: {
       mass,
       material: "composite",

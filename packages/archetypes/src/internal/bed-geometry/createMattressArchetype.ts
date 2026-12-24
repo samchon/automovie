@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeMattress } from "../../models/furniture/AutoMovieArchetypeMattress";
+import { touching } from "../contact-surfaces/touching";
 import { MATTRESS_COLOR } from "./MATTRESS_COLOR";
 import { declareBedSites } from "./declareBedSites";
 import { drawBed } from "./drawBed";
@@ -38,7 +39,7 @@ export function createMattressArchetype(
         child: { part: "mattress", align: { y: "min" } },
       },
     ],
-    sites: declareBedSites("mattress", width, length),
+    sites: touching(declareBedSites("mattress", width, length)),
     physics: { mass, material: "composite", acoustic: "soft" },
   };
 }

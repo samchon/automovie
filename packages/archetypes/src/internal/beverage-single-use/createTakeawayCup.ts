@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { BEVERAGE_SINGLE_USE_BUILD } from "./BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_UNITS } from "./BEVERAGE_SINGLE_USE_UNITS";
 import { TAKEAWAY_CUP_COLORS } from "./TAKEAWAY_CUP_COLORS";
@@ -311,7 +312,7 @@ export function createTakeawayCup(
     },
     parts,
     connections,
-    sites,
+    sites: touching(sites),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "paper",

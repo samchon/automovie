@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { CARTRIDGE_BOX_BUILD } from "./CARTRIDGE_BOX_BUILD";
 import { FACING_WEARER } from "./FACING_WEARER";
@@ -208,13 +209,13 @@ export function declareCartridgeBox(
         },
         count: { dimension: "slots" },
         first: 1,
-        sites: [{ id: "slot", kind: "socket", at: { part: null } }],
+        sites: touching([{ id: "slot", kind: "socket", at: { part: null } }]),
       },
     ],
-    sites: [
+    sites: touching([
       { id: "strap", kind: "hook", at: hook(strap) },
       { id: "belt", kind: "hook", at: hook(belt) },
-    ],
+    ]),
     relations: [
       { type: "apart", things: ["tins", "tinWalls"], from: ["box", "bottom"] },
       {

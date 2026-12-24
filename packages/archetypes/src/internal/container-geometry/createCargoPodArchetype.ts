@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeCargoPod } from "../../models/props/container/Au
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { CARGO_POD_BUILD } from "./CARGO_POD_BUILD";
@@ -170,7 +171,7 @@ export function createCargoPodArchetype(
         travel: build.opening,
       },
     ],
-    sites: [
+    sites: touching([
       declareScenicSupport("top", "cap"),
       declareScenicSupport("inside", "base", ["base-wall"]),
       {
@@ -194,7 +195,7 @@ export function createCargoPodArchetype(
               at: { part: null },
             },
           ] as const)),
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

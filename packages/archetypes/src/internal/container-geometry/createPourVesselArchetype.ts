@@ -10,6 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { POUR_VESSEL_BUILDS } from "./POUR_VESSEL_BUILDS";
 import { POUR_VESSEL_MODELS } from "./POUR_VESSEL_MODELS";
 import { POUR_VESSEL_UNITS } from "./POUR_VESSEL_UNITS";
@@ -193,7 +194,7 @@ export function createPourVesselArchetype(
     ],
     // The loop of a low vessel may not reach the table.
     relations: [{ type: "above", things: ["handle"] }],
-    sites: [
+    sites: touching([
       {
         id: "handle",
         kind: "handle",
@@ -225,7 +226,7 @@ export function createPourVesselArchetype(
           },
         },
       },
-    ],
+    ]),
     physics: { mass: dim("mass"), material: "ceramic" },
   };
 }

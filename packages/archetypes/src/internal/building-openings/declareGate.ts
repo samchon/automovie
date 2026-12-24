@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeGate.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
@@ -210,7 +211,7 @@ export function declareGate(
             rides: null,
           }),
         ),
-    sites: [
+    sites: touching([
       {
         id: "passage",
         kind: "aperture",
@@ -243,7 +244,7 @@ export function declareGate(
             },
           ]
         : []),
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

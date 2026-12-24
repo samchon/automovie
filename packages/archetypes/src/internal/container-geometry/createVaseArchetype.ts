@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVase } from "../../models/props/container/AutoMovieArchetypeVase";
+import { touching } from "../contact-surfaces/touching";
 import { VESSEL_BUILDS } from "./VESSEL_BUILDS";
 import { declareVesselWell } from "./declareVesselWell";
 import { drawVessel } from "./drawVessel";
@@ -25,7 +26,7 @@ export function createVaseArchetype(
     draw: drawVessel("vase", params, seed),
     parts: well.parts,
     connections: well.connections,
-    sites: [
+    sites: touching([
       ...well.sites,
       {
         id: "body",
@@ -45,7 +46,7 @@ export function createVaseArchetype(
         grip: "power",
         aperture: { dimension: "diameter" },
       },
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "glass" },
   };
 }

@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
 import type { IVesselInputs } from "./IVesselInputs";
+import { touching } from "../contact-surfaces/touching";
 import { VESSEL_BUILDS } from "./VESSEL_BUILDS";
 import { declareVesselWell } from "./declareVesselWell";
 import { drawVessel } from "./drawVessel";
@@ -49,7 +50,7 @@ export function createDishArchetype(
     draw: drawVessel(kind, params, seed),
     parts: well.parts,
     connections: well.connections,
-    sites: [
+    sites: touching([
       ...well.sites,
       ...well.rests,
       {
@@ -63,7 +64,7 @@ export function createDishArchetype(
         grip: kind === "bowl" ? "two-hand" : "precision",
         aperture: build.floor,
       },
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: kind === "bowl" ? "ceramic" : "glass",

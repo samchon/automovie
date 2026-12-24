@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
 
@@ -113,7 +114,7 @@ export function declareKeypad(
       carries: [`${id}Cap`],
       rides: null,
     })),
-    sites: [
+    sites: touching([
       {
         id: "cardZone",
         kind: "surface",
@@ -134,7 +135,7 @@ export function declareKeypad(
         width: plateWidth,
         depth: plateHeight,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }

@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equip
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
@@ -64,7 +65,7 @@ export function declareBandageRoll(
       ),
       placeAt("tail", { z: scaled(-build.under, diameter) }, { y: "min", z: "min" }),
     ],
-    sites: [
+    sites: touching([
       {
         id: "rollCore",
         kind: "handle",
@@ -92,7 +93,7 @@ export function declareBandageRoll(
         aperture: tailThickness,
         length: width,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "fabric" },
   };
 }

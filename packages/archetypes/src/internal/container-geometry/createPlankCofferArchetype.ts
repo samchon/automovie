@@ -4,6 +4,7 @@ import type { AutoMovieArchetypePlankCoffer } from "../../models/props/container
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { PLANK_COFFER_BUILD } from "./PLANK_COFFER_BUILD";
@@ -195,7 +196,7 @@ export function createPlankCofferArchetype(
         travel: build.opening,
       },
     ],
-    sites: [
+    sites: touching([
       declareScenicSupport("top", "lid"),
       // The bottom lies between the planks, so only the posts stand on it.
       declareScenicSupport(
@@ -216,7 +217,7 @@ export function createPlankCofferArchetype(
         aperture: scaled(build.lid, height),
         length: width,
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

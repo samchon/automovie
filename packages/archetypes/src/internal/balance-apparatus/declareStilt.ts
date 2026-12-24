@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeStilt.Dimension;
 
@@ -109,7 +110,7 @@ export function declareStilt(
         child: { part: "platform", align: { y: "max" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "foot",
         kind: "surface",
@@ -130,7 +131,7 @@ export function declareStilt(
         at: { part: "cuff" },
         radius: cuff,
       }]),
-    ],
+    ]),
     relations: [
       { type: "on", things: ["pole", ...(strap === undefined ? [] : ["strap"])], of: "platform" },
       ...(brace === undefined ? [] : [{ type: "apart", things: ["cuff"], from: ["platform"] } as const]),

@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equ
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { ACCESSORY_LIMITS } from "./ACCESSORY_LIMITS";
 import { ACCESSORY_UNITS } from "./ACCESSORY_UNITS";
 import { BELT_COLORS } from "./BELT_COLORS";
@@ -161,7 +162,7 @@ export function createFastenedBelt(
         child: { part: "buckle" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "buckle",
         kind: "handle",
@@ -222,7 +223,7 @@ export function createFastenedBelt(
         },
         depth: width,
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "leather",

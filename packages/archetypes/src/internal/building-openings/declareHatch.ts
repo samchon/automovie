@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHatch } from "../../models/architecture/building/AutoMovieArchetypeHatch";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A curb of four walls round the roof opening and a cover that rests on their
@@ -82,7 +83,7 @@ export function declareHatch(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "push",
         kind: "surface",
@@ -105,7 +106,7 @@ export function declareHatch(
         width: length,
         height: width,
       },
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }

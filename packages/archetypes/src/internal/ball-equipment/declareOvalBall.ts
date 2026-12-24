@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeOvalBall } from "../../models/sport/equipment/AutoMovieArchetypeOvalBall";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
 import { declareBallSites } from "./declareBallSites";
 
@@ -46,7 +47,7 @@ export function declareOvalBall(
       },
     ],
     stands: true,
-    sites: declareBallSites(params.grip, diameter),
+    sites: touching(declareBallSites(params.grip, diameter)),
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "soft" },
   };
 }

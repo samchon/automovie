@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
@@ -75,7 +76,7 @@ export function declareDoorbell(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "mountPlane",
         kind: "surface",
@@ -88,7 +89,7 @@ export function declareDoorbell(
         width: plateWidth,
         depth: plateHeight,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }

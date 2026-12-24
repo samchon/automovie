@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLimit,
@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoM
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { fuselageStation } from "../vehicle-structures/fuselageStation";
@@ -426,7 +427,7 @@ export function createAircraft(
         rides: "noseSteer",
       },
     ],
-    sites: [...cabin.sites, ...surfaces.sites],
+    sites: touching([...cabin.sites, ...surfaces.sites]),
     physics: { mass, material: "aluminium" },
   };
 }

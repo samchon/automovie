@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 /** Straight pieces of a drooping pole from a hand to its end. */
 const PIECES: number = 8;
@@ -68,7 +69,7 @@ export function declareBalancePole(
       },
     ],
     connections: params.drop === undefined ? [] : [{ parent: { part: null }, child: { part: "pole" } }],
-    sites: hands.map((hold) => ({
+    sites: touching(hands.map((hold) => ({
       id: hold.id,
       kind: "handle",
       symmetry: "round",
@@ -80,7 +81,7 @@ export function declareBalancePole(
       },
       length: hand,
       aperture: diameter,
-    })),
+    }))),
     relations: [{ type: "inside", things: hands.map(({ id }) => ({ site: id })), of: "pole" }],
     physics: { mass, material: "wood" },
   };

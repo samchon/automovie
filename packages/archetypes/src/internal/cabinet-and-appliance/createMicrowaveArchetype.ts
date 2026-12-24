@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { MICROWAVE_BUILD } from "./MICROWAVE_BUILD";
 import { drawAppliance } from "./drawAppliance";
 
@@ -133,7 +134,7 @@ export function createMicrowaveArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "floor",
         kind: "stack-top",
@@ -160,7 +161,7 @@ export function createMicrowaveArchetype(
           { x: left, y: 0, z: front },
         ],
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

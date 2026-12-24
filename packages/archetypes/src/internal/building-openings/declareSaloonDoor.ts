@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * Two leaves that meet mid-opening, each on its own double-acting hinge in the
@@ -79,7 +80,7 @@ export function declareSaloonDoor(
       carries: [part],
       rides: null,
     })),
-    sites: [
+    sites: touching([
       ...leaves.map(({ part, push }) => ({
         id: push,
         kind: "surface" as const,
@@ -98,7 +99,7 @@ export function declareSaloonDoor(
         width: opening,
         height: { operator: "+", left: gap, right: height },
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "wood" },
   };
 }

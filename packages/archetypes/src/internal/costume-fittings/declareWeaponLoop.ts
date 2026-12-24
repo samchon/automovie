@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
+import { touching } from "../contact-surfaces/touching";
 import { WEAPON_LOOP_COLOR } from "./WEAPON_LOOP_COLOR";
 
 /**
@@ -127,7 +128,7 @@ export function declareWeaponLoop(
           ]
         : []),
     ],
-    sites: [
+    sites: touching([
       {
         id: "socket",
         kind: "socket",
@@ -145,7 +146,7 @@ export function declareWeaponLoop(
           },
         },
       },
-    ],
+    ]),
     physics: { mass, material: "leather" },
   };
 }

@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { cardPart } from "../device-parts/cardPart";
 import { placeAt } from "../device-parts/placeAt";
 
@@ -34,7 +35,7 @@ export function declareKeycard(
     connections: [
       placeAt("card", { y: scaled(0.5, cardThickness) }, undefined, { x: 90 }),
     ],
-    sites: [
+    sites: touching([
       {
         id: "pinch",
         kind: "handle",
@@ -63,7 +64,7 @@ export function declareKeycard(
         width: scaled(0.5, cardWidth),
         depth: cardHeight,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }

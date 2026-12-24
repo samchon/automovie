@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWaterPoloBall } from "../../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
+import { touching } from "../contact-surfaces/touching";
 
 /** A sphere centred on the origin, taken in one hand. */
 export function declareWaterPoloBall(
@@ -30,7 +31,7 @@ export function declareWaterPoloBall(
         hollow: params.wall === undefined ? true : { dimension: "wall" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -40,7 +41,7 @@ export function declareWaterPoloBall(
         aperture: diameter,
       },
       { id: "top", kind: "surface", at: { part: "ball", align: { y: "max" } } },
-    ],
+    ]),
     physics: { mass, material: "rubber" },
   };
 }

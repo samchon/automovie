@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import { touching } from "../contact-surfaces/touching";
 import { ARMOUR_BANDS } from "./ARMOUR_BANDS";
 import { ARMOUR_BUILD } from "./ARMOUR_BUILD";
 import { ARMOUR_MODELS } from "./ARMOUR_MODELS";
@@ -112,7 +113,7 @@ export function createWornArmour(
       },
     }),
     ...shell(kind, fitted, build, side === "right"),
-    sites: [{ id: "wear", kind: "socket", at: { part: null } }],
+    sites: touching([{ id: "wear", kind: "socket", at: { part: null } }]),
     physics: {
       mass: { dimension: "mass" }, material: "steel", rests: "steel",
       ...(glance === undefined ? {} : { outcome: { glance } }),

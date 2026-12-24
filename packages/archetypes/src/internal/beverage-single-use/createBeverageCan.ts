@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { BEVERAGE_SINGLE_USE_BUILD } from "./BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_UNITS } from "./BEVERAGE_SINGLE_USE_UNITS";
 
@@ -294,7 +295,7 @@ export function createBeverageCan(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "body",
         kind: "handle",
@@ -350,7 +351,7 @@ export function createBeverageCan(
         depth: scaled(2, neckRadius),
         rides: null,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "aluminium",

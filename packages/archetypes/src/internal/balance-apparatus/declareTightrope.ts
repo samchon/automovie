@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A level wire along X between two posts that stand just outside its span.
@@ -64,7 +65,7 @@ export function declareTightrope(
         },
       })),
     ],
-    sites: [
+    sites: touching([
       {
         id: "bar",
         kind: "bar",
@@ -77,7 +78,7 @@ export function declareTightrope(
         length: span,
         aperture: diameter,
       },
-    ],
+    ]),
     relations: [
       { type: "above", things: ["wire"] },
       // Each end lies wholly in its post, under the post's head.

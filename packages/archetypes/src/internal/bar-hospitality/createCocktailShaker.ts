@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { BAR_HOSPITALITY_BUILD } from "./BAR_HOSPITALITY_BUILD";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
 
@@ -174,7 +175,7 @@ export function createCocktailShaker(
         child: { part: "neck", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "tinGrip",
         kind: "handle",
@@ -206,7 +207,7 @@ export function createCocktailShaker(
         direction: "along",
         at: { part: "neck", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "steel",

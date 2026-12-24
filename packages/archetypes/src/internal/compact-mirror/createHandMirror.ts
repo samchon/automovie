@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { COMPACT_MIRROR_UNITS } from "./COMPACT_MIRROR_UNITS";
 import { HAND_MIRROR_BUILD } from "./HAND_MIRROR_BUILD";
 
@@ -153,7 +154,7 @@ export function createHandMirror(
         child: { part: "glass", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -178,7 +179,7 @@ export function createHandMirror(
         width: glass,
         depth: glass,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

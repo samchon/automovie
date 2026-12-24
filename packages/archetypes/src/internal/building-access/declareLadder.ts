@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
+import { touching } from "../contact-surfaces/touching";
 import { LADDER_COLOR } from "./LADDER_COLOR";
 
 /**
@@ -143,7 +144,7 @@ export function declareLadder(
         spacing,
         first: 1,
         mass,
-        sites: [
+        sites: touching([
           {
             id: "rung",
             kind: "bar",
@@ -154,10 +155,10 @@ export function declareLadder(
             aperture: rungDiameter,
             length: width,
           },
-        ],
+        ]),
       },
     ],
-    sites: [
+    sites: touching([
       ...sides.map(
         ({
           name,
@@ -175,7 +176,7 @@ export function declareLadder(
           length,
         }),
       ),
-    ],
+    ]),
     physics: { material: "aluminium" },
   };
 }

@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
+import { touching } from "../contact-surfaces/touching";
 import { BOW_STRING } from "../stage-prop-geometry/BOW_STRING";
 
 /**
@@ -306,7 +307,7 @@ export function declareCrossbow(
         to: { part: "nockingPoint", contact: "nock" },
       }),
     ),
-    sites: [
+    sites: touching([
       {
         id: "nock",
         kind: "socket",
@@ -370,7 +371,7 @@ export function declareCrossbow(
         },
         width: build.stirrupWidth,
       },
-    ],
+    ]),
     physics: {
       mass,
       material: "composite",

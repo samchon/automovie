@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArch
 import type { AutoMovieArchetypePlatformBed } from "../../models/furniture/AutoMovieArchetypePlatformBed";
 import { difference } from "../authored-measures/difference";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { BED_BUILD } from "./BED_BUILD";
 import { declareBedSites } from "./declareBedSites";
@@ -97,7 +98,7 @@ export function createPlatformBedArchetype(
         }),
       ),
     ],
-    sites: [
+    sites: touching([
       ...declareBedSites("mattress", width, length),
       ...(raised
         ? declareLiftSites<Dimension>({
@@ -113,7 +114,7 @@ export function createPlatformBedArchetype(
             aperture: build.sideBoard,
           })
         : []),
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "soft" },
   };
 }

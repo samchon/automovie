@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
 import type { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
+import { touching } from "../contact-surfaces/touching";
 import { VESSEL_BUILDS } from "./VESSEL_BUILDS";
 import { declareVesselLid } from "./declareVesselLid";
 import { declareVesselWell } from "./declareVesselWell";
@@ -63,7 +64,7 @@ export function createCookingPotArchetype(
       },
       ...(lid?.relations ?? []),
     ],
-    sites: [...well.sites, ...handles.sites, ...(lid?.sites ?? [])],
+    sites: touching([...well.sites, ...handles.sites, ...(lid?.sites ?? [])]),
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }

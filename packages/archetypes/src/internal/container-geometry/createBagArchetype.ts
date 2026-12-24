@@ -17,6 +17,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { BAG_BANDS } from "../handheld-accessories/BAG_BANDS";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { specimenChoice } from "../authored-measures/specimenChoice";
@@ -152,7 +153,7 @@ export function createBagArchetype(
       ...fittings.connections,
     ],
     joints: fittings.joints,
-    sites: fittings.sites,
+    sites: touching(fittings.sites),
     physics: {
       mass: loaded ? sum(dim("mass"), dim("load")) : dim("mass"),
       material: "composite",

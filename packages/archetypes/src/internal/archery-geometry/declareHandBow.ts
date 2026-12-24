@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 import type { AutoMovieArchetypeStageHandBowProp } from "../../models/weapons/AutoMovieArchetypeStageHandBowProp";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A braced bow standing on its lower tip, its string toward `+Z`.
@@ -154,7 +155,7 @@ export function declareHandBow(
         to: { part: "nockingPoint", contact: "nock" },
       }),
     ),
-    sites: [
+    sites: touching([
       {
         id: "nock",
         kind: "socket",
@@ -185,7 +186,7 @@ export function declareHandBow(
         width: depth,
         depth,
       },
-    ],
+    ]),
     physics: {
       mass,
       material: "composite",

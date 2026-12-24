@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeMachine } from "../../models/architecture/interi
 import type { AutoMovieArchetypePayStation } from "../../models/architecture/structure/AutoMovieArchetypePayStation";
 import { quantity } from "../authored-measures/quantity";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { PAY_STATION_BUILD } from "./PAY_STATION_BUILD";
@@ -141,7 +142,7 @@ export function createPayStationArchetype(
         rides: null,
       }),
     ),
-    sites: [
+    sites: touching([
       ...declareServiceSides(),
       {
         id: "display",
@@ -167,7 +168,7 @@ export function createPayStationArchetype(
           },
         }),
       ),
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

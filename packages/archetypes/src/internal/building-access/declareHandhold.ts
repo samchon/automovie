@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeHandhold } from "../../models/architecture/struc
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A pole from the floor to the overhead rail's height, or a strap hanging from a
@@ -54,7 +55,7 @@ export function declareHandhold(
           },
         },
       ],
-      sites: [
+      sites: touching([
         {
           id: "pole",
           kind: "bar",
@@ -68,7 +69,7 @@ export function declareHandhold(
           aperture: diameter,
           length: height,
         },
-      ],
+      ]),
       physics: { mass, material: "steel", acoustic: "metal" },
     };
 
@@ -168,7 +169,7 @@ export function declareHandhold(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "rail",
         kind: "bar",
@@ -195,7 +196,7 @@ export function declareHandhold(
         aperture: tape,
         length: build.opening,
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }

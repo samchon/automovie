@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A beam along Z, widest at the middle of its depth, on two floor stands.
@@ -130,7 +131,7 @@ export function declareBalanceBeam(
         },
       ]),
     ],
-    sites: [
+    sites: touching([
       {
         id: "surface",
         kind: "surface",
@@ -138,7 +139,7 @@ export function declareBalanceBeam(
         width,
         depth: length,
       },
-    ],
+    ]),
     relations: [
       { type: "apart", things: ["foot-back"], from: ["foot-front"] },
       ...stands.map(({ name }) => ({ type: "on", things: [`stand-${name}`], of: `foot-${name}` } as const)),

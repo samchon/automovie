@@ -5,6 +5,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { BEVERAGE_SINGLE_USE_BUILD } from "./BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_UNITS } from "./BEVERAGE_SINGLE_USE_UNITS";
 import { declareTakeawayLid } from "./declareTakeawayLid";
@@ -63,7 +64,7 @@ export function createTakeawayLid(
     },
     parts,
     connections,
-    sites: [
+    sites: touching([
       {
         id: "body",
         kind: "handle",
@@ -80,7 +81,7 @@ export function createTakeawayLid(
         length: skirt,
       },
       ...sites,
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "plastic",

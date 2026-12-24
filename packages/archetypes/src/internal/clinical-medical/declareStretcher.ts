@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equip
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
@@ -146,7 +147,7 @@ export function declareStretcher(
         ),
       ),
     ],
-    sites: [
+    sites: touching([
       ...corners.map(({ id }) => ({
         id,
         kind: "handle" as const,
@@ -172,7 +173,7 @@ export function declareStretcher(
         width,
         depth: length,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "aluminium" },
   };
 }

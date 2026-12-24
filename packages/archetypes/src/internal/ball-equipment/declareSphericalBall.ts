@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeSphericalBall } from "../../models/sport/equipment/AutoMovieArchetypeSphericalBall";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
 import { BALL_BUILD_REBOUNDS } from "./BALL_BUILD_REBOUNDS";
 import { BALL_BUILD_WALLS } from "./BALL_BUILD_WALLS";
@@ -46,7 +47,7 @@ export function declareSphericalBall(
     connections: [
       { parent: { part: null }, child: { part: "ball", align: { y: "min" } } },
     ],
-    sites: declareBallSites(params.grip, diameter),
+    sites: touching(declareBallSites(params.grip, diameter)),
     physics: {
       ...SPHERICAL_BALL_CONTACTS[kind],
       mass: quantity<Dimension>("mass"),

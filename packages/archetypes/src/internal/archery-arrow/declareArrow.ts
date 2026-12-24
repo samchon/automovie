@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArrow } from "../../models/archery/AutoMovieArchetypeArrow";
+import { touching } from "../contact-surfaces/touching";
 import { ARROW_COLORS } from "./ARROW_COLORS";
 
 /** The vanes of an arrow's fletching, a third of a turn apart. */
@@ -135,7 +136,7 @@ export function declareArrow(
     ],
     // The pinch at the nock lies on the wood, behind a head.
     relations: [{ type: "inside", things: [{ site: "nockGrip" }], of: "shaft" }],
-    sites: [
+    sites: touching([
       {
         id: "nock",
         kind: "socket",
@@ -170,7 +171,7 @@ export function declareArrow(
       },
       { id: "point", kind: "surface", direction: "along", at: head },
       { id: "tip", kind: "surface", direction: "along", at: head },
-    ],
+    ]),
     physics: {
       mass,
       material: "wood",

@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMov
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { BOX_BUILD } from "./BOX_BUILD";
 import { BOX_UNITS } from "./BOX_UNITS";
 import { declareBoxFlaps } from "./declareBoxFlaps";
@@ -163,7 +164,7 @@ export function createBoxArchetype(
         : flapped.connections),
     ],
     ...(flapped === undefined ? {} : { joints: flapped.joints }),
-    sites: [
+    sites: touching([
       ...(flapped === undefined ? [] : flapped.sites),
       ...SIDES.map(
         (
@@ -227,7 +228,7 @@ export function createBoxArchetype(
         width,
         depth: height,
       },
-    ],
+    ]),
     physics: {
       mass: gross,
       material: "paper",
