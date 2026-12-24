@@ -25,7 +25,8 @@ const ROUNDING = 1e-9;
  *
  * The distances keep the bend of the way small where near and far points follow each
  * other. Over the seconds a stated velocity is met, and a point at which nothing is stated
- * is passed without a halt. With a round the points move within it, so that the way bends
+ * is passed without a halt. Over the distances the way takes the direction of a velocity, whose
+ * size belongs to the pace. With a round the points move within it, so that the way bends
  * least. The begin, the last point, corners and stands keep their places.
  *
  * @param keys The second of each key of a keyed attitude, or `null` when none is given.
@@ -55,15 +56,6 @@ export function layPoints(
     for (let index: number = 0; index < points.length; ++index)
       if (seconds[index]! < 0 || (index > 0 && seconds[index]! <= seconds[index - 1]!))
         return conflict(seconds[index]!, "Seconds from the begin on in rising order", `Point ${index} is passed at ${seconds[index]!} s, which does not follow the moment before it.`, "Order the points by their moments.", ["points", index]);
-  const moving: number = seconds ? -1 : points.findIndex((point) => point.velocity);
-  if (moving !== -1)
-    return refuseWay(PRODUCER, {
-      kind: "missing",
-      value: moving,
-      expected: "A moment for each point",
-      reason: `Point ${moving} has a velocity, and without the moments of the points it has no meaning.`,
-      fix: "State the moment of each point, or leave the velocity out.",
-    }, ["points", moving, "velocity"]);
 
   const places: readonly (readonly number[])[] = [list(start.at.position), ...points.map((point) => list(point.place))];
   const extent: number = places.reduce((most, place) => Math.max(most, apart(place, places[0]!)), 0);
@@ -93,7 +85,10 @@ export function layPoints(
     return conflict(180, "A first direction that is not opposite to the first point", "The way begins in exactly the opposite direction to its first point, so it would fold onto itself.", "Lead the way aside by one more point.", ["points", 0]);
   const way: readonly IWayPoint[] = passed.map((value, index) => {
     const point: IAutoMovieStagingCoursePoints.IPoint | undefined = points[entered ? index : index - 1];
-    const stated: readonly number[] | null = seconds && point?.velocity ? list(point.velocity).map((one) => one * duration) : null;
+    const velocity: readonly number[] | null = point?.velocity ? list(point.velocity) : null;
+    const speed: number = velocity ? size(velocity) : 0;
+    // The parameter is the share of the time, or that of the distance, along which each metre leads one metre on.
+    const stated: readonly number[] | null = seconds ? velocity && velocity.map((one) => one * duration) : speed > 0 ? velocity!.map((one) => (one / speed) * whole) : null;
     return {
       at: shares[index]!, value, corner: point?.corner ?? false, round,
       slope: stated ?? (index === 0 ? ahead : null),

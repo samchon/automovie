@@ -59,6 +59,18 @@ describe("The shape of a way", (): void => {
     }
   });
 
+  test("without moments a velocity gives the way its direction, whatever its size", (): void => {
+    const laid = [0.2, 1, 30].map((speed) => acceptStaged(lay(course({
+      type: "points", frame: world, in: world, attitude: { type: "free" },
+      points: [{ place: { x: 1, y: 0, z: 0 }, velocity: { x: 0, y: 0, z: speed } }, { place: { x: 1, y: 0, z: 2 } }],
+    }, end(0, 0, 0)))));
+    for (const { passes, place: curve } of laid) {
+      const [x = 1, y = 1, z = 0] = place(curve, passes[0] ?? 0, 1);
+      assert.ok(z > 0 && Math.abs(x) < 1e-9 * z && Math.abs(y) < 1e-9 * z);
+      assert.ok(place(curve, 0.5).every((one, axis) => Math.abs(one - place(laid[0]!.place, 0.5)[axis]!) < 1e-12));
+    }
+  });
+
   test("a declared corner is named and not rounded", (): void => {
     const { corners, farthest } = acceptStaged(lay(course({
       type: "points", frame: world, in: world, attitude: { type: "free" },
@@ -542,7 +554,6 @@ describe("Ways of every kind", (): void => {
     assert.equal(kind(through([onLine(-1)], null, ahead)), "conflict");
     assert.equal(kind(through([onLine(1), onLine(2)], [2, 1])), "conflict");
     assert.equal(kind(through([onLine(1), onLine(2)], [0, 1])), "conflict");
-    assert.equal(kind(through([onLine(1, { velocity: { x: 1, y: 0, z: 0 } })])), "missing");
     assert.equal(kind(through([onLine(1), onLine(2)], null, end(0, 0, 0), { type: "along", axis: { x: 0, y: 1, z: 0 }, upright: { x: 0, y: 1, z: 0 } })), "conflict");
     // The moments of the points leave no time for the turn at a corner.
     assert.equal(kind(through([onLine(1, { corner: true }), { place: { x: 1, y: 0, z: 1 } }], [1, 2], end(0, 0, 0), forward)), "conflict");
