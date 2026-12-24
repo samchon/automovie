@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
@@ -23,8 +22,8 @@ import { rollLimit } from "./rollLimit";
  *
  * A bank that its author keys asks for time between two of its keys. One that balances the
  * turning follows from the speed: on a flat bend it falls with the square of the time and its
- * rate with the third power. So the root of the third power is nearly a straight line over the
- * time, and a few ways played tell the least one. Its answer never lies below that.
+ * rate with the third power. So one way played tells the time. On a steep bank it may still
+ * lack a little, and the bank is then played as fast as it has to be and is told.
  */
 export function boundBanks(props: {
   readonly passes: Pick<IPasses, "layWay" | "timeWay" | "playWay">;
@@ -42,79 +41,41 @@ export function boundBanks(props: {
     const duration: number = seconds[to]! - start;
     const most: number = limit.limit.value;
 
-    let trials: number = 0;
-    const play = (scale: number): ITrial | null => {
-      const heard: ITrial[] = [];
-      const name: string = `/bank/${trials++}`;
-      const played = playWay({
-        passes: {
-          layWay: (unit, asked) => passes.layWay(unit + name, asked),
-          timeWay: (unit, asked) => passes.timeWay(unit + name, asked),
-          playWay: (unit, asked) => {
-            const answer: ReturnType<IPasses["playWay"]> = passes.playWay(unit + name, asked);
-            const { bank } = asked;
-            const { roll } = answer.value;
-            if (bank !== null && roll !== null)
-              heard.push({ scale, roll, bank });
-            return answer;
-          },
-          // Whatever is wrong with the way is told where it is played for good.
-          tell: () => {},
+    const heard: IBanked[] = [];
+    const played = playWay({
+      passes: {
+        layWay: (unit, asked) => passes.layWay(`${unit}/bank`, asked),
+        timeWay: (unit, asked) => passes.timeWay(`${unit}/bank`, asked),
+        playWay: (unit, asked) => {
+          const answer: ReturnType<IPasses["playWay"]> = passes.playWay(`${unit}/bank`, asked);
+          const { bank } = asked;
+          const { roll } = answer.value;
+          if (bank !== null && roll !== null) heard.push({ roll, bank });
+          return answer;
         },
-        staging,
-        way,
-        seconds: seconds.map((second, moment) => (moments.includes(moment) ? start + scale * (second - start) : second)),
-      });
-      return played.success ? (heard.at(-1) ?? null) : null;
-    };
-
-    const now: ITrial | null = play(1);
-    if (now === null) return [];
+        // Whatever is wrong with the way is told where it is played for good.
+        tell: () => {},
+      },
+      staging,
+      way,
+      seconds,
+    });
+    const now: IBanked | undefined = played.success ? heard.at(-1) : undefined;
+    if (now === undefined) return [];
     if (!("type" in now.bank))
       return boundPieces({ statement: way.statement, curve: now.bank, begin: start, moments, seconds, limit, tolerance });
     // What lacks less time than the tolerance is no violation.
-    if (missingTime(now.roll, most, 3, duration) <= tolerance) return [];
-
-    let short: ITrial = now;
-    let long: ITrial | null = null;
-    while (trials <= TRIALS) {
-      if (
-        long !== null && (long.roll >= most * (1 - CLOSENESS) || (long.scale - short.scale) * duration <= tolerance)
-      )
-        break;
-      const next: ITrial | null = play(long === null ? (short.scale * short.roll) / most : between(short, long));
-      if (next === null) break;
-      if (next.roll <= most) long = next;
-      else short = next;
-    }
-    if (long === null) return [];
+    const missing: number = missingTime(now.roll, most, 3, duration);
+    if (missing <= tolerance) return [];
     return [{
       statement: way.statement,
-      bound: { from, to, least: long.scale * duration, most: Infinity, prefers: null, statement: null, limit },
+      bound: { from, to, least: duration + missing, most: Infinity, prefers: null, statement: null, limit },
     }];
-
-    /** The time at which the bank keeps its limit, if the root of its rate is straight over the time. */
-    function between(before: ITrial, after: ITrial): number {
-      const rootOf = (roll: number): number => 1 / AutoMovieGeometryMath.pow(roll, 1 / 3);
-      // A way without any bank has no such root, so the time between both is taken.
-      if (after.roll === 0) return (before.scale + after.scale) / 2;
-      const share: number = (rootOf(most * (1 - CLOSENESS / 2)) - rootOf(before.roll)) / (rootOf(after.roll) - rootOf(before.roll));
-      return before.scale + Math.min(1, share) * (after.scale - before.scale);
-    }
   });
 }
 
-/** How often a way is played to find its least time. */
-const TRIALS: number = 8;
-
-/** Share of the limit by which the least time may stay below it. */
-const CLOSENESS: number = 1e-3;
-
-/** A way as it is played in some time. */
-interface ITrial {
-  /** Its time over the present one. */
-  readonly scale: number;
-
+/** A way as it is played in its present time. */
+interface IBanked {
   /** How fast its bank changes at most, degrees per second. */
   readonly roll: number;
 
