@@ -52,10 +52,34 @@ export namespace IFilmOcclusionReport {
      */
     readonly excess: number;
 
+    /** The pixel that is farthest from its rays by the measure of `excess`. */
+    readonly worst: IPixel;
+
     /** Mean difference beside the cylinder, within four of its radii. */
     readonly crease: number;
 
     /** Mean difference on the open floor, beyond twelve of its radii. */
     readonly open: number;
+  }
+
+  /** One pixel of the floor beside a cylinder. */
+  export interface IPixel {
+    /** Its column, from the left. */
+    readonly column: number;
+
+    /** Its row, from the bottom. */
+    readonly row: number;
+
+    /** Its distance from the line where the cylinder touches the floor, in radii of the cylinder. */
+    readonly distance: number;
+
+    /** The visibility that the shader draws. */
+    readonly drawn: number;
+
+    /** The visibility that the traced rays give. */
+    readonly law: number;
+
+    /** What the rays change over the pixels that the blur mixes. */
+    readonly mixed: number;
   }
 }

@@ -167,17 +167,23 @@ export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
       for (const steps of REFINEMENT) {
         occlusion.uniforms.uSteps!.value = steps;
         const drawn: Float32Array = draw(laid, eye);
-        let excess: number = 0;
+        const pixels: IFilmOcclusionReport.IPixel[] = [];
         const crease: number[] = [];
         const open: number[] = [];
         for (const { column, distance, law, mixed } of columns)
           for (let row: number = SIZE / 2 - BLUR; row < SIZE / 2 + BLUR; ++row) {
-            const error: number = drawn[4 * (row * SIZE + column)]! - law;
-            excess = Math.max(excess, Math.abs(error) - mixed);
+            const visible: number = drawn[4 * (row * SIZE + column)]!;
+            const error: number = visible - law;
+            pixels.push({ column, row, distance: distance / radius, drawn: visible, law, mixed });
             if (distance < 4 * radius) crease.push(error);
             else if (distance > 12 * radius) open.push(error);
           }
-        contact.push({ radius, steps, film: steps === STEPS, excess, crease: mean(crease), open: mean(open) });
+        const worst: IFilmOcclusionReport.IPixel = pixels.reduce((one, other) =>
+          excessOf(other) > excessOf(one) ? other : one);
+        contact.push({
+          radius, steps, film: steps === STEPS, excess: Math.max(0, excessOf(worst)), worst,
+          crease: mean(crease), open: mean(open),
+        });
       }
     }
     occlusion.uniforms.uSteps!.value = STEPS;
@@ -219,6 +225,11 @@ export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
       floor.geometry, cylinder.geometry, quad.geometry]) resource.dispose();
     renderer.dispose();
   }
+}
+
+/** How far a pixel is off its rays beyond what the blur may mix. */
+function excessOf({ drawn, law, mixed }: IFilmOcclusionReport.IPixel): number {
+  return Math.abs(drawn - law) - mixed;
 }
 
 function mean(values: readonly number[]): number {
