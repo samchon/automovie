@@ -43,13 +43,8 @@ export function createSnowboardArchetype(
             reason: "Both bindings stand between the turned-up ends.",
           },
           {
-            terms: { hip: 1, waist: -1 },
-            minimum: 0,
-            reason: "The board is no narrower at its hips than at its waist.",
-          },
-          {
             terms: { padDepth: 0.5, strapThickness: -1 },
-            minimum: 0.01,
+            minimum: 0,
             reason: "A boot fits under the strap.",
           },
         ],

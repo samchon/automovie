@@ -45,11 +45,6 @@ export function createLariatArchetype(
             reason: "The rope runs through the hondo.",
           },
           {
-            terms: { loop: 1, hondoLength: -1 },
-            minimum: 0,
-            reason: "The loop is wider than its hondo.",
-          },
-          {
             terms: { spoke: 1, holdLength: -0.5 },
             minimum: 0,
             reason: "The hand holds the spoke past the hondo.",

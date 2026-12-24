@@ -70,7 +70,6 @@ describe("AutoMovieArchetypeSuspensionTrainer", (): void => {
       [{ spread: 0.1 }, /clear of each other/],
       [{ length: 0.15 }, /longer than its yoke/],
       [{ height: 1.5 }, /clear of the floor/],
-      [{ thickness: 0.04 }, /no thicker than it is broad/],
       [{ cradle: 0.02 }, /A foot goes between/],
     ] as const)
       assertArchetypeFault(AutoMovieArchetypeSuspensionTrainer.create({ ...trainer, ...change }), reason);

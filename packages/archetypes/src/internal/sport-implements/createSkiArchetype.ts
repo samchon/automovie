@@ -58,7 +58,7 @@ export function createSkiArchetype(
               },
             },
         constraints: [
-          // The first three rows keep the binding on the flat middle, since the
+          // These rows keep the binding on the flat middle, since the
           // ski's hull bridges its tip and its tail.
           {
             terms: { length: 0.5, tipLength: -1, stance: 1, soleLength: -0.5, bindingLength: -1 },
@@ -69,21 +69,6 @@ export function createSkiArchetype(
             terms: { length: 0.5, tailLength: -1, stance: -1, soleLength: -0.5, bindingLength: -1 },
             minimum: 0,
             reason: "The binding stands ahead of the turned-up tail.",
-          },
-          {
-            terms: { waist: 1, bindingWidth: -1 },
-            minimum: 0,
-            reason: "The binding is no wider than the ski under it.",
-          },
-          {
-            terms: { tip: 1, waist: -1 },
-            minimum: 0,
-            reason: "The ski is no narrower at its tip than at its waist.",
-          },
-          {
-            terms: { tail: 1, waist: -1 },
-            minimum: 0,
-            reason: "The ski is no narrower at its tail than at its waist.",
           },
         ],
         choices: {

@@ -20,5 +20,5 @@ export const THROWING_CIRCLE_REFERENCE = {
   lines: { line: 0.05, lineLength: 0.75, tape: 0.002, sectorLength: 5 },
   circle: { sunk: 0.02, rim: 0.006, sector: 34.92 },
   stopBoard: { stopSpan: 69.05, stopWidth: 0.112, stopHeight: 0.1 },
-  runway: { width: 4, radius: 8, arcWidth: 0.07, sector: 28.96 },
+  runway: { width: 4, radius: 8, arcWidth: 0.07 },
 } as const;

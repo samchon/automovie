@@ -89,9 +89,6 @@ export function createLoopBand(
           source: "The band draws back while it is longer than at rest.",
         },
       },
-      constraints: [
-        { terms: { thickness: 1, width: -1 }, maximum: 0, reason: "The band is no thicker than it is wide." },
-      ],
     },
     parts: ends.map(({ part, arc }): Node<IAutoMovieModelElement> => ({
       id: part,

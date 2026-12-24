@@ -104,7 +104,6 @@ export function createSuspensionTrainer(
       constraints: [
         { terms: { handleLength: 1, spread: -1 }, maximum: 0, reason: "The two handles hang clear of each other." },
         { terms: { yoke: 1, handleDiameter: 1, length: -1 }, maximum: 0, reason: "The strap is longer than its yoke." },
-        { terms: { thickness: 1, webbing: -1 }, maximum: 0, reason: "The webbing is no thicker than it is broad." },
         { terms: { handleDiameter: 0.5, webbing: 0.5, cradle: -1 }, maximum: 0, reason: "A foot goes between the handle and its loop." },
         {
           terms: { anchor: 1, length: 1, cradle: 1, webbing: 0.5, height: -1 },

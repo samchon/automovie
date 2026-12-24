@@ -27,8 +27,6 @@ export const THROWING_CIRCLE_UNITS: Readonly<
   halfSector: "degrees",
   stopEnd: "degrees",
   stopChord: "m",
-  arcDiameter: "m",
   arcEnd: "degrees",
-  arcSpan: "m",
   arcReach: "m",
 };

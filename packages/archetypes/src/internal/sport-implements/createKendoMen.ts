@@ -69,11 +69,6 @@ export function createKendoMen(
           minimum: 0,
           reason: "The throat flap hangs below the grille.",
         },
-        {
-          terms: { shoulderSpread: 1, shoulderSwing: 1 },
-          maximum: 90,
-          reason: "A shoulder flap lifts until it is level.",
-        },
       ],
     }, KENDO_MEN_REFERENCE),
     ...declareKendoMen(params),

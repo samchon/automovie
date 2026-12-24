@@ -7,7 +7,6 @@ import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeResistanceBand } from "./AutoMovieArchetypeResistanceBand";
-import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const { loop, mini, tube } = GYM_INPUTS.resistanceBand;
 
@@ -120,11 +119,10 @@ describe("AutoMovieArchetypeResistanceBand", (): void => {
     assert.equal(model({ ...unmeasured }).dimensions.pull, undefined);
   });
 
-  test("reports a band thicker than it is wide", (): void => {
-    const faulty = compiler.model.compile(AutoMovieArchetypeResistanceBand.create({
-      ...loop, width: 0.004,
-    }));
-    const faults = requireDrawnFaults(faulty);
-    assert.ok(faults.some(({ reason }) => /no thicker than it is wide/.test(reason)));
+  test("makes a band that is thicker than it is wide", (): void => {
+    const { dimensions } = requireArchetypeFixture(
+      compiler.model.compile(AutoMovieArchetypeResistanceBand.create({ ...loop, width: 0.004 })),
+    ).model;
+    assert.ok(dimensions.thickness! > dimensions.width!);
   });
 });

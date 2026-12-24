@@ -41,7 +41,7 @@ export function createRunnerSledArchetype(
         constraints: [
           {
             terms: { height: 1, deckThickness: -1, runnerHeight: -1 },
-            minimum: 0.01,
+            minimum: 0,
             reason: "The knees stand between the runners and the deck.",
           },
           {

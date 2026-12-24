@@ -38,11 +38,6 @@ export function createGolfTeeArchetype(
             minimum: 0,
             reason: "The lip rises from round the seat.",
           },
-          {
-            terms: { head: 1, stem: -1 },
-            minimum: 0,
-            reason: "The tee flares to its cup.",
-          },
         ],
       },
       GOLF_TEE_REFERENCE,

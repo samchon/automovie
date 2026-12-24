@@ -661,14 +661,14 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("leftEdgeLine", "x", "max", 1.54),
       partReaches("leftEdgeLine", "z", "min", -32),
       partReaches("leftEndLine", "x", "max", 2.3),
-      partReaches("leftEndLine", "z", "min", 6 * Math.cos(14.48 * DEGREE) - 6),
+      partReaches("leftEndLine", "z", "min", 6 * Math.cos(Math.asin(1.5 / 6)) - 6),
       partReaches("rightEndLine", "x", "min", -2.3),
-      partReaches("leftSectorLine", "x", "min", 6.08 * Math.sin(14.48 * DEGREE)),
+      partReaches("leftSectorLine", "x", "min", 6.08 * (1.5 / 6)),
       partReaches(
         "rightSectorLine",
         "z",
         "max",
-        16.08 * Math.cos(14.48 * DEGREE) - 6,
+        16.08 * Math.cos(Math.asin(1.5 / 6)) - 6,
       ),
     ],
   },
@@ -677,9 +677,9 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [RESTING_PROMISE, partReaches("runway", "z", "min", -20)],
   },
   ...faultyCases(javelinRunway, {
-    "field-throwing-runway-sector-off-the-arc": [
+    "field-throwing-runway-with-a-sector-of-its-own": [
       { sector: 40 },
-      "The sector's lines pass from the arc's centre through its ends.",
+      "Only an object with the part it measures has it.",
     ],
   }),
   "field-throwing-circle-javelin": {

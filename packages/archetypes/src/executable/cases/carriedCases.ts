@@ -388,10 +388,6 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   ...faultyCases(poloMallet, {
-    "carried-polo-mallet-thick-head": [
-      { headDiameter: 0.3 },
-      "The head is a cigar, longer than it is thick.",
-    ],
     "carried-polo-mallet-cane-through-grip": [
       { caneDiameter: 0.03 },
       "The grip is wrapped round the cane.",

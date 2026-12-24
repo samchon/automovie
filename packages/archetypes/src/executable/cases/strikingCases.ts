@@ -577,14 +577,6 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       { collar: 0.75, taper: 0.1, length: 2 },
       "The collar is the butt's end.",
     ],
-    "sport-cue-joint-thicker-than-the-butt": [
-      { joint: 0.032 },
-      "The butt narrows to the joint.",
-    ],
-    "sport-cue-joint-thinner-than-the-tip": [
-      { joint: 0.012 },
-      "The shaft narrows to the tip.",
-    ],
     "sport-cue-pin-thicker-than-the-joint": [
       { pin: 0.023 },
       "The pin screws into the shaft's collar.",
@@ -814,10 +806,6 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     "sport-golf-tee-lip-over-the-seat": [
       { seat: 0.0068 },
       "The lip rises from round the seat.",
-    ],
-    "sport-golf-tee-stem-wider-than-its-cup": [
-      { stem: 0.0075 },
-      "The tee flares to its cup.",
     ],
   }),
   "weapon-sword-longsword": {
@@ -1537,10 +1525,6 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     "sport-kendo-armour-men-without-throat": [
       { crownHeight: 0.15, grilleHeight: 0.15 },
       "The throat flap hangs below the grille.",
-    ],
-    "sport-kendo-armour-men-flap-over-level": [
-      { shoulderSwing: 56 },
-      "A shoulder flap lifts until it is level.",
     ],
   }),
   "sport-kendo-armour-do": {

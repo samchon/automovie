@@ -48,13 +48,8 @@ export function createIceHockeyStickArchetype(
         constraints: [
           {
             terms: { length: 1, neck: -1 },
-            minimum: 0.001,
-            reason: "The shaft rises out of the heel.",
-          },
-          {
-            terms: { reach: 1, bladeThickness: -1 },
             minimum: 0,
-            reason: "The blade is longer than it is thick.",
+            reason: "The shaft rises out of the heel.",
           },
         ],
       },

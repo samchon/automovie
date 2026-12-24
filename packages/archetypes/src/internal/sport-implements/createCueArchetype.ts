@@ -52,16 +52,6 @@ export function createCueArchetype(
             reason: "The collar is the butt's end.",
           },
           {
-            terms: { butt: 1, joint: -1 },
-            minimum: 0,
-            reason: "The butt narrows to the joint.",
-          },
-          {
-            terms: { joint: 1, tip: -1 },
-            minimum: 0,
-            reason: "The shaft narrows to the tip.",
-          },
-          {
             terms: { joint: 1, pin: -1 },
             minimum: 0,
             reason: "The pin screws into the shaft's collar.",

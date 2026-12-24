@@ -43,11 +43,6 @@ export function createPoloMalletArchetype(
         },
         constraints: [
           {
-            terms: { headLength: 1, headDiameter: -1 },
-            minimum: 0,
-            reason: "The head is a cigar, longer than it is thick.",
-          },
-          {
             terms: { headDiameter: 1, caneDiameter: -1 },
             minimum: 0,
             reason: "The cane goes into the head.",

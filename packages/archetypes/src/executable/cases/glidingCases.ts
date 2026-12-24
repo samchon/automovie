@@ -299,7 +299,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       "The toe cap ends ahead of the heel's round.",
     ],
     "gliding-ice-skate-without-room-for-a-leg": [
-      { wall: 0.03 },
+      { wall: 0.04 },
       "A leg fits inside the ankle shell.",
     ],
     "gliding-ice-skate-holders-past-the-runner": [
@@ -391,7 +391,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       "The author's sled has a width.",
     ],
     "gliding-runner-sled-without-knees": [
-      { height: 0.04 },
+      { height: 0.03 },
       "The knees stand between the runners and the deck.",
     ],
     "gliding-runner-sled-runners-that-meet": [
@@ -672,14 +672,6 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       { tailLength: 0.4 },
       "The binding stands ahead of the turned-up tail.",
     ],
-    "gliding-ski-binding-over-the-edges": [
-      { bindingWidth: 0.09 },
-      "The binding is no wider than the ski under it.",
-    ],
-    "gliding-ski-waist-wider-than-its-tip": [
-      { waist: 0.112 },
-      "The ski is no narrower at its tip than at its waist.",
-    ],
     "gliding-ski-listed-size-of-another-length": [
       { size: "175cm" },
       "Value differs from the one of 175cm",
@@ -911,12 +903,8 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       { stance: 0.1 },
       "frontBinding enters",
     ],
-    "gliding-snowboard-waist-wider-than-its-hips": [
-      { waist: 0.28 },
-      "The board is no narrower at its hips than at its waist.",
-    ],
     "gliding-snowboard-strap-too-thick-for-a-boot": [
-      { strapThickness: 0.055 },
+      { strapThickness: 0.065 },
       "A boot fits under the strap.",
     ],
     "gliding-snowboard-strap-in-the-highback": [

@@ -60,15 +60,22 @@ export function createThrowingCircleArchetype(
             }),
       }),
       laws: {
-        halfSector: scaled(0.5, quantity<Dimension>("sector")),
         ...(runway
           ? {
-              arcDiameter: scaled(2, quantity<Dimension>("radius")),
+              // The sector's lines pass from the arc's centre through its ends.
+              halfSector: {
+                function: "asin",
+                of: {
+                  operator: "/",
+                  left: scaled(0.5, quantity<Dimension>("width")),
+                  right: quantity<Dimension>("radius"),
+                },
+              },
               arcEnd: difference(90, quantity<Dimension>("halfSector")),
-              arcSpan: projected("arcDiameter", "arcEnd"),
               arcReach: projected("radius", "halfSector"),
             }
           : {
+              halfSector: scaled(0.5, quantity<Dimension>("sector")),
               sectorNear: sum(
                 stopBoard ? sum(radius, quantity<Dimension>("stopWidth")) : radius,
                 SECTOR_ROOM,
@@ -83,16 +90,6 @@ export function createThrowingCircleArchetype(
           : {}),
       },
       constraints: [
-        ...(runway
-          ? [
-              {
-                terms: { width: 1, arcSpan: -1 },
-                minimum: -0.01,
-                maximum: 0.01,
-                reason: "The sector's lines pass from the arc's centre through its ends.",
-              },
-            ]
-          : []),
         ...(stopBoard
           ? [
               {
@@ -115,7 +112,7 @@ export function createThrowingCircleArchetype(
           "lineHeight",
           "halfSector",
           ...(runway
-            ? (["length", "arcDiameter", "arcEnd", "arcSpan", "arcReach"] as const)
+            ? (["length", "arcEnd", "arcReach"] as const)
             : (["diameter", "sectorNear"] as const)),
           ...(stopBoard ? (["stopEnd", "stopChord"] as const) : []),
         ]),

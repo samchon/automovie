@@ -32,6 +32,8 @@ export namespace AutoMovieArchetypeThrowingCircle {
    * - `rim`: the rim's thickness.
    * - `sectorNear`: how far from its centre the sector's lines begin; clear of the
    *   circle and its stop board when absent.
+   * - `sector`: the angle between the sector's lines, degrees. That of a runway follows
+   *   from its width and its arc.
    *
    * A stop board has:
    *
@@ -51,7 +53,6 @@ export namespace AutoMovieArchetypeThrowingCircle {
    * - `lineLength`: how far the line on either side of the circle or of the arc
    *   runs out.
    * - `tape`: how thick a line of the sector is.
-   * - `sector`: the angle between the sector's lines, degrees.
    * - `sectorLength`: how far the sector's lines are laid.
    */
   export type Shape =
@@ -72,16 +73,13 @@ export namespace AutoMovieArchetypeThrowingCircle {
 
   /**
    * What follows from the stated figures: half the sector, the angle at which the
-   * stop board's arc ends and its chord, and the javelin arc's diameter, end
-   * angle, chord and depth.
+   * stop board's arc ends and its chord, and the javelin arc's end angle and depth.
    */
   export type Derived =
     | "halfSector"
     | "stopEnd"
     | "stopChord"
-    | "arcDiameter"
     | "arcEnd"
-    | "arcSpan"
     | "arcReach";
 
   /**

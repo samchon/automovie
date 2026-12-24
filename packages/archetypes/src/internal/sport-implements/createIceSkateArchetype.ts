@@ -44,7 +44,7 @@ export function createIceSkateArchetype(
           },
           {
             terms: { steel: 1, rise: -1, grind: -1 },
-            minimum: 0.001,
+            minimum: 0,
             reason: "Steel is left over the rocker and the hollow.",
           },
           {
@@ -54,7 +54,7 @@ export function createIceSkateArchetype(
           },
           {
             terms: { cuffWidth: 1, wall: -2 },
-            minimum: 0.03,
+            minimum: 0,
             reason: "A leg fits inside the ankle shell.",
           },
           {

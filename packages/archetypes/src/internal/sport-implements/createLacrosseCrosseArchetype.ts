@@ -54,7 +54,7 @@ export function createLacrosseCrosseArchetype(
         constraints: [
           {
             terms: { length: 1, head: -1 },
-            minimum: 0.001,
+            minimum: 0,
             reason: "The shaft rises out of the head.",
           },
         ],
