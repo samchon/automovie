@@ -31,7 +31,7 @@ export function stagedScene(
       ): ISceneReader.ISample["moved"][number][] => {
         const body: IAutoMovieStagedSample["bodies"][number] = staged.bodies[names.bodies.get(id)!]!;
         return body.type === "present" ?
-          [{ placement: { type: "placement", path, iterations }, root: linkFrame(body, 0) }] : [];
+          [{ placement: { path, iterations }, root: linkFrame(body, 0) }] : [];
       }),
       view: (): ReturnType<ISceneReader.ISample["view"]> => ({
         performance: { filmSecond: second, performers: [], shapes: [], flights: [], inHand: [], groupContacts: [], effects: [] },

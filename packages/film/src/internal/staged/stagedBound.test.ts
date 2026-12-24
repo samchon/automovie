@@ -28,11 +28,11 @@ test("a moment moves by its offset and stays inside the staging", (): void => {
   assert.deepEqual(late.errors[0]!.segments, ["offset"]);
 });
 
-test("a scene with a staging has no instant and no cue of a performance", (): void => {
+test("a staging has no instant and no cue", (): void => {
   const found: ReturnType<typeof stagedBound> =
     stagedBound({ motion, report }, { type: "cue", track: "stage", event: "bell", index: 0, offset: 0 });
   assert.ok(!found.success);
-  assert.match(found.errors[0]!.reason, /names a staging/);
+  assert.match(found.errors[0]!.reason, /has moments/);
 });
 
 test("a body is absent before, between and after the times of its existence", (): void => {

@@ -3,12 +3,12 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieFilmView,
+  IAutoMovieStagedSample,
   IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { filmQueries } from "../binding/filmQueries";
-import type { ICameraSample } from "../camera/ICameraSample";
 import { axialDepth } from "../camera/axialDepth";
 import { blurDiameter } from "../camera/blurDiameter";
 import { picturePoint } from "../camera/picturePoint";
@@ -24,7 +24,7 @@ import { sweepStagedCamera } from "../staged/sweepStagedCamera";
  * Distances are measured to the solids that stand for the bodies in contact, since
  * these follow the drawn surface as closely as a camera has to keep off it.
  *
- * A body of a staging that stands in the way is named by its link, `body/link`.
+ * A body that stands in the way is named by its link, `body/link`.
  */
 export function inspectSample(
   request: IAutoMovieCompilerRequest,
@@ -53,13 +53,11 @@ export function inspectSample(
     (item): boolean => item.id === check.target,
   );
   const { staged } = reader;
-  const seen: ICameraSample = staged
-    ? { filmSecond, staged: view.staged!.sample, features: staged.features }
-    : view.performance;
+  const bodies: IAutoMovieStagedSample = view.staged!.sample;
   const points: IAutoMovieVector3[] | null = check.check === "clearance"
     ? [view.camera.position]
     : region
-      ? regionPoints(reader.inputs, seen, region.id)
+      ? regionPoints(reader.inputs, { filmSecond, staged: bodies, features: staged.features }, region.id)
       : null;
   if (!points?.length) return sample;
   if (check.check === "focus") {
@@ -93,7 +91,7 @@ export function inspectSample(
     }
     return { ...sample, result: "passed" };
   }
-  if (staged && !staged.links) return sample;
+  if (!staged.links) return sample;
   const time: number = productionSecond ?? filmSecond;
   function excepts(blocker: string): boolean {
     return check.check === "visibility" && !!check.occlusions?.some((
@@ -116,8 +114,6 @@ export function inspectSample(
       from,
       point,
       radius,
-      view.performance.shapes,
-      target,
     );
     for (const shape of shapes) {
       const hit: ReturnType<typeof queries.check> = queries.check(request, {
@@ -137,10 +133,9 @@ export function inspectSample(
       }
       return { ...sample, result: "violated", blocker: shape.id, sweep };
     }
-    if (!staged) continue;
     const allowed: Set<string> = new Set();
     for (;;) {
-      sweep = sweepStagedCamera(staged.links!, view.staged!.sample, {
+      sweep = sweepStagedCamera(staged.links, bodies, {
         from, to: point, ball: check.check === "visibility" ? "sight" : "camera", allowed,
         excluded: target === undefined ? -1 : (staged.names.bodies.get(target) ?? -1),
       });

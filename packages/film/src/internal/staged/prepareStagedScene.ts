@@ -105,7 +105,7 @@ export function prepareStagedScene(
   for (const [body, { path, iterations }] of replaces) {
     const found: IAutoMovieEnvironment.IPlacement | undefined =
       placements.find((item): boolean =>
-        placementMatches(item, { type: "placement", path, iterations }),
+        placementMatches(item, { path, iterations }),
       );
     if (found) placed.set(body, found);
     else told.errors.push(filmFinding("film.prepare", "edit", ["scene", "staging"], [...path, ...iterations].join("/"),

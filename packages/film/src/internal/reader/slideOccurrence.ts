@@ -20,7 +20,7 @@ import type { IShotReader } from "./IShotReader";
  * @returns Null for a slide whose speeds are unknown, which a warning names.
  */
 export function slideOccurrence(
-  { camera }: Pick<IShotReader.IShot, "camera">, slide: ISlide, rate: number, path: string,
+  { camera }: Pick<IShotReader, "camera">, slide: ISlide, rate: number, path: string,
 ): IAutoMovieResult<ISoundOccurrenceSample | null, IAutoMovieConstraintError, null> {
   const id: string = addressText(slide.relation.statement);
   if (slide.unread !== null) return { success: true, value: null, warnings: [{

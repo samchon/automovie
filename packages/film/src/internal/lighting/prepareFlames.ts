@@ -7,8 +7,8 @@ import type {
   IAutoMovieEnvironmentLightSet,
   IAutoMovieFilmView,
   IAutoMovieFlameCue,
-  IAutoMovieMotionPlacement,
   IAutoMovieRigidTransform,
+  IAutoMovieStagingBody,
 } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
@@ -34,7 +34,7 @@ export function prepareFlames(
   second: number,
   side: AutoMovieCompilerSide | undefined,
   moved: readonly {
-    readonly placement: IAutoMovieMotionPlacement | null;
+    readonly placement: IAutoMovieStagingBody.IPlacement;
     readonly root: IAutoMovieRigidTransform;
   }[],
 ) => Pick<IAutoMovieFilmView, "flames" | "lighting"> {

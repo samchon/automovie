@@ -29,8 +29,8 @@ import type { ProductionReader } from "./ProductionReader";
 import { filmInterval } from "./filmInterval";
 import { heardAt } from "./heardAt";
 import { isDeclaredEvent } from "./isDeclaredEvent";
-import { occurrenceSound } from "./occurrenceSound";
 import { slideOccurrence } from "./slideOccurrence";
+import { stagedOccurrence } from "./stagedOccurrence";
 import { undeclaredTouches } from "./undeclaredTouches";
 
 /**
@@ -65,11 +65,11 @@ export function productionSound(
   const touches: Set<IAutoMovieCompilerFilm.IEvent> = new Set();
   for (const [entryId, list] of played) {
     const play: IShotReader | undefined = production.plays.get(entryId);
-    if (play?.staged)
+    if (play)
       for (const event of undeclaredTouches(play, list)) touches.add(event);
   }
   function sounds(event: IAutoMovieCompilerFilm.IEvent): boolean {
-    return !!event.footfall || isDeclaredEvent(event) || touches.has(event);
+    return isDeclaredEvent(event) || touches.has(event);
   }
   /** What the air leaves of a sound on its way. Null when it cannot be told, which is an error. */
   function propagate(span: ISpan, frame: number, path: string, filmSecond: number,
@@ -121,7 +121,7 @@ export function productionSound(
     const span: ISpan = edit.spans[entry]!;
     if (!heardAt(edit, span, event.frame)) continue;
     const path: string = `$input.entries[${span.index}].events[${JSON.stringify(id)}]`;
-    const result: ReturnType<typeof occurrenceSound> = occurrenceSound(
+    const result: ReturnType<typeof stagedOccurrence> = stagedOccurrence(
       production.plays.get(event.entryId)!,
       event,
       path,
@@ -150,11 +150,7 @@ export function productionSound(
     let soundId: string = `${entry}:${shot}:${id}`;
     let seedKey: string = `${production.sequenceId}|${entry}|${shot}|${id}|${frame}`;
     if ((counts.get(event.entryId)?.get(id) ?? 0) > 1) {
-      const origin: string = event.footfall
-        ? "footfall"
-        : event.staged
-          ? "touch"
-          : "event";
+      const origin: string = event.staged ? "touch" : "event";
       let byEntry: Map<number, Map<string, Map<string, number>>> | undefined = ordinals.get(
         origin,
       );
@@ -194,7 +190,7 @@ export function productionSound(
   for (const [entryId, play] of failures.length ? [] : production.plays) {
     const entry: number = production.entryIndex(entryId)!;
     const span: ISpan | undefined = edit.spans[entry];
-    if (!span || !play.staged) continue;
+    if (!span) continue;
     const [start, end] = filmInterval(span);
     const rate: number = displayTime(span.speed);
     for (const slide of slides(play.staged, { start, end }, rate / fps)) {

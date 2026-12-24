@@ -1,6 +1,5 @@
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
-  IAutoMoviePerformanceReader,
   IAutoMovieRigSite,
   IAutoMovieRigidTransform,
   IAutoMovieStagedMotion,
@@ -10,6 +9,7 @@ import type { AutoMovieKinematicsMotionNaming } from "@automovie/kinematics";
 
 import type { IFilmResult } from "../binding/IFilmResult";
 import { refuse } from "../diagnostics/refuse";
+import type { IFeatureName } from "./IFeatureName";
 import type { IStagedFeature } from "./IStagedFeature";
 
 /**
@@ -25,7 +25,7 @@ import type { IStagedFeature } from "./IStagedFeature";
 export function resolveFeature(
   motion: Pick<IAutoMovieStagedMotion, "bodies">,
   names: AutoMovieKinematicsMotionNaming.INames,
-  frame: Pick<IAutoMoviePerformanceReader.IFrameRequest, "type" | "performer" | "path" | "feature">,
+  frame: IFeatureName,
   offset?: IAutoMovieVector3,
 ): IFilmResult<IStagedFeature> {
   function missing(

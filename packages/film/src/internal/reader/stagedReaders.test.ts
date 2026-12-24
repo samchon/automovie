@@ -133,7 +133,7 @@ function knock(): IAutoMovieStagedMotion {
   return {
     ...pair,
     relations: [{ statement: { path: ["knock"], passes: [] }, interval: { start: 1.8, end: 4 }, a: side(0, 0.2), b: side(1, -0.2),
-      lead: -1, point: -1, force: -1, moment: -1 }],
+      lead: -1 }],
     events: [{ kind: "begin", second: 1.8, statement: { path: ["knock"], passes: [] }, bodies: Int32Array.of(0, 1), relation: 0,
       normal: null, point: null, impulse: null, speed: null }],
   };

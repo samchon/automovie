@@ -13,7 +13,7 @@ export function regionPoints(
   if (!keys?.length) return null;
   const points: IAutoMovieVector3[] = [];
   for (const key of keys) {
-    const point: IAutoMovieVector3 | null = framePoint(inputs, sample, key);
+    const point: IAutoMovieVector3 | null = framePoint(sample, key);
     if (!point) return null;
     points.push(point);
   }

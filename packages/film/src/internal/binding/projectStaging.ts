@@ -30,7 +30,7 @@ export function projectStaging(
   context: IAutoMovieCompilerQueryContext,
   selection: IAutoMovieCompilerSelection<"staging">,
   member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieStaging>,
-): Pick<IBinding, "staging" | "performers" | "props" | "models"> {
+): Pick<IBinding, "staging" | "performers" | "models"> {
   const performers: string[] = [];
   const models: IBinding["models"][number][] = [];
   const replaces: Map<string, IAutoMovieStagingBody.IPlacement> = new Map();
@@ -44,7 +44,6 @@ export function projectStaging(
   }
   return {
     performers,
-    props: [],
     models,
     staging: {
       selection,

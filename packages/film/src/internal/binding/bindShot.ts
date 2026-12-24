@@ -1,6 +1,5 @@
 import type {
   AutoMovieFilmFindingKind,
-  IAutoMovieCompilerMotion,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRequest,
   IAutoMovieCompilerSelection,
@@ -11,13 +10,11 @@ import type {
   IAutoMovieStagingCompilation,
 } from "@automovie/interface";
 
-import type { IFilmFinding } from "../diagnostics/IFilmFinding";
 import type { IFindings } from "../diagnostics/IFindings";
 import { causedFinding } from "../diagnostics/causedFinding";
 import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { gather } from "../diagnostics/gather";
-import { refuse } from "../diagnostics/refuse";
 import type { IRatio } from "../edit-clock/IRatio";
 import type { ISourceEvent } from "../edit-clock/ISourceEvent";
 import { displayTime } from "../edit-clock/displayTime";
@@ -31,7 +28,7 @@ import { projectShot } from "./projectShot";
 import { resolveBound } from "./resolveBound";
 
 /**
- * Read a shot with its scene, and find its source on the clock of what plays there.
+ * Read a shot with its scene, and find its source on the clock of the staging.
  *
  * What the shot states wrongly is replaced by the nearest that can be drawn, or
  * left out, and told. Null remains where nothing plays, or where no length of the
@@ -60,21 +57,18 @@ export function bindShot(
     ),
   );
   if (!projected) return conclude<IBinding | null>(null, found);
-  const { performance, staging, performers, shot } = projected;
-  let compiled: IAutoMovieStagingCompilation | null = null;
-  if (staging) {
-    const result: ReturnType<typeof request.staging.compile> = request.staging.compile(
-      { staging: staging.selection },
-    );
-    for (
-      const cause of
-      [...(result.success ? [] : result.errors), ...(result.warnings ?? [])]
-    )
-      (cause.severity === "warning" ? found.warnings : found.errors).push(
-        causedFinding("film.bind", cause.kind === "stale" ? "stale" : "service", ["scene", "staging"], staging.selection.id, cause));
-    if (!result.value) return conclude<IBinding | null>(null, found);
-    compiled = result.value;
-  }
+  const { staging, performers, shot } = projected;
+  const result: ReturnType<typeof request.staging.compile> = request.staging.compile(
+    { staging: staging.selection },
+  );
+  for (
+    const cause of
+    [...(result.success ? [] : result.errors), ...(result.warnings ?? [])]
+  )
+    (cause.severity === "warning" ? found.warnings : found.errors).push(
+      causedFinding("film.bind", cause.kind === "stale" ? "stale" : "service", ["scene", "staging"], staging.selection.id, cause));
+  if (!result.value) return conclude<IBinding | null>(null, found);
+  const compiled: IAutoMovieStagingCompilation = result.value;
   function fault(path: IPath, value: unknown, reason: string): void {
     found.errors.push(
       filmFinding(
@@ -84,30 +78,10 @@ export function bindShot(
         value,
         "A unique address inside the scene",
         reason,
-        "Use available performers or bodies and increasing source bounds, with distinct region and event ids.",
+        "Use bodies of the staging and increasing source bounds, with distinct region and event ids.",
       ),
     );
   }
-  function forward(
-    failure: IAutoMovieCompilerMotion.IFinding,
-    path: IPath,
-    value: unknown,
-    instead: string,
-  ): void {
-    const told: IFilmFinding = failure.domain === "compiler" && failure.producer !== "film.bind" ?
-      causedFinding("film.bind", "edit", path, value, failure) :
-      { ...filmFinding("film.bind", "edit", path, value, failure.expected, failure.reason, failure.fix),
-        sources: failure.sources, iterations: failure.iterations };
-    found.errors.push({ ...told, reason: `${told.reason} ${instead}` });
-  }
-  const declared: Parameters<typeof resolveBound>[1] = (
-    bound,
-  ): ReturnType<Parameters<typeof resolveBound>[1]> => {
-    if (compiled) return stagedBound(compiled, bound);
-    if (bound.type === "moment") return refuse("film.bind", "edit", [], bound, "An instant, a cue, a second or a frame",
-      "The scene names a performance, which declares no moment.", "Name an instant or a cue of the performance.");
-    return request.motion.query.instant(performance!, bound);
-  };
   function resolve(
     bound: Parameters<typeof resolveBound>[0],
     path: IPath,
@@ -116,9 +90,10 @@ export function bindShot(
     const before: number = found.errors.length;
     const time: IRatio | null = resolveBound(
       bound,
-      declared,
+      (moment): IFilmResult<number> => stagedBound(compiled, moment),
       (findings): void => {
-        for (const failure of findings) forward(failure, path, bound, instead);
+        for (const { expected, reason, fix } of findings)
+          found.errors.push(filmFinding("film.bind", "edit", path, bound, expected, `${reason} ${instead}`, fix));
       },
     );
     if (!time && found.errors.length === before)
@@ -134,7 +109,7 @@ export function bindShot(
     regions.add(region.id);
     const known: boolean = performers.includes(region.performer);
     if (known) framed.add(region.performer);
-    else fault(["subjects", i, "performer"], region.performer, "Unknown performer. The region has no points.");
+    else fault(["subjects", i, "performer"], region.performer, "The staging has no such body. The region has no points.");
     if (!region.joints?.length && !region.frames?.length)
       fault(["subjects", i], region.id, "The region has no observation points.");
     const joints: string[] = [...new Set(region.joints)];
@@ -150,32 +125,12 @@ export function bindShot(
     return { ...region, ...(known ? region.joints && { joints } : { joints: [], frames: [] }), hard: zone("hard"), dead: zone("dead") };
   });
 
-  let reach: IAutoMovieMotionInterval | null = compiled?.motion.interval ??
-    null;
-  const extents: Map<string | undefined, IAutoMovieMotionInterval> = new Map();
-  if (!compiled) for (const performer of framed.size ? framed : [undefined]) {
-    const extent: ReturnType<IAutoMovieCompilerMotion["query"]["extent"]> = request.motion.query.extent(
-      performance!,
-      performer,
-    );
-    if (!extent.success) {
-      for (const failure of extent.errors)
-        forward(failure, ["source"], performer ?? performance!.id, "The shot is taken as it is declared.");
-      continue;
-    }
-    const { start, end } = extent.value;
-    extents.set(performer, { start, end });
-    reach =
-      reach ? { start: Math.max(reach.start, start), end: Math.min(reach.end, end) } : { start, end };
-  }
-  if (reach && !(reach.start < reach.end)) {
-    fault(
-      ["source"],
-      [...extents.keys()],
-      "The framed performers are never on together. The shot is taken as it is declared.",
-    );
-    reach = null;
-  }
+  const { interval } = compiled.motion;
+  const reach: IAutoMovieMotionInterval | null = interval.start < interval.end
+    ? interval
+    : null;
+  if (!reach)
+    fault(["source"], staging.selection.id, "The staging has no length. The shot is taken as it is declared.");
   let start: IRatio | null = resolve(shot.source.start, ["source", "start"], "The shot begins with what plays in the scene.") ??
     (reach && exactSeconds(reach.start));
   let end: IRatio | null = resolve(shot.source.end, ["source", "end"], "The shot ends with what plays in the scene.") ??
@@ -191,15 +146,9 @@ export function bindShot(
   const taken: string = apart
     ? "All that plays in the scene is taken."
     : "Their common part is taken.";
-  if (ordered && compiled && reach && (a < reach.start ||
-    b > reach.end)) fault(["source"], staging!.selection.id,
+  if (ordered && reach && (a < reach.start ||
+    b > reach.end)) fault(["source"], staging.selection.id,
     `The shot runs from ${a} s to ${b} s, and the staging from ${reach.start} s to ${reach.end} s. ${taken}`);
-  if (ordered) for (const [performer, extent] of extents) if (
-    a < extent.start ||
-    b > extent.end
-  )
-    fault(["source"], performer ?? performance!.id, `The requested source exceeds the available interval.${
-      reach ? ` ${taken}` : ""}`);
   if (reach && (!ordered ||
     apart ||
     a < reach.start))
@@ -211,8 +160,8 @@ export function bindShot(
   else if (!ordered) return conclude<IBinding | null>(null, found);
   a = displayTime(start);
   b = displayTime(end);
-  for (const subject of compiled ? framed : []) {
-    const body: IAutoMovieStagedBody = compiled!.motion.bodies.find(
+  for (const subject of framed) {
+    const body: IAutoMovieStagedBody = compiled.motion.bodies.find(
       ({ id }): boolean => id === subject,
     )!;
     const gaps: ReturnType<typeof absentSpans> = absentSpans(body.exists, {

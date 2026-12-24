@@ -1,26 +1,20 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieFilmView,
   IAutoMovieShotPredicate,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IEventMeasure } from "./IEventMeasure";
 import type { IFactReader } from "./IFactReader";
-import { performedFacts } from "./performedFacts";
 
 /**
  * Measure one declared fact. A fact that cannot be measured never holds, and
  * its reason names what is missing.
- *
- * @param source A sample of a performance, or a reader of facts for a staging.
  */
 export function eventFact(
-  source: Pick<IAutoMovieFilmView, "performance" | "environment"> | IFactReader, fact: IAutoMovieShotPredicate,
+  reader: IFactReader,
+  fact: IAutoMovieShotPredicate,
 ): IEventMeasure {
-  const reader: IFactReader = "performance" in source
-    ? performedFacts(source)
-    : source;
   function measure(): number | string {
     if (fact.kind === "joint-angle") return reader.angle(fact);
     if (fact.kind === "position") {

@@ -2,7 +2,6 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerSelection,
-  IAutoMovieMotionPerformance,
   IAutoMovieResult,
   IAutoMovieScene,
   IAutoMovieSceneStaged,
@@ -13,7 +12,6 @@ import type {
 import type { IBinding } from "./IBinding";
 import { eachOwner } from "./eachOwner";
 import { findScope } from "./findScope";
-import { projectPerformance } from "./projectPerformance";
 import { projectStaging } from "./projectStaging";
 
 /**
@@ -27,7 +25,7 @@ export function projectShot(
   selection: IAutoMovieCompilerSelection<"shot">,
 ): IAutoMovieResult<Omit<IBinding, "range">, IAutoMovieCompilerRegistry.IRelative<"edit">, Omit<IBinding, "range"> | null> {
   type IMissing = IAutoMovieCompilerRegistry.IRelative<"edit">;
-  function missing(target: IAutoMovieCompilerSelection<"shot" | "scene" | "performance" | "staging" | "environment">,
+  function missing(target: IAutoMovieCompilerSelection<"shot" | "scene" | "staging" | "environment">,
     segments: readonly string[], instead: string = ""): IMissing {
     const values: string[] = context.index(target.target, target.scope).map(
       (member): string => member.id,
@@ -81,40 +79,25 @@ export function projectShot(
   const stage: IAutoMovieCompilerQueryContext.IMember<IAutoMovieScene> | undefined =
     context.member("scene", scene.id, scene.scope);
   if (!stage) return nothing(missing(scene, ["scene"]));
-  let cast: Pick<IBinding, "performance" | "staging" | "environment" | "performers" | "props" | "models">;
   const played: IAutoMovieCompilerQueryContext.IData<IAutoMovieSceneStaged["staging"]> | undefined =
     stage.field("staging")?.value;
-  if (played) {
-    const staging: IAutoMovieCompilerSelection<"staging"> = findScope(
-      context,
-      "staging",
-      played,
-      eachOwner(scene),
-    );
-    const source: IAutoMovieCompilerQueryContext.IMember<IAutoMovieStaging> | undefined =
-      context.member("staging", staging.id, staging.scope);
-    if (!source) return nothing(missing(staging, ["scene", "staging"]));
-    cast = { ...projectStaging(context, staging, source), performance: null,
-      environment: surroundings(stage.field("environment")!.value, scene, ["scene", "environment"]) };
-  } else {
-    const performance: IAutoMovieCompilerSelection<"performance"> =
-      findScope(
-        context,
-        "performance",
-        stage.field("performance")!.value,
-        eachOwner(scene),
-      );
-    const source: IAutoMovieCompilerQueryContext.IMember<IAutoMovieMotionPerformance> | undefined =
-      context.member("performance", performance.id, performance.scope);
-    if (!source) return nothing(missing(performance, ["scene", "performance"]));
-    cast = { ...projectPerformance(context, performance, source), performance, staging: null,
-      environment: surroundings(source.field("environment")?.value, performance, ["scene", "performance", "environment"]) };
-  }
+  if (!played) return nothing({ ...missing(scene, ["scene", "staging"]), expected: "A scene that names a staging",
+    reason: "The scene names no staging, so nothing plays in it.", fix: "Name the staging of the scene." });
+  const staging: IAutoMovieCompilerSelection<"staging"> = findScope(
+    context,
+    "staging",
+    played,
+    eachOwner(scene),
+  );
+  const source: IAutoMovieCompilerQueryContext.IMember<IAutoMovieStaging> | undefined =
+    context.member("staging", staging.id, staging.scope);
+  if (!source) return nothing(missing(staging, ["scene", "staging"]));
   const value: Omit<IBinding, "range"> = {
     selection,
     scene,
     sceneName: stage.field("name")!.value,
-    ...cast,
+    ...projectStaging(context, staging, source),
+    environment: surroundings(stage.field("environment")!.value, scene, ["scene", "environment"]),
     shot: {
       type: "shot",
       id: selection.id,

@@ -17,7 +17,7 @@ import type { IShotReader } from "./IShotReader";
  * the staging.
  */
 export function claimedTouch(
-  { binding, staged }: Pick<IShotReader.IShot & IShotReader.IStaged, "binding" | "staged">,
+  { binding, staged }: Pick<IShotReader, "binding" | "staged">,
   { filmSecond }: Pick<IAutoMovieCompilerFilm.IEvent, "filmSecond">,
   { subjects, window }: Pick<NonNullable<IBinding["shot"]["events"]>[number], "window"> & { readonly subjects: readonly string[] },
 ): IAutoMovieStagedEvent | string {

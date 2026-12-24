@@ -23,7 +23,7 @@ function pass(speed: number, material: Partial<IAutoMovieRigMaterial>): IAutoMov
   }
   return { ...pairMotion({ ...coming, bodies: [{ ...body, rig: rig.value }] }, postMotion(ORIGIN, ORIGIN), "wall"),
     relations: [{ statement: { path: ["scrape"], passes: [] }, interval: { start: 1, end: 3 }, a: side(0), b: side(1),
-      lead: -1, point: -1, force: -1, moment: -1 }] };
+      lead: -1 }] };
 }
 
 function heard(motion: IAutoMovieStagedMotion): ReturnType<typeof slides> {

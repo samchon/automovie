@@ -22,15 +22,11 @@ export function takePrefix(
     (event: IAutoMovieCompilerFilm.IEvent): boolean =>
       included(event.productionSecond),
   );
-  // A performed scene has no staging to record, so the digest of its take stays.
-  function movement({ performance, staging }: IBinding): object {
-    return staging ? { staging: staging.selection } : { performance };
-  }
   // A later change of the staging may renumber the bodies and relations of its motion.
   function named({ staged, ...event }: IAutoMovieCompilerFilm.IEvent): object {
     if (!staged) return event;
     const { relation, bodies, ...happened } = staged;
-    const { motion } = reader.plays.get(event.entryId)!.staged!;
+    const { motion } = reader.plays.get(event.entryId)!.staged;
     return {
       ...event,
       staged: {
@@ -58,7 +54,7 @@ export function takePrefix(
       shot,
       scene: binding.scene,
       sceneName: binding.sceneName,
-      ...movement(binding),
+      staging: binding.staging.selection,
       environment: binding.environment,
       events: authored?.filter((event): boolean => visible.has(event.id)),
       entry: span.entry.entryId,
@@ -83,12 +79,12 @@ export function takePrefix(
   ) {
     if (!included(entry.start)) continue;
     const binding: IBinding = reader.bound.bindings.get(entry.entryId)!;
-    const { shot, scene, sceneName, environment } = binding;
+    const { shot, scene, sceneName, staging, environment } = binding;
     layers.push({
       shot,
       scene,
       sceneName,
-      ...movement(binding),
+      staging: staging.selection,
       environment,
       entry: entry.entryId,
       start: entry.start,

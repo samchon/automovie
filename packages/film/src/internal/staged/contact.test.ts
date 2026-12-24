@@ -21,7 +21,7 @@ function side(body: number, at: IAutoMovieRigidTransform): IAutoMovieResolvedFra
 function relation(id: string, a: number, b: number): IAutoMovieStagedMotion["relations"][number] {
   return {
     statement: { path: [id], passes: [] }, interval: { start: 0, end: 9 }, a: side(a, frame(0, 0, 0)), b: side(b, frame(0, 0, 0)),
-    lead: -1, point: -1, force: -1, moment: -1,
+    lead: -1,
   };
 }
 

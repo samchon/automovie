@@ -3,15 +3,15 @@ import type {
   IAutoMovieCompilerFilm,
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieFilmView,
-  IAutoMovieMotionPlacement,
   IAutoMovieRigidTransform,
+  IAutoMovieStagingBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IFilmResult } from "../binding/IFilmResult";
 import type { ICameraSample } from "../camera/ICameraSample";
 
-/** What moves in a scene, whether a performance or a staging says how. */
+/** What moves in a scene. */
 export interface ISceneReader {
   /** The state at a film second. Null when the movement does not reach it. */
   read(
@@ -30,7 +30,7 @@ export namespace ISceneReader {
 
     /** Every placement of the environment that something of the scene moves. */
     readonly moved: readonly {
-      readonly placement: IAutoMovieMotionPlacement;
+      readonly placement: IAutoMovieStagingBody.IPlacement;
       readonly root: IAutoMovieRigidTransform;
     }[];
 

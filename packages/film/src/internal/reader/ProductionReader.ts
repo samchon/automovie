@@ -97,23 +97,16 @@ export class ProductionReader implements IAutoMovieProductionReader {
   public performance(
     entryId: string,
   ): ReturnType<IAutoMovieProductionReader["performance"]> {
-    const play: IShotReader | undefined = this.plays.get(entryId);
-    if (!play) return refuse("film.performance", "edit", ["entryId"], entryId,
-      "A retained play", "The selected entry has no bound performance.",
-      "Choose a play entry from this production.");
-    if (play.staged) return refuse("film.performance", "edit", ["entryId"], entryId,
-      "A play whose scene names a performance", "The scene of this play names a staging, which has no performance.",
-      "Choose a play of a performed scene, or read the motion of the staging.");
-    return { success: true, value: play.original };
+    return refuse("film.performance", "edit", ["entryId"], entryId, "The staging of a play",
+      "A scene names a staging, which has no performance.", "Read the motion of the staging.");
   }
 
   public staging(
     entryId: string,
   ): ReturnType<IAutoMovieProductionReader["staging"]> {
     const play: IShotReader | undefined = this.plays.get(entryId);
-    if (!play?.staged) return refuse("film.staging", "edit", ["entryId"], entryId,
-      "A play whose scene names a staging", play ? "The scene of this play names a performance." : "The selected entry has no bound play.",
-      play ? "Read the performance of this play." : "Choose a play entry from this production.");
+    if (!play) return refuse("film.staging", "edit", ["entryId"], entryId,
+      "A play whose shot can be drawn", "The selected entry has no bound play.", "Choose a play entry from this production.");
     const { motion, report } = play.staged;
     return { success: true, value: { motion, report } };
   }
@@ -127,7 +120,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
       entryId,
     );
     if (!played.success) return played;
-    const loads = this.plays.get(entryId)!.staged!.loads(second, side);
+    const loads = this.plays.get(entryId)!.staged.loads(second, side);
     if (loads.success) return { success: true, value: loads.value };
     const { staging } = played.value.motion;
     return {

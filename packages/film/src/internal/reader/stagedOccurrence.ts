@@ -50,7 +50,7 @@ import { stagedFacts } from "./stagedFacts";
  *   into being with it, and one whose speed is unknown, which a warning names.
  */
 export function stagedOccurrence(
-  { binding, stage, staged, contacts, camera }: IShotReader.IShot & IShotReader.IStaged,
+  { binding, stage, staged, contacts, camera }: IShotReader,
   event: IAutoMovieCompilerFilm.IEvent, path: string,
 ): IAutoMovieResult<(ISoundOccurrenceSample & Pick<IAutoMovieShotEventContract, "kind"> & { readonly filmSecond: number }) | null,
   IAutoMovieConstraintError, null> {

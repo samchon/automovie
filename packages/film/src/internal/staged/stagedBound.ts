@@ -16,7 +16,7 @@ export function stagedBound(
   bound: IAutoMovieCompilerQueryContext.IData<Exclude<IAutoMovieShotBound, IAutoMovieShotSecond | IAutoMovieShotFrame>>,
 ): IFilmResult<number> {
   if (bound.type !== "moment") return refuse("film.bind", "edit", [], bound, "A moment, a second or a frame",
-    "The scene names a staging. It has moments, and no instants or cues of a performance.",
+    "A staging has moments, and no instants or cues.",
     "Name the statement by its ids and passes, and the side of it that counts.");
   const found: IFilmResult<number> = stagedInstant(motion, report, bound);
   if (!found.success) return found;

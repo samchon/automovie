@@ -1,9 +1,7 @@
-import type {
-  IAutoMoviePerformanceReader,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
+import type { IFeatureName } from "../staged/IFeatureName";
 import { focusMarks } from "./focusMarks";
 import { placementStations } from "./placementStations";
 import { rail } from "./rail";
@@ -17,22 +15,19 @@ export function frameInputs(
   shot: Pick<IBinding["shot"], "subjects" | "placement" | "focus" | "clearance">,
   origin: number = 0,
 ): {
-  readonly frames: IAutoMoviePerformanceReader.IFrameRequest[];
   readonly paths: ReadonlyMap<object, ReturnType<typeof rail>>;
   readonly regions: ReadonlyMap<string, readonly object[]>;
-  readonly points: ReadonlyMap<object, { frame: IAutoMoviePerformanceReader.IFrameRequest; offset?: IAutoMovieVector3 }>;
+  readonly points: ReadonlyMap<object, { frame: IFeatureName; offset?: IAutoMovieVector3 }>;
 } {
-  const frames: IAutoMoviePerformanceReader.IFrameRequest[] = [];
   const paths: Map<object, ReturnType<typeof rail>> = new Map();
   const regions: Map<string, object[]> = new Map();
-  const points: Map<object, { frame: IAutoMoviePerformanceReader.IFrameRequest; offset?: IAutoMovieVector3 }> = new Map();
+  const points: Map<object, { frame: IFeatureName; offset?: IAutoMovieVector3 }> = new Map();
   function add(
     key: object,
-    frame: IAutoMoviePerformanceReader.IFrameRequest,
+    frame: IFeatureName,
     offset?: IAutoMovieVector3,
   ): void {
     points.set(key, offset ? { frame, offset } : { frame });
-    frames.push(frame);
   }
   for (const region of shot.subjects) {
     // The first region of a repeated id is the one that counts.
@@ -40,7 +35,7 @@ export function frameInputs(
     const keys: object[] = [];
     const performer: string = region.performer;
     for (const joint of region.joints ?? []) {
-      const frame: IAutoMoviePerformanceReader.IFrameRequest = {
+      const frame: IFeatureName = {
         type: "joint",
         performer,
         path: [joint],
@@ -80,5 +75,5 @@ export function frameInputs(
   for (const mark of focusMarks(shot.focus)) target(mark);
   if (shot.clearance.type === "push" && shot.clearance.safe.type !== "anchor")
     target(shot.clearance.safe);
-  return { frames, paths, regions, points };
+  return { paths, regions, points };
 }

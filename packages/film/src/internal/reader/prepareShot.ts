@@ -3,7 +3,6 @@ import type {
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerRequest,
-  IAutoMovieEnvironment,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentLightSet,
@@ -41,9 +40,6 @@ import type { ISceneReader } from "./ISceneReader";
 import type { IShotReader } from "./IShotReader";
 import { cameraParent } from "./cameraParent";
 import { contactParticipants } from "./contactParticipants";
-import { footfallContacts } from "./footfallContacts";
-import { performedScene } from "./performedScene";
-import { placedSubjects } from "./placedSubjects";
 import { practicalMaterials } from "./practicalMaterials";
 import { prepareOptics } from "./prepareOptics";
 import { restObstacles } from "./restObstacles";
@@ -68,7 +64,7 @@ export function prepareShot(
   retainSource: boolean = false,
   collision: boolean = true,
 ): IFilmResult<IShotReader, IShotReader | null> {
-  const { shot, performance, staging, environment, range } = binding;
+  const { shot, staging, environment, range } = binding;
   const { lens, clearance, placement, solve } = shot;
   const physical: boolean = collision || clearance.type === "push";
   const start: number = displayTime(range.start);
@@ -130,32 +126,23 @@ export function prepareShot(
   )!;
   const named: ReturnType<typeof frameInputs> = frameInputs(shot, start);
   const held: number | null = solve.type === "hold" ? solve.seconds : null;
-  const window = {
-    start: Math.min(interval[0], held ?? interval[0]),
-    end: Math.max(interval[1], held ?? interval[1]),
-  };
   const stage: IAutoMovieFilmView["environment"] = environment &&
     take("scene", "The scene is drawn without its environment.", request.environment.compile(environment));
-  const played: IStagedScene | null = staging && gather(found, prepareStagedScene(request, { shot, staging }, named,
+  const played: IStagedScene | null = gather(found, prepareStagedScene(request, { shot, staging }, named,
     stage?.placements ?? [], physical ? clearance.radius : null));
-  const performed = performance && gather(found, performedScene(request, queries, binding, performance,
-    named, window, { display, physical, retain: retainSource }));
-  if (!played && !performed) return conclude<IShotReader | null>(null, found);
-  const scene: ISceneReader = played
-    ? stagedScene(request, queries, played)
-    : performed!;
+  if (!played) return conclude<IShotReader | null>(null, found);
+  const { placed } = played;
+  const scene: ISceneReader = stagedScene(request, queries, played);
   // A region is framed by those of its features that exist.
-  const inputs: ReturnType<typeof frameInputs> = !played
-    ? named
-    : {
-        ...named,
-        regions: new Map(
-          [...named.regions].map(([id, keys]) => [
-            id,
-            keys.filter((key): boolean => played.features.has(key)),
-          ]),
-        ),
-      };
+  const inputs: ReturnType<typeof frameInputs> = {
+    ...named,
+    regions: new Map(
+      [...named.regions].map(([id, keys]) => [
+        id,
+        keys.filter((key): boolean => played.features.has(key)),
+      ]),
+    ),
+  };
 
   const plan: ReturnType<typeof preparePlacement>["value"] =
     gather(
@@ -265,17 +252,12 @@ export function prepareShot(
   }
   const openingSecond: number = held ?? interval[0];
   const opening: ISceneReader.ISample | null = scene.read(openingSecond);
-  const placed: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement> = played
-    ? played.placed
-    : stage && (world || retainSource) && opening && "performers" in opening.camera
-      ? placedSubjects(stage.placements, opening.camera.performers)
-      : new Map();
   const obstacles: readonly IAutoMovieEnvironmentCollisionShape[] = world
     ? restObstacles(world, placed)
     : [];
   // A camera that follows nobody has its place without a pose of the scene.
   const initial: IAutoMovieResolvedCamera | null = desired(
-    opening?.camera ?? { filmSecond: openingSecond, performers: [] },
+    opening?.camera ?? { filmSecond: openingSecond, ...NOBODY },
   );
   const rests: boolean = held !== null || placement.type === "fixed";
   const unplaced: string = placement.type === "single"
@@ -386,7 +368,7 @@ export function prepareShot(
     let sample: ICameraSample = {
       filmSecond: second,
       ...(side ? { side } : {}),
-      performers: [],
+      ...NOBODY,
     };
     if (follows) {
       const posed: ISceneReader.ISample | null = scene.read(second, side);
@@ -428,27 +410,13 @@ export function prepareShot(
       [finding("focus", "Focus must lie in front of the actual camera. Everything is drawn sharp.")] : [], warnings: [] });
   }
   const contacts: IShotReader["contacts"] = retainSource ? contactParticipants(request.model, binding, stage, placed,
-    played?.motion.events.filter((event): boolean => isTouch(event) && event.second >= start && event.second < end)
+    played.motion.events.filter((event): boolean => isTouch(event) && event.second >= start && event.second < end)
       .flatMap(({ bodies }) => [...bodies].map((body): string => played.motion.bodies[body]!.id))) : new Map();
-  const common: IShotReader.IShot = {
-    binding,
-    stage,
-    inputs,
-    obstacles,
-    pushes,
-    contacts,
-    read,
-    camera,
-  };
-  if (played) return conclude<IShotReader | null>({
-    ...common, staged: played,
-  }, found);
-  const { original, reader } = performed!;
-  const footfalls: IShotReader.IPerformed["footfalls"] = retainSource && reader.footfalls.length
-    ? footfallContacts(request, binding, reader, stage, draws, placed)
-    : new Map();
   return conclude<IShotReader | null>(
-    { ...common, staged: null, reader, original, footfalls },
+    { binding, stage, staged: played, inputs, obstacles, pushes, contacts, read, camera },
     found,
   );
 }
+
+/** What a camera that follows no body reads of the scene. */
+const NOBODY: Omit<ICameraSample, "filmSecond" | "side"> = { staged: { bodies: [] }, features: new Map() };

@@ -3,7 +3,7 @@ import type {
   IAutoMovieCompilerSelection,
 } from "@automovie/interface";
 
-export function eachOwner(selection: IAutoMovieCompilerSelection<"shot" | "scene" | "performance" | "staging" | "sequence">):
+export function eachOwner(selection: IAutoMovieCompilerSelection<"shot" | "scene" | "staging" | "sequence">):
   readonly IAutoMovieCompilerOwner[] {
   return [
     ...(selection.scope ?? []),

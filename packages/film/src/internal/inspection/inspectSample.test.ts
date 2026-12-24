@@ -26,7 +26,7 @@ function inspect(wall: IAutoMovieVector3, check: Partial<IAutoMovieCompilerFilm.
     { binding: { shot }, inputs: frameInputs(shot as unknown as Parameters<typeof frameInputs>[0]), obstacles: [], pushes: [], staged: staged.value,
       read: () => ({ success: true, value: {
         camera: { position: ORIGIN, rotation: { ...ORIGIN, w: 1 } }, projection: { left: -1, right: 1, bottom: -1, top: 1, near: 1, far: 10 },
-        performance: { performers: [], shapes: [] }, staged: { motion, sample: staged.value.read(1) },
+        staged: { motion, sample: staged.value.read(1) },
       } }) },
     { filmSecond: 1, productionSecond: null, origin: { type: "start" } },
   ] as unknown as Parameters<typeof inspectSample>));

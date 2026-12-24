@@ -40,8 +40,8 @@ test("a gap needs no camera and only a closing left limit exists", (): void => {
   const result: ReturnType<typeof layoutEdit> = layoutEdit(sequence, new Map());
   assert.ok(result.success);
   const reader: ProductionReader = new ProductionReader({ edit: result.value, sequence, bindings: new Map() }, new Map(), []);
-  assert.equal(reader.performance("g").success, false);
-  assert.equal(reader.performance("missing").success, false);
+  assert.equal(reader.staging("g").success, false);
+  assert.equal(reader.staging("missing").success, false);
   assert.equal(reader.frame(23).value?.picture.type, "gap");
   assert.equal(reader.frame(24).success, false);
   assert.equal(reader.present(1, "left").success, true);

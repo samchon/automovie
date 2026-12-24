@@ -143,7 +143,7 @@ test("a held flame stays on its wick and rises straight up, and a glowing end ke
   const held: IAutoMovieRigidTransform = {
     position: { x: 4, y: 1, z: 2 }, rotation: AutoMovieGeometryQuaternion.normalize({ x: 0.3, y: 0.5, z: 0.4, w: 1 }),
   };
-  for (const [subjects, root] of [[[], placement.frame], [[{ placement: { type: "placement", path: ["stand"], iterations: [] }, root: held }], held]] as const) {
+  for (const [subjects, root] of [[[], placement.frame], [[{ placement: { path: ["stand"], iterations: [] }, root: held }], held]] as const) {
     const [flame, end] = read(1, undefined, subjects).flames;
     assert.ok(flame && end);
     assert.deepEqual([flame.frame.position, end.frame], [wick.position, wick]);

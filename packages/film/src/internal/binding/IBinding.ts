@@ -1,7 +1,6 @@
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerSelection,
-  IAutoMovieMotionSpawn,
   IAutoMovieShot,
   IAutoMovieStagingBody,
   IAutoMovieTolerance,
@@ -13,14 +12,11 @@ export interface IBinding {
   readonly selection: IAutoMovieCompilerSelection<"shot">;
   readonly scene: IAutoMovieCompilerSelection<"scene">;
   readonly sceneName: string | null;
-  /** What plays in the scene, or null for a scene that names a staging. */
-  readonly performance: IAutoMovieCompilerSelection<"performance"> | null;
-  /** The staging of the scene, or null for a scene that names a performance. */
-  readonly staging: IBinding.IStaging | null;
+  /** What happens in the scene. */
+  readonly staging: IBinding.IStaging;
   readonly environment: IAutoMovieCompilerSelection<"environment"> | null;
-  /** The performers of a performance, or every body of a staging. */
+  /** Every body of the staging. */
   readonly performers: readonly string[];
-  readonly props: readonly string[];
   readonly models: readonly {
     readonly id: string;
     readonly selection: IAutoMovieCompilerSelection<IBinding.Subject>;
@@ -30,8 +26,8 @@ export interface IBinding {
 }
 
 export namespace IBinding {
-  /** Every family of declaration that a performance can spawn. */
-  export type Subject = Exclude<IAutoMovieMotionSpawn["subject"]["type"], "reference">;
+  /** Every family of declaration that draws a body. */
+  export type Subject = "human" | "skin" | "model" | "supplied-model" | "dressing";
 
   /** What film reads of a staging beside its compilation. */
   export interface IStaging {

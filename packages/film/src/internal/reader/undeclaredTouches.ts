@@ -21,7 +21,7 @@ import { isDeclaredEvent } from "./isDeclaredEvent";
  * @param events The events of the play, in their order.
  */
 export function undeclaredTouches(
-  reader: Pick<IShotReader.IShot & IShotReader.IStaged, "binding" | "staged">, events: readonly IAutoMovieCompilerFilm.IEvent[],
+  reader: Pick<IShotReader, "binding" | "staged">, events: readonly IAutoMovieCompilerFilm.IEvent[],
 ): readonly IAutoMovieCompilerFilm.IEvent[] {
   const known: Set<string> = new Set();
   for (const event of events) {

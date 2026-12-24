@@ -14,5 +14,5 @@ export function targetPoint(
   if (target.type === "path")
     return inputs.paths.get(target)?.(sample.filmSecond, sample.side)?.position ??
     null;
-  return framePoint(inputs, sample, target);
+  return framePoint(sample, target);
 }

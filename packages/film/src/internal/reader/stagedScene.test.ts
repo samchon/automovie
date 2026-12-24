@@ -23,6 +23,5 @@ test("a view of a staged scene has its bodies where they are at that second", ()
   assert.ok(post?.type === "present");
   assert.ok(vclose(linkFrame(post, 0).position, { x: -2, y: 0, z: 0 }, 1e-12));
   assert.equal(shown.staged!.motion, motion);
-  assert.deepEqual([shown.performance.filmSecond, shown.performance.performers], [1, []]);
   assert.equal(reader.read(4.1), null);
 });
