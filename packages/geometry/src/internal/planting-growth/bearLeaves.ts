@@ -26,11 +26,9 @@ const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 /**
  * Leaves borne by one derived branch, in stable index order.
  *
- * The declared leaf cap is enforced **while** blades are emitted rather than
- * once the whole structure is derived. A density is leaves per metre and is
- * deliberately not capped — a moss is not a wrong plant — so a branch can ask
- * for more blades than the recipe allows, and a cap only checked afterwards
- * would be a cap the machine has to exhaust itself reaching.
+ * The caller states how many the branch bears: what the density asks, or its
+ * share of the recipe's leaf cap. A density is leaves per metre and is
+ * deliberately not capped — a moss is not a wrong plant.
  *
  * An attached leaf turns about its twig, stands off the twig's surface and
  * leans by the insertion angle, its +x square to the twig: the frame
@@ -39,18 +37,14 @@ const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
  */
 export function bearLeaves(props: IBearLeavesProps): IAutoMoviePlantingLeaf[] {
   const foliage: IAutoMoviePlantingFoliage | null = props.domain.foliage;
-  if (foliage === null || props.level < foliage.minLevel) return [];
-  const count: number = Math.floor(foliage.density * props.length);
+  if (foliage === null) return [];
+  const count: number = props.count;
   const align: IAutoMovieQuaternion = shortestArcFromUp(props.axis);
   const attachment: IAutoMoviePlantingLeafAttachment | undefined = foliage.attachment;
   const lean: IAutoMovieQuaternion | null =
     attachment === undefined ? null : axisAngle({ x: 1, y: 0, z: 0 }, -attachment.insertionDeg);
   const leaves: IAutoMoviePlantingLeaf[] = [];
   for (let index: number = 0; index < count; ++index) {
-    if (index >= props.room)
-      throw new Error(
-        `planting "${props.domain.id}" exceeded its declared cap of ${props.domain.budget.maxLeaves} leaves`,
-      );
     const share: number = (index + 0.5) / count;
     const along: number = share * props.length;
     const roll: IAutoMovieQuaternion = plantingYaw(

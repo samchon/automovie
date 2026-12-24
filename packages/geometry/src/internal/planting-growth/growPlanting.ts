@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryRandom } from "../../random/AutoMovieGeometryRandom";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieMesh,
   IAutoMoviePlantingBranch,
   IAutoMoviePlantingChild,
@@ -10,6 +11,7 @@ import type {
   IAutoMoviePlantingStructure,
 } from "@automovie/interface";
 
+import { missGeometry } from "../geometry-result/missGeometry";
 import { plantingCanopyBounds } from "../planting-bounds/plantingCanopyBounds";
 import { plantingLeaf } from "../planting-mesh/plantingLeaf";
 import { preparePlantingContainsPoint } from "../planting-pruning/preparePlantingContainsPoint";
@@ -19,9 +21,11 @@ import { SALT_TRUNK } from "../planting-salts/SALT_TRUNK";
 import type { IGrowPlantingEmitProps } from "./IGrowPlantingEmitProps";
 import type { IGrowPlantingEnd } from "./IGrowPlantingEnd";
 import type { IGrowPlantingTip } from "./IGrowPlantingTip";
+import type { IGrownPlantingBranch } from "./IGrownPlantingBranch";
 import { bearLeaves } from "./bearLeaves";
 import { childAxis } from "./childAxis";
 import { jitter } from "./jitter";
+import { leavesOf } from "./leavesOf";
 import { taperAt } from "./taperAt";
 import { unitOr } from "./unitOr";
 
@@ -30,7 +34,11 @@ const mixSeed = AutoMovieGeometryMath.mixSeed;
 
 /**
  * Derive recipe-local depth-first branches and leaves at one normalized
- * growth stage, pruning emitted branches and throwing on declared cap overflow.
+ * growth stage, pruning emitted branches.
+ *
+ * The plant grows level by level. At the recipe's branch cap it keeps what grew
+ * so far, so the finest twigs are missing first. At its leaf cap every
+ * branch keeps the same share of its leaves. `findings` tells either.
  *
  * Each child draws from the stream of its own id under its parent, so adding,
  * dropping or reordering a sibling leaves it as it was. A child's radius may
@@ -42,8 +50,7 @@ export function growPlanting(
   domain: IAutoMoviePlantingDomain,
 ): IAutoMoviePlantingState {
   const structure: IAutoMoviePlantingStructure = domain.structure;
-  const branches: IAutoMoviePlantingBranch[] = [];
-  const leaves: IAutoMoviePlantingLeaf[] = [];
+  const findings: IAutoMovieGeometryError[] = [];
   const contains = preparePlantingContainsPoint(domain.pruning);
   const prune = preparePlantingPruningDistance(domain.pruning);
   const span: number = 1 - domain.growth.onset * (structure.levels - 1);
@@ -65,10 +72,9 @@ export function growPlanting(
     (child: IAutoMoviePlantingChild): number =>
       Number.parseInt(deriveSeed("planting-child", child.id).slice(0, 13), 16),
   );
-  // The branches not yet grown, the next one last: each recipe-local branch is
-  // emitted with its leaf occurrences and then its surviving children, in
-  // authored depth-first order, refusing declared cap overflow before
-  // publication.
+  // Every branch that may grow, level by level, with the ordinal of its parent
+  // among the grown ones.
+  const parents: number[] = [-1];
   const waiting: IGrowPlantingEmitProps[] = [
     {
       id: "trunk",
@@ -83,11 +89,27 @@ export function growPlanting(
       radiusStart: structure.radius,
     },
   ];
-  while (waiting.length !== 0) {
-    const props: IGrowPlantingEmitProps = waiting.pop()!;
+  const grownBranches: IGrownPlantingBranch[] = [];
+  for (let next: number = 0; next < waiting.length; ++next) {
+    const props: IGrowPlantingEmitProps = waiting[next]!;
     const reach: number = extension(props.level);
     if (reach === 0) continue;
     if (!contains(props.base)) continue;
+    if (grownBranches.length + 1 > domain.budget.maxBranches) {
+      findings.push(
+        missGeometry(
+          "construction",
+          `planting "${domain.id}" grows more branches than its cap of ${domain.budget.maxBranches}; the branch "${props.id}" and those after it, level by level, are left out`,
+          {
+            path: "$input.budget.maxBranches",
+            value: domain.budget.maxBranches,
+            expected: "A cap that holds every branch of the recipe at its stage.",
+            fix: "Raise the cap, or state fewer levels or children.",
+          },
+        ),
+      );
+      break;
+    }
     const length: number = props.fullLength * reach;
     const tip: IGrowPlantingTip = {
       x: props.base.x + props.axis.x * length,
@@ -105,33 +127,23 @@ export function growPlanting(
           };
     const grown: number = cut === null ? length : cut;
     const radiusEnd: number = props.radiusStart * structure.radiusRatio;
-    branches.push({
-      id: props.id,
-      parent: props.parent,
-      level: props.level,
-      start: props.base,
-      end,
-      radiusStart: props.radiusStart,
-      radiusEnd,
-      pruned: cut !== null,
-    });
-    if (branches.length > domain.budget.maxBranches)
-      throw new Error(
-        `planting "${domain.id}" exceeded its declared cap of ${domain.budget.maxBranches} branches`,
-      );
-    for (const leaf of bearLeaves({
-      domain,
-      branch: props.id,
-      level: props.level,
-      key: props.key,
-      base: props.base,
-      axis: props.axis,
+    const at: number = grownBranches.length;
+    grownBranches[parents[next]!]?.children.push(at);
+    grownBranches.push({
+      branch: {
+        id: props.id,
+        parent: props.parent,
+        level: props.level,
+        start: props.base,
+        end,
+        radiusStart: props.radiusStart,
+        radiusEnd,
+        pruned: cut !== null,
+      },
+      props,
       length: grown,
-      radiusStart: props.radiusStart,
-      radiusEnd,
-      room: domain.budget.maxLeaves - leaves.length,
-    }))
-      leaves.push(leaf);
+      children: [],
+    });
 
     if (props.level + 1 >= structure.levels) continue;
     const children: IGrowPlantingEmitProps[] = structure.children.flatMap(
@@ -167,8 +179,67 @@ export function growPlanting(
         ];
       },
     );
-    // The first child is grown next.
-    waiting.push(...children.reverse());
+    for (const child of children) {
+      waiting.push(child);
+      parents.push(at);
+    }
+  }
+
+  // Each branch before its children, the children in authored order.
+  const ordered: IGrownPlantingBranch[] = [];
+  const open: number[] = grownBranches.length === 0 ? [] : [0];
+  while (open.length !== 0) {
+    const grown: IGrownPlantingBranch = grownBranches[open.pop()!]!;
+    ordered.push(grown);
+    for (let i: number = grown.children.length - 1; i >= 0; --i)
+      open.push(grown.children[i]!);
+  }
+  const branches: IAutoMoviePlantingBranch[] = ordered.map(
+    ({ branch }: IGrownPlantingBranch): IAutoMoviePlantingBranch => branch,
+  );
+
+  const asked: number[] = ordered.map(
+    ({ props, length }: IGrownPlantingBranch): number =>
+      leavesOf(domain.foliage, props.level, length),
+  );
+  const total: number = asked.reduce((sum: number, count: number): number => sum + count, 0);
+  const room: number = Math.max(0, Math.floor(domain.budget.maxLeaves));
+  if (total > room)
+    findings.push(
+      missGeometry(
+        "construction",
+        `planting "${domain.id}" bears ${total} leaves, more than its cap of ${domain.budget.maxLeaves}; every branch keeps the same share of its own`,
+        {
+          path: "$input.budget.maxLeaves",
+          value: domain.budget.maxLeaves,
+          expected: `A cap of at least ${total} leaves.`,
+          fix: "Raise the cap, or state a lower density.",
+        },
+      ),
+    );
+  // The leaves up to a branch, cut to the cap: the shares of all branches add
+  // up to the cap without a rest.
+  function keep(count: number): number {
+    return total <= room ? count : Math.floor((count / total) * room);
+  }
+  const leaves: IAutoMoviePlantingLeaf[] = [];
+  let before: number = 0;
+  for (const [index, { branch, props, length }] of ordered.entries()) {
+    const after: number = before + asked[index]!;
+    for (const leaf of bearLeaves({
+      domain,
+      branch: props.id,
+      level: props.level,
+      key: props.key,
+      base: props.base,
+      axis: props.axis,
+      length,
+      radiusStart: branch.radiusStart,
+      radiusEnd: branch.radiusEnd,
+      count: keep(after) - keep(before),
+    }))
+      leaves.push(leaf);
+    before = after;
   }
 
   const leaf: IAutoMovieMesh | undefined = domain.foliage?.leaf;
@@ -179,5 +250,6 @@ export function growPlanting(
     leaves,
     ...(leaf === undefined ? {} : { leaf }),
     bounds: plantingCanopyBounds(branches, leaves, plantingLeaf({ leaf })),
+    ...(findings.length === 0 ? {} : { findings }),
   };
 }
