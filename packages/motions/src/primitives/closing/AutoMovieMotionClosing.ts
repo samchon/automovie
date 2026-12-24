@@ -6,6 +6,7 @@ import type {
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 
+import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { act } from "../../internal/statement/act";
 import { at } from "../../internal/statement/at";
@@ -56,10 +57,40 @@ export namespace AutoMovieMotionClosing {
      */
     readonly depth: number;
 
-    /** How long they stay closed. `null`, to the end of the staging. */
+    /** How long the hold lasts for which they close. `null`, to the end of the staging. */
     readonly lasts: AutoMovieMotionWhen | null;
+
+    /**
+     * How they open before that is over, which needs an end of `lasts`. `null`, they stay
+     * closed to the end, and further statements or nobody open them.
+     */
+    readonly parts: IClose.IParting | null;
   }
   export namespace IClose {
+    /** Members that open before the hold ends, so that the thing is free when it does. */
+    export interface IParting {
+      /**
+       * Where the joints stand at the end of the hold.
+       *
+       * @minItems 1
+       */
+      readonly bends: readonly [IAutoMovieMotionBend, ...IAutoMovieMotionBend[]];
+
+      /**
+       * Seconds before the end of the hold at which they begin to open.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly begins: number;
+
+      /**
+       * Seconds after the end of the hold for which members and thing still stop each other.
+       *
+       * @minimum 0
+       */
+      readonly solid: number;
+    }
+
     /** One member. */
     export interface IMember {
       /** Its solid. */
@@ -94,11 +125,13 @@ export namespace AutoMovieMotionClosing {
    * A member that is too short misses its wish by its distance and breaks no hold. What
    * holds the thing is a contact of its own. No angle of a closed member is stated.
    *
-   * @returns The act with the moments `begin`, `open`, `closed` and `end`.
+   * @returns The act with the moments `begin`, `open`, `closed` and `end`, which is the end of
+   *   the hold.
    */
   export function close(props: IClose): IAutoMovieStagingGroup {
-    return act(props, ({ on, opens, arrives, closes, members, depth, lasts: stays }) => {
+    return act(props, ({ on, opens, arrives, closes, members, depth, lasts: stays, parts }) => {
       const { moments, end } = lasts("closed", stays);
+      const opening = parts === null ? null : at("end", -parts.begins);
       const solids: IAutoMovieBodySet = {
         bodies: Array.from(new Set(members.map(({ solid }: IClose.IMember): string => solid.body))),
         only: members.map(({ solid }: IClose.IMember): IAutoMovieBodySet.IPart => solid),
@@ -106,19 +139,21 @@ export namespace AutoMovieMotionClosing {
       return {
         moments: [comes("open", at("begin"), arrives), comes("closed", at("open"), closes), ...moments],
         way: [
-          { type: "meeting", id: "solid", during: during(at("begin"), end), a: solids, b: on, law: { type: "solid", depth } },
-          ...opens.map((bend: IAutoMovieMotionBend, index: number): StatementDraft => valued(`opens${index}`, at("open"), bend)),
+          { type: "meeting", id: "solid", during: during(at("begin"), parts === null ? end : at("end", parts.solid)), a: solids, b: on, law: { type: "solid", depth } },
+          ...opens.map((bend: IAutoMovieMotionBend, index: number): StatementDraft => ({ ...valued(`opens${index}`, at("open"), bend), approach: { from: at("begin") } })),
           ...members.map(({ solid, by, later, spread }: IClose.IMember, index: number): StatementDraft => ({
-            type: "goal", id: `closes${index}`, when: during(at("closed", later), end), by, approach: { from: at("open") },
+            type: "goal", id: `closes${index}`, when: during(at("closed", later), opening ?? end), by, approach: { from: at("open") },
             aim: { type: "measure", measure: { type: "clearance", a: { bodies: [solid.body], only: [solid] }, b: on }, within: { most: 0 }, tolerance: spread },
           })),
+          ...(parts === null || opening === null ? [] : parts.bends.map((bend: IAutoMovieMotionBend, index: number): StatementDraft =>
+            ({ ...valued(`parts${index}`, at("end"), bend), approach: { from: opening } }))),
         ],
       };
     });
   }
 
   /** Which members close on what, for an act that gives the times itself. */
-  export interface IGrasp extends Pick<IClose, "on" | "opens" | "members" | "depth"> {}
+  export interface IGrasp extends Pick<IClose, "on" | "opens" | "members" | "depth" | "parts"> {}
 
   /** A holder with its members, for an act that takes hold with several. */
   export interface IGrip {
@@ -158,7 +193,7 @@ export namespace AutoMovieMotionClosing {
        */
       readonly gap: readonly [IAutoMovieFrameReference, IAutoMovieFrameReference, ...IAutoMovieFrameReference[]];
 
-      /** What is wanted there, in the axes of the mean. Along the gap it is open. */
+      /** What is wanted there, in the axes of the mean. Along the gap it is open, and so is an absent turn. */
       readonly hold: IAutoMovieDirections;
 
       /** The joints that may move for it. */
@@ -180,7 +215,7 @@ export namespace AutoMovieMotionClosing {
         moments,
         way: members.map(({ frame, gap, hold, by }: IThread.IMember, index: number): StatementDraft => ({
           type: "goal", id: `gap${index}`, when: windowOf(keeping("arrival", stays, end)), by, approach: { from: at("begin") },
-          aim: { type: "frame", in: { type: "between", members: gap.map((one: IAutoMovieFrameReference) => ({ frame: one, weight: 1 })) }, frame, hold },
+          aim: { type: "frame", in: { type: "between", members: gap.map((one: IAutoMovieFrameReference) => ({ frame: one, weight: 1 })) }, frame, hold: { ...OPEN_TURNS, ...hold } },
         })),
       };
     });

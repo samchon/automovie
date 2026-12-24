@@ -21,4 +21,10 @@ export interface IAutoMovieMotionJointWay {
 
   /** Share of its movement that is done at the contact, 1 for a joint that comes to rest there. */
   readonly share: IAutoMovieStagingNumber;
+
+  /**
+   * Share of its movement at which it is fastest, from one third to two thirds. Absent, half
+   * way.
+   */
+  readonly peak?: IAutoMovieStagingNumber;
 }

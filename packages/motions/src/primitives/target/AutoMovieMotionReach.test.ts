@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieInstantReference, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -10,8 +10,10 @@ import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { onPart } from "../../internal/test/staging/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
+import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
 import { reacherTip } from "../../internal/test/staging/reacherTip";
+import { walkerHips } from "../../internal/test/staging/walkerHips";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
 import { AutoMovieMotionReach } from "./AutoMovieMotionReach";
@@ -59,6 +61,30 @@ describe("An end that comes to targets", (): void => {
     if (kind === "the base") assertNear(played.value("arm", "turn", 0.6), turn, "turn at its own moment", 0.51);
     const { y, z } = played.frame("arm", "tip", 1).position;
     assertNear(Math.hypot(y - meant.y, z - meant.z), 0, "target");
+  });
+
+  // The feet stand in a square whose front edge is 0.25 m ahead. All mass is in the trunk.
+  test.each<[string, readonly string[], readonly [number, number]]>([
+    ["goes past its feet where its balance may be lost", [], [0.279, 0.281]],
+    ["stops over its feet where it is kept", ["walker"], [0.1, 0.251]],
+  ])("a trunk %s", (_, balanced, [least, most]): void => {
+    const height: number = 0.52;
+    const end: IAutoMovieInstantReference = { type: "instant", id: "leans/end" };
+    const played = playActs({
+      seconds: 1.5, bodies: [placeBox({ id: "ground", half: { x: 3, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }), placeWalker({ id: "walker", legs: 4, height, speed: 0 })],
+      statements: [AutoMovieMotionReach.bring({
+        id: "leans", location, from: STAGE_START, end: onPart("walker"), target: worldAt({ x: 0, y: height, z: 0.28 }), arrives: 1, stays: 0.5,
+        stance: {
+          ...UNSTATED, balanced,
+          bearings: walkerHips(4).map((hip, leg) => ({
+            type: "on" as const, end: onPart("walker", `foot${leg}`), since: STAGE_START, until: end,
+            on: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: hip.x, y: 0, z: hip.z }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+          })),
+        },
+      })],
+    });
+    const { z } = played.frame("walker", null, 1.2).position;
+    assert.ok(z >= least && z <= most, `the trunk is at ${z}`);
   });
 
   test("an end that stays follows a target that moves", (): void => {

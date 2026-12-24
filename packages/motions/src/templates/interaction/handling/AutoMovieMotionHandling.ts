@@ -96,7 +96,7 @@ export namespace AutoMovieMotionHandling {
         after("contact", at("way/takes/contact"), 0), after("lifts", at("way/takes/parts"), 0),
         after("end", carry === null ? at("lifts") : at("way/carries/arrival"), 0),
       ],
-      lasting: borne(stance.bearings, at("end")),
+      lasting: borne(stance, at("end")),
       way: [
         AutoMovieMotionContact.handOver({
           id: "takes", location, from: at("begin"), giver: support === null ? null : leaving(support), receiver: grip,
@@ -119,7 +119,7 @@ export namespace AutoMovieMotionHandling {
     const { location } = props;
     return act(props, ({ grip, arrives, loads, closes, holds, stance }) => ({
       moments: [after("contact", at("way/takes/contact"), 0), after("end", at("contact"), loads)],
-      lasting: borne(stance.bearings, at("end")),
+      lasting: borne(stance, at("end")),
       way: [
         AutoMovieMotionContact.handOver({
           id: "takes", location, from: at("begin"), giver: null, receiver: grip, arrives, overlap: loads, lasts: holds, place: null, stance: standing(stance),
@@ -330,7 +330,7 @@ export namespace AutoMovieMotionHandling {
           after("over", at("way/comes/arrival"), 0), after("tipped", at("way/tips/arrival"), 0),
           after("rights", at("way/tips/end"), 0), after("end", at("way/rights/arrival"), 0),
         ],
-        lasting: borne(stance.bearings, at("end")),
+        lasting: borne(stance, at("end")),
         way: [
           brought("comes", location, at("begin"), over(upright, approach, stance)),
           brought("tips", location, at("comes/arrival"), over(tipped, tip, UNSTATED), flow),
@@ -379,7 +379,7 @@ export namespace AutoMovieMotionHandling {
       const [first] = voices;
       return {
         moments: [comesLast("end", voices.map(({ id }: IPlay.IVoice) => at(`way/${id}/end`)))],
-        lasting: borne(stance.bearings, at("end")),
+        lasting: borne(stance, at("end")),
         way: [
           ...(support === undefined ? [] : [AutoMovieMotionContact.bear({
             id: "supports", location, from: at("begin"), ends: [support, ...further], lasts: at("end"), balanced: [], pose: UNSTATED,
@@ -404,7 +404,7 @@ export namespace AutoMovieMotionHandling {
         after("contact", at("way/places/contact"), 0), after("leaves", at("way/places/parts"), 0),
         after("end", returns === null ? at("leaves") : at("way/returns/arrival"), 0),
       ],
-      lasting: borne(stance.bearings, at("end")),
+      lasting: borne(stance, at("end")),
       way: [
         ...(first === undefined ? [] : [
           AutoMovieMotionReach.through({ id: "passes", location, from: at("begin"), targets: [first, ...others] }),

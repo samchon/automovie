@@ -94,7 +94,7 @@ describe("Loads that several holders move", (): void => {
     const played = playActs({
       seconds: 1, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 }), cube("load", { x: 0, y: HEIGHT + 0.25, z: 0.2 })],
       statements: [AutoMovieMotionCarrying.turn({
-        id: "turns", location, from: STAGE_START, arrives: 1, grips: [{ a: beside("walker", undefined, { x: 0, y: 0.25, z: 0.2 }), b: onPart("load"), lead: 1 }],
+        id: "turns", location, from: STAGE_START, arrives: 1, balanced: ["walker", "load"], grips: [{ a: beside("walker", undefined, { x: 0, y: 0.25, z: 0.2 }), b: onPart("load"), lead: 1 }],
         pivots: walkerHips(4).map(({ x, z }, leg) => ({ a: beside("ground", "top", { x, y: 0, z }), b: onPart("walker", `foot${leg}`) })),
         faces: { frame: onPart("walker"), in: { type: "world" }, facing: 12, spread: { distance: 0.01, angle: 0.5 } },
       })],

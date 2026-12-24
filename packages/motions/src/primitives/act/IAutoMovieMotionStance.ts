@@ -10,4 +10,10 @@ import type { IAutoMovieMotionPose } from "./IAutoMovieMotionPose";
 export interface IAutoMovieMotionStance extends IAutoMovieMotionPose {
   /** Each end that can bear the body. Empty where the rig, a carrier or a statement of the author places the root. */
   readonly bearings: readonly IAutoMovieMotionBearing[];
+
+  /**
+   * Bodies whose common weight stays over what bears them while the act lasts, with what they
+   * hold. Empty where it may be lost, or where a statement of the author asks for it.
+   */
+  readonly balanced: readonly string[];
 }

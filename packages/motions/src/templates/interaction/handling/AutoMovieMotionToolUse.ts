@@ -5,14 +5,14 @@ import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
-import type { IAutoMovieMotionBearing } from "../../../primitives/act/IAutoMovieMotionBearing";
+import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 
 /** Repeated work with a tool that a statement of the author holds. */
 export namespace AutoMovieMotionToolUse {
   /** A tool that works in strokes. */
-  export interface IUseTool extends IAutoMovieMotionStart {
+  export interface IUseTool extends IAutoMovieMotionStart, Pick<IAutoMovieMotionStance, "bearings" | "balanced"> {
     /** Where the working frame of the tool is when the first stroke begins. */
     readonly ready: AutoMovieMotionReach.IThrough.IPlace;
 
@@ -23,8 +23,6 @@ export namespace AutoMovieMotionToolUse {
      */
     readonly stroke: Omit<AutoMovieMotionReach.IRepeat, keyof IAutoMovieMotionStart>;
 
-    /** What bears the body. Empty where a statement of the author does. */
-    readonly bearings: readonly IAutoMovieMotionBearing[];
 
     /** Where the tool goes then, counted from `done`. `null`, further statements or nobody say it. */
     readonly returns: AutoMovieMotionReach.IThrough.IPlace | null;
@@ -38,12 +36,12 @@ export namespace AutoMovieMotionToolUse {
    */
   export function useTool(props: IUseTool): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ ready, stroke, bearings, returns }) => ({
+    return act(props, ({ ready, stroke, returns, ...stance }) => ({
       moments: [
         after("ready", at("way/comes/arrival"), 0), after("done", at("way/works/end"), 0),
         after("end", returns === null ? at("done") : at("way/returns/arrival"), 0),
       ],
-      lasting: borne(bearings, at("end")),
+      lasting: borne(stance, at("end")),
       way: [
         brought("comes", location, at("begin"), ready),
         AutoMovieMotionReach.repeat({ ...stroke, id: "works", location, from: at("comes/arrival") }),

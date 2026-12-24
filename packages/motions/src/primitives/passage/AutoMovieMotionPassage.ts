@@ -4,6 +4,7 @@ import type {
   IAutoMovieInstantReference,
   IAutoMovieStagingAimFrame,
   IAutoMovieStagingApproach,
+  IAutoMovieStagingBase,
   IAutoMovieStagingCycle,
   IAutoMovieStagingGroup,
   IAutoMovieStagingNumber,
@@ -16,7 +17,9 @@ import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
+import { approached } from "../../internal/statement/approached";
 import { at } from "../../internal/statement/at";
+import { balancing } from "../../internal/statement/balancing";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { edge } from "../../internal/statement/edge";
@@ -118,7 +121,7 @@ export namespace AutoMovieMotionPassage {
     }
 
     /** Joints of a limb over the pass, as a base. */
-    export interface ILimb {
+    export interface ILimb extends Pick<IAutoMovieStagingBase, "ramp"> {
       /** The body. */
       readonly body: string;
 
@@ -159,6 +162,9 @@ export namespace AutoMovieMotionPassage {
    * Order, times and places of the contacts make the gait. Any number of ends and any
    * phases do. In a contact both sites face each other.
    *
+   * What an end does before its first contact is stated in `beside` or before the act. Where
+   * nothing is, its first swing may set out before the act.
+   *
    * @returns The act with the moments `begin` and `end`. Its passes are the cycle `pass`.
    */
   export function steps(props: ISteps): IAutoMovieStagingGroup {
@@ -180,10 +186,7 @@ export namespace AutoMovieMotionPassage {
         }),
         ...beside.map(({ from, to, a, b, ...join }: IContact, index: number): StatementDraft => joined(`beside${index}`, during(from, to), a, facing(b), join)),
         ...(carrier === null ? [] : [carried(carrier, at("begin"), at("end"))]),
-        ...(balanced.length === 0 ? [] : [{
-          type: "goal", id: "balance", when: during(at("begin"), at("end")),
-          aim: { type: "measure", measure: { type: "support", bodies: balanced }, within: { least: 0 } },
-        } satisfies StatementDraft]),
+        ...balancing(balanced, during(at("begin"), at("end"))),
       ],
     }));
   }
@@ -208,8 +211,8 @@ export namespace AutoMovieMotionPassage {
     /** When it lands, counted from then. Weight then gives height and speed together. */
     readonly flies: AutoMovieMotionWhen;
 
-    /** How it is half way through the air. */
-    readonly air: IAutoMovieMotionPose;
+    /** How it is in the air. */
+    readonly air: IJump.IAir;
 
     /** Whole turns in the air, as a wish on a frame at the landing. `null`, it takes the shortest turn. */
     readonly turns: IJump.ITurns | null;
@@ -218,6 +221,17 @@ export namespace AutoMovieMotionPassage {
     readonly lasts: AutoMovieMotionWhen | null;
   }
   export namespace IJump {
+    /** A pose in the air. */
+    export interface IAir extends IAutoMovieMotionPose {
+      /**
+       * Share of the time in the air at which the body has it.
+       *
+       * @exclusiveMinimum 0
+       * @exclusiveMaximum 1
+       */
+      readonly share: number;
+    }
+
     /** Turns between leaving and landing. */
     export interface ITurns extends IAutoMovieStagingAimFrame.ITurns {
       /** The frame that turns. */
@@ -237,19 +251,19 @@ export namespace AutoMovieMotionPassage {
    * Where the body lands follows from `lands`. Its speed at the start follows from that
    * place, the time in the air and the weight.
    *
-   * @returns The act with the moments `begin`, `low`, `leave`, `air` half way, `land` and `end`.
+   * @returns The act with the moments `begin`, `low`, `leave`, `air`, `land` and `end`.
    */
   export function jump(props: IJump): IAutoMovieStagingGroup {
     return act(props, ({ leaves, lands, crouches, low, pushes, flies, air, turns, lasts: stays }) => {
       const { moments, end } = lasts("land", stays);
-      const half: IAutoMovieInstantReference = { type: "between", from: at("leave"), to: at("land"), share: 0.5 };
+      const flown: IAutoMovieInstantReference = { type: "between", from: at("leave"), to: at("land"), share: air.share };
       return {
-        moments: [comes("low", at("begin"), crouches), comes("leave", at("low"), pushes), comes("land", at("leave"), flies), after("air", half, 0), ...moments],
+        moments: [comes("low", at("begin"), crouches), comes("leave", at("low"), pushes), comes("land", at("leave"), flies), after("air", flown, 0), ...moments],
         way: [
           ...leaves.map(({ a, b, ...join }: IAutoMovieMotionJoin, index: number): StatementDraft => joined(`leaves${index}`, during(at("begin"), at("leave")), a, facing(b), join)),
-          ...lands.map(({ a, b, ...join }: IAutoMovieMotionJoin, index: number): StatementDraft => joined(`lands${index}`, during(at("land"), end), a, facing(b), join)),
+          ...lands.map(({ a, b, ...join }: IAutoMovieMotionJoin, index: number): StatementDraft => joined(`lands${index}`, during(at("land"), end), a, facing(b), { ...join, begin: approached(join.begin, at("leave")) })),
           ...(turns === null ? [] : [{
-            type: "goal", id: "turns", when: { type: "moment", at: at("land") },
+            type: "goal", id: "turns", when: { type: "moment", at: at("land") }, approach: { from: at("leave") },
             aim: { type: "frame", in: turns.in, frame: turns.frame, hold: { ...OPEN_PLACE, ...OPEN_TURNS, ...turns.hold }, turns: { axis: turns.axis, count: turns.count } },
           } satisfies StatementDraft]),
           ...stood(during(at("begin"), at("low")), at("low"), low, "Low"),
@@ -271,6 +285,9 @@ export namespace AutoMovieMotionPassage {
      */
     readonly pivots: readonly IAutoMovieMotionJoin[];
 
+    /** Bodies whose common weight stays over what bears them. Empty where it may be lost. */
+    readonly balanced: readonly string[];
+
     /** When it faces there, counted from the begin. */
     readonly arrives: AutoMovieMotionWhen;
 
@@ -284,11 +301,12 @@ export namespace AutoMovieMotionPassage {
    * @returns The act with the moments `begin`, `arrival` and `end`.
    */
   export function turn(props: ITurn): IAutoMovieStagingGroup {
-    return act(props, ({ faces, pivots, arrives, approach }) => ({
+    return act(props, ({ faces, pivots, balanced, arrives, approach }) => ({
       moments: [comes("arrival", at("begin"), arrives), after("end", at("arrival"), 0)],
       way: [
         ...pivots.map(({ a, b, ...join }: IAutoMovieMotionJoin, index: number): StatementDraft =>
           joined(`pivot${index}`, during(at("begin"), at("end")), a, facing(b), join.hold === undefined ? join : { ...join, hold: { ...join.hold, turnY: { type: "open" } } })),
+        ...balancing(balanced, during(at("begin"), at("end"))),
         { ...settled("faces", at("arrival"), faces), approach: { from: at("begin"), ...approach } },
       ],
     }));
@@ -303,6 +321,9 @@ export namespace AutoMovieMotionPassage {
      * @minItems 1
      */
     readonly seats: readonly [IAutoMovieMotionJoin, ...IAutoMovieMotionJoin[]];
+
+    /** Bodies whose common weight stays over what bears them while it is ridden. Empty where it may be lost. */
+    readonly balanced: readonly string[];
 
     /** When it is seated, counted from the begin. Absent, it is so already. */
     readonly arrives?: AutoMovieMotionWhen;
@@ -323,13 +344,15 @@ export namespace AutoMovieMotionPassage {
    * @returns The act with the moments `begin`, `contact` and `end`.
    */
   export function ride(props: IRide): IAutoMovieStagingGroup {
-    return act(props, ({ seats, arrives, carrier, lasts: stays, pose }) => {
+    return act(props, ({ seats, balanced, arrives, carrier, lasts: stays, pose }) => {
       const { moments, end } = meets("contact", arrives, stays);
       return {
         moments,
         way: [
-          ...seats.map(({ a, b, ...join }: IAutoMovieMotionJoin, index: number): StatementDraft => joined(`seat${index}`, during(at("contact"), end), a, facing(b), join)),
+          ...seats.map(({ a, b, ...join }: IAutoMovieMotionJoin, index: number): StatementDraft =>
+            joined(`seat${index}`, during(at("contact"), end), a, facing(b), { ...join, begin: arrives === undefined ? join.begin : approached(join.begin, at("begin")) })),
           ...(carrier === null ? [] : [carried(carrier, at("contact"), end)]),
+          ...balancing(balanced, during(at("contact"), end)),
           ...stood(leading("contact", arrives, end), at("contact"), pose),
         ],
       };
@@ -345,14 +368,14 @@ export namespace AutoMovieMotionPassage {
     return `${end}Passed`;
   }
 
-  function swung(id: string, { body, keys, pace }: ISteps.ILimb): StatementDraft {
+  function swung(id: string, { body, keys, pace, ramp }: ISteps.ILimb): StatementDraft {
     const first: ISteps.ILimb.IKey = keys[0];
     const last: ISteps.ILimb.IKey = keys[keys.length - 1] ?? first;
-    return {
-      type: "base", id: `${id}Limb`, body, pace,
+    return stated({
+      type: "base" as const, id: `${id}Limb`, body, pace, ramp,
       during: during(shareOf("pass", first.share, passedBy(id)), shareOf("pass", last.share, passedBy(id))),
       keys: keys.map(({ share, values }: ISteps.ILimb.IKey) => ({ at: shareOf("pass", share, passedBy(id)), values })),
-    };
+    });
   }
 
   function carried(carrier: IAutoMovieMotionCarrier, from: IAutoMovieInstantReference, to: IAutoMovieInstantReference | null): StatementDraft {

@@ -28,16 +28,17 @@ const start: IAutoMovieVector3 = reacherTip(0.45, POSE);
 // The tip holds the middle of the top, so the cube hangs its half height below it.
 const cube = placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: { ...start, y: start.y - 0.04 } });
 const offers = {
-  id: "gives", location, from: STAGE_START, grip: { a: giverTip, b: onPart("cube", "top"), hold: OPEN, lead: 1 }, dwell: 0.3, receives: UNSTATED, bearings: [],
+  id: "gives", location, from: STAGE_START, grip: { a: giverTip, b: onPart("cube", "top"), hold: OPEN, lead: 1 }, dwell: 0.3, receives: UNSTATED, bearings: [], balanced: [],
   offers: { end: onPart("cube", "middle"), target: worldAt(MEETS), arrives: 1, stance: UNSTATED },
 };
 
 describe("What passes between partners", (): void => {
   test("a thing that is taken goes with the partner, and the giver comes back", (): void => {
     const played = playActs({
-      seconds: 3, bodies: [...both, cube],
+      // The third arm stands for a member of the giver that opens.
+      seconds: 3, bodies: [...both, cube, placeReacher({ id: "member", length: 0.3, at: { x: 3, y: 0, z: 0 } })],
       statements: [AutoMovieMotionExchange.handOver({
-        ...offers, answer: { type: "takes", grip: { a: takerTip, b: onPart("cube", "bottom"), hold: OPEN }, closes: null, holds: null },
+        ...offers, answer: { type: "takes", grip: { a: takerTip, b: onPart("cube", "bottom"), hold: OPEN }, closes: null, holds: null, opens: { bends: [{ coordinate: { body: "member", of: "bend" }, value: -30 }], arrives: 0.25 } },
         returns: [{ end: giverTip, target: worldAt(BACK), arrives: 0.7, stance: UNSTATED }],
       })],
     });
@@ -46,6 +47,8 @@ describe("What passes between partners", (): void => {
     for (const second of [0, 0.5, 1, 1.3]) assertNear(distanceOf(played.frame("giver", "tip", second, "left").position, played.frame("cube", "top", second, "left").position), 0, `giver at ${second}`);
     for (const second of [1, 1.3, 2, 3]) assertNear(distanceOf(played.frame("taker", "tip", second).position, played.frame("cube", "bottom", second).position), 0, `partner at ${second}`);
     assertNear(distanceOf(played.frame("giver", "tip", 2).position, BACK), 0, "the giver comes back");
+    assertNear(played.value("member", "bend", 1), -80, "the member is closed while the thing is offered", 0.01);
+    assertNear(played.value("member", "bend", 1.25), -30, "it is open before the giver lets go", 0.51);
   });
 
   test("a thing that is not taken stays with the giver", (): void => {
@@ -67,26 +70,30 @@ describe("What passes between partners", (): void => {
     const played = playActs({
       seconds: 3.5, bodies: both,
       statements: [AutoMovieMotionExchange.handshake({
-        id: "greets", location, from: STAGE_START, arrives: 1, receives: UNSTATED, bearings: [], returns: [],
+        id: "greets", location, from: STAGE_START, arrives: 1, receives: UNSTATED, bearings: [], balanced: [], returns: [],
         offers: { end: giverTip, target: worldAt(MEETS), arrives: 1, stance: UNSTATED },
         answer: {
           type: "shakes", clasp: { a: giverTip, b: takerTip, hold: OPEN }, closes: [], loads: 0.2, dwell: 0.3,
-          shake: { frames: [giverTip, takerTip], along: { x: 0, y: 1, z: 0 }, amplitude: 0.03, period: 0.4, lasts: 0.8, ramp: 0 },
+          shake: {
+            frames: [giverTip, takerTip], along: { x: 0, y: 1, z: 0 }, amplitude: 0.03, period: 0.4, lasts: 0.8, ramp: 0,
+            size: { keys: [{ at: { type: "instant", id: "greets/closed", offset: 0.1 }, value: 1 }, { at: { type: "instant", id: "greets/closed", offset: 0.5 }, value: 0.5 }] },
+          },
         },
       })],
     });
     for (const [name, second] of [["greets/contact", 1], ["greets/closed", 1.2], ["greets/shaken", 2], ["greets/leaves", 2.3], ["greets/end", 2.3]] as const) assertNear(played.second(name), second, name);
     for (const second of [1, 1.3, 1.5, 1.9, 2.3]) assertNear(distanceOf(played.frame("giver", "tip", second, "left").position, played.frame("taker", "tip", second, "left").position), 0, `together at ${second}`);
-    // A quarter of the period after the begin of the shake it is at its first turn, half a period later at the other one.
+    // A quarter of the period after its begin the shake is at its first turn. One period later it has fallen to half.
     assertNear(played.frame("giver", "tip", 1.3).position.y, MEETS.y + 0.03, "first turn", 0.002);
-    assertNear(played.frame("giver", "tip", 1.5).position.y, MEETS.y - 0.03, "second turn", 0.002);
+    assertNear(played.frame("giver", "tip", 1.7).position.y, MEETS.y + 0.015, "third turn", 0.002);
+    assertNear(played.frame("giver", "tip", 1.9).position.y, MEETS.y - 0.015, "fourth turn", 0.002);
   });
 
   test("an end that is refused stays offered for its time and goes back", (): void => {
     const played = playActs({
       seconds: 3, bodies: both,
       statements: [AutoMovieMotionExchange.handshake({
-        id: "greets", location, from: STAGE_START, arrives: 1, receives: UNSTATED, bearings: [], answer: { type: "refuses", dwell: 0.5 },
+        id: "greets", location, from: STAGE_START, arrives: 1, receives: UNSTATED, bearings: [], balanced: [], answer: { type: "refuses", dwell: 0.5 },
         offers: { end: giverTip, target: worldAt(MEETS), arrives: 1, stance: UNSTATED }, returns: [{ end: giverTip, target: worldAt(BACK), arrives: 0.6, stance: UNSTATED }],
       })],
     });

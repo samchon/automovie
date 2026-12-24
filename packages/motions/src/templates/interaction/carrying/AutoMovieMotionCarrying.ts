@@ -66,7 +66,7 @@ export namespace AutoMovieMotionCarrying {
     const { location } = props;
     return act(props, ({ grips, surface, way, lasts, stance }) => ({
       moments: [after("end", at("way/slides/end"), 0)],
-      lasting: borne(stance.bearings, at("end")),
+      lasting: borne(stance, at("end")),
       way: [
         AutoMovieMotionContact.slide({ ...surface, b: facing(surface.b), id: "slides", location, from: at("begin"), way, lasts, stance: standing(stance) }),
         ...holding(props, grips),
@@ -94,7 +94,7 @@ export namespace AutoMovieMotionCarrying {
       const lets: IAutoMovieInstantReference | null = holds === null ? null : at("picks/way/takes/end");
       return {
         moments: [after("contact", at("way/picks/contact"), 0), after("lifts", at("way/picks/lifts"), 0), after("end", at("way/picks/end"), 0)],
-        lasting: borne(stance.bearings, at("end")),
+        lasting: borne(stance, at("end")),
         way: [
           AutoMovieMotionHandling.pickUp({ ...first, stance: standing(stance), id: "picks", location, from: at("begin") }),
           ...gripped(location, others, { contact: at("contact"), closed: at("lifts"), until: () => lets }),
@@ -128,7 +128,7 @@ export namespace AutoMovieMotionCarrying {
           after("contact", at("way/puts/contact"), 0), after("leaves", at("way/puts/leaves"), 0),
           comesLast("end", [at("way/puts/end"), ...others.flatMap(({ returns }: ISetDown.IOther, index: number) => (returns === null ? [] : [at(`way/returns${index}/arrival`)]))]),
         ],
-        lasting: borne(stance.bearings, at("end")),
+        lasting: borne(stance, at("end")),
         way: [
           AutoMovieMotionHandling.putDown({ ...first, stance: standing(stance), id: "puts", location, from: at("begin") }),
           ...others.flatMap(({ grip, opens, returns }: ISetDown.IOther, index: number): readonly StatementDraft[] => [

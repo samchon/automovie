@@ -12,7 +12,9 @@ import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
+import { reacherTip } from "../../internal/test/staging/reacherTip";
 import { walkerHips } from "../../internal/test/staging/walkerHips";
+import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "./AutoMovieMotionPassage";
 
 const STILL = { x: 0, y: 0, z: 0, w: 1 };
@@ -87,6 +89,29 @@ describe("A body that goes from place to place", (): void => {
     for (const second of [1.5, 2.5]) assert.ok(played.frame("arm", "tip", second).position.y > place.y + 0.005, `the tip is lifted at ${second}`);
   });
 
+  test("a limb comes to its values over a ramp and has them in every pass", (): void => {
+    // The tip meets the table in the pose that the arm has but for its turn, so the contact corrects nothing.
+    const { y, z } = reacherTip(0.5, { turn: 20, lift: 40, bend: -80 });
+    const table: IAutoMovieStagingBody = placeBox({ id: "table", half: { x: 0.6, y: y / 2, z: 0.2 }, mass: null, at: { x: 0, y: y / 2, z } });
+    const values = [{ of: "turn", value: 20 }] as const;
+    const played = playActs({
+      seconds: 3, bodies: [table, placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } })],
+      statements: [AutoMovieMotionPassage.steps({
+        id: "taps", location, from: STAGE_START, period: { least: 1, most: 1 }, count: 3, balanced: [], shift: null, beside: [], carrier: null,
+        ends: [{
+          id: "tip", phase: 0, limb: { body: "arm", pace: { type: "keyed" }, ramp: 0.3, keys: [{ share: 0, values }, { share: 1, values }] },
+          contacts: [{
+            a: onPart("table", "top"), b: onPart("arm", "tip"), from: 0.5, to: 0.7, begin: { over: 0, clear: 0.03 }, end: { over: 0, clear: 0.03 },
+            // The place across is open, so nothing but the base says how far the arm is turned.
+            hold: { x: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+          }],
+        }],
+      })],
+    });
+    assertNear(played.value("arm", "turn", 0), 0, "it begins where it was", 0.01);
+    for (const second of [0.3, 0.6, 1.6, 2.6]) assertNear(played.value("arm", "turn", second), 20, `turn at ${second}`, 1);
+  });
+
   test("the time in the air gives the height of a jump", (): void => {
     const hips: readonly IAutoMovieVector3[] = walkerHips(4);
     const feet = (z: number) => hips.map((hip, leg) => ({ a: spot(hip.x, hip.z + z), b: onPart("walker", `foot${leg}`) }));
@@ -95,9 +120,10 @@ describe("A body that goes from place to place", (): void => {
       seconds: 2, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
       statements: [AutoMovieMotionPassage.jump({
         id: "jumps", location, from: STAGE_START, leaves: feet(0), lands: feet(0.3), crouches: 0.4, pushes: 0.25, flies: 0.4, lasts: null,
-        low: { ...UNSTATED, root: at(0.4, 0) }, air: UNSTATED, turns: null,
+        low: { ...UNSTATED, root: at(0.4, 0) }, air: { ...UNSTATED, share: 0.3 }, turns: null,
       })],
     });
+    assertNear(played.second("jumps/air"), 0.77, "the pose in the air");
     assertNear(played.second("jumps/leave"), 0.65, "leave");
     assertNear(played.second("jumps/land"), 1.05, "land");
     assertNear(played.frame("walker", null, 0.4).position.y, 0.4, "low", 0.011);
@@ -115,6 +141,24 @@ describe("A body that goes from place to place", (): void => {
     });
   });
 
+  test("a body that is to jump stands still until the act begins", (): void => {
+    const [first, ...others] = walkerHips(4).map((hip, leg) => ({ a: spot(hip.x, hip.z), b: onPart("walker", `foot${leg}`) }));
+    assert.ok(first);
+    const played = playActs({
+      seconds: 1.6, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
+      statements: [
+        AutoMovieMotionContact.bear({ id: "stands", location, from: STAGE_START, ends: [first, ...others], lasts: 0.6, balanced: [], pose: UNSTATED }),
+        AutoMovieMotionPassage.jump({
+          id: "jumps", location, from: { type: "instant", id: "stands/end" }, leaves: [first, ...others], lands: [first, ...others], crouches: 0.4, pushes: 0.25, flies: 0.2, lasts: null,
+          low: { ...UNSTATED, root: { frame: onPart("walker"), in: { type: "world" }, place: { x: 0, y: 0.4, z: 0 }, facing: 0, spread: { distance: 0.01, angle: 1 } } },
+          air: { ...UNSTATED, share: 0.5 }, turns: null,
+        }),
+      ],
+    });
+    for (const second of [0.2, 0.4, 0.6]) assertNear(played.frame("walker", null, second).position.y, HEIGHT, `it stands at ${second}`, 1e-6);
+    assertNear(played.frame("walker", null, 1).position.y, 0.4, "low", 0.011);
+  });
+
   // The feet state that all their turns are open. A hold of the author counts in place of that.
   test.each<[string, { readonly hold?: IAutoMovieDirections }]>([
     ["what its feet state", {}],
@@ -124,7 +168,7 @@ describe("A body that goes from place to place", (): void => {
     const played = playActs({
       seconds: 1, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
       statements: [AutoMovieMotionPassage.turn({
-        id: "turns", location, from: STAGE_START, arrives: 1, pivots: hips.map((hip, leg) => ({ a: spot(hip.x, hip.z), b: onPart("walker", `foot${leg}`), ...held })),
+        id: "turns", location, from: STAGE_START, arrives: 1, balanced: ["walker"], pivots: hips.map((hip, leg) => ({ a: spot(hip.x, hip.z), b: onPart("walker", `foot${leg}`), ...held })),
         faces: { frame: onPart("walker"), in: { type: "world" }, facing: 12, spread: { distance: 0.01, angle: 0.5 } },
       })],
     });
@@ -143,7 +187,7 @@ describe("A body that goes from place to place", (): void => {
         placeBox({ id: "rider", half: { x: 0.1, y: 0.2, z: 0.1 }, mass: 5, at: { x: 0, y: 0.4, z: 0 } }),
       ],
       statements: [AutoMovieMotionPassage.ride({
-        id: "rides", location, from: STAGE_START, seats: [{ a: onPart("cart", "top"), b: onPart("rider", "bottom") }], lasts: null, pose: UNSTATED,
+        id: "rides", location, from: STAGE_START, seats: [{ a: onPart("cart", "top"), b: onPart("rider", "bottom") }], lasts: null, balanced: [], pose: UNSTATED,
         carrier: {
           pace: { type: "eased" },
           // The way leads aside by half of what it leads ahead, and the cart keeps facing ahead.

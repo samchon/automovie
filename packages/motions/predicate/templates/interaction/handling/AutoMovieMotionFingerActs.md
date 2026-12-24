@@ -28,7 +28,7 @@ A pad that another arm holds is brought near and stays there, and both taps meet
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The edge, the hinge, the angle, the stance and the seconds are parameters.
+The edge, the hinge, the angle, the pace, the stance and the seconds are parameters.
 
 - satisfied: true
 

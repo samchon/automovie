@@ -1,4 +1,4 @@
-import type { IAutoMovieFrameReference, IAutoMovieStagingAdditionWave, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieStagingAddition, IAutoMovieStagingAdditionWave, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -10,9 +10,10 @@ import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
 import { comesLast } from "../../../internal/statement/comesLast";
 import { standing } from "../../../internal/statement/standing";
+import { stated } from "../../../internal/statement/stated";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
-import type { IAutoMovieMotionBearing } from "../../../primitives/act/IAutoMovieMotionBearing";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
+import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
@@ -25,11 +26,8 @@ import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieM
  * One declaration names both, so there is one clock and one place where they meet.
  */
 export namespace AutoMovieMotionExchange {
-  /** What both exchanges take. */
-  export interface IOffer extends IAutoMovieMotionStart {
-    /** What bears both bodies. Empty where a statement of the author does. */
-    readonly bearings: readonly IAutoMovieMotionBearing[];
-
+  /** What both exchanges take. Bearings and balance are those of both bodies. */
+  export interface IOffer extends IAutoMovieMotionStart, Pick<IAutoMovieMotionStance, "bearings" | "balanced"> {
     /** Where each end goes when it is over. Empty, further statements or nobody say it. */
     readonly returns: readonly AutoMovieMotionReach.IThrough.IPlace[];
   }
@@ -44,6 +42,12 @@ export namespace AutoMovieMotionExchange {
 
     /** The members that close on the thing. `null`, further statements or nobody say it. */
     readonly closes: AutoMovieMotionClosing.IGrasp | null;
+
+    /**
+     * Where the giver's members open, counted from `offered`. They should be open when it lets
+     * go at `leaves`. `null`, further statements or nobody say it.
+     */
+    readonly opens: Pick<AutoMovieMotionPosture.IShow, "bends" | "arrives"> | null;
 
     /** How long the partner holds it after the giver has let go. `null`, to the end of the staging. */
     readonly holds: AutoMovieMotionWhen | null;
@@ -100,9 +104,9 @@ export namespace AutoMovieMotionExchange {
    */
   export function handOver(props: IHandOver): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ grip, offers, answer, receives, dwell, bearings, returns }) => ({
+    return act(props, ({ grip, offers, answer, receives, dwell, bearings, balanced, returns }) => ({
       moments: [after("offered", at("way/offers/arrival"), 0), after("leaves", at("offered"), dwell), ended(returns)],
-      lasting: borne(bearings, at("end")),
+      lasting: borne({ bearings, balanced }, at("end")),
       way: [
         brought("offers", location, at("begin"), offers, dwell),
         ...(answer.type === "takes"
@@ -115,6 +119,7 @@ export namespace AutoMovieMotionExchange {
                 ...answer.closes, id: "closes", location, from: at("begin"), arrives: at("passes/contact"), closes: at("passes/parts"),
                 lasts: answer.holds === null ? null : at("passes/end"),
               })]),
+              ...(answer.opens === null ? [] : [AutoMovieMotionPosture.show({ ...answer.opens, id: "opens", location, from: at("passes/contact"), lasts: 0 })]),
             ]
           : [
               ...(grip === null ? [] : [AutoMovieMotionContact.hold({ ...grip, id: "keeps", location, from: at("begin"), lasts: null, stance: UNSTATED })]),
@@ -155,7 +160,7 @@ export namespace AutoMovieMotionExchange {
   }
   export namespace IClasp {
     /** A movement that both ends make together. */
-    export interface IShake extends Pick<IAutoMovieStagingAdditionWave, "period"> {
+    export interface IShake extends Pick<IAutoMovieStagingAdditionWave, "period">, Pick<IAutoMovieStagingAddition, "size"> {
       /**
        * The frames that move, one on each body, so that neither pulls the other one.
        *
@@ -167,7 +172,7 @@ export namespace AutoMovieMotionExchange {
       readonly along: IAutoMovieVector3;
 
       /**
-       * Metres to each side.
+       * Metres to each side. `size` lets it fall over the shake, as a clasp of hands does.
        *
        * @exclusiveMinimum 0
        */
@@ -232,14 +237,14 @@ export namespace AutoMovieMotionExchange {
    */
   export function handshake(props: IHandshake): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ offers, arrives, answer, receives, bearings, returns }) => {
+    return act(props, ({ offers, arrives, answer, receives, bearings, balanced, returns }) => {
       const shaken = answer.type === "refuses" ? 0 : answer.shake?.lasts ?? 0;
       const parted = answer.type === "refuses" ? [after("leaves", at("contact"), answer.dwell)] : [
         after("closed", at("contact"), answer.loads), after("shaken", at("closed"), shaken), after("leaves", at("shaken"), answer.dwell),
       ];
       return {
         moments: [comes("contact", at("begin"), arrives), ...parted, ended(returns)],
-        lasting: borne(bearings, at("end")),
+        lasting: borne({ bearings, balanced }, at("end")),
         way: [
           ...(offers === null ? [] : [brought("offers", location, at("begin"), { ...offers, arrives: at("contact") }, at("leaves"))]),
           ...(answer.type === "refuses" ? [] : [
@@ -257,12 +262,12 @@ export namespace AutoMovieMotionExchange {
     });
   }
 
-  function shaking({ location }: IOffer, { frames, along, amplitude, period, lasts, ramp }: IClasp.IShake): StatementDraft {
-    return AutoMovieMotionPosture.layOver({
-      id: "shakes", location, from: at("closed"), lasts, ramp,
+  function shaking({ location }: IOffer, { frames, along, amplitude, period, lasts, ramp, size }: IClasp.IShake): StatementDraft {
+    return AutoMovieMotionPosture.layOver(stated({
+      id: "shakes", location, from: at("closed"), lasts, ramp, size,
       on: frames.map((frame: IAutoMovieFrameReference) => ({ type: "frame" as const, frame, in: { type: "world" as const }, move: along })),
-      law: { type: "wave", period, sines: [{ amplitude, phase: 0 }] },
-    });
+      law: { type: "wave" as const, period, sines: [{ amplitude, phase: 0 }] },
+    }));
   }
 
   function returning({ location }: IOffer, returns: IOffer["returns"]): readonly StatementDraft[] {

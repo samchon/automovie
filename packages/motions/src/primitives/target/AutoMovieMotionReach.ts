@@ -19,6 +19,7 @@ import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
 import { at } from "../../internal/statement/at";
+import { based } from "../../internal/statement/based";
 import { borne } from "../../internal/statement/borne";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
@@ -31,6 +32,7 @@ import { lasts } from "../../internal/statement/lasts";
 import { located } from "../../internal/statement/located";
 import { meets } from "../../internal/statement/meets";
 import { outward } from "../../internal/statement/outward";
+import { posed } from "../../internal/statement/posed";
 import { shareOf } from "../../internal/statement/shareOf";
 import { stated } from "../../internal/statement/stated";
 import { stood } from "../../internal/statement/stood";
@@ -97,7 +99,7 @@ export namespace AutoMovieMotionReach {
       const { moments, end } = meets("arrival", arrives, kept);
       return {
         moments,
-        lasting: borne(stance.bearings, end),
+        lasting: borne(stance, end),
         way: [
           wish("arrives", keeping("arrival", kept, end), target, at("begin")),
           ...stood(leading("arrival", arrives, end), at("arrival"), stance),
@@ -116,7 +118,10 @@ export namespace AutoMovieMotionReach {
     readonly targets: readonly [IThrough.IPlace, ...IThrough.IPlace[]];
   }
   export namespace IThrough {
-    /** One target. */
+    /**
+     * One target. The first one sets out at the begin of the act. An end that comes later and
+     * that nothing led before states the begin of its `approach`, else it may set out earlier.
+     */
     export interface IPlace extends ITarget {
       /** When it is met, counted from the one before. */
       readonly arrives: AutoMovieMotionWhen;
@@ -138,14 +143,17 @@ export namespace AutoMovieMotionReach {
   export function through(props: IThrough): IAutoMovieStagingGroup {
     return act(props, ({ targets }) => {
       const before = (index: number): IAutoMovieInstantReference => at(index === 0 ? "begin" : `arrival${index - 1}`);
+      const placed: number = targets.findIndex(({ stance: { root, named } }: IThrough.IPlace): boolean => root !== null || named.length > 0);
       return {
         moments: [
           ...targets.map(({ arrives }: IThrough.IPlace, index: number): StatementDraft => comes(`arrival${index}`, before(index), arrives)),
           after("end", at(`arrival${targets.length - 1}`), 0),
         ],
-        way: targets.flatMap(({ stance, ...target }: IThrough.IPlace, index: number): readonly StatementDraft[] => [
-          wish(`arrives${index}`, at(`arrival${index}`), target, index === 0 ? at("begin") : undefined),
-          ...stood(during(before(index), at(`arrival${index}`)), at(`arrival${index}`), stance, `at${index}`),
+        way: targets.flatMap(({ stance, approach, ...target }: IThrough.IPlace, index: number): readonly StatementDraft[] => [
+          // A stated begin would end the overlap with the target before, so only the first ones have it.
+          wish(`arrives${index}`, at(`arrival${index}`), { ...target, approach: approach ?? {} }, index === 0 ? at("begin") : undefined),
+          ...based(during(before(index), at(`arrival${index}`)), at(`arrival${index}`), stance.joints, `at${index}`),
+          ...posed(at(`arrival${index}`), stance, `at${index}`, index === placed ? at("begin") : undefined),
         ]),
       };
     });
@@ -218,6 +226,9 @@ export namespace AutoMovieMotionReach {
   /**
    * Lead ends through places in every pass of a rhythm: hammering, sawing, stirring,
    * wiping, pecking.
+   *
+   * State before the act what leads the ends until then. Where nothing does, the way to the
+   * first place may set out before the act.
    *
    * @returns The act with the moments `begin` and `end`. Its passes are the cycle `pass`.
    */

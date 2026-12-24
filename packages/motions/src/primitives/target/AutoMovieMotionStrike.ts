@@ -74,7 +74,10 @@ export namespace AutoMovieMotionStrike {
 
   /** An end that meets a target with speed. */
   export interface IStrike extends IAutoMovieMotionStart, IAutoMovieMotionImpact, ITimes {
-    /** How the coordinates come to the target that `windup` does not name. */
+    /**
+     * How the coordinates come to the target that `windup` does not name. Its begin is that of
+     * the act unless it states one. Behind a turning place it begins there.
+     */
     readonly approach?: IAutoMovieStagingApproach;
   }
 
@@ -191,17 +194,19 @@ export namespace AutoMovieMotionStrike {
   export function launch(props: ILaunch): IAutoMovieStagingGroup {
     return act(props, (given) => {
       const { thrown, grips, windup, leaves, preparation, delivery } = given;
+      // Behind a turning place the way to the release goes on from there.
+      const approach: IAutoMovieStagingApproach = windup.type === "joints" ? { from: at("begin") } : {};
       return {
         moments: [...times("release", given), ...(leaves.type === "place" ? [comes("arrival", at("release"), leaves.arrives)] : [])],
-        lasting: borne(given.bearings, at("end")),
+        lasting: borne(given, at("end")),
         way: [
           ...grips.map((grip: IAutoMovieMotionJoin, index: number): StatementDraft => joined(`grip${index}`, during(at("begin"), at("release")), grip.a, grip.b, grip)),
           ...(windup.type === "joints"
             ? wound(windup.joints, "release", preparation + delivery)
-            : [placed("back", at("turn"), thrown, shifted(held(windup.release, at("release")), windup.turn))]),
-          ...(windup.release === undefined ? [] : [placed("leaves", at("release"), thrown, windup.release)]),
-          leaves.type === "speed" ? leaving(thrown, leaves) : placed("arrives", at("arrival"), thrown, leaves.target, leaves.hold),
-          ...posed(at("release"), given),
+            : [{ ...placed("back", at("turn"), thrown, shifted(held(windup.release, at("release")), windup.turn)), approach: { from: at("begin") } }]),
+          ...(windup.release === undefined ? [] : [{ ...placed("leaves", at("release"), thrown, windup.release), approach }]),
+          leaves.type === "speed" ? leaving(thrown, leaves, approach) : placed("arrives", at("arrival"), thrown, leaves.target, leaves.hold),
+          ...posed(at("release"), given, "", at("begin")),
         ],
       };
     });
@@ -243,7 +248,15 @@ export namespace AutoMovieMotionStrike {
       /** The other group. */
       readonly b: IAutoMovieBodySet;
 
-      /** What happens then. It begins at `met` and changes nothing before. */
+      /**
+       * What happens then. It begins at `met` and changes nothing before.
+       *
+       * Who did not foresee the touch answers it later. A hand changes its way 100 to 230 ms
+       * after its target jumped, as Wissing et al. 2020 quote from earlier work
+       * (https://pmc.ncbi.nlm.nih.gov/articles/PMC7473537/). So let such an answer begin some
+       * time after `met`. What the touch itself does to a body, and what was planned, needs
+       * no delay.
+       */
       readonly statements: readonly IAutoMovieStagingStatement[];
     }
   }
@@ -294,10 +307,10 @@ export namespace AutoMovieMotionStrike {
   }
 
   /** What outlasts a blow that is called off. */
-  function standing({ between, law, bearings }: Pick<IStrike, "between" | "law" | "bearings">): readonly StatementDraft[] {
+  function standing({ between, law, ...stance }: Pick<IStrike, "between" | "law" | "bearings" | "balanced">): readonly StatementDraft[] {
     return [
       { type: "meeting", id: "touch", during: during(at("begin"), null), a: between.a, b: between.b, law },
-      ...borne(bearings, at("end")),
+      ...borne(stance, at("end")),
     ];
   }
 
@@ -305,22 +318,23 @@ export namespace AutoMovieMotionStrike {
     return [
       ...(windup.type === "joints"
         ? wound(windup.joints, "contact", preparation + delivery)
-        : [placed("back", at("turn"), end, shifted(held(target, at("contact")), windup.turn))]),
+        : [{ ...placed("back", at("turn"), end, shifted(held(target, at("contact")), windup.turn)), approach: { from: at("begin") } }]),
       stated({
-        type: "goal" as const, id: "arrives", when: { type: "moment" as const, at: at("contact") }, approach,
+        type: "goal" as const, id: "arrives", when: { type: "moment" as const, at: at("contact") },
+        approach: windup.type === "joints" ? { from: at("begin"), ...approach } : approach ?? {},
         aim: stated({ type: "frame" as const, in: target, frame: end, hold: { ...OPEN_TURNS, ...hold }, stiffness }),
       }),
       ...(speed === null ? [] : [measured(
         "speed", at("contact"), { type: "rate", of: { type: "distance", from: target, to: end, along: speed.along } },
         { least: speed.value, most: speed.value }, speed.tolerance,
       )]),
-      ...posed(at("contact"), stance),
+      ...posed(at("contact"), stance, "", at("begin")),
     ];
   }
 
-  function leaving(thrown: IAutoMovieFrameReference, { in: carrier, velocity, speedTolerance, turnTolerance }: ILeavesSpeed): StatementDraft {
+  function leaving(thrown: IAutoMovieFrameReference, { in: carrier, velocity, speedTolerance, turnTolerance }: ILeavesSpeed, approach: IAutoMovieStagingApproach): StatementDraft {
     return {
-      type: "goal", id: "leavesWith", when: { type: "moment", at: at("release") },
+      type: "goal", id: "leavesWith", when: { type: "moment", at: at("release") }, approach,
       aim: stated({
         type: "frame" as const, in: carrier, frame: thrown, velocity, speedTolerance, turnTolerance,
         hold: { x: { type: "open" as const }, y: { type: "open" as const }, z: { type: "open" as const }, ...OPEN_TURNS },

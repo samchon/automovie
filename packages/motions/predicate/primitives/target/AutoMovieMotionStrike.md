@@ -8,13 +8,13 @@ A base for each joint that carries the blow, or one goal at a turning place; one
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Turning points, starts, shares, seconds, speed, stance and law are parameters. The ramp of each base is the time that is left before its start, by subtraction. The law has no default.
+Turning points, starts, shares, peaks, seconds, speed, stance and law are parameters. The ramp of each base is the time that is left before its start, by subtraction. The law has no default.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-At two lengths each joint is at its turn at its own second and the target is met; with a turning place the end passes both and has its speed. The laws other than `pass`, the stance and a missed speed are not tested. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
+At two lengths each joint is at its turn at its own second and the target is met; with a turning place the end passes both and has its speed, and nothing moves before the act. A joint with an early peak is ahead of one with a late one. The laws other than `pass`, the stance and a missed speed are not tested. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
 
 - satisfied: false
 

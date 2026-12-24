@@ -55,7 +55,7 @@ export namespace AutoMovieMotionPropActs {
     const { location } = props;
     return act(props, ({ grip, lets, opens, after: rest, stance }) => ({
       moments: [after("open", at("way/holds/end"), 0), after("end", at("open"), rest)],
-      lasting: borne(stance.bearings, at("end")),
+      lasting: borne(stance, at("end")),
       way: [
         AutoMovieMotionContact.hold({ ...grip, id: "holds", location, from: at("begin"), lasts: lets, stance: UNSTATED }),
         ...stood(during(at("begin"), at("holds/end")), at("holds/end"), stance),
@@ -129,10 +129,10 @@ export namespace AutoMovieMotionPropActs {
     return act(props, ({ handles, arrives, work, stance, returns, recovers }) => ({
       moments: [after("contact", at("way/works/contact"), 0), after("release", at("way/works/end"), 0), after("end", at("release"), recovers)],
       // On the way the steps bear the body from the contact on.
-      lasting: borne(stance.bearings, at(work.type === "travels" ? "contact" : "end")),
+      lasting: borne(stance, at(work.type === "travels" ? "contact" : "end")),
       way: [
         AutoMovieMotionPassage.ride({
-          id: "works", location, from: at("begin"), seats: handles, arrives, pose: stance,
+          id: "works", location, from: at("begin"), seats: handles, balanced: [], arrives, pose: stance,
           carrier: work.type === "travels" ? work.load : null, lasts: work.type === "travels" ? at("walks/end") : work.lasts,
         }),
         ...(work.type === "travels" ? [AutoMovieMotionPassage.steps({ ...work.steps, id: "walks", location, from: at("works/contact") })] : []),

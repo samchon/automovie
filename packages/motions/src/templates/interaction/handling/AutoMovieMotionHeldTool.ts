@@ -76,7 +76,7 @@ export namespace AutoMovieMotionHeldTool {
           after("strokeEnd", at(`vertex${further.length}`), 0),
           after("end", lifts === null ? at("strokeEnd") : at("way/lifts/arrival"), 0),
         ],
-        lasting: borne(stance.bearings, at("end")),
+        lasting: borne(stance, at("end")),
         way: [
           AutoMovieMotionContact.slide({
             id: "draws", location, from: at("begin"), a: surface, b: tip, arrives: at("vertex0"), lasts: at("strokeEnd"), stance: standing(stance),
@@ -110,6 +110,9 @@ export namespace AutoMovieMotionHeldTool {
     /** Its value when it is let go, degrees or metres. */
     readonly released: IAutoMovieStagingNumber;
 
+    /** How time runs between them. */
+    readonly pace: AutoMovieMotionContact.IDrive["pace"];
+
     /** When the member is at the joint, counted from the begin or from the moment at which the tool is in place. */
     readonly meets: AutoMovieMotionWhen;
 
@@ -138,16 +141,16 @@ export namespace AutoMovieMotionHeldTool {
    */
   export function workHeld(props: IWorkHeld): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ position, by, coordinate, worked, released, meets, squeezes, dwell, releases, stance }) => ({
+    return act(props, ({ position, by, coordinate, worked, released, pace, meets, squeezes, dwell, releases, stance }) => ({
       moments: [
         after("placed", position === null ? at("begin") : at("way/places/arrival"), 0), after("squeeze", at("way/works/contact"), 0),
         after("worked", at("way/works/value0"), 0), after("release", at("way/works/value1"), 0), after("end", at("way/works/end"), 0),
       ],
-      lasting: borne(stance.bearings, at("end")),
+      lasting: borne(stance, at("end")),
       way: [
         ...(position === null ? [] : [brought("places", location, at("begin"), position, at("works/end"))]),
         AutoMovieMotionContact.drive({
-          ...by, id: "works", location, from: at("placed"), arrives: meets, coordinate, pace: { type: "eased" }, lasts: 0, stance: standing(stance),
+          ...by, id: "works", location, from: at("placed"), arrives: meets, coordinate, pace, lasts: 0, stance: standing(stance),
           values: [{ value: worked, when: squeezes }, { value: worked, when: dwell }, { value: released, when: releases }],
         }),
       ],

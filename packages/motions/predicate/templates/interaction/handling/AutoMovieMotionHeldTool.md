@@ -28,7 +28,7 @@ The tip passes three points at their seconds, stays on the surface between them 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The place, the member, the joint, both values, the stance and the seconds are parameters.
+The place, the member, the joint, both values, the pace, the stance and the seconds are parameters.
 
 - satisfied: true
 

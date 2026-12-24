@@ -2,13 +2,13 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-One relation between two frames of any bodies from a moment on, with the bearings, base and wishes that the author gives for that moment. The compiler finds the pose, the way there and which side gives way.
+One relation between two frames of any bodies from a moment on, with the bearings, balance, base and wishes that the author gives for that moment. The compiler finds the pose, the way there and which side gives way.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Frames, seconds, end of the hold, stance and every field of the relation are parameters. The only thing added is that the free side sets out at the begin of the act, unless its approach says otherwise.
+Frames, seconds, end of the hold, stance and every field of the relation are parameters. The only thing added is that the free side, the root and the further frames set out at the begin of the act. The approach of the relation may say otherwise.
 
 - satisfied: true
 

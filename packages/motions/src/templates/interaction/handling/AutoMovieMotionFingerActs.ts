@@ -71,6 +71,9 @@ export namespace AutoMovieMotionFingerActs {
     /** When the leaf is turned, counted from then. */
     readonly turns: AutoMovieMotionWhen;
 
+    /** How time runs while it turns. */
+    readonly pace: AutoMovieMotionContact.IDrive["pace"];
+
     /** How the body stands when it holds the edge. */
     readonly stance: IAutoMovieMotionStance;
 
@@ -85,13 +88,13 @@ export namespace AutoMovieMotionFingerActs {
    */
   export function turnPage(props: ITurnPage): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ grip, hinge, angle, arrives, turns, stance, returns }) => ({
+    return act(props, ({ grip, hinge, angle, arrives, turns, pace, stance, returns }) => ({
       moments: [after("held", at("way/turns/contact"), 0), after("turned", at("way/turns/end"), 0), after("end", returns === null ? at("turned") : at("way/returns/arrival"), 0)],
-      lasting: borne(stance.bearings, at("end")),
+      lasting: borne(stance, at("end")),
       way: [
         AutoMovieMotionContact.drive({
           ...grip, id: "turns", location, from: at("begin"), arrives, lasts: 0, stance: standing(stance),
-          coordinate: hinge, values: [{ value: angle, when: turns }], pace: { type: "eased" },
+          coordinate: hinge, values: [{ value: angle, when: turns }], pace,
         }),
         ...(returns === null ? [] : [brought("returns", location, at("turns/end"), returns)]),
       ],
@@ -207,12 +210,12 @@ export namespace AutoMovieMotionFingerActs {
     return act(props, ({ move, arrives, stance }) => move.type === "slides"
       ? {
           moments: [after("regrasped", at("way/slides/end"), 0), after("end", at("regrasped"), 0)],
-          lasting: borne(stance.bearings, at("end")),
+          lasting: borne(stance, at("end")),
           way: [AutoMovieMotionContact.slide({ ...move.grip, id: "slides", location, from: at("begin"), hold: move.hold, way: move.way, lasts: arrives, stance: standing(stance) })],
         }
       : {
           moments: [after("regrasped", at("way/changes/contact"), 0), after("end", at("way/changes/parts"), 0)],
-          lasting: borne(stance.bearings, at("end")),
+          lasting: borne(stance, at("end")),
           way: [
             AutoMovieMotionContact.handOver({
               id: "changes", location, from: at("begin"), giver: move.from, receiver: move.to, arrives, overlap: move.overlap, lasts: move.holds, place: null, stance: standing(stance),

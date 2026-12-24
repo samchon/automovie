@@ -21,7 +21,8 @@ export interface IAutoMovieMotionPose {
   /**
    * Wishes whose spread must be kept, such as how far an elbow is bent or where it turns
    * back before. Each states its own moment and gives way to the end, the root and the
-   * further frames.
+   * further frames. A wish that alone moves a joint states the begin of its `approach` too.
+   * Else the joint may set out before the act.
    */
   readonly free: readonly IAutoMovieStagingGoal[];
 }

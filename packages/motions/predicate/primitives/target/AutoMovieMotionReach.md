@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-One goal on a frame of any body, with the bearings, base and wishes that the author gives for the same moment. The compiler finds pose and way.
+One goal on a frame of any body, with the bearings, balance, base and wishes that the author gives for the same moment. The compiler finds pose and way.
 
 - satisfied: true
 
@@ -14,7 +14,7 @@ Target, seconds, stay, approach, coordinates, rank and stance are parameters. An
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-At two lengths of an arm two uses follow each other in one staging, one end follows a moving target, and an act that is called off is equal to the whole one before that moment. A target out of reach is not tested. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
+At two lengths of an arm two uses follow each other in one staging, one end follows a moving target, and an act that is called off is equal to the whole one before that moment. A trunk stops over its feet where its balance is kept, and goes past them where it is not. A target out of reach is not tested. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
 
 - satisfied: false
 

@@ -25,7 +25,7 @@ const JOINTS = [
   { coordinate: { body: "arm", of: "lift" }, begins: 0.3, turn: 45, at: AT.lift, share: 0.7 },
   { coordinate: { body: "arm", of: "bend" }, begins: 0.2, turn: -130, at: AT.bend, share: 0.6 },
 ] as const;
-const alone = { bearings: [], root: null, named: [], free: [] } as const;
+const alone = { bearings: [], balanced: [], root: null, named: [], free: [] } as const;
 const small: IAutoMovieVector3 = { x: 0.03, y: 0.03, z: 0.03 };
 const away = (id: string): IAutoMovieStagingBody => placeBox({ id, half: small, mass: null, at: { x: 5, y: 1, z: 5 } });
 const flag = (id: string, bend: number): readonly IAutoMovieStagingStatement[] => [AutoMovieMotionPosture.show({
@@ -49,6 +49,34 @@ describe("Something that is met with speed", (): void => {
     assertNear(played.value("arm", "bend", 0.7), -130, "turn of the bend", 0.5);
     // It goes through and does not stop there.
     assert.ok(played.value("arm", "bend", 0.95) > AT.bend + 1);
+  });
+
+  test("a joint may be fastest early or late in its movement", (): void => {
+    const half = ([0.35, 0.65] as const).map((peak): number => playActs({
+      seconds: 2, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), away("pad")],
+      statements: [AutoMovieMotionStrike.strike({
+        id: "blow", location, from: STAGE_START, end: tip, target: worldAt(reacherTip(0.5, AT)), speed: null,
+        windup: { type: "joints", joints: [{ ...JOINTS[0], share: 1, peak }, { ...JOINTS[1], share: 1, peak }] },
+        between: { a: ARM, b: { bodies: ["pad"] } }, law: { type: "pass" }, preparation: 0.5, delivery: 0.4, finish: 0.4, ...alone,
+      })],
+    }).value("arm", "lift", 0.75));
+    // The lift goes down from its turn at 0.6 to its value at 0.9.
+    const [early = 0, late = 0] = half;
+    assert.ok(early < late - 0.5, `${early} and ${late} degrees half way in time`);
+  });
+
+  test("a blow with a turning place changes nothing before it begins", (): void => {
+    const start: IAutoMovieVector3 = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
+    const played = playActs({
+      seconds: 2, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), away("pad")],
+      statements: [AutoMovieMotionStrike.strike({
+        id: "blow", location, from: { ...STAGE_START, offset: 0.5 }, end: tip, target: worldAt({ x: 0, y: 0.7, z: 0.7 }), speed: null,
+        windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
+        between: { a: ARM, b: { bodies: ["pad"] } }, law: { type: "pass" }, preparation: 0.6, delivery: 0.4, finish: 0.3, ...alone,
+      })],
+    });
+    for (const second of [0, 0.25, 0.5]) assertNear(distanceOf(played.frame("arm", "tip", second).position, start), 0, `at ${second}`, 1e-6);
+    assertNear(distanceOf(played.frame("arm", "tip", 1.1).position, { x: 0, y: 0.75, z: 0.45 }), 0, "turn");
   });
 
   test("a turning place, and a speed along one line", (): void => {

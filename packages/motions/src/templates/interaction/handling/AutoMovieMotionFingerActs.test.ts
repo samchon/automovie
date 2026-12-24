@@ -70,7 +70,7 @@ describe("Fine work on small places and light things", (): void => {
       bodies: [arm, { id: "book", location, rig: BOOK, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0.6, z: 0.6 }, rotation: STILL }, values: [{ of: "hinge", value: 0 }] } }],
       statements: [AutoMovieMotionFingerActs.turnPage({
         id: "turns", location, from: STAGE_START, grip: { a: tip, b: onPart("book", "edge"), hold: OPEN }, hinge: { body: "book", of: "hinge" }, angle: 170,
-        arrives: 0.8, turns: 0.9, stance: UNSTATED, returns: { end: tip, target: worldAt({ x: 0, y: 0.9, z: 0.45 }), arrives: 0.6, stance: UNSTATED },
+        arrives: 0.8, turns: 0.9, pace: { type: "eased" }, stance: UNSTATED, returns: { end: tip, target: worldAt({ x: 0, y: 0.9, z: 0.45 }), arrives: 0.6, stance: UNSTATED },
       })],
     });
     for (const [name, second] of [["held", 0.8], ["turned", 1.7], ["end", 2.3]] as const) assertNear(played.second(`turns/${name}`), second, name);
