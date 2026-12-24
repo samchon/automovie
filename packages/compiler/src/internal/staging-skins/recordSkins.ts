@@ -10,7 +10,7 @@ import type {
 import { AutoMovieKinematicsSkinKeys } from "@automovie/kinematics";
 
 import type { recordCompilation } from "../motion-archive/recordCompilation";
-import { queryErrors } from "../rig-reading/queryErrors";
+import { queryFindings } from "../rig-reading/queryFindings";
 import type { ISkinInput } from "./ISkinInput";
 
 /**
@@ -63,7 +63,7 @@ export function recordSkins(
       const drawn = context.request!.model.product(model, { type: "scene" });
       // What is wrong with a model that can be drawn is told by its own compile.
       return drawn.value === null
-        ? { success: false, value: null, errors: queryErrors([drawn]) }
+        ? { success: false, value: null, ...queryFindings([drawn]) }
         : {
             success: true,
             value: {

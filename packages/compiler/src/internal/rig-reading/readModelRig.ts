@@ -17,11 +17,11 @@ export function readModelRig(
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> {
   const source = readModelSource(request, key);
   if (source.value === null)
-    return { success: false, value: null, errors: errorsOf(source) };
+    return { success: false, value: null, errors: errorsOf(source), warnings: source.warnings ?? [] };
   const rig = modelRig(source.value);
   return rigAnswer(
     rig.value,
     [...errorsOf(source), ...errorsOf(rig)],
-    rig.warnings ?? [],
+    [...(source.warnings ?? []), ...(rig.warnings ?? [])],
   );
 }

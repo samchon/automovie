@@ -7,7 +7,7 @@ import type {
 
 import type { IDeclarationKey } from "./IDeclarationKey";
 import type { IModelSource } from "./IModelSource";
-import { queryErrors } from "./queryErrors";
+import { queryFindings } from "./queryFindings";
 import { rigAnswer } from "./rigAnswer";
 
 /**
@@ -15,8 +15,8 @@ import { rigAnswer } from "./rigAnswer";
  *
  * Each is asked by itself, so an edit that leaves all of them equal, such as another
  * colour, reaches no rig. A product with errors is used as far as it is given. One without
- * a value counts as empty, and the mass of a part as unknown. All errors are returned
- * beside the rest, one that several products share once. There is no value only where the
+ * a value counts as empty, and the mass of a part as unknown. All findings are
+ * returned beside the rest, one that several products share once. There is no value only where the
  * model itself has none.
  */
 export function readModelSource(
@@ -28,7 +28,7 @@ export function readModelSource(
   const joints = ask(model.product(key, { type: "joints" })).value;
   // Where the model itself has no value no product has one, so the first tells.
   if (joints === null)
-    return { success: false, value: null, errors: queryErrors(asked) };
+    return { success: false, value: null, ...queryFindings(asked) };
   const fixedParts = take(model.product(key, { type: "fixedParts" }), []);
   const solids = take(model.product(key, { type: "solids" }), {});
   const affordances = take(model.product(key, { type: "affordances" }), []);
@@ -74,7 +74,8 @@ export function readModelSource(
     restitution,
     statedRig,
   };
-  return rigAnswer(source, queryErrors(asked), []);
+  const { errors, warnings } = queryFindings(asked);
+  return rigAnswer(source, errors, warnings);
 
   function ask<Value>(
     result: IAutoMovieResult<Value, IAutoMovieCompilerFinding, Value | null>,

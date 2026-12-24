@@ -42,9 +42,10 @@ export namespace AutoMovieCompilerRigReading {
    * Nothing is guessed. What a declaration does not state is absent in the rig,
    * and what the rig cannot carry is named in a warning beside it. A fault of the
    * declaration is named in an error, and the rig comes all the same: what cannot be
-   * read is left out, and a stated range ends where the measured one does. There is no
-   * rig only for a name that is not declared, for a declaration that is no body, such
-   * as a garment without a wearer, and for one that its own family cannot make.
+   * read is left out, and a stated range ends where the measured one does. What
+   * the queries of its family warn of is told beside it. There is no rig only for a name
+   * that is not declared, for a declaration that is no body, such as a garment that is not
+   * sewn, and for one that its own family cannot make.
    *
    * One rig is made for each declaration, whatever the number of bodies that name
    * it, and an edit that leaves the rig equal reaches no reader. The cost grows
