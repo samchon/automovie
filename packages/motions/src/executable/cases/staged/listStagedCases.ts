@@ -1,4 +1,5 @@
 import type { IStagedCase } from "./IStagedCase";
+import { activityCases } from "./activityCases";
 import { applauseCases } from "./applauseCases";
 import { coSpeechCases } from "./coSpeechCases";
 import { drillCases } from "./drillCases";
@@ -30,5 +31,6 @@ export function listStagedCases(): readonly IStagedCase[] {
     ...voiceCases(), ...coSpeechCases(), ...emblemCases(), ...greetingCases(), ...feelingCases(), ...applauseCases(), ...signalCases(),
     ...restlessCases(), ...selfTouchCases(), ...emoteCases(), ...walkingStyleCases(),
     ...drillCases(), ...oneLegCases(), ...plyometricCases(), ...kneelCases(),
+    ...activityCases(),
   ];
 }
