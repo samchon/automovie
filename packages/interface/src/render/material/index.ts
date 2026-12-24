@@ -1,5 +1,4 @@
 export type * from "./AutoMovieBuiltinTexturePurpose";
-export type * from "./IAutoMovieFilmDisplayTextureResidency";
 export type * from "./IAutoMovieRenderStyle";
 export type * from "./IAutoMovieRenderStyleCartoon";
 export type * from "./IAutoMovieRenderStyleLine";
