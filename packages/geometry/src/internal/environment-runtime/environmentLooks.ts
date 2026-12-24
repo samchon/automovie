@@ -40,15 +40,14 @@ export function environmentLooks(
         )
           at(wall.finish, "levels", level.id, "walls", i, "finish");
         break;
-      case "lift":
-        at(content.shaft?.finish, "shaft", "finish");
-        at(content.landing?.finish, "landing", "finish");
-        break;
-      case "ride":
-        at(content.rail.finish, "rail", "finish");
-        for (const station of content.stations ??
+      case "carrier":
+        at(content.casing?.finish, "casing", "finish");
+        for (const section of content.sections ??
           [])
-          at(station.finish, "stations", station.id, "finish");
+          at(section.finish, "sections", section.id, "finish");
+        for (const stop of content.stops ??
+          [])
+          at(stop.landing?.finish, "stops", stop.id, "landing", "finish");
         break;
       case "terrain":
         at(content.finish, "finish");

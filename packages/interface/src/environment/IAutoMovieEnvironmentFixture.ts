@@ -11,7 +11,7 @@ export interface IAutoMovieEnvironmentFixture {
   readonly id: string;
 
   /** Mechanism whose motion is timed by the performance. */
-  readonly kind: "opening" | "lift" | "ride";
+  readonly kind: "opening" | "carrier";
 
   /** Car or fill model instance used to look up its joint table. */
   readonly entryId: string;
@@ -26,7 +26,7 @@ export interface IAutoMovieEnvironmentFixture {
   readonly stops: readonly IAutoMovieEnvironmentFixture.IStop[];
 }
 
-/** Lift or ride station geometry, independent of the admission clock. */
+/** What a fixture has at a stop, independent of the admission clock. */
 export namespace IAutoMovieEnvironmentFixture {
   /** A stop identifies the two states of its opening. */
   export interface IStop {

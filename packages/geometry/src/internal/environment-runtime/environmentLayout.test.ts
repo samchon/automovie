@@ -205,22 +205,62 @@ test("a shared wall has a real aperture and a flight joins only the declared sto
   assert.equal(sample({ spaceId, x: 2, z: 3 })?.material, "stone");
 });
 
-test("invalid lift stops and a ride beyond the end retain separate findings", (): void => {
-  const model = { type: "reference", target: "model", id: "cab" } as const;
+/** A cube of 1 m on the ground, given to each named entry, with a deck to stand on. */
+function crates(...owners: readonly string[]): {
+  readonly model: { readonly type: "reference"; readonly target: "model"; readonly id: string }; readonly models: IEnvironmentInput["models"];
+} {
+  const model = { type: "reference", target: "model", id: "crate" } as const;
+  const identity = { x: 0, y: 0, z: 0, w: 1 };
+  const parts = [{ id: "box", name: null, material: null, attachedBone: null,
+    geometry: { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } },
+    transform: { translation: { x: 0, y: 0.5, z: 0 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } } }];
+  const affordances = [{ id: "deck", kind: "surface", extent: null, width: 1, depth: 0.8,
+    frame: { translation: { x: 0, y: 1, z: 0 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } } }];
+  const models: IEnvironmentInput["models"] = { next: new Map() };
+  // The layout reads no more of a publication and its scene than this.
+  for (const owner of owners)
+    pathNode(models, placedModelPath(owner, model)).value = { publication: { key: "crate", model: { id: "crate", surfaces: {}, material: "wood" } },
+      scene: { id: "crate", name: null, parts, materials: [], affordances }, fixed: [], joints: [], solids: {} } as unknown as IEnvironmentInput.IModel;
+  return { model, models };
+}
+
+test("what is wrong with a carrier is told place by place, and the rest of it stands", (): void => {
+  const { model, models } = crates("lift", "ride");
+  const finish = { color: "#eeeeee" };
   const { state, faults } = laid([
-    { type: "place", id: "lift", content: { type: "lift", wall: 0, gap: 0.1, car: { model, entrance: "entry" },
-      doors: { type: "model", model }, stops: [{ id: "south", at: { type: "local", height: 1 } }],
-      rest: { stop: "missing", doors: "closed" } } },
-    { type: "place", id: "ride", content: { type: "ride",
-      rail: { gauge: 1, width: 0.1, height: 0.2, segments: 2, finish: { color: "#eeeeee" } },
-      path: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 5 }] },
+    { type: "place", id: "lift", content: { type: "carrier", way: { direction: { x: 0, y: 1, z: 0 } },
+      cars: [{ id: "cab", model, rest: "missing" }], casing: { clearance: 0.1, wall: 0, finish },
+      stops: [{ id: "south", at: 1, site: "gone" }] } },
+    { type: "place", id: "ride", content: { type: "carrier",
+      way: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 5 }] },
+      sections: [{ id: "track", finish, segments: 2, outlines: [[{ x: -0.5, y: -0.2 }, { x: 0.5, y: -0.2 }, { x: 0.5, y: 0 }, { x: -0.5, y: 0 }]] }],
       cars: [{ id: "cart", model, rest: 6 }] } },
-  ]);
-  // No model is given either, so neither the lift nor the cart stands.
+  ], models);
   assert.deepEqual(faults.map((e) => e.segments.slice(3)),
-    [["wall"], ["rest", "stop"], [], ["cars", "cart", "rest"], ["cars", "cart"]]);
+    [["stops", "south", "site"], ["cars", "cab", "rest"], ["casing", "wall"], ["cars", "cart", "rest"]]);
   assert.deepEqual(faults[3]!.feasible, { kind: "range", minimum: 0, maximum: 5, unit: "m" });
-  assert.deepEqual(state.layout.placements.map(({ id }) => id), ["yard/ride/track"]);
+  assert.deepEqual(state.layout.placements.map(({ id }) => id).sort(), ["yard/lift/cab", "yard/ride/cart", "yard/ride/track"]);
+  // The cart is held at the end of its way.
+  assert.equal(state.tracks.next.get("ride")?.value?.rest.cart, 5);
+});
+
+test("a carrier links its neighbouring stops on any way, level or not", (): void => {
+  const { model, models } = crates("ferry");
+  const landing = { depth: 1, thickness: 0.1, finish: { color: "#888888" } };
+  for (const way of [
+    { direction: { x: 1, y: 0, z: 0 } },
+    { direction: { x: 3, y: 4, z: 0 } },
+    { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 20, y: 0, z: 0 }] },
+  ] as const) {
+    const { state, faults } = laid([{ type: "place", id: "ferry", content: { type: "carrier", way, level: true,
+      cars: [{ id: "deck", model, rest: "far" }],
+      stops: [{ id: "far", at: 15, site: "deck", gap: 0.2, landing }, { id: "near", at: 5, site: "deck", gap: 0.2, landing }] } }], models);
+    assert.deepEqual(faults.map(({ message }) => message), []);
+    assert.deepEqual(state.links.map(({ from, to }) => [from, to]), [["yard/ferry/stops/near/opening", "yard/ferry/stops/far/opening"]]);
+    assert.ok(near(state.links[0]!.length, 10), String(state.links[0]!.length));
+    const { stops } = state.fixtures.next.get("ferry")!.value!;
+    assert.deepEqual(stops.map(({ id, occupied, open }) => [id, occupied, open]), [["far", true, true], ["near", false, false]]);
+  }
 });
 
 test("a placement cycle appears once alongside independent bad dimensions", (): void => {

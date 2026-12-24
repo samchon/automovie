@@ -9,7 +9,7 @@ import { nclose, vclose } from "@automovie/config";
 
 import type {
   IAutoMovieCompiledEnvironment,
-  IAutoMovieEnvironmentRide,
+  IAutoMovieEnvironmentCarrier,
   IAutoMovieError,
   IAutoMovieAffordance,
   IAutoMovieModelProducts,
@@ -44,11 +44,11 @@ function input(
 }
 
 /** The ride the public call declares, as the environment compiler places it. */
-function declare(changes: Partial<AutoMovieArchetypeEnvironmentRide.ITrack> = {}): IAutoMovieEnvironmentRide {
+function declare(changes: Partial<AutoMovieArchetypeEnvironmentRide.ITrack> = {}): IAutoMovieEnvironmentCarrier {
   return AutoMovieArchetypeEnvironmentRide.trackedRide(input(changes));
 }
 
-function compile(content: IAutoMovieEnvironmentRide): IAutoMovieCompiledEnvironment {
+function compile(content: IAutoMovieEnvironmentCarrier): IAutoMovieCompiledEnvironment {
   const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentRide.test.ts", line: 49, column: 18 },
     id: "park",
     entries: [{ id: "ride", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentRide.test.ts", line: 51, column: 29 }, content }],
@@ -58,7 +58,7 @@ function compile(content: IAutoMovieEnvironmentRide): IAutoMovieCompiledEnvironm
   return result.value;
 }
 
-function faultsOf(content: IAutoMovieEnvironmentRide): readonly IAutoMovieError[] {
+function faultsOf(content: IAutoMovieEnvironmentCarrier): readonly IAutoMovieError[] {
   const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentRide.test.ts", line: 59, column: 18 },
     id: "park",
     entries: [{ id: "ride", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentRide.test.ts", line: 61, column: 29 }, content }],
@@ -140,14 +140,14 @@ describe("a tracked ride with the coaster car", (): void => {
     }
     compile(returning(8));
     const errors = faultsOf(returning(1));
-    assert.equal(errors[0]!.path, "$.entries.ride.content.stations.platform");
-    assert.match(errors[0]!.reason, /swept car envelope/);
+    assert.equal(errors[0]!.path, "$.entries.ride.content.stops.platform.landing");
+    assert.match(errors[0]!.reason, /in the way of/);
   });
 
   test("reports a car that names no boarding surface", (): void => {
     const errors = faultsOf(declare({ boarding: "absent" }));
     assert.ok(
-      errors.some(({ path }) => path.includes("boarding")),
+      errors.some(({ path }) => path === "$.entries.ride.content.stops.platform.site"),
       JSON.stringify(errors),
     );
   });
@@ -189,7 +189,7 @@ describe("a tracked ride with the coaster car", (): void => {
   test("stands the platform off the threshold and gives it the stated size", (): void => {
     const bounds = (platform: AutoMovieArchetypeEnvironmentRide.IPlatform) => {
       const found = compile(declare({ platform })).placements.find(
-        ({ id }) => id === "park/ride/stops/platform",
+        ({ id }) => id === "park/ride/stops/platform/landing",
       );
       assert.ok(found?.bounds);
       return found.bounds;
@@ -207,7 +207,7 @@ describe("a tracked ride with the coaster car", (): void => {
     const errors = faultsOf(declare({ stops: { platform: 5, beyond: 12 } }));
     assert.deepEqual(
       errors.map(({ path }) => path),
-      ["$.entries.ride.content.stations.beyond.at"],
+      ["$.entries.ride.content.stops.beyond.at"],
     );
     const [error] = errors;
     assert.ok(error !== undefined && "feasible" in error);

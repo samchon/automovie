@@ -1,10 +1,9 @@
 import type { IAutoMovieEnvironmentBuilding } from "./IAutoMovieEnvironmentBuilding";
+import type { IAutoMovieEnvironmentCarrier } from "./IAutoMovieEnvironmentCarrier";
 import type { IAutoMovieEnvironmentEmitter } from "./IAutoMovieEnvironmentEmitter";
 import type { IAutoMovieEnvironmentFurnishing } from "./IAutoMovieEnvironmentFurnishing";
-import type { IAutoMovieEnvironmentLift } from "./IAutoMovieEnvironmentLift";
 import type { IAutoMovieEnvironmentMass } from "./IAutoMovieEnvironmentMass";
 import type { IAutoMovieEnvironmentObject } from "./IAutoMovieEnvironmentObject";
-import type { IAutoMovieEnvironmentRide } from "./IAutoMovieEnvironmentRide";
 import type { IAutoMovieEnvironmentTerrain } from "./IAutoMovieEnvironmentTerrain";
 
 /**
@@ -20,5 +19,4 @@ export type IAutoMovieEnvironmentContent =
   | IAutoMovieEnvironmentBuilding
   | IAutoMovieEnvironmentFurnishing
   | IAutoMovieEnvironmentTerrain
-  | IAutoMovieEnvironmentLift
-  | IAutoMovieEnvironmentRide;
+  | IAutoMovieEnvironmentCarrier;

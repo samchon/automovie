@@ -30,20 +30,20 @@ import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { buildingRecord } from "./buildingRecord";
 import { environmentBuilding } from "./environmentBuilding";
+import { environmentCarrier } from "./environmentCarrier";
 import { environmentFaults } from "./environmentFaults";
 import { environmentFrame } from "./environmentFrame";
 import { environmentFurnishing } from "./environmentFurnishing";
-import { environmentLift } from "./environmentLift";
 import { environmentLights } from "./environmentLights";
 import { environmentMass } from "./environmentMass";
 import { environmentOutline } from "./environmentOutline";
 import { environmentPassage } from "./environmentPassage";
 import { environmentPatch } from "./environmentPatch";
 import { environmentProps } from "./environmentProps";
-import { environmentRide } from "./environmentRide";
 import { environmentShape } from "./environmentShape";
 import { groundShape } from "./groundShape";
 import { placedModelPath } from "./placedModelPath";
+import { readCarrier } from "./readCarrier";
 import { terrainPatches } from "./terrainPatches";
 import { terrainPlantings } from "./terrainPlantings";
 
@@ -205,6 +205,17 @@ export function environmentLayout(
     }
   }
 
+  function quietly<Value>(
+    _: readonly (string | number)[],
+    operation: () => Value,
+  ): Value | undefined {
+    try {
+      return operation();
+    } catch {
+      return undefined;
+    }
+  }
+
   /** Name the place at which a reading ends that its entry cannot stand without. */
   function required<Value>(
     segments: readonly (string | number)[],
@@ -282,8 +293,7 @@ export function environmentLayout(
         break;
       }
       case "passage":
-      case "lift":
-      case "ride":
+      case "carrier":
       case "furnishing":
       case "building":
         emitters.get(id)!();
@@ -402,9 +412,12 @@ export function environmentLayout(
         local.set(key, unit(value, [...at, "content", "anchors", key]));
     }
     let request = entry.place;
-    if (body.type === "lift" && request?.by) for (const stop of body.stops)
-      if (stop.at.type === "local")
-        local.set(stop.id, environmentFrame({ x: 0, y: stop.at.height, z: 0 }));
+    if (body.type === "carrier" && request?.by) {
+      // The same reading tells its faults once the frame is known.
+      const { course, stops } = readCarrier({ ...builder, report: () => undefined, attempt: quietly }, id, body);
+      for (const { stop, carried } of stops) if (typeof stop.at === "number")
+        local.set("stops/" + stop.id, prepareCompose(course.car(stop.at))(carried));
+    }
     let room: Path | undefined;
     if (body.type === "furnishing" && body.room.type === "room") {
       if (request)
@@ -442,8 +455,8 @@ export function environmentLayout(
     );
     let frame: Frame = prepareCompose(parent)(offset);
     if (request?.by) {
-      const own = local.get(request.by[0]);
-      if (!own || request.by.length !== 1)
+      const own = local.get(request.by.join("/"));
+      if (!own)
         report(new EnvironmentFault([...at, "place", "by"], `Missing local anchor on ${id}`));
       if (own) frame = prepareCompose(frame)(inverse(own));
     }
@@ -451,10 +464,8 @@ export function environmentLayout(
     const world = prepareCompose(frame);
     if (body.type === "object")
       for (const [name, value] of local) publish([id, name], world(value));
-    if (body.type === "lift")
-      emitters.set(id, environmentLift(builder, id, body, frame));
-    if (body.type === "ride")
-      emitters.set(id, environmentRide(builder, id, body, frame));
+    if (body.type === "carrier")
+      emitters.set(id, environmentCarrier(builder, id, body, frame));
     if (body.type === "building")
       emitters.set(id, environmentBuilding(builder, id, body, frame));
     if (body.type === "furnishing") emitters.set(id, environmentFurnishing(builder, id, body, frame,

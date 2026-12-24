@@ -67,8 +67,17 @@ export function environmentInput(
       placedModelPath(entry.id, ref),
     );
     const refs: Reference[] = [];
-    // Resolve each model once, retaining each opening's authored path and drive.
-    const openings = new Map<Use, { name: string; path: string[]; values?: Readonly<Record<string, number>> }[]>();
+    // Resolve each model once, with every place of the entry that states how it stands.
+    const drawn = new Map<Use, IStated[]>();
+    const note = (ref: Reference, row: IStated): void => {
+      const node = use(ref);
+      const rows = drawn.get(node);
+      if (rows) rows.push(row);
+      else {
+        refs.push(ref);
+        drawn.set(node, [row]);
+      }
+    };
     switch (body.type) {
       case "light":
       case "mass":
@@ -83,12 +92,10 @@ export function environmentInput(
           level.openings ??
           []
         )
-          if (opening.fill.type === "model") {
-            const { model, values } = opening.fill;
-            const node = use(model);
-            const row = {
+          if (opening.fill.type === "model")
+            note(opening.fill.model, {
               name: level.id + "/" + opening.id,
-              values,
+              values: opening.fill.values,
               path: [
                 "entries",
                 entry.id,
@@ -99,14 +106,7 @@ export function environmentInput(
                 opening.id,
                 "fill",
               ],
-            };
-            const previous = openings.get(node);
-            if (previous) previous.push(row);
-            else {
-              refs.push(model);
-              openings.set(node, [row]);
-            }
-          }
+            });
         break;
       case "terrain":
         for (const row of body.plantings ??
@@ -123,13 +123,21 @@ export function environmentInput(
           [])
           for (const piece of row.pieces) refs.push(piece.model);
         break;
-      case "lift":
-        refs.push(body.car.model, body.doors.model);
-        if (body.call) refs.push(body.call.model);
+      case "carrier": {
+        const at = ["entries", entry.id, "content"];
+        for (const { id, model, joints, values } of body.cars)
+          note(model, { name: "cars/" + id, path: [...at, "cars", id], open: joints ?? [], values });
+        for (const { id, doors, fittings } of body.stops ?? []) {
+          const stop = [...at, "stops", id];
+          if (doors) {
+            const { model, joints, values } = doors.fill;
+            note(model, { name: "stops/" + id + "/doors", path: [...stop, "doors", "fill"], open: joints ?? [], values });
+          }
+          for (const fitting of fittings ?? [])
+            note(fitting.model, { name: "", path: [...stop, "fittings", fitting.id] });
+        }
         break;
-      case "ride":
-        for (const car of body.cars) refs.push(car.model);
-        break;
+      }
     }
     const owners = [
       ...scope,
@@ -215,7 +223,7 @@ export function environmentInput(
       // Every product of a model repeats what is wrong with the model.
       const told = new Set<string>();
       function hand(found: readonly IAutoMovieCompilerFinding[]): void {
-        const rows = openings.get(node);
+        const rows = drawn.get(node);
         for (const e of found) {
           const key: string = JSON.stringify([
             e.producer,
@@ -267,30 +275,27 @@ export function environmentInput(
           joints: joints.value, solids: solids.value };
         if (common) common.value = base;
       }
-      if (body.type !== "building" && body.type !== "lift") {
-        node.value = base;
-        continue;
-      }
       const poses = new Map<string, IEnvironmentInput.IModel>();
       const drives = new Map<string, Record<string, readonly number[]>>();
       const drivePaths = new Map<string, string[]>();
-      if (body.type === "building") {
-        for (const { name, path, values } of openings.get(node)!) {
-          if (!values) continue;
+      const { joints } = base;
+      for (const { name, path, values, open } of drawn.get(node) ?? []) {
+          if (!values && !open?.length) continue;
           drivePaths.set(name, [...path, "values"]);
           // A value past a stop holds at the stop. One of no joint is told where the opening is filled.
           drives.set(
             name,
             Object.fromEntries(
-              base.joints.flatMap((joint): [string, readonly number[]][] => {
-                const asked: number | undefined = Object.hasOwn(
-                  values,
-                  joint.id,
-                )
+              joints.flatMap((joint): [string, readonly number[]][] => {
+                const range = joint.axes[0]?.range;
+                // What opens stands at the farther end of its travel where nothing else is stated.
+                const asked: number | undefined = values && Object.hasOwn(values, joint.id)
                   ? values[joint.id]
-                  : undefined;
+                  : range && open?.includes(joint.id)
+                    ? Math.abs(range[0]) > Math.abs(range[1]) ? range[0] : range[1]
+                    : undefined;
                 if (asked === undefined) return [];
-                const [least, most] = joint.axes[0]?.range ?? [-Infinity, Infinity];
+                const [least, most] = range ?? [-Infinity, Infinity];
                 const value: number = Math.min(most, Math.max(least, asked));
                 if (value !== asked) {
                   const outside = request.run<never, AutoMovieEnvironmentFindingKind>(
@@ -323,27 +328,6 @@ export function environmentInput(
               }),
             ),
           );
-        }
-      } else if (body.type === "lift") {
-        for (
-          const [part, actuator] of
-          [
-            ["cab", body.car],
-            ["doors", body.doors],
-          ] as const
-        ) {
-          if (use(actuator.model) !== node || !actuator.joints?.length)
-            continue;
-          const values: Record<string, readonly number[]> = {};
-          for (const joint of base.joints) {
-            if (!actuator.joints.includes(joint.id)) continue;
-            const range = joint.axes[0]?.range;
-            if (range)
-              values[joint.id] =
-                [Math.abs(range[0]) > Math.abs(range[1]) ? range[0] : range[1]];
-          }
-          drives.set(part, values);
-        }
       }
       if (drives.size) {
         const reader = model.prepare(base.publication, {
@@ -370,4 +354,17 @@ export function environmentInput(
   function bound(model: IAutoMovieCompilerModel): model is Binding {
     return ENVIRONMENT_MODEL in model;
   }
+}
+
+/** A place of an entry that states how a model stands there. */
+interface IStated {
+  /** The name of its pose. */
+  readonly name: string;
+  readonly path: string[];
+
+  /** How far its joints stand from their rest. */
+  readonly values?: Readonly<Record<string, number>>;
+
+  /** The joints that open it. */
+  readonly open?: readonly string[];
 }

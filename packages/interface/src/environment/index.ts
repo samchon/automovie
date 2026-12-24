@@ -20,6 +20,5 @@ export type * from "./IAutoMovieOpeningClearanceExact";
 export type * from "./IAutoMoviePassageObstacle";
 export type * from "./IAutoMovieRoutePlan";
 export type * from "./IAutoMovieSetPieceSupport";
-export type * from "./IAutoMovieTrackedRide";
 export type * from "./IAutoMovieWallMount";
 export type * from "./declaration";

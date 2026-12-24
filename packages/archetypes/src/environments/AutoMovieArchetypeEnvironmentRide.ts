@@ -2,9 +2,8 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentModelSource,
-  IAutoMovieEnvironmentRideCar,
   IAutoMovieModelDeclaration,
-  IAutoMovieTrackedRide,
+  IAutoMovieMotionSpatialPath,
 } from "@automovie/interface";
 
 import { RIDE_PLATFORM } from "../internal/environment-declaration/RIDE_PLATFORM";
@@ -16,10 +15,26 @@ import { coasterCarEnvironmentRideArchetype } from "../internal/ride-vehicles/co
 /** An amusement ride on a banked track: its cars, rails and waiting platforms. */
 export namespace AutoMovieArchetypeEnvironmentRide {
   /** A track with its first car, whose fields stand beside it, and its train. */
-  export interface ITrack extends Omit<
-    IAutoMovieTrackedRide,
-    "car" | "rail" | "platform"
-  > {
+  export interface ITrack {
+    /** The centre line at the rails' top, its banking as `tilt`. */
+    readonly path: IAutoMovieMotionSpatialPath;
+
+    /** Id of the first car's level `surface` site over which a rider boards. */
+    readonly boarding: string;
+
+    /**
+     * Metres along the path at which the first car stands.
+     *
+     * @minimum 0
+     */
+    readonly rest: number;
+
+    /**
+     * Metres along the path of each stop of the first car. Stops at one place, such
+     * as the start and the end of a closed track, share a platform.
+     */
+    readonly stops: Readonly<Record<string, number>>;
+
     /**
      * Id of the first car.
      *
@@ -41,7 +56,23 @@ export namespace AutoMovieArchetypeEnvironmentRide {
   }
 
   /** One more car of a ride. It may have the model of another. */
-  export interface ITrainCar extends IAutoMovieEnvironmentRideCar {
+  export interface ITrainCar {
+    /** Id, unique among the cars, and none of `track`, `stops` and `walls`. */
+    readonly id: string;
+
+    /** The car, its origin on the path, `+Z` along it and `+Y` off the rails. */
+    readonly model: IAutoMovieEnvironmentModelSource;
+
+    /** Id of its level `surface` site over which a rider boards. A car with stops has one. */
+    readonly boarding?: string;
+
+    /**
+     * Metres along the path at which it stands.
+     *
+     * @minimum 0
+     */
+    readonly rest: number;
+
     /**
      * Metres along the path at which this car stops, by station name, distinct
      * from the other cars' names. A car that serves no station has none.
@@ -50,7 +81,28 @@ export namespace AutoMovieArchetypeEnvironmentRide {
   }
 
   /** The rails; what is absent is {@link RAIL}'s. */
-  export interface IRail extends IAutoMovieTrackedRide.IRail {
+  export interface IRail {
+    /**
+     * Distance between the rails' centre lines, metres, wider than one rail.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly gauge: number;
+
+    /**
+     * Width of one rail, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly width: number;
+
+    /**
+     * Height of one rail, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly height: number;
+
     /**
      * Straight lengths drawn from each point of the path to the next.
      *
@@ -64,7 +116,28 @@ export namespace AutoMovieArchetypeEnvironmentRide {
   }
 
   /** A platform; what is absent is {@link PLATFORM}'s. */
-  export interface IPlatform extends IAutoMovieTrackedRide.IPlatform {
+  export interface IPlatform {
+    /**
+     * Length along the track, metres, and never shorter than the boarding site.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly length: number;
+
+    /**
+     * Width beside the car, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly width: number;
+
+    /**
+     * Thickness of the deck, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly thickness: number;
+
     /**
      * Distance between a car's threshold and the platform, metres.
      *
@@ -206,8 +279,8 @@ export namespace AutoMovieArchetypeEnvironmentRide {
    *
    * Each car stands at its rest distance under its id, the first as `carrier`
    * unless `id` says otherwise, and its contacts are the anchors
-   * `<car>/<affordance id>`. Each stop's anchor, `stops/<stop>`, is the boarding
-   * threshold of its car held at the stop. The compiled environment's
+   * `<car>/<affordance id>`. Each stop's anchor, `stops/<stop>`, is the edge of its
+   * car held at the stop, over which a rider leaves it. The compiled environment's
    * `tracks` gives the path and the distances on it to the motion that carries
    * the cars; the differences of their rest distances keep a train together.
    *

@@ -1,15 +1,15 @@
 import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieMotionSpatialPath } from "../motion/command/movement/IAutoMovieMotionSpatialPath";
 
-/** Fixed ride geometry. Godot curve.cpp:1927–1962 distinguishes distance from elapsed time. */
+/** The way of the cars of a carrier. Godot curve.cpp:1927–1962 distinguishes distance from elapsed time. */
 export interface IAutoMovieEnvironmentTrack {
-  /** Ride entry id. */
+  /** Id of the carrier's entry. */
   readonly id: string;
 
   /** Track to world, in metres. */
   readonly frame: IAutoMovieRigidTransform;
 
-  /** Ride-local centre line and banking. */
+  /** Carrier-local centre line and banking. */
   readonly path: IAutoMovieMotionSpatialPath;
 
   /** Compiled centre-line length in metres. */

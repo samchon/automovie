@@ -26,7 +26,7 @@ export namespace IAutoMovieEnvironmentRouteGraph {
     readonly spaceId: string;
 
     /** Source of the clear section. */
-    readonly kind: "opening" | "landing" | "path" | "stair" | "lift" | "station";
+    readonly kind: "opening" | "landing" | "path" | "stair" | "stop";
 
     /** Threshold to world at rest in metres, local +X across the opening. */
     readonly frame: IAutoMovieRigidTransform;
@@ -40,7 +40,7 @@ export namespace IAutoMovieEnvironmentRouteGraph {
 
   /** A connector has geometry here and availability on the motion clock. */
   export interface ILink {
-    /** Stable connector identity, including a lift's travel connector. */
+    /** Stable connector identity, including the travel between two stops of a carrier. */
     readonly connectorId: string;
 
     /** Departure portal id. */
@@ -60,7 +60,7 @@ export namespace IAutoMovieEnvironmentRouteGraph {
   }
 
   export interface ISection {
-    readonly kind: "level" | "grade" | "tread" | "lift";
+    readonly kind: "level" | "grade" | "tread" | "carried";
     readonly points: readonly [IAutoMovieVector3, IAutoMovieVector3, ...IAutoMovieVector3[]];
     readonly spaceId: string;
     /** One id per tread. Null for a suspended segment. */

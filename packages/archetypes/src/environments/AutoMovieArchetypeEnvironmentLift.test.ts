@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { nclose, qclose, vclose } from "@automovie/config";
 import type {
   IAutoMovieCompiledEnvironment,
-  IAutoMovieEnvironmentLift,
+  IAutoMovieEnvironmentCarrier,
   IAutoMovieEnvironmentFixture,
   IAutoMovieError,
 } from "@automovie/interface";
@@ -21,7 +21,7 @@ import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFau
  */
 function lift(
   input: Partial<AutoMovieArchetypeEnvironment.ILiftProps> = {},
-): IAutoMovieEnvironmentLift {
+): IAutoMovieEnvironmentCarrier {
   return AutoMovieArchetypeEnvironment.lift({ file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 24, column: 10 }, {
       stops: { lobby: 0, roof: 8, deck: 4 },
       rest: { stop: "roof", doors: "open" },
@@ -32,7 +32,7 @@ function lift(
     }, 31);
 }
 
-function compile(content: IAutoMovieEnvironmentLift): IAutoMovieCompiledEnvironment {
+function compile(content: IAutoMovieEnvironmentCarrier): IAutoMovieCompiledEnvironment {
   const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 36, column: 18 },
     id: "yard",
     entries: [{ id: "lift", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 38, column: 29 }, content }],
@@ -42,7 +42,7 @@ function compile(content: IAutoMovieEnvironmentLift): IAutoMovieCompiledEnvironm
   return result.value;
 }
 
-function faultsOf(content: IAutoMovieEnvironmentLift): readonly IAutoMovieError[] {
+function faultsOf(content: IAutoMovieEnvironmentCarrier): readonly IAutoMovieError[] {
   const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 46, column: 18 },
     id: "yard",
     entries: [{ id: "lift", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 48, column: 29 }, content }],
@@ -59,14 +59,20 @@ function mechanism(environment: IAutoMovieCompiledEnvironment): IAutoMovieEnviro
 describe("a lift of the stock elevator", (): void => {
   test("binds the car, landing aperture and call height to the same catalogue draw", (): void => {
     const content = lift();
-    const { car, doors, call } = content;
-    assert.ok(car.model.type === "model" && doors.model.type === "model" && call?.model.type === "model");
-    assert.deepEqual(doors.model.draw, car.model.draw);
+    const [car] = content.cars;
+    const [stop, ...others] = content.stops ?? [];
+    const fill = stop?.doors?.fill;
+    const call = stop?.fittings?.[0];
+    assert.ok(car?.model.type === "model" && fill?.type === "model" && fill.model.type === "model" && call?.model.type === "model");
+    assert.deepEqual(fill.model.draw, car.model.draw);
     assert.deepEqual(call.model.draw, car.model.draw);
+    // A model is declared once and named from then on.
+    for (const { doors } of others)
+      assert.ok(doors?.fill.type === "model" && doors.fill.model.type === "reference" && doors.fill.model.id === fill.model.id);
     const dimensions = requireArchetypeFixture(environmentCompiler.model.product(car.model, { type: "dimensions" }));
     const place = compile(content);
     for (const { id, frame } of mechanism(place).stops) {
-      const button = environmentAnchor(place, "lift", id, "call");
+      const button = environmentAnchor(place, "lift", "stops", id, "call");
       assert.ok(nclose(button.position.y - frame.position.y, dimensions.callHeight!, 1e-9));
     }
   });
@@ -100,7 +106,7 @@ describe("a lift of the stock elevator", (): void => {
         ["surface", "surface"],
         part,
       );
-    const deck = environmentAnchor(place, "lift", "deck");
+    const deck = environmentAnchor(place, "lift", "stops", "deck");
     assert.ok(nclose(deck.position.y, 4), `${deck.position.y}`);
   });
 
@@ -164,8 +170,8 @@ describe("a lift of the stock elevator", (): void => {
         [`${stop}/approach`, 1.55],
       ] as const) {
         const translation = name === stop
-          ? environmentAnchor(environment, "lift", stop).position
-          : environmentAnchor(environment, "lift", stop, "approach").position;
+          ? environmentAnchor(environment, "lift", "stops", stop).position
+          : environmentAnchor(environment, "lift", "stops", stop, "approach").position;
         assert.ok(
           nclose(translation.x, 10 + out) &&
             nclose(translation.y, 2 + height) &&
@@ -191,7 +197,7 @@ describe("a lift of the stock elevator", (): void => {
       errors.map(({ path }) => path),
       ["$.entries.lift.content.stops.roof.at"],
     );
-    assert.match(errors[0]!.reason, /above "lobby"/);
+    assert.match(errors[0]!.reason, /overlap those of "lobby"/);
   });
 
   test("reads a tagged height stop as the bare height", (): void => {
@@ -202,15 +208,15 @@ describe("a lift of the stock elevator", (): void => {
     assert.deepEqual(mechanism(tagged), mechanism(bare));
     for (const stop of ["lobby", "deck", "roof"])
       for (const suffix of [[], ["approach"], ["call"]]) {
-        const before = environmentAnchor(bare, "lift", stop, ...suffix);
-        const after = environmentAnchor(tagged, "lift", stop, ...suffix);
+        const before = environmentAnchor(bare, "lift", "stops", stop, ...suffix);
+        const after = environmentAnchor(tagged, "lift", "stops", stop, ...suffix);
         assert.ok(vclose(after.position, before.position, 1e-9));
         assert.ok(qclose(after.rotation, before.rotation, 1e-9));
       }
   });
 
   test("stops at a named sill on its shaft axis and reports one off the axis by its distance", (): void => {
-    const deck = environmentAnchor(compile(lift()), "lift", "deck");
+    const deck = environmentAnchor(compile(lift()), "lift", "stops", "deck");
     // A post 3 m to the side carries the sill frame of the deck stop.
     const place = (shift: number) =>
       compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 204, column: 7 },
@@ -256,30 +262,28 @@ describe("a lift of the stock elevator", (): void => {
     const aligned = place(0);
     assert.ok(aligned.success, JSON.stringify(aligned));
     assert.ok(
-      nclose(environmentAnchor(aligned.value, "lift", "deck").position.y, 4, 1e-9),
-      `${environmentAnchor(aligned.value, "lift", "deck").position.y}`,
+      nclose(environmentAnchor(aligned.value, "lift", "stops", "deck").position.y, 4, 1e-9),
+      `${environmentAnchor(aligned.value, "lift", "stops", "deck").position.y}`,
     );
     const off = place(0.2);
     const faults = requireDrawnFaults(off);
     assert.deepEqual(
       faults.map(({ path }) => path),
-      ["$.entries.lift.content.stops.deck.at.anchor"],
+      ["$.entries.lift.content.stops.deck.at"],
     );
-    assert.match(faults[0]!.reason, /0\.2\d* m along \+X/);
+    assert.match(faults[0]!.reason, /0\.2\d* m along the car's edge/);
   });
 
   test("takes the shaft's and the landings' own sizes, and the car's wall where none is stated", (): void => {
+    const sizes = ({ casing, way, stops }: IAutoMovieEnvironmentCarrier) => [
+      casing?.wall,
+      ..."direction" in way ? [way.before, way.after] : [],
+      stops?.[0]?.landing?.thickness,
+    ];
     const own = lift({ build: { wall: 0.2, pit: 1.4, overhead: 3.6, slab: 0.25 } });
-    assert.deepEqual(
-      [own.wall, own.shaft?.pit, own.shaft?.overhead, own.landing?.thickness],
-      [0.2, 1.4, 3.6, 0.25],
-    );
+    assert.deepEqual(sizes(own), [0.2, 1.4, 3.6, 0.25]);
     compile(own);
-    const stock = lift();
-    assert.deepEqual(
-      [stock.wall, stock.shaft?.pit, stock.shaft?.overhead, stock.landing?.thickness],
-      [0.05, 0.05, 0.05, 0.05],
-    );
+    assert.deepEqual(sizes(lift()), [0.05, 0.05, 0.05, 0.05]);
   });
 
   test("reports independent findings together", (): void => {

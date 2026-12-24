@@ -490,16 +490,14 @@ export namespace AutoMovieArchetypeEnvironment {
   /**
    * Define a lift whose cab, door panels and stopped landings can be staged
    * together. Local +Y is up and +Z points out of the cab. The declaration
-   * exports `<stop>` at the sill, `<stop>/approach` at the landing's outer edge
-   * and `<stop>/call` on the fixed button. The cab, prop `<lift>/cab`, and each
-   * landing, prop `<lift>/stops/<stop>/landing`, carry a `floor` and an
-   * aperture-width `sill` surface, where `<lift>` is the placed entry's scoped
-   * id.
+   * exports `stops/<stop>` at the sill, `stops/<stop>/approach` at the landing's
+   * outer edge and `stops/<stop>/call` on the fixed button. The cab, prop
+   * `<lift>/cab`, and each landing, prop `<lift>/stops/<stop>/landing`, carry a
+   * `floor` and an aperture-width `sill` surface, where `<lift>` is the placed
+   * entry's scoped id.
    *
-   * The connector `travel` holds the cab's prismatic joint along +Y and the
-   * slides of its doors, with the states `<stop>` and, with the cab's doors
-   * open, `<stop>/open` for each stop. No stop is called `cab`. Each stop's
-   * landing door opening states its two leaves' travel as an `operation`:
+   * The connector `travel` joins the neighbouring stops. Each stop's landing door
+   * opening states its two leaves' travel as an `operation`:
    * prismatic panels `leftDoor` and `rightDoor`, each sliding out toward its own
    * side by half the clear width, with states `closed` and `open`. The swept
    * volume and the environment's `clearance` findings read it.
