@@ -39,6 +39,7 @@ import { markLocks } from "./markLocks";
 import { momentKeys } from "./momentKeys";
 import { nextDecision } from "./nextDecision";
 import { openLeg } from "./openLeg";
+import { openedOf } from "./openedOf";
 import { passMoments } from "./passMoments";
 import { passTies } from "./passTies";
 import { placeTold } from "./placeTold";
@@ -56,7 +57,8 @@ import { withoutTouches } from "./withoutTouches";
  * concern.
  *
  * A tie of a rig that engages, lets go or turns back ends a leg too. So in each leg every rig has plain
- * couplings alone, and only what is kept beyond the leg names the declared ones.
+ * couplings alone, and only what is kept beyond the leg names the declared ones. A closed loop of joints that
+ * a load has opened binds the poses to the end of that leg, and none behind it.
  *
  * Each leg uses up an event, a choice, a call-off or a cycle, and a lock or a tie with a condition stops
  * changing when it follows itself. So the legs end.
@@ -165,9 +167,14 @@ export function playLegs(props: {
         leg,
         finished: finishedSeconds(timed, loose, done),
       });
+    const engaged: ILegRead["staging"] = engageBodies(
+      staging,
+      ties,
+      openedOf(staging, last?.declared.state ?? null),
+    );
     const answer: IAutoMovieStagingResult<ILegPlayed> = props.play({
-      staging: engageBodies(staging, ties),
-      ...(ties === null ? {} : { rigs: staging.bodies.map(({ rig }) => rig) }),
+      staging: engaged,
+      ...(engaged === staging ? {} : { rigs: staging.bodies.map(({ rig }) => rig) }),
       reads: reading.reads,
       passes,
       leg,

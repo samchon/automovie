@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagedLoose,
 } from "@automovie/interface";
+import type { AutoMovieKinematicsMotionWriting } from "@automovie/kinematics";
 import type {
   AutoMoviePhysicsInfluenceMeasuring,
   AutoMoviePhysicsLooseSimulation,
@@ -28,6 +29,9 @@ export interface ILooseRun {
 
   /** Impacts and holds that let go, in order of time. */
   readonly events: readonly AutoMoviePhysicsLooseSimulation.IEvent[];
+
+  /** Closed loops of joints that let go in it, for good. Absent, none did. */
+  readonly opened?: readonly AutoMovieKinematicsMotionWriting.IOpened[];
 
   /** The state at the end, from which a later run goes on. It means nothing to anybody else. */
   readonly end: readonly AutoMoviePhysicsLooseSimulation.IState[];

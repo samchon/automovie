@@ -26,7 +26,8 @@ import { tellAt } from "./tellAt";
  *
  * What was moved by itself before goes on, also from the end of an earlier motion. Anything else is as its body has it at that second: the
  * links behind loose joints at the values of these, and a part of points in the shape that its rig
- * lays, carried along by the root. A link that came off before stays off.
+ * lays, carried along by the root. A link that came off before stays off, and a closed loop
+ * of joints that was open when the body began stays open.
  *
  * @param props.known States at that second of what was already moved.
  * @param props.tell Takes the findings, each at its body.
@@ -63,6 +64,7 @@ export function beginStates(props: {
       }
       const { frames, velocities } = swept.value;
       const links: readonly number[] = looseLinks(rig, part.loose);
+      const opened: readonly number[] = timed.staging.bodies[part.body]!.start?.loose?.opened ?? [];
       return [
         {
           ...root,
@@ -70,6 +72,7 @@ export function beginStates(props: {
           places: Float64Array.from(links.flatMap((link) => [...frames.subarray(7 * link, 7 * link + 7)])),
           speeds: Float64Array.from(links.flatMap((link) => [...velocities!.subarray(6 * link, 6 * link + 6)])),
           ...partedOf(pose.value, links),
+          ...(opened.length === 0 ? {} : { opened }),
         },
       ];
     }

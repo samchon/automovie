@@ -18,6 +18,7 @@ import { layRates } from "./layRates";
 import { layRolling } from "./layRolling";
 import { locateFindings } from "./locateFindings";
 import { overlayAdded } from "./overlayAdded";
+import { standParted } from "./standParted";
 import { valueOrBefore } from "./valueOrBefore";
 
 /**
@@ -62,7 +63,10 @@ export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
   );
   const carried: IAutoMovieStagingResult<IMadeMovement.ICarried> = carryRoots(
     timed,
-    valueOrBefore(timed.passes, [], keepLocks(timed, whole), whole),
+    standParted(
+      timed.staging,
+      valueOrBefore(timed.passes, [], keepLocks(timed, whole), whole),
+    ),
     [],
   );
   if (!carried.success) return carried;

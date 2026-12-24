@@ -5,6 +5,7 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBody,
+  IAutoMovieResolvedParted,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
@@ -15,9 +16,10 @@ import type { AutoMovieKinematicsFrameReading } from "@automovie/kinematics";
 import type { IPasses } from "./IPasses";
 import { bodiesOfFrame } from "./bodiesOfFrame";
 import { placeFramesIn } from "./placeFramesIn";
+import { startParted } from "./startParted";
 
 /**
- * Put every body where it begins, one that others stand on before them.
+ * Put every body where it begins, one that others stand on before them, with the links that are off already.
  *
  * A body without a start, and one whose start names such a body, is not in the answer:
  * the statement that places it is computed later.
@@ -83,6 +85,7 @@ function startIn(
     AutoMovieGeometryVector3.cross(turning, arm),
     AutoMovieGeometryMath.radians(1),
   );
+  const parted: readonly IAutoMovieResolvedParted[] = startParted(start);
   return {
     body,
     root: {
@@ -100,5 +103,6 @@ function startIn(
       angular: start.velocity?.angular ?? turning,
     },
     rates: start.rates,
+    ...(parted.length === 0 ? {} : { parted }),
   };
 }

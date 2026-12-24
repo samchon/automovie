@@ -35,6 +35,7 @@ import { joinKnots } from "./joinKnots";
 import { layRuns } from "./layRuns";
 import { ledOfLoose } from "./ledOfLoose";
 import { locksOfLoose } from "./locksOfLoose";
+import { loopsOpened } from "./loopsOpened";
 import { looseLinks } from "./looseLinks";
 import { massesOfFrame } from "./massesOfFrame";
 import { movesFrame } from "./movesFrame";
@@ -391,8 +392,12 @@ export function simulateLoose(
     const nameOf = (part: IPart): IPart => (isMade(part.body)
       ? { ...part, body: -1 }
       : part);
+    const opened: NonNullable<ILooseRun["opened"]> = isStill
+      ? []
+      : loopsOpened(staging, value, begun, asked.end);
     run = {
       ...run,
+      ...(opened.length === 0 ? {} : { opened: [...(run.opened ?? []), ...opened] }),
       loads: [...run.loads, ...loads],
       events: [...run.events, ...(isStill ? [] : value.events.map((event) => ({ ...event, a: nameOf(event.a), b: event.b && nameOf(event.b) })))],
       end: value.end,

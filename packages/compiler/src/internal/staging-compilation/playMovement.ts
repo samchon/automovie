@@ -21,6 +21,7 @@ import { layJoints } from "./layJoints";
 import { layRolling } from "./layRolling";
 import { layRuns } from "./layRuns";
 import { overlayAdded } from "./overlayAdded";
+import { standParted } from "./standParted";
 
 /**
  * Put what is stated and what was solved together as it is played.
@@ -100,7 +101,7 @@ export function playMovement(
       return stood.success
         ? endReleases(
             timed,
-            layJoints(stood.value, movement.runs),
+            layJoints(standParted(staging, stood.value), movement.runs),
             movement.runs,
             false,
           )

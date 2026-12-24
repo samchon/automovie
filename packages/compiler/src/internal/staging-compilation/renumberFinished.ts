@@ -62,6 +62,7 @@ export function renumberFinished(
         ? []
         : [{ ...one, statement: numberOf(one.statement), a, b }];
     }),
+    ...(run.opened === undefined ? {} : { opened: move(run.opened) }),
     end: run.end.map((one) => ({ ...one, part: movePart(one.part) })),
     fits: isSame ? run.fits : "",
   });

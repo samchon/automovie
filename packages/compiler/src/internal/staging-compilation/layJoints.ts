@@ -10,7 +10,7 @@ import { standCurve } from "./standCurve";
 
 /**
  * Lay the loose joints of runs into the movement of the joints, before anything hangs on them, with the
- * links that came off.
+ * links that came off. One that was off already lies where it was until a run moves it.
  *
  * @param pieces One entry for each body over its whole time. It stays one.
  */
@@ -52,7 +52,7 @@ export function layJoints(
           below,
         ),
     );
-    const parted: NonNullable<IAutoMovieResolvedPieces["parted"]> = chainParted(own, one.interval.end);
+    const parted: NonNullable<IAutoMovieResolvedPieces["parted"]> = chainParted([one, ...own], one.interval.end);
     return { ...one, coordinates, still, ...(parted.length === 0 ? {} : { parted }) };
   });
 }

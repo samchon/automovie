@@ -11,6 +11,7 @@ import { findingsOf } from "./findingsOf";
 import { placeStarts } from "./placeStarts";
 import { standAtOrigin } from "./standAtOrigin";
 import { standCurve } from "./standCurve";
+import { standParted } from "./standParted";
 
 /**
  * Let every body stand where it begins, for its whole time.
@@ -30,7 +31,7 @@ export function standPieces(
     staging,
   });
   findingsOf(starts).forEach((finding) => passes.tell(finding));
-  return staging.bodies.flatMap(
+  return standParted(staging, staging.bodies.flatMap(
     ({ from, to, start }, body): readonly IAutoMovieResolvedPieces[] => {
       if (from === to) return [];
       const interval: IAutoMovieMotionInterval = {
@@ -66,5 +67,5 @@ export function standPieces(
         },
       ];
     },
-  );
+  ));
 }

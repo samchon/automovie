@@ -1,6 +1,7 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieResolvedParted,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedStaging,
@@ -20,6 +21,7 @@ import { readFrameCurves } from "./readFrameCurves";
  *
  * A held body is placed by the link that holds it, whatever that one follows itself. A
  * body whose curves say nothing of its root is left out, because no place of it is known.
+ * A link that has come off stands in the world by its own curves.
  */
 export function readPose(props: {
   readonly passes: Pick<IPasses, "sweepTree">;
@@ -78,6 +80,7 @@ export function readPose(props: {
       root,
       velocity,
       ...coordinatesOf(pieces, props.second, props.side),
+      ...partedOf(pieces, props.second, props.side),
     };
     found.set(body, value);
     return { success: true, value };
@@ -124,6 +127,27 @@ function linkOf(
       },
     },
   };
+}
+
+/** The links that are off then. Seen from the left, one that comes off at the second itself still holds. */
+function partedOf(
+  { interval, parted = [] }: IAutoMovieResolvedPieces,
+  second: number,
+  side: AutoMovieCompilerSide,
+): Pick<IAutoMovieResolvedPose.IBody, "parted"> {
+  const off: readonly IAutoMovieResolvedParted[] = parted.flatMap(
+    ({ link, place, attitude }) => {
+      const from: number = place.times[0]!;
+      // At the first second of the entry nothing lies on its left side.
+      const isOff: boolean = side === "right" || second <= interval.start
+        ? from <= second
+        : from < second;
+      if (!isOff) return [];
+      const { at, velocity }: IMoving = readFrameCurves(place, attitude, second, side);
+      return [{ link, frame: at, velocity }];
+    },
+  );
+  return off.length === 0 ? {} : { parted: off };
 }
 
 function coordinatesOf(

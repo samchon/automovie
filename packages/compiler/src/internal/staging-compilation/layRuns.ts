@@ -15,7 +15,7 @@ import { secondsWithin } from "./secondsWithin";
  *
  * A run gives the root of a free body and the loose joints. Over its seconds these take the place of
  * what was there, and every other coordinate keeps its curve. A link that came off is off for good, also
- * behind the runs.
+ * behind the runs, and one that was off already lies where it was before the first of them moves it.
  *
  * @param pieces The movement as it is played, whose entries of one body follow each other.
  */
@@ -28,13 +28,24 @@ export function layRuns(
   );
   if (laid.length === 0) return pieces;
   const off: ReadonlyMap<number, NonNullable<IAutoMovieResolvedPieces["parted"]>> = new Map(
-    [...new Set(laid.map(({ body }) => body))].map((body) => [
-      body,
-      chainParted(
-        laid.filter((one) => one.body === body),
-        Math.max(...pieces.filter((one) => one.body === body).map(({ interval }) => interval.end)),
-      ),
-    ]),
+    [...new Set(laid.map(({ body }) => body))].map((body) => {
+      const own = laid.filter((one) => one.body === body);
+      const below = pieces.filter((one) => one.body === body);
+      const moved = own.flatMap(({ parted = [] }) => parted);
+      const before = below.map(({ interval, parted = [] }) => ({
+        interval,
+        parted: parted.filter((one) => moved.every(
+          ({ link, place }) => link !== one.link || one.place.times[0]! < place.times[0]!,
+        )),
+      }));
+      return [
+        body,
+        chainParted(
+          [...before, ...own],
+          Math.max(...below.map(({ interval }) => interval.end)),
+        ),
+      ];
+    }),
   );
   return pieces.flatMap(layOn).map((one) => {
     const parted = off.get(one.body) ?? [];

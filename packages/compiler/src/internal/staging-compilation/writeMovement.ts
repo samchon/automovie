@@ -16,7 +16,8 @@ import { stiffLoose } from "./stiffLoose";
 /**
  * Write a movement as the motion that is played.
  *
- * A loose part has the states of its runs. One that nobody has run keeps its rest shape on its body.
+ * A loose part has the states of its runs. One that nobody has run keeps its rest shape on its body. A closed
+ * loop of joints is open from the second of its run on, or from the begin of its body where it was open there.
  *
  * The motion that is given out has a name, and is written and tested once. Every other one is a draft,
  * which is read once more while the staging is solved.
@@ -29,7 +30,7 @@ import { stiffLoose } from "./stiffLoose";
 export function writeMovement(
   timed: ITimed,
   { pieces }: Pick<IMovement, "pieces">,
-  props: { readonly name: string | null; readonly loose: readonly Pick<ILooseRun, "loose" | "events">[]; readonly end?: number },
+  props: { readonly name: string | null; readonly loose: readonly Pick<ILooseRun, "loose" | "events" | "opened">[]; readonly end?: number },
 ): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null> {
   const { name } = props;
   const { passes, staging, schedule } = timed;
@@ -46,6 +47,15 @@ export function writeMovement(
   const loose: readonly AutoMovieKinematicsMotionWriting.ILoose[] = [...stored]
     .sort(([a], [b]) => a - b)
     .map(([body, parts]) => ({ body, parts: [...parts].sort((a, b) => a.part - b.part || a.interval.start - b.interval.start) }));
+  const opened: readonly AutoMovieKinematicsMotionWriting.IOpened[] = [
+    ...staging.bodies.flatMap(({ from, start }, body) =>
+      (start?.loose?.opened ?? []).map((coupling) => ({
+        body,
+        coupling,
+        second: schedule.seconds[from]!,
+      }))),
+    ...props.loose.flatMap((run) => run.opened ?? []),
+  ];
   const written: AutoMovieKinematicsMotionWriting.IProps = {
     staging,
     schedule,
@@ -55,6 +65,7 @@ export function writeMovement(
       ...impactsOfRuns(staging, props.loose),
       ...eventsOfImpacts(timed, pieces, props.end ?? Infinity),
     ],
+    ...(opened.length === 0 ? {} : { opened }),
     ...(props.end === undefined ? {} : { end: props.end }),
   };
   return locateFindings(
