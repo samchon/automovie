@@ -15,47 +15,41 @@ describe("Dividing the time between solved seconds", (): void => {
     assert.deepEqual(ended, []);
   });
 
-  test("a miss that no solve makes smaller ends after two of them, and all of it is told", (): void => {
+  test("a miss that no solve makes smaller ends after three halvings, and all of it is told", (): void => {
     for (const size of [1, Infinity]) {
       const { solves, ended } = refine(spanOf([0, 1]), () => size);
-      assert.equal(solves, 1 + 2);
+      // Nine solved moments with both first seconds.
+      assert.equal(solves, 1 + 2 + 4);
       assert.equal(ended.length, 1 + solves);
-      assert.deepEqual([ended[0]!.work, ended[0]!.bodies, ended[0]!.rounds], ["refinement", ["b"], 2]);
+      assert.deepEqual([ended[0]!.work, ended[0]!.bodies, ended[0]!.rounds], ["refinement", ["b"], 3]);
       assert.deepEqual(ended[0]!.remains, { value: size, unit: "m" });
     }
   });
 
-  test("each time between two first seconds has its own tries", (): void => {
-    assert.equal(refine(spanOf([0, 1, 3]), () => 1).solves, 2 * (1 + 2));
+  test("each time between two first seconds has its own halvings", (): void => {
+    assert.equal(refine(spanOf([0, 1, 3]), () => 1).solves, 2 * (1 + 2 + 4));
   });
 
-  test("a jump between two poses is told once, and what lies beside it goes on", (): void => {
+  test("a jump between two poses is told once, and what lies beside it is mended", (): void => {
     // The jump at 0.3 keeps its size in every part, and the most is missed in the middle of it.
     const { solves, ended } = refine(spanOf([0, 1]), (start, end) => (start < 0.3 && 0.3 < end ? 1 : (end - start) ** 4));
-    // 0.5 and 0.25 for the jump, then 0.75 for what falls with the fourth power, and its halves.
     assert.equal(ended.length, 1);
-    assert.deepEqual(ended[0]!.interval, { start: 0.25, end: 0.5 });
-    assert.ok(solves < 10);
-  });
-
-  test("a miss that falls with the root of its time is no jump, and ends after ten vain solves", (): void => {
-    const { solves, ended } = refine(spanOf([0, 1]), (start, end) => Math.sqrt(end - start));
-    assert.equal(solves, 1 + 10);
-    assert.equal(ended[0]!.rounds, 10);
+    assert.deepEqual(ended[0]!.interval, { start: 0.25, end: 0.375 });
+    assert.ok(solves <= 7);
   });
 
   test("a narrow miss is solved where it lies", (): void => {
     const narrow = (at: number): ReturnType<typeof refine> =>
       refine(spanOf([0, 1]), (start, end) => (start < at && at < end ? 1 : 0), () => at);
     assert.deepEqual([narrow(0.3).solves, narrow(0.3).ended], [1, []]);
-    // Near a solved second the times beside it are quartered until it has room to both sides.
-    assert.deepEqual([narrow(0.01).solves, narrow(0.01).ended], [4, []]);
+    // Near a solved second the times beside it are quartered, and what is left behind three of them is told.
+    assert.deepEqual([narrow(0.1).solves, narrow(0.1).ended], [2, []]);
+    assert.deepEqual([narrow(0.01).solves, narrow(0.01).ended.length], [3, 1]);
   });
 
-  test("misses that lie together get one second", (): void => {
-    const other: IAutoMovieResolvedViolation = { ...missOf(0, 1, 1), statement: 4, worst: 0.55 };
+  test("several misses in one time get one second at a check", (): void => {
+    const other: IAutoMovieResolvedViolation = { ...missOf(0, 1, 1), statement: 4, worst: 0.7 };
     assert.deepEqual(halveSpan(spanOf([0, 1]), [missOf(0, 1, 1), other], IDS).work.between, [0.5]);
-    assert.deepEqual(halveSpan(spanOf([0, 1]), [missOf(0, 1, 1), { ...other, worst: 0.7 }], IDS).work.between, [0.5, 0.7]);
   });
 
   test("a miss between two seconds goes on where only one of them could not be met", (): void => {

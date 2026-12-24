@@ -39,10 +39,11 @@ import { valueOrBefore } from "./valueOrBefore";
  * The joints change where the mass lies and what they turn, and the mass changes where the
  * joints have to reach. So the masses are moved again over the corrected joints, but only while
  * something tips over: a load that lies elsewhere and still inside of the contacts breaks
- * nothing. Each round begins at the same movement, so no correction lies on another one.
+ * nothing. Each repair begins at the same movement, so no correction lies on another one, and it is
+ * asked with everything that was missed before it. It goes on only while all misses together fall.
  *
  * What comes too near something else is led around it over the moved masses, because their roots
- * carry everything that hangs on them. Where the corrected joints come too near again, a further round
+ * carry everything that hangs on them. Where the corrected joints come too near again, a repair
  * asks for what was missing beside the gap.
  *
  * A limit of speed or acceleration that every way through the poses passes comes before the balance.
@@ -69,8 +70,7 @@ export function settleStep(
   let played: number = 0;
   const settled: IAutoMovieStagingResult<
     { readonly type: "best"; readonly round: IStepRound; readonly ended: readonly IRound.IEnded[] } | IRetimed
-  > = runRounds<ILists, IStepRound>({
-    lists: { masses: [], gaps: led.gaps ?? [], spans: [], grown: 0 },
+  > = runRounds<IStepRound>({
     play,
     tell: declared.passes.tell,
   });
@@ -103,8 +103,9 @@ export function settleStep(
 
   function play(
     best: IStepRound | null,
-    lists: ILists,
   ): IAutoMovieStagingResult<IStepRound | IRetimed> {
+    const lists: ILists = best?.lists ??
+      { masses: [], gaps: led.gaps ?? [], spans: [], grown: 0 };
     const read: IMovement = best?.corrected.movement ?? led;
     const { timed, release } = holdFindings(declared);
     // An influence is measured along the way that the bodies have now, so each round measures it again.
@@ -186,7 +187,6 @@ export function settleStep(
       distances.measured,
       true,
     );
-    const nearer: readonly IRound.Kind[] = pairs.grown ? ["clearance"] : [];
     return {
       success: true,
       value: {
@@ -199,8 +199,10 @@ export function settleStep(
             : uniteSpans([...larger, ...lists.spans]),
           grown: lists.grown + grown,
         },
-        grown: [...(isAsked ? ["momentum" as const] : []), ...nearer],
-        open: [...(isMoved || isAsked ? ["momentum" as const] : []), ...nearer],
+        open: [
+          ...(isMoved || isAsked ? ["momentum" as const] : []),
+          ...(pairs.grown ? ["clearance" as const] : []),
+        ],
         corrected: corrected.value,
         held: moved.held,
         tipped: tipped.violations,
@@ -227,7 +229,10 @@ interface ILists {
 }
 
 /** One round with its movement. */
-interface IStepRound extends IRound<ILists> {
+interface IStepRound extends IRound {
+  /** What a repair of it is asked with. */
+  readonly lists: ILists;
+
   readonly corrected: ICorrected;
   readonly held: readonly IAutoMovieStagingHeld[];
 
@@ -247,7 +252,7 @@ interface ISettled extends ICorrected {
   readonly held: readonly IAutoMovieStagingHeld[];
 }
 
-/** Tell what is still missed of a kind whose rounds were used up. */
+/** Tell what is still missed of a kind when the work ends. */
 function stopped(
   { staging }: ITimed,
   { kind, rounds }: IRound.IEnded,
@@ -256,11 +261,9 @@ function stopped(
   const missed: readonly IAutoMovieResolvedViolation[] =
     kind === "momentum"
       ? tipped
-      : kind === "clearance"
-        ? corrected.look.checked.violations.filter((one) =>
-            isTooNear(staging, one),
-          )
-        : [];
+      : corrected.look.checked.violations.filter((one) =>
+          isTooNear(staging, one),
+        );
   if (missed.length === 0) return [];
   const worst = missed.reduce(
     (one, other) => (other.remains.value < one.remains.value ? other : one),

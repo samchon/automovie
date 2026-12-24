@@ -7,98 +7,73 @@ import type { IRound } from "./IRound";
 import { runRounds } from "./runRounds";
 import { stagingFinding } from "./stagingFinding";
 
-/** What was found so far, by name. */
-type Lists = readonly string[];
-
-interface INamed extends IRound<Lists> {
+interface INamed extends IRound {
   readonly name: string;
-}
-
-/** What a round of the script finds beside what is known. */
-interface IScript {
-  readonly score: IMovementScore;
-  readonly finds?: readonly string[];
-  readonly grown?: readonly IRound.Kind[];
-  readonly open?: readonly IRound.Kind[];
 }
 
 const TIPS: IMovementScore = [{ rank: 300, misses: [4] }];
 const COLLIDES: IMovementScore = [{ rank: 200, misses: [2] }];
 
-/** Run the rounds of a script and tell which movement is kept and what each round was asked with. */
-function run(script: (round: number, best: string | null, lists: Lists) => IScript | null): {
+/** Run the rounds of a script and tell which movement is kept and from which one each round began. */
+function run(script: (round: number) => IRound | null): {
   readonly kept: string;
-  readonly asked: readonly (readonly [best: string | null, lists: Lists])[];
+  readonly from: readonly (string | null)[];
   readonly ended: readonly IRound.IEnded[];
   readonly told: number;
 } {
-  const asked: (readonly [string | null, Lists])[] = [];
+  const from: (string | null)[] = [];
   let told: number = 0;
-  const result = runRounds<Lists, INamed>({
-    lists: [],
+  const result = runRounds<INamed>({
     tell: () => ++told,
-    play: (best, lists): IAutoMovieStagingResult<INamed> => {
-      const name: string = `${asked.length}`;
-      const answer: IScript | null = script(asked.length, best?.name ?? null, lists);
-      asked.push([best?.name ?? null, lists]);
-      if (answer === null)
-        return {
-          success: false,
-          value: null,
-          errors: [stagingFinding({ kind: "uncalculated", segments: [], value: null, expected: "A movement", reason: "None.", fix: "None." })],
-        };
-      const { score, finds = [], grown = [], open = [] } = answer;
-      return { success: true, value: { name, score, lists: [...lists, ...finds], grown, open } };
+    play: (best): IAutoMovieStagingResult<INamed> => {
+      const name: string = `${from.length}`;
+      const answer: IRound | null = script(from.length);
+      from.push(best?.name ?? null);
+      return answer === null
+        ? {
+            success: false,
+            value: null,
+            errors: [stagingFinding({ kind: "uncalculated", segments: [], value: null, expected: "A movement", reason: "None.", fix: "None." })],
+          }
+        : { success: true, value: { name, ...answer } };
     },
   });
   assert.ok(result.success && result.value.type === "best");
-  return { kept: result.value.round.name, asked, ended: result.value.ended, told };
+  return { kept: result.value.round.name, from, ended: result.value.ended, told };
 }
 
 describe("The rounds of one step", (): void => {
-  test("a movement without a miss ends them at once", (): void => {
-    const { kept, asked } = run(() => ({ score: [], open: ["momentum"] }));
-    assert.deepEqual([kept, asked.length], ["0", 1]);
+  test("a movement without a miss, and one that no round could mend, end them at once", (): void => {
+    for (const round of [{ score: [], open: ["momentum"] }, { score: TIPS, open: [] }] as const) {
+      const { kept, from, ended } = run(() => round);
+      assert.deepEqual([kept, from, ended], ["0", [null], []]);
+    }
   });
 
-  test("a repair that breaks something stronger is not taken, and the next one knows of both", (): void => {
-    const script: readonly IScript[] = [
+  test("each repair begins at the better movement before it", (): void => {
+    const script: readonly IRound[] = [
+      { score: COLLIDES, open: ["clearance"] },
       { score: TIPS, open: ["momentum"] },
-      { score: COLLIDES, finds: ["pair"], grown: ["clearance"], open: ["clearance"] },
-      { score: [] },
+      { score: [], open: [] },
     ];
-    const { kept, asked } = run((round) => script[round]!);
-    assert.equal(kept, "2");
-    assert.deepEqual(asked, [[null, []], ["0", []], ["0", ["pair"]]]);
+    const { kept, from, ended } = run((round) => script[round]!);
+    assert.deepEqual([kept, from, ended], ["2", [null, "0", "1"], []]);
   });
 
-  test("the first of two equal movements is kept, and nothing new ends the work", (): void => {
-    const { kept, asked, ended } = run(() => ({ score: TIPS, open: ["momentum"] }));
-    assert.deepEqual([kept, asked.length, ended], ["0", 2, []]);
+  test("a repair that breaks something stronger is not taken, and what is open is told", (): void => {
+    const { kept, from, ended } = run((round) => (round === 0 ? { score: TIPS, open: ["momentum"] } : { score: COLLIDES, open: ["clearance"] }));
+    assert.deepEqual([kept, from.length, ended], ["0", 2, [{ kind: "momentum", rounds: 1 }]]);
   });
 
-  test("a kind that is used up is named while its movement still misses", (): void => {
-    const { kept, asked, ended } = run((round) => ({ score: [{ rank: 300, misses: [9 - round] }], open: ["momentum"] }));
-    assert.deepEqual([kept, asked.length, ended], ["2", 3, [{ kind: "momentum", rounds: 2 }]]);
+  test("the first of two equal movements is kept", (): void => {
+    const { kept, from } = run(() => ({ score: TIPS, open: ["momentum"] }));
+    assert.deepEqual([kept, from.length], ["0", 2]);
   });
 
-  test("they end by their counts whatever is found", (): void => {
-    const all: readonly IRound.Kind[] = ["momentum", "clearance", "load"];
-    // Each round opens another kind, so that no two share one.
-    const { asked, ended } = run((round) => ({
-      score: [{ rank: 300, misses: [99 - round] }],
-      finds: [`${round}`],
-      grown: [all[round % 3]!],
-      open: [all[round % 3]!],
-    }));
-    assert.ok(asked.length <= 6);
-    assert.equal(ended.length, 1);
-  });
-
-  test("in which order kinds are named changes nothing", (): void => {
-    const orders: readonly (readonly IRound.Kind[])[] = [["momentum", "clearance"], ["clearance", "momentum"]];
-    const [one, other] = orders.map((open) => run((round) => ({ score: [{ rank: 300, misses: [9 - round] }], open })));
-    assert.deepEqual([one!.kept, one!.asked], [other!.kept, other!.asked]);
+  test("they end by their count while they still get better", (): void => {
+    const { kept, from, ended } = run((round) => ({ score: [{ rank: 300, misses: [9 - round] }], open: ["momentum", "clearance"] }));
+    assert.deepEqual([kept, from.length], ["2", 3]);
+    assert.deepEqual(ended, [{ kind: "momentum", rounds: 2 }, { kind: "clearance", rounds: 2 }]);
   });
 
   test("a later round without a movement is told and leaves the best one", (): void => {

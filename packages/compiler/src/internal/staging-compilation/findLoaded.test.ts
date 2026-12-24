@@ -36,9 +36,9 @@ const pulls = (newtons: number): IOutside => ({
 describe("Loads that a step has not counted", (): void => {
   const known: readonly IOutside[] = [EMPTY_OUTSIDE, EMPTY_OUTSIDE];
 
-  test("the first step of a body that is pulled answers, with the time of the pull", (): void => {
+  test("a body that is pulled answers, with the time of the pull", (): void => {
     const found = findLoaded(timed, known, pulls(MASS * G))!;
-    assert.deepEqual([found.step, found.bodies, found.interval], [1, [1], { start: 1, end: 2 }]);
+    assert.deepEqual([found.bodies, found.interval], [[1], { start: 1, end: 2 }]);
     // A pull as great as the weight tips the body by its whole reach.
     assert.ok(found.off >= HALF, `${found.off} m`);
   });

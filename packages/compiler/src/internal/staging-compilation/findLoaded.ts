@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryGravity,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -19,6 +20,7 @@ import { reachOf } from "./reachOf";
  *
  * A force counts where it moves the balance of its body by more than the tolerance of a place: beside
  * the weight it tips a body by its share of the height. The measuring of an influence has the same bound.
+ * The weight is that under standard gravity, whatever gravity the staging has.
  *
  * A body that no step of the leg moves is no answer, because nothing would come out otherwise.
  *
@@ -52,7 +54,7 @@ export function findLoaded(
       ];
       if (before.length === 0 && after.length === 0) continue;
       const weight: number = rig.rig.links.reduce((sum, { mass, solids }) => sum + (mass ?? AutoMoviePhysicsMassAssuming.assume({ solids })).mass, 0) *
-        STANDARD;
+        AutoMovieGeometryGravity.STANDARD;
       const reach: number = reachOf(passes, rig);
       if (!(weight > 0)) continue;
       const borders: readonly number[] = [...new Set([time.start, time.end, ...[...before, ...after].flatMap((
@@ -80,9 +82,8 @@ export function findLoaded(
         const off: number = Math.max(force, moment) / weight;
         if (off <= distance) continue;
         found = found === null
-          ? { step, bodies: [body], interval: { start, end }, off }
+          ? { bodies: [body], interval: { start, end }, off }
           : {
-              step: Math.min(found.step, step),
               bodies: found.bodies.includes(body) ? found.bodies : [...found.bodies, body],
               interval: { start: Math.min(found.interval.start, start), end: Math.max(found.interval.end, end) },
               off: Math.max(found.off, off),
@@ -95,14 +96,8 @@ export function findLoaded(
 
 type IForce = IOutside.IForce;
 
-/** Metres per second squared by which a mass counts as a weight, whatever gravity the staging has. */
-const STANDARD: number = 9.80665;
-
 /** Bodies that were settled with other loads than those that they get. */
 interface ILoaded {
-  /** The first step that has settled one of them. */
-  readonly step: number;
-
   /** Numbers of the bodies. */
   readonly bodies: readonly number[];
 

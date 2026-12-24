@@ -1,9 +1,9 @@
 import type {
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSpan,
 } from "@automovie/interface";
 
-import type { IHalved } from "./IHalved";
 import type { IPasses } from "./IPasses";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISwing } from "./ISwing";
@@ -31,8 +31,8 @@ export interface ISpanWork {
   /** What of these was joined otherwise than it was solved. It counts when they are played. */
   readonly findings: readonly IPasses.IFinding[];
 
-  /** Times between its seconds that were halved, with what was missed in them. */
-  readonly halved: readonly IHalved[];
+  /** Times between its seconds that were divided. One that was divided twice lies in another one. */
+  readonly halved: readonly IAutoMovieMotionInterval[];
 
   /**
    * The corrections of the other spans on which its seconds were solved, or `null` before the
