@@ -845,6 +845,138 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "implement-cannon-bored-field-gun": {
+    create: () =>
+      AutoMovieArchetypeCannon.create(
+        {
+          location: { file: "src/executable/cases/implementCases.ts", line: 660, column: 7 },
+          ...FIREARM_SIEGE_INPUTS.cannon.fieldGun,
+          build: { handspike: 0.7, stockDepth: 0.6 },
+        },
+        1,
+      ),
+    promises: [
+      {
+        name: "a rammer runs down the bore to its bottom",
+        read: {
+          type: "crossings",
+          from: { site: "muzzle", offset: { y: 0.1 } },
+          to: { site: "muzzle", offset: { y: -57.4 * 0.0254 } },
+        },
+        most: 0,
+      },
+      {
+        name: "the breech closes the bore",
+        read: {
+          type: "crossings",
+          from: { site: "muzzle", offset: { y: 0.1 } },
+          to: { site: "muzzle", offset: { y: -58 * 0.0254 } },
+        },
+        least: 1,
+      },
+      {
+        name: "the stated share of the handspike stands behind the trail",
+        read: { type: "size", site: "handspike", of: "length" },
+        equals: 0.7 * 53 * 0.0254,
+        within: 1e-9,
+      },
+    ],
+  },
+
+  "implement-cannon-small-naval-gun": {
+    create: () =>
+      AutoMovieArchetypeCannon.create({
+        location: { file: "src/executable/cases/implementCases.ts", line: 700, column: 7 },
+        kind: "navalGun", sizes: "specimen",
+        length: 1.8, bore: 0.1, ball: 0.096, mass: 900,
+        frontWheelDiameter: 0.36, wheelDiameter: 0.3, recoil: 1.5,
+        build: {
+          tube: 2.4, bottom: 1.5, elevation: 8, depression: 3,
+          carriage: { length: 1.2, width: 0.6, height: 0.4, trucks: 0.6 },
+        },
+      }),
+    state: { elevation: 0 },
+    promises: [
+      partReaches("carriage", "x", "max", 0.3),
+      partReaches("carriage", "y", "max", 0.58),
+      partReaches("tube", "z", "max", 0.9),
+      partReaches("truck-fore-left", "z", "center", 0.36),
+      ...placedAt("muzzle", { x: 0, y: 0.58, z: 0.9 }),
+      {
+        name: "the bore ends one and a half of its widths before the breech",
+        read: { type: "size", site: "muzzle", of: "depth" },
+        equals: 1.65,
+        within: 1e-9,
+      },
+      {
+        name: "a ball rolls down the bore",
+        read: {
+          type: "crossings",
+          from: { site: "muzzle", offset: { y: 0.1 } },
+          to: { site: "muzzle", offset: { y: -1.64 } },
+        },
+        most: 0,
+      },
+    ],
+  },
+
+  "implement-cannon-own-mortar": {
+    create: () =>
+      AutoMovieArchetypeCannon.create({
+        location: { file: "src/executable/cases/implementCases.ts", line: 740, column: 7 },
+        kind: "mortar", sizes: "specimen",
+        bore: 0.2, length: 0.5, bedLength: 0.9, bedWidth: 0.6, mass: 400,
+        build: { tube: 1.6, bed: 0.3, mortar: 0.35 },
+      }),
+    promises: [
+      partReaches("bed", "y", "max", 0.18),
+      partReaches("bed", "x", "max", 0.3),
+      ...placedAt("muzzle", {
+        x: 0,
+        y: 0.39 + 0.25 * Math.SQRT1_2,
+        z: 0.25 * Math.SQRT1_2,
+      }),
+      {
+        name: "a bomb drops down the bore",
+        read: {
+          type: "crossings",
+          from: { site: "muzzle", offset: { y: 0.1 } },
+          to: { site: "muzzle", offset: { y: -0.29 } },
+        },
+        most: 0,
+      },
+    ],
+  },
+
+  "implement-cannon-own-swivel-gun": {
+    create: () =>
+      AutoMovieArchetypeCannon.create({
+        location: { file: "src/executable/cases/implementCases.ts", line: 775, column: 7 },
+        kind: "swivelGun", sizes: "specimen",
+        bore: 0.04, length: 0.8, mass: 28,
+        build: { swivel: { pin: 0.2, arm: 0.1, spread: 0.1, tilt: 45, tiller: 0.3 } },
+      }),
+    state: { elevation: 45 },
+    promises: [
+      // Its middle turns 0.3 m up, and the muzzle 0.4 m ahead of that.
+      ...placedAt("muzzle", {
+        x: 0,
+        y: 0.3 + 0.4 * Math.SQRT1_2,
+        z: 0.4 * Math.SQRT1_2,
+      }),
+    ],
+  },
+
+  "implement-cannon-model-beside-own-sizes": {
+    create: () =>
+      AutoMovieArchetypeCannon.create({
+        location: { file: "src/executable/cases/implementCases.ts", line: 796, column: 7 },
+        kind: "mortar", model: "coehorn24", sizes: "specimen",
+        bore: 0.2, length: 0.5, bedLength: 0.9, bedWidth: 0.6, mass: 400,
+      }),
+    refused: true,
+  },
+
   "implement-stage-matchlock": {
     create: () =>
       AutoMovieArchetypeStageMatchlock.create({

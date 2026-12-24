@@ -6,9 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { CANNON_PIECES_SIZES } from "../stage-mechanisms/CANNON_PIECES_SIZES";
+import { declareBoredTube } from "./declareBoredTube";
 
 type Dimension = AutoMovieArchetypeCannon.Dimension;
 type Quantity =
@@ -27,12 +29,12 @@ export function declareSwivelGun(
   location: IAutoMovieCompilerLocation,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
+  own?: Partial<AutoMovieArchetypeCannon.ISwivelGunBuild>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
-  const { swivel, tube, vent } = CANNON_PIECES_SIZES;
+  const { swivel, tube, bottom, vent } = { ...CANNON_PIECES_SIZES, ...own };
   const iron: string = "#3f4246";
   const length: Quantity = dim("length");
   const outer: Quantity = scaled(0.5 * tube, dim("bore"));
-  const half: Quantity = scaled(0.5, length);
   const top = { part: "pin", align: { y: "max" } } as const;
   return {
     type: "model",
@@ -78,16 +80,14 @@ export function declareSwivelGun(
           },
         }),
       ),
-      {
-        id: "tube",
-        color: "#8c6a3a",
-        shape: {
-          type: "strut",
-          radius: outer,
-          from: { ...top, offset: { y: swivel.arm, z: scaled(-1, half) } },
-          to: { ...top, offset: { y: swivel.arm, z: half } },
-        },
-      },
+      declareBoredTube(
+        "tube",
+        "#8c6a3a",
+        outer,
+        dim("bore"),
+        scaled(bottom, dim("bore")),
+        length,
+      ),
       {
         id: "tiller",
         color: "#6b5a3e",
@@ -105,6 +105,14 @@ export function declareSwivelGun(
     ],
     connections: [
       { parent: { part: null }, child: { part: "pin", align: { y: "min" } } },
+      {
+        parent: {
+          ...top,
+          offset: { y: swivel.arm },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        child: { part: "tube", align: { y: "center" } },
+      },
     ],
     joints: [
       {
@@ -124,6 +132,7 @@ export function declareSwivelGun(
         kind: "hinge",
         at: {
           part: "tube",
+          align: { y: "center" },
           axes: "model",
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
@@ -144,6 +153,7 @@ export function declareSwivelGun(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
+        depth: difference(length, scaled(bottom, dim("bore"))),
       },
       {
         id: "vent",

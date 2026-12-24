@@ -5,8 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { FIELD_GUN_SHARES } from "../../internal/firearm-geometry/FIELD_GUN_SHARES";
 import { CANNON_BANDS } from "../../internal/stage-mechanisms/CANNON_BANDS";
 import { CANNON_MODELS } from "../../internal/stage-mechanisms/CANNON_MODELS";
+import { CANNON_PIECES_SIZES } from "../../internal/stage-mechanisms/CANNON_PIECES_SIZES";
 import { CANNON_UNITS } from "../../internal/stage-mechanisms/CANNON_UNITS";
 import { createCannonArchetype } from "../../internal/stage-mechanisms/createCannonArchetype";
 
@@ -119,7 +121,7 @@ export namespace AutoMovieArchetypeCannon {
    *
    * - `muzzle`: the muzzle's face, a socket the sponge, the cartridge, the ball
    *   and the rammer enter, `+Y` out along the bore, its `depth` the bore's
-   *   length on the field gun; it rides `elevation`.
+   *   length; it rides `elevation`.
    * - `vent`: the vent's outer orifice, a socket the priming wire and the primer
    *   enter, `+Y` out along the vent; it rides `elevation`.
    * - `primer`: the friction primer's wire eye at its long tube's top, standing
@@ -229,9 +231,106 @@ export namespace AutoMovieArchetypeCannon {
     /** Which read mortar; drawn from the seed when absent. The guns have none. */
     model?: IKindModels[K];
 
+    /**
+     * `published`, the read piece, when absent; a `specimen` is another gun of its
+     * kind, whose sizes the author states. The field gun is the read one only.
+     */
+    sizes?: K extends "fieldGun" ? "published" : "published" | "specimen";
+
+    /** Sizes in place of the kind's in `BUILDS`. */
+    build?: Partial<IKindBuilds[K]>;
+
     /** The model's id, unique in a scene; `cannon` when absent. */
     id?: string;
   }
+
+  /** What each kind is made of beside its dimensions. */
+  export interface IKindBuilds {
+    /** The field gun's unread parts. */
+    fieldGun: IFieldGunBuild;
+
+    /** A naval gun's tube and carriage. */
+    navalGun: INavalGunBuild;
+
+    /** A mortar's tube and bed. */
+    mortar: IMortarBuild;
+
+    /** A swivel gun's tube, yoke and tiller. */
+    swivelGun: ISwivelGunBuild;
+  }
+
+  /** The 6-pdr's parts without a published figure, all shares. */
+  export interface IFieldGunBuild {
+    /** The cascabel's knob radius over the base-ring's. */
+    cascabel: number;
+
+    /** The stock's depth over its width. */
+    stockDepth: number;
+
+    /** A spoke's radius over the tire's width. */
+    spoke: number;
+
+    /** The nave's radius over the axle arm's, and its length over the tire's width. */
+    nave: number;
+    naveLength: number;
+
+    /** The share of the trail handspike that stands behind the trail's end. */
+    handspike: number;
+  }
+
+  /** A cast tube round its bore. */
+  export interface ITubeBuild {
+    /** The tube's outside radius over the bore's. */
+    tube: number;
+
+    /** The solid breech behind the bore, in bore diameters. */
+    bottom: number;
+
+    /** The vent ahead of the breech's end, a share of the tube's length. */
+    vent: number;
+  }
+
+  /** A naval gun's tube and carriage. */
+  export interface INavalGunBuild extends ITubeBuild {
+    /** The trunnions behind the tube's middle, a share of its length. */
+    trunnion: number;
+
+    /**
+     * The carriage's length, width and height of its cheeks, metres, and its
+     * trucks' spacing along it as a share of its length.
+     */
+    carriage: { length: number; width: number; height: number; trucks: number };
+
+    /** How far the quoin lets the muzzle rise and sink, degrees. */
+    elevation: number;
+    depression: number;
+  }
+
+  /** A mortar's tube and bed. */
+  export interface IMortarBuild extends ITubeBuild {
+    /** The trunnions above the bed's top, a share of the bed's width. */
+    mortar: number;
+
+    /** The bed's height, a share of its width. */
+    bed: number;
+  }
+
+  /** A swivel gun's tube, yoke and tiller. */
+  export interface ISwivelGunBuild extends ITubeBuild {
+    /**
+     * The pin above its socket, the yoke's arms' height and spread, metres, the
+     * tilt either way, degrees, and the tiller's length, metres.
+     */
+    swivel: { pin: number; arm: number; spread: number; tilt: number; tiller: number };
+  }
+
+  /** The stock builds: all of them are authored. */
+  export const BUILDS: Readonly<{ [K in Kind]: Readonly<IKindBuilds[K]> }> = {
+    fieldGun: FIELD_GUN_SHARES,
+    navalGun: CANNON_PIECES_SIZES,
+    mortar: CANNON_PIECES_SIZES,
+    swivelGun: CANNON_PIECES_SIZES,
+  };
 
   /** The range of each dimension a model leaves open, by kind. */
   export const BANDS: Readonly<

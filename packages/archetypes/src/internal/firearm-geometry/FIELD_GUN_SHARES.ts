@@ -1,3 +1,5 @@
+import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+
 /**
  * Authored shares for the parts of the 6-pdr field gun without a published
  * figure.
@@ -13,12 +15,7 @@
  *   rings is not given (searched: the 1861 Ordnance Manual's handspike table
  *   and Plate 2, Gibbon).
  */
-export const FIELD_GUN_SHARES: Readonly<
-  Record<
-    "cascabel" | "stockDepth" | "spoke" | "nave" | "naveLength" | "handspike",
-    number
-  >
-> = {
+export const FIELD_GUN_SHARES: Readonly<AutoMovieArchetypeCannon.IFieldGunBuild> = {
   cascabel: 0.5,
   stockDepth: 0.75,
   spoke: 0.25,

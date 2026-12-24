@@ -7,10 +7,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { CANNON_PIECES_SIZES } from "../stage-mechanisms/CANNON_PIECES_SIZES";
+import { declareBoredTube } from "./declareBoredTube";
 
 type Dimension = AutoMovieArchetypeCannon.Dimension;
 type Quantity =
@@ -29,9 +31,12 @@ export function declareNavalGun(
   location: IAutoMovieCompilerLocation,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
+  own?: Partial<AutoMovieArchetypeCannon.INavalGunBuild>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
-  const { carriage, tube, trunnion, vent, elevation, depression } =
-    CANNON_PIECES_SIZES;
+  const { carriage, tube, bottom, trunnion, vent, elevation, depression } = {
+    ...CANNON_PIECES_SIZES,
+    ...own,
+  };
   const wood: string = "#6b5a3e";
   const length: Quantity = dim("length");
   const outer: Quantity = scaled(0.5 * tube, dim("bore"));
@@ -39,7 +44,6 @@ export function declareNavalGun(
   const hind: Quantity = scaled(0.5, dim("wheelDiameter"));
   // The carriage clears its taller trucks.
   const bed: Quantity = { operator: "max", left: fore, right: hind };
-  const muzzle: Quantity = scaled(0.5, length);
   const trucks = [
     {
       id: "truck-fore-left",
@@ -122,29 +126,27 @@ export function declareNavalGun(
           };
         },
       ),
-      {
-        id: "tube",
-        color: "#3f4246",
-        shape: {
-          type: "strut",
-          radius: outer,
-          from: {
-            part: "carriage",
-            align: { y: "max" },
-            offset: { z: scaled(-1, muzzle) },
-          },
-          to: {
-            part: "carriage",
-            align: { y: "max" },
-            offset: { z: muzzle },
-          },
-        },
-      },
+      declareBoredTube(
+        "tube",
+        "#3f4246",
+        outer,
+        dim("bore"),
+        scaled(bottom, dim("bore")),
+        length,
+      ),
     ],
     connections: [
       {
         parent: { part: null, offset: { y: bed } },
         child: { part: "carriage", align: { y: "min" } },
+      },
+      {
+        parent: {
+          part: "carriage",
+          align: { y: "max" },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        child: { part: "tube", align: { y: "center" } },
       },
     ],
     joints: [
@@ -186,6 +188,7 @@ export function declareNavalGun(
         kind: "hinge",
         at: {
           part: "tube",
+          align: { y: "center" },
           axes: "model",
           offset: { z: scaled(-trunnion, length) },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
@@ -207,6 +210,7 @@ export function declareNavalGun(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
+        depth: difference(length, scaled(bottom, dim("bore"))),
       },
       {
         id: "vent",

@@ -1,19 +1,23 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { FIELD_GUN_SHARES } from "./FIELD_GUN_SHARES";
+import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 import { FIELD_GUN_TUBE } from "./FIELD_GUN_TUBE";
+import { declareBoredTube } from "./declareBoredTube";
 
 /**
  * The 6-pdr's bronze tube about its trunnions' axis, its muzzle toward `+Z`.
  *
  * Its centre of mass lies behind the trunnions by the measured preponderance,
- * the weight its breech bears on a support at the rear of the base-ring.
+ * the weight its breech bears on a support at the rear of the base-ring. The
+ * bore runs its read length into the breech.
  */
 export function declareFieldGunTube(
   location: IAutoMovieCompilerLocation,
+  shares: AutoMovieArchetypeCannon.IFieldGunBuild,
 ): IAutoMovieModelDeclaration {
   const front: number = FIELD_GUN_TUBE.trunnionToFace;
   const ring: number = FIELD_GUN_TUBE.baseRing - front;
@@ -22,6 +26,9 @@ export function declareFieldGunTube(
     0.5 * FIELD_GUN_TUBE.rimbases + FIELD_GUN_TUBE.trunnionLength;
   const breech: number = 0.5 * FIELD_GUN_TUBE.breech;
   const color: string = "#8c6a3a";
+  const forward = {
+    facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+  } as const;
   return {
     type: "model",
     location,
@@ -29,22 +36,20 @@ export function declareFieldGunTube(
     name: "tube",
     draw: { family: "fieldGunTube", units: {} },
     parts: [
-      {
-        id: "breech",
+      declareBoredTube(
+        "breech",
         color,
-        shape: {
-          type: "strut",
-          radius: breech,
-          from: { part: null, offset: { z: -ring } },
-          to: { part: null },
-        },
-      },
+        breech,
+        FIELD_GUN_TUBE.bore,
+        FIELD_GUN_TUBE.baseRing - FIELD_GUN_TUBE.boreLength,
+        ring,
+      ),
       {
         id: "cascabel",
         color,
         shape: {
           type: "strut",
-          radius: FIELD_GUN_SHARES.cascabel * breech,
+          radius: shares.cascabel * breech,
           from: { part: null, offset: { z: -end } },
           // Up to the base ring, where the breech starts.
           to: { part: "breech", align: { y: "min" } },
@@ -54,22 +59,34 @@ export function declareFieldGunTube(
         id: "chase",
         color,
         shape: {
-          type: "strut",
-          radius: 0.5 * FIELD_GUN_TUBE.swell,
-          from: { part: null },
-          to: { part: null, offset: { z: front } },
+          type: "tube",
+          segments: 30,
+          radii: "face",
+          stations: [0, front].map((y) => ({
+            y,
+            outer: 0.5 * FIELD_GUN_TUBE.swell,
+            inner: 0.5 * FIELD_GUN_TUBE.bore,
+          })),
         },
       },
-      {
-        id: "trunnions",
+      // One on each side, from the tube's wall out.
+      ...([1, -1] as const).map((side): IAutoMovieModelElement => ({
+        id: side === 1 ? "trunnion-left" : "trunnion-right",
         color,
         shape: {
           type: "strut",
           radius: 0.5 * FIELD_GUN_TUBE.trunnion,
-          from: { part: null, offset: { x: -across } },
-          to: { part: null, offset: { x: across } },
+          from: { part: null, offset: { x: (side * FIELD_GUN_TUBE.swell) / 2.2 } },
+          to: { part: null, offset: { x: side * across } },
         },
+      })),
+    ],
+    connections: [
+      {
+        parent: { part: null, offset: { z: -ring }, ...forward },
+        child: { part: "breech" },
       },
+      { parent: { part: null, ...forward }, child: { part: "chase" } },
     ],
     physics: {
       mass: FIELD_GUN_TUBE.mass,
