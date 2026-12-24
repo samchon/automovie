@@ -7,8 +7,6 @@ import type {
 import { HUMAN_BROW_LANDMARKS } from "../brow-appearance/HUMAN_BROW_LANDMARKS";
 import { spanHumanBrow } from "../brow-appearance/spanHumanBrow";
 import { HUMAN_DEFAULT_HAIRLINES } from "../scalp-hair/HUMAN_DEFAULT_HAIRLINES";
-import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { traceHumanOpeningRim } from "../skin-rig/traceHumanOpeningRim";
 import type { IHumanFaceLandmarks } from "./IHumanFaceLandmarks";
 import { unwrapHumanFacePoint } from "./unwrapHumanFacePoint";
@@ -43,13 +41,8 @@ export function locateHumanFaceLandmarks(
     >;
   },
 ): IHumanFaceLandmarks | null {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
-    skin.bodyMesh,
-  );
-  const positions: ArrayLike<number> = buffers?.positions ??
-    skin.bodyMesh.positions;
-  const indices: ArrayLike<number> | null = buffers?.indices ??
-    skin.bodyMesh.indices;
+  const positions: ArrayLike<number> = skin.bodyMesh.positions;
+  const indices: ArrayLike<number> | null = skin.bodyMesh.indices;
   const eyes: IAutoMovieResolvedBone[] = skin.restBones.filter(
     (bone: IAutoMovieResolvedBone): boolean => bone.bone === "leftEye" || bone.bone === "rightEye",
   );

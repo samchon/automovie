@@ -157,7 +157,7 @@ describe("measureRenderMorphs", (): void => {
     ]);
   });
 
-  test("reads prepared typed mesh buffers without firing lazy number[] boxing getters (#5148)", (): void => {
+  test("measures a mesh of typed arrays", (): void => {
     const positions: Float32Array = new Float32Array([
       0, 0, 0, 1, 0, 0, 0, 1, 0,
       2, 0, 0, 3, 0, 0, 2, 1, 0,
@@ -174,10 +174,12 @@ describe("measureRenderMorphs", (): void => {
     const reliefWeights: Float32Array = new Float32Array(6).fill(0.5);
     const indices: Uint16Array = new Uint16Array([0, 1, 2, 3, 4, 5]);
     const mesh: IAutoMovieMesh = {
-      positions: [],
-      normals: null,
-      uvs: null,
-      indices: null,
+      positions,
+      normals,
+      uvs,
+      colors,
+      reliefWeights,
+      indices,
       targets: [
         {
           name: "lift",
@@ -195,29 +197,6 @@ describe("measureRenderMorphs", (): void => {
         ),
       },
     };
-    let getterCalls: number = 0;
-    for (const key of [
-      "positions",
-      "normals",
-      "uvs",
-      "colors",
-      "reliefWeights",
-      "indices",
-    ] as const) {
-      Object.defineProperty(mesh, key, {
-        enumerable: true,
-        configurable: true,
-        get(): never {
-          ++getterCalls;
-          throw new Error(`Lazy getter "${key}" must not fire when prepared typed buffers exist.`);
-        },
-      });
-    }
-    Object.defineProperty(mesh, Symbol.for("automovie.preparedMeshBuffers"), {
-      value: { positions, normals, uvs, colors, reliefWeights, indices },
-      enumerable: false,
-      configurable: true,
-    });
     const model: IAutoMovieModel = {
       id: "typed-actor",
       name: null,
@@ -256,7 +235,6 @@ describe("measureRenderMorphs", (): void => {
       add: (): void => {},
     });
 
-    assert.equal(getterCalls, 0);
     assert.equal(morphResult.textures, 2);
     assert.equal(morphResult.bytes, 32);
     assert.equal(modelCost.vertices, 6);
@@ -408,18 +386,13 @@ describe("measureRenderMorphs", (): void => {
       });
     }
     const mesh: IAutoMovieMesh = {
-      positions: [],
+      positions,
       normals: null,
       uvs: null,
       indices: null,
       targets,
       skin: null,
     };
-    Object.defineProperty(mesh, Symbol.for("automovie.preparedMeshBuffers"), {
-      value: { positions },
-      enumerable: false,
-      configurable: true,
-    });
     const model: IAutoMovieModel = {
       id: "lod-60k",
       name: null,

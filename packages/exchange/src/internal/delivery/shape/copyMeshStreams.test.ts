@@ -4,7 +4,6 @@ import { test } from "vitest";
 
 import { copyMeshStreams } from "./copyMeshStreams";
 import { countMeshStreamBytes } from "./countMeshStreamBytes";
-import { detachShapeMesh } from "./detachShapeMesh";
 
 function panel(): IAutoMovieMesh {
   return {
@@ -48,22 +47,4 @@ test("owns and counts the further coordinate sets of a labelled panel", (): void
   assert.equal(countMeshStreamBytes(mesh) - countMeshStreamBytes(panel()), 8 * 12);
   mesh.moreUvs![1]![0] = 5;
   assert.equal(copy.moreUvs![1]![0], 1);
-});
-
-test("keeps colors, relief and structures of a machine part through an edit", (): void => {
-  const mesh: IAutoMovieMesh = {
-    ...panel(),
-    partSkin: { joints: ["lever"], binds: [], boneIndices: [], weights: [] },
-  };
-  const positions: number[] = [0, 0, 1, 1, 0, 1, 0, 1, 1];
-  const colors: Float32Array = Float32Array.from(mesh.colors!);
-  const reliefWeights: Float32Array = Float32Array.of(1, 0.5, 0);
-  const edited: IAutoMovieMesh = detachShapeMesh(mesh, { colors, reliefWeights }, { positions });
-  assert.equal(edited.positions, positions);
-  assert.equal(edited.normals, mesh.normals);
-  // The prepared arrays themselves, not copies of them.
-  assert.equal(edited.colors, colors);
-  assert.equal(edited.reliefWeights, reliefWeights);
-  assert.equal(edited.partSkin, mesh.partSkin);
-  assert.ok(!("contact" in edited));
 });

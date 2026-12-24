@@ -35,8 +35,6 @@ import type {
 
 import { humanResultFailure } from "../result/humanResultFailure";
 import { admitsHumanJawMix } from "./admitsHumanJawMix";
-import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
-import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 import { nameHumanSkinMiss } from "./nameHumanSkinMiss";
 import { prepareAdmitHumanSkinPose } from "./prepareAdmitHumanSkinPose";
 import { prepareHumanExpression } from "./prepareHumanExpression";
@@ -150,7 +148,7 @@ export function createHumanSkinInstance(
       )!;
       const inverse: IAutoMovieQuaternion = invQuat(rest.worldRotation);
       const local: ArrayLike<number> =
-        readPreparedMeshBuffers(eye.mesh)?.positions ?? eye.mesh.positions;
+        eye.mesh.positions;
       return {
         revision: -1,
         buffer: new Float64Array(local.length),
@@ -196,7 +194,7 @@ export function createHumanSkinInstance(
       placement
         ? undefined
         : AutoMovieGeometrySkinning.prepareSkinMeshInto(
-            viewPreparedMesh(mesh),
+            mesh,
             prepared.restBones,
             helpers,
           );
@@ -207,7 +205,7 @@ export function createHumanSkinInstance(
     return {
       revision: -1,
       buffer: new Float64Array(
-        (readPreparedMeshBuffers(mesh)?.positions ?? mesh.positions).length,
+        mesh.positions.length,
       ),
       pose: (
         out: Float64Array,
@@ -283,10 +281,7 @@ export function createHumanSkinInstance(
     ensureMorphs();
     if (bodyRevision === poseRevision) return positionBuffer!;
     positionBuffer ??= new Float64Array(
-      (
-        readPreparedMeshBuffers(prepared.bodyMesh)?.positions ??
-        prepared.bodyMesh.positions
-      ).length,
+      prepared.bodyMesh.positions.length,
     );
     if (body) {
       contact ??= body();
@@ -299,7 +294,7 @@ export function createHumanSkinInstance(
       );
     } else {
       skinInto ??= AutoMovieGeometrySkinning.prepareSkinMeshInto(
-        viewPreparedMesh(prepared.bodyMesh),
+        prepared.bodyMesh,
         prepared.restBones,
         helpers,
       );

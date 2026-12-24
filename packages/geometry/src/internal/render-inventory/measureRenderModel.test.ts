@@ -56,7 +56,7 @@ describe("measureRenderModel", (): void => {
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
       normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
       uvs: null,
-      indices: null,
+      indices: new Uint16Array([0, 1, 2]),
       skin: {
         method: "dual-quaternion",
         influences: 8,
@@ -67,11 +67,6 @@ describe("measureRenderModel", (): void => {
         ),
       },
     };
-    Object.defineProperty(mesh8, Symbol.for("automovie.preparedMeshBuffers"), {
-      value: { indices: new Uint16Array([0, 1, 2]) },
-      enumerable: false,
-      configurable: true,
-    });
     const cost8 = measureRenderModel(makeModel("skin8", mesh8), "hero");
     // 3 verts * (12 pos + 12 norm + 24 skin + 8 range) + 2 * 1 texels of 16 B for 3 pairs + 3 * 2 B Uint16 indices.
     assert.equal(
@@ -85,7 +80,7 @@ describe("measureRenderModel", (): void => {
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
       normals: null,
       uvs: null,
-      indices: null,
+      indices: new Uint32Array([0, 1, 2]),
       skin: null,
       partSkin: {
         joints: ["part"],
@@ -94,11 +89,6 @@ describe("measureRenderModel", (): void => {
         weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
       },
     };
-    Object.defineProperty(meshPartSkin, Symbol.for("automovie.preparedMeshBuffers"), {
-      value: { indices: new Uint32Array([0, 1, 2]) },
-      enumerable: false,
-      configurable: true,
-    });
     const costPartSkin = measureRenderModel(makeModel("part-skin", meshPartSkin), "hero");
     // 3 verts * (12 pos + 24 partSkin) + 3 * 4 B Uint32 indices = 108 + 12 = 120 B.
     assert.equal(
@@ -107,10 +97,11 @@ describe("measureRenderModel", (): void => {
         3 * AutoMovieGeometryIndexBytes,
     );
 
-    // The same mesh with five weights at its first vertex: 8 B of range a
+    // The same mesh without indices and with five weights at its first vertex: 8 B of range a
     // vertex and one texel for the fifth.
     const wide: IAutoMovieMesh = {
       ...meshPartSkin,
+      indices: null,
       partSkin: {
         joints: ["a", "b", "c", "d", "e"], binds: Array.from({ length: 5 }, () => IDENTITY), influences: 5,
         boneIndices: [0, 1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -125,17 +116,12 @@ describe("measureRenderModel", (): void => {
     // Large (> 65535 vertices) plain number[] indices upload as Uint32 (4 B/index).
     const largeVerts: number = 65536;
     const largeMesh: IAutoMovieMesh = {
-      positions: [],
+      positions: new Float32Array(largeVerts * 3),
       normals: null,
       uvs: null,
       indices: [0, 1, 65535],
       skin: null,
     };
-    Object.defineProperty(largeMesh, Symbol.for("automovie.preparedMeshBuffers"), {
-      value: { positions: new Float32Array(largeVerts * 3) },
-      enumerable: false,
-      configurable: true,
-    });
     const costLarge = measureRenderModel(makeModel("large-idx", largeMesh), "hero");
     assert.equal(
       costLarge.geometryBytes,

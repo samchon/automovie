@@ -25,7 +25,6 @@ import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium
 import type { IHumanHairCover } from "../scalp-hair/IHumanHairCover";
 import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
 import { prepareHumanHeadHair } from "../scalp-hair/prepareHumanHeadHair";
-import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import { createHumanSkinInstance } from "../skin-rig/createHumanSkinInstance";
 import { F_AVERAGE } from "../test/people/F_AVERAGE";
 import { M_AVERAGE } from "../test/people/M_AVERAGE";
@@ -120,7 +119,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     const roots: AutoMovieVector3Tuple[] = Array.from({ length: Math.min(count, 8000) }, (_: unknown, i: number) =>
       [way[3 * points * i]!, way[3 * points * i + 1]!, way[3 * points * i + 2]!]);
     const eyes: number = skin.restBones.find((frame) => frame.bone === "leftEye")!.worldPosition.y;
-    const { positions }: IAutoMovieMesh = viewPreparedMesh(skin.bodyMesh);
+    const { positions }: IAutoMovieMesh = skin.bodyMesh;
     for (const side of ["left", "right"] as const) {
       const owner: number = skin.owners.indexOf(`auricle.${side}`);
       const ear: AutoMovieVector3Tuple[] = [];
@@ -151,7 +150,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     const sets: readonly IHumanLashSet[] = lashes(skin);
     const others: readonly IHumanLashSet[] = lashes(decoded);
     const cards: readonly IHumanLashCards[] = sets.map((set) =>
-      coverHumanLashes(set, viewPreparedMesh(skin.bodyMesh).positions));
+      coverHumanLashes(set, skin.bodyMesh.positions));
     const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
     const replay: IAutoMovieHumanSkinInstance = decoded.instantiate();
     const rest: Float64Array[] = sets.map((set) => set.sample(instance.positions()).points);
@@ -215,7 +214,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     // Pose the parts with the skin's own evaluator, as its mouth parts are.
     const prepared: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(decoded)(BROWS);
     const sets: readonly IHumanLashSet[] = lashes(decoded).map((set) =>
-      coverHumanLashes(set, viewPreparedMesh(decoded.bodyMesh).positions).rails);
+      coverHumanLashes(set, decoded.bodyMesh.positions).rails);
     const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance({
       ...decoded,
       mouthMeshes: [...decoded.mouthMeshes, ...added.slice(1).map((part) => ({

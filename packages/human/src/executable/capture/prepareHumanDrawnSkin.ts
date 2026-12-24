@@ -2,7 +2,6 @@ import type { IAutoMovieHumanPreparedSkin, IAutoMovieMesh } from "@automovie/int
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import * as THREE from "three";
 
-import { readPreparedMeshBuffers } from "../../internal/skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanDrawnSkin } from "./IHumanDrawnSkin";
 import type { prepareHumanDrawSource } from "./prepareHumanDrawSource";
 
@@ -37,7 +36,7 @@ export function prepareHumanDrawnSkin(
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
   const revision: string = skin.revision;
   const count: number =
-    (readPreparedMeshBuffers(bodyMesh)?.positions ?? bodyMesh.positions).length / 3;
+    bodyMesh.positions.length / 3;
   // Morph regions keep the body's identity local transform, so every piece reads in one frame.
   const pieces: THREE.SkinnedMesh[] = [body, ...body.children].filter(
     (part: THREE.Object3D): part is THREE.SkinnedMesh => part instanceof THREE.SkinnedMesh &&

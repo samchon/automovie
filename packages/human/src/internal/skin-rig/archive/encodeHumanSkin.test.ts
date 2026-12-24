@@ -501,7 +501,7 @@ describe("prepared skin archive", (): void => {
       identity,
       tintedBytes.length,
     );
-    assert.deepEqual(restoredTinted.bodyMesh.colors, tinted.bodyMesh.colors);
+    assert.deepEqual(Array.from(restoredTinted.bodyMesh.colors!), tinted.bodyMesh.colors);
   });
 
   test("omits F64 material coordinates when encoded for draw-only archives", (): void => {

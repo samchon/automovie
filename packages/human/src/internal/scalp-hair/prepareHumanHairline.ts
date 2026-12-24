@@ -2,11 +2,11 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieHumanHairline,
   AutoMovieVector3Tuple,
+  IAutoMovieMesh,
   IAutoMovieMeshSkin,
 } from "@automovie/interface";
 
 import { HUMAN_EAR_OWNERS } from "../hair-surface/HUMAN_EAR_OWNERS";
-import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import { HUMAN_DEFAULT_HAIRLINES } from "./HUMAN_DEFAULT_HAIRLINES";
 import type { IHumanHairline } from "./IHumanHairline";
 import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
@@ -120,9 +120,7 @@ interface IFrame {
  * neck, so the box ends at the menton.
  */
 function frameHead(skin: IHumanHairlineSkin): IFrame {
-  const { positions }: ReturnType<typeof viewPreparedMesh> = viewPreparedMesh(
-    skin.bodyMesh,
-  );
+  const { positions }: IAutoMovieMesh = skin.bodyMesh;
   const binding: IAutoMovieMeshSkin | null = skin.bodyMesh.skin;
   if (binding === null) throw new Error("A hairline needs a skinned head.");
   const stride: number = binding.influences ?? 4;

@@ -9,7 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import type { IHumanHairCranium } from "./IHumanHairCranium";
 import { resolveHumanHeadCharts } from "./resolveHumanHeadCharts";
 
@@ -42,9 +41,7 @@ export function prepareHumanHairCranium(
   const left: IAutoMovieVector3 = joint("leftEye");
   const right: IAutoMovieVector3 = joint("rightEye");
   const neck: number = joint("neck").y;
-  const { positions, indices }: ReturnType<typeof viewPreparedMesh> = viewPreparedMesh(
-    skin.bodyMesh,
-  );
+  const { positions, indices }: IAutoMovieMesh = skin.bodyMesh;
   if (!indices || skin.coordinates.length !== positions.length)
     throw new Error("Draped hair requires indexed skin and material coordinates.");
 

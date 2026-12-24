@@ -28,7 +28,6 @@ import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTube
 import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
-import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
 import { isMorphRegionMesh } from "./isMorphRegionMesh";
 import { prepareSceneModel } from "./prepareSceneModel";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
@@ -1173,7 +1172,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     }
   });
 
-  test("preserves zero lazy boxing across prepareSceneModel, instantiate and prepareRenderContact (#5148)", (): void => {
+  test("draws and poses a model of typed arrays without writing them", (): void => {
     const model: IAutoMovieModel = createMorphRegionTubeModel();
     const geometry = model.parts[0]!.geometry;
     assert.equal(geometry.type, "mesh");
@@ -1183,37 +1182,20 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     const typedPositions: Float32Array = Float32Array.from(mesh.positions);
     const typedNormals: Float32Array = Float32Array.from(mesh.normals!);
     const typedIndices: Uint16Array = Uint16Array.from(mesh.indices!);
-    attachPreparedMeshBuffers(mesh, {
-      positions: typedPositions,
-      normals: typedNormals,
-      indices: typedIndices,
-    });
+    Object.assign(mesh, { positions: typedPositions, normals: typedNormals, indices: typedIndices });
+    const before: IAutoMovieMesh = structuredClone(mesh);
 
-    // Replace lazy getters with counting spies to assert zero boxing during prepare + instantiate + pose.
-    let boxingCalls: number = 0;
-    for (const key of ["positions", "normals", "indices"] as const) {
-      const desc = Object.getOwnPropertyDescriptor(mesh, key)!;
-      Object.defineProperty(mesh, key, {
-        enumerable: true,
-        configurable: true,
-        get(): unknown {
-          ++boxingCalls;
-          return desc.get!.call(mesh);
-        },
-        set: desc.set,
-      });
-    }
 
     const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const live: IAutoMovieRenderModelInstance = template.instantiate();
     try {
-      assert.equal(boxingCalls, 0);
+      assert.deepEqual(mesh, before);
       live.applyPose({
         skeleton: "tube-rig",
         root: null,
         joints: [{ bone: "spine", flexion: 90, abduction: null, twist: null }],
       });
-      assert.equal(boxingCalls, 0);
+      assert.deepEqual(mesh, before);
     } finally {
       live.dispose();
       template.dispose(true);
@@ -1736,7 +1718,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     }
   });
 
-  test("preserves zero lazy boxing and stable GPU resources across repeated applyShape + applyPose drags (#5148 + #5154)", (): void => {
+  test("keeps the arrays of the model and the GPU resources through repeated applyShape + applyPose drags (#5154)", (): void => {
     const model: IAutoMovieModel = createMorphRegionTubeModel();
     const geometry = model.parts[0]!.geometry;
     assert.equal(geometry.type, "mesh");
@@ -1746,25 +1728,9 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     const typedPositions: Float32Array = Float32Array.from(mesh.positions);
     const typedNormals: Float32Array = Float32Array.from(mesh.normals!);
     const typedIndices: Uint16Array = Uint16Array.from(mesh.indices!);
-    attachPreparedMeshBuffers(mesh, {
-      positions: typedPositions,
-      normals: typedNormals,
-      indices: typedIndices,
-    });
+    Object.assign(mesh, { positions: typedPositions, normals: typedNormals, indices: typedIndices });
+    const before: IAutoMovieMesh = structuredClone(mesh);
 
-    let boxingCalls: number = 0;
-    for (const key of ["positions", "normals", "indices"] as const) {
-      const desc = Object.getOwnPropertyDescriptor(mesh, key)!;
-      Object.defineProperty(mesh, key, {
-        enumerable: true,
-        configurable: true,
-        get(): unknown {
-          ++boxingCalls;
-          return desc.get!.call(mesh);
-        },
-        set: desc.set,
-      });
-    }
 
     const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const live: IAutoMovieRenderModelInstance = template.instantiate();
@@ -1846,7 +1812,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
           assert.strictEqual(readSparseMorphLayout(p.geometry), detachedLayouts[k]);
         });
       }
-      assert.equal(boxingCalls, 0);
+      assert.deepEqual(mesh, before);
     } finally {
       live.dispose();
       template.dispose(true);

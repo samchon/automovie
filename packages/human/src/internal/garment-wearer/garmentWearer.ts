@@ -10,7 +10,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { garmentWearerOwners } from "./garmentWearerOwners";
 import { garmentWearerSection } from "./garmentWearerSection";
 import { measureGarmentWearer } from "./measureGarmentWearer";
@@ -23,13 +22,8 @@ const FRONT: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 export function garmentWearer(
   skin: IAutoMovieHumanPreparedSkin,
 ): Wearer.Result<Wearer.IBinding> {
-  const data: ReturnType<typeof readPreparedMeshBuffers> = readPreparedMeshBuffers(
-    skin.bodyMesh,
-  );
-  const positions: ArrayLike<number> = data?.positions ??
-    skin.bodyMesh.positions;
-  const indices: ArrayLike<number> | null = data?.indices ??
-    skin.bodyMesh.indices;
+  const positions: ArrayLike<number> = skin.bodyMesh.positions;
+  const indices: ArrayLike<number> | null = skin.bodyMesh.indices;
   if (
     !indices ||
     !indices.length ||

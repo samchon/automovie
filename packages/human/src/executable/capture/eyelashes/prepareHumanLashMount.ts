@@ -17,7 +17,6 @@ import { prepareHumanLashMesh } from "../../../internal/eyelashes/prepareHumanLa
 import { blendHumanHair } from "../../../internal/hair-material/blendHumanHair";
 import { humanHairMaterial } from "../../../internal/hair-material/humanHairMaterial";
 import { lightenHumanHair } from "../../../internal/hair-material/lightenHumanHair";
-import { readPreparedMeshBuffers } from "../../../internal/skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanDrawnSkin } from "../IHumanDrawnSkin";
 import type { IHumanHairMaterials } from "../hair-material/IHumanHairMaterials";
 import { buildHumanHairPictureMaterial } from "../hair-material/buildHumanHairPictureMaterial";
@@ -102,7 +101,7 @@ export function prepareHumanLashMount(
         if (kept && prior!.source === set) continue;
         const cards: IHumanLashCards | null = representation !== "card" ? null : kept
           ? prior!.cards
-          : coverHumanLashes(set, readPreparedMeshBuffers(skin.bodyMesh)?.positions ?? skin.bodyMesh.positions);
+          : coverHumanLashes(set, skin.bodyMesh.positions);
         const material: THREE.MeshPhysicalMaterial = cards === null
           ? materials.shaft(set.color)
           : buildHumanHairPictureMaterial(

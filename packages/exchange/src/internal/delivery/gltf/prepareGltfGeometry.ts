@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryPrimitiveMeshingOperations,
-  AutoMovieGeometryRenderInventoryOperations,
-} from "@automovie/geometry";
+import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportObservation,
@@ -10,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { exportError } from "../admission/exportError";
-import { detachShapeMesh } from "../shape/detachShapeMesh";
 import type { IGltfBuffer } from "./IGltfBuffer";
 import type { IGltfGeometry } from "./IGltfGeometry";
 import type { IGltfStream } from "./IGltfStream";
@@ -39,23 +35,16 @@ export function prepareGltfGeometry(
   if (!result.value) return refuse("The surface could not be tessellated.");
   if (!result.success || !result.value.complete)
     note("The surface could not be tessellated completely. The part of it that could is written.");
-  // A prepared template's public getters would box its views and retire them
-  // for every other reader of the same model, Render's upload included.
-  const detached: IAutoMovieMesh = detachShapeMesh(
-    result.value.mesh,
-    AutoMovieGeometryRenderInventoryOperations.readPreparedMeshBuffers(
-      result.value.mesh,
-    ),
-  );
-  const count: number = detached.positions.length / 3;
+  const realized: IAutoMovieMesh = result.value.mesh;
+  const count: number = realized.positions.length / 3;
   const triangles: ArrayLike<number> | null = settleGltfIndices(
-    detached.indices,
+    realized.indices,
     count,
     note,
   );
-  const mesh: IAutoMovieMesh = triangles === detached.indices
-    ? detached
-    : { ...detached, indices: triangles as IAutoMovieMesh["indices"] };
+  const mesh: IAutoMovieMesh = triangles === realized.indices
+    ? realized
+    : { ...realized, indices: triangles as IAutoMovieMesh["indices"] };
   const attributes: Record<string, number> = {};
   const evidence: IAutoMovieExportObservation[] = [];
   let indices: number | undefined;

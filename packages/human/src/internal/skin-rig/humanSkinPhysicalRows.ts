@@ -4,7 +4,6 @@ import type {
   IAutoMovieMeshPhysicalVertices,
 } from "@automovie/interface";
 
-import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 
 // The indexed construction has already joined its material seams. A row
 // without an alias remains its own point even after rounding or posing.
@@ -24,7 +23,7 @@ export function humanSkinPhysicalRows(
   for (const table of tables)
     if (table) for (const { domain } of table.sources) occupied.add(domain);
   for (const [index, { mesh, name }] of parts.entries()) {
-    const count: number = viewPreparedMesh(mesh).positions.length / 3;
+    const count: number = mesh.positions.length / 3;
     const existing: IAutoMovieMeshPhysicalVertices | undefined = tables[index];
     if (existing) {
       if (existing.vertices.length !== count)

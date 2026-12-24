@@ -42,9 +42,7 @@ import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmark
 import { prepareHumanMicroRelief } from "../skin-relief/prepareHumanMicroRelief";
 import { prepareHumanSkinRelief } from "../skin-relief/prepareHumanSkinRelief";
 import { weighHumanFaceSkin } from "../skin-relief/weighHumanFaceSkin";
-import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
 import { HUMAN_GLOBE_FRONT } from "./HUMAN_GLOBE_FRONT";
 import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
@@ -403,10 +401,7 @@ function layGlobe(
   eye: IAutoMovieHumanPreparedSkinEye,
   turn: number,
 ): IAutoMovieMesh {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
-    eye.mesh,
-  );
-  const positions: ArrayLike<number> = buffers?.positions ?? eye.mesh.positions;
+  const positions: ArrayLike<number> = eye.mesh.positions;
   const uvs: Float32Array = unwrapHumanGlobe(positions, turn);
   const out: IAutoMovieMesh = copyPreparedMesh(eye.mesh);
   out.uvs = Array.from(uvs);
@@ -424,11 +419,8 @@ function layTone(
   paint: IHumanSkinPaint | undefined,
   conjunctiva: readonly number[] | null,
 ): ITone {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
-    mesh,
-  );
-  const own: ArrayLike<number> | undefined = buffers?.colors ?? mesh.colors;
-  const length: number = (buffers?.positions ?? mesh.positions).length;
+  const own: ArrayLike<number> | undefined = mesh.colors;
+  const length: number = mesh.positions.length;
   const factors: Float32Array = own === undefined
     ? new Float32Array(length).fill(1)
     : Float32Array.from(own);
@@ -473,13 +465,10 @@ function drawSkin(
   findings: IHumanAppearanceFinding[],
 ): IDrawn {
   const mesh: IAutoMovieMesh = prepared.bodyMesh;
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
-    mesh,
-  );
-  const drawn: number[] | Float32Array = buffers?.positions ?? mesh.positions;
+  const drawn: number[] | Float32Array = mesh.positions;
   const positions: number[] = Array.isArray(drawn) ? drawn : Array.from(drawn);
-  const normals: ArrayLike<number> | null = buffers?.normals ?? mesh.normals;
-  const corners: ArrayLike<number> | null = buffers?.indices ?? mesh.indices;
+  const normals: ArrayLike<number> | null = mesh.normals;
+  const corners: ArrayLike<number> | null = mesh.indices;
   if (corners === null || normals === null)
     throw new Error("Textured skin needs an indexed surface with normals.");
   const seed: number = finish.seed ?? 0;
@@ -776,9 +765,7 @@ function drawSkin(
     unwrap,
     lifted?.factors ?? tone.factors,
   );
-  const colors: number[] | Float32Array = readPreparedMeshBuffers(
-    split,
-  )!.colors!;
+  const colors: number[] | Float32Array = split.colors!;
   const base: readonly [number, number, number] = lifted?.base ?? tone.base;
   const white: readonly number[] | null = lifted?.wall ?? conjunctiva;
   // No chart spans the edge of the wall, so its vertices belong to it alone.
@@ -808,11 +795,8 @@ function drawSkin(
 function roundWall(
   skin: Pick<IAutoMovieHumanPreparedSkin, "restBones">, split: IAutoMovieMesh, wall: Uint8Array,
 ): void {
-  const { positions, normals, indices }: IPreparedMeshBuffers = readPreparedMeshBuffers(
-    split,
-  )!;
-  const placed: ArrayLike<number> = positions ?? split.positions;
-  const turned: number[] | Float32Array = (normals ?? split.normals)!;
+  const { positions: placed, normals, indices }: IAutoMovieMesh = split;
+  const turned: number[] | Float32Array = normals!;
   for (const { bone, worldPosition: { x, y, z } } of skin.restBones) {
     if (bone !== "leftEye" && bone !== "rightEye") continue;
     for (let i: number = 0; i < indices!.length; ++i) {

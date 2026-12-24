@@ -1,10 +1,10 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieMesh,
 } from "@automovie/interface";
 
 import { resolveHumanHeadCharts } from "../hair-surface/resolveHumanHeadCharts";
-import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import { HUMAN_HAIRLINE_SOFTNESS as SOFT } from "./HUMAN_HAIRLINE_SOFTNESS";
 import type { IHumanHairRandom } from "./IHumanHairRandom";
 import type { IHumanHairRoots } from "./IHumanHairRoots";
@@ -36,9 +36,7 @@ export function plantHumanHairRoots(
   density: number,
 ): IHumanHairRoots {
   const charts: ReadonlySet<number> = resolveHumanHeadCharts(skin.owners);
-  const { positions, indices }: ReturnType<typeof viewPreparedMesh> = viewPreparedMesh(
-    skin.bodyMesh,
-  );
+  const { positions, indices }: IAutoMovieMesh = skin.bodyMesh;
   if (!indices || skin.coordinates.length !== positions.length)
     throw new Error("Scalp requires indexed skin and material coordinates.");
   const vertices: number = positions.length / 3;

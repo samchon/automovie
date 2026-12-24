@@ -27,7 +27,6 @@ import type { IMorphRegionTemplate } from "./IMorphRegionTemplate";
 import type { IMountedModel } from "./IMountedModel";
 import type { IOwnedResource } from "./IOwnedResource";
 import type { IPartSkinBinding } from "./IPartSkinBinding";
-import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapePiece } from "./IPreparedShapePiece";
 import { attachMorphRegionMesh } from "./attachMorphRegionMesh";
@@ -37,7 +36,6 @@ import { buildSkeletonHelperBones } from "./buildSkeletonHelperBones";
 import { buildSkinSkeleton } from "./buildSkinSkeleton";
 import { createRigBone } from "./createRigBone";
 import { placeUndrawnModelPart } from "./placeUndrawnModelPart";
-import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 
 /**
  * Make one copy of a model from what its copies share: its own bones, joint
@@ -338,12 +336,10 @@ function shapeSource(
   if (tpl.part.geometry.type === "mesh") {
     const mesh: IAutoMovieMesh = tpl.part.geometry.mesh;
     for (const target of mesh.targets ?? []) targetNames.add(target.name);
-    const buffers: IPreparedMeshBuffers | undefined =
-      readPreparedMeshBuffers(mesh);
     const positions: Float32Array | readonly number[] =
-      buffers?.positions ?? mesh.positions;
+      mesh.positions;
     const indices: Uint16Array | Uint32Array | readonly number[] | null =
-      buffers?.indices !== undefined ? buffers.indices : mesh.indices;
+      mesh.indices;
     return {
       vertices: positions.length / 3,
       indices,

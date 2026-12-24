@@ -3,10 +3,7 @@ import type {
   IAutoMovieMesh,
 } from "@automovie/interface";
 
-import type { IPreparedMeshBuffers } from "./archive/IPreparedMeshBuffers";
-import { attachPreparedMeshBuffers } from "./archive/attachPreparedMeshBuffers";
 import { quantizeSkinWeightsU16 } from "./archive/quantizeSkinWeightsU16";
-import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
 import { compactHumanSkinTargets } from "./compactHumanSkinTargets";
 
 /**
@@ -43,31 +40,13 @@ export function compactHumanSkin(
 }
 
 function compactMesh(mesh: IAutoMovieMesh): void {
-  const existing: IPreparedMeshBuffers | undefined =
-    readPreparedMeshBuffers(mesh);
-  const buffers: IPreparedMeshBuffers = {};
-  const rawPositions: ArrayLike<number> = existing?.positions ?? mesh.positions;
-  buffers.positions = f32(rawPositions);
-  const rawNormals: ArrayLike<number> | null =
-    existing?.normals !== undefined ? existing.normals : mesh.normals;
-  if (rawNormals !== null) buffers.normals = compactMeshNormals(rawNormals);
-  const rawUvs: ArrayLike<number> | null =
-    existing?.uvs !== undefined ? existing.uvs : mesh.uvs;
-  if (rawUvs !== null) buffers.uvs = f32(rawUvs);
-  const rawColors: ArrayLike<number> | undefined =
-    existing?.colors !== undefined ? existing.colors : mesh.colors;
-  if (rawColors !== undefined) buffers.colors = compactColors(rawColors);
-  const rawReliefWeights: ArrayLike<number> | undefined =
-    existing?.reliefWeights !== undefined
-      ? existing.reliefWeights
-      : mesh.reliefWeights;
-  if (rawReliefWeights !== undefined)
-    buffers.reliefWeights = f32(rawReliefWeights);
-  const rawIndices: ArrayLike<number> | null | undefined =
-    existing?.indices !== undefined ? existing.indices : mesh.indices;
-  if (rawIndices !== null && rawIndices !== undefined)
-    buffers.indices = compactIndices(rawIndices);
-  attachPreparedMeshBuffers(mesh, buffers);
+  mesh.positions = f32(mesh.positions);
+  if (mesh.normals !== null) mesh.normals = compactMeshNormals(mesh.normals);
+  if (mesh.uvs !== null) mesh.uvs = f32(mesh.uvs);
+  if (mesh.colors !== undefined) mesh.colors = compactColors(mesh.colors);
+  if (mesh.reliefWeights !== undefined)
+    mesh.reliefWeights = f32(mesh.reliefWeights);
+  if (mesh.indices !== null) mesh.indices = compactIndices(mesh.indices);
   const binding:
     | {
         boneIndices: number[] | Uint16Array;

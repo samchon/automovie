@@ -2,7 +2,6 @@ import type { IAutoMovieMesh } from "@automovie/interface";
 
 import type { IHumanPrunedMesh } from "../skin-charts/IHumanPrunedMesh";
 import { pruneHumanSkinMeshVertices } from "../skin-charts/pruneHumanSkinMeshVertices";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 
 /**
  * Atomically prune skin vertices whose every incident triangle is fully
@@ -21,9 +20,8 @@ export function pruneCoveredHumanSkin(
   coveredTriangles: Iterable<number>,
   coordinates?: ArrayLike<number>,
 ): IHumanPrunedMesh {
-  const buffers = readPreparedMeshBuffers(mesh);
-  const positions: ArrayLike<number> = buffers?.positions ?? mesh.positions;
-  const indices: ArrayLike<number> | null = buffers?.indices ?? mesh.indices;
+  const positions: ArrayLike<number> = mesh.positions;
+  const indices: ArrayLike<number> | null = mesh.indices;
   const vertexCount: number = (positions.length / 3) | 0;
   const keepMask: Uint8Array = new Uint8Array(vertexCount).fill(1);
   if (indices === null || indices.length === 0)

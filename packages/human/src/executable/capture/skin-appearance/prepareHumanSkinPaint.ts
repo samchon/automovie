@@ -7,7 +7,6 @@ import * as THREE from "three";
 
 import type { IHumanIrisPaint } from "../../../internal/skin-appearance/IHumanIrisPaint";
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
-import { readPreparedMeshBuffers } from "../../../internal/skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanSkinPainter } from "./IHumanSkinPainter";
 import type { IHumanSkinPiece } from "./IHumanSkinPiece";
 import type { IHumanSkinSurface } from "./IHumanSkinSurface";
@@ -64,8 +63,7 @@ export function prepareHumanSkinPaint(
 
   function collect(): void {
     count =
-      (readPreparedMeshBuffers(prepared.bodyMesh)?.positions ??
-      prepared.bodyMesh.positions).length / 3;
+      prepared.bodyMesh.positions.length / 3;
     const root: THREE.Object3D | undefined = instance.model.parts.get("body");
     if (!(root instanceof
       THREE.Mesh))
@@ -96,7 +94,7 @@ export function prepareHumanSkinPaint(
         if (!(mesh instanceof THREE.Mesh))
           throw new Error(`Missing drawn globe ${eye.name}.`);
         const vertices: number =
-          (readPreparedMeshBuffers(eye.mesh)?.positions ?? eye.mesh.positions).length / 3;
+          eye.mesh.positions.length / 3;
         return [eye.name, piece(mesh, vertices, undefined)];
       },
     );

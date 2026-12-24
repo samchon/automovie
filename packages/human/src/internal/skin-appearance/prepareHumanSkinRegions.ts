@@ -1,6 +1,4 @@
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
-import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanLipWeight } from "./IHumanLipWeight";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import type { IHumanSkinMask } from "./IHumanSkinMask";
@@ -20,15 +18,9 @@ import { weighHumanNailBed } from "./weighHumanNailBed";
 export function prepareHumanSkinRegions(
   skin: IHumanSkinAppearanceSkin,
 ): IHumanSkinRegions {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
-    skin.bodyMesh,
-  );
-  const positions: ArrayLike<number> = buffers?.positions ??
-    skin.bodyMesh.positions;
-  const indices: ArrayLike<number> | null = buffers?.indices ??
-    skin.bodyMesh.indices;
-  const normals: ArrayLike<number> | null = buffers?.normals ??
-    skin.bodyMesh.normals;
+  const positions: ArrayLike<number> = skin.bodyMesh.positions;
+  const indices: ArrayLike<number> | null = skin.bodyMesh.indices;
+  const normals: ArrayLike<number> | null = skin.bodyMesh.normals;
   if (!indices || indices.length % 3 !== 0 || positions.length % 3 !== 0 ||
       skin.coordinates.length !== positions.length)
     throw new Error("Skin appearance needs an indexed skin with aligned charts.");

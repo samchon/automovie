@@ -6,8 +6,6 @@ import type {
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
 import { unwrapHumanFacePoint } from "../skin-relief/unwrapHumanFacePoint";
-import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
@@ -35,13 +33,8 @@ export function weighHumanSkinPlaces(
   sites: Pick<IHumanSkinSites, "bare" | "face">,
   face: IHumanFaceLandmarks | null,
 ): (shares: IAutoMovieHumanSkinSites) => Float32Array {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
-    skin.bodyMesh,
-  );
-  const positions: ArrayLike<number> = buffers?.positions ??
-    skin.bodyMesh.positions;
-  const normals: ArrayLike<number> | null = buffers?.normals ??
-    skin.bodyMesh.normals;
+  const positions: ArrayLike<number> = skin.bodyMesh.positions;
+  const normals: ArrayLike<number> | null = skin.bodyMesh.normals;
   if (normals === null)
     throw new Error("Skin places need a surface with normals.");
   const count: number = positions.length / 3;

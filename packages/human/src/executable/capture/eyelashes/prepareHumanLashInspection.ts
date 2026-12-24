@@ -13,8 +13,6 @@ import type { IHumanLashSet } from "../../../internal/eyelashes/IHumanLashSet";
 import type { IHumanLashShafts } from "../../../internal/eyelashes/IHumanLashShafts";
 import type { IHumanLashSkin } from "../../../internal/eyelashes/IHumanLashSkin";
 import { readHumanLashFrame } from "../../../internal/eyelashes/readHumanLashFrame";
-import type { IPreparedMeshBuffers } from "../../../internal/skin-rig/archive/IPreparedMeshBuffers";
-import { readPreparedMeshBuffers } from "../../../internal/skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanLashMeasurement } from "./IHumanLashMeasurement";
 import type { IHumanLashObstacle } from "./IHumanLashObstacle";
 
@@ -40,12 +38,8 @@ export function prepareHumanLashInspection(
   shafts: IHumanLashShafts,
   globe?: IHumanLashObstacle,
 ) => IHumanLashMeasurement {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
-    skin.bodyMesh,
-  );
-  const rest: ArrayLike<number> = buffers?.positions ?? skin.bodyMesh.positions;
-  const indices: ArrayLike<number> | null = buffers?.indices ??
-    skin.bodyMesh.indices;
+  const rest: ArrayLike<number> = skin.bodyMesh.positions;
+  const indices: ArrayLike<number> | null = skin.bodyMesh.indices;
   if (!indices) throw new Error("Lash inspection needs an indexed skin");
   const lids: Record<"left" | "right", Uint32Array> = {
     left: select("leftEye"),

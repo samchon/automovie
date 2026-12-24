@@ -10,8 +10,6 @@ import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
 import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import { traceHumanLidRing } from "../eye-rig/traceHumanLidRing";
 import { settleHumanHairColor } from "../hair-material/settleHumanHairColor";
-import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { HUMAN_LASH_LAW } from "./HUMAN_LASH_LAW";
 import type { IHumanLashDiagnostic } from "./IHumanLashDiagnostic";
 import type { IHumanLashLaw } from "./IHumanLashLaw";
@@ -73,13 +71,8 @@ export function prepareHumanEyelashes(
 
   function read(): IHumanLashSurface {
     if (surface !== undefined) return surface;
-    const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
-      bodyMesh,
-    );
-    const positions: ArrayLike<number> = buffers?.positions ??
-      bodyMesh.positions;
-    const indices: ArrayLike<number> | null = buffers?.indices ??
-      bodyMesh.indices;
+    const positions: ArrayLike<number> = bodyMesh.positions;
+    const indices: ArrayLike<number> | null = bodyMesh.indices;
     if (!indices || indices.length % 3 !== 0 || positions.length % 3 !== 0 ||
         positions.length !== skin.coordinates.length)
       throw new Error("Lash attachment needs an indexed skin with aligned charts");

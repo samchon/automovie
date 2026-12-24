@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRenderInventoryOperations } from "@automovie/geometry";
 import type {
   IAutoMovieBone,
   IAutoMovieExportError,
@@ -16,7 +15,6 @@ import type { ISettledShapeFrame } from "./ISettledShapeFrame";
 import type { IShapePiece } from "./IShapePiece";
 import type { IShapeSupport } from "./IShapeSupport";
 import { copyShapePiece } from "./copyShapePiece";
-import { detachShapeMesh } from "./detachShapeMesh";
 import { indexShapeSupport } from "./indexShapeSupport";
 import { inspectShapeRig } from "./inspectShapeRig";
 import { visitShapeRows } from "./visitShapeRows";
@@ -82,24 +80,11 @@ export function captureEditedShape(
     errors,
   );
   let captureBytes: number = rig.bytes + deltas.length * 8;
-  const prepared: Map<
-    IAutoMovieModelPart,
-    AutoMovieGeometryRenderInventoryOperations.IPreparedMeshBuffers
-  > = new Map();
   const parts: Map<string, IAutoMovieModelPart> = new Map();
   for (const part of model.parts) {
     if (parts.has(part.id))
       invalid("model.parts", part.id, "Two parts of the template share this name. The edit reaches the first.");
     else parts.set(part.id, part);
-    if (part.geometry.type === "mesh") {
-      const buffers:
-        | AutoMovieGeometryRenderInventoryOperations.IPreparedMeshBuffers
-        | undefined =
-        AutoMovieGeometryRenderInventoryOperations.readPreparedMeshBuffers(
-          part.geometry.mesh,
-        );
-      if (buffers) prepared.set(part, buffers);
-    }
   }
   const pieces: Map<IAutoMovieModelPart, IShapePiece> = new Map();
   let mapped: number = 0;
@@ -118,8 +103,7 @@ export function captureEditedShape(
     }
     const mesh: IAutoMovieMesh = part.geometry.mesh;
     const count: number = vertices?.length ?? size;
-    const length: number = prepared.get(part)?.positions?.length ??
-      mesh.positions.length;
+    const length: number = mesh.positions.length;
     let vertexOutOfRange: boolean = false;
     let unusable: boolean = false;
     if (vertices === null) unusable = broken >= 0;
@@ -238,14 +222,9 @@ export function captureEditedShape(
   const edited: IAutoMovieModelPart[] = model.parts.map(
     (part: IAutoMovieModelPart): IAutoMovieModelPart => {
       const piece: IShapePiece | undefined = pieces.get(part);
-      const buffers:
-        | AutoMovieGeometryRenderInventoryOperations.IPreparedMeshBuffers
-        | undefined = prepared.get(part);
-      if ((!piece && !buffers) || part.geometry.type !== "mesh") return part;
-      const mesh: IAutoMovieMesh = piece
-        ? copyShapePiece(piece, frame, buffers, support)
-        : detachShapeMesh(part.geometry.mesh, buffers);
-      return { ...part, geometry: { type: "mesh", mesh } };
+      return piece
+        ? { ...part, geometry: { type: "mesh", mesh: copyShapePiece(piece, frame, support) } }
+        : part;
     },
   );
   return {

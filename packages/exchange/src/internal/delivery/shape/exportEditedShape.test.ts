@@ -449,7 +449,7 @@ describe("committed rest shape", (): void => {
     assert.deepEqual(result.weights, Float64Array.of(0.5, 0.25, 0));
   });
 
-  test("leaves lazy prepared attributes intact on edited and unedited parts", (): void => {
+  test("hands the typed arrays that an edit leaves on, and touches none of them", (): void => {
     const props: AutoMovieExport.IShape = edit();
     const source: IAutoMovieMesh = mesh(props.model);
     const sibling: IAutoMovieMesh = { ...source, skin: null };
@@ -458,16 +458,12 @@ describe("committed rest shape", (): void => {
     const normals: Float32Array = new Float32Array(props.frame.normals);
     const indices: Uint16Array = new Uint16Array(source.indices!);
     const uvs: Float32Array = Float32Array.of(0, 0, 1, 0, 1, 1, 0, 1);
-    const key: symbol = Symbol.for("automovie.preparedMeshBuffers");
-    for (const part of [source, sibling]) {
-      Object.defineProperty(part, key, { value: { positions, normals, indices, uvs } });
-      for (const field of ["positions", "normals", "indices", "uvs"])
-        Object.defineProperty(part, field, {
-          enumerable: true,
-          get(): never { throw new Error("materialized template " + field); },
-        });
-    }
-    // Only the edited positions and normals are copied, as without prepared arrays.
+    const colors: Float32Array = Float32Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1);
+    const reliefWeights: Float32Array = Float32Array.of(1, 0.5, 0, 1);
+    for (const part of [source, sibling])
+      Object.assign(part, { positions, normals, indices, uvs, colors, reliefWeights });
+    const before: IAutoMovieMesh = structuredClone(source);
+    // Only the edited positions and normals are copied.
     const bytes: number = 484;
     const shape: AutoMovieExport.ICapturedShape = capture({ ...props, captureBytes: bytes });
     assert.equal(shape.captureBytes, bytes);
@@ -475,8 +471,10 @@ describe("committed rest shape", (): void => {
     assert.equal(mesh(shape.model, 1).positions[3], 1);
     assert.equal(mesh(shape.model).indices, indices);
     assert.equal(mesh(shape.model, 1).uvs, uvs);
-    assert.deepEqual(Reflect.get(source, key), { positions, normals, indices, uvs });
-    assert.ok(Object.getOwnPropertyDescriptor(sibling, "positions")!.get);
+    assert.equal(mesh(shape.model).colors, colors);
+    assert.equal(mesh(shape.model).reliefWeights, reliefWeights);
+    assert.equal(mesh(shape.model, 1).positions, positions);
+    assert.deepEqual(source, before);
   });
 
   for (const problem of ["rotation", "scale", "translation"] as const)

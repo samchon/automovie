@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { humanSkinPhysicalRows } from "../skin-rig/humanSkinPhysicalRows";
 import type { IHumanContactInspection } from "./IHumanContactInspection";
 import type { IHumanContactTrace } from "./IHumanContactTrace";
@@ -38,7 +37,7 @@ export function prepareHumanSelfContact(
     ...prepared.mouthMeshes,
   ].map((part) => ({ name: part.name, mesh: part.mesh }));
   const meshPositionsLength = (mesh: IAutoMovieMesh): number =>
-    (readPreparedMeshBuffers(mesh)?.positions ?? mesh.positions).length;
+    mesh.positions.length;
   const bodyLength: number = meshPositionsLength(body);
   const bodyCount: number = bodyLength / 3;
   if (prepared.coordinates.length !== bodyLength)
@@ -80,7 +79,6 @@ export function prepareHumanSelfContact(
   }
   // A mesh without indices lists its triangles as consecutive vertex triples.
   const triangles = (mesh: IAutoMovieMesh): ArrayLike<number> =>
-    readPreparedMeshBuffers(mesh)?.indices ??
     mesh.indices ??
     Int32Array.from(
       { length: meshPositionsLength(mesh) / 3 },
@@ -210,7 +208,7 @@ export function prepareHumanSelfContact(
             }),
             normalOnly: part === 0 && bodyNormals !== undefined
               ? inspectHumanContactNormals(vertices, positions, posed,
-                  readPreparedMeshBuffers(body)?.normals ?? body.normals, bodyNormals)
+                  body.normals, bodyNormals)
               : null,
           };
         },

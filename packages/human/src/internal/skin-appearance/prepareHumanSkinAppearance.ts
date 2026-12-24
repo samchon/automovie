@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentChange";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
 import { HUMAN_SKIN_REGIONS } from "./HUMAN_SKIN_REGIONS";
 import type { HumanSkinPigments } from "./HumanSkinPigments";
@@ -191,7 +190,7 @@ export function prepareHumanSkinAppearance(
       ): IHumanIrisPaint => ({
         name: eye.name,
         factors: paintHumanIris(
-          readPreparedMeshBuffers(eye.mesh)?.positions ?? eye.mesh.positions, palettes[eye.bone === "leftEye" ? "left" : "right"], globe,
+          eye.mesh.positions, palettes[eye.bone === "leftEye" ? "left" : "right"], globe,
         ),
       }));
       irises = drawn;
@@ -281,7 +280,7 @@ function prepareRows(
   if (material === undefined)
     throw new Error("Missing the prepared skin material.");
   const prepared: ArrayLike<number> | undefined =
-    readPreparedMeshBuffers(skin.bodyMesh)?.colors ?? skin.bodyMesh.colors;
+    skin.bodyMesh.colors;
   const count: number = skin.coordinates.length / 3;
   const flags: Uint8Array = new Uint8Array(count);
   const inLining: Uint8Array = new Uint8Array(count);

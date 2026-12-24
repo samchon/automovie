@@ -20,12 +20,8 @@ import { garmentWearerOwners } from "../garment-wearer/garmentWearerOwners";
 import { poseGarmentWearer } from "../garment-wearer/poseGarmentWearer";
 import { stateGarmentRings } from "../garment-wearer/stateGarmentRings";
 import type { IRegisteredHumanConstruction } from "../skin-rig/IRegisteredHumanConstruction";
-import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
-import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
 import { decodeHumanSkin } from "../skin-rig/archive/decodeHumanSkin";
 import { encodeHumanSkin } from "../skin-rig/archive/encodeHumanSkin";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
-import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import { attachRegisteredSkinTopology } from "../skin-rig/attachRegisteredSkinTopology";
 import { bindRegisteredHumanSkin } from "../skin-rig/bindRegisteredHumanSkin";
 import { markHumanSkinRows } from "../skin-rig/markHumanSkinRows";
@@ -67,7 +63,7 @@ export function installModelSkin(
     );
     return attachRegisteredSkinTopology(prepared);
   }
-  const bake = registry.register<IAppearanceInput, IBakedAppearance, IAutoMovieModelReader.Finding, "content">({
+  const bake = registry.register<IAppearanceInput, IAutoMovieModelProducts.IAppearance, IAutoMovieModelReader.Finding, "content">({
     name: "human.appearance", keying: "content",
     execute: (context, { input: { preparation, author, size } }) => {
       const result = query(context, { type: "content", input: preparation });
@@ -78,30 +74,12 @@ export function installModelSkin(
         const warnings = findings.map(({ path, reason }) =>
           notice(["human", "parameters"], "an appearance that can be drawn as it is", `${path}: ${reason}`, path));
         const id = context.digest({ bind: preparation.identity, author, size });
-        // The registry copies enumerable data. Carry the typed slots beside
-        // each view so cloning never invokes the lazy number[] accessors.
-        const buffers = model.parts.map(({ geometry }) =>
-          geometry.type === "mesh" ? readPreparedMeshBuffers(geometry.mesh) : undefined);
-        const parts = model.parts.map((part, index) => {
-          const { geometry } = part;
-          return geometry.type === "mesh" && buffers[index]
-            ? { ...part, geometry: { ...geometry, mesh: { ...viewPreparedMesh(geometry.mesh) } } }
-            : part;
-        });
-        return { success: true, value: { model: { ...model, parts, id }, losses, buffers }, warnings };
+        return { success: true, value: { model: { ...model, id }, losses }, warnings };
       } catch (error) {
         if (!(error instanceof RangeError)) throw error;
-        const { model } = prepared;
         return {
           success: true,
-          value: {
-            model: { ...model, parts: model.parts.map((part) => part.geometry.type === "mesh"
-              ? { ...part, geometry: { ...part.geometry, mesh: { ...viewPreparedMesh(part.geometry.mesh) } } }
-              : part) },
-            losses: [],
-            buffers: model.parts.map(({ geometry }) =>
-              geometry.type === "mesh" ? readPreparedMeshBuffers(geometry.mesh) : undefined),
-          },
+          value: { model: prepared.model, losses: [] },
           warnings: [notice(["human", "parameters"], "a skin and hair configuration that can be drawn",
             `${error.message}. The person is drawn without any authored appearance.`, error.message)],
         };
@@ -145,19 +123,13 @@ export function installModelSkin(
       input: { preparation: input, author, size },
     });
     if (!result.success) return result;
-    const { model, losses, buffers } = result.value;
-    for (const [index, part] of model.parts.entries()) {
-      const attributes = buffers[index];
-      if (attributes && part.geometry.type === "mesh")
-        attachPreparedMeshBuffers(part.geometry.mesh, attributes);
-    }
     const warnings = [
       ...sized ? [] : [notice(["size"], "a positive image edge in pixels", `No image has this edge, and ${size} pixels are drawn.`, asked)],
       ...result.warnings ?? [],
     ];
     return {
       success: true,
-      value: { model, losses },
+      value: result.value,
       ...warnings.length === 0 ? {} : { warnings },
     };
   };
@@ -306,9 +278,7 @@ export function installModelSkin(
       execute: (current, { input }) => {
         const registered = query(current, { type: "content", input });
         if (!registered.success) return registered;
-        const { positions, indices } = viewPreparedMesh(
-          restore(registered.value.archive, input).bodyMesh,
-        );
+        const { positions, indices } = restore(registered.value.archive, input).bodyMesh;
         return {
           success: true,
           value: Reduction.reduce(positions, indices!, WEARER_DEVIATION),
@@ -331,7 +301,7 @@ export function installModelSkin(
     return {
       success: true,
       value: {
-        mesh: viewPreparedMesh(bodyMesh),
+        mesh: bodyMesh,
         rest: restBones,
         helpers: skeleton.helpers ?? [],
         frames: neutral.value.neutral.frames!,
@@ -355,7 +325,7 @@ export function installModelSkin(
           coordinates: Array.from(coordinates),
           owners,
         },
-        (owner) => /^(?:trunk(?:\.crotch)?|leg\.(?:left|right))$/u.test(owner),
+        (owner) => garmentWearerOwners([owner])[0]!,
       ),
     };
   };
@@ -401,10 +371,6 @@ function notice(
     ...humanFinding("human.appearance", "range", segments, expected, reason, value),
     severity: "warning",
   };
-}
-
-interface IBakedAppearance extends IAutoMovieModelProducts.IAppearance {
-  readonly buffers: readonly (IPreparedMeshBuffers | undefined)[];
 }
 
 interface IRegisteredWearer {

@@ -48,8 +48,6 @@ import { settleHumanScalpHair } from "../scalp-hair/settleHumanScalpHair";
 import { shadeHumanScalp } from "../scalp-hair/shadeHumanScalp";
 import { thickenHumanHairRibbons } from "../scalp-hair/thickenHumanHairRibbons";
 import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
-import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import type { IHumanTexturedSkin } from "../skin-appearance/IHumanTexturedSkin";
 import type { IHumanAppearanceFinding } from "./IHumanAppearanceFinding";
 import type { IHumanAppearanceLoss } from "./IHumanAppearanceLoss";
@@ -175,7 +173,7 @@ export function prepareHumanAppearanceModel(
       const { side, color }: IHumanLashSet = set;
       let cards: IHumanLashCards | undefined;
       const cover = (): IHumanLashCards => {
-        cards ??= coverHumanLashes(set, readPreparedMeshBuffers(bodyMesh)?.positions ?? bodyMesh.positions);
+        cards ??= coverHumanLashes(set, bodyMesh.positions);
         return cards;
       };
       attach(
@@ -353,7 +351,7 @@ export function prepareHumanAppearanceModel(
       geometry: {
         type: "mesh",
         mesh: Object.assign(copyPreparedMesh(mesh), {
-          colors: shadeHumanScalp(viewPreparedMesh(mesh), reach, rideHumanBone(skin, "head"), {
+          colors: shadeHumanScalp(mesh, reach, rideHumanBone(skin, "head"), {
             cover: coverHumanScalp(strands, centre),
             factors: [tint.r / base.r, tint.g / base.g, tint.b / base.b],
           }),

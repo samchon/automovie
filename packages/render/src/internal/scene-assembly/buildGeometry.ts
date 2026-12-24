@@ -14,13 +14,11 @@ import { bindCollisionGeometry } from "../collision-inspection/bindCollisionGeom
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import type { IMorphRegion } from "./IMorphRegion";
 import type { IOwnedResource } from "./IOwnedResource";
-import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { SPARSE_MORPH_NORMAL_INDEX } from "./SPARSE_MORPH_NORMAL_INDEX";
 import { buildSparseMorphLayout } from "./buildSparseMorphLayout";
 import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
 import { readGeometryPhysicalVertices } from "./readGeometryPhysicalVertices";
-import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 import { writeOwnedGeometryPhysicalVertices } from "./writeOwnedGeometryPhysicalVertices";
 import { writeSkinAttributes } from "./writeSkinAttributes";
 import { writeTessellationGeometry } from "./writeTessellationGeometry";
@@ -79,25 +77,19 @@ export function buildGeometry(
       } else mesh = geometry.mesh;
       if (mesh.sourceVertices !== undefined)
         geo.userData.automovieSourceVertices = mesh.sourceVertices;
-      // Prefer private typed buffers attached by archive decode or morph-region
-      // splitting so static attributes upload by reference without triggering
-      // lazy number[] boxing or typed BufferAttribute subclass copies.
-      const buffers: IPreparedMeshBuffers | undefined =
-        readPreparedMeshBuffers(mesh);
+      // A typed array uploads by reference, and a plain one is copied into one.
       const positions: Float32Array | readonly number[] =
-        buffers?.positions ?? mesh.positions;
+        mesh.positions;
       const normals: Float32Array | readonly number[] | null =
-        buffers?.normals !== undefined ? buffers.normals : mesh.normals;
+        mesh.normals;
       const uvs: Float32Array | readonly number[] | null =
-        buffers?.uvs !== undefined ? buffers.uvs : mesh.uvs;
+        mesh.uvs;
       const colors: Float32Array | readonly number[] | undefined =
-        buffers?.colors !== undefined ? buffers.colors : mesh.colors;
+        mesh.colors;
       const reliefWeights: Float32Array | readonly number[] | undefined =
-        buffers?.reliefWeights !== undefined
-          ? buffers.reliefWeights
-          : mesh.reliefWeights;
+        mesh.reliefWeights;
       const indices: Uint16Array | Uint32Array | number[] | null =
-        buffers?.indices !== undefined ? buffers.indices : mesh.indices;
+        mesh.indices;
       geo.setAttribute(
         "position",
         positions instanceof Float32Array

@@ -98,12 +98,12 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.deepEqual(trimmed, original);
     const end: number = right.coordinate(upperLip).station;
     assert.ok(Math.abs(end - 1) < 1e-12, `upper lip station ${end}`);
-    assert.deepEqual(right.bodyMesh.indices, source.indices);
+    assert.deepEqual(Array.from(right.bodyMesh.indices!), source.indices);
     // Preparation quantizes base attributes to single precision for the
     // compact archive; compare against the exactly quantized source.
     assert.deepEqual(
       right.bodyMesh.positions,
-      source.positions.map((v: number): number => Math.fround(v)),
+      Float32Array.from(source.positions),
     );
     const a: IAutoMovieHumanSkinInstance = left.instantiate();
     const b: IAutoMovieHumanSkinInstance = right.instantiate();

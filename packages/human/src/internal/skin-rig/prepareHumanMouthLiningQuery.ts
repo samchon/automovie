@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanMouthLining } from "./IHumanMouthLining";
-import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
 import { pickHumanMouthLining } from "./pickHumanMouthLining";
 import { prepareHumanTongueLiningQuery } from "./prepareHumanTongueLiningQuery";
 
@@ -29,7 +28,6 @@ export function prepareHumanMouthLiningQuery(
   const frozenIndices: Int32Array = Int32Array.from(indices);
   const count: number = vertexIds.length;
   const restBody: ArrayLike<number> =
-    readPreparedMeshBuffers(prepared.bodyMesh)?.positions ??
     prepared.bodyMesh.positions;
   const restPositions: Float64Array = new Float64Array(3 * count);
   for (let local: number = 0; local < count; ++local) {

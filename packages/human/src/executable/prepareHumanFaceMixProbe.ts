@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { deriveHumanLidMargins } from "../internal/eye-rig/deriveHumanLidMargins";
-import { viewPreparedMesh } from "../internal/skin-rig/archive/viewPreparedMesh";
 import { readHumanMouthRimSides } from "../internal/skin-rig/readHumanMouthRimSides";
 import type { IHumanFaceMixReading } from "./IHumanFaceMixReading";
 import { prepareHumanRigidClearance } from "./prepareHumanRigidClearance";
@@ -34,7 +33,7 @@ export function prepareHumanFaceMixProbe(
   singles: readonly ArrayLike<number>[],
   part: (name: string) => ArrayLike<number>,
 ) => IHumanFaceMixReading {
-  const mesh: IAutoMovieMesh = viewPreparedMesh(prepared.bodyMesh);
+  const mesh: IAutoMovieMesh = prepared.bodyMesh;
   const rest: ArrayLike<number> = mesh.positions;
   const indices: readonly number[] = mesh.indices as readonly number[];
   const { coordinates, owners } = prepared;
@@ -61,7 +60,7 @@ export function prepareHumanFaceMixProbe(
   const hard: { name: string; lips: Clearance; lining: Clearance }[] = prepared.mouthMeshes
     .filter(({ name }: IAutoMovieHumanPreparedSkinMouthPart): boolean => /^mouth\.(teeth|gum)\./.test(name))
     .map(({ name, mesh: piece }: IAutoMovieHumanPreparedSkinMouthPart) => {
-      const shape: IAutoMovieMesh = viewPreparedMesh(piece);
+      const shape: IAutoMovieMesh = piece;
       return {
         name,
         lips: prepareHumanRigidClearance(shape, rest, outer!),

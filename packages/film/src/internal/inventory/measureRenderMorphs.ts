@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryRenderInventoryOperations,
-  AutoMovieGeometryText,
-} from "@automovie/geometry";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
@@ -40,16 +37,9 @@ export function measureRenderMorphs(
       const mesh: IAutoMovieMesh = part.geometry.mesh;
       const targets: readonly IAutoMovieMeshMorphTarget[] = mesh.targets ?? [];
       if (targets.length === 0) continue;
-      const buffers: AutoMovieGeometryRenderInventoryOperations.IPreparedMeshBuffers | undefined =
-        AutoMovieGeometryRenderInventoryOperations.readPreparedMeshBuffers(
-          mesh,
-        );
-      const vertices: number = (buffers?.positions ??
-        mesh.positions).length /
+      const vertices: number = mesh.positions.length /
         3;
-      const indices: ArrayLike<number> | null = buffers?.indices !== undefined
-        ? buffers.indices
-        : mesh.indices;
+      const indices: ArrayLike<number> | null = mesh.indices;
       const worn: boolean = model.materials.find((item): boolean => item.id === part.material)?.wear !==
         undefined;
       const pieces: IMeasureRenderMorphsResult[] = indices === null || (!worn && (part.attachedBone !== null || mesh.skin === null))

@@ -20,8 +20,6 @@ import type { IHumanSkinPaint } from "./IHumanSkinPaint";
 import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
 import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexels";
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
-import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
 import { prepareHumanTexturedSkin } from "./prepareHumanTexturedSkin";
 import { measureHumanConjunctiva } from "./measureHumanConjunctiva";
@@ -93,7 +91,9 @@ function fixture(typed: boolean, trunk: readonly number[] = [0.12, 0.25, 0.2]): 
   }
   const moved: number[] = Array.from({ length: 200 }, (_: unknown, i: number): number => 2 * i);
   const bodyMesh: IAutoMovieMesh = {
-    positions, normals, uvs: null, indices,
+    positions: typed ? Float32Array.from(positions) : positions,
+    normals: typed ? Float32Array.from(normals) : normals,
+    uvs: null, indices: typed ? Uint32Array.from(indices) : indices,
     skin: {
       joints: ["head", "upperChest"],
       boneIndices: typed ? Uint16Array.from(boneIndices) : boneIndices,
@@ -111,11 +111,6 @@ function fixture(typed: boolean, trunk: readonly number[] = [0.12, 0.25, 0.2]): 
       vertexRegions: Array.from({ length: count }, (_: unknown, v: number): number => (v % 3) - 1),
     },
   };
-  if (typed)
-    attachPreparedMeshBuffers(bodyMesh, {
-      positions: Float32Array.from(positions), normals: Float32Array.from(normals),
-      indices: Uint32Array.from(indices),
-    });
   const globe: ReturnType<typeof shell> = shell([0, 0, 0], [0.012, 0.012, 0.012], 16, 12);
   function eye(side: "left" | "right"): ISkin["eyeMeshes"][number] {
     return {
@@ -240,7 +235,7 @@ test("pigment alone recolours skin and irises without splitting the body", (): v
     assert.equal(material(drawn).roughness, 0.75);
     const paint: IHumanSkinPaint = prepareHumanSkinAppearance(skin)(PIGMENT)!;
     const base: IAutoMovieMaterial["baseColor"] = material(drawn).baseColor;
-    const colors: ArrayLike<number> = readPreparedMeshBuffers(mesh(drawn))?.colors ?? mesh(drawn).colors!;
+    const colors: ArrayLike<number> = mesh(drawn).colors!;
     assert.equal(colors.length, skin.coordinates.length);
     // Every vertex shows the paint's colour, which varies over the skin.
     paint.vertices.forEach((vertex: number, row: number): void =>
@@ -354,10 +349,9 @@ test("a split skin keeps every prepared attribute and the surface itself", (): v
     const split: IAutoMovieMesh = mesh(drawn);
     const count: number = skin.coordinates.length / 3;
     assert.ok(drawn.sources.length > count);
-    const held: ReturnType<typeof readPreparedMeshBuffers> = readPreparedMeshBuffers(split);
-    assert.equal(held?.positions instanceof Float32Array, typed);
-    const source: ArrayLike<number> = readPreparedMeshBuffers(skin.bodyMesh)?.positions ?? skin.bodyMesh.positions;
-    const corners: ArrayLike<number> = readPreparedMeshBuffers(skin.bodyMesh)?.indices ?? skin.bodyMesh.indices!;
+    assert.equal(split.positions instanceof Float32Array, typed);
+    const source: ArrayLike<number> = skin.bodyMesh.positions;
+    const corners: ArrayLike<number> = skin.bodyMesh.indices!;
     assert.equal(split.indices!.length, corners.length);
     split.indices!.forEach((v: number, i: number): void => assert.equal(drawn.sources[v], corners[i]));
     const sparse: NonNullable<IAutoMovieMesh["targets"]>[number] = split.targets![0]!;
@@ -386,7 +380,7 @@ test("a split skin keeps every prepared attribute and the surface itself", (): v
 
 test("the lips take texels as fine as the face around them", (): void => {
   const skin: ISkin = fixture(true);
-  const positions: ArrayLike<number> = readPreparedMeshBuffers(skin.bodyMesh)!.positions!;
+  const positions: ArrayLike<number> = skin.bodyMesh.positions;
   const line = (height: number): AutoMovieVector3Tuple[] =>
     Array.from({ length: 21 }, (_: unknown, i: number): AutoMovieVector3Tuple => {
       const z: number = 4 * (i - 10);
@@ -503,10 +497,9 @@ test("omitted groups keep the prepared look, and what cannot be drawn as asked i
 
 test("the wall behind the lids continues the eyeball up to the edge of the margin", (): void => {
   const skin: ISkin = fixture(true);
-  // Spreading the mesh below takes its typed buffers away, so they are read first.
-  const { positions, normals, indices } = readPreparedMeshBuffers(skin.bodyMesh)!;
+  const { positions, normals, indices }: IAutoMovieMesh = skin.bodyMesh;
   // A cup behind one eye. The edge it shares with the margin has one corner of either owner.
-  const count: number = positions!.length / 3;
+  const count: number = positions.length / 3;
   const cup: readonly (readonly number[])[] = [
     [0.06, 1.63, 0.021], [0.06, 1.65, 0.021], [0.06, 1.65, 0.041], [0.06, 1.63, 0.041],
     // The margin runs from the shared edge towards the front.
@@ -529,8 +522,8 @@ test("the wall behind the lids continues the eyeball up to the edge of the margi
   };
   delete bodyMesh.targets;
   delete bodyMesh.contact;
-  attachPreparedMeshBuffers(bodyMesh, {
-    positions: extended(positions!, cup),
+  Object.assign(bodyMesh, {
+    positions: extended(positions, cup),
     normals: extended(normals!, cup.map((): number[] => [1, 0, 0])),
     indices: Uint32Array.from([...indices!, ...wall, ...margin]),
   });
@@ -544,7 +537,7 @@ test("the wall behind the lids continues the eyeball up to the edge of the margi
       part.id === "body" ? { ...part, geometry: { type: "mesh", mesh: bodyMesh } } : part),
   };
   const drawn: IHumanTexturedSkin = prepareHumanTexturedSkin({ ...skin, bodyMesh, owners, coordinates, model }, finish(), SIZE);
-  const buffers: NonNullable<ReturnType<typeof readPreparedMeshBuffers>> = readPreparedMeshBuffers(mesh(drawn))!;
+  const painted: IAutoMovieMesh = mesh(drawn);
   const { r, g, b }: IAutoMovieMaterial["baseColor"] = material(drawn).baseColor;
   const corner: [number, number, number] = [0, 0, 0];
   // The iris image has 1024 pixels, and the equator of the globe lies 0.45 of them from the centre.
@@ -554,8 +547,8 @@ test("the wall behind the lids continues the eyeball up to the edge of the margi
   sampleHumanSclera(1.95, 0, equator, [0.94, 0.94, 0.95], wallTint, corner);
   const first: number = indices!.length;
   for (let i: number = 0; i < 15; ++i) {
-    const v: number = buffers.indices![first + i]!;
-    const color: number[] = [r, g, b].map((base: number, c: number): number => base * buffers.colors![3 * v + c]!);
+    const v: number = painted.indices![first + i]!;
+    const color: number[] = [r, g, b].map((base: number, c: number): number => base * painted.colors![3 * v + c]!);
     const same: boolean = color.every((value: number, c: number): boolean => nclose(value, corner[c]!, 1e-6));
     assert.equal(same, i < 9, `corner ${i}`);
   }

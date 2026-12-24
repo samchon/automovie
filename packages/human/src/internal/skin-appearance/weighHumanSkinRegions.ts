@@ -1,6 +1,4 @@
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
-import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import type { IHumanSkinRegion } from "./IHumanSkinRegion";
 import type { IHumanSkinRegions } from "./IHumanSkinRegions";
@@ -29,15 +27,12 @@ export function weighHumanSkinRegions(
   readonly missing: readonly string[];
 } {
   const parts: IHumanSkinRegions = prepareHumanSkinRegions(skin);
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
-    skin.bodyMesh,
-  );
   const { stomion, width, upper, lower, subnasale, menton }: typeof skin.mouth = skin.mouth;
   const surface: IHumanSkinSurface = {
     skin,
-    positions: buffers?.positions ?? skin.bodyMesh.positions,
-    normals: buffers?.normals ?? skin.bodyMesh.normals,
-    indices: buffers?.indices ?? skin.bodyMesh.indices!,
+    positions: skin.bodyMesh.positions,
+    normals: skin.bodyMesh.normals,
+    indices: skin.bodyMesh.indices!,
     parts,
     face: stomion === undefined || width === undefined || subnasale === undefined || menton === undefined
       ? null

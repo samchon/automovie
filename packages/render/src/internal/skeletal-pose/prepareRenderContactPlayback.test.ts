@@ -432,7 +432,7 @@ describe("skeletal-pose playback optimizations", (): void => {
     }
   });
 
-  test("preserves unboxed buffers, lazy HRBF deferral, and zero-CPU-skinning culling bounds across multi-piece (>64 targets) decoded-archive playback", (): void => {
+  test("leaves the typed arrays of the model unwritten, with lazy HRBF deferral and zero-CPU-skinning culling bounds across multi-piece (>64 targets) decoded-archive playback", (): void => {
     const {
       model,
       mesh,
@@ -475,34 +475,9 @@ describe("skeletal-pose playback optimizations", (): void => {
     }
     mesh.targets = extraTargets;
 
-    // Mirror decoded prepared-skin archive contract: attach unboxed typed arrays
-    // via Symbol.for("automovie.preparedMeshBuffers") and trap any boxed getter read.
-    let boxedReads: number = 0;
-    const trapRead = (): never => {
-      boxedReads += 1;
-      throw new Error("unexpected boxed number[] materialization");
-    };
-    Object.defineProperty(mesh, Symbol.for("automovie.preparedMeshBuffers"), {
-      value: {
-        positions: rawPositions,
-        normals: rawNormals,
-        indices: rawIndices,
-      },
-      enumerable: false,
-      configurable: true,
-    });
-    Object.defineProperty(mesh, "positions", {
-      get: trapRead,
-      configurable: true,
-    });
-    Object.defineProperty(mesh, "normals", {
-      get: trapRead,
-      configurable: true,
-    });
-    Object.defineProperty(mesh, "indices", {
-      get: trapRead,
-      configurable: true,
-    });
+    // A decoded skin holds typed arrays.
+    Object.assign(mesh, { positions: rawPositions, normals: rawNormals, indices: rawIndices });
+    const before: readonly ArrayLike<number>[] = [rawPositions.slice(), rawNormals.slice(), rawIndices.slice()];
 
     const neutral: IAutoMoviePose = {
       skeleton: skeleton.id,
@@ -528,7 +503,7 @@ describe("skeletal-pose playback optimizations", (): void => {
       // > 64 targets across lower + upper regions must split into multiple pieces.
       assert.ok(posed.length >= 2);
       assert.ok((prepared.morphBytes ?? 0) > 0);
-      assert.equal(boxedReads, 0);
+      assert.deepEqual([rawPositions, rawNormals, rawIndices], before);
       assert.equal(getCarriersReads(), 1);
       assert.equal(getRegionSnapshots(), 0);
 
@@ -539,7 +514,7 @@ describe("skeletal-pose playback optimizations", (): void => {
       );
       instance.applyPose(slightBend);
       instance.model.object.updateMatrixWorld(true);
-      assert.equal(boxedReads, 0);
+      assert.deepEqual([rawPositions, rawNormals, rawIndices], before);
       assert.equal(getCarriersReads(), 1);
       assert.equal(getRegionSnapshots(), 0);
 
@@ -584,7 +559,7 @@ describe("skeletal-pose playback optimizations", (): void => {
         else assert.equal(diag.geometriesDetached, 0);
         instance.applyPose(slightBend);
       }
-      assert.equal(boxedReads, 0);
+      assert.deepEqual([rawPositions, rawNormals, rawIndices], before);
       assert.equal(getCarriersReads(), 1);
       assert.equal(getRegionSnapshots(), 0);
 
@@ -599,7 +574,7 @@ describe("skeletal-pose playback optimizations", (): void => {
         observed.push([regions, verts]);
       };
       instance.applyPose(deepFold, onContact);
-      assert.equal(boxedReads, 0);
+      assert.deepEqual([rawPositions, rawNormals, rawIndices], before);
       assert.equal(getRegionSnapshots(), 2);
       assert.equal(getCarriersReads(), 2);
 

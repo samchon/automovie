@@ -9,8 +9,6 @@ import { settleHumanFields } from "../appearance-model/settleHumanFields";
 import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
 import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import { settleHumanHairColor } from "../hair-material/settleHumanHairColor";
-import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanBrowHairs } from "./IHumanBrowHairs";
 import type { IHumanBrowLine } from "./IHumanBrowLine";
 import type { IHumanBrowProfile } from "./IHumanBrowProfile";
@@ -63,13 +61,8 @@ export function prepareHumanBrowAppearance(
   };
 
   function read(): IHumanBrowSurface {
-    const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
-      bodyMesh,
-    );
-    const positions: ArrayLike<number> = buffers?.positions ??
-      bodyMesh.positions;
-    const indices: ArrayLike<number> | null = buffers?.indices ??
-      bodyMesh.indices;
+    const positions: ArrayLike<number> = bodyMesh.positions;
+    const indices: ArrayLike<number> | null = bodyMesh.indices;
     if (!indices || indices.length % 3 !== 0 || positions.length % 3 !== 0 ||
         positions.length !== skin.coordinates.length)
       throw new Error("Brow attachment needs an indexed skin with aligned charts");

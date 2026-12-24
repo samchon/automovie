@@ -10,7 +10,6 @@ import type {
 import * as THREE from "three";
 
 import { HUMAN_MOUTH_CLOSED } from "../../../internal/head/mouth/HUMAN_MOUTH_CLOSED";
-import { viewPreparedMesh } from "../../../internal/skin-rig/archive/viewPreparedMesh";
 import { prepareHumanMouthLiningQuery } from "../../../internal/skin-rig/prepareHumanMouthLiningQuery";
 import { readHumanMouthRimSides } from "../../../internal/skin-rig/readHumanMouthRimSides";
 import { AutoMovieHumanSounds } from "../../../skeleton/rig/AutoMovieHumanSounds";
@@ -31,7 +30,7 @@ export function prepareHumanVisemeInspection(
     prepared,
   ),
 ): IHumanVisemeInspection {
-  const body: IAutoMovieMesh = viewPreparedMesh(prepared.bodyMesh);
+  const body: IAutoMovieMesh = prepared.bodyMesh;
   const triangles: ArrayLike<number> = body.indices!;
   const sides: Int8Array = readHumanMouthRimSides(
     triangles,

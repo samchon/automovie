@@ -14,7 +14,6 @@ import { beforeAll, describe, test } from "vitest";
 import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { F_AVERAGE } from "../test/people/F_AVERAGE";
 import { M_AVERAGE } from "../test/people/M_AVERAGE";
 import { prepareHumanMasterSurface } from "../test/skin-rig/prepareHumanMasterSurface";
@@ -60,9 +59,8 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
       AutoMovieHumanPreparedSkin.prepare(mesh, frames, options), identity, 15 * 1024 ** 2,
     );
     skin = AutoMovieHumanPreparedSkin.decode(bytes, identity, bytes.length);
-    const buffers: ReturnType<typeof readPreparedMeshBuffers> = readPreparedMeshBuffers(skin.bodyMesh);
-    corners = buffers?.indices ?? skin.bodyMesh.indices!;
-    const at: ArrayLike<number> = buffers?.positions ?? skin.bodyMesh.positions;
+    corners = skin.bodyMesh.indices!;
+    const at: ArrayLike<number> = skin.bodyMesh.positions;
     areas = Float64Array.from({ length: corners.length / 3 }, (_: unknown, t: number): number => {
       const [a, b, c]: number[] = [0, 1, 2].map((k: number): number => 3 * corners[3 * t + k]!);
       const u: number[] = [0, 1, 2].map((k: number): number => at[b! + k]! - at[a! + k]!);
@@ -91,7 +89,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
       Validation.validateModel({ model: drawn.model });
     assert.ok(report.success, JSON.stringify(report).slice(0, 2000));
     const split: IAutoMovieMesh = bodyOf(drawn);
-    const indices: ArrayLike<number> = readPreparedMeshBuffers(split)?.indices ?? split.indices!;
+    const indices: ArrayLike<number> = split.indices!;
     assert.equal(indices.length, corners.length);
     for (let i: number = 0; i < corners.length; ++i)
       if (drawn.sources[indices[i]!] !== corners[i]) assert.fail(`corner ${i} left its vertex`);
@@ -125,7 +123,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     const { lining, vermilion }: ReturnType<typeof prepareHumanSkinRegions> = prepareHumanSkinRegions(skin);
     // The lips have furrows of their own, also where they turn into the mouth.
     const lips: Uint8Array = prepareHumanLipTexels(
-      vermilion!, readPreparedMeshBuffers(skin.bodyMesh)?.positions ?? skin.bodyMesh.positions, corners, skin.coordinates,
+      vermilion!, skin.bodyMesh.positions, corners, skin.coordinates,
     ).triangles;
     let faces: number = 0;
     let tilted: number = 0;
@@ -151,7 +149,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
   test("paints a black pupil on the delivered globes without an image", (): void => {
     assert.equal(skin.eyeMeshes.length, 2);
     for (const { name, mesh } of skin.eyeMeshes) {
-      const at: ArrayLike<number> = readPreparedMeshBuffers(mesh)?.positions ?? mesh.positions;
+      const at: ArrayLike<number> = mesh.positions;
       const factors: Float32Array = paintHumanIris(at, HUMAN_IRIS_PALETTE.brown);
       let axis: number = 0;
       let nearest: number = Infinity;
@@ -186,9 +184,8 @@ function bodyMaterial(skin: IHumanTexturedSkin): IAutoMovieMaterial {
 /** Pixel coordinates of every triangle corner, six numbers per triangle. */
 function layout(skin: IHumanTexturedSkin): Float64Array {
   const mesh: IAutoMovieMesh = bodyOf(skin);
-  const buffers: ReturnType<typeof readPreparedMeshBuffers> = readPreparedMeshBuffers(mesh);
-  const uvs: ArrayLike<number> = buffers?.uvs ?? mesh.uvs!;
-  const indices: ArrayLike<number> = buffers?.indices ?? mesh.indices!;
+  const uvs: ArrayLike<number> = mesh.uvs!;
+  const indices: ArrayLike<number> = mesh.indices!;
   return Float64Array.from(
     { length: 2 * indices.length },
     (_: unknown, i: number): number => SIZE * uvs[2 * indices[i >> 1]! + (i & 1)]!,

@@ -18,8 +18,6 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IPreparedMeshBuffers } from "../scene-assembly/IPreparedMeshBuffers";
-import { readPreparedMeshBuffers } from "../scene-assembly/readPreparedMeshBuffers";
 import { CONTACT_BINDING } from "./CONTACT_BINDING";
 import type { IContactMesh } from "./IContactMesh";
 import type { IContactPoseResult } from "./IContactPoseResult";
@@ -52,14 +50,12 @@ export function prepareRenderContact(
   skeleton: IAutoMovieSkeleton,
   geometries: readonly THREE.BufferGeometry[],
 ): IPreparedRenderContact {
-  const buffers: IPreparedMeshBuffers | undefined =
-    readPreparedMeshBuffers(source);
   const sourcePositions: Float32Array | readonly number[] =
-    buffers?.positions ?? source.positions;
+    source.positions;
   const sourceNormals: Float32Array | readonly number[] | null =
-    buffers?.normals !== undefined ? buffers.normals : source.normals;
+    source.normals;
   const sourceIndices: Uint16Array | Uint32Array | readonly number[] | null =
-    buffers?.indices !== undefined ? buffers.indices : source.indices;
+    source.indices;
   const hasStrain: boolean = source.skin?.strain !== undefined;
   const contact: IAutoMovieMeshContact | undefined = source.contact;
   const correctives: IAutoMovieMeshSkinCorrectives | undefined =
@@ -89,28 +85,10 @@ export function prepareRenderContact(
         )
       : source.targets;
 
-  // Pass an explicit shallow typed-array view to core contact preparation so
-  // decoded human skins never fire lazy `number[]` boxing getters (#5148).
   const contactSource: IAutoMovieMesh =
-    buffers === undefined && templateContactTargets === source.targets
+    templateContactTargets === undefined || templateContactTargets === source.targets
       ? source
-      : ({
-          positions: sourcePositions,
-          normals: sourceNormals,
-          uvs: null,
-          indices: sourceIndices,
-          skin: source.skin,
-          ...(source.partSkin === undefined
-            ? {}
-            : { partSkin: source.partSkin }),
-          ...(templateContactTargets === undefined
-            ? {}
-            : { targets: templateContactTargets }),
-          ...(contact === undefined ? {} : { contact }),
-          ...(source.physicalVertices === undefined
-            ? {}
-            : { physicalVertices: source.physicalVertices }),
-        } as unknown as IAutoMovieMesh);
+      : { ...source, targets: [...templateContactTargets] };
   const rest: readonly IAutoMovieResolvedBone[] =
     AutoMovieGeometrySkinning.prepareSkinContact({
       mesh: contactSource,

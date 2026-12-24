@@ -1,4 +1,3 @@
-import type { AutoMovieGeometryRenderInventoryOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
@@ -8,16 +7,12 @@ import type { AutoMovieExport } from "../../../export";
 import type { ISettledShapeFrame } from "./ISettledShapeFrame";
 import type { IShapePiece } from "./IShapePiece";
 import type { IShapeSupport } from "./IShapeSupport";
-import { detachShapeMesh } from "./detachShapeMesh";
 import { visitShapeRows } from "./visitShapeRows";
 
 /** Scatter to local vertex order. Repeated master indices represent actual seam copies. */
 export function copyShapePiece(
   piece: IShapePiece,
   frame: ISettledShapeFrame,
-  buffers:
-    | AutoMovieGeometryRenderInventoryOperations.IPreparedMeshBuffers
-    | undefined,
   support: IShapeSupport | undefined,
 ): IAutoMovieMesh {
   const { mesh, vertices, rows } = piece;
@@ -68,11 +63,7 @@ export function copyShapePiece(
       },
     );
   }
-  return detachShapeMesh(mesh, buffers, {
-    positions,
-    normals,
-    ...(targets ? { targets } : {}),
-  });
+  return { ...mesh, positions, normals, ...(targets ? { targets } : {}) };
 
   /** The triples of the master in the order of the part. */
   function gather(source: Float64Array): number[] {

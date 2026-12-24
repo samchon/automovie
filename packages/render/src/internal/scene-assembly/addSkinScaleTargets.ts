@@ -7,8 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { skinScaleTarget } from "../skeletal-pose/skinScaleTarget";
-import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
-import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 
 /**
  * Give a skinned part a morph target for each of its axes along which an output of the
@@ -34,15 +32,13 @@ export function addSkinScaleTargets(
   );
   if (!axes.size) return part;
 
-  const buffers: IPreparedMeshBuffers | undefined =
-    readPreparedMeshBuffers(mesh);
   const positions: Float32Array = Float32Array.from(
-    buffers?.positions ?? mesh.positions,
+    mesh.positions,
   );
-  const normals: ArrayLike<number> = buffers?.normals ?? mesh.normals ??
+  const normals: ArrayLike<number> = mesh.normals ??
     AutoMovieGeometryPrimitiveMeshingOperations.deriveAreaWeightedNormals32(
       positions,
-      buffers?.indices ?? mesh.indices,
+      mesh.indices,
     );
   const made: readonly IAutoMovieMeshMorphTarget[] = [...axes].map(
     (axis): IAutoMovieMeshMorphTarget => ({
@@ -51,16 +47,10 @@ export function addSkinScaleTargets(
       normals: along(normals, axis, -1),
     }),
   );
-  // The fields that are still packed stay packed.
-  const scaled: IAutoMovieMesh = Object.defineProperties(
-    {} as IAutoMovieMesh,
-    Object.getOwnPropertyDescriptors(mesh),
-  );
-  Object.defineProperty(scaled, "targets", {
-    value: [...(mesh.targets ?? []), ...made],
-    enumerable: true, writable: true, configurable: true,
-  });
-  return { ...part, geometry: { ...part.geometry, mesh: scaled } };
+  return {
+    ...part,
+    geometry: { ...part.geometry, mesh: { ...mesh, targets: [...(mesh.targets ?? []), ...made] } },
+  };
 }
 
 type Axis = "x" | "y" | "z";

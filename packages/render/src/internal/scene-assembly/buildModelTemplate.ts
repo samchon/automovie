@@ -29,7 +29,6 @@ import { addSkinScaleTargets } from "./addSkinScaleTargets";
 import { buildGeometry } from "./buildGeometry";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
 import { normalizeGeometrySkinWeights } from "./normalizeGeometrySkinWeights";
-import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 import { readSkinRest } from "./readSkinRest";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
@@ -181,7 +180,6 @@ export function buildModelTemplate(
           | Uint32Array
           | readonly number[]
           | null =
-          readPreparedMeshBuffers(part.geometry.mesh)?.indices ??
           part.geometry.mesh.indices;
         if (rawIndices !== null)
           geo.userData.automovieSourceVertices = Int32Array.from(rawIndices);

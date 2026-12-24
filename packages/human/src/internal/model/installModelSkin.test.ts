@@ -18,7 +18,6 @@ import { decodeHumanSkin } from "../skin-rig/archive/decodeHumanSkin";
 import { digestHumanSkinSpec } from "../skin-rig/archive/digestHumanSkinSpec";
 import { digestSkinArgument } from "../skin-rig/archive/digestSkinArgument";
 import { encodeHumanSkin } from "../skin-rig/archive/encodeHumanSkin";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { registeredHumanSkinRig } from "../skin-rig/registeredHumanSkinRig";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
@@ -242,9 +241,8 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   const result: ReturnType<typeof queries.skin> = queries.skin(context, input);
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
   const { bodyMesh, bind, model, joints, meshes, skeleton, coordinates } = result.value;
-  const buffers = readPreparedMeshBuffers(bodyMesh)!;
-  assert.deepEqual(wearer.value.neutral.positions, buffers.positions);
-  assert.deepEqual(wearer.value.neutral.indices, Uint32Array.from(buffers.indices!));
+  assert.deepEqual(wearer.value.neutral.positions, bodyMesh.positions);
+  assert.deepEqual(wearer.value.neutral.indices, Uint32Array.from(bodyMesh.indices!));
   assert.equal(bind, identity);
   assert.equal(skeleton, input.skeleton);
   const geometry: IAutoMovieGeometry = model.parts[0]!.geometry;
@@ -261,9 +259,9 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   assert.ok(correctives.folds.length > 0);
   assert.ok(correctives.folds.every(({ swings }) =>
     swings.every(({ bone, parent }) => bone !== "upperChest" && parent !== "upperChest")));
-  assert.equal(readPreparedMeshBuffers(bodyMesh)!.positions!.length, meshes[0]!.rows.length * 3);
+  assert.equal(bodyMesh.positions.length, meshes[0]!.rows.length * 3);
   assert.ok(coordinates);
-  const vertex: number = readPreparedMeshBuffers(bodyMesh)!.indices![0]!;
+  const vertex: number = bodyMesh.indices![0]!;
   const point: IAutoMovieHumanMaterialCoordinate = coordinates.coordinate(vertex);
   assert.equal(point.owner, restored.coordinate(vertex).owner);
   assert.ok(coordinates.locate(point).vertices.includes(vertex));
@@ -298,7 +296,7 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   assert.ok(a.type === "mesh" && b.type === "mesh");
   assert.notDeepEqual(a.mesh.colors, b.mesh.colors);
   assert.deepEqual(first.model.parts.map((part) => part.id), model.parts.map((part) => part.id));
-  const positions = readPreparedMeshBuffers(a.mesh)!.positions!;
+  const positions = a.mesh.positions;
   const initial = positions[0]!;
   const colour = a.mesh.colors![0]!;
   positions[0] = initial + 1;
@@ -307,7 +305,7 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   const repeated = portrait(0.1, 0, ["size.0"]);
   const c = repeated.model.parts.find((part) => part.id === "body")!.geometry;
   assert.ok(c.type === "mesh");
-  assert.equal(readPreparedMeshBuffers(c.mesh)!.positions![0], initial);
+  assert.equal(c.mesh.positions[0], initial);
   assert.equal(c.mesh.colors![0], colour);
   assert.equal(repeated.model.id, first.model.id);
   assert.equal(queries.executions("human.skin"), 1);

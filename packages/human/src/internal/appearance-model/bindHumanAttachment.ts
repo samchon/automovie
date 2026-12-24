@@ -6,7 +6,6 @@ import type {
   IAutoMovieMeshSkin,
 } from "@automovie/interface";
 
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanAttachment } from "./IHumanAttachment";
 import type { IHumanAttachmentKeys } from "./IHumanAttachmentKeys";
 import type { IHumanAttachmentPart } from "./IHumanAttachmentPart";
@@ -48,7 +47,7 @@ export function bindHumanAttachment(
   const skin: IAutoMovieMeshSkin | null = body.skin;
   if (skin === null) throw new Error("Hair needs a skinned body.");
   const current: Float64Array = Float64Array.from(
-    readPreparedMeshBuffers(body)?.positions ?? body.positions,
+    body.positions,
   );
   const { draw }: IHumanAttachment = attachment;
   attachment.write(current);

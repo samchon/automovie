@@ -12,9 +12,7 @@ import { HumanSkinTensorReader } from "./HumanSkinTensorReader";
 import type { IHumanSkinDecodeOptions } from "./IHumanSkinDecodeOptions";
 import type { IHumanSkinTensor } from "./IHumanSkinTensor";
 import type { IHumanStoredSkin } from "./IHumanStoredSkin";
-import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import { admitStoredHumanJaw } from "./admitStoredHumanJaw";
-import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
 import { decodeOctahedralNormals } from "./decodeOctahedralNormals";
 import { readSkinEnvelope } from "./readSkinEnvelope";
 import { restoreHumanSkinCorrectives } from "./restoreHumanSkinCorrectives";
@@ -33,9 +31,7 @@ import { unpackHumanSkinSteps } from "./unpackHumanSkinSteps";
  * or reused by the caller — and every raw tensor then views that copy in
  * place while packed encodings (`u16-norm`, `oct16`, `snorm16-2`, `u8-norm`,
  * `sparse-u8-rgb`, narrow `U8` bone indices) unpack directly into typed arrays
- * with zero `number[]` boxing. Base mesh attributes ride under
- * `PREPARED_MESH_BUFFERS` with lazy boxing accessors so public JSON, typia
- * and structural-equality contracts stay unchanged.
+ * that the meshes hold.
  */
 export function decodeHumanSkin(
   bytes: Uint8Array,
@@ -182,9 +178,6 @@ export function decodeHumanSkin(
   )
     throw new Error("Prepared skin chart does not match the body");
   admitStoredHumanJaw(stored.jaw);
-  // Attach decoded typed base attributes under PREPARED_MESH_BUFFERS with lazy
-  // boxing accessors so decode and GPU upload allocate zero boxed number[]
-  // arrays while public JSON, typia and structural equality stay unchanged.
   // Sparse morph target U16 indices widen to Uint32Array to match
   // IAutoMovieMeshMorphTarget and compactHumanSkin.
   const { skin: bodySkin }: IHumanStoredSkin["bodyMesh"] = stored.bodyMesh;
@@ -203,7 +196,7 @@ export function decodeHumanSkin(
       part: IAutoMovieHumanPreparedSkinMouthPart,
     ): IAutoMovieMesh => part.mesh),
   ];
-  for (const mesh of meshes) prepareDecodedMesh(mesh);
+  for (const mesh of meshes) widenTargetIndices(mesh);
   if (meshes.length !== stored.model.parts.length)
     throw new Error("Prepared skin part count differs from mesh count");
   return restoreHumanSkin({
@@ -251,29 +244,10 @@ function restoreSkin(
   } as unknown as IAutoMovieMeshSkin;
 }
 
-/** Move one decoded mesh's typed base attributes behind lazy boxing accessors. */
-function prepareDecodedMesh(mesh: IAutoMovieMesh): void {
-  const buffers: IPreparedMeshBuffers = {};
-  const positions: unknown = mesh.positions;
-  if (positions instanceof Float32Array) buffers.positions = positions;
-  const normals: unknown = mesh.normals;
-  if (normals instanceof Float32Array) buffers.normals = normals;
-  const uvs: unknown = mesh.uvs;
-  if (uvs instanceof Float32Array) buffers.uvs = uvs;
-  const colors: unknown = mesh.colors;
-  if (colors instanceof Float32Array) buffers.colors = colors;
-  const reliefWeights: unknown = mesh.reliefWeights;
-  if (reliefWeights instanceof Float32Array)
-    buffers.reliefWeights = reliefWeights;
-  const indices: unknown = mesh.indices;
-  if (indices instanceof Uint16Array || indices instanceof Uint32Array)
-    buffers.indices = indices;
-  attachPreparedMeshBuffers(mesh, buffers);
-  if (mesh.targets !== undefined) {
-    for (const target of mesh.targets) {
-      const targetIndices: unknown = target.indices;
-      if (targetIndices instanceof Uint16Array)
-        target.indices = new Uint32Array(targetIndices);
-    }
+/** Give the targets of a decoded mesh the 32-bit indices that a target holds. */
+function widenTargetIndices(mesh: IAutoMovieMesh): void {
+  for (const target of mesh.targets ?? []) {
+    const indices: unknown = target.indices;
+    if (indices instanceof Uint16Array) target.indices = new Uint32Array(indices);
   }
 }

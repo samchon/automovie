@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryRenderInventoryOperations,
-  AutoMovieGeometryText,
-} from "@automovie/geometry";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieRenderModelCost,
 } from "@automovie/interface";
@@ -37,17 +34,10 @@ export function measureRenderGeometryBytes(
       for (const part of byId.get(id)!.parts) {
         if (part.geometry.type !== "mesh") continue;
         const { mesh } = part.geometry;
-        const buffers: AutoMovieGeometryRenderInventoryOperations.IPreparedMeshBuffers | undefined =
-          AutoMovieGeometryRenderInventoryOperations.readPreparedMeshBuffers(
-            mesh,
-          );
-        const colored: boolean = buffers?.colors !== undefined ||
-          mesh.colors !== undefined;
-        const weighted: boolean = buffers?.reliefWeights !== undefined ||
-          mesh.reliefWeights !== undefined;
+        const colored: boolean = mesh.colors !== undefined;
+        const weighted: boolean = mesh.reliefWeights !== undefined;
         if (!colored && !weighted) continue;
-        const components: number = (buffers?.positions ??
-          mesh.positions).length;
+        const components: number = mesh.positions.length;
         if (colored) coloredComponents += components;
         if (weighted) weightedVertices += components / 3;
       }

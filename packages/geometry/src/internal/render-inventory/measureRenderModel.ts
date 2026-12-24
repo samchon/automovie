@@ -13,9 +13,7 @@ import { AutoMovieGeometryPositionBytes } from "../../render/AutoMovieGeometryPo
 import { AutoMovieGeometrySkinBytes } from "../../render/AutoMovieGeometrySkinBytes";
 import { AutoMovieGeometryUvBytes } from "../../render/AutoMovieGeometryUvBytes";
 import { AutoMovieGeometryText } from "../../text/AutoMovieGeometryText";
-import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import { measureSkinRestBytes } from "./measureSkinRestBytes";
-import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 
 const realizeGeometry = AutoMovieGeometryPrimitiveMeshingOperations.realizeGeometry;
 const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
@@ -69,22 +67,18 @@ export function measureRenderModel(
         recipeDiagnostics.push(`${part.id}: ${message}`);
     }
     const mesh: IAutoMovieMesh = realized.mesh;
-    const buffers: IPreparedMeshBuffers | undefined =
-      readPreparedMeshBuffers(mesh);
     const positions: Float32Array | readonly number[] =
-      buffers?.positions ?? mesh.positions;
+      mesh.positions;
     const normals: Float32Array | readonly number[] | null =
-      buffers?.normals !== undefined ? buffers.normals : mesh.normals;
+      mesh.normals;
     const uvs: Float32Array | readonly number[] | null =
-      buffers?.uvs !== undefined ? buffers.uvs : mesh.uvs;
+      mesh.uvs;
     const colors: Float32Array | readonly number[] | undefined =
-      buffers?.colors !== undefined ? buffers.colors : mesh.colors;
+      mesh.colors;
     const reliefWeights: Float32Array | readonly number[] | undefined =
-      buffers?.reliefWeights !== undefined
-        ? buffers.reliefWeights
-        : mesh.reliefWeights;
+      mesh.reliefWeights;
     const indices: Uint16Array | Uint32Array | readonly number[] | null =
-      buffers?.indices !== undefined ? buffers.indices : mesh.indices;
+      mesh.indices;
     const count: number = positions.length / 3;
     const worn: boolean =
       part.material !== null &&

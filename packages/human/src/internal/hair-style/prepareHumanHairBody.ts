@@ -1,6 +1,5 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanPreparedSkin } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanPreparedSkin, IAutoMovieMesh } from "@automovie/interface";
 
-import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import type { IHumanHairBody } from "./IHumanHairBody";
 
 /**
@@ -24,7 +23,7 @@ export function prepareHumanHairBody(
   centre: AutoMovieVector3Tuple,
   neck: number,
 ): IHumanHairBody {
-  const { positions, indices }: ReturnType<typeof viewPreparedMesh> = viewPreparedMesh(skin.bodyMesh);
+  const { positions, indices }: IAutoMovieMesh = skin.bodyMesh;
   const roof: number = neck - centre[1] + ROOF;
   let lowest: number = Infinity;
   for (let at: number = 1; at < positions.length; at += 3) lowest = Math.min(lowest, positions[at]! - centre[1]);

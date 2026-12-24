@@ -13,7 +13,6 @@ import type { IHumanSkinEncodeOptions } from "./IHumanSkinEncodeOptions";
 import type { IHumanSkinTensor } from "./IHumanSkinTensor";
 import type { IHumanSkinTensorEncoding } from "./IHumanSkinTensorEncoding";
 import type { IHumanStoredSkin } from "./IHumanStoredSkin";
-import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import { PREPARED_SKIN_PRODUCER } from "./PREPARED_SKIN_PRODUCER";
 import { PREPARED_SKIN_VERSION } from "./PREPARED_SKIN_VERSION";
 import { digestHumanSkinArchive } from "./digestHumanSkinArchive";
@@ -22,7 +21,6 @@ import { packHumanSkinChart } from "./packHumanSkinChart";
 import { packHumanSkinIndices } from "./packHumanSkinIndices";
 import { packHumanSkinPositions } from "./packHumanSkinPositions";
 import { packHumanSkinSteps } from "./packHumanSkinSteps";
-import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 import { skinShapeSteps } from "./skinShapeSteps";
 import { skinTensorElementSize } from "./skinTensorElementSize";
 import { skinTensorType } from "./skinTensorType";
@@ -56,22 +54,7 @@ export function encodeHumanSkin(
   const onSubStage: ((entry: IHumanSkinSubStageProfile) => void) | undefined =
     options?.onSubStage;
   const tPlan: number = onSubStage === undefined ? 0 : performance.now();
-  const bodyMesh: IAutoMovieMesh = unwrapMeshForEncode(prepared.bodyMesh);
-  const eyeMeshes: IAutoMovieHumanPreparedSkinEye[] = prepared.eyeMeshes.map(
-    (eye: IAutoMovieHumanPreparedSkinEye): IAutoMovieHumanPreparedSkinEye => ({
-      ...eye,
-      mesh: unwrapMeshForEncode(eye.mesh),
-    }),
-  );
-  const mouthMeshes: IAutoMovieHumanPreparedSkinMouthPart[] =
-    prepared.mouthMeshes.map(
-      (
-        part: IAutoMovieHumanPreparedSkinMouthPart,
-      ): IAutoMovieHumanPreparedSkinMouthPart => ({
-        ...part,
-        mesh: unwrapMeshForEncode(part.mesh),
-      }),
-    );
+  const { bodyMesh, eyeMeshes, mouthMeshes }: IAutoMovieHumanPreparedSkin = prepared;
   const meshNormals: Set<unknown> = new Set();
   const morphPositions: Set<unknown> = new Set();
   const morphNormals: Set<unknown> = new Set();
@@ -107,8 +90,6 @@ export function encodeHumanSkin(
   const stored: IHumanStoredSkin = {
     ...data,
     bodyMesh: { ...bodyMesh, skin: storeSkin(bodyMesh) },
-    eyeMeshes,
-    mouthMeshes,
     ...(options?.includeCoordinates === false
       ? { coordinates: new Float64Array(0) }
       : {}),
@@ -624,34 +605,6 @@ function allUnitNormals(field: ArrayLike<number | null>): boolean {
     if (Math.abs(Math.hypot(x, y, z) - 1) > 1e-4) return false;
   }
   return true;
-}
-
-/**
- * Build a shallow encoding view of a mesh that substitutes unmaterialized
- * `PREPARED_MESH_BUFFERS` typed arrays directly, preserving exact own-key
- * order while keeping the caller's lazy boxing getters uninvoked.
- */
-function unwrapMeshForEncode(mesh: IAutoMovieMesh): IAutoMovieMesh {
-  const buffers: IPreparedMeshBuffers | undefined =
-    readPreparedMeshBuffers(mesh);
-  if (buffers === undefined) return mesh;
-  const out: Record<string, unknown> = {};
-  for (const key of Object.keys(mesh)) {
-    const typed: Float32Array | Uint16Array | Uint32Array | undefined =
-      key === "positions" ||
-      key === "normals" ||
-      key === "uvs" ||
-      key === "colors" ||
-      key === "reliefWeights" ||
-      key === "indices"
-        ? buffers[key]
-        : undefined;
-    out[key] =
-      typed !== undefined
-        ? typed
-        : (mesh as unknown as Record<string, unknown>)[key];
-  }
-  return out as unknown as IAutoMovieMesh;
 }
 
 /** Whether the in-memory array already stores exactly this dtype's bytes. */

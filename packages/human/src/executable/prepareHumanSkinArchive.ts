@@ -12,7 +12,6 @@ import { HUMAN_CONTACT_WORK } from "../internal/self-contact/HUMAN_CONTACT_WORK"
 import type { IHumanWorkDivision } from "../internal/self-contact/IHumanWorkDivision";
 import { digestHumanSkinSpec } from "../internal/skin-rig/archive/digestHumanSkinSpec";
 import { encodeHumanSkin } from "../internal/skin-rig/archive/encodeHumanSkin";
-import { viewPreparedMesh } from "../internal/skin-rig/archive/viewPreparedMesh";
 import { measureHumanWeightSteps } from "./measureHumanWeightSteps";
 import { takeHumanProduct } from "./takeHumanProduct";
 
@@ -89,7 +88,7 @@ export function prepareArchive(
         bind: bound - constructed, encode: performance.now() - bound,
       });
     if (profiled) {
-      const mesh: IAutoMovieMesh = viewPreparedMesh(prepared.bodyMesh);
+      const mesh: IAutoMovieMesh = prepared.bodyMesh;
       report("skin.profile", {
         vertices: mesh.positions.length / 3,
         bytes: archive.byteLength,

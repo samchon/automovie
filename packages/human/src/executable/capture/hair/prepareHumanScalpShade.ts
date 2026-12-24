@@ -4,7 +4,6 @@ import * as THREE from "three";
 import type { IHumanScalpHair } from "../../../internal/scalp-hair";
 import { rideHumanBone } from "../../../internal/scalp-hair/rideHumanBone";
 import { shadeHumanScalp } from "../../../internal/scalp-hair/shadeHumanScalp";
-import { viewPreparedMesh } from "../../../internal/skin-rig/archive/viewPreparedMesh";
 import type { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import type { IHumanScalpShade } from "./IHumanScalpShade";
 
@@ -41,7 +40,7 @@ export function prepareHumanScalpShade(
       held.clear();
       shown = crop;
       if (crop === null) return;
-      const { positions, normals, indices }: IAutoMovieMesh = viewPreparedMesh(skin.bodyMesh);
+      const { positions, normals, indices }: IAutoMovieMesh = skin.bodyMesh;
       const light: number[] = shadeHumanScalp({ positions, normals, indices }, crop.shade.reach, rideHumanBone(skin, "head"));
       for (const piece of [body, ...body.children]) {
         if (!(piece instanceof THREE.SkinnedMesh)) continue;

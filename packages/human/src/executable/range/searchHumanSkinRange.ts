@@ -18,7 +18,6 @@ import type {
 import { readFileSync } from "node:fs";
 
 import { HUMAN_REFERENCE_SAMPLING } from "../../internal/model/HUMAN_REFERENCE_SAMPLING";
-import { viewPreparedMesh } from "../../internal/skin-rig/archive/viewPreparedMesh";
 import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { HUMAN_CAPTURE_PEOPLE } from "../capture/HUMAN_CAPTURE_PEOPLE";
 import type { IHumanCapturePoseEntry } from "../capture/IHumanCapturePoseEntry";
@@ -46,7 +45,7 @@ function main([person, limb, mixtures, file, identity]: string[]): void {
   const bones: readonly AutoMovieHumanoidBone[] | undefined = LIMBS[limb ?? ""];
   if (!bones) throw new Error(`Name a limb: ${Object.keys(LIMBS).join(", ")}.`);
   const prepared: IAutoMovieHumanPreparedSkin = load(person ?? "", file, identity);
-  const mesh: IAutoMovieMesh = viewPreparedMesh(prepared.bodyMesh);
+  const mesh: IAutoMovieMesh = prepared.bodyMesh;
   const skin: IAutoMovieMesh["skin"] = mesh.skin;
   if (!skin) throw new Error("The prepared body has no skin.");
   const readings = bones.flatMap((bone) => {

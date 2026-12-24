@@ -9,7 +9,6 @@ import type {
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import type { IRegisteredHumanSkin } from "./IRegisteredHumanSkin";
 import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
-import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 import { prepareHumanSkin } from "./prepareHumanSkin";
 import { registeredBodyMesh } from "./registeredBodyMesh";
 import { registeredHumanSkinRig } from "./registeredHumanSkinRig";
@@ -59,7 +58,7 @@ export function bindRegisteredHumanSkin(
     {
       owners: bound.owners,
       coordinates: bound.coordinates,
-      bodyMesh: viewPreparedMesh(bound.bodyMesh),
+      bodyMesh: bound.bodyMesh,
     },
     notes,
   );

@@ -2,7 +2,6 @@ import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanMouthLining } from "./IHumanMouthLining";
-import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
 
 /** The lining's local triangles and the body vertex at each local index. */
 export function pickHumanMouthLining(
@@ -12,7 +11,6 @@ export function pickHumanMouthLining(
   >,
 ): IHumanMouthLining {
   const triangles: ArrayLike<number> | null =
-    readPreparedMeshBuffers(prepared.bodyMesh)?.indices ??
     prepared.bodyMesh.indices;
   if (triangles === null)
     throw new Error("A prepared Human skin needs indexed body triangles.");

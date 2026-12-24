@@ -1,7 +1,5 @@
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { weighHumanFaceSkin } from "../skin-relief/weighHumanFaceSkin";
-import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
@@ -20,13 +18,8 @@ export function weighHumanSkinSites(
   regions: IHumanSkinRegions,
   face: IHumanFaceLandmarks | null,
 ): IHumanSkinSites {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
-    skin.bodyMesh,
-  );
-  const positions: ArrayLike<number> = buffers?.positions ??
-    skin.bodyMesh.positions;
-  const normals: ArrayLike<number> | null = buffers?.normals ??
-    skin.bodyMesh.normals;
+  const positions: ArrayLike<number> = skin.bodyMesh.positions;
+  const normals: ArrayLike<number> | null = skin.bodyMesh.normals;
   if (normals === null)
     throw new Error("Skin marks need a surface with normals.");
   const count: number = positions.length / 3;
