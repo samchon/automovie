@@ -531,7 +531,6 @@ describe("entity pose", (): void => {
       effectors: [
         {
           id: "frontLeft",
-          kind: "wheel",
           link: "knuckle",
           contact: {
             position: { x: 0, y: -0.3, z: 0 },
