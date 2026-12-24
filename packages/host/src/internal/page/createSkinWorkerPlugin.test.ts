@@ -71,7 +71,6 @@ describe("createSkinWorkerPlugin", (): void => {
       const source: AutoMovieGeometrySkinKeys.ISource = createSource();
       const request: AutoMovieGeometrySkinKeys.IRequest = {
         bones: [source.rest[0]!, turned(source.rest[1]!)],
-        helpers: undefined,
         driven: [],
       };
       const expected: AutoMovieGeometrySkinKeys.ISurface =
@@ -152,7 +151,6 @@ function createSource(): AutoMovieGeometrySkinKeys.ISource {
       skin: { joints: ["hips", "spine"], boneIndices, weights, strain: { maximum: 2, radii: [1, 1] } },
     },
     rest: [boneAt("hips", 0), boneAt("spine", 1)],
-    helpers: undefined,
     reach: new Int32Array(0),
     shading: normals,
     portable: true,
