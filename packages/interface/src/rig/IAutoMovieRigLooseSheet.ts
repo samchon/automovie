@@ -9,6 +9,16 @@ export interface IAutoMovieRigLooseSheet extends IAutoMovieRigLooseMatter {
   readonly triangles: Uint32Array;
 
   /**
+   * Shape of each triangle without strain, laid flat: x and y of its three corners in
+   * turn, metres, six numbers for each triangle, either way around. It is for a sheet
+   * joined from flat pieces, whose points at a seam lie in several of them. `rest`
+   * then tells only where the points begin, every edge between two triangles is flat
+   * at rest, and the mass counts by the flat area. Absent, no triangle and no edge is
+   * strained where `rest` puts it.
+   */
+  readonly flat?: Float64Array;
+
+  /**
    * Thickness, metres.
    *
    * @exclusiveMinimum 0
@@ -62,7 +72,8 @@ export interface IAutoMovieRigLooseSheet extends IAutoMovieRigLooseMatter {
    * Direction of the first thread of each triangle at rest, as x, y, z in turn,
    * for cloth that stretches along its threads and shears across them. Absent, it
    * is alike in all directions, and `shear` must fit `stretch` as it does in even
-   * matter: from a third to a half of it, and `null` with `null` alone.
+   * matter: from a third to a half of it, and `null` with `null` alone. With `flat`
+   * it lies in the axes of the flat triangle, with z of 0.
    */
   readonly thread?: Float64Array;
 

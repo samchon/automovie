@@ -13,6 +13,7 @@ import { checkFreedom } from "./checkFreedom";
 import { checkNumber } from "./checkNumber";
 import { checkRange } from "./checkRange";
 import { checkRotation } from "./checkRotation";
+import { checkSwingBorder } from "./checkSwingBorder";
 
 /** Half a turn, the greatest swing, degrees. */
 const HALF_TURN: number = 180;
@@ -68,7 +69,8 @@ export function checkRigJoints(layout: IRigLayout, report: IReadingReport): read
       return rest === 0 ? 0 : (rest / (rest < 0 ? range?.least ?? -HALF_TURN : range?.most ?? HALF_TURN)) ** 2;
     });
     const swing: number = parts[0]! + parts[1]!;
-    if (Math.max(...parts) <= 1 && swing > 1 + ROUNDING)
+    if (ball.border !== undefined) checkSwingBorder(report, [...segments, "border"], ball, ball.border);
+    else if (Math.max(...parts) <= 1 && swing > 1 + ROUNDING)
       addFinding(report, {
         kind: "range",
         segments: [...segments, "x", "rest"],

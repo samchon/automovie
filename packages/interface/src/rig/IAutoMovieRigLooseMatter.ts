@@ -4,8 +4,8 @@ export interface IAutoMovieRigLooseMatter {
   readonly id: string;
 
   /**
-   * Its points at rest as x, y, z in turn, metres, in the frame of the root
-   * link.
+   * Its points where nothing strains it, as x, y, z in turn, metres, in the frame of
+   * the root link. For a sheet that states `flat` they are only where it begins.
    */
   readonly rest: Float64Array;
 

@@ -6,6 +6,7 @@ import type {
   IAutoMovieRigComfort,
   IAutoMovieRigCoupling,
   IAutoMovieRigJoint,
+  IAutoMovieRigJointBall,
   IAutoMovieRigLoose,
   IAutoMovieRigMaterial,
   IAutoMovieRigSymmetry,
@@ -373,6 +374,8 @@ describe("Admission of a rig", (): void => {
     assert.deepEqual(faults({ ...cord, yields: 0.2, breaks: 0.1 }), [["conflict", "yields"]]);
     assert.deepEqual(faults({ ...cord, material: "nothing" }), [["reference", "material"]]);
     assert.deepEqual(faults({ ...cord, fixed: [...fixed, { link: "l1", points: Uint32Array.of(0, 9) }] }), [["duplicate", "fixed.1.points.0"], ["range", "fixed.1.points.1"]]);
+    assert.ok(admit([{ ...cord, fixed: [{ ...fixed[0]!, at: Float64Array.of(0, 1, 0) }] }]).success);
+    assert.deepEqual(faults({ ...cord, fixed: [{ ...fixed[0]!, at: Float64Array.of(0, 1) }] }), [["range", "fixed.0.at"]]);
     assert.deepEqual(faults({ ...sheet, triangles: Uint32Array.of(0, 1, 4) }), [["range", "triangles.2"]]);
     assert.deepEqual(faults({ ...volume, tetrahedra: Uint32Array.of(0, 1, 2, 2) }), [["range", "tetrahedra"]]);
     const over = (id: string, below: string): IAutoMovieRigLoose => ({ ...sheet, id, over: [below] });
@@ -389,6 +392,13 @@ describe("Admission of a rig", (): void => {
     for (const more of [{ stretch: null }, { shear: null }, { across: null }, { across: 20 }]) assert.ok(admit([{ ...sheet, ...more, thread }]).success);
     assert.deepEqual(faults({ ...sheet, across: 20 }), [["conflict", "across"]]);
     assert.deepEqual(faults({ ...sheet, across: 0, thread }), [["range", "across"]]);
+    // Two flat triangles of 1.5 and 2 m², one turned over, sewn to the shape above.
+    const flat: Float64Array = Float64Array.of(0, 0, 1, 0, 1, 3, 0, 0, 0, 2, 2, 0);
+    assert.ok(Math.abs(massOf({ ...sheet, flat }) - 2 - 0.3 * 3.5) < 1e-12);
+    assert.ok(admit([{ ...sheet, flat, thread }]).success);
+    assert.deepEqual(faults({ ...sheet, flat: flat.slice(6) }), [["range", "flat"]]);
+    assert.deepEqual(faults({ ...sheet, flat: Float64Array.of(0, 0, 1, 0, 2, 0, 0, 0, 0, 2, 2, 0) }), [["range", "flat"]]);
+    assert.deepEqual(faults({ ...sheet, flat, thread: Float64Array.of(1, 0, 0, 0, 0.6, 0.8) }), [["range", "thread.5"]]);
     assert.ok(admit([{ ...cord, retardation: 0 }]).success);
     assert.deepEqual(faults({ ...cord, retardation: -0.1 }), [["range", "retardation"]]);
     // Only what is closed, and whose outside is outside, holds a pressure.
@@ -469,5 +479,38 @@ describe("Admission of a rig", (): void => {
     assert.ok(rested(-18, -32).success);
     assert.equal(refuseStaged(rested(37, 16)).length, 1);
     assert.equal(refuseStaged(rested(0, 0, { x: motion.side.x + 1e-3, y: motion.side.y + 1e-3, z: motion.side.z + 1e-3 })).length > 0, true);
+  });
+
+  test("a measured border around a pole takes the place of the ellipse", (): void => {
+    const [thigh, ...others] = TWO_LEGGED_RIG.joints ?? [];
+    assert.ok(thigh?.motion.type === "ball");
+    const motion: IAutoMovieRigJointBall = { ...thigh.motion, axis: { x: 0, y: -1, z: 0 }, side: { x: 1, y: 0, z: 0 } };
+    const faults = (border: IAutoMovieRigJointBall.IBorder, x: number, y: number) => refuseStaged(AutoMovieKinematicsRigAdmission.admit({
+      rig: {
+        ...TWO_LEGGED_RIG,
+        joints: [{ ...thigh, motion: { ...motion, border, x: { rest: x, range: null }, y: { rest: y, range: null } } }, ...others],
+      },
+    })).flatMap(({ kind, segments }) => (kind === "unsupported" ? [] : [segments.slice(3).join(".")]));
+    // About the hanging axis: 60 degrees toward a greater x, 30 the other way, so 45 to both sides.
+    const around: IAutoMovieRigJointBall.IBorder = {
+      pole: motion.axis, from: { x: 0, y: 0, z: 1 }, rows: [{ at: 0, most: 30 }, { at: 180, most: 60 }],
+    };
+    for (const [x, y] of [[0, 0], [60, 0], [-30, 0], [0, 45], [0, -45]] as const) assert.deepEqual(faults(around, x, y), []);
+    for (const [x, y] of [[61, 0], [-31, 0], [0, 46], [0, -46]] as const) assert.deepEqual(faults(around, x, y), ["x.rest"]);
+    // The border may lie far to one side of the zero of the ball, and needs no row at its azimuth.
+    const [cosine, sine] = [Math.cos((80 * Math.PI) / 180), Math.sin((80 * Math.PI) / 180)];
+    const aside = (most: number): IAutoMovieRigJointBall.IBorder => ({
+      pole: { x: 0, y: -cosine, z: -sine }, from: { x: 1, y: 0, z: 0 }, rows: [{ at: 270, most }],
+    });
+    assert.deepEqual(faults(aside(82), 0, 0), []);
+    assert.deepEqual(faults(aside(78), 0, 0), ["x.rest"]);
+    assert.deepEqual(faults(aside(78), 160, 0), ["x.rest"]);
+    assert.deepEqual(faults(aside(78), 157, 0), []);
+
+    assert.deepEqual(faults({ ...around, pole: { x: 0, y: -2, z: 0 } }, 0, 0), ["border.pole"]);
+    assert.deepEqual(faults({ ...around, from: { x: 0, y: -0.6, z: 0.8 } }, 0, 0), ["border.from"]);
+    assert.deepEqual(faults({ ...around, rows: [] }, 0, 0), ["border.rows"]);
+    assert.deepEqual(faults({ ...around, rows: [{ at: 90, most: 30 }, { at: 90, most: 30 }] }, 0, 0), ["border.rows.1.at"]);
+    assert.deepEqual(faults({ ...around, rows: [{ at: 0, most: 0 }, { at: 360, most: 181 }] }, 0, 0), ["border.rows.0.most", "border.rows.1.at", "border.rows.1.most"]);
   });
 });

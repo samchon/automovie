@@ -13,7 +13,8 @@
 - Outline: `planarRingFailure` of the geometry package names a repeated corner, a missing area or a crossing.
 - Closed mesh and closed sheet: every edge lies between two triangles that run along it in opposite directions, and the sum of the signed tetrahedra is above 0 (`checkMesh.ts`, `checkSheetMatter.ts`).
 - Matter of a sheet without a thread: the relation between the moduli of an isotropic material, with a contraction from 0 to one half.
-- Mass of a loose part: its density times the length, area or volume of its elements (`measureLoose.ts`).
+- Mass of a loose part: its density times the length, area or volume of its elements (`measureLoose.ts`). A sheet that states its flat shape counts by the flat area.
+- Measured border of a ball: the twist axis turned by the closed form of a rotation, its angle and azimuth about the stated pole by the arc tangent, and the greatest angle there linear between the stated rows (`swingReach.ts`).
 - Rings of joints, of dependent ranges, of tables and of sheets that lie over each other: strongly connected components by `AutoMovieGeometryDependency.couple`.
 - Couplings: interval arithmetic over the ranges.
 
@@ -33,8 +34,8 @@ No limit ends the work.
 
 Of the 20 tests without loose parts 17 passed in a plain Node process on 2026-12-24. The other three failed because the rig of the digging machine broke a rule. That rig was corrected, and the tests were not run again. The tests of loose parts and of the measured rows of a material were never run.
 
-Each refusal is of a request without a meaning: a ground that a joint moves, a value at a moment in a rig without a clock, a volume bounded by an open surface, one value for a turn that several joints share, and a rigid frame on matter that bends.
+Each refusal is of a request without a meaning: a ground that a joint moves, a value at a moment in a rig without a clock, a volume bounded by an open surface, one value for a turn that several joints share, and a rigid frame on matter that bends. One more is of a request with a meaning: a ball with a measured border is refused by name until the solve of a pose, the reach, the report and the loose joints read the border.
 
-Repair: run the file, and correct what fails.
+Repair: read the border in those four, admit the ball, run the file, and correct what fails.
 
 - satisfied: false

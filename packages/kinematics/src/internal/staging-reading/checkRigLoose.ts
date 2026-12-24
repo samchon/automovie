@@ -65,10 +65,12 @@ export function checkRigLoose({ rig, names }: IRigLayout, report: IReadingReport
       refuse("conflict", [...segments, "yields"], yields, `A strain below ${breaks}`, `"${id}" parts before it yields.`, "Leave yields out, or state a smaller one.");
     checkKind(part, segments);
     const seen: Set<number> = new Set<number>();
-    fixed.forEach(({ link, points }, index: number): void => {
+    fixed.forEach(({ link, points, at }, index: number): void => {
       const place: ReadingPath = [...segments, "fixed", index];
       if (names.frames.get(link)?.kind !== "link")
         refuseName(report, [...place, "link"], link, "a link", rig.links.map((one): string => one.id));
+      if (at !== undefined && at.length !== 3 * points.length)
+        refuse("range", [...place, "at"], at.length, `${3 * points.length} numbers, a place for each point`, `The list has ${at.length} numbers.`, "State x, y and z for each of its points.");
       points.forEach((point: number, number: number): void => {
         if (point >= count) refuse("range", [...place, "points", number], point, `A number below ${count}`, `"${id}" has ${count} points.`, "Name a point of the part.");
         if (seen.has(point)) refuse("duplicate", [...place, "points", number], point, "Each point once", `Point ${point} is fixed twice.`, "Fix it to one link.");
