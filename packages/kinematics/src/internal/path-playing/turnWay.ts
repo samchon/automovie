@@ -22,17 +22,25 @@ interface IFactor {
   readonly bound: (from: number, to: number) => Bounds;
 }
 
+/** A factor of which only the direction of its four numbers counts. */
+interface IHeld extends IFactor {
+  /** Least length of its four numbers in the stretch. */
+  readonly least: number;
+}
+
 const COMPONENTS: readonly number[] = [0, 1, 2, 3];
 
 /**
  * Write an attitude along a way over a progress, turned about its own axes over time, as cubics
  * of the seconds with exact values and rates at their ends.
  *
- * The attitude is a product of quaternions: that of the way, then one for each turn in their
- * order. The size of a product is the product of the sizes, so the rule of Leibniz bounds its
+ * The attitude is a product of quaternions: that which keeps the frame on its support, that of
+ * the way, then one for each turn in their order. The size of a product is the product of the sizes, so the rule of Leibniz bounds its
  * fourth derivative by those of the factors, and the number of even parts between two knots
  * follows from it before the first one is written.
  *
+ * @param support A turn about the axes in which the way is stated, over the seconds of the
+ *   progress, or `null` for none.
  * @param turns Their curves cover the seconds of the progress.
  * @param tolerance Greatest error, as the sine of half of its angle.
  * @returns The curve and its greatest error, or the number of pieces when that is more than
@@ -40,6 +48,7 @@ const COMPONENTS: readonly number[] = [0, 1, 2, 3];
  */
 export function turnWay(
   attitude: IAutoMovieStagedCurve,
+  support: IAutoMovieStagedCurve | null,
   turns: readonly IWayTurn[],
   progress: IAutoMovieStagedCurve,
   begin: number,
@@ -53,14 +62,16 @@ export function turnWay(
   let end: number = begin;
   for (const { pace, piece, from: first, to: last } of listWaySpans(attitude, progress)) {
     const knots: readonly number[] = Array.from(new Set([
-      first, ...turns.flatMap(({ angle }) => Array.from(angle.times).filter((one) => one > first && one < last)), last,
+      first, ...[...(support ? [support] : []), ...turns.map(({ angle }) => angle)]
+        .flatMap(({ times: seconds }) => Array.from(seconds).filter((one) => one > first && one < last)), last,
     ])).sort((a, b) => a - b);
     for (let index: number = 0; index < knots.length - 1; ++index) {
       const [from, to]: readonly [number, number] = [knots[index]!, knots[index + 1]!];
-      const factors: readonly IFactor[] = [along(pace, piece), ...turns.map((turn) => about(turn, (from + to) / 2))];
+      const held: IHeld | null = support && hold(support, from, to);
+      const factors: readonly IFactor[] = [...(held ? [held] : []), along(pace, piece), ...turns.map((turn) => about(turn, (from + to) / 2))];
       const bound: Bounds = factors.map((one) => one.bound(from, to)).reduce(multiplyBounds);
       const most: number = (AutoMovieGeometryMath.pow(to - from, 4) / 384) * bound[4];
-      const least: number = leastFrame(pace, piece, from, to);
+      const least: number = leastFrame(pace, piece, from, to) * (held ? held.least : 1);
       const count: number = least <= 0 ? Infinity : Math.max(1, Math.ceil(Math.sqrt(Math.sqrt(most / least / tolerance))));
       if (count + times.length > MOST_PIECES) return count + times.length;
       error = Math.max(error, most / least / AutoMovieGeometryMath.pow(count, 4));
@@ -103,6 +114,20 @@ export function turnWay(
         );
       },
     };
+  }
+
+  /** One piece of a turn that is written as four numbers over the seconds. */
+  function hold(curve: IAutoMovieStagedCurve, from: number, to: number): IHeld {
+    const { piece } = locateCurvePiece(curve.times, (from + to) / 2, "right");
+    const start: number = curve.times[piece]!;
+    const pack = (read: (values: Float64Array, offset: number, at: number) => number, second: number): IAutoMovieQuaternion => {
+      const [x, y, z, w]: readonly number[] = COMPONENTS.map((c) => read(curve.coefficients, 4 * (4 * piece + c), second - start));
+      return { x: x!, y: y!, z: z!, w: w! };
+    };
+    const read = (second: number): ITurning => ({ value: pack(cubicValue, second), rate: pack(cubicRate, second) });
+    const bound = (first: number, last: number): Bounds => curveBounds(curve, piece, COMPONENTS, first - start, last - start);
+    const [begin, end] = [listed(read(from)), listed(read(to))];
+    return { read, bound, least: leastLength(begin.value, end.value, ((to - from) ** 2 / 8) * bound(from, to)[2]) };
   }
 
   /** Half of an angle turns a unit quaternion by itself, so its sizes are those of a unit circle. */

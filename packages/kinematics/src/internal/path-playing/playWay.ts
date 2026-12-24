@@ -16,6 +16,7 @@ import type { IFrameAxes } from "./IFrameAxes";
 import type { ILean } from "./ILean";
 import type { IWayTurn } from "./IWayTurn";
 import { MOST_PIECES } from "./MOST_PIECES";
+import { balanceWay } from "./balanceWay";
 import { clearTurns } from "./clearTurns";
 import { composeWay } from "./composeWay";
 import { coverSeconds } from "./coverSeconds";
@@ -42,7 +43,8 @@ interface ITurned {
  * Write a way that is passed in a known time as cubics of the seconds.
  *
  * A curve that comes again is written out first. A balanced lean takes half of the tolerance of
- * the angle and leaves the other half to the attitude that it turns.
+ * the angle and leaves the other half to the attitude that it turns, and so does the turn that
+ * keeps a frame on its support.
  *
  * What cannot be written costs itself alone: a heading or a bank that nothing gives a meaning is
  * left out, and the rest is played.
@@ -50,7 +52,9 @@ interface ITurned {
 export function playWay(
   props: AutoMovieKinematicsPathPlaying.IProps,
 ): IAutoMovieStagingResult<AutoMovieKinematicsPathPlaying.IPlayed, AutoMovieKinematicsPathPlaying.IPlayed> {
-  const { heading, bank, begin } = props;
+  const { heading, balance, begin } = props;
+  // The turn onto the support holds the lean of a bend already.
+  const bank: typeof props.bank = balance && props.bank && "type" in props.bank ? null : props.bank;
   const findings: StagedFinding[] = [];
   const tell = (finding: Parameters<typeof refuseWay>[1], segments: readonly (string | number)[], severity: StagedFinding["severity"] = "error"): void => {
     findings.push(...refuseWay(PRODUCER, finding, segments).errors.map((one) => ({ ...one, severity })));
@@ -64,6 +68,22 @@ export function playWay(
       reason: `A ${heading ? "heading" : "bank"} is stated, and the way has no attitude. It is played without it.`,
       fix: "State an attitude along the way, or leave the heading and the bank out.",
     }, ["course", "attitude"]);
+  if (balance && !props.attitude)
+    tell({
+      kind: "conflict",
+      value: null,
+      expected: "An attitude that turns onto its support",
+      reason: "The frame is to be balanced, and the way has no attitude. It is played without it.",
+      fix: "State an attitude along the way or by keys.",
+    }, ["course", "attitude", "balanced"]);
+  if (bank !== props.bank)
+    tell({
+      kind: "conflict",
+      value: null,
+      expected: "One statement of the balance",
+      reason: "The frame is balanced as a whole and its bank besides. The whole one holds the lean of every bend, so it counts alone.",
+      fix: "Leave the balanced bank out.",
+    }, ["course", "attitude", "bank"], "warning");
   const place: IAutoMovieStagedCurve = unrollPieces(props.place);
   const attitude: IAutoMovieStagedCurve | null = props.attitude && keepAway(unrollPieces(props.attitude));
   const progress: IAutoMovieStagedCurve = keepOnWay(unrollPieces(props.progress));
@@ -126,13 +146,42 @@ export function playWay(
     // A balanced lean is about the direction of travel, whatever way the frame faces. A stated
     // one is about the axis that points forward after the heading.
     const turns: readonly IWayTurn[] = balanced ? [...banked, ...headed] : [...headed, ...banked];
+    const support = balance && rest(balance.fall);
+    const shares: number = 1 + (balanced && leaning ? 1 : 0) + (support ? 1 : 0);
     const written = playFinest(
-      (allowed) => (turns.length === 0 ? composeWay(along, progress, begin, allowed) : turnWay(along, turns, progress, begin, allowed)),
-      sineOf(balanced && leaning ? tolerance.angle / 2 : tolerance.angle),
+      (allowed) => (turns.length === 0 && !support
+        ? composeWay(along, progress, begin, allowed)
+        : turnWay(along, support && support.curve, turns, progress, begin, allowed)),
+      sineOf(tolerance.angle / shares),
     )!;
-    const angle: number = angleOf(written.answer.error) + (leaning?.error ?? 0);
+    const angle: number = angleOf(written.answer.error) + (leaning?.error ?? 0) + (support ? angleOf(support.error) : 0);
     if (written.coarse) tellCount("angle", angle);
     return { curve: written.answer.curve, angle, roll: leaning && fastest(leaning.curve) };
+  }
+
+  /** The turn that keeps the frame on its support. */
+  function rest(fall: number): { readonly curve: IAutoMovieStagedCurve; readonly error: number } {
+    const { answer: found, coarse } = playFinest((allowed) => balanceWay(place, progress, fall, allowed), sineOf(tolerance.angle / 2))!;
+    if (coarse) tellCount("angle", angleOf(found.error));
+    if (found.loose !== null)
+      tell({
+        kind: "undecided",
+        value: found.loose,
+        expected: "A support that pushes, and not only downward",
+        reason: `From ${found.loose} s on the frame falls as fast as it would freely, or is pushed straight down, so no turn is nearest to its support. It goes over from the turn before to the one behind.`,
+        fix: "Give the way more time there, or state the attitude by keys alone.",
+      }, ["course", "attitude", "balanced"], "warning");
+    if (found.jumps.length > 0) {
+      const greatest = found.jumps.reduce((most, one) => (one.off > most.off ? one : most));
+      tell({
+        kind: "missed",
+        value: greatest.off,
+        expected: "A way whose acceleration does not jump",
+        reason: `The push of the support changes its direction at once at ${found.jumps.length} seconds, the most at ${greatest.second} s. No frame turns at once, so it is off its balance by up to ${greatest.off} degrees there.`,
+        fix: "Ease the pace and the bend there, or accept the short tilt.",
+      }, ["course", "attitude", "balanced"], "warning");
+    }
+    return found;
   }
 
   /** A stated turn over all seconds of the progress. It stays as it is at its own ends. */

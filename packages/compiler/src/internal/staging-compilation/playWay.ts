@@ -27,7 +27,7 @@ import { timeWay } from "./timeWay";
 import { unitOf } from "./unitOf";
 
 /** What a way turns by beside its own direction, over its seconds. */
-type Turns = Pick<AutoMovieKinematicsPathPlaying.IProps, "heading" | "bank">;
+type Turns = Pick<AutoMovieKinematicsPathPlaying.IProps, "heading" | "bank" | "balance">;
 
 /**
  * Give a way its seconds and write it as curves of time.
@@ -167,24 +167,28 @@ function timeIn(props: {
   return { success: true, value: { timing: eased.value, slower: Math.max(0, stated - end * laid.length) } };
 }
 
-/** The heading and the bank of a way as curves over its seconds. */
+/** The heading and the bank of a way as curves over its seconds, and the weight that balances it. */
 function turnsOf(
   { passes, staging, way, seconds }: Parameters<typeof playWay>[0],
   { moments }: IAutoMovieResolvedStatement,
   { start, end }: IAutoMovieMotionInterval,
 ): Turns {
   const { course } = way.path;
-  if (course.type === "rate" || course.attitude.type !== "along") return { heading: null, bank: null };
+  const none: Turns = { heading: null, bank: null, balance: null };
+  if (course.type === "rate" || course.attitude.type === "free") return none;
+  const weight: AutoMovieKinematicsPathPlaying.IBalanced = { type: "balanced", fall: AutoMovieGeometryVector3.length(staging.staging.gravity) };
+  const balance: Turns["balance"] = course.attitude.balanced ? weight : null;
+  if (course.attitude.type !== "along") return { ...none, balance };
   // The moments of the interval and of the points stand before those of the turns.
   const stops: readonly { readonly at?: unknown }[] =
     course.type === "points" ? course.points : course.type === "surface" ? course.places : [];
   let next: number = 2 + stops.filter(({ at }) => at !== undefined).length;
-  const turns: { heading: Turns["heading"]; bank: Turns["bank"] } = { heading: null, bank: null };
+  const turns: { -readonly [Name in keyof Turns]: Turns[Name] } = { ...none, balance };
   for (const name of ["heading", "bank"] as const) {
     const turn = course.attitude[name];
     if (turn === undefined) continue;
     if (turn === "balanced") {
-      turns.bank = { type: "balanced", fall: AutoMovieGeometryVector3.length(staging.staging.gravity) };
+      turns.bank = weight;
       continue;
     }
     const keys: Int32Array = typeof turn === "number" ? new Int32Array(0) : moments.subarray(next, (next += turn.keys.length));
