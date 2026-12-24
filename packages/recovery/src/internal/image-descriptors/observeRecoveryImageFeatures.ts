@@ -31,17 +31,9 @@ export function observeRecoveryImageFeatures(
     view,
     policy,
     budget,
+    budgetPath,
   );
-  if (!extracted.success)
-    return {
-      ...extracted,
-      errors: extracted.errors.map((
-        error: IAutoMovieRecoveryError.ICameraBudget,
-      ): IAutoMovieRecoveryError.ICameraBudget => ({
-        ...error,
-        path: error.path.replace(/^\$input\.budget/u, (): string => budgetPath),
-      })),
-    };
+  if (!extracted.success) return extracted;
   const { extractor: id, points } = extracted.value;
   if (id !== extractor.id)
     return refuseRecoveryAdmission(

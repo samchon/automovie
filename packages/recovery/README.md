@@ -308,7 +308,7 @@ import {
 } from "@automovie/recovery";
 import type { IAutoMovieRecoveryRegisteredInput } from "@automovie/interface";
 
-declare const registered: IAutoMovieRecoveryRegisteredInput; // millimetres
+declare const registered: IAutoMovieRecoveryRegisteredInput; // in the unit that its registration states
 
 const prepared = AutoMovieRecoveryObservation.prepareInput(registered);
 if (prepared.success === false) throw new Error(prepared.type);
@@ -368,7 +368,7 @@ if (!change.success) throw new Error(JSON.stringify(change.errors));
 console.log(change.value, change.warnings);
 ```
 
-Apply the registered pose and transform before observation. Positions enter in millimetres. Field centres, support radii, extraction spacing and generated positions use metres. The fit chooses the strength of every element together with its size, unless the policy states a `hardness`. An isolated element of strength `a > 1` has the visible radius `radius * Math.sqrt(1 - a ** (-1 / 3))`, so scaling `radius` alone scales the visible size and keeps the form of the blend. A strength close to one blends over a wide range, and a great one keeps a sharp seam. Overlapping supports add density within a part. Separate fields preserve independent editing, though an edit can still make their meshes intersect.
+Apply the registered pose and transform before observation. Positions enter in the unit that `registration.metresPerUnit` states, such as `0.001` for millimetres, `0.0254` for inches or `1` for metres. Field centres, support radii, extraction spacing and generated positions use metres. The fit chooses the strength of every element together with its size, unless the policy states a `hardness`. An isolated element of strength `a > 1` has the visible radius `radius * Math.sqrt(1 - a ** (-1 / 3))`, so scaling `radius` alone scales the visible size and keeps the form of the blend. A strength close to one blends over a wide range, and a great one keeps a sharp seam. Overlapping supports add density within a part. Separate fields preserve independent editing, though an edit can still make their meshes intersect.
 
 Inspect `fit.value.parts` for termination, sampled coverage and density residual. Saved diagnostics describe the original fit. Inspect `extraction` and `extractionResidual` for each new mesh. A partial replay may retain a mesh. For example, try `{ spacing: 0.001, maxCells: 1 }` on a narrow gap. The exhausted budget leaves a missing mesh. Check `topology` and `sourceToMesh.uncoveredMm2` before publishing. A bridge across the gap may instead appear as excess area in `meshToSource` or a component intersection. Inspect both directions after editing, including the intended change. The sampled maximum in millimetres gives no continuous Hausdorff bound.
 
@@ -380,7 +380,7 @@ Continue the example only when a curve deliverable is needed. Start from each ne
 
 ```ts
 const sections = next.value.parts.map(part => {
-  const component = Observation.metaballComponent(part);
+  const component = Observation.metaballComponent(part, registration.metresPerUnit);
   const input = Observation.prepareInput({
     ...component, registration,
     policy: {
@@ -394,7 +394,7 @@ const sections = next.value.parts.map(part => {
 });
 ```
 
-`metaballComponent` converts the generated metre positions to millimetre triples once. Fit the actual cut loops to retain concavity. Inspect `partial`, `topologyGaps`, `unconsumedEvents` and coverage for unresolved splits, holes and missing ranges. Keep the editable field, each curve bundle and the original comparison mesh separately in the production tool.
+`metaballComponent` states the generated metre positions in the unit of the registration, and `prepareInput` converts them to the millimetres of an observation. Fit the actual cut loops to retain concavity. Inspect `partial`, `topologyGaps`, `unconsumedEvents` and coverage for unresolved splits, holes and missing ranges. Keep the editable field, each curve bundle and the original comparison mesh separately in the production tool.
 
 ## Check edits against the original views
 

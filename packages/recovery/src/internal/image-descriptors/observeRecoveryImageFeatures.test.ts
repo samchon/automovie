@@ -41,11 +41,11 @@ describe("observeRecoveryImageFeatures", (): void => {
   test("names the budget by its address in the caller's input", (): void => {
     const result: ReturnType<typeof observe> = observe({
       ...extractor,
-      extract: () => ({
+      extract: (_view, _policy, _budget, budgetPath) => ({
         success: false,
         value: null,
         errors: [{
-          domain: "recovery", kind: "camera-budget", severity: "error", path: "$input.budget.maxCandidates",
+          domain: "recovery", kind: "camera-budget", severity: "error", path: `${budgetPath}.maxCandidates`,
           value: { required: 2, limit: 1 }, expected: "less", reason: "too many", fix: "raise it",
         }],
       }),

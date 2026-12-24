@@ -83,7 +83,7 @@ describe("reconstructMetaballs", () => {
       parts: source.components.map((component: Artifact.IComponent): Artifact.ISurface => ({
         id: component.id,
         mesh: {
-          positions: component.verticesMm.flat().map((mm: number): number => mm / 1000),
+          positions: component.vertices.flat().map((mm: number): number => mm / 1000),
           indices: component.triangles.flat(),
           normals: null, uvs: null, skin: null,
         },
@@ -212,7 +212,7 @@ describe("reconstructMetaballs", () => {
       { ...artifact, version: 2 },
       { ...artifact, units: "mm" },
       ...[
-        { units: "m" }, { handedness: "left-handed" }, { componentPolicy: "selected" },
+        { metresPerUnit: "0.001" }, { handedness: "left-handed" }, { componentPolicy: "selected" },
         { uncertainty: [false] }, { frame: null }, { evaluatedPose: 1 },
         { sourceToRegistered: matrix.slice(1) },
         { sourceToRegistered: ["1", ...matrix.slice(1)] },
@@ -264,10 +264,10 @@ describe("reconstructMetaballs", () => {
     }
     assert.ok(waist.length && far.length && Math.max(...waist) < Math.max(...far));
     // Place a nominal cross-section at z = 1 mm, off the lattice plane.
-    const blend: Artifact.IComponent = Observation.metaballComponent(edited.parts[0]!);
-    const bottom: number = Math.min(...blend.verticesMm.map(p => p[2]));
+    const blend: Artifact.IComponent = Observation.metaballComponent(edited.parts[0]!, 0.001);
+    const bottom: number = Math.min(...blend.vertices.map(p => p[2]));
     const cuts = Observation.observeMesh({
-      ...blend, axis: [0, 0, 1], reference: [1, 0, 0],
+      verticesMm: blend.vertices, triangles: blend.triangles, axis: [0, 0, 1], reference: [1, 0, 0],
       stepMm: 2 * (1 - bottom), toleranceMm: 0.5, chordToleranceMm: 0.25,
       maxSections: 256, maxSpans: 128, exactCoordinateAliases: false,
       sourceOrientationSign: 1, cornerDegrees: 60,
@@ -288,7 +288,7 @@ describe("reconstructMetaballs", () => {
     assert.ok(widths.every(row => row.length > 0));
     assert.ok(Math.max(...widths[0]!) < Math.max(...widths[1]!));
     for (const part of [...first.parts, edited.parts[0]!]) {
-      const component: Artifact.IComponent = Observation.metaballComponent(part);
+      const component: Artifact.IComponent = Observation.metaballComponent(part, 0.001);
       assert.equal(component.triangles.length * 3, part.mesh!.indices!.length);
       const prepared = Observation.prepareInput({
         ...component, registration: artifact.registration,

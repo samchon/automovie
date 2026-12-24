@@ -14,7 +14,7 @@ describe("compareMetaballs", () => {
       const source: Artifact.ISource = {
         source: "tetrahedra", components: [],
         registration: {
-          frame: "table", units: "mm", handedness: "right-handed", uncertainty: [],
+          frame: "table", metresPerUnit: 0.001, handedness: "right-handed", uncertainty: [],
           evaluatedPose: "rest", componentPolicy: "all-evaluated",
           sourceToRegistered: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
         },
@@ -37,7 +37,7 @@ describe("compareMetaballs", () => {
         const vertices: Point[] = [[x, 0, 0], [x + 1, 0, 0], [x, 1, 0], [x, 0, 1]];
         source.components.push({
           id, triangles,
-          verticesMm: vertices.map(([a, b, c]: Point): Point => [a * 1000, b * 1000, c * 1000]),
+          vertices: vertices.map(([a, b, c]: Point): Point => [a * 1000, b * 1000, c * 1000]),
         });
         const positions: number[] = vertices.flat();
         buffers.push(positions);

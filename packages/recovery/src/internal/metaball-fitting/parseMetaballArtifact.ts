@@ -11,7 +11,7 @@ import { parseMetaballPart } from "./parseMetaballPart";
 /**
  * Decode the version-one JSON grammar before extracting any component.
  * Project only declared properties. Core admits the field domain on prepare. A
- * document of another version, unit, registration or policy cannot be read; a
+ * document of another version, registration or policy cannot be read; a
  * malformed part only loses what is wrong with it. Lines about missing names and
  * replaced limits go to the given list.
  */
@@ -25,7 +25,7 @@ export function parseMetaballArtifact(
   function registration(
     value: unknown,
   ): value is IAutoMovieRecoveryRegistration {
-    return record(value) && value.units === "mm" && value.handedness === "right-handed" &&
+    return record(value) && typeof value.metresPerUnit === "number" && value.handedness === "right-handed" &&
       value.componentPolicy === "all-evaluated" && typeof value.frame === "string" &&
       typeof value.evaluatedPose === "string" &&
       Array.isArray(value.sourceToRegistered) && value.sourceToRegistered.length === 16 &&

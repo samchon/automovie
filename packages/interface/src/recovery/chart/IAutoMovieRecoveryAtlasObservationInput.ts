@@ -24,7 +24,10 @@ export interface IAutoMovieRecoveryAtlasObservationInput {
    */
   levelsMm: readonly number[];
 
-  /** Optional work-priority ordering of saved slab ordinals. */
+  /**
+   * Optional work-priority ordering of saved slab ordinals. Slabs that it
+   * leaves out follow in source order.
+   */
   intervalOrder?: readonly number[];
 
   /**

@@ -1,5 +1,10 @@
-import { AutoMovieGeometryBicubicAtlasOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBernsteinAlgebra64,
+  AutoMovieGeometryBernsteinGrid64,
+  AutoMovieGeometryBicubicAtlasOperations,
+} from "@automovie/geometry";
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieCreateEllipticLoftAtlas,
   IAutoMovieEllipticLoft,
@@ -108,51 +113,18 @@ export function compileRecoveryImageLoft(
       u: number,
       v: number,
     ): [number, number, number] {
-      const omU: number = 1 - u;
-      const a0: number = omU * omU * omU;
-      const a1: number = 3 * u * omU * omU;
-      const a2: number = 3 * u * u * omU;
-      const a3: number = u * u * u;
-      const omV: number = 1 - v;
-      const b0: number = omV * omV * omV;
-      const b1: number = 3 * v * omV * omV;
-      const b2: number = 3 * v * v * omV;
-      const b3: number = v * v * v;
       const ids: readonly number[] = patches[patch]!.controlIds;
-      let rx: number = 0;
-      let ry: number = 0;
-      let rz: number = 0;
-      for (let row: number = 0; row < 4; row++) {
-        const bv: number = row === 0
-          ? b0
-          : row === 1
-            ? b1
-            : row === 2
-              ? b2
-              : b3;
-        const rowOff: number = 4 * row;
-        const c0 = controls[ids[rowOff]!]!;
-        const w0: number = a0 * bv;
-        rx += w0 * c0.x;
-        ry += w0 * c0.y;
-        rz += w0 * c0.z;
-        const c1 = controls[ids[rowOff + 1]!]!;
-        const w1: number = a1 * bv;
-        rx += w1 * c1.x;
-        ry += w1 * c1.y;
-        rz += w1 * c1.z;
-        const c2 = controls[ids[rowOff + 2]!]!;
-        const w2: number = a2 * bv;
-        rx += w2 * c2.x;
-        ry += w2 * c2.y;
-        rz += w2 * c2.z;
-        const c3 = controls[ids[rowOff + 3]!]!;
-        const w3: number = a3 * bv;
-        rx += w3 * c3.x;
-        ry += w3 * c3.y;
-        rz += w3 * c3.z;
-      }
-      return [rx, ry, rz];
+      const rows: AutoMovieVector3Tuple[][] = [0, 4, 8, 12].map(
+        (row: number): AutoMovieVector3Tuple[] =>
+          ids.slice(row, row + 4).map((id: number): AutoMovieVector3Tuple => {
+            const { x, y, z } = controls[id]!;
+            return [x, y, z];
+          }),
+      );
+      return AutoMovieGeometryBernsteinAlgebra64.value(
+        AutoMovieGeometryBernsteinGrid64.gridValue(rows, v),
+        u,
+      );
     }
     const construction: ICompileRecoveryImageLoftConstructionItem[] = [];
     for (let span: number = 0; span < scaled.spans.length; span++)

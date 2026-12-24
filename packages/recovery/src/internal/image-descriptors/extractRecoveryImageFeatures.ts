@@ -26,6 +26,7 @@ import { measureRecoveryFeatureOrientations } from "./measureRecoveryFeatureOrie
  * When there are more blobs than the budget allows, those farthest from a
  * stronger one stay, so that the features cover the picture.
  *
+ * @param budgetPath Address of the budget in the input, for its refusal.
  * @returns The features, in original integer-pixel-centre coordinates; no
  *   feature is a verified material identity.
  * @see https://doi.org/10.1023/B:VISI.0000029664.99615.94
@@ -35,6 +36,7 @@ export function extractRecoveryImageFeatures(
   view: IAutoMovieRecoveryCameraView,
   policy: IAutoMovieRecoveryCameraPolicy,
   budget: IAutoMovieRecoveryCameraBudget,
+  budgetPath: string = "$input.budget",
 ): IAutoMovieResult<IAutoMovieRecoveryImageFeaturesExtraction.IResult, IAutoMovieRecoveryError.ICameraBudget, null> {
   const { rgb8, width, height } = view;
   const { firstSigma, intervals, contrast, edgeRatio } = RECOVERY_SCALE_SPACE_RULES;
@@ -75,7 +77,7 @@ export function extractRecoveryImageFeatures(
       ) {
         if (candidates.length === budget.maxCandidates)
           return refuseRecoveryCameraBudget(
-            "$input.budget.maxCandidates", candidates.length + 1, budget.maxCandidates,
+            `${budgetPath}.maxCandidates`, candidates.length + 1, budget.maxCandidates,
             "camera-features: valid candidate budget exhausted",
           );
         candidates.push({

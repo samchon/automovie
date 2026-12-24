@@ -40,7 +40,7 @@ export function createMetaballSource(
     }
     triangles = divided;
   }
-  const verticesMm: Point[] = directions.map(([a, b, c]): Point => {
+  const vertices: Point[] = directions.map(([a, b, c]): Point => {
     let r: number = radius;
     if (pair) {
       let lo: number = 0;
@@ -63,10 +63,10 @@ export function createMetaballSource(
   return {
     source: "rounded-prop",
     registration: {
-      units: "mm", frame: "table", handedness: "right-handed",
+      metresPerUnit: 0.001, frame: "table", handedness: "right-handed",
       componentPolicy: "all-evaluated", evaluatedPose: "rest", uncertainty: [],
       sourceToRegistered: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, 0, 1],
     },
-    components: [{ id: "body", verticesMm, triangles }],
+    components: [{ id: "body", vertices, triangles }],
   };
 }

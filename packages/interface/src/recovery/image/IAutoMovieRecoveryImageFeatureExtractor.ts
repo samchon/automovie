@@ -28,11 +28,15 @@ export interface IAutoMovieRecoveryImageFeatureExtractor {
    * Observe one admitted view. Positions are in the picture's own pixels, with
    * integers at pixel centres. Keep the picture unchanged, and give the same
    * features for the same picture.
+   *
+   * @param budgetPath Address of the budget in the caller's input, which a
+   *   refusal names.
    */
   extract(
     view: IAutoMovieRecoveryCameraView,
     policy: IAutoMovieRecoveryCameraPolicy,
     budget: IAutoMovieRecoveryCameraBudget,
+    budgetPath: string,
   ): IAutoMovieResult<
     IAutoMovieRecoveryImageFeaturesExtraction.IResult,
     IAutoMovieRecoveryError.ICameraBudget,

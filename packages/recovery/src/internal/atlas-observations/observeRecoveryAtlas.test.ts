@@ -82,7 +82,10 @@ describe("observeRecoveryAtlas", (): void => {
     }
   });
 
-  test("refuses a priority outside the source", (): void => {
-    assert.throws(() => observeRecoveryAtlas({ ...input, priorityFaces: [4] }), /^Error: Private work priorities must address original source faces$/u);
+  test("observes without a hint about the order of work that names nothing, and tells it", (): void => {
+    const plain = observeRecoveryAtlas({ ...input, priorityFaces: [0], inventoryOnly: true });
+    const { findings, ...rest } = observeRecoveryAtlas({ ...input, priorityFaces: [4, 0, -1], inventoryOnly: true });
+    assert.deepEqual(rest, plain);
+    assert.deepEqual(findings?.map((finding) => [finding.path, finding.value]), [["$input.priorityFaces", [4, -1]]]);
   });
 });

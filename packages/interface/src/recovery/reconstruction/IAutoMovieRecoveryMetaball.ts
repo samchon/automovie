@@ -9,7 +9,7 @@ import type {
 /**
  * Editable compact cubic fields. Save this record as JSON.
  *
- * Registration describes the source millimetres. The balls already occupy
+ * Registration describes the source and its unit. The balls already occupy
  * the registered frame in metres. Fit measurements describe the initial
  * observation and must be measured again after editing.
  */
@@ -26,7 +26,7 @@ export namespace IAutoMovieRecoveryMetaball {
   /** One stable component ID per independently editable closed shell. */
   export interface IComponent extends Pick<
     IAutoMovieRecoveryRegisteredInput,
-    "verticesMm" | "triangles"
+    "vertices" | "triangles"
   > {
     id: string;
   }

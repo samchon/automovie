@@ -44,18 +44,26 @@ describe("selectRecoveryScalarIntervals", (): void => {
     });
   });
 
-  test("refuses unordered levels, invalid saved interval priorities and empty windows", (): void => {
-    const invalid: readonly [() => unknown, RegExp][] = [
-      [() => selectRecoveryScalarIntervals([0, 10, 5], [0, 1]), /Increasing scalar levels are required/u],
-      [() => selectRecoveryScalarIntervals([0], []), /Increasing scalar levels are required/u],
-      [() => selectRecoveryScalarIntervals([0, 10, 20], [0, 0]), /complete saved-interval permutation/u],
-      [() => selectRecoveryScalarIntervals([0, 10, 20], [2, 1]), /complete saved-interval permutation/u],
-      [() => selectRecoveryScalarIntervals([0, 10, 20], [0]), /complete saved-interval permutation/u],
-      [
-        () => selectRecoveryScalarIntervals([0, 10, 20], [0, 1], { lowerMm: 5, upperMm: 5 }),
-        /increasing physical scalar window/u,
-      ],
+  test("reads levels, orders and windows with the one meaning they can have, and tells it", (): void => {
+    const cases: [Parameters<typeof selectRecoveryScalarIntervals>, Parameters<typeof selectRecoveryScalarIntervals>, string][] = [
+      [[[20, 0, 10, 10, 30], priority], [levels, priority], "$input.levelsMm"],
+      // An order that repeats a slab, names a foreign one or leaves some out.
+      [[levels, [2, 2, 0]], [levels, [2, 0, 1]], "$input.order"],
+      [[levels, [3, 1, -1, 0.5]], [levels, [1, 0, 2]], "$input.order"],
+      [[levels, []], [levels, [0, 1, 2]], "$input.order"],
+      [[levels, priority, { lowerMm: 15, upperMm: 5 }], [levels, priority, { lowerMm: 5, upperMm: 15 }], "$input.windowMm"],
+      [[levels, priority, { lowerMm: 5, upperMm: 5 }], [levels, priority], "$input.windowMm"],
     ];
-    for (const [select, diagnostic] of invalid) assert.throws(select, diagnostic);
+    for (const [given, meant, path] of cases) {
+      const { findings, ...selection } = selectRecoveryScalarIntervals(...given);
+      assert.deepEqual(selection, selectRecoveryScalarIntervals(...meant), path);
+      assert.deepEqual(findings?.map((finding) => finding.path), [path]);
+    }
+    assert.equal(selectRecoveryScalarIntervals(levels, priority).findings, undefined);
+  });
+
+  test("refuses levels that bound no slab", (): void => {
+    for (const none of [[], [0], [5, 5]])
+      assert.throws(() => selectRecoveryScalarIntervals(none, []), /Two different scalar levels are required/u);
   });
 });

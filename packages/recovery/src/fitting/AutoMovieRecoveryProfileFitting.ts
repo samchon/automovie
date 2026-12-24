@@ -58,7 +58,9 @@ export namespace AutoMovieRecoveryProfileFitting {
    *
    * Supply increasing millimetre levels and a full permutation of slab indices.
    * With no window, retains all slabs in that order. Whole slabs may extend
-   * past the window. Invalid input throws.
+   * past the window. Levels out of order are sorted, slabs missing in the order
+   * follow in source order, and exchanged bounds are put in order, each with a
+   * finding. Fewer than two different levels throw.
    */
   export function selectScalarIntervals(
     levelsMm: readonly number[],

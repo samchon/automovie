@@ -25,16 +25,9 @@ export function prepareRecoveryAtlasObservationSource(
 ): IAutoMovieRecoveryAtlasObservationSource.IResult {
   const found: IAutoMovieRecoveryError.IAdmission[] = [];
   const input: IAutoMovieRecoveryAtlasObservationInput = settleRecoveryAtlasInput(given, found);
-  if (
-    !input.topologyDomain ||
-    input.levelsMm.length < 2 ||
-    input.levelsMm.some(
-      (level: number, i: number): boolean =>
-        i > 0 && level <= input.levelsMm[i - 1]!,
-    )
-  )
+  if (!input.topologyDomain || input.levelsMm.length < 2)
     throw new Error(
-      "Increasing automatic levels and a named domain are required",
+      "Two different automatic levels and a named domain are required",
     );
   const order: readonly number[] =
     input.intervalOrder ??

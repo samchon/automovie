@@ -75,11 +75,6 @@ export function observeRecoveryAtlas(
   const planeOwners: Map<string, number> = new Map();
   const flatFaces: Set<number> = new Set();
   const priorityFaces: Set<number> = new Set(input.priorityFaces ?? []);
-  for (const face of priorityFaces)
-    if (face < 0 || face >= input.triangles.length)
-      throw new Error(
-        "Private work priorities must address original source faces",
-      );
   for (const interval of selection.intervals) {
     if (
       visitedIntervals >= input.maxIntervals ||

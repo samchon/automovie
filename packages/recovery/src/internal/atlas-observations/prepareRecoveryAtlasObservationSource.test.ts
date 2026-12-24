@@ -52,11 +52,27 @@ describe("prepareRecoveryAtlasObservationSource", (): void => {
     assert.equal(prepareRecoveryAtlasObservationSource(input).findings, undefined);
   });
 
-  test("refuses unordered levels, an unnamed domain and a zero sweep direction", (): void => {
+  test("puts levels, intervals and the window in order and tells each change once", (): void => {
+    const { findings, order, selection } = prepareRecoveryAtlasObservationSource({
+      ...input,
+      levelsMm: [4, 0, 2, 2],
+      intervalOrder: [1, 1],
+      scalarWindowMm: { lowerMm: 1, upperMm: 0 },
+    });
+    assert.deepEqual(order, [1, 0]);
+    assert.deepEqual([selection.intervals, selection.windowMm], [[0], [0, 1]]);
+    assert.equal(selection.findings, undefined);
+    assert.deepEqual(
+      findings?.map((finding) => finding.path).sort(),
+      ["$input.intervalOrder", "$input.levelsMm", "$input.scalarWindowMm"],
+    );
+  });
+
+  test("refuses levels without a slab, an unnamed domain and a zero sweep direction", (): void => {
     const invalid: [Partial<IAutoMovieRecoveryAtlasObservationInput>, RegExp][] = [
-      [{ levelsMm: [0, 0] }, /Increasing automatic levels/u],
-      [{ levelsMm: [0] }, /Increasing automatic levels/u],
-      [{ topologyDomain: "" }, /Increasing automatic levels/u],
+      [{ levelsMm: [0, 0] }, /Two different automatic levels/u],
+      [{ levelsMm: [0] }, /Two different automatic levels/u],
+      [{ topologyDomain: "" }, /a named domain/u],
       [{ axis: [0, 0, 0] }, /A sweep direction is required/u],
     ];
     for (const [change, message] of invalid)

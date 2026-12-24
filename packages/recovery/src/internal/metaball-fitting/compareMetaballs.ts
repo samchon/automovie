@@ -11,7 +11,6 @@ import { completeRecovery } from "../operation-results/completeRecovery";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { describeRecoverySettings } from "../operation-settings/describeRecoverySettings";
 import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
-import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import type { IMetaballRegistration } from "./IMetaballRegistration";
 import type { IMetaballSurface } from "./IMetaballSurface";
 import { admitMetaballRegistration } from "./admitMetaballRegistration";
@@ -99,8 +98,8 @@ export function compareMetaballs(
       if (!component) topology.push("Unexpected component.");
       else {
         try {
-          original = prepareMetaballSurface(component.verticesMm, component.triangles,
-            exactCoordinateAliases, sourceOrientationSign, METRES_PER_MILLIMETRE);
+          original = prepareMetaballSurface(component.vertices, component.triangles,
+            exactCoordinateAliases, sourceOrientationSign, registration.registration.metresPerUnit);
           topology.push(...original.diagnostics.map((s) => "Source: " + s));
         } catch (error) {
           topology.push("Source: " + String(error));
@@ -170,7 +169,7 @@ function sameRegistration(
   b: IAutoMovieRecoveryRegistration,
 ): boolean {
   if (
-    a.units !== b.units ||
+    a.metresPerUnit !== b.metresPerUnit ||
     a.handedness !== b.handedness ||
     a.frame !== b.frame ||
     a.componentPolicy !== b.componentPolicy ||

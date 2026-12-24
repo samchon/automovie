@@ -262,7 +262,8 @@ import {
  */
 export namespace AutoMovieRecoveryObservation {
   /**
-   * Fit independent closed components from registered millimetre triples.
+   * Fit independent closed components from registered triples in the unit that
+   * their registration states.
    *
    * Cancellation is polled per component and local step. A usable partial
    * artifact names unresolved IDs. Check both surfaces after extraction.
@@ -276,14 +277,18 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Copy an indexed replay surface into registered millimetre triples.
-   * Use outward orientation and recompute incidence with observeMesh.
-   * Throws if the extraction supplied no indexed surface.
+   * Copy an indexed replay surface into triples of the given unit, such as that
+   * of the registration beside which it goes on. Use outward orientation and
+   * recompute incidence with observeMesh. Throws if the extraction supplied no
+   * indexed surface.
+   *
+   * @param metresPerUnit Length of the unit in metres, such as 0.001.
    */
   export function metaballComponent(
     surface: IAutoMovieRecoveryMetaball.ISurface,
+    metresPerUnit: number,
   ): IAutoMovieRecoveryMetaball.IComponent {
-    return registerMetaballMesh(surface);
+    return registerMetaballMesh(surface, metresPerUnit);
   }
 
   /**
@@ -454,8 +459,10 @@ export namespace AutoMovieRecoveryObservation {
    *
    * A scalar window selects entire intersecting intervals before the work
    * prefix. Keep source geometry and selection unchanged throughout the call.
-   * Coverage, fit and continuity are qualified separately. Invalid source
-   * admission throws.
+   * Coverage, fit and continuity are qualified separately. An order of work, a
+   * window or a priority that has no meaning as given is read with the one it
+   * can have, and told. Fewer than two different levels, a blank domain or an
+   * axis without a length throw.
    */
   export function observeAtlas(
     input: IAutoMovieRecoveryAtlasObservationInput,
@@ -551,9 +558,9 @@ export namespace AutoMovieRecoveryObservation {
 
   /**
    * Borrow an already evaluated triangle mesh with its declared applied
-   * registration and observation policy. The complete result refers to the
-   * supplied input and geometry arrays. Load, transform and verify the asset
-   * before calling.
+   * registration and observation policy. Positions in another unit than
+   * millimetres are converted once here; the other arrays are the supplied
+   * ones. Load, transform and verify the asset before calling.
    */
   export function prepareInput(
     input: IAutoMovieRecoveryRegisteredInput,
@@ -599,8 +606,9 @@ export namespace AutoMovieRecoveryObservation {
   /**
    * Prepare the scalar frame and interval index for an immutable registered
    * millimetre mesh. Omit interval order to use source order. A supplied scalar
-   * window selects intersecting saved intervals. Invalid levels or an invalid
-   * sweep axis throw before chart work.
+   * window selects intersecting saved intervals. Fewer than two different
+   * levels, a blank domain or a sweep axis without a length throw before chart
+   * work.
    */
   export function prepareAtlasObservationSource(
     input: IAutoMovieRecoveryAtlasObservationInput,
@@ -679,7 +687,8 @@ export namespace AutoMovieRecoveryObservation {
    * along existing source edges. Supply two disjoint oriented boundary cycles
    * and their endpoint identities in the millimetre chart. Return the resulting
    * bottom and top cycles and duplicated left and right seam. Invalid
-   * incidence, collapsed edges or an intervening boundary contact throw.
+   * incidence, collapsed edges or an intervening boundary contact come back as
+   * findings without a value.
    */
   export function prepareAnnularChart(
     input: IAutoMovieRecoveryAnnularChartPreparation.IInput,
@@ -723,8 +732,8 @@ export namespace AutoMovieRecoveryObservation {
    * Partition the unit UV square into a rectangular boundary collar and local
    * leaves. Supply side knots in bottom, right, top and left order, increasing
    * along chart u or v. Optional splits address an existing leaf with a global
-   * UV position. Invalid coverage, collapsed bounds or exhausted leaf budget
-   * throw.
+   * UV position. Invalid coverage, collapsed bounds or an exhausted leaf budget
+   * come back as findings, beside the collar where one could be made.
    */
   export function prepareChartCollar(
     input: IAutoMovieRecoveryChartCollar.IInput,

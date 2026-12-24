@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryRegistration,
 } from "../..";
 
-/** Evaluated triangles in an already applied millimetre registration. */
+/** Evaluated triangles in an already applied registration. */
 export interface IAutoMovieRecoveryRegisteredInput {
   /**
    * Caller-supplied frame, evaluated pose and transform already applied to the
@@ -12,12 +12,12 @@ export interface IAutoMovieRecoveryRegisteredInput {
   registration: IAutoMovieRecoveryRegistration;
 
   /**
-   * Caller-owned evaluated positions; admission borrows these millimetre
-   * triples without transforming them.
+   * Caller-owned evaluated positions in the unit of the registration. Admission
+   * converts them to millimetres and leaves them unchanged.
    */
-  verticesMm: IAutoMovieRecoveryInput["verticesMm"];
+  vertices: IAutoMovieRecoveryInput["verticesMm"];
 
-  /** Caller-owned oriented triples of indices into verticesMm. */
+  /** Caller-owned oriented triples of indices into vertices. */
   triangles: IAutoMovieRecoveryInput["triangles"];
 
   /** Explicit section extraction and fitting limits. */
