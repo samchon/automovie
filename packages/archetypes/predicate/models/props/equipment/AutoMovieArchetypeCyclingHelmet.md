@@ -2,22 +2,20 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-An open oval wall and a cap over it form the shell, at the author's width, height, depth and mass. Each hand's place is declared as a ray onto the side wall, and the compiler finds where it lands. There are no vents, straps or padding, and the shell is not matched to a head.
+An open oval wall and a cap that closes it at the dome's ring form the shell, at the author's width, height, depth, thickness and mass. Each hand's place is declared as a ray onto the side wall, and the compiler finds where it lands and keeps it off the cap. It is a closed shell without vents, straps or padding, and nothing matches it to a head.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The inner wall lies the stated thickness inside the outer one on both axes. The shell's width where wall and cap meet is worked out by the source between the two stated widths above and below.
+Three rings and a flat top are lofted at stated heights and outlines. An author who states none gets a brow at 0.55 of the height, a cap as thick as the wall, and outlines of 0.86, 0.55 and 0.12 of the rim. The inner wall is the outer one less the stated thickness on both axes.
 
-What is hidden: `seam` in `createCyclingHelmetArchetype.ts` interpolates the taper at the seat's height. A cut of one surface at a height in the engine replaces it, and the outline's shares in `CYCLING_HELMET_*.ts` become parameters.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The helmet spans its three measures, the head seats under the cap, and the two side holds mirror each other on the wall. Lines from the middle to just before and just past the inner face find the stated thickness at the front and at the side.
+The helmet spans its three measures, the head seats under the cap, and the two side holds mirror each other on the wall. A second helmet with every size stated seats the head at its own height and closes wall to cap, and four wrong ones are refused.
 
-What is unproven: the helmet's case in `divingCases.ts` failed on lines that ran along a seam of the shell and has not run since they were moved off it; a run that passes repairs this section.
+What is unproven: the first case failed on lines along a seam of the shell and has not run since they were moved, and the own-size and refused cases in `divingCases.ts` have never run. A passing run repairs this section.
 
 - satisfied: false

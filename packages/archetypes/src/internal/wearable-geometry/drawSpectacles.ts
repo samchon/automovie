@@ -65,6 +65,21 @@ export function drawSpectacles(
         minimum: 0,
         reason: "The lens leaves room for its cut corners.",
       },
+      {
+        terms: { height: 1, templeHeight: -1, thickness: -0.5 },
+        minimum: 0,
+        reason: "The hinge stands within the front.",
+      },
+      {
+        terms: { templeBend: 1, thickness: -1.5 },
+        minimum: 0,
+        reason: "The temple runs back from its hinge before it bends.",
+      },
+      {
+        terms: { depth: 1, templeBend: -1 },
+        minimum: 0,
+        reason: "The temple bends before its tip.",
+      },
     ],
   };
 }

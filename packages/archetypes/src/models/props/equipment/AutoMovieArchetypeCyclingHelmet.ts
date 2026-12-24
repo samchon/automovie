@@ -8,11 +8,12 @@ export namespace AutoMovieArchetypeCyclingHelmet {
    * Build a cycling helmet with its rim at model Y zero and front along `+Z`.
    *
    * The helmet is held by its sides. The `hold` faces out of the right side
-   * wall (`-X`), 0.6 of the height up where the wall turns toward the crown: a
-   * power grasp with the palm on the shell's outside and the fingers up the
-   * wall over the dome, which lifts and carries it. The `brace` mirrors it on the left wall (`+X`), where the
+   * wall (`-X`), `holdShare` of the height up: a power grasp with the palm on
+   * the shell's outside and the fingers up the wall over the dome, which lifts
+   * and carries it. The `brace` mirrors it on the left wall (`+X`), where the
    * second hand takes it to put it on with both hands. The `wear` socket faces
-   * down from the inside crown, 0.02 metres below the shell top.
+   * down from the inside crown at `domeHeight`, one `thickness` below the
+   * shell's top unless the author states another.
    *
    * @param params Source and measured dimensions for this item.
    * @param seed Stream for remaining catalogue measurements.
@@ -24,8 +25,6 @@ export namespace AutoMovieArchetypeCyclingHelmet {
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     return createCyclingHelmetArchetype(params, seed);
   }
-
-  /** The optional scene ID and any fixed shell dimension or mass. */
 
   /** Side `hold` and `brace`, and the downward crown `wear` socket. */
   export type Affordance = "hold" | "brace" | "wear";
@@ -46,5 +45,15 @@ export namespace AutoMovieArchetypeCyclingHelmet {
     mass: number;
     thickness: number;
     holdShare: number;
+    /** Height of the ring where the wall turns inward; 0.55 of `height`. */
+    browHeight?: number;
+    /** Height of the cap's underside; one `thickness` below the top. */
+    domeHeight?: number;
+    /** Outline of the brow's ring over the rim's; 0.86 when omitted. */
+    browShare?: number;
+    /** Outline of the dome's ring over the rim's; 0.55 when omitted. */
+    domeShare?: number;
+    /** Outline of the flat top over the rim's; 0.12 when omitted. */
+    topShare?: number;
   }
 }

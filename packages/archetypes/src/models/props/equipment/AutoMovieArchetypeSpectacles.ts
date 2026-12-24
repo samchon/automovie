@@ -28,6 +28,10 @@ export namespace AutoMovieArchetypeSpectacles {
    * height; `sunglasses` tint the lenses nearly opaque, and `reading` uses the
    * lens height given in `lensHeight`.
    *
+   * A temple length, front height or bridge left out takes the figure Ray-Ban
+   * publishes for the RB2140. Each temple, folded alone, must pass the other
+   * side's hinge, so a front narrower than its temples' straight run is refused.
+   *
    * @param params Source and measured dimensions for this item, and the lens
    *   style.
    * @param seed Stream for remaining catalogue measurements.
@@ -119,5 +123,21 @@ export namespace AutoMovieArchetypeSpectacles {
      * borders.
      */
     lensHeight?: number;
+    /** Front to temple tip in metres; the RB2140's when omitted. */
+    depth?: number;
+    /** Front height in metres; the RB2140's when omitted. */
+    height?: number;
+    /** Width between the rims in metres; the RB2140's when omitted. */
+    bridge?: number;
+    /** Front to the temple's bend in metres; 0.65 of `depth`. */
+    templeBend?: number;
+    /** Hinge height over the front's lower edge in metres; 0.7 of `height`. */
+    templeHeight?: number;
+    /** Height of the temple's tip in metres; 0.3 of `height`. */
+    tipHeight?: number;
+    /** Height at which the nose carries the pads in metres; 0.4 of `height`. */
+    noseHeight?: number;
+    /** Height of each pad in metres; two frame thicknesses when omitted. */
+    padHeight?: number;
   }
 }

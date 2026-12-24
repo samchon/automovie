@@ -4,12 +4,16 @@ import type { AutoMovieArchetypeWatch } from "../../models/props/instrument/Auto
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { declareWatchCrown } from "../watch-style/declareWatchCrown";
+import { declareWatchHands } from "../watch-style/declareWatchHands";
 import { declareWatchStrap } from "../watch-style/declareWatchStrap";
 import { drawWearable } from "./drawWearable";
 
-/** A wristwatch resting dial up, its strap flat or closed round a wrist. */
+/**
+ * A wristwatch resting dial up, its strap flat or closed round a wrist, with
+ * hands on the dial when a minute hand's length is stated.
+ */
 export function createWatchArchetype(
-  params: AutoMovieArchetypeWatch.IParams,
+  { sheet, ...params }: AutoMovieArchetypeWatch.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWatch.Affordance,
@@ -17,11 +21,16 @@ export function createWatchArchetype(
 > {
   const width = quantity("width");
   const caseLength = quantity("caseLength");
-  const strap = declareWatchStrap(params.wristDiameter !== undefined);
+  const strap = declareWatchStrap(params.wristDiameter !== undefined, sheet);
   const crown =
     params.crownDiameter === undefined
       ? null
       : declareWatchCrown(params.crownSide === "left");
+  const hands =
+    params.minuteLength === undefined
+      ? { parts: [], connections: [], joints: [] }
+      : declareWatchHands();
+  const joints = [...(crown === null ? [] : [crown.joint]), ...hands.joints];
   return {
     type: "model",
     id: params.id ?? "wearable",
@@ -41,9 +50,10 @@ export function createWatchArchetype(
         color: "#b9bcc0",
       },
       ...(crown === null ? [] : [crown.part]),
+      ...hands.parts,
     ],
-    connections: strap.connections,
-    ...(crown === null ? {} : { joints: [crown.joint] }),
+    connections: [...strap.connections, ...hands.connections],
+    ...(joints.length === 0 ? {} : { joints }),
     sites: [
       {
         id: "hold",
@@ -71,10 +81,10 @@ export function createWatchArchetype(
         at: {
           part: "case",
           align: { y: "max", z: "min" },
-          offset: { z: scaled(0.05, caseLength) },
+          offset: { z: scaled(0.5, quantity("bezelDepth")) },
         },
         width,
-        depth: scaled(0.1, caseLength),
+        depth: quantity("bezelDepth"),
       },
       {
         id: "wear",

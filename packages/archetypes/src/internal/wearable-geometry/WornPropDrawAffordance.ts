@@ -7,7 +7,8 @@
  * `rimLeft` and `rimRight` pinches, `templeLeft` and `templeRight` grips,
  * `templeTipLeft` and `templeTipRight` ends, and `leftHinge` and `rightHinge`
  * folds. A hat adds `frontBrim`, `leftBrim`, `crownTop` and `band`, and a watch
- * `bezel`, `clasp`, `crownPinch` and the `crown` joint.
+ * `bezel`, `clasp`, `crownPinch` and the `crown`, `minuteHand` and `hourHand`
+ * joints.
  */
 export type WornPropDrawAffordance =
   | "hold"
@@ -30,4 +31,6 @@ export type WornPropDrawAffordance =
   | "bezel"
   | "clasp"
   | "crownPinch"
-  | "crown";
+  | "crown"
+  | "minuteHand"
+  | "hourHand";
