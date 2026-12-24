@@ -7,12 +7,16 @@ import type {
 import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
+import type { IGarmentPocket } from "../garment-pattern/IGarmentPocket";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { pocketMouth } from "../garment-pattern/pocketMouth";
 import { pocketMouths } from "../garment-pattern/pocketMouths";
+import { pocketPart } from "../garment-pattern/pocketPart";
 import { sectionLimits } from "../garment-pattern/sectionLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import { trouserBlock } from "./trouserBlock";
 import { trouserFigures } from "./trouserFigures";
+import { trouserPocket } from "./trouserPocket";
 import { trouserPockets } from "./trouserPockets";
 import { trouserPoints } from "./trouserPoints";
 import { trouserSites } from "./trouserSites";
@@ -59,6 +63,10 @@ export function declareTrousers(
   const { rise, depth, band } = params;
   const plies: Trousers.IPlies = { waist: 2, fly: 2, hem: 3, ...params.plies };
   const centre = ["rise", "crotch"];
+  const panels = SIDES.flatMap((side) => FACES.map((face) => piece(params, side, face)));
+  const bags = SIDES.flatMap((side) =>
+    FACES.map((face) => (params.pockets[face] ? trouserPocket(params, side, face) : null)),
+  ).flatMap((pocket: IGarmentPocket | null, i) => (pocket ? [pocketPart(panels[i]!, pocket)] : []));
   return {
     type: "garment",
     location,
@@ -68,7 +76,7 @@ export function declareTrousers(
     fabric: params.fabric,
     spacing: params.spacing,
     figures: trouserFigures(params),
-    pieces: SIDES.flatMap((side) => FACES.map((face) => piece(params, side, face))),
+    pieces: [...panels, ...bags.flatMap(({ pieces }) => pieces)],
     unknowns: SIDES.flatMap((side) => [
       // The waist tilts by less than a right angle.
       ...FACES.map((face) => ({ id: `${side}.${face}.turn`, above: -90, below: 90 })),
@@ -185,7 +193,9 @@ export function declareTrousers(
       // It walks from the waist to the fork.
       sewRuns("FrontRise", "leftFront", "rightFront", params.fly ? ["crotch"] : centre),
       sewRuns("BackRise", "rightBack", "leftBack", centre),
+      ...bags.flatMap(({ seams }) => seams),
     ],
+    overlays: bags.flatMap(({ overlays }) => overlays),
     ...(params.fly && {
       closures: [...params.fly.map((_, i) => `fly.${i}`), "fly.waist"].map((
         id,
@@ -199,13 +209,17 @@ export function declareTrousers(
       { opening: "waist", plies: plies.waist },
       ...(params.fly ? [{ opening: "fly", plies: plies.fly }] : []),
       ...SIDES.map((side) => ({ opening: `${side}.cuff`, plies: plies.hem })),
+      ...bags.flatMap(({ finishes }) => finishes),
     ],
     holds: [{ opening: "waist", depth: band }],
     passages: SIDES.map((side) => ({
       opening: `${side}.cuff`,
       girth: params[side].passage,
     })),
-    sites: trouserSites(params, waistRuns(params, "left", "front").at(-1)!),
+    sites: [
+      ...trouserSites(waistRuns(params, "left", "front").at(-1)!),
+      ...bags.flatMap(({ sites }) => sites),
+    ],
     limits: [
       ...limits(params),
       ...SIDES.flatMap((side): IAutoMovieGarmentLimit[] => {
@@ -265,6 +279,7 @@ function piece(
   const fly: readonly number[] | undefined = face === "front"
     ? params.fly
     : undefined;
+  const pocket = params.pockets[face] ? trouserPocket(params, side, face) : undefined;
   // Equal runs do not tell one leg from the other.
   const notches = [{ id: `${side}.innerHem`, at: 1 }];
   return {
@@ -284,11 +299,12 @@ function piece(
     },
     points: [
       ...trouserPoints(params, side, face),
-      ...(params.pockets[face] ? trouserPockets(params, side, face) : []),
+      ...(pocket ? trouserPockets(params, side, face, pocket.depth) : []),
       ...(fly ?? []).map((fraction, i) => ({
         type: "toward" as const, id: `fly.${i}`, from: top("start"), to: top("waistIn"), fraction,
       })),
     ],
+    ...(pocket && { openings: [pocketMouth(pocket)] }),
     runs: [
       // `shape.mjs` `waistCurve`, handles square to both seams. A dart splits it as
       // `designs/charlie/src/back.mjs` "Shape waist" draws it: two curves that leave

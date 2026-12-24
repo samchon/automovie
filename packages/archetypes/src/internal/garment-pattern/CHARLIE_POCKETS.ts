@@ -8,8 +8,11 @@ import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garmen
  *   and `back.mjs`: the defaults of the pockets' options.
  */
 export const CHARLIE_POCKETS: Trousers.IMouths = {
-  /** A slanted front mouth, from the side (`frontPocketSlantWidth`). */
-  front: { side: 0.25 },
+  /**
+   * A slanted front mouth, from the side (`frontPocketSlantWidth`), and its bag, of the rest
+   * of the waist (`frontPocketWidth`).
+   */
+  front: { side: 0.25, bag: 0.55 },
 
   /** A level back mouth (`backPocket*Placement` and `backPocketWidth`). */
   back: {

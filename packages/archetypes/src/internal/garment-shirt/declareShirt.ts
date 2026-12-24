@@ -471,6 +471,7 @@ function pieces(
               ? shirtPocket(params)
               : []),
           ],
+          ...(isFront && style.openings && { openings: style.openings[side] }),
           runs: [
             {
               id: "hem",

@@ -85,6 +85,10 @@ describe("garment declarations for the standing wearer", () => {
       "leftBack",
       "rightFront",
       "rightBack",
+      "pocketFrontLeft.bag",
+      "pocketBackLeft.bag",
+      "pocketFrontRight.bag",
+      "pocketBackRight.bag",
     ]);
     for (const face of ["front", "back"])
       for (const side of ["left", "right"]) {
@@ -113,7 +117,7 @@ describe("garment declarations for the standing wearer", () => {
     );
     assert.equal(skirt(1.15, spacing).spacing, spacing);
     assert.equal(legs.spacing, spacing);
-    for (const piece of legs.pieces)
+    for (const piece of legs.pieces.filter(({ id }) => !id.endsWith(".bag")))
       assert.deepEqual(
         piece.darts?.map((dart) => dart.depth),
         piece.id.endsWith("Back") ? [0.1] : [],

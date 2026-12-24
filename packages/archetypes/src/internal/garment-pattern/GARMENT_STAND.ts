@@ -23,6 +23,9 @@ export const GARMENT_STAND = {
    */
   lapel: 0.35,
 
+  /** The bag of a pocket behind such a piece, clear of it and of the body. */
+  bag: { bodice: 0.28, bottoms: { front: 0.23, back: -0.18 } },
+
   /** A hood above the shoulders (`collars.py`, `Hood2Panels`). */
   hood: 0.1,
 

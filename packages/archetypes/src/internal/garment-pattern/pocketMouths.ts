@@ -19,6 +19,11 @@ export function pocketMouths(
         maximum: 1,
         reason: "a front mouth begins on the waist",
       }),
+      ...garmentLimits("mouths.front", front, ["bag"], {
+        above: 0,
+        below: 1,
+        reason: "a front bag ends between its mouth and the centre",
+      }),
       ...garmentLimits("mouths.back", back, ["centre", "below"], { reason: "a back mouth has a place" }),
       ...garmentLimits("mouths.back", back, ["width"], { above: 0, reason: "a measure is positive" }),
     ],

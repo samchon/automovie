@@ -13,6 +13,7 @@ import { zipSite } from "../garment-shirt/zipSite";
 import { coatBelt } from "./coatBelt";
 import { coatCollar } from "./coatCollar";
 import { coatNeck } from "./coatNeck";
+import { coatPocket } from "./coatPocket";
 
 const SIDES = [
   ["left", "Left"],
@@ -25,6 +26,7 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
   const neck = coatNeck(params);
   const inner: number = pocket.centre - pocket.width / 2;
   const outer: number = pocket.centre + pocket.width / 2;
+  const [left, right] = [coatPocket(params, "left"), coatPocket(params, "right")];
   return {
     name: "coat",
     // The facing and its interlining lie behind the front's edge, and sleeve and hem are turned once.
@@ -32,7 +34,12 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
     neck: coatCollar(params),
     ...(zip ? {} : { lapped: neck.type === "stand" ? "stand" : "lapel" } as const),
     ...(neck.type === "stand" ? {} : { lapel: neck.type === "shawl" ? {} : { gorge: neck.params.collar.gorge } }),
-    ...(params.belt ? { parts: [coatBelt(params.belt, params.allowance.seam)] } : {}),
+    parts: [
+      ...(params.belt ? [coatBelt(params.belt, params.allowance.seam)] : []),
+      left.part,
+      right.part,
+    ],
+    openings: { left: [left.mouth], right: [right.mouth] },
     sites: [
       wearSite(params.torso),
       ...cuffSites(params, false),
@@ -52,20 +59,6 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
           type: "ledge",
           id: `hem${word}`,
           at: { type: "run", piece: `${side}.front`, run: "hem" },
-        },
-        // The front stays whole at the mouth, and no bag hangs behind it.
-        {
-          type: "socket",
-          id: `pocket${word}`,
-          depth: pocket.depth,
-          at: {
-            type: "line",
-            piece: `${side}.front`,
-            points: [
-              { x: outer, y: pocket.level },
-              { x: inner, y: pocket.level },
-            ],
-          },
         },
       ]),
       // The hem starts at the centre back, beside the seam of both backs.

@@ -1,0 +1,34 @@
+import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
+import type { IGarmentPocket } from "../garment-pattern/IGarmentPocket";
+
+/**
+ * The pocket of one quarter between the points of `trouserPockets`: `pocketFrontLeft`,
+ * `pocketFrontRight`, `pocketBackLeft` or `pocketBackRight`.
+ *
+ * A front bag hangs down to the fork from the middle of its mouth, and a back
+ * bag is as long as the seat is below the waistband.
+ */
+export function trouserPocket(
+  { rise, band, depth, allowance }: Trousers.IParams,
+  side: "left" | "right",
+  face: "front" | "back",
+): IGarmentPocket & { readonly depth: number } {
+  const name: string = side === "left" ? "Left" : "Right";
+  const common = { allowance: allowance.seam, stand: GARMENT_STAND.bag.bottoms[face] };
+  return face === "front"
+    ? {
+        ...common,
+        id: `pocketFront${name}`,
+        mouth: ["pocketEnd", "pocketTop"],
+        corners: ["pocketBag", "pocketInnerLow", "pocketOuterLow"],
+        depth: rise - (band + depth) / 2,
+      }
+    : {
+        ...common,
+        id: `pocketBack${name}`,
+        mouth: ["pocketOuter", "pocketInner"],
+        corners: ["pocketInnerLow", "pocketOuterLow"],
+        depth: depth - band,
+      };
+}

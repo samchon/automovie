@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentLimit,
   IAutoMovieGarmentSite,
 } from "@automovie/interface";
@@ -18,6 +19,11 @@ export interface IShirtStyle {
 
   /** What lies on the torso, such as a patch pocket or a belt. */
   readonly parts?: readonly IGarmentPart[];
+
+  /** Openings that are cut into each front, such as the mouth of a pocket whose bag is a part. */
+  readonly openings?: Readonly<
+    Record<"left" | "right", readonly IAutoMovieGarmentDeclaration.IOpening[]>
+  >;
 
   /** Both facings are sewn together, so that the front does not open. */
   readonly closed?: true;

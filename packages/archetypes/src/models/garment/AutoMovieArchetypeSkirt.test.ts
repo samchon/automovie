@@ -95,7 +95,7 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
   it("names where hands take the waistband, the hem and the pockets it has", (): void => {
     const plain: string[] = ["hemLeft", "hemRight", "waistbandFront"];
     const sites = (pockets?: AutoMovieArchetypeSkirt.IPockets): string[] => {
-      const cut = cutGarment(AutoMovieArchetypeSkirt.draft(undefined, draft({ pockets })));
+      const cut = cutGarment(AutoMovieArchetypeSkirt.draft(undefined, draft({ pockets, allowances: { seam: 0.01, hem: 0, waist: 0.01 } })));
       assert.ok(cut.success, JSON.stringify(cut));
       return cut.value.sites.map(({ id }) => id).sort();
     };

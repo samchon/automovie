@@ -85,9 +85,12 @@ export namespace AutoMovieArchetypeSkirt {
     readonly waist: number;
   }
 
-  /** How deep a hand goes into each pair of pockets. A pair without it is absent. */
+  /** Length of the bags of each pair of pockets. A pair without it is absent. */
   export interface IPockets {
-    /** Slanted mouths from the waist to the side of the hip. */
+    /**
+     * Slanted mouths from the waist to the side of the hip, which end one seam allowance
+     * before the side seam. The bag is measured from the middle of its mouth.
+     */
     readonly front?: number;
     /** Level mouths behind the hip. */
     readonly back?: number;

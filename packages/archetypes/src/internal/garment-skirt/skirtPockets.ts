@@ -1,35 +1,66 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import { slantedBag } from "../garment-pattern/slantedBag";
+import type { ISkirtDraft } from "./ISkirtDraft";
 
 /**
- * The ends of one quarter's pocket mouth, by the shares of `mouths`:
- * `<side>.pocketTop` on a front, which runs to the side of the hip, and
- * `<side>.pocketOuter` and `<side>.pocketInner` on a back.
+ * The mouth of one quarter's pocket, by the shares of `mouths`, and the corners of its bag.
+ * They read the points of `skirtPoints`.
  *
- * The front's top stands level with the centre of the waist, below the curve
- * that rises to the side. They read the points of `skirtPoints`.
+ * A front's mouth runs from `<side>.pocketTop`, one allowance below the centre of the waist,
+ * to `<side>.pocketEnd`, one allowance before the side seam at the hip, so that the seam keeps
+ * its cloth. Its bag reaches to `<side>.pocketBag`, or up to a dart that stands in the way.
  *
- * The panel stays whole at each mouth, and no bag hangs behind it.
+ * A back's level mouth lies between `<side>.pocketOuter` and `<side>.pocketInner`, at least one
+ * allowance below the tip of the dart.
  */
 export function skirtPockets(
+  { allowances: { seam, waist } }: Pick<ISkirtDraft, "allowances">,
   mouths: Trousers.IMouths,
+  depth: number,
   face: "front" | "back",
   side: "left" | "right",
 ): readonly Construction[] {
+  const sign: 1 | -1 = (face === "front") === (side === "left") ? 1 : -1;
   const across = (times: number): Coordinate => ({
     at: 0,
     of: [{ measure: "x", from: "centre", to: `${side}.waist`, times }],
   });
-  if (face === "front")
+  const read = (measure: "x" | "y", to: string, at: number): Coordinate => ({
+    at,
+    of: [{ measure, from: { x: 0, y: 0 }, to: `${side}.${to}`, times: 1 }],
+  });
+  const darted = (positive: boolean): IAutoMovieGarmentDeclaration.IPresence => ({
+    figure: `${face}.${side}.intake`,
+    positive,
+  });
+  if (face === "front") {
+    const { side: from, bag } = mouths.front;
+    const level: Coordinate = { at: -waist, plus: { [`${face}.rise`]: 1 } };
+    const reach = { x: across((1 - from) * (1 - bag)), y: level };
+    const clear: Coordinate = read("x", "dartMouthOut", sign * seam);
     return [
+      { type: "point", id: `${side}.pocketTop`, x: across(1 - from), y: level },
       {
-        type: "point",
-        id: `${side}.pocketTop`,
-        x: across(1 - mouths.front.side),
-        y: { at: 0, plus: { [`${face}.rise`]: 1 } },
+        type: "shift",
+        id: `${side}.pocketEnd`,
+        from: `${side}.seat`,
+        degrees: sign === 1 ? 180 : 0,
+        length: seam,
       },
+      { type: "point", id: `${side}.pocketBag`, when: darted(false), ...reach },
+      {
+        type: "clamp",
+        id: `${side}.pocketBag`,
+        when: darted(true),
+        point: reach,
+        axis: "x",
+        ...(sign === 1 ? { minimum: clear } : { maximum: clear }),
+      },
+      ...slantedBag(`${side}.`, depth),
     ];
+  }
   const { centre, below, width } = mouths.back;
   const level: Coordinate = {
     at: 0,
@@ -43,20 +74,32 @@ export function skirtPockets(
       },
     ],
   };
-  return [
-    {
-      type: "point",
-      id: `${side}.pocketOuter`,
-      x: across(centre + width / 2),
-      y: level,
-    },
-    {
-      type: "point",
-      id: `${side}.pocketInner`,
-      x: across(centre - width / 2),
-      y: level,
-    },
-  ];
+  return (
+    [
+      ["pocketOuter", centre + width / 2],
+      ["pocketInner", centre - width / 2],
+    ] as const
+  ).flatMap(([id, share]): Construction[] => {
+    const place = { x: across(share), y: level };
+    return [
+      { type: "point", id: `${side}.${id}`, when: darted(false), ...place },
+      {
+        type: "clamp",
+        id: `${side}.${id}`,
+        when: darted(true),
+        point: place,
+        axis: "y",
+        maximum: read("y", "dartTip", -seam),
+      },
+      {
+        type: "shift",
+        id: `${side}.${id}Low`,
+        from: `${side}.${id}`,
+        degrees: -90,
+        length: depth,
+      },
+    ];
+  });
 }
 type Construction = IAutoMovieGarmentDeclaration.Construction;
 

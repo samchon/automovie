@@ -135,7 +135,7 @@ describe("AutoMovieArchetypeTrousers", (): void => {
     assert.ok(heights[0]! < heights[1]! && heights[1]! < heights[2]!, `${heights}`);
     assert.deepEqual(seams.find(({ id }) => id === "FrontRise")!.a.map(({ edge }) => edge), ["crotch"]);
     // The fly and the waist bound one opening, and each hem its own.
-    assert.deepEqual(topology!.rims.map(({ names }) => [...new Set(names)].sort()).sort(),
+    assert.deepEqual(topology!.rims.map(({ names }) => [...new Set(names)].sort()).filter(([name]) => !name!.startsWith("pocket")).sort(),
       [["fly", "waist"], ["left.cuff"], ["right.cuff"]]);
     // It takes nothing from the cut.
     assert.equal(cut.value.solution["left.front.turn"], sewn.value.solution["left.front.turn"]);
@@ -187,7 +187,7 @@ describe("AutoMovieArchetypeTrousers", (): void => {
 
   it("turns the waist, the fly and the hems over as many cloths as the author states", (): void => {
     const plies = (own?: Partial<AutoMovieArchetypeTrousers.IPlies>) =>
-      AutoMovieArchetypeTrousers.draft(undefined, { ...params, fly: [0.5], plies: own }).finishes!.map(({ plies: count }) => count);
+      AutoMovieArchetypeTrousers.draft(undefined, { ...params, fly: [0.5], plies: own }).finishes!.filter(({ opening }) => !opening.startsWith("pocket")).map(({ plies: count }) => count);
     assert.deepEqual(plies(), [2, 2, 3, 3]);
     assert.deepEqual(plies({ waist: 3, hem: 2 }), [3, 2, 2, 2]);
   });

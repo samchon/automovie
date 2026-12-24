@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeCoat {
     readonly notchAngle?: number;
   }
 
-  /** A slash pocket in each front. */
+  /** A slash pocket in each front, a slit with a bag behind it. */
   export interface IPocket {
     /** Height of the mouth above the hem. */
     readonly level: number;

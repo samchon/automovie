@@ -83,9 +83,12 @@ export namespace AutoMovieArchetypeTrousers {
 
   /** The pairs of pockets, each named by its mouths. */
   export interface IPockets {
-    /** Slanted mouths from the waistband to the side of the full seat. */
+    /**
+     * Slanted mouths from the waistband to the side of the full seat, which end one seam
+     * allowance before the side seam. Each bag hangs down to the fork.
+     */
     readonly front: boolean;
-    /** Level mouths behind the seat. */
+    /** Level mouths behind the seat, with bags as long as the seat is below the waistband. */
     readonly back: boolean;
   }
 
@@ -94,11 +97,16 @@ export namespace AutoMovieArchetypeTrousers {
     readonly front: {
       /** Where the slanted mouth begins, from the side. */
       readonly side: number;
+      /** How far the bag reaches past that point, of the way from there to the centre seam. */
+      readonly bag: number;
     };
     readonly back: {
-      /** The mouth's middle from the centre seam. Over a dart it is the dart's apex instead. */
+      /**
+       * The mouth's middle from the centre seam. On trousers with a dart there it lies one
+       * seam allowance below the dart's apex instead.
+       */
       readonly centre: number;
-      /** Its distance below the waist, where no dart leads to it. */
+      /** Its distance below the waist. A dart moves it down to one seam allowance below its apex. */
       readonly below: number;
       readonly width: number;
     };
