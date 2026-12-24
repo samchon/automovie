@@ -184,15 +184,15 @@ export async function prepare(
         continue;
       }
       if (
-        surface?.kind !== "surface" ||
-        surface.width! <= 0 ||
-        surface.depth! <= 0
+        surface === undefined ||
+        !(surface.width! > 0) ||
+        !(surface.depth! > 0)
       ) {
         tell(
           "surface",
           track.surface,
           "A model surface with a positive width and depth.",
-          `Surface graphic "${label}" names no sized "surface" affordance of model "${model.id}"`,
+          `Surface graphic "${label}" names no contact with a width and a depth on model "${model.id}"`,
           "Name a sized surface on the intended prop model.",
         );
         continue;

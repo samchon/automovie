@@ -15,7 +15,7 @@ import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
 
 const identity: IAutoMovieTransform = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
 
-function kiosk(kind: "surface" | "handle"): IAutoMovieModel {
+function kiosk(width?: number): IAutoMovieModel {
   return {
     id: "kiosk",
     name: null,
@@ -25,7 +25,7 @@ function kiosk(kind: "surface" | "handle"): IAutoMovieModel {
     body: null,
     materials: [],
     asset: null,
-    affordances: [{ id: "screen", kind, frame: { ...identity, translation: { x: 0, y: 1, z: 0 } }, extent: null, width: 2, depth: 1 }],
+    affordances: [{ id: "screen", frame: { ...identity, translation: { x: 0, y: 1, z: 0 } }, extent: null, ...(width === undefined ? {} : { width }), depth: 1 }],
   };
 }
 
@@ -34,7 +34,7 @@ const fed: IAutoMovieSurfaceGraphic = { ...plain, layers: [{ kind: "feed", camer
 
 function setup(
   keys: IAutoMovieSurfaceGraphicTrack.IKey[],
-  model: IAutoMovieModel = kiosk("surface"),
+  model: IAutoMovieModel = kiosk(2),
   parts: ReadonlyMap<string, THREE.Object3D> = new Map(),
 ): [IAutoMovieRenderPrepareSurfaceGraphicsProps, IAutoMovieRenderModelObject] {
   const prop: IAutoMovieRenderModelObject = { object: new THREE.Group(), bones: new Map(), parts };
@@ -109,7 +109,7 @@ describe("prepare", (): void => {
   test("mounts a surface riding an articulation on its carrier part, so it turns with the part", async (): Promise<void> => {
     // A leaf hinged at x = 1 carries a face 0.5 m further out, just above it.
     const folding: IAutoMovieModel = {
-      ...kiosk("surface"),
+      ...kiosk(2),
       parts: [
         {
           id: "leaf",
@@ -122,7 +122,7 @@ describe("prepare", (): void => {
       ],
       affordances: [
         { id: "fold", kind: "hinge", frame: { ...identity, translation: { x: 1, y: 0, z: 0 } }, extent: null, parts: ["leaf"] },
-        { id: "screen", kind: "surface", rides: "fold", frame: { ...identity, translation: { x: 1.5, y: 0.01, z: 0 } }, extent: null, width: 1, depth: 1 },
+        { id: "screen", rides: "fold", frame: { ...identity, translation: { x: 1.5, y: 0.01, z: 0 } }, extent: null, width: 1, depth: 1 },
       ],
     };
     const leaf: THREE.Group = new THREE.Group();
@@ -156,10 +156,10 @@ describe("prepare", (): void => {
   });
 
   test("leaves out a track without a sized surface, and of another only the image that nothing can load", async (): Promise<void> => {
-    const [handle, prop] = setup([{ time: 0, graphic: plain }], kiosk("handle"));
-    const refused: Awaited<ReturnType<typeof prepare>> = await prepare(handle);
+    const [bare, prop] = setup([{ time: 0, graphic: plain }], kiosk());
+    const refused: Awaited<ReturnType<typeof prepare>> = await prepare(bare);
     assert.equal(refused.success, false);
-    assert.match(refused.errors[0]!.reason, /names no sized "surface" affordance of model "kiosk"/u);
+    assert.match(refused.errors[0]!.reason, /names no contact with a width and a depth on model "kiosk"/u);
     assert.equal(refused.value, null);
     assert.equal(prop.object.children.length, 0);
     const [unloadable, shown] = setup([{ time: 0, graphic: { ...plain, layers: [{ kind: "image", asset: "poster.png", fit: "stretch", x: 0, y: 0, width: 1, height: 1 }] } }]);
