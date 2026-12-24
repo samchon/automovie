@@ -9,12 +9,16 @@ import type {
 
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import type { ICircleArc } from "./ICircleArc";
+import { circleArc } from "./circleArc";
+import { circleControls } from "./circleControls";
 import type { ISectionPlace } from "../loft/ISectionPlace";
 import { placeSectionPoint } from "../loft/placeSectionPoint";
 import { placeSectionSpans } from "../loft/placeSectionSpans";
 
 /**
- * Ring every control row with the twelve controls of four circular cubics.
+ * Ring every control row with the controls of as many circular cubics as the
+ * tolerance needs, four at least.
  *
  * Each row lies in its own place, so a section between two stations is the
  * ellipse of the Bernstein means of centre, half-axes and axes.
@@ -77,21 +81,14 @@ export function createEllipticLoftAtlas(
     input.frames,
   );
   if (!placed.success) return placed;
-  const k: number = (4 * (Math.SQRT2 - 1)) / 3;
-  const circle: readonly [number, number][] = [
-    [1, 0],
-    [1, -k],
-    [k, -1],
-    [0, -1],
-    [-k, -1],
-    [-1, -k],
-    [-1, 0],
-    [-1, k],
-    [-k, 1],
-    [0, 1],
-    [k, 1],
-    [1, k],
-  ];
+  const extent: number =
+    maximumRadius * Math.max(...placed.value.map((span) => span.stretch));
+  // Arcs that miss by less than the rounding of a coordinate gain nothing.
+  const permitted: number = Math.max(input.tolerance / extent, Number.EPSILON / 2);
+  let arcs: number = 1;
+  let arc: ICircleArc = circleArc(arcs);
+  while (arc.miss > permitted) arc = circleArc(++arcs);
+  const circle: readonly [number, number][] = circleControls(arcs, arc.handle);
   const controls: IAutoMovieVector3[] = [];
   const patches: IAutoMovieBicubicAtlasGeometry["patches"] = [];
   for (let index: number = 0; index < input.loft.spans.length; index++) {
@@ -123,15 +120,15 @@ export function createEllipticLoftAtlas(
         controls.push({ x, y, z });
       }
     }
-    for (let quarter: number = 0; quarter < 4; quarter++) {
+    for (let sector: number = 0; sector < 4 * arcs; sector++) {
       const controlIds: number[] = [];
-      const quarterStart: number = 3 * quarter;
+      const sectorStart: number = 3 * sector;
       for (let row: number = 0; row < 4; row++) {
-        const first: number = 12 * (3 * index + row);
+        const first: number = circle.length * (3 * index + row);
         for (let angular: number = 0; angular < 4; angular++)
-          controlIds.push(first + ((quarterStart + angular) % 12));
+          controlIds.push(first + ((sectorStart + angular) % circle.length));
       }
-      patches.push({ id: `span.${index}.quarter.${quarter}`, controlIds });
+      patches.push({ id: `span.${index}.arc.${sector}`, controlIds });
     }
   }
   const boundaryAuthorities: NonNullable<
@@ -186,9 +183,8 @@ export function createEllipticLoftAtlas(
         maxCells: input.maxCells,
         maxVertices: input.maxVertices,
       },
-      arcDeviationBound: Math.max(Number.MIN_VALUE, 0.000273 *
-          maximumRadius *
-          Math.max(...placed.value.map((span) => span.stretch))),
+      arcs: 4 * arcs,
+      arcDeviationBound: Math.max(Number.MIN_VALUE, arc.miss * extent),
     },
   };
 }

@@ -118,10 +118,12 @@ describe("AutoMovieGeometryPrimitiveMeshingOperations", (): void => {
     }
     assert.deepEqual(rows(generated), [0, 1 / 3, 2 / 3, 1], "basic stations");
     assert.deepEqual(
-      [generated.geometry.maxVertices, generated.arcDeviationBound],
-      [1, 0.000273],
-      "producer-only budget and unit radius",
+      [generated.geometry.maxVertices, generated.arcs],
+      [1, 4],
+      "producer-only budget and arcs",
     );
+    // 2/27 sin^6(22.5 degrees) / cos^2(22.5 degrees) for a unit radius.
+    assert.ok(Math.abs(generated.arcDeviationBound - 0.00027256714) < 1e-11, "unit radius");
     function generateBetween(lowerY: number, upperY: number) {
       return ellipticAtlasValue({
         ...loft,
@@ -507,7 +509,7 @@ describe("AutoMovieGeometryBicubicAtlasOperations.createEllipticLoftAtlas", (): 
    *
    * 1. Four patches per span; each quarter's last control column is the next
    *    quarter's first, and each first span's last row the second's first.
-   * 2. The arc deviation bound is 0.000273 x 0.02.
+   * 2. The arc deviation bound is 0.00027256714 x 0.02.
    * 3. Realized, the mesh completes and qualifies; every vertex lies on the ellipse
    *    within that bound, between y 0 and 0.1 (no cap), its normal outward.
    * 4. The second span's x radius rising (0.02, 0.025, 0.025, 0.03) creases the seam
@@ -551,7 +553,7 @@ describe("AutoMovieGeometryBicubicAtlasOperations.createEllipticLoftAtlas", (): 
         assert.deepEqual(patches[q]!.controlIds[12 + column], patches[4 + q]!.controlIds[column], `axial ${q}/${column}`);
 
     // 2.
-    assert.ok(Math.abs(result.arcDeviationBound - 0.000273 * 0.02) <= 1e-15, "arc bound");
+    assert.ok(Math.abs(result.arcDeviationBound - 0.00027256714 * 0.02) <= 1e-12, "arc bound");
 
     // 3.
     const actualOutcome: ReturnType<

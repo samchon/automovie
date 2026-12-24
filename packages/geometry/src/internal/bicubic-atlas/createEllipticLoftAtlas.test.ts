@@ -2,6 +2,7 @@ import type { IAutoMovieCreateEllipticLoftAtlas, IAutoMovieEllipticLoftSpan, IAu
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { circleArc } from "./circleArc";
 import { createEllipticLoftAtlas } from "./createEllipticLoftAtlas";
 
 const span = (lowerY: number, upperY: number, radius: [number, number, number, number] = [1, 1, 1, 1]): IAutoMovieEllipticLoftSpan => ({
@@ -25,7 +26,7 @@ describe("createEllipticLoftAtlas", (): void => {
     assert.ok(result.success);
     const { geometry, arcDeviationBound } = result.value;
     assert.equal(geometry.controls.length, 4 * 12);
-    assert.deepEqual(geometry.patches.map((patch) => patch.id), ["span.0.quarter.0", "span.0.quarter.1", "span.0.quarter.2", "span.0.quarter.3"]);
+    assert.deepEqual(geometry.patches.map((patch) => patch.id), ["span.0.arc.0", "span.0.arc.1", "span.0.arc.2", "span.0.arc.3"]);
     assert.deepEqual(geometry.patches[0]!.controlIds.slice(0, 4), [0, 1, 2, 3]);
     // The last quarter closes the ring back to the first control.
     assert.deepEqual(geometry.patches[3]!.controlIds.slice(0, 4), [9, 10, 11, 0]);
@@ -34,7 +35,21 @@ describe("createEllipticLoftAtlas", (): void => {
     assert.deepEqual(geometry.controls[36]!.y, 1);
     // Neighbouring quarters share one meridian side each.
     assert.equal(geometry.boundaryAuthorities!.length, 4 * 4 - 4);
-    assert.equal(arcDeviationBound, 0.000273 * 2);
+    assert.equal(arcDeviationBound, circleArc(1).miss * 2);
+  });
+
+  test("takes as many arcs as the tolerance needs and stops at the rounding of a coordinate", (): void => {
+    for (const tolerance of [1e-3, 1e-4, 1e-6, 1e-9, 1e-300]) {
+      const result = createEllipticLoftAtlas({ ...input([span(0, 1), span(1, 2)]), tolerance });
+      assert.ok(result.success);
+      const { arcs, arcDeviationBound, geometry } = result.value;
+      assert.equal(arcs % 4, 0);
+      assert.ok(arcDeviationBound <= Math.max(tolerance, Number.EPSILON / 2));
+      if (arcs > 4) assert.ok(circleArc(arcs / 4 - 1).miss > tolerance);
+      assert.deepEqual([geometry.patches.length, geometry.controls.length], [2 * arcs, 7 * 3 * arcs]);
+      // Every section closes on its first control.
+      assert.equal(geometry.patches[arcs - 1]!.controlIds[3], geometry.patches[0]!.controlIds[0]);
+    }
   });
 
   test("carries the sections round a bend and turns nothing for level frames", (): void => {

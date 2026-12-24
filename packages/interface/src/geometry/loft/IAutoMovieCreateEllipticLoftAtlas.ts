@@ -14,13 +14,14 @@ import type { IAutoMoviePlaneFrame } from "../primitive/IAutoMoviePlaneFrame";
 export namespace IAutoMovieCreateEllipticLoftAtlas {
   /**
    * Inputs for a shared bicubic atlas from cubic centre and ellipse-radius
-   * profiles. Each quarter uses the tangent-matching circular cubic with k = 4
-   * (sqrt(2) - 1) / 3. Its radial deviation from the unit circle is below
-   * 0.000273: differentiating x(t)^2 + z(t)^2 locates the interior extrema.
-   * Applying the diagonal ellipse scale bounds the section's Hausdorff
-   * deviation by that constant times its largest half-axis. This is a separate
-   * geometric approximation from the atlas-to-triangle tolerance and any
-   * observation error. Clockwise angular U and increasing physical Y make U
+   * profiles. Each section is drawn by the least number of equal arcs, a
+   * multiple of four, that keeps it within the tolerance of its ellipse. An arc
+   * of t radians is the tangent-matching cubic with the handle 4/3 tan(t / 4),
+   * whose radius departs from the unit circle by less than 2/27 sin^6(t / 4) /
+   * cos^2(t / 4), 0.000273 for four arcs: x(u)^2 + z(u)^2 - 1 has its extrema at
+   * u (1 - u) = 1/6. Applying the diagonal ellipse scale bounds the section's
+   * Hausdorff deviation by that number times its largest half-axis. This error
+   * is separate from that of the later triangles and from any observation error. Clockwise angular U and increasing physical Y make U
    * cross V outward. Adjacent spans share coefficient identity at equal
    * endpoints; each patch keeps its own analytic normal fan so a C0-only axial
    * join retains both limits. C1 remains the caller's constraint rather than an
@@ -55,9 +56,10 @@ export namespace IAutoMovieCreateEllipticLoftAtlas {
     topologyDomain: string;
 
     /**
-     * Positive atlas-to-triangle tolerance in metres, forwarded for later
-     * tessellation and separate from circular-arc approximation error; later
-     * atlas admission also requires millimetre conversion.
+     * Most that a section may depart from its ellipse, metres, and then the
+     * atlas-to-triangle tolerance that is forwarded for later tessellation. The
+     * two errors add up. Later atlas admission also requires millimetre
+     * conversion.
      *
      * @exclusiveMinimum 0
      */
@@ -101,9 +103,15 @@ export namespace IAutoMovieCreateEllipticLoftAtlas {
     geometry: IAutoMovieBicubicAtlasGeometry;
 
     /**
-     * Metre bound 0.000273 times the largest radius Bernstein control and the
-     * largest length of a turning axis's controls, one without a turn, with a
-     * minimum of `Number.MIN_VALUE`. It bounds the circular-cubic section
+     * Arcs around each section, a multiple of four. The patches of a span follow
+     * each other around it from +X through -Z, and the spans follow each other.
+     */
+    arcs: number;
+
+    /**
+     * Metre bound: the bound for one arc of the unit circle times the largest
+     * radius Bernstein control and the largest length of a turning axis's
+     * controls, one without a turn, with a minimum of `Number.MIN_VALUE`. It bounds the circular-cubic section
      * approximation independently of tessellation and source fitting.
      */
     arcDeviationBound: number;
