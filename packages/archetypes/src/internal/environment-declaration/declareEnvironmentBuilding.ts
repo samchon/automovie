@@ -2,12 +2,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieEnvironmentBuilding,
   IAutoMovieEnvironmentLevel,
-  IAutoMovieEnvironmentMass,
   IAutoMovieEnvironmentOpening,
   IAutoMovieEnvironmentOpeningFill,
   IAutoMovieEnvironmentOutline,
   IAutoMovieEnvironmentRoom,
-  IAutoMovieEnvironmentStair,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
@@ -18,10 +16,9 @@ import { declareBuildingWindow } from "./declareBuildingWindow";
 import { finishOf } from "./finishOf";
 
 /**
- * A building of levels or an exterior mass, as a declaration for the environment
- * compiler.
+ * A building of levels, as a declaration for the environment compiler.
  *
- * @param props Floor plans or an exterior shell.
+ * @param props Floor plans and stairs.
  * @param seed Explicit shared door seed. Omit to inherit distinct environment streams.
  * @returns The building and its inline opening declarations.
  */
@@ -29,22 +26,13 @@ export function declareEnvironmentBuilding(
   location: IAutoMovieCompilerLocation | undefined,
   props: AutoMovieArchetypeEnvironment.IBuildingProps,
   seed?: number,
-): IAutoMovieEnvironmentBuilding | IAutoMovieEnvironmentMass {
-  const finish = finishOf(props.color, props.finish);
-  if (props.type === "exterior")
-    return {
-      type: "mass",
-      outline: declareOutline(props.footprint),
-      height: props.height,
-      finish,
-    };
-
+): IAutoMovieEnvironmentBuilding {
   const declareFill = (
     opening: AutoMovieArchetypeEnvironment.IBuildingOpening,
   ): IAutoMovieEnvironmentOpeningFill =>
     opening.fill !== undefined
       ? opening.fill
-      : opening.kind === "door"
+      : opening.door !== undefined
         ? declareBuildingDoor(location, opening, seed)
         : opening.window !== undefined
           ? declareBuildingWindow(location, opening, props.wallThickness, seed)
@@ -72,6 +60,7 @@ export function declareEnvironmentBuilding(
           along: { align: "center", offset: opening.offset },
           sill: opening.sill ?? 0,
           fill: declareFill(opening),
+          ...(opening.outline === undefined ? {} : { outline: opening.outline }),
         }),
       ),
     }),
@@ -81,18 +70,9 @@ export function declareEnvironmentBuilding(
     levels,
     wallThickness: props.wallThickness,
     slabThickness: props.slabThickness,
-    finish,
+    finish: finishOf(props.color, props.finish),
     floor: props.floor ?? BUILDING_FLOOR,
-    stairs: (props.stairs ?? []).map(
-      ({ id, from, to, run, width, steps }): IAutoMovieEnvironmentStair => ({
-        id,
-        from,
-        to,
-        run: { type: "between", from: run.from, to: run.to },
-        width,
-        steps: { count: steps },
-      }),
-    ),
+    stairs: props.stairs ?? [],
   };
 }
 

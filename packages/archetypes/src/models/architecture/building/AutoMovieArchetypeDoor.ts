@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeDoor {
     AutoMovieArchetypeDoor.Affordance,
     DoorDrawDimension
   > {
-    return createDoorArchetype(params, seed, "hinge");
+    return createDoorArchetype(params, seed);
   }
 
   /**
@@ -319,18 +319,12 @@ export namespace AutoMovieArchetypeDoor {
 
   /** A hinged leaf with a lever. */
   export interface ILeverParams extends IHingedSharedParams {
-    /** A hinged door. */
-    kind: "hinged";
-
     /** Lever hardware. */
     hardware: "lever";
   }
 
   /** A hinged leaf with a knob, which has no lever style. */
   export interface IKnobParams extends IHingedSharedParams {
-    /** A hinged door. */
-    kind: "hinged";
-
     /** Knob hardware. */
     hardware: "knob";
     /** Knob diameter in metres. */
@@ -346,9 +340,6 @@ export namespace AutoMovieArchetypeDoor {
 
   /** A hinged leaf with a push plate and pull bar, which has no latch. */
   export interface IPlateParams extends IHingedSharedParams {
-    /** A hinged door. */
-    kind: "hinged";
-
     /** Push plate and pull bar hardware. */
     hardware: "plate";
     /** Pull and push plate centre from the leaf edge, metres. */
@@ -378,6 +369,9 @@ export namespace AutoMovieArchetypeDoor {
 
   /** The parameters of a hinged leaf, which may carry a deadbolt. */
   interface IHingedSharedParams extends ISharedParams {
+    /** A hinged door, as when absent. */
+    kind?: "hinged";
+
     /**
      * An optional deadbolt with its cylinder, thumbturn and joint. Absent, the
      * door has no deadbolt and nothing is built for it.

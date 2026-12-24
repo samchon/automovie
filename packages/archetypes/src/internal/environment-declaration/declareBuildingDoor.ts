@@ -12,18 +12,11 @@ export function declareBuildingDoor(
   { door, open, id }: AutoMovieArchetypeEnvironment.IBuildingDoorOpening,
   seed?: number,
 ): IAutoMovieEnvironmentOpeningFillModel {
-  const joint = door.kind === "sliding" ? "slide" : "leaf";
   return {
     type: "model",
-    model: createDoorArchetype(
-      door.kind === "sliding"
-        ? { ...door, id, location }
-        : { ...door, id, location, kind: "hinged" },
-      seed,
-      "leaf",
-    ),
+    model: createDoorArchetype({ ...door, id, location }, seed, "leaf"),
     aperture: "aperture",
-    joints: [joint],
-    ...(open === undefined ? {} : { values: { [joint]: open } }),
+    joints: ["leaf"],
+    ...(open === undefined ? {} : { values: { leaf: open } }),
   };
 }

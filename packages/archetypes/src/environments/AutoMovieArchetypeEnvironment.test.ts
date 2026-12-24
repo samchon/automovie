@@ -62,7 +62,6 @@ function prepare() {
         place: { offset: { x: 0, y: 0, z: 0 } },
         type: "place", content: AutoMovieArchetypeEnvironment.building(undefined,
             {
-              type: "levels",
               color: "#c1b7a5",
               wallThickness: 0.15,
               slabThickness: 0.18,

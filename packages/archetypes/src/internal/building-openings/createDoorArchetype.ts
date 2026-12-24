@@ -17,11 +17,16 @@ import { constrainDoorDeadbolt } from "./constrainDoorDeadbolt";
 import { declareDoor } from "./declareDoor";
 import { doorClearance } from "./doorClearance";
 
-/** Declare a framed door with a moving leaf and its hardware. */
+/**
+ * Declare a framed door with a moving leaf and its hardware.
+ *
+ * @param joint What the joint that opens the leaf is called. Absent, it is called
+ *   by how the leaf moves.
+ */
 export function createDoorArchetype(
   params: AutoMovieArchetypeDoor.IParams,
   seed: number | undefined,
-  joint: "leaf" | "hinge",
+  joint?: "leaf",
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeDoor.Affordance | "leaf",
   DoorDrawDimension
@@ -31,7 +36,7 @@ export function createDoorArchetype(
     ...params.build,
   };
   const { width, height, thickness, mass, swing, latchTurn, force, hardwareHeight, grip, projection, backset } = params;
-  const { kind, hinge, hardware, deadbolt } = params;
+  const { kind = "hinged", hinge, hardware, deadbolt } = params;
   const latchBackset = sized(
     "backset",
     params.latchBackset,
@@ -223,7 +228,7 @@ export function createDoorArchetype(
       },
     },
   };
-  return declareDoor(params, draw, joint, build);
+  return declareDoor(params, draw, joint ?? (kind === "sliding" ? "slide" : "hinge"), build);
 }
 
 /**

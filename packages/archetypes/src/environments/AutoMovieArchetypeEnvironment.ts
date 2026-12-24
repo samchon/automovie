@@ -4,8 +4,10 @@ import type {
   IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentObject,
   IAutoMovieEnvironmentOpeningFillModel,
+  IAutoMovieEnvironmentOpening,
   IAutoMovieEnvironmentPassage,
   IAutoMovieEnvironmentSpecies,
+  IAutoMovieEnvironmentStair,
   IAutoMovieEnvironmentTerrain,
 } from "@automovie/interface";
 
@@ -80,7 +82,8 @@ export namespace AutoMovieArchetypeEnvironment {
   }
 
   /** Shared fields for an opening between rooms or to the outdoors. */
-  export interface IBuildingOpeningBase {
+  export interface IBuildingOpeningBase
+    extends Readonly<Pick<IAutoMovieEnvironmentOpening, "kind" | "sill" | "outline">> {
     /** Unique within this level and distinct from its room IDs. */
     readonly id: string;
     /** Room relationship selected by this opening. */
@@ -96,16 +99,14 @@ export namespace AutoMovieArchetypeEnvironment {
 
   /** A door in its frame, whose leaf turns or slides into the wall. */
   export interface IBuildingDoorOpening extends IBuildingOpeningBase {
-    /** Selects the door variant. */
-    readonly kind: "door";
     /** Not admitted: the filled opening takes any other door or window. */
     readonly fill?: never;
+    /** Not admitted: the glazed opening takes the window. */
+    readonly window?: never;
     /** Not admitted: the door's leaf sets the opening's width. */
     readonly width?: never;
     /** Not admitted: the door's leaf sets the opening's height. */
     readonly height?: never;
-    /** Not admitted: a doorway's sill is at floor level. */
-    readonly sill?: never;
     /**
      * The leaf, its hardware and whether it turns or slides; the opening gives the
      * door its ID.
@@ -119,11 +120,8 @@ export namespace AutoMovieArchetypeEnvironment {
      * is walkable and, between two rooms, its passage connector is open. Any
      * other door has neither.
      *
-     * The opening states the leaf's travel as an `operation`: one revolute
-     * panel `leaf` on the leaf element, turning from 0 to the hinge's travel
-     * toward the side the door opens to, or one prismatic panel `slide`, with
-     * states `closed` (0) and `open` (this value, or the whole travel without one). The swept volume and
-     * the environment's `clearance` findings read it.
+     * The door's joint `leaf` opens it, whether it turns or slides. The swept
+     * volume and the environment's `clearance` findings read that joint's travel.
      *
      * @exclusiveMinimum 0
      * @exclusiveMaximum 180
@@ -131,45 +129,31 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly open?: number;
   }
 
-  /** Any door without its ID, which its opening gives. One without a `kind` is hinged. */
+  /** Any door without its ID, which its opening gives. */
   export type IBuildingDoorOptions =
-    | IBuildingHingedDoorOptions<AutoMovieArchetypeDoor.ILeverParams>
-    | IBuildingHingedDoorOptions<AutoMovieArchetypeDoor.IKnobParams>
-    | IBuildingHingedDoorOptions<AutoMovieArchetypeDoor.IPlateParams>
+    | Omit<AutoMovieArchetypeDoor.ILeverParams, "id">
+    | Omit<AutoMovieArchetypeDoor.IKnobParams, "id">
+    | Omit<AutoMovieArchetypeDoor.IPlateParams, "id">
     | Omit<AutoMovieArchetypeDoor.ISlidingParams, "id">;
 
-  /** A hinged door without its ID. */
-  export type IBuildingHingedDoorOptions<
-    Params extends AutoMovieArchetypeDoor.IHingedParams,
-  > = Omit<Params, "id" | "kind"> & {
-    /** A hinged door, as when absent. */
-    readonly kind?: "hinged";
-  };
-
-  /** Clear aperture with ground at its sill. */
-  export interface IBuildingPassageOpening extends IBuildingOpeningBase {
-    /** Selects a clear passage opening with its sill at floor level. */
-    readonly kind: "passage";
+  /** An empty hole. One walks through it where its sill is 0. */
+  export interface IBuildingBareOpening extends IBuildingOpeningBase {
     /** Not admitted: the filled opening takes any other door or window. */
     readonly fill?: never;
-    /** Not admitted: a passage has no window. */
+    /** Not admitted: the glazed opening takes the window. */
     readonly window?: never;
-    /** Not admitted: a passage has no door. */
+    /** Not admitted: the door opening takes the door. */
     readonly door?: never;
-    /** Not admitted: a passage has no leaf to stand open. */
+    /** Not admitted: an empty hole has no leaf to stand open. */
     readonly open?: never;
-    /** Not admitted: a passage's sill is at floor level. */
-    readonly sill?: never;
     /** Clear opening width in metres. */
     readonly width: number;
     /** Clear opening height in metres. */
     readonly height: number;
   }
 
-  /** A window in its frame above the floor, whose sash turns or slides. */
+  /** A window in its frame, whose sash turns or slides. */
   export interface IBuildingGlazedOpening extends IBuildingOpeningBase {
-    /** Selects an opening without a floor threshold. */
-    readonly kind: "window";
     /** Not admitted: the filled opening takes any other door or window. */
     readonly fill?: never;
     /** Not admitted: a window opening has no door. */
@@ -178,8 +162,6 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly width?: never;
     /** Not admitted: the window's frame sets the opening's height. */
     readonly height?: never;
-    /** Height of the opening's foot above the finished floor, in metres. */
-    readonly sill: number;
     /**
      * The window, without its ID and its sill's height, which the opening gives.
      * The hole is as large as its frame, and the frame as deep as the wall unless
@@ -195,33 +177,11 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly open?: number;
   }
 
-  /** Air opening above the floor, with no walking threshold. */
-  export interface IBuildingWindowOpening extends IBuildingOpeningBase {
-    /** Selects a window opening without a floor threshold. */
-    readonly kind: "window";
-    /** Not admitted: the filled opening takes any other door or window. */
-    readonly fill?: never;
-    /** Not admitted: an opening that a window fills is the glazed one. */
-    readonly window?: never;
-    /** Not admitted: a window opening has no door. */
-    readonly door?: never;
-    /** Not admitted: a window opening has no leaf to stand open. */
-    readonly open?: never;
-    /** Opening width in metres. */
-    readonly width: number;
-    /** Opening height in metres. */
-    readonly height: number;
-    /** Height of the window sill above the finished floor, in metres. */
-    readonly sill: number;
-  }
-
   /**
    * Any other door, gate or window in its frame, such as a pair of swing doors, a
    * folding or a revolving door, a shop's glass front or the author's own model.
    */
   export interface IBuildingFilledOpening extends IBuildingOpeningBase {
-    /** Whether one walks through it or looks through it. */
-    readonly kind: "door" | "window";
     /** Not admitted: `fill` states the door. */
     readonly door?: never;
     /** Not admitted: `fill` states the window. */
@@ -232,19 +192,20 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly height?: never;
     /** Not admitted: `fill` states how far each joint stands open. */
     readonly open?: never;
-    /** Height of the opening's foot above the finished floor, in metres; 0 when absent. */
-    readonly sill?: number;
     /** The model with its frame, the place that a body passes and the joints that open it. */
     readonly fill: IAutoMovieEnvironmentOpeningFillModel;
   }
 
-  /** A door, a clear passage, a window, a bare hole for one or any model that fills it. */
+  /**
+   * An opening by what fills it: a `door`, a `window`, any other model as `fill`,
+   * or nothing, for which its `width` and `height` are stated. Its `kind` is only
+   * its name in the building's record.
+   */
   export type IBuildingOpening =
     | IBuildingDoorOpening
-    | IBuildingFilledOpening
-    | IBuildingPassageOpening
     | IBuildingGlazedOpening
-    | IBuildingWindowOpening;
+    | IBuildingFilledOpening
+    | IBuildingBareOpening;
 
   /** One storey with named floor regions and optional wall openings. */
   export interface IBuildingLevel {
@@ -269,48 +230,11 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly openings?: readonly IBuildingOpening[];
   }
 
-  /** A named room address within one building. */
-  export interface IBuildingRoomAddress {
-    /** Level id containing the room. */
-    readonly level: string;
-    /** Room id within that level. */
-    readonly room: string;
-  }
-
-  /** The stair centreline endpoints in local XZ metres, lower first. */
-  export interface IBuildingStairRun {
-    /** Lower endpoint of the stair centreline. */
-    readonly from: IAutoMovieArchetypeEnvironmentBuildingPoint;
-    /** Upper endpoint of the stair centreline. */
-    readonly to: IAutoMovieArchetypeEnvironmentBuildingPoint;
-  }
-
-  /** One straight interior stair using two adjacent levels and one plan run. */
-  export interface IBuildingStair {
-    /**
-     * Path segment for the stair's named supports and link, unique within the
-     * building.
-     */
-    readonly id: string;
-
-    /** Address of the lower room. */
-    readonly from: IBuildingRoomAddress;
-
-    /** The next higher level and its receiving room. */
-    readonly to: IBuildingRoomAddress;
-
-    /** Centreline endpoints in the building plan, lower first. */
-    readonly run: IBuildingStairRun;
-
-    /** Clear tread width across the run, metres. */
-    readonly width: number;
-
-    /** Number of equal risers and treads including the upper tread. */
-    readonly steps: number;
-  }
-
-  /** Shared appearance for either building geometry source. */
-  export interface IBuildingPropsBase {
+  /**
+   * A building defined by levels, rooms and interior stairs. One of which only the
+   * outside is seen is a `mass` of the environment itself.
+   */
+  export interface IBuildingProps {
     /** SRGB exterior and partition swatch. */
     readonly color: string;
 
@@ -319,16 +243,6 @@ export namespace AutoMovieArchetypeEnvironment {
      * dull and no metal where this states nothing.
      */
     readonly finish?: Omit<IAutoMovieEnvironmentFinish, "color">;
-  }
-
-  /** A building defined by levels, rooms and optional interior stair runs. */
-  export interface IBuildingLevelPlanProps extends IBuildingPropsBase {
-    /** Selects the level-plan building variant. */
-    readonly type: "levels";
-    /** Not admitted: the levels' rooms set the footprint. */
-    readonly footprint?: never;
-    /** Not admitted: the levels set the height. */
-    readonly height?: never;
     /** Levels in bottom-to-top order with nonoverlapping vertical interiors. */
     readonly levels: readonly IBuildingLevel[];
     /** Wall thickness in metres, centred on each plan edge. */
@@ -337,33 +251,12 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly slabThickness: number;
     /** The floors; {@link FLOOR} when absent. */
     readonly floor?: IAutoMovieEnvironmentFinish;
-    /** Interior stair runs; their footprints are cut into the adjoining slabs. */
-    readonly stairs?: readonly IBuildingStair[];
-  }
-
-  /** An exterior-only building mass. */
-  export interface IBuildingExteriorProps extends IBuildingPropsBase {
-    /** Selects the exterior-only building variant. */
-    readonly type: "exterior";
-    /** Not admitted: an exterior-only mass has no levels. */
-    readonly levels?: never;
-    /** Not admitted: an exterior-only mass has no stairs. */
-    readonly stairs?: never;
-    /** Not admitted: an exterior-only mass has no slabs. */
-    readonly slabThickness?: never;
-    /** Not admitted: an exterior-only mass has no interior walls. */
-    readonly wallThickness?: never;
-    /** Footprint of an exterior-only mass. */
-    readonly footprint: IAutoMovieArchetypeEnvironmentBuildingFootprint;
-    /** Exterior height in metres. */
-    readonly height: number;
+    /** Interior stairs; their footprints are cut into the adjoining slabs. */
+    readonly stairs?: readonly IAutoMovieEnvironmentStair[];
   }
 
   /** The floors of a building whose author states none, authored. */
   export const FLOOR: Readonly<IAutoMovieEnvironmentFinish> = BUILDING_FLOOR;
-
-  /** Building geometry source: level plans or an exterior-only mass. */
-  export type IBuildingProps = IBuildingLevelPlanProps | IBuildingExteriorProps;
 
   /**
    * A stop aligned to a named world sill. The sill must lie on the shaft axis
@@ -494,8 +387,9 @@ export namespace AutoMovieArchetypeEnvironment {
     | IPassageAnchorEndpoint
     | IPassageOpeningEndpoint;
 
-  /** Shared connection geometry between two scoped world anchors. */
-  export interface IPassagePropsBase {
+  /** A walkable span between two scoped world anchors, over any further ones. */
+  export interface IPassageProps
+    extends Readonly<Pick<IAutoMovieEnvironmentPassage, "form" | "over" | "direction">> {
     /** First world anchor, in centreline position at its landing surface. */
     readonly from: IPassageEndpoint;
     /** Second world anchor, in centreline position at its landing surface. */
@@ -512,38 +406,6 @@ export namespace AutoMovieArchetypeEnvironment {
      */
     readonly finish?: Omit<IAutoMovieEnvironmentFinish, "color">;
   }
-
-  /** A level bridge span. */
-  export interface IPassageBridgeProps extends IPassagePropsBase {
-    /** Selects a level bridge span. */
-    readonly kind: "bridge";
-    /** Vertical thickness of the deck, in metres. */
-    readonly thickness: number;
-  }
-
-  /** A ramp span with an optional maximum slope. */
-  export interface IPassageRampProps extends IPassagePropsBase {
-    /** Selects a ramp span. */
-    readonly kind: "ramp";
-    /** Vertical thickness of the deck, in metres. */
-    readonly thickness: number;
-    /** Optional maximum absolute rise divided by horizontal run. */
-    readonly maximumSlope?: number;
-  }
-
-  /** A stair span with a fixed number of equal rises and treads. */
-  export interface IPassageStairsProps extends IPassagePropsBase {
-    /** Selects a stair span. */
-    readonly kind: "stairs";
-    /** Number of equal rises and treads, including the top tread. */
-    readonly steps: number;
-  }
-
-  /** Static span construction choices specific to the passage producer. */
-  export type IPassageProps =
-    | IPassageBridgeProps
-    | IPassageRampProps
-    | IPassageStairsProps;
 
   /**
    * Rise for each metre of the ground beside a graded area at the steepest cut
@@ -562,15 +424,15 @@ export namespace AutoMovieArchetypeEnvironment {
   }
 
   /**
-   * Define a building from metre floor plans or an exterior footprint.
+   * Define a building from metre floor plans.
    *
    * Each placement needs a world-upright frame. Room anchors are named
    * `<level>/<room>` and openings `<level>/<opening>`, the latter with their +Z
    * pointing from the first room toward the second or outdoors.
    *
-   * @param props Floor plans or an exterior shell.
+   * @param props Floor plans and stairs.
    * @param seed Explicit shared door seed. Omit to inherit distinct environment streams.
-   * @returns The building or mass declaration. The compiler validates its openings.
+   * @returns The building's declaration. The compiler validates its openings.
    */
   export function building(
     location: IAutoMovieCompilerLocation | undefined,
@@ -589,11 +451,10 @@ export namespace AutoMovieArchetypeEnvironment {
    * `floor` and an aperture-width `sill` surface, where `<lift>` is the placed
    * entry's scoped id.
    *
-   * The connector `travel` joins the neighbouring stops. Each stop's landing door
-   * opening states its leaves' travel as an `operation`:
-   * prismatic panels, such as `leftDoor` and `rightDoor`, each sliding out toward its
-   * own side until it clears the door, with states `closed` and `open`. The swept
-   * volume and the environment's `clearance` findings read it.
+   * The connector `travel` joins the neighbouring stops. The joints of each stop's
+   * landing door, such as `leftDoor` and `rightDoor`, slide each leaf out toward its
+   * own side until it clears the door. The swept volume and the environment's
+   * `clearance` findings read those joints.
    *
    * @param input The stops, the rest state and the clearances.
    * @param seed Draws what the car leaves free.

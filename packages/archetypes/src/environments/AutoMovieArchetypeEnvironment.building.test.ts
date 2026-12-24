@@ -19,10 +19,10 @@ import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 
 /** Walls and slabs of a level plan. */
-const SHELL = { type: "levels", color: "#c1b7a5", wallThickness: 0.15, slabThickness: 0.18 } as const;
+const SHELL = { color: "#c1b7a5", wallThickness: 0.15, slabThickness: 0.18 } as const;
 
 /** Two rooms, a door standing open between them and a window outdoors. */
-const HOUSE: AutoMovieArchetypeEnvironment.IBuildingLevelPlanProps = {
+const HOUSE: AutoMovieArchetypeEnvironment.IBuildingProps = {
   ...SHELL,
   levels: [
     {
@@ -160,7 +160,7 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
     const result = compose([{ id: "house", type: "place", content }]);
     assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
     const built = requireArchetypeFixture(environmentCompiler.environment.spaceLayers(result.value))[0]!;
-    for (const [id, joint, open, width] of [["door", "slide", 0.8, 0.9 + 2 * 0.05], ["view", "sash", 0.3, 1 + 2 * 0.1]] as const) {
+    for (const [id, joint, open, width] of [["door", "leaf", 0.8, 0.9 + 2 * 0.05], ["view", "sash", 0.3, 1 + 2 * 0.1]] as const) {
       const hole = built.openings.find((entry) => entry.id === `ground/${id}`)!;
       assert.deepEqual(leaves(content, result.value, id), [{ id: joint, unit: "m", value: open }]);
       const across = hole.profile!.outline.map(({ x }) => x);
@@ -176,7 +176,7 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
       levels: [{
         ...level,
         openings: level.openings!.map((opening): AutoMovieArchetypeEnvironment.IBuildingOpening =>
-          opening.kind === "door"
+          opening.door !== undefined
             ? {
                 id: opening.id, kind: "door", between: opening.between, offset: 0,
                 fill: {
@@ -234,7 +234,7 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
     } as const;
     const house = (
       door: Partial<AutoMovieArchetypeEnvironment.IBuildingDoorOpening> = {},
-    ): AutoMovieArchetypeEnvironment.IBuildingLevelPlanProps => ({
+    ): AutoMovieArchetypeEnvironment.IBuildingProps => ({
       ...SHELL,
       levels: [
         {
@@ -265,9 +265,9 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
           id: "main",
           from: { level: "ground", room: "hall" },
           to: { level: "upper", room: "hall" },
-          run: { from: { x: 1, z: 1.5 }, to: { x: 5, z: 1.5 } },
+          run: { type: "between", from: { x: 1, z: 1.5 }, to: { x: 5, z: 1.5 } },
           width: 1,
-          steps: 20,
+          steps: { count: 20 },
         },
       ],
     });
@@ -488,11 +488,6 @@ describe("AutoMovieArchetypeEnvironment.building faults", (): void => {
       },
       "slabThickness",
     ],
-    [
-      "a facade of no height",
-      { type: "exterior", color: "#c1b7a5", footprint: HALL, height: 0 },
-      "height",
-    ],
   ] satisfies [
     string,
     Parameters<typeof AutoMovieArchetypeEnvironment.building>[1],
@@ -603,7 +598,23 @@ describe("AutoMovieArchetypeEnvironment.building faults", (): void => {
     );
   });
 
-  test("keeps a polygon footprint's hole and stands an exterior as one closed mass", (): void => {
+  test("fills an opening by what is given for it, whatever it is called, and keeps its cut", (): void => {
+    const level = HOUSE.levels[0]!;
+    const outline = [{ x: -0.5, y: 0 }, { x: 0.5, y: 0 }, { x: 0, y: 1 }];
+    const [door, view, way] = level.openings!;
+    const content = declare({
+      ...HOUSE,
+      levels: [{ ...level, openings: [{ ...door!, kind: "hatch" }, { ...view!, kind: "vent", outline }, { ...way!, sill: 0.2 }] }],
+    });
+    assert.ok(content.type === "building");
+    const [hatch, vent, step] = content.levels[0]!.openings!;
+    assert.deepEqual([hatch!.kind, hatch!.fill.type], ["hatch", "model"]);
+    assert.deepEqual(vent!.fill, { type: "void", width: 1, height: 1.2 });
+    assert.deepEqual(vent!.outline, outline);
+    assert.equal(step!.sill, 0.2);
+  });
+
+  test("keeps the hole of a polygon footprint, as of a ring round a court", (): void => {
     const ring = (low: number, high: number) => [
       { x: low, z: low },
       { x: high, z: low },
@@ -611,25 +622,20 @@ describe("AutoMovieArchetypeEnvironment.building faults", (): void => {
       { x: low, z: high },
     ];
     const content = declare({
-      type: "exterior",
-      color: "#c1b7a5",
-      footprint: {
-        type: "polygon",
-        value: { vertices: ring(0, 9), holes: [ring(3, 6)] },
-      },
-      height: 7,
+      ...SHELL,
+      levels: [{
+        id: "ground",
+        height: 2.8,
+        rooms: { ring: { type: "polygon", value: { vertices: ring(0, 9), holes: [ring(3, 6)] } } },
+      }],
     });
-    assert.deepEqual(content.type === "mass" && content.outline, {
+    assert.deepEqual(content.type === "building" && content.levels[0]!.rooms[0]!.outline, {
       type: "polygon",
       vertices: ring(0, 9),
       holes: [ring(3, 6)],
     });
     const placed = compose([{ id: "house", type: "place", content }]);
     assert.ok(placed.success, placed.success ? "" : JSON.stringify(placed.errors));
-    assert.deepEqual(
-      placed.value.placements.map(({ id }) => id),
-      ["town/house/facade"],
-    );
   });
 
   test("stands a window anchor on its wall at the stated offset", (): void => {
@@ -671,16 +677,11 @@ describe("AutoMovieArchetypeEnvironment.building faults", (): void => {
     );
   });
 
-  test("admits an exterior block turned about the vertical", (): void => {
+  test("admits a building turned about the vertical", (): void => {
     const turned = compose([
       {
         id: "house",
-        type: "place", content: declare({
-          type: "exterior",
-          color: "#c1b7a5",
-          footprint: HALL,
-          height: 7,
-        }),
+        type: "place", content: house,
         place: {
           turn: AutoMovieGeometryQuaternion.prepareAxisAngle(
             AutoMovieGeometryVector3.create(0, 1, 0),

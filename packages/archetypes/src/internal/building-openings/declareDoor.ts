@@ -30,7 +30,7 @@ import type { DoorDrawDimension } from "./DoorDrawDimension";
 export function declareDoor(
   params: AutoMovieArchetypeDoor.IParams,
   draw: IAutoMovieModelDraw<DoorDrawDimension>,
-  joint: "leaf" | "hinge",
+  joint: "leaf" | "hinge" | "slide",
   build: AutoMovieArchetypeDoor.IBuild,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeDoor.Affordance | "leaf",
@@ -541,7 +541,7 @@ export function declareDoor(
     joints: [
       sliding
         ? {
-            id: "slide",
+            id: joint,
             kind: "slider",
             at: {
               ...at("max", { y: grasp }),

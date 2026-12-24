@@ -177,7 +177,7 @@ function window(
   room: string,
   from: { readonly x: number; readonly z: number },
   to: { readonly x: number; readonly z: number },
-): AutoMovieArchetypeEnvironment.IBuildingWindowOpening {
+): AutoMovieArchetypeEnvironment.IBuildingBareOpening {
   return {
     id,
     kind: "window",
@@ -236,7 +236,6 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
       id: "house",
       type: "place", content: AutoMovieArchetypeEnvironment.building(undefined,
           {
-            type: "levels",
             color: "#c1b7a5",
             wallThickness: 0.15,
             slabThickness: 0.18,
@@ -315,9 +314,9 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
                 id: "main",
                 from: { level: "ground", room: "hall" },
                 to: { level: "upper", room: "landing" },
-                run: { from: { x: 0.6, z: 1.5 }, to: { x: 0.6, z: 6.26 } },
+                run: { type: "between", from: { x: 0.6, z: 1.5 }, to: { x: 0.6, z: 6.26 } },
                 width: 1,
-                steps: 17,
+                steps: { count: 17 },
               },
             ],
           },
@@ -381,7 +380,6 @@ function gatehouse(
     place: { offset: { x, y, z } },
     type: "place", content: AutoMovieArchetypeEnvironment.building(undefined,
         {
-          type: "levels",
           color: "#c1b7a5",
           wallThickness: 0.15,
           slabThickness: 0.18,
@@ -423,12 +421,11 @@ const PASSAGES: IAutoMovieEnvironmentDeclaration = {
     {
       id: "bridge",
       type: "connect", content: AutoMovieArchetypeEnvironment.passage({
-        kind: "bridge",
+        form: { type: "bridge", thickness: 0.18 },
         from: ["bridge-from", "room", "gate"],
         to: ["bridge-to", "room", "gate"],
         width: 1.5,
         color: "#aaa398",
-        thickness: 0.18,
       }),
     },
     gatehouse("ramp-from", 5, 0, 0, 1),
@@ -436,12 +433,11 @@ const PASSAGES: IAutoMovieEnvironmentDeclaration = {
     {
       id: "ramp",
       type: "connect", content: AutoMovieArchetypeEnvironment.passage({
-        kind: "ramp",
+        form: { type: "ramp", thickness: 0.18 },
         from: ["ramp-from", "room", "gate"],
         to: ["ramp-to", "room", "gate"],
         width: 1.5,
         color: "#aaa398",
-        thickness: 0.18,
       }),
     },
     gatehouse("stairs-from", 10, 0, 0, 1),
@@ -449,12 +445,11 @@ const PASSAGES: IAutoMovieEnvironmentDeclaration = {
     {
       id: "stairs",
       type: "connect", content: AutoMovieArchetypeEnvironment.passage({
-        kind: "stairs",
+        form: { type: "stairs", steps: { count: 12 } },
         from: ["stairs-from", "room", "gate"],
         to: ["stairs-to", "room", "gate"],
         width: 1.5,
         color: "#aaa398",
-        steps: 12,
       }),
     },
   ],
