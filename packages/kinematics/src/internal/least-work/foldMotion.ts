@@ -9,6 +9,7 @@ import type { AutoMovieKinematicsMotionFolding } from "../../services/AutoMovieK
 import { correctCurve } from "./correctCurve";
 import { foldCurve } from "./foldCurve";
 import { refuseLeastWork } from "./refuseLeastWork";
+import { repeatCurve } from "./repeatCurve";
 import { shareKnots } from "./shareKnots";
 import { standCurve } from "./standCurve";
 
@@ -17,21 +18,15 @@ import { standCurve } from "./standCurve";
  * knots that it needs.
  *
  * Only equal numbers are joined, so the movement does not change and no tolerance is
- * spent. A curve that comes again stays as it is where no correction lies on it.
+ * spent. A root or a coordinate that the demand names at no time has no curve, and a
+ * coordinate then keeps the value with which its body begins.
  */
 export function foldMotion({
   pieces,
   corrections,
   demand,
+  last = false,
 }: AutoMovieKinematicsMotionFolding.IProps): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
-  if (demand !== null)
-    return refuseLeastWork("AutoMovieKinematicsMotionFolding.fold", {
-      kind: "unsupported",
-      value: demand.unknowns.length,
-      expected: "The whole movement",
-      reason: "A part of a movement is asked, and what nobody reads is not left out yet.",
-      fix: "Ask for everything.",
-    });
   const fault: string | null = findFault(pieces, corrections);
   if (fault !== null)
     return refuseLeastWork("AutoMovieKinematicsMotionFolding.fold", {
@@ -41,25 +36,41 @@ export function foldMotion({
       reason: fault,
       fix: "Join the corrections that overlap, and state each in the frame of its movement.",
     });
-  return { success: true, value: pieces.map((one: IAutoMovieResolvedPieces) => foldBody(one, corrections)) };
+  return { success: true, value: pieces.map((one: IAutoMovieResolvedPieces) => foldBody(one, corrections, readOf(demand, one), last)) };
+}
+
+/** What is read of a body at some time. */
+interface IRead {
+  readonly root: boolean;
+  readonly coordinate: (number: number) => boolean;
+}
+
+function readOf(demand: AutoMovieKinematicsMotionFolding.IProps["demand"], { body }: IAutoMovieResolvedPieces): IRead {
+  if (demand === null) return { root: true, coordinate: (): boolean => true };
+  const own = demand.unknowns.filter(({ unknown }): boolean => unknown.body === body).map(({ unknown }) => unknown);
+  const coordinates: ReadonlySet<number> = new Set(own.flatMap((one): number[] => Array.from(one.coordinates)));
+  return { root: own.some(({ root }): boolean => root), coordinate: (number: number): boolean => coordinates.has(number) };
 }
 
 function foldBody(
   piece: IAutoMovieResolvedPieces,
   corrections: readonly IAutoMovieResolvedPieces[],
+  read: IRead,
+  last: boolean,
 ): IAutoMovieResolvedPieces {
   const { interval } = piece;
+  const once = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve => (last ? repeatCurve(curve) : curve);
   const own = corrections.flatMap((correction: IAutoMovieResolvedPieces) => {
     const common: IAutoMovieMotionInterval | null = overlap(piece, correction);
     return common === null ? [] : [{ correction, common }];
   });
   const fold = (
     curve: IAutoMovieStagedCurve,
-    read: (correction: IAutoMovieResolvedPieces) => IAutoMovieStagedCurve | null,
+    partOf: (correction: IAutoMovieResolvedPieces) => IAutoMovieStagedCurve | null,
   ): IAutoMovieStagedCurve | Float64Array => {
     let sum: IAutoMovieStagedCurve = curve;
     for (const { correction, common } of own) {
-      const added: IAutoMovieStagedCurve | null = read(correction);
+      const added: IAutoMovieStagedCurve | null = partOf(correction);
       if (added !== null) sum = correctCurve(sum, added, common);
     }
     return sum.repeats === undefined ? foldCurve(sum) : sum;
@@ -68,6 +79,7 @@ function foldBody(
   const still: Float64Array = piece.still.slice();
   const coordinates: (IAutoMovieStagedCurve | null)[] = piece.coordinates.map(
     (curve: IAutoMovieStagedCurve | null, index: number): IAutoMovieStagedCurve | null => {
+      if (!read.coordinate(index)) return null;
       const moves: boolean = own.some(
         ({ correction }): boolean => correction.coordinates[index] !== null || correction.still[index] !== 0,
       );
@@ -78,16 +90,16 @@ function foldBody(
           correction.coordinates[index] ??
           (correction.still[index] === 0 ? null : standCurve("scalar", [correction.still[index]!], correction.interval)),
       );
-      if (!(folded instanceof Float64Array)) return folded;
+      if (!(folded instanceof Float64Array)) return once(folded);
       still[index] = folded[0]!;
       return null;
     },
   );
   const root = (name: "place" | "attitude"): IAutoMovieStagedCurve | null => {
     const curve: IAutoMovieStagedCurve | null = piece[name];
-    if (curve === null) return null;
+    if (curve === null || !read.root) return null;
     const folded: IAutoMovieStagedCurve | Float64Array = fold(curve, (one: IAutoMovieResolvedPieces) => one[name]);
-    return folded instanceof Float64Array ? standCurve(name, folded, interval) : folded;
+    return folded instanceof Float64Array ? standCurve(name, folded, interval) : once(folded);
   };
   const [place, attitude, ...shared]: (IAutoMovieStagedCurve | null)[] = shareKnots([root("place"), root("attitude"), ...coordinates]);
   return { ...piece, place: place!, attitude: attitude!, coordinates: shared, still };

@@ -1,9 +1,11 @@
-import type { AutoMovieResolvedNumbers, IAutoMovieStagingPaceEased, IAutoMovieStagingResult } from "@automovie/interface";
+import type { AutoMovieResolvedNumbers, IAutoMovieStagedCurve, IAutoMovieStagingPaceEased, IAutoMovieStagingResult } from "@automovie/interface";
 
 import { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
 import type { IBaseKey } from "./IBaseKey";
 import type { ICurveKnot } from "./ICurveKnot";
 import type { IPacedWay } from "./IPacedWay";
+import { fadeRate } from "./fadeRate";
+import { knotCurve } from "./knotCurve";
 import { stepAt } from "./stepAt";
 
 /**
@@ -16,6 +18,7 @@ import { stepAt } from "./stepAt";
  * @param from Rate that is there at the first key. It counts where that key states none.
  */
 export function easedWay(
+  kind: IAutoMovieStagedCurve["kind"],
   keys: readonly IBaseKey[],
   { peak = 0.5, passes }: AutoMovieResolvedNumbers<IAutoMovieStagingPaceEased>,
   from: readonly number[],
@@ -40,9 +43,7 @@ export function easedWay(
 
     const at = (time: number): ICurveKnot => {
       const [done, speed]: readonly [number, number] = stepAt(step, time * step.share);
-      const rest: number = Math.max(0, 1 - time);
-      const run: number = time <= 0.5 ? time - (2 / 3) * time * time * time : 0.5 - (2 / 3) * rest * rest * rest;
-      const slows: number = time <= 0.5 ? 1 - 2 * time * time : 2 * rest * rest;
+      const [run, slows]: readonly [number, number] = fadeRate(time);
       return {
         second: second + time * seconds,
         value: value.map((begin: number, c: number): number => begin + rate[c]! * seconds * run + (left[c]! * done) / step.done),
@@ -58,5 +59,5 @@ export function easedWay(
     knots.push(end > 1 ? met : { second: key.second, value: key.value, rate: met.rate });
     last = seconds * end;
   }
-  return { success: true, value: { knots, last } };
+  return { success: true, value: { way: knots.length > 1 ? knotCurve(kind, knots) : null, end: knots.at(-1)!, last } };
 }

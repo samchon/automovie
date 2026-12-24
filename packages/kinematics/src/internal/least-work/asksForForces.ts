@@ -1,0 +1,40 @@
+import type { IAutoMovieResolvedStatement } from "@automovie/interface";
+
+/** What carries one measure or several of them. */
+interface IAsking {
+  readonly type?: string;
+  readonly of?: unknown;
+  readonly measure?: { readonly type: string };
+}
+
+/** Measures whose value follows from the masses, their movement and all that bears them. */
+const FORCES: ReadonlySet<string> = new Set(["effort", "load", "power", "support"]);
+
+/**
+ * Tell whether a statement compares a force or what follows from one.
+ *
+ * Such a value rests on the whole mass of its bodies with all that they carry, whatever
+ * frame or joint the statement names.
+ */
+export function asksForForces({ statement }: IAutoMovieResolvedStatement): boolean {
+  switch (statement.type) {
+    case "condition":
+      return asks(statement.that);
+    case "goal":
+      return asks(statement.aim);
+    case "addition":
+      return statement.follows !== undefined && asks(statement.follows);
+    case "lock":
+      return statement.while !== undefined && asks(statement.while);
+    case "instant":
+      return statement.at?.type === "event" && asks(statement.at.that);
+    default:
+      return false;
+  }
+}
+
+function asks({ of, measure }: IAsking): boolean {
+  if (measure !== undefined) return FORCES.has(measure.type);
+  if (of === undefined || of === null || typeof of !== "object") return false;
+  return (Array.isArray(of) ? (of as readonly IAsking[]) : [of as IAsking]).some(asks);
+}

@@ -1,0 +1,149 @@
+import type {
+  AutoMovieResolvedNumbers,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedStatement,
+  IAutoMovieStagingAimFrame,
+  IAutoMovieStagingAimMeasure,
+} from "@automovie/interface";
+
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { IMeasureBounds } from "../motion-measuring/IMeasureBounds";
+import { StatementWalk } from "../motion-measuring/StatementWalk";
+import { walkBounds } from "../motion-measuring/walkBounds";
+import type { IFault } from "./IFault";
+import type { IFaults } from "./IFaults";
+import type { IRequirement } from "./IRequirement";
+import { coordinateFaults } from "./coordinateFaults";
+import { freeSince } from "./freeSince";
+import { heldReads } from "./heldReads";
+import { keyFaults } from "./keyFaults";
+import { lockFaults } from "./lockFaults";
+import { rateFaults } from "./rateFaults";
+import { statementBounds } from "./statementBounds";
+import { statementFaults } from "./statementFaults";
+import { statementInterval } from "./statementInterval";
+import { statementMoments } from "./statementMoments";
+import { touchFaults } from "./touchFaults";
+import { turnCountFaults } from "./turnCountFaults";
+import { velocityFaults } from "./velocityFaults";
+import { wantedPlace } from "./wantedPlace";
+
+/**
+ * Say how one statement is tested over time. One that asks nothing of the movement, or that
+ * does not happen, gives an empty list.
+ *
+ * Where an edge of a relation gives a difference some seconds to run out, the relation is
+ * asked for behind them alone. What cannot be tested is named and never counts as met.
+ * The distances of a clearance come with the request and are read elsewhere.
+ */
+export function statementRequirements(
+  props: AutoMovieKinematicsBaseChecking.IProps,
+  number: number,
+): readonly IRequirement[] {
+  const { staging, schedule, reads, masses } = props;
+  const one: IAutoMovieResolvedStatement = staging.statements[number]!;
+  const { statement } = one;
+  const found: IAutoMovieMotionInterval | null = statementInterval(one, schedule);
+  if (found === null) return [];
+  const whole: IAutoMovieMotionInterval = found;
+  const list: IRequirement[] = [];
+  const bodies: readonly number[] = [...new Set(reads.statements[number]!.unknowns.map(({ body }): number => body))].sort((a: number, b: number): number => a - b);
+  const kept: readonly IAutoMovieMotionInterval[] = statementMoments(one, reads.statements[number]!).map((moment: number): IAutoMovieMotionInterval => at(schedule.seconds[moment]!));
+  const add = (test: IRequirement["test"], interval: IAutoMovieMotionInterval = whole, anchors: readonly IAutoMovieMotionInterval[] = kept): void => {
+    list.push({ of: { type: "statement", statement: one.address }, statement: number, bodies, reads: heldReads(props, reads.statements[number]!.unknowns), interval, anchors, test });
+  };
+  const exact = (read: (interval: IAutoMovieMotionInterval) => IFault[], interval: IAutoMovieMotionInterval = whole, anchors: readonly IAutoMovieMotionInterval[] = []): void => {
+    add((asked): IFaults => ({ faults: read(asked), missing: null }), interval, anchors);
+  };
+  const open = (missing: string): void => {
+    add((): IFaults => ({ faults: [], missing }));
+  };
+
+  switch (statement.type) {
+    case "relation": {
+      const { begin, end } = statement;
+      const asked: IAutoMovieMotionInterval = { start: whole.start + (begin?.over ?? 0), end: whole.end - (end?.over ?? 0) };
+      if (asked.start <= asked.end) add((part) => statementFaults(props, number, null, part), asked);
+      if (begin?.speed !== undefined) touch("begin", begin.speed, whole.start);
+      // Whoever calls it off earlier ends it without the stated parting.
+      if (end?.speed !== undefined && whole.end === schedule.seconds[one.to]) touch("end", end.speed, whole.end);
+      break;
+    }
+    case "goal":
+      if (statement.aim.type === "frame") askFrame(statement.aim);
+      else askMeasure(statement.aim);
+      break;
+    case "keys":
+      exact((asked) => keyFaults(props, number, asked));
+      break;
+    case "path": {
+      const { course, pace } = statement;
+      if (course.type !== "rate") {
+        const wanted: AutoMovieKinematicsBaseChecking.IWanted | null = wantedPlace(props, number, 0);
+        if (wanted === null) open("The place to which the way leads its frame is not given.");
+        else add((asked) => statementFaults(props, number, wanted, asked));
+        break;
+      }
+      if (pace.type !== "even") {
+        open(`A coordinate at a stated rate is compared only at an even pace, and this one is "${pace.type}".`);
+        break;
+      }
+      const walk: StatementWalk = new StatementWalk(one);
+      walk.window();
+      const { least: rate }: IMeasureBounds = walkBounds(walk, schedule.seconds, { least: course.rate });
+      const even: IAutoMovieMotionInterval = { start: whole.start + pace.ramp, end: whole.end - pace.ramp };
+      if (even.start <= even.end) exact((asked) => coordinateFaults(props, number, { least: rate, most: rate }, 1, null, asked), even);
+      break;
+    }
+    case "addition":
+      // What it adds to a coordinate is part of the base already, so only a moved frame is asked for.
+      for (const [target, { type }] of statement.on.entries()) {
+        if (type !== "frame") continue;
+        const wanted: AutoMovieKinematicsBaseChecking.IWanted | null = wantedPlace(props, number, target);
+        if (wanted === null) open("The place that this addition gives its frame is not given.");
+        else add((asked) => statementFaults(props, number, wanted, asked));
+      }
+      break;
+    case "lock":
+      if (statement.while !== undefined) open("When the condition of this lock is true is not told, so its values are not compared.");
+      else exact((asked) => lockFaults(props, number, whole.start, statement.coordinates.length, asked), whole, [at(whole.start)]);
+      break;
+    default:
+      break;
+  }
+  return list;
+
+  function at(second: number): IAutoMovieMotionInterval {
+    return { start: second, end: second };
+  }
+
+  function touch(edge: "begin" | "end", speed: number, second: number): void {
+    add(() => touchFaults(props, number, edge, speed, second), at(second));
+  }
+
+  function askFrame({ velocity, speedTolerance, turnTolerance, turns }: AutoMovieResolvedNumbers<IAutoMovieStagingAimFrame>): void {
+    add((asked) => statementFaults(props, number, null, asked));
+    for (const [part, tolerance] of [["linear", speedTolerance], ["angular", turnTolerance]] as const) {
+      const wanted = velocity?.[part];
+      if (wanted === undefined) continue;
+      if (tolerance === undefined) open("The greatest error of the wanted speed is not stated.");
+      else add((asked) => velocityFaults(props, number, part, wanted, tolerance, asked));
+    }
+    if (turns === undefined) return;
+    const frame = one.frames[1]!;
+    const since: number | null = frame.type === "fixed" ? freeSince(masses, frame.body, whole.start) : null;
+    if (since === null) open("Since when nothing holds this frame is not known, and its turns count from there.");
+    // The turns are a sum over all of their time, so a change of any second of it asks for them again.
+    else add(() => turnCountFaults(props, number, turns, since, whole.start), at(whole.start), [{ start: since, end: whole.start }]);
+  }
+
+  function askMeasure({ measure, tolerance }: AutoMovieResolvedNumbers<IAutoMovieStagingAimMeasure>): void {
+    const inner = measure.type === "rate" ? measure.of : measure;
+    if (inner.type === "coordinate") {
+      const bounds: IMeasureBounds = statementBounds(one, schedule.seconds).get(null)!;
+      exact((asked) => coordinateFaults(props, number, bounds, measure.type === "rate" ? 1 : 0, tolerance ?? null, asked));
+    } else if (inner.type !== "distance" && inner.type !== "angle") open(`The measure "${measure.type}" is not bounded over time here.`);
+    else if (measure.type === "rate") add((asked) => rateFaults(props, number, inner, asked));
+    else add((asked) => statementFaults(props, number, null, asked));
+  }
+}

@@ -1,8 +1,10 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
+  IAutoMovieRig,
   IAutoMovieStagedCurve,
   IAutoMovieStaging,
   IAutoMovieStagingStatement,
@@ -131,11 +133,15 @@ describe("Curves of a base", (): void => {
       statements: HORSE_TROTS_STAGING.statements.map((statement): IAutoMovieStagingStatement =>
         statement.type === "cycle" ? { ...statement, until: { type: "passes", count: 3 } } : statement),
     };
-    const pieces = lay(declared, (staging) => Float64Array.from(staging.moments, (moment, index) => {
-      if (index === 0) return 0;
-      const pass: number = moment.statement?.passes[0] ?? 3;
-      return moment.second ?? Math.min(2.1, 0.7 * pass + (moment.statement?.path.at(-1)?.endsWith("-up") ? 0.3 : 0));
-    }));
+    const pieces = lay(declared, ({ moments }) => {
+      const second = (index: number): number => {
+        const { between, second: stated, statement } = moments[index]!;
+        if (between !== null) return (1 - between.share) * second(between.from) + between.share * second(between.to);
+        if (index === 0 || stated !== null) return stated ?? 0;
+        return Math.min(2.1, 0.7 * (statement?.passes[0] ?? 3) + (statement?.path.at(-1)?.endsWith("-up") ? 0.3 : 0));
+      };
+      return Float64Array.from(moments, (_, index) => second(index));
+    });
     const horse = pieces.find((one) => one.body === 1);
     const moved = (horse?.coordinates ?? []).filter((curve) => curve !== null);
     assert.equal(moved.length, 2);
@@ -241,6 +247,95 @@ describe("One coordinate through its bases", (): void => {
       assert.ok(Math.abs(parts.reduce((sum, curve) => sum + evaluate(curve, second), 0) - whole) < 1e-9);
   });
 
+  test("a share goes to its parts by the least sum of their comfort, and none has a part without one", (): void => {
+    const bend = (value: number): readonly Value[] => [{ of: "back-side", value }];
+    const eased = (above: readonly [number, number | null]): IAutoMovieRig => ({
+      ...FOUR_LEGGED_RIG,
+      shares: [{ id: "back-side", parts: [{ coordinate: { of: "loin", axis: "side" } }, { coordinate: { of: "chest", axis: "side" } }] }],
+      joints: FOUR_LEGGED_RIG.joints?.map((joint) => {
+        const cost: number | null | undefined = joint.id === "loin" ? above[0] : joint.id === "chest" ? above[1] : null;
+        return joint.motion.type !== "axes" || typeof cost !== "number"
+          ? joint
+          : { ...joint, motion: { ...joint.motion, axes: joint.motion.axes.map((axis) => ({ ...axis, comfort: { type: "square" as const, below: cost, above: cost } })) } };
+      }),
+    });
+    const lay = (rig: IAutoMovieRig) => AutoMovieKinematicsBaseLaying.lay({
+      ...stageBases([rig], [[]], [{ from: 0, to: 4, keys: [[0, bend(0)], [2, bend(6)], [4, bend(18)]] }], 4), carried: [],
+    });
+    const [loin, chest] = (acceptStaged(lay(eased([1, 3])))[0]?.coordinates ?? []).filter((curve) => curve !== null);
+    assert.ok(loin && chest);
+    // Both slopes are one where the parts stand as 3 to 1. At 18 the first one meets its range of 12.
+    for (const [second, part, other] of [[0, 0, 0], [2, 4.5, 1.5], [4, 12, 6]] as const)
+      assert.ok(Math.abs(evaluate(loin, second) - part) < 1e-9 && Math.abs(evaluate(chest, second) - other) < 1e-9);
+    refuseStaged(lay(eased([1, null])));
+  });
+
+  test("an even base keeps one speed between its ramps, also out of another movement", (): void => {
+    each((value, lay) => {
+      const keys = [[0, value(0)], [4, value(12)]] as const;
+      const curve = only(lay(value(0), [{ from: 0, to: 4, pace: { type: "even", ramp: 1 }, keys }], 5));
+      smooth(curve);
+      const steady: number = at(curve, 2)[1];
+      for (const second of [1, 1.5, 2.7, 3]) assert.ok(Math.abs(at(curve, second)[1] - steady) < 1e-9);
+      assert.ok(Math.abs(evaluate(curve, 4) - 12) < 1e-9 && at(curve, 0)[1] === 0 && at(curve, 4, "left")[1] === 0);
+
+      // It comes with a speed the other way, which has run out after the ramp.
+      const turned = only(lay(value(0, -3), [{ from: 0, to: 4, pace: { type: "even", ramp: 1 }, keys: [[0, value(0)], [4, value(12)]] }], 5));
+      smooth(turned);
+      assert.ok(Math.abs(at(turned, 0)[1] + 3) < 1e-9 && evaluate(turned, 0.2) < 0);
+      assert.ok(Math.abs(at(turned, 1.2)[1] - at(turned, 2.9)[1]) < 1e-9);
+      assert.ok(Math.abs(evaluate(turned, 4) - 12) < 1e-9);
+      refuseStaged(lay(value(0, -3), [{ from: 0, to: 4, pace: { type: "even", ramp: 0 }, keys: [[0, value(0)], [4, value(12)]] }], 5));
+    });
+  });
+
+  test("a fastest base keeps the limits, brakes before it turns back and is refused without a limit or time", (): void => {
+    each((value, lay, { acceleration }) => {
+      const run = (start: number, seconds: number, pace: IPlainBase["pace"]) =>
+        lay(value(0, start), [{ from: 0, to: seconds, pace, keys: [[0, value(0)], [seconds, value(9)]] }], seconds + 1);
+      const limited = { type: "fastest", acceleration: 20, braking: 10 } as const;
+      for (const start of [0, 6, -6]) {
+        const curve = only(run(start, 4, limited));
+        for (const second of curve.times) assert.ok(Math.abs(evaluate(curve, second - 1e-9) - evaluate(curve, second)) < 1e-6);
+        for (let step: number = 1; step < 400; step += 1) {
+          const gain: number = (at(curve, step / 100)[1] - at(curve, step / 100 - 0.01)[1]) / 0.01;
+          assert.ok(Math.abs(gain) <= 20 + 1e-6, `${gain} at ${step / 100} s`);
+        }
+        assert.ok(Math.abs(evaluate(curve, 4) - 9) < 1e-9 && Math.abs(at(curve, 0)[1] - start) < 1e-9);
+      }
+      refuseStaged(run(0, 0.5, limited));
+      refuseStaged(run(-6, 0.3, limited));
+      if (acceleration === null) refuseStaged(run(0, 4, { type: "fastest" }));
+      else only(run(0, 4, { type: "fastest" }));
+    });
+  });
+
+  test("a damped base never passes its key and takes up the speed that is there", (): void => {
+    each((value, lay) => {
+      for (const start of [0, 4, -4]) {
+        const curve = only(lay(value(0, start), [{ from: 0, to: 6, pace: { type: "damped", frequency: 0.5 }, keys: [[0, value(0)], [6, value(10)]] }], 7));
+        const pull: number = Math.PI;
+        for (let step: number = 0; step <= 50; step += 1) {
+          const second: number = step / 10;
+          const wanted: number = 10 - (10 + (pull * 10 - start) * second) * Math.exp(-pull * second);
+          assert.ok(Math.abs(evaluate(curve, second) - wanted) < 0.1, `${evaluate(curve, second)} for ${wanted} at ${second} s`);
+          assert.ok(evaluate(curve, second) <= 10 + 1e-9);
+        }
+        assert.ok(Math.abs(at(curve, 0)[1] - start) < 1e-6 && Math.abs(evaluate(curve, 6) - 10) < 1e-9);
+      }
+    });
+  });
+
+  test("a rate at a key is met by the paces that can end with one", (): void => {
+    each((value, lay) => {
+      const curve = only(lay(value(0), [{ from: 0, to: 6, pace: { type: "even", ramp: 0.5 }, keys: [[0, value(0)], [2, value(8, 5)], [6, value(20)]] }], 6));
+      smooth(curve);
+      assert.ok(Math.abs(evaluate(curve, 2) - 8) < 1e-9 && Math.abs(at(curve, 2)[1] - 5) < 1e-9);
+      refuseStaged(lay(value(0), [{ from: 0, to: 2, pace: { type: "even", ramp: 0.5 }, keys: [[0, value(0)], [2, value(8, -5)]] }], 6));
+      refuseStaged(lay(value(0), [{ from: 0, to: 2, pace: { type: "damped", frequency: 2 }, keys: [[0, value(0)], [2, value(8, 5)]] }], 6));
+    });
+  });
+
   test("a root is laid in the world and turns by the shortest way", (): void => {
     const place = (x: number, angle: number, side: number) => ({
       position: { x, y: 0, z: 0 }, rotation: { x: 0, y: side * Math.sin(angle / 2), z: 0, w: side * Math.cos(angle / 2) },
@@ -257,5 +352,167 @@ describe("One coordinate through its bases", (): void => {
       assert.ok(angle > -1e-9 && angle < 1 + 1e-9);
       assert.ok(Math.abs(evaluate(piece.place, step / 10) - 2 * angle) < 0.05);
     }
+  });
+});
+
+describe("A root that a frame or a way carries", (): void => {
+  const LEVEL = { x: 0, y: 0, z: 0, w: 1 };
+  const read = (curve: IAutoMovieStagedCurve | null | undefined, second: number): readonly number[] => {
+    assert.ok(curve);
+    const value = new Float64Array(curve.width);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "right", value);
+    return Array.from(value);
+  };
+  /** The house of a machine turns, and a second body keeps its place in the axes of the house. */
+  const house = (body: number, link: number): IAutoMovieResolvedFrame => ({ type: "fixed", body, link, site: -1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: LEVEL } });
+  const slew = (value: number) => [{ of: "slew", value }];
+
+  test("it stays where it is stated in a link that turns, and is let go behind its base", (): void => {
+    const place = { position: { x: 3, y: -0.8, z: 0 }, rotation: LEVEL };
+    const pieces = acceptStaged(AutoMovieKinematicsBaseLaying.lay({
+      ...stageBases([EXCAVATOR_RIG, FOUR_LEGGED_RIG], [slew(0), []], [
+        // The body that is carried is stated first and laid behind the other one.
+        { body: 1, from: 0, to: 2, keys: [], in: house(0, 1), root: [[0, place], [2, place]] },
+        { body: 0, from: 0, to: 4, keys: [[0, slew(0)], [4, slew(80)]] },
+      ], 6), carried: [],
+    }));
+    assert.deepEqual(pieces.map(({ body }) => body), [0, 1]);
+    const turns = pieces[0]?.coordinates[0];
+    assert.ok(turns);
+    for (let step: number = 0; step <= 20; step += 1) {
+      const second: number = step / 10;
+      const angle: number = (evaluate(turns, second) * Math.PI) / 180;
+      const [x, y, z] = read(pieces[1]?.place, second);
+      assert.ok(Math.hypot(x! - 3 * Math.cos(angle), y!, z! + 3 * Math.sin(angle)) < 0.001, `${x}, ${y}, ${z} at ${second} s`);
+      const [, half, , rest] = read(pieces[1]?.attitude, second);
+      assert.ok(Math.abs(2 * Math.atan2(half!, rest!) - angle) < 0.002);
+    }
+    // It comes to rest in the world, while the house turns on.
+    const [last, before] = [read(pieces[1]?.place, 6), read(pieces[1]?.place, 5)];
+    assert.ok(last.every((value, c) => Math.abs(value - before[c]!) < 1e-9));
+    assert.ok(Math.hypot(last[0]! - 3 * Math.cos((80 * Math.PI) / 180), last[2]! + 3 * Math.sin((80 * Math.PI) / 180)) > 0.5);
+  });
+
+  test("roots that follow each other or themselves are refused", (): void => {
+    const place = { position: { x: 0, y: 0, z: 0 }, rotation: LEVEL };
+    const follows = (body: number, other: number) => ({ body, from: 0, to: 2, ramp: 1, keys: [], in: house(other, 0), root: [[0, place], [2, place]] as const });
+    refuseStaged(AutoMovieKinematicsBaseLaying.lay({ ...stageBases([EXCAVATOR_RIG, EXCAVATOR_RIG], [[], []], [follows(0, 1), follows(1, 0)], 3), carried: [] }));
+    refuseStaged(AutoMovieKinematicsBaseLaying.lay({ ...stageBases([EXCAVATOR_RIG], [[]], [follows(0, 0)], 3), carried: [] }));
+  });
+
+  test("a base is carried along the way of its body, and one with a frame is not", (): void => {
+    const side: number = Math.SQRT1_2;
+    // It goes 1 m/s toward +X and looks there, so what is forward on the way is +X in the world.
+    const way: IAutoMovieResolvedPieces = {
+      body: 0, interval: { start: 0, end: 6 }, holder: -1, coordinates: EXCAVATOR_RIG.joints!.map(() => null), still: Float64Array.of(0, 0, 90, 0),
+      place: { kind: "place", width: 3, times: Float64Array.of(0, 6), coefficients: Float64Array.of(0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) },
+      attitude: { kind: "attitude", width: 4, times: Float64Array.of(0, 6), coefficients: Float64Array.of(0, 0, 0, 0, side, 0, 0, 0, 0, 0, 0, 0, side, 0, 0, 0) },
+    };
+    // The body begins level in the world.
+    const back = { x: 0, y: -side, z: 0, w: side };
+    const ahead = (z: number) => ({ position: { x: 0, y: 0, z }, rotation: back });
+    const [on] = acceptStaged(AutoMovieKinematicsBaseLaying.lay({
+      ...stageBases([EXCAVATOR_RIG], [[]], [{ from: 1, to: 3, keys: [], in: null, root: [[1, ahead(0)], [3, ahead(2)]] }], 6), carried: [way],
+    }));
+    for (const [second, x] of [[0, 0], [1, 1], [2, 3], [3, 5], [5, 7]] as const) {
+      const [there, y, z] = read(on?.place, second);
+      assert.ok(Math.hypot(there! - x, y!, z!) < 0.001, `${there} for ${x} at ${second} s`);
+      const [a, b, c, d] = read(on?.attitude, second);
+      assert.ok(Math.hypot(a!, b!, c!) < 0.001 && Math.abs(Math.abs(d!) - 1) < 0.001);
+    }
+    const stays = { position: { x: 2, y: 0, z: 0 }, rotation: LEVEL };
+    const world = stageBases([EXCAVATOR_RIG], [[]], [{ from: 2, to: 4, keys: [], root: [[2, stays], [4, stays]] }], 6);
+    const [off] = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ ...world, carried: [way] }));
+    // Without a ramp it stops within the time to its next key, and there it stands in the world.
+    assert.ok(Math.abs(read(off?.place, 1)[0]! - 1) < 0.001 && Math.abs(read(off?.place, 4)[0]! - 2) < 0.001);
+    const [alone] = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ ...stageBases([EXCAVATOR_RIG], [[]], [], 6), carried: [way] }));
+    assert.ok(alone?.place === way.place && alone.attitude === way.attitude);
+  });
+});
+
+describe("Coordinates that follow others", (): void => {
+  const LEVEL = { x: 0, y: 0, z: 0, w: 1 };
+  const at = (y: number, z: number) => ({ x: 0, y, z });
+  const axis = (motion: "turn" | "slide", least: number, most: number) => ({
+    type: "axes" as const,
+    axes: [{ id: "only", motion, direction: motion === "turn" ? { x: 1, y: 0, z: 0 } : { x: 0, y: 0, z: 1 }, range: { least, most }, rest: 0 }],
+  });
+  const open = { type: "open" } as const;
+  const hold = { x: open, turnX: open, turnY: open, turnZ: open };
+  /**
+   * A crank with a rod to a rocker of its own length, a cylinder that pushes the crank, a cam
+   * by a table and a wheel by a sum. All pins are parallel.
+   *
+   * @param turned Whether the ring of the cylinder is stated from the other side.
+   */
+  const linkage = (turned: boolean): IAutoMovieRig => {
+    const joint = (id: string, parent: string, position: ReturnType<typeof at>, motion: ReturnType<typeof axis>) => ({ id, parent, child: id, frame: { position, rotation: LEVEL }, motion });
+    const pin = (id: string, link: string, position: ReturnType<typeof at>) => ({ id, on: { type: "link" as const, id: link, frame: { position, rotation: LEVEL } }, surface: { type: "point" as const }, material: "steel" });
+    return {
+      type: "rig", id: "linkage", location: { file: "linkage.ts", line: 1, column: 1 }, materials: [{ id: "steel", friction: 0.5 }],
+      links: ["ground", "crank", "coupler", "rocker", "barrel", "rod", "cam", "wheel"].map((id) => ({ id, mass: null, solids: [] })),
+      joints: [
+        joint("crank", "ground", at(0, 0), axis("turn", -60, 60)), joint("coupler", "crank", at(1, 0), axis("turn", -90, 90)),
+        joint("rocker", "ground", at(0, 3), axis("turn", -90, 90)), joint("barrel", "ground", at(1, -2), axis("turn", -90, 90)),
+        joint("rod", "barrel", at(0, 0), axis("slide", -1, 3)), joint("cam", "ground", at(0, 0), axis("turn", -90, 90)),
+        joint("wheel", "ground", at(0, 0), axis("turn", -360, 360)),
+      ],
+      sites: [pin("couplerTip", "coupler", at(0, 3)), pin("rockerTip", "rocker", at(1, 0)), pin("rodTip", "rod", at(0, 2)), pin("crankTip", "crank", at(1, 0))],
+      couplings: [
+        { type: "loop", id: "bars", a: "couplerTip", b: "rockerTip", hold },
+        { type: "loop", id: "cylinder", a: turned ? "rodTip" : "crankTip", b: turned ? "crankTip" : "rodTip", hold },
+        { type: "table", id: "lifts", leader: { of: "crank" }, follower: { of: "cam" }, rows: [[-60, 0], [0, 0], [30, 15], [60, 15]].map(([leader, follower]) => ({ leader: leader!, follower: follower! })) },
+        { type: "sum", id: "gear", range: { least: 0, most: 0 }, terms: [{ coordinate: { of: "wheel" }, factor: 1 }, { coordinate: { of: "crank" }, factor: -2 }] },
+      ],
+    };
+  };
+  const crank = (value: number) => [{ of: "crank", value }];
+  const swing: IPlainBase = { from: 0, to: 4, keys: [[0, crank(0)], [2, crank(50)], [4, crank(-40)]] };
+
+  test("a table, a sum and two rings are met all the time and without a jump", (): void => {
+    for (const turned of [false, true]) {
+      const [piece] = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ ...stageBases([linkage(turned)], [[]], [swing], 5), carried: [] }));
+      const [leads, coupler, rocker, barrel, rod, cam, wheel] = piece?.coordinates ?? [];
+      assert.ok(leads && coupler && rocker && barrel && rod && cam && wheel);
+      for (let step: number = 0; step <= 250; step += 1) {
+        const second: number = step / 50;
+        const turn: number = evaluate(leads, second);
+        const angle: number = (turn * Math.PI) / 180;
+        // The bars are a parallelogram, and the cylinder ends where the crank does.
+        const [up, forth]: readonly [number, number] = [Math.cos(angle) - 1, Math.sin(angle) + 2];
+        const wanted: readonly number[] = [-turn, turn, (Math.atan2(-up, forth) * 180) / Math.PI, Math.hypot(up, forth) - 2, Math.min(15, Math.max(0, turn / 2)), 2 * turn];
+        for (const [index, curve] of [coupler, rocker, barrel, rod, cam, wheel].entries())
+          assert.ok(Math.abs(evaluate(curve, second) - wanted[index]!) < (index === 3 ? 0.001 : index === 4 ? 0.06 : 0.05), `follower ${index} at ${second} s`);
+      }
+      for (const curve of [coupler, rocker, barrel, rod, cam, wheel])
+        for (const second of curve.times) {
+          const sides = (["left", "right"] as const).map((side) => {
+            const [value, rate] = [new Float64Array(1), new Float64Array(1)];
+            AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, value, rate);
+            return [value[0]!, rate[0]!] as const;
+          });
+          assert.ok(Math.abs(sides[0]![0] - sides[1]![0]) < 1e-9 && Math.abs(sides[0]![1] - sides[1]![1]) < 1e-6, `a jump at ${second} s`);
+        }
+    }
+  });
+
+  test("a follower that a base names or that starts elsewhere is left as it is stated", (): void => {
+    const [named] = acceptStaged(AutoMovieKinematicsBaseLaying.lay({
+      ...stageBases([linkage(false)], [[]], [swing, { from: 0, to: 4, keys: [[0, [{ of: "cam", value: 5 }]], [4, [{ of: "cam", value: 9 }]]] }], 5), carried: [],
+    }));
+    const cam = named?.coordinates[5];
+    assert.ok(cam && Math.abs(evaluate(cam, 0) - 5) < 1e-9 && Math.abs(evaluate(cam, 4) - 9) < 1e-9);
+    const [started] = acceptStaged(AutoMovieKinematicsBaseLaying.lay({
+      ...stageBases([linkage(false)], [[{ of: "wheel", value: 7 }]], [swing], 5), carried: [],
+    }));
+    assert.ok(started?.coordinates[6] === null && started.still[6] === 7);
+  });
+
+  test("nothing moves without a base, and a follower takes the value of what stands", (): void => {
+    const [piece] = acceptStaged(AutoMovieKinematicsBaseLaying.lay({
+      ...stageBases([linkage(false)], [crank(30)], [{ from: 0, to: 2, keys: [[0, crank(30)], [2, crank(30)]] }], 3), carried: [],
+    }));
+    assert.ok(piece?.coordinates.every((curve) => curve === null));
+    for (const [index, value] of [[0, 30], [1, -30], [2, 30], [5, 15], [6, 60]] as const) assert.ok(Math.abs(piece.still[index]! - value) < 1e-9);
   });
 });

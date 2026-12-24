@@ -121,6 +121,54 @@ describe("A correction on a laid base", (): void => {
     assert.deepEqual(count(fold(fold([base], [there]), [back])), count(fold([base], [])));
   });
 
+  test("what nobody reads has no curve, and what is read keeps every bit", (): void => {
+    const base = body(FOUR_LEGGED_RIG);
+    const ask = (root: boolean, coordinates: readonly number[]) => acceptStaged(AutoMovieKinematicsMotionFolding.fold({
+      pieces: [base], corrections: [correction(base, 1, [0, 1, 2])], tolerance,
+      demand: { unknowns: [{ unknown: { body: 0, root, coordinates: Int32Array.from(coordinates) }, from: 0, to: 1 }], statements: new Int32Array(0), unread: new Int32Array(0) },
+    }))[0];
+    const [whole] = acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces: [base], corrections: [correction(base, 1, [0, 1, 2])], demand: null, tolerance }));
+    const some = ask(false, [1, 4]);
+    assert.ok(whole && some && some.place === null && some.attitude === null);
+    for (const [index, own] of some.coordinates.entries()) {
+      if (index === 1 || index === 4) assert.deepEqual(own, whole.coordinates[index]);
+      else assert.ok(own === null && some.still[index] === base.still[index]);
+    }
+    const root = ask(true, []);
+    assert.deepEqual(root?.place, whole.place);
+    assert.ok(root?.coordinates.every((own) => own === null));
+  });
+
+  test("the last fold keeps one of several equal passes, also where they climb", (): void => {
+    const base = body(TWO_LEGGED_RIG);
+    // One pass of 1.5 s with three pieces, which gains `rise` each time.
+    const pass = (rise: number): readonly (readonly number[])[] => [[0, 2, 0, 0], [1, 2, -4, 0], [1, 0, 4 * (rise - 1), 0]];
+    const passes = (count: number, rise: number, first: number = 0): IAutoMovieStagedCurve => curve(
+      "scalar", Array.from({ length: 3 * count + 1 }, (_, knot) => knot / 2),
+      Array.from({ length: count }, (_, turn) => pass(rise).flatMap(([value, ...rates], piece) => [value! + turn * rise + (turn === 0 && piece === 0 ? first : 0), ...rates])).flat(),
+    );
+    const fold = (own: IAutoMovieStagedCurve, last: boolean): IAutoMovieStagedCurve => {
+      const [folded] = acceptStaged(AutoMovieKinematicsMotionFolding.fold({
+        pieces: [{ ...base, coordinates: base.coordinates.map((_, index) => (index === 0 ? own : null)) }], corrections: [], demand: null, last, tolerance,
+      }));
+      assert.ok(folded?.coordinates[0]);
+      return folded.coordinates[0];
+    };
+    for (const rise of [0, 5]) {
+      const written = passes(4, rise);
+      const folded = fold(written, true);
+      assert.equal(folded.repeats?.count, 4);
+      assert.equal(folded.repeats?.rise[0], rise);
+      assert.equal(folded.times.length, 4);
+      for (let step: number = 0; step <= 60; step += 1) assert.ok(Math.abs(values(folded, step / 10)[0]! - values(written, step / 10)[0]!) < 1e-12);
+      // Another fold leaves it, and one that is not the last writes every pass out.
+      assert.deepEqual(fold(folded, true), folded);
+      assert.equal(fold(written, false).repeats, undefined);
+    }
+    // One pass that differs keeps the curve as it is.
+    assert.equal(fold(passes(4, 5, 0.01), true).repeats, undefined);
+  });
+
   test("equal knots are one list, and corrections that overlap or stand in another frame are refused", (): void => {
     const base = body(TWO_LEGGED_RIG);
     const [folded] = acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces: [base], corrections: [], demand: null, tolerance }));

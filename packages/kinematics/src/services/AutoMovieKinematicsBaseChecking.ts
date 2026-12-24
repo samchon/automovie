@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedClearance,
@@ -14,6 +13,8 @@ import type {
   IAutoMovieStagingOpponent,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { checkMovement } from "../internal/least-work/checkMovement";
 
 /** Find where a movement does not meet what is asked, and the least that mends it. */
 export namespace AutoMovieKinematicsBaseChecking {
@@ -128,8 +129,9 @@ export namespace AutoMovieKinematicsBaseChecking {
   /**
    * Test a movement over all its time and choose the fewest solves that mend it.
    *
-   * It looks at relations, goals, ranges, couplings, limits of speed, the balance
-   * and the given distances. Between two seconds it bounds what can happen, so a
+   * It looks at relations with the speeds of their touches, goals, ways, moved frames,
+   * locks, ranges, couplings, limits of speed, the balance and the given distances.
+   * Between two seconds it bounds what can happen, so a
    * violation that begins and ends between two samples is found too. Where a bound
    * cannot decide after its halvings, the time counts as violated.
    *
@@ -152,9 +154,9 @@ export namespace AutoMovieKinematicsBaseChecking {
    * that read them.
    */
   export function check(props: IProps): IAutoMovieStagingResult<IChecked> {
-    // @todo Bound every requirement over each piece of the curves, halve where the
-    // bound cannot decide, group what is violated and read its unknowns off the
-    // statements. It keeps the solves to the seconds and joints that need one.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsBaseChecking.check", props);
+    // @todo Test the balance while a force from outside acts, the coordinate at a stated rate
+    // under a pace that is not even, and a lock with a condition. Nobody gives that force, that
+    // pace or the times of that condition as curves, so all three are named as untested.
+    return checkMovement(props);
   }
 }

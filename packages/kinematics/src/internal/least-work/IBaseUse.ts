@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IBaseKey } from "./IBaseKey";
+import type { IMovingPlace } from "./IMovingPlace";
 
 /** What one base says about one coordinate, or about the place or the attitude of a root. */
 export interface IBaseUse {
@@ -21,4 +22,7 @@ export interface IBaseUse {
 
   /** Its keys, strictly rising in time. There is at least one. */
   readonly keys: readonly IBaseKey[];
+
+  /** The frame in which a root's keys are stated, seen from the axes in which the root is laid, or `null` when they are the same. */
+  readonly in: IMovingPlace | null;
 }

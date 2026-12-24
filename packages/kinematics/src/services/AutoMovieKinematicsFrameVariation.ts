@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { boundFrameVariation } from "../internal/least-work/boundFrameVariation";
+import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
 
 /** Bound how much a frame can change over an interval. */
 export namespace AutoMovieKinematicsFrameVariation {
@@ -26,6 +27,12 @@ export namespace AutoMovieKinematicsFrameVariation {
 
     /** Seconds within one piece of every curve above both frames. */
     readonly interval: IAutoMovieMotionInterval;
+
+    /**
+     * The relations that hold over the interval, for what the bodies of a common mass
+     * carry. Absent, a frame on a common mass is refused.
+     */
+    readonly relations?: readonly AutoMovieKinematicsFrameReading.IRelation[];
   }
 
   /** What the frame cannot exceed. Each has four numbers, for the first to the fourth rate. */
@@ -48,13 +55,17 @@ export namespace AutoMovieKinematicsFrameVariation {
    * cubic between them, so a long piece is proven by its two ends. A shorter
    * interval gives a tighter bound. What moves both frames together adds nothing.
    *
-   * A frame that a surface or a target decides has only the first bound, and the
-   * others are infinite. The cost is one step for each link above the frames.
+   * A frame on a common mass has all four bounds, as the mean of those of the links. A
+   * frame that a target or the mean of attitudes turns has only the first bound of its
+   * axes, and the others are infinite. So is the first one where the frame can lose its
+   * direction inside the interval, and a shorter interval may have one. A frame that stays
+   * where it was does not move. The cost is one step for each link above the frames.
    */
   export function bound(props: IProps): IAutoMovieStagingResult<IVariation> {
-    // @todo Bound the first rate of the frames that masses, midpoints, aims and
-    // nearest points decide. They are refused until then, and what reads them stays
-    // untested between two seconds.
+    // @todo Bound the first rate of the frames that nearest points on a surface decide and
+    // of those on a loose part. They are refused until then, and what reads them stays
+    // untested between two seconds. Nothing places the former yet, and nobody bounds the
+    // points of a loose part.
     return boundFrameVariation(props);
   }
 }

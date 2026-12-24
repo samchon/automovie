@@ -6,7 +6,7 @@ import type { IBaseUse } from "./IBaseUse";
  * into each other and do not stop between them.
  *
  * Two are one when the later begins at the second and with the value with which the earlier
- * ends, takes over by no ramp, and neither states a rate there.
+ * ends, takes over by no ramp, stands in the same frame, and neither states a rate there.
  */
 export function joinUses(uses: readonly IBaseUse[]): readonly IBaseUse[] {
   const joined: IBaseUse[] = [];
@@ -30,6 +30,7 @@ function follows(before: IBaseUse, after: IBaseUse): boolean {
     before.pace.type === "keyed" &&
     after.pace.type === "keyed" &&
     after.ramp === 0 &&
+    after.in === before.in &&
     before.interval.end === after.interval.start &&
     last.second === after.interval.start &&
     first.second === after.interval.start &&

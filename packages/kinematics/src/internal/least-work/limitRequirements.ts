@@ -1,0 +1,96 @@
+import type {
+  AutoMovieStagingUnit,
+  IAutoMovieMotionInterval,
+  IAutoMovieRigFreedom,
+} from "@automovie/interface";
+
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { IFault } from "./IFault";
+import type { IJointStretch } from "./IJointStretch";
+import type { IRequirement } from "./IRequirement";
+import { coordinateFreedom } from "./coordinateFreedom";
+import { coordinateName } from "./coordinateName";
+import { coordinateTolerance } from "./coordinateTolerance";
+import { cubicDerivative } from "./cubicDerivative";
+import { cubicFaults } from "./cubicFaults";
+import { joinFaults } from "./joinFaults";
+import { jointStretches } from "./jointStretches";
+import { limitOf } from "./limitOf";
+import { tableFaults } from "./tableFaults";
+
+/**
+ * List the range, the speed and the acceleration that the rig of a body states for each
+ * coordinate.
+ *
+ * They hold over all the time of the body, with the growth and the fading of every
+ * correction. A bound that is stated is exact, so no tolerance widens it.
+ */
+export function limitRequirements(
+  { staging, pieces }: AutoMovieKinematicsBaseChecking.IProps,
+  body: number,
+  interval: IAutoMovieMotionInterval,
+): IRequirement[] {
+  const { id, rig } = staging.bodies[body]!;
+  return rig.coordinates.flatMap(({ least, most, unit, of, link, by }, number): IRequirement[] => {
+    const tolerance: number = coordinateTolerance(rig, number, staging.staging.tolerance);
+    const scale: number = tolerance > 0 ? tolerance : 1;
+    const freedom: IAutoMovieRigFreedom | null = coordinateFreedom(rig, number);
+    const speed: number | undefined = freedom?.speed ?? (link < 0 ? rig.rig.channels?.find((one) => one.id === of)?.speed : undefined);
+    const list: IRequirement[] = [];
+    const add = (
+      field: string,
+      limit: number,
+      [low, high]: readonly [number, number],
+      order: 0 | 1 | 2,
+      per: AutoMovieStagingUnit,
+    ): void => {
+      list.push({
+        of: limitOf(id, coordinateName(rig, number), field, limit, per),
+        statement: -1,
+        bodies: [body],
+        reads: [{ body, root: false, coordinates: Int32Array.of(number) }],
+        interval,
+        anchors: [],
+        test: (asked) => ({
+          missing: null,
+          faults: joinFaults(
+            jointStretches(pieces, body, [number], asked).flatMap(({ start, seconds, curves }: IJointStretch): IFault[] =>
+              cubicFaults(cubicDerivative(curves[0]!, order), start, seconds, { least: low, most: high, tolerance: 0, scale, unit: per }),
+            ),
+          ),
+        }),
+      });
+    };
+    if (least > -Infinity) add("range", least, [least, Infinity], 0, unit);
+    if (most < Infinity) add("range", most, [-Infinity, most], 0, unit);
+    if (speed !== undefined) add("speed", speed, [-speed, speed], 1, `${unit}/s` as AutoMovieStagingUnit);
+    if (freedom?.acceleration !== undefined)
+      add("acceleration", freedom.acceleration, [-freedom.acceleration, freedom.acceleration], 2, `${unit}/s2` as AutoMovieStagingUnit);
+    if (by === null) return list;
+
+    for (const [side, field] of [[1, "least"], [2, "most"]] as const)
+      list.push({
+        of: limitOf(id, coordinateName(rig, number), `rangeBy.${field}`, side === 1 ? least : most, unit),
+        statement: -1,
+        bodies: [body],
+        reads: [{ body, root: false, coordinates: Int32Array.of(number, by.coordinate).sort((a, b) => a - b) }],
+        interval,
+        anchors: [],
+        test: (asked) => ({
+          missing: null,
+          faults: joinFaults(
+            jointStretches(pieces, body, [number, by.coordinate], asked).flatMap((stretch: IJointStretch): IFault[] =>
+              tableFaults(stretch, by.rows, 3, side, {
+                least: side === 1 ? 0 : -Infinity,
+                most: side === 1 ? Infinity : 0,
+                tolerance: 0,
+                scale,
+                unit,
+              }),
+            ),
+          ),
+        }),
+      });
+    return list;
+  });
+}

@@ -1,0 +1,57 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieResolvedCoordinate, IAutoMovieResolvedRig, IAutoMovieRigMass } from "@automovie/interface";
+
+/**
+ * Name the coordinates of a rig that may stand at rest while the centre of its mass is read.
+ *
+ * With `m` of the whole `M` behind a joint and `r` for the longest lever to a mass there, a
+ * turn by `a` moves the centre by at most `m / M` times the smaller of `r a` and `2 r`. This
+ * holds in every pose of all others, so the sum bounds what several do together. The
+ * smallest are taken first, until their sum would be greater than `within`.
+ *
+ * @param within Metres by which the centre may differ.
+ */
+export function restedCoordinates({ rig, links, coordinates, mass }: IAutoMovieResolvedRig, within: number): ReadonlySet<number> {
+  // Nobody knows how far what moves by its own mechanics carries its mass.
+  if (mass === null || mass <= 0 || (rig.loose ?? []).length > 0) return new Set();
+  const weights: readonly (IAutoMovieRigMass | null)[] = links.map(({ id }) => rig.links.find((one) => one.id === id)?.mass ?? null);
+  const slides: readonly number[] = links.map((_, link: number): number =>
+    coordinates.reduce((sum: number, one: IAutoMovieResolvedCoordinate): number =>
+      one.link === link && one.motion === "slide" ? sum + Math.max(Math.abs(one.least), Math.abs(one.most)) : sum, 0));
+
+  /** Mass behind the joint of a link, and its longest lever about it. */
+  const behind = (link: number): { readonly heavy: number; readonly lever: number } => {
+    const reach: Map<number, number> = new Map([[link, slides[link]!]]);
+    let [heavy, lever]: [number, number] = [0, 0];
+    for (let at: number = link; at <= links[link]!.last; ++at) {
+      if (at > link) {
+        const { parent, joint } = links[at]!;
+        reach.set(at, reach.get(parent)! + AutoMovieGeometryVector3.length(rig.joints![joint]!.frame.position) + slides[at]!);
+      }
+      const own: IAutoMovieRigMass | null = weights[at]!;
+      if (own === null || own.mass === 0) continue;
+      heavy += own.mass;
+      lever = Math.max(lever, reach.get(at)! + AutoMovieGeometryVector3.length(own.centre));
+    }
+    return { heavy, lever };
+  };
+  const shift = ({ link, motion, least, most, rest }: IAutoMovieResolvedCoordinate): number => {
+    const travel: number = Math.max(most - rest, rest - least);
+    if (link < 0 || travel === 0) return 0;
+    const { heavy, lever } = behind(link);
+    if (heavy === 0 || (lever === 0 && motion !== "slide")) return 0;
+    return (heavy / mass) * (motion === "slide" ? travel : lever * Math.min((travel * Math.PI) / 180, 2));
+  };
+
+  const rested: Set<number> = new Set();
+  let sum: number = 0;
+  const order = coordinates
+    .map((one: IAutoMovieResolvedCoordinate, coordinate: number) => ({ coordinate, by: shift(one) }))
+    .sort((a, b): number => a.by - b.by || a.coordinate - b.coordinate);
+  for (const { coordinate, by } of order) {
+    sum += by;
+    if (sum > within) break;
+    rested.add(coordinate);
+  }
+  return rested;
+}

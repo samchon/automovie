@@ -1,10 +1,11 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPart,
   IAutoMovieResolvedReads,
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { traceMotionDemand } from "../internal/least-work/traceMotionDemand";
 
 /** Find what of a motion is ever read. */
 export namespace AutoMovieKinematicsMotionDemand {
@@ -31,7 +32,7 @@ export namespace AutoMovieKinematicsMotionDemand {
     /** Numbers of its links, or `null` for all. */
     readonly links: Int32Array | null;
 
-    /** Numbers of its channels, or `null` for all. */
+    /** Numbers of its channels among its coordinates, or `null` for all. */
     readonly channels: Int32Array | null;
 
     /** Number of the first moment at which it is read. */
@@ -68,17 +69,22 @@ export namespace AutoMovieKinematicsMotionDemand {
   /**
    * Trace back from what is read to what has to be computed.
    *
-   * It follows holders, statements that read other bodies, and conditions that are
-   * asked. A coordinate that nobody reads needs no curve. A demand never changes
-   * the value of what is read: a body that is not shown but that pushes one that is
-   * belongs to it.
+   * It follows holders, statements that read other bodies, and conditions and required
+   * goals, which are judged even where nobody looks. A coordinate that nobody reads needs
+   * no curve and stands at its rest value. A demand never changes the value of what is
+   * read: a body that is not shown but that pushes one that is belongs to it.
+   *
+   * There are two exceptions. A distance is kept only between bodies that are read anyway.
+   * And where a balance is asked, joints that together move the centre of the mass by less
+   * than a tenth of the tolerance are left out.
+   *
+   * Spans of one coordinate are joined where they surely overlap. Two whose order the
+   * seconds alone will tell both stay in the list.
    *
    * It needs no second and no pose, and has no refusal. The cost grows with the
-   * statements.
+   * statements times what each reads.
    */
   export function trace(props: IProps): IAutoMovieStagingResult<IDemand> {
-    // @todo Walk from the outputs over holders and statements to roots and
-    // coordinates. What nobody reads is then never laid, solved or stored.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsMotionDemand.trace", props);
+    return { success: true, value: traceMotionDemand(props) };
   }
 }

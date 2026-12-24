@@ -5,9 +5,9 @@ export interface IBodyBases {
   /** By number of the coordinate. */
   readonly coordinates: readonly (readonly IBaseUse[])[];
 
-  /** Place of the root in the world. */
+  /** Place of the root, in the axes in which it is laid or in a frame that moves in them. */
   readonly place: readonly IBaseUse[];
 
-  /** Attitude of the root in the world. */
+  /** Attitude of the root, in the same way. */
   readonly attitude: readonly IBaseUse[];
 }

@@ -20,6 +20,12 @@ export namespace AutoMovieKinematicsMotionFolding {
     /** What is read of it, or `null` for everything. */
     readonly demand: AutoMovieKinematicsMotionDemand.IDemand | null;
 
+    /**
+     * Whether nobody cuts these curves or adds to them any more. Equal passes are then
+     * stored once. Absent, every pass stays written out.
+     */
+    readonly last?: boolean;
+
     /** Greatest change of a frame that folding may cause. */
     readonly tolerance: IAutoMovieTolerance;
   }
@@ -30,16 +36,20 @@ export namespace AutoMovieKinematicsMotionFolding {
    * The sum of two cubics is a cubic between common knots, so each coordinate has
    * one curve afterwards and a correction costs nothing at playback. A curve that
    * does not move becomes a value. Neighbouring pieces that are one cubic are
-   * joined. Curves of one body with the same knots share them, and one that
-   * comes again keeps one pass with its count and its rise.
+   * joined. Curves of one body with the same knots share them. In the last fold a
+   * curve that is made of equal passes alone keeps one with its count and its rise. One
+   * that also begins or ends otherwise is written out.
+   *
+   * What the demand names at no time is left out: a root loses its curves, and a
+   * coordinate keeps the value with which its body begins. What it names at some time
+   * keeps its curve over the whole time, because a piece that stands costs a player as
+   * much as another.
    *
    * What is played does not change by more than the tolerance, and it changes
    * nothing at all where only equal numbers are joined. The cost grows with the
    * pieces.
    */
   export function fold(props: IProps): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
-    // @todo Leave out what a demand does not name, and keep one pass of what comes
-    // again. A demand is refused until then, and equal passes are stored one by one.
     return foldMotion(props);
   }
 }
