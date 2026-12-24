@@ -23,6 +23,7 @@ import { barGrip } from "./barGrip";
 import { bendCase } from "./bendCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
+import { diggable } from "./diggable";
 import { footing } from "./footing";
 import { goesOn } from "./goesOn";
 import { gripOf } from "./gripOf";
@@ -41,7 +42,8 @@ import { tilted } from "../../../internal/whole-body/tilted";
  *
  * All metres, degrees and seconds are chosen.
  *
- * Tools go through the level of the ground freely, since soil parts before them. A lure hangs on the line of a cast and leaves
+ * The earth is a layer in a hole of the ground. A blade that passes takes it out, and it is laid down again where the blade is
+ * tipped and where the palms draw it. A lure hangs on the line of a cast and leaves
  * with it. The line that runs off the reel behind it, and the one that runs taut to the water while it is wound, are a third of a
  * millimetre thick, which no hint shows.
  */
@@ -87,15 +89,18 @@ function digs(): IStagedCase {
     balanced: [{ bodies: ["a", "shovel"], from: "begin", to: "set1" }, { bodies: ["a", "shovel"], from: "back1", to: "set2" }, { bodies: ["a", "shovel"], from: "back2", to: null }],
   });
   return goesOn("outdoor-shovel-dig", shown, {
-    seconds: 0, things: () => [lying(AutoMovieArchetypeShovel.create({ location: here(), id: "shovel", width: 0.22, length: 1.12, crossbar: 0.11, shaftDiameter: 0.035, mass: 2.3 }, 1), { at: stand })],
+    seconds: 0, things: () => [lying(AutoMovieArchetypeShovel.create({ location: here(), id: "shovel", width: 0.22, length: 1.12, crossbar: 0.11, shaftDiameter: 0.035, mass: 2.3 }, 1), { at: stand }), diggable({
+      at: { x: -0.1, z: 0.57 }, half: { x: 0.25, z: 0.28 }, depth: 0.25, by: ["shovel"],
+      heap: moments.map((index) => ({ during: during(at(`set/swung${index}`), at(`set/dumped${index}`)), at: onPart("shovel", "face"), radius: 0.15, volume: 0.0025 })),
+    })],
     does: () => [
       ...SIDES.map((side) => propAct.shapes(`${side} grips`, BEGIN, side, FINGERS.gripped, 0.7, null)),
       ...steadies("right holds", "right", BEGIN, barGrip.join("right", { on: onPart("shovel", "grip"), radius: 0.0175 }), 0.8, null), ...steadies("left holds", "left", BEGIN, barGrip.join("left", { on: onPart("shovel", "shaft"), radius: 0.0175, x: -0.2, turn: 180 }), 0.8, null),
       propAct.leads("works", at("set/grips"), onPart("shovel"), [stops[0]!, ...stops.slice(1), [set, 0.9]]), playRows("twists", 1.1, [[0, { "chest.twist": 0 }], ...twists, [0.9, { "chest.twist": 0 }]]),
       ...moments.flatMap((index) => [
         seen.apart("rightToePads", tread, [`set/trodden${index}`, `set/sunk${index}`], { most: 0.03 }), seen.moved(onPart("shovel", "face"), `set/trodden${index}`, `set/sunk${index}`, { most: -0.18 }, seen.UP),
-        seen.moved(onPart("shovel", "grip"), `set/back${index}`, `set/pried${index}`, { most: -0.2 }, seen.AHEAD), seen.moved(onPart("shovel", "face"), `set/pried${index}`, `set/lifted${index}`, { least: 0.45 }, seen.UP),
-        seen.moved(onPart("shovel", "face"), `set/lifted${index}`, `set/swung${index}`, { least: 0.6 }, seen.LEFT),
+        seen.moved(onPart("shovel", "grip"), `set/back${index}`, `set/pried${index}`, { most: limbs.metre(-0.2) }, seen.AHEAD), seen.moved(onPart("shovel", "face"), `set/pried${index}`, `set/lifted${index}`, { least: limbs.metre(0.45) }, seen.UP),
+        seen.moved(onPart("shovel", "face"), `set/lifted${index}`, `set/swung${index}`, { least: limbs.metre(0.6) }, seen.LEFT),
       ]),
     ],
   });
@@ -119,7 +124,10 @@ function plants(): IStagedCase {
   return knelt("outdoor-plant-seedling", "both", {
     seconds: 9.6,
     things: () => [
-      lying(create({ location: here(), id: "trowel", kind: "handTrowel", ...REFERENCE.handTrowel }), { at: { ...beside, y: 0 } }), lying(create({ location: here(), id: "seedling", kind: "seedlingPlug", ...REFERENCE.seedlingPlug }), { at: { ...pot, y: 0 } }),
+      lying(create({ location: here(), id: "trowel", kind: "handTrowel", ...REFERENCE.handTrowel }), { at: { ...beside, y: 0 } }), lying(create({ location: here(), id: "seedling", kind: "seedlingPlug", ...REFERENCE.seedlingPlug }), { at: { ...pot, y: 0 } }), diggable({
+        at: { x: 0, z: bed + 0.02 }, half: { x: 0.14, z: 0.14 }, depth: 0.15, by: ["trowel", "seedling"], heap: [{ during: during(at("digs/arrival3", -0.1), at("digs/arrival3")), at: blade, radius: 0.04, volume: 0.0002 }],
+        fills: SIDES.map((side) => ({ during: during(at(`${side} firms/arrival0`), at(`${side} firms/arrival1`)), at: onPart("a", `${side}Palm`), radius: 0.04, volume: 0.00015 })),
+      }),
     ],
     does: (from) => [
       propAct.takes({ id: "takes", from, thing: "trowel", grip: gripOf({ on: onPart("trowel", "grip"), before: { y: 0.016, z: 0.03 } }), lies: shifted(ground, beside), arrives: 0.8, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("lays/leaves") }),

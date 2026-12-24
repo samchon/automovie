@@ -1,4 +1,4 @@
-import type { IAutoMovieStagingBody, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieStagingBody, IAutoMovieStagingLayer, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -17,7 +17,10 @@ export function companyCase(name: string, { seconds, persons = [{ id: "a" }], th
     name,
     stage: (unnamed) => {
       const placed: readonly IPlacedModel[] = [
-        ...persons.map(({ id, person = unnamed, at = { x: 0, y: 0, z: 0 }, facing = 0, values = [] }) => placePerson({ id, person, at, facing, values })),
+        ...persons.map(({ id, person = unnamed, at = { x: 0, y: 0, z: 0 }, facing = 0, values = [], layers = [] }): IPlacedModel => {
+          const { body, ...model } = placePerson({ id, person, at, facing, values });
+          return { ...model, body: { ...body, layers } };
+        }),
         ...things(unnamed),
       ];
       return {
@@ -51,6 +54,9 @@ export namespace companyCase {
 
     /** The ground below the hips. The origin when absent. */
     readonly at?: Parameters<typeof placePerson>[0]["at"];
+
+    /** What lies on the skin and on the hair, such as foam. Nothing when absent. */
+    readonly layers?: readonly IAutoMovieStagingLayer[];
 
     /** Whether the acts say what bears the person. */
     readonly moves?: boolean;

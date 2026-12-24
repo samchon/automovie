@@ -3,7 +3,7 @@ import {
   AutoMovieArchetypeCleaning, AutoMovieArchetypeComb, AutoMovieArchetypeCompactMirror, AutoMovieArchetypeMakeupItem, AutoMovieArchetypeMirror, AutoMovieArchetypeShavingRazor, AutoMovieArchetypeShower, AutoMovieArchetypeToothbrush,
   AutoMovieArchetypeWashbasin,
 } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingLayer, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -18,6 +18,8 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { during } from "../../../internal/statement/during";
+import { LAID } from "./LAID";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { bodySeen as seen } from "./bodySeen";
@@ -43,8 +45,8 @@ import { workBench } from "./workBench";
  *
  * All metres, degrees and seconds are chosen.
  *
- * A towel is a cloth. Water is none of the bodies, since the spout and the hands below it say where it falls, and foam lies on
- * the skin that a palm rubs. The hair is that of whoever plays the case, and what touches it goes over the scalp.
+ * A towel is a cloth. Water is none of the bodies, since the spout and the hands below it say where it falls. Foam is a layer:
+ * a palm or a sponge lays it down, and the blades of a razor take it off. The hair is that of whoever plays the case, and what touches it goes over the scalp.
  */
 export function groomingCases(): readonly IStagedCase[] {
   return [
@@ -274,6 +276,11 @@ function shaved(id: string, from: IAutoMovieInstantReference, on: IAutoMovieFram
   ];
 }
 
+/** Foam on the skin around some places, which only the razor takes off. */
+function foamed(places: readonly (readonly [site: string, radius: number])[]): readonly IAutoMovieStagingLayer[] {
+  return places.map(([site, radius]) => ({ ...LAID.foam, id: `foam ${site}`, on: site, by: [{ body: "razor" }], patches: [{ depth: 0.006, within: { site, radius } }] }));
+}
+
 /** By its handle, whose first axis runs to the blades, with the palm away from the face. */
 function holdsRazor(): readonly IAutoMovieStagingGroup[] {
   return [inHand.pinched("razor", { site: "grip", out: AXES.down, fingers: AXES.left }), pinches()];
@@ -284,6 +291,7 @@ function shaves(): IStagedCase {
   const zones: readonly (readonly [string, IAutoMovieFrameReference])[] = [["cheek", onPart("a", "rightCheek")], ["chin", onPart("a", "chin")], ["lip", shifted(onPart("a", "mouth"), { z: 0.018 })]];
   return companyCase("grooming-shave", {
     seconds: 0.3 + COMES + 3 * (1.8 + 0.5 + 0.8) + 2 * 0.5 + BACK + 0.4, things: () => [razor(), basin(), mirror()],
+    persons: [{ id: "a", layers: foamed([["rightCheek", 0.035], ["leftCheek", 0.035], ["chin", 0.03], ["mouth", 0.026]]) }],
     does: () => [
       ...holdsRazor(), ...looks(onPart("mirror", "face"), 2.4),
       ...zones.flatMap(([id, on], index) => [
@@ -299,7 +307,7 @@ const FACES_US: companyCase.IPerson = { id: "b", at: { x: 0, y: 0, z: 0.5 }, fac
 
 function shavesPartner(): IStagedCase {
   return companyCase("grooming-shave-partner", {
-    seconds: 0.3 + COMES + 1.6 + BACK + 0.4, persons: [{ id: "a" }, FACES_US], things: () => [razor()],
+    seconds: 0.3 + COMES + 1.6 + BACK + 0.4, persons: [{ id: "a" }, { ...FACES_US, layers: foamed([["leftCheek", 0.035]]) }], things: () => [razor()],
     does: () => [...holdsRazor(), ...shaved("cheek", BEGIN, onPart("b", "leftCheek"), 2, 1.6, COMES), propAct.home(at("cheek/end"), "right", BACK), seen.apart(onPart("razor", "face"), onPart("b", "leftCheek"), ["cheek/begin", "cheek/end"], { most: 0.04 })],
   });
 }
@@ -376,6 +384,12 @@ function operates(): IStagedCase {
   });
 }
 
+/** What rubs lays foam under itself, and nothing takes it off. */
+function lathered(on: string, rubbing: readonly { readonly act: string; readonly by: IAutoMovieFrameReference }[], volume: number): IAutoMovieStagingLayer {
+  return { ...LAID.foam, id: `lather ${on}`, on, by: [], lays: rubbing.map(({ act, by }) => ({ during: during(at(`${act}/begin`), at(`${act}/end`)), at: by, radius: 0.04, volume })) };
+}
+const HAIR: IAutoMovieStagingLayer = lathered("crown", SIDES.map((side) => ({ act: `${side} rubs`, by: onPart("a", `${side}Palm`) })), 0.00008);
+
 /** Both palms go from the temples back to the ears again and again. */
 function lathers(person: string, count: number, seconds: number): readonly IAutoMovieStagingStatement[] {
   return SIDES.flatMap((side) => {
@@ -390,11 +404,11 @@ function lathers(person: string, count: number, seconds: number): readonly IAuto
 }
 
 function shampoos(): IStagedCase {
-  return companyCase("grooming-shower-shampoohair", { seconds: 0.3 + COMES + 4 + BACK + 0.4, things: () => [shower()], does: () => lathers("a", 4, 4) });
+  return companyCase("grooming-shower-shampoohair", { seconds: 0.3 + COMES + 4 + BACK + 0.4, persons: [{ id: "a", layers: [HAIR] }], things: () => [shower()], does: () => lathers("a", 4, 4) });
 }
 
 function shampoosPartner(): IStagedCase {
-  return companyCase("grooming-shampoo-partner", { seconds: 0.3 + COMES + 3 + BACK + 0.4, persons: [{ id: "a" }, { id: "b", at: { x: 0, y: 0, z: 0.5 } }], does: () => lathers("b", 3, 3) });
+  return companyCase("grooming-shampoo-partner", { seconds: 0.3 + COMES + 3 + BACK + 0.4, persons: [{ id: "a" }, { id: "b", at: { x: 0, y: 0, z: 0.5 }, layers: [HAIR] }], does: () => lathers("b", 3, 3) });
 }
 
 function sponge(): IPlacedModel {
@@ -411,6 +425,7 @@ function washesBody(): IStagedCase {
   const parts = ["leftShoulderTop", "leftUpperArmOuter", "sternum", "abdomen"] as const;
   return companyCase("grooming-shower-washbody", {
     seconds: 0.3 + COMES + 4 + 3 * 0.5 + BACK + 0.4, things: () => [shower(), sponge()],
+    persons: [{ id: "a", layers: parts.map((part) => lathered(part, [{ act: `washes ${part}`, by: onPart("sponge", "face") }], 0.00004)) }],
     does: () => [
       ...holdsSponge(), propAct.home(at("washes abdomen/end"), "right", BACK),
       ...parts.flatMap((part, index) => [
