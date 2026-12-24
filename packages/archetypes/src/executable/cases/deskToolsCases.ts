@@ -124,7 +124,7 @@ export const deskToolsCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: "The pad stays within the tray's width.",
   },
   "desk-tools-stapler-all-front": {
-    create: () => AutoMovieArchetypeDeskTools.create({ kind: "stapler", ...R.stapler, width: 0.09 }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "stapler", ...R.stapler, width: 0.4 }, 1),
     faults: "The arm is longer than its round front.",
   },
   "desk-tools-folder-covers-thicker-than-spine": {

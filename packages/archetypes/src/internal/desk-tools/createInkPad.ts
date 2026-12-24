@@ -191,7 +191,7 @@ export function createInkPad(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         aperture: lid,
-        length: scaled(0.6, width),
+        length: width,
         rides: "lid",
       },
     ]),

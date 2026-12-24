@@ -71,6 +71,7 @@ export function createDeskMonitorArchetype(
   Dimension
 > {
   const build = { ...MONITOR_BUILD, ...params.build };
+  const { panel, edge } = build;
   const panelWidth = quantity<Dimension>("panelWidth");
   const panelHeight = quantity<Dimension>("panelHeight");
   const panelThickness = quantity<Dimension>("panelThickness");
@@ -115,17 +116,17 @@ export function createDeskMonitorArchetype(
       seed,
       [
         {
-          terms: { panelWidth: 1, bezel: -3 },
+          terms: { panelWidth: 1, bezel: -2 },
           minimum: 0,
           reason: "The bezel leaves a screen across the panel.",
         },
         {
-          terms: { panelHeight: 1, bezel: -3 },
+          terms: { panelHeight: 1, bezel: -2 },
           minimum: 0,
           reason: "The bezel leaves a screen down the panel.",
         },
         {
-          terms: { sleeveHeight: 1, columnTravel: -1.2 },
+          terms: { sleeveHeight: 1, columnTravel: -1 },
           minimum: 0,
           reason: "The raised column stays in its sleeve.",
         },
@@ -159,7 +160,7 @@ export function createDeskMonitorArchetype(
       bevelledBlock(
         "base",
         { x: baseWidth, y: baseThickness, z: baseDepth },
-        scaled(0.2, baseThickness),
+        scaled(edge.base, baseThickness),
         build.standColor,
       ),
       roundPart(
@@ -182,7 +183,7 @@ export function createDeskMonitorArchetype(
           y: scaled(build.head.height, columnWidth),
           z: columnWidth,
         },
-        scaled(0.08, columnWidth),
+        scaled(edge.head, columnWidth),
         build.standColor,
       ),
       ...(dual
@@ -194,7 +195,7 @@ export function createDeskMonitorArchetype(
                 y: scaled(build.bar.height, columnWidth),
                 z: scaled(build.bar.depth, columnWidth),
               },
-              scaled(0.06, columnWidth),
+              scaled(edge.bar, columnWidth),
               build.columnColor,
             ),
           ]
@@ -203,20 +204,20 @@ export function createDeskMonitorArchetype(
         extrudedPart<Dimension>(
           ids.panel,
           outline,
-          scaled(0.8, panelThickness),
+          scaled(panel.back, panelThickness),
           build.panelColor,
         ),
         extrudedPart<Dimension>(
           ids.frame,
           outline,
-          scaled(0.2, panelThickness),
+          scaled(1 - panel.back, panelThickness),
           build.panelColor,
           [rectangleOutline(screenWidth, screenHeight)],
         ),
         extrudedPart<Dimension>(
           ids.glass,
           rectangleOutline(screenWidth, screenHeight),
-          scaled(0.15, panelThickness),
+          scaled(panel.glass, panelThickness),
           build.screenColor,
         ),
         roundPart<Dimension>(
@@ -242,9 +243,9 @@ export function createDeskMonitorArchetype(
           ]
         : []),
       ...screens.flatMap(({ ids, x }) => [
-        placeAt<Dimension>(ids.panel, { x, y: middle, z: depthAt(0.4) }),
-        placeAt<Dimension>(ids.frame, { x, y: middle, z: depthAt(0.9) }),
-        placeAt<Dimension>(ids.glass, { x, y: middle, z: depthAt(0.875) }),
+        placeAt<Dimension>(ids.panel, { x, y: middle, z: depthAt(panel.back / 2) }),
+        placeAt<Dimension>(ids.frame, { x, y: middle, z: depthAt((1 + panel.back) / 2) }),
+        placeAt<Dimension>(ids.glass, { x, y: middle, z: depthAt(panel.back + panel.glass / 2) }),
         placeAt<Dimension>(
           ids.cap,
           {
@@ -332,7 +333,7 @@ export function createDeskMonitorArchetype(
           },
           rides: "tilt" as const,
           aperture: panelThickness,
-          length: scaled<Dimension>(0.5, panelWidth),
+          length: panelWidth,
         },
         {
           id: ids.inlet,

@@ -6,6 +6,8 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { WOODWORKING_TOOLS_BUILDS } from "./WOODWORKING_TOOLS_BUILDS";
+import { WOODWORKING_TOOLS_COLORS } from "./WOODWORKING_TOOLS_COLORS";
 import { WOODWORKING_TOOLS_OPTIONS } from "./WOODWORKING_TOOLS_OPTIONS";
 import { WOODWORKING_TOOLS_UNITS } from "./WOODWORKING_TOOLS_UNITS";
 
@@ -22,7 +24,9 @@ export function createChisel(
   AutoMovieArchetypeWoodworkingTool.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, colors, build: made, ...fixed } = params;
+  const build = { ...WOODWORKING_TOOLS_BUILDS.chisel, ...made };
+  const painted = { ...WOODWORKING_TOOLS_COLORS, ...colors };
   const handleLength = { dimension: "handleLength" } as const;
   const handleDiameter = { dimension: "handleDiameter" } as const;
   const ferruleLength = { dimension: "ferruleLength" } as const;
@@ -128,12 +132,12 @@ export function createChisel(
           type: "tube",
           stations: [
             { y: 0, outer: scaled(0.5, buttDiameter) },
-            { y: scaled(0.1, handleLength), outer: halfHandle },
-            { y: scaled(0.55, handleLength), outer: scaled(0.5, waistDiameter) },
+            { y: scaled(build.butt, handleLength), outer: halfHandle },
+            { y: scaled(build.waist, handleLength), outer: scaled(0.5, waistDiameter) },
             { y: handleLength, outer: halfHandle },
           ],
         },
-        color: "#8a5a32",
+        color: painted.handle,
         density: MATERIAL_DENSITIES.beech,
       },
       {
@@ -145,7 +149,7 @@ export function createChisel(
             { y: handleLength, outer: halfFerrule, inner: halfHandle },
           ],
         },
-        color: "#b9bec4",
+        color: painted.ferrule,
         density: MATERIAL_DENSITIES.steel,
       },
       {
@@ -157,7 +161,7 @@ export function createChisel(
             { y: shoulderStart, outer: halfThickness },
           ],
         },
-        color: "#c4c9ce",
+        color: painted.blade,
         density: MATERIAL_DENSITIES.steel,
       },
       {
@@ -169,7 +173,7 @@ export function createChisel(
             shoulder(halfWidth, neckEnd),
           ],
         },
-        color: "#c4c9ce",
+        color: painted.blade,
         density: MATERIAL_DENSITIES.steel,
       },
       {
@@ -178,7 +182,7 @@ export function createChisel(
           type: "loft",
           outer: [bladeProfile(scaled(-1, halfWidth)), bladeProfile(halfWidth)],
         },
-        color: "#c4c9ce",
+        color: painted.blade,
         density: MATERIAL_DENSITIES.steel,
         surface: "steel",
       },

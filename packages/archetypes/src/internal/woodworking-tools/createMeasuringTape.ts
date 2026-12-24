@@ -12,6 +12,8 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { WOODWORKING_TOOLS_BUILDS } from "./WOODWORKING_TOOLS_BUILDS";
+import { WOODWORKING_TOOLS_COLORS } from "./WOODWORKING_TOOLS_COLORS";
 import { WOODWORKING_TOOLS_OPTIONS } from "./WOODWORKING_TOOLS_OPTIONS";
 import { WOODWORKING_TOOLS_UNITS } from "./WOODWORKING_TOOLS_UNITS";
 
@@ -28,7 +30,9 @@ export function createMeasuringTape(
   params: AutoMovieArchetypeWoodworkingTool.IMeasuringTapeParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, leaves, ...fixed } = params;
+  const { kind: _kind, location, id, leaves, colors, build: made, ...fixed } = params;
+  const { back, button } = { ...WOODWORKING_TOOLS_BUILDS.measuringTape, ...made };
+  const painted = { ...WOODWORKING_TOOLS_COLORS, ...colors };
   const caseLength = { dimension: "caseLength" } as const;
   const caseWidth = { dimension: "caseWidth" } as const;
   const caseHeight = { dimension: "caseHeight" } as const;
@@ -60,20 +64,17 @@ export function createMeasuringTape(
     sum(hookDrop, bladeCurve),
     scaled(leaves + 1, bladeThickness),
   );
-  const slotBack = difference(lockCenter, scaled(0.5 * SLOT, lockLength));
-  const slotFront = sum(lockCenter, scaled(0.5 * SLOT, lockLength));
-  const buttonHalf = scaled(0.48, innerWidth);
-  const corner = (along: number, up: number): Corner => ({
+  const slotBack = difference(lockCenter, scaled(0.5 * button.slot, lockLength));
+  const slotFront = sum(lockCenter, scaled(0.5 * button.slot, lockLength));
+  const buttonHalf = scaled(0.5 * button.width, innerWidth);
+  /** The round back of the case, from its flat bottom to its flat top. */
+  const round: readonly Corner[] = back.map(({ along, up }) => ({
     x: scaled(along, caseLength),
     y: scaled(up, caseHeight),
-  });
+  }));
   /** The case's side view, Z forward along X, from its back round its top. */
   const side: readonly Corner[] = [
-    corner(0.2, 0),
-    corner(0.05, 0.14),
-    corner(0, 0.5),
-    corner(0.05, 0.86),
-    corner(0.2, 1),
+    ...round,
     { x: frontCorner, y: caseHeight },
     { x: caseLength, y: cornerHigh },
     { x: caseLength, y: cornerLow },
@@ -98,7 +99,7 @@ export function createMeasuringTape(
   const cheek = (name: string): Node<IAutoMovieModelElement> => ({
     id: name,
     shape: { type: "extrusion", outer: side, depth: wall },
-    color: CASE,
+    color: painted.case,
     density: MATERIAL_DENSITIES.abs,
   });
   /** The case's wall between its cheeks along one run of the side view. */
@@ -113,7 +114,7 @@ export function createMeasuringTape(
       wall: { thickness: wall, open: true },
       depth: innerWidth,
     },
-    color: CASE,
+    color: painted.case,
     density: MATERIAL_DENSITIES.abs,
   });
   const hang = (
@@ -174,13 +175,13 @@ export function createMeasuringTape(
             caseLength: 1,
             cornerLength: -1,
             lockPlace: -1,
-            lockLength: -0.5 * SLOT,
+            lockLength: -0.5 * button.slot,
           },
           minimum: 0,
           reason: "The lock button ends before the case's front corner.",
         },
         {
-          terms: { lockPlace: 1, caseLength: -0.2, lockLength: -0.5 * SLOT },
+          terms: { lockPlace: 1, caseLength: -back.at(-1)!.along, lockLength: -0.5 * button.slot },
           minimum: 0,
           reason: "The lock button starts on the flat of the case's top.",
         },
@@ -215,11 +216,7 @@ export function createMeasuringTape(
       // From the slot round the back and the bottom to the mouth.
       rim("caseBack", [
         { x: slotBack, y: caseHeight },
-        corner(0.2, 1),
-        corner(0.05, 0.86),
-        corner(0, 0.5),
-        corner(0.05, 0.14),
-        corner(0.2, 0),
+        ...[...round].reverse(),
         { x: frontCorner, y: 0 },
         { x: caseLength, y: cornerLow },
         { x: caseLength, y: mouthLow },
@@ -232,7 +229,7 @@ export function createMeasuringTape(
             outer: bladeOutline,
             depth: leafLength,
           },
-          color: "#e8c93a",
+          color: painted.tape,
           density: MATERIAL_DENSITIES.steel,
           surface: "steel",
         }),
@@ -245,7 +242,7 @@ export function createMeasuringTape(
           height: sum(sum(hookDrop, bladeCurve), bladeThickness),
           depth: hookThickness,
         },
-        color: "#b9bec4",
+        color: painted.hook,
         density: MATERIAL_DENSITIES.steel,
         surface: "steel",
       },
@@ -259,25 +256,25 @@ export function createMeasuringTape(
               0,
               buttonHalf,
               scaled(0.5, lockLength),
-              scaled(0.1, lockLength),
+              scaled(button.edge, lockLength),
             ),
             chamferedSection(
               "xz",
               wall,
               buttonHalf,
               scaled(0.5, lockLength),
-              scaled(0.1, lockLength),
+              scaled(button.edge, lockLength),
             ),
             chamferedSection(
               "xz",
               sum(wall, buttonRise),
-              scaled(0.8, buttonHalf),
-              scaled(0.42, lockLength),
-              scaled(0.1, lockLength),
+              scaled(button.topWidth, buttonHalf),
+              scaled(button.topLength / 2, lockLength),
+              scaled(button.edge, lockLength),
             ),
           ],
         },
-        color: "#2f3338",
+        color: painted.button,
         density: MATERIAL_DENSITIES.abs,
       },
     ],
@@ -340,8 +337,8 @@ export function createMeasuringTape(
       {
         id: "bladeLockPush",
         at: { part: "lockButton", align: { y: "max" } },
-        width: scaled(1.6, buttonHalf),
-        depth: scaled(0.84, lockLength),
+        width: scaled(2 * button.topWidth, buttonHalf),
+        depth: scaled(button.topLength, lockLength),
       },
       {
         id: "caseGrip",
@@ -384,8 +381,3 @@ type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Corner = Readonly<{ x: Value; y: Value }>;
 
 type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
-
-const CASE: string = "#d7b52c";
-
-/** The slot round the lock button, as a share of the button's length. */
-const SLOT: number = 1.04;

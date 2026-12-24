@@ -11,6 +11,7 @@ import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { keyBladeOutline } from "../device-parts/keyBladeOutline";
 import { roundedOutline } from "../device-parts/roundedOutline";
+import { KEY_RING_COLORS } from "./KEY_RING_COLORS";
 import { KEY_RING_UNITS } from "./KEY_RING_UNITS";
 
 /**
@@ -23,7 +24,9 @@ export function createKeyRingArchetype(
   params: AutoMovieArchetypeKeyRing.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeKeyRing.Affordance, Dimension> {
+  const painted = { ...KEY_RING_COLORS, ...params.colors };
   const ringDiameter = quantity<Dimension>("ringDiameter");
+  const root = quantity<Dimension>("bladeRoot");
   const wireDiameter = quantity<Dimension>("wireDiameter");
   const keyLength = quantity<Dimension>("keyLength");
   const keyWidth = quantity<Dimension>("keyWidth");
@@ -39,10 +42,10 @@ export function createKeyRingArchetype(
   const hangs = difference(quantity<Dimension>("holeSetback"), bowEnd);
   const holeX = sum(hangs, hole);
   const holeFar = sum(hangs, holeDiameter);
-  const bladeRoot = difference(bowEnd, scaled(ROOT, keyWidth));
+  const bladeRoot = difference(bowEnd, root);
   const bladeLength = sum(
     difference(keyLength, bowLength),
-    scaled(ROOT, keyWidth),
+    root,
   );
   const count = params.keyCount;
   const keys = Array.from({ length: count }, (_, index) => index);
@@ -59,27 +62,32 @@ export function createKeyRingArchetype(
       // Every row divides one length or orders the widths along one key.
       [
         {
-          terms: { keyLength: 1, bowLength: -1.5 },
+          terms: { keyLength: 1, bowLength: -1 },
           minimum: 0,
           reason: "The blade reaches out of the bow.",
         },
         {
-          terms: { bowLength: 1, keyWidth: -2 * CORNER },
+          terms: { bowLength: 1, cornerRadius: -2 },
           minimum: 0,
           reason: "The bow is long enough for its round corners.",
         },
         {
-          terms: { bowLength: 1, holeSetback: -1, holeDiameter: -1.1 },
+          terms: { keyWidth: 1, cornerRadius: -2 },
+          minimum: 0,
+          reason: "The bow is wide enough for its round corners.",
+        },
+        {
+          terms: { bowLength: 1, holeSetback: -1, holeDiameter: -1 },
           minimum: 0,
           reason: "The bow closes round its hole.",
         },
         {
-          terms: { keyWidth: 1, holeDiameter: -1.1 },
+          terms: { keyWidth: 1, holeDiameter: -1 },
           minimum: 0,
           reason: "The bow closes round its hole.",
         },
         {
-          terms: { holeDiameter: 1, wireDiameter: -1.2 },
+          terms: { holeDiameter: 1, wireDiameter: -1, play: -1 },
           minimum: 0,
           reason: "The wire passes the hole of each bow.",
         },
@@ -99,6 +107,9 @@ export function createKeyRingArchetype(
         holeDiameter: scaled(0.34, keyWidth),
         holeSetback: scaled(0.08, keyWidth),
         bladeWidth: scaled(0.36, keyWidth),
+        bladeRoot: scaled(0.04, keyWidth),
+        cornerRadius: scaled(0.35, keyWidth),
+        play: scaled(0.05, wireDiameter),
       },
     ),
     stands: true,
@@ -118,21 +129,25 @@ export function createKeyRingArchetype(
           radius: ringRadius,
           tube: scaled(0.5, wireDiameter),
         },
-        color: "#b9bcc2",
+        color: painted.ring,
       },
       ...keys.flatMap((index) => [
         extrudedPart<Dimension>(
           `key${index}Bow`,
-          roundedOutline(bowLength, keyWidth, scaled(CORNER, keyWidth)),
+          roundedOutline(bowLength, keyWidth, quantity("cornerRadius")),
           keyThickness,
-          "#c8a24a",
+          painted.bow,
           [circleOutline(hole, { x: holeX, y: 0 })],
         ),
         extrudedPart<Dimension>(
           `key${index}Blade`,
-          keyBladeOutline(bladeLength, quantity<Dimension>("bladeWidth")),
+          keyBladeOutline(
+            bladeLength,
+            quantity<Dimension>("bladeWidth"),
+            params.blade,
+          ),
           keyThickness,
-          "#b9bcc2",
+          painted.blade,
         ),
       ]),
     ],
@@ -142,8 +157,12 @@ export function createKeyRingArchetype(
         const parent = {
           part: "ring",
           turn: { y: scaled(index - (count - 1) / 2, keyStep) },
-          // A twentieth of the wire's girth stays free between wire and hole.
-          reach: { z: difference(ringRadius, scaled(0.55, wireDiameter)) },
+          reach: {
+            z: difference(
+              ringRadius,
+              sum(scaled(0.5, wireDiameter), quantity<Dimension>("play")),
+            ),
+          },
         };
         const facing = {
           out: { x: 0, y: -1, z: 0 },
@@ -216,12 +235,6 @@ export function createKeyRingArchetype(
 }
 
 type Dimension = AutoMovieArchetypeKeyRing.Dimension;
-
-/** Radius of a bow's round corners, as a share of the key's width. */
-const CORNER: number = 0.35;
-
-/** How far a blade runs into its bow, as a share of the key's width. */
-const ROOT: number = 0.04;
 
 /** The two parts of one key. */
 const keyParts = (index: number): [string, string] => [

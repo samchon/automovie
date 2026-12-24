@@ -7,6 +7,8 @@ import type {
 
 import { HEADPHONES_UNITS } from "../../../internal/headphones/HEADPHONES_UNITS";
 import { createHeadphonesArchetype } from "../../../internal/headphones/createHeadphonesArchetype";
+import { HEADPHONES_BUILD } from "../../../internal/headphones/HEADPHONES_BUILD";
+import { HEADPHONES_COLORS } from "../../../internal/headphones/HEADPHONES_COLORS";
 
 /** Declares over-ear and on-ear headphones with a sliding band. */
 export namespace AutoMovieArchetypeHeadphones {
@@ -83,10 +85,58 @@ export namespace AutoMovieArchetypeHeadphones {
    */
   export type Dimension = AuthoredDimension | "padThickness" | "crownPad";
 
+  /** What of headphones has a colour of its own. */
+  export type Colored = keyof typeof HEADPHONES_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = HEADPHONES_COLORS;
+
+  /** How headphones are made. */
+  export interface IBuild {
+    /** How far the band's sleeves reach down over the arms, in stretches. */
+    sleeve: number;
+
+    /** Radius of the arms, of the band's. */
+    arm: number;
+
+    /** The cup's shell from its outer face to its pad, at least two rows. */
+    shell: readonly IRing[];
+
+    /** How much of the arch the padding covers about its top, degrees. */
+    crown: number;
+
+    /** Density of the foam pads, of the other parts'. */
+    foam: number;
+  }
+
+  /** One ring of a cup's shell. */
+  export interface IRing {
+    /** Its place, of the cup's depth. */
+    at: number;
+
+    /** Its radius, of the cup's. */
+    radius: number;
+  }
+
+  /** The build of headphones whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = HEADPHONES_BUILD;
+
   /** Kind, source location, optional scene ID and the authored dimensions. */
   export interface IParams extends Record<AuthoredDimension, number> {
     /** Selects the form of the pads. */
     kind: Kind;
+
+    /**
+     * The form of the pads: a `ring` round an ear or a `flat` disc on it. Left out,
+     * it is that of the kind.
+     */
+    pads?: "ring" | "flat";
+
+    /** What they are made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;

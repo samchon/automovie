@@ -111,11 +111,11 @@ export function createRubberStamp(
         symmetry: "round",
         at: {
           part: null,
-          offset: { y: sum(base, scaled(0.65, handle)) },
+          offset: { y: sum(base, scaled(0.5, handle)) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         aperture: diameter,
-        length: scaled(0.7, handle),
+        length: handle,
       },
       {
         id: "stampFace",

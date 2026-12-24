@@ -7,6 +7,7 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { WOODWORKING_TOOLS_COLORS } from "./WOODWORKING_TOOLS_COLORS";
 import { WOODWORKING_TOOLS_OPTIONS } from "./WOODWORKING_TOOLS_OPTIONS";
 import { WOODWORKING_TOOLS_UNITS } from "./WOODWORKING_TOOLS_UNITS";
 
@@ -23,7 +24,8 @@ export function createSandingBlock(
   AutoMovieArchetypeWoodworkingTool.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, colors, ...fixed } = params;
+  const painted = { ...WOODWORKING_TOOLS_COLORS, ...colors };
   const blockLength = { dimension: "blockLength" } as const;
   const blockWidth = { dimension: "blockWidth" } as const;
   const blockHeight = { dimension: "blockHeight" } as const;
@@ -88,7 +90,7 @@ export function createSandingBlock(
       {
         id: "sheet",
         shape: { type: "extrusion", outer: sheetOutline, depth: blockWidth },
-        color: "#3b2f2a",
+        color: painted.sheet,
         density: MATERIAL_DENSITIES.paper,
       },
       {
@@ -107,7 +109,7 @@ export function createSandingBlock(
             ),
           ],
         },
-        color: "#b58b5a",
+        color: painted.block,
         density: MATERIAL_DENSITIES.beech,
       },
     ],

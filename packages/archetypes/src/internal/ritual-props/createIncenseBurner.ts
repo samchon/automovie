@@ -9,6 +9,8 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { RITUAL_PROPS_BUILDS } from "./RITUAL_PROPS_BUILDS";
+import { RITUAL_PROPS_COLORS } from "./RITUAL_PROPS_COLORS";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";
 
@@ -17,34 +19,16 @@ type Dimension = AutoMovieArchetypeRitualProps.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
 
-const BRONZE: string = "#8a6d3b";
-
-/** The floor's radius as a share of the widest radius. */
-const FLOOR: number = 0.72;
-
-/** How far each foot stands from the axis, as a share of the diameter. */
-const STANCE: number = 0.27;
-
-/** The wall round the ash: shares of the ash's depth and the widest radius. */
-const ROUND_ASH: readonly (readonly [up: number, out: number])[] = [
-  [0, FLOOR],
-  [0.35, 0.9],
-  [0.7, 0.98],
-  [1, 1],
-];
-
-/** The wall above the ash: shares of the way to the rim and of the radius. */
-const ROUND_MOUTH: readonly (readonly [up: number, out: number])[] = [
-  [0.5, 0.98],
-  [1, 0.91],
-];
-
 /** A bronze bowl on three feet, filled with ash where a stick is planted. */
 export function createIncenseBurner(
   params: AutoMovieArchetypeRitualProps.IIncenseBurnerParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, colors, build: made, ...fixed } = params;
+  const build = { ...RITUAL_PROPS_BUILDS.incenseBurner, ...made };
+  const painted = { ...RITUAL_PROPS_COLORS, ...colors };
+  /** The floor's radius as a share of the widest radius. */
+  const floorShare = build.body[0]!.radius;
   const diameter = { dimension: "diameter" } as const;
   const height = { dimension: "height" } as const;
   const wall = { dimension: "wallThickness" } as const;
@@ -69,7 +53,7 @@ export function createIncenseBurner(
       radius: scaled(0.5, footDiameter),
       height: footHeight,
     },
-    color: BRONZE,
+    color: painted.bowl,
   });
   const stand = (
     name: string,
@@ -79,7 +63,7 @@ export function createIncenseBurner(
       part: "floor",
       align: { y: "min" },
       turn: { y: turn },
-      reach: { x: scaled(STANCE, diameter) },
+      reach: { x: scaled(build.feet / 2, diameter) },
     },
     child: { part: name, align: { y: "max" } },
   });
@@ -99,7 +83,7 @@ export function createIncenseBurner(
       },
       constraints: [
         {
-          terms: { diameter: FLOOR, wallThickness: -2 },
+          terms: { diameter: floorShare, wallThickness: -2 },
           minimum: 0,
           reason: "The wall leaves room for ash above the floor.",
         },
@@ -109,7 +93,7 @@ export function createIncenseBurner(
           reason: "The ash stays inside the bowl.",
         },
         {
-          terms: { diameter: FLOOR - 2 * STANCE, footDiameter: -1 },
+          terms: { diameter: floorShare - build.feet, footDiameter: -1 },
           minimum: 0,
           reason: "The three feet stand under the floor.",
         },
@@ -121,42 +105,42 @@ export function createIncenseBurner(
         shape: {
           type: "tube",
           stations: [
-            { y: footHeight, outer: scaled(FLOOR, radius) },
-            { y: floorTop, outer: scaled(FLOOR, radius) },
+            { y: footHeight, outer: scaled(floorShare, radius) },
+            { y: floorTop, outer: scaled(floorShare, radius) },
           ],
         },
-        color: BRONZE,
+        color: painted.bowl,
       },
       {
         id: "wall",
         shape: {
           type: "tube",
           stations: [
-            ...ROUND_ASH.map(([up, out]) => ({
-              y: inAsh(up),
-              outer: scaled(out, radius),
-              inner: inner(out),
+            ...build.body.map((row) => ({
+              y: inAsh(row.at),
+              outer: scaled(row.radius, radius),
+              inner: inner(row.radius),
             })),
-            ...ROUND_MOUTH.map(([up, out]) => ({
-              y: toRim(up),
-              outer: scaled(out, radius),
-              inner: inner(out),
+            ...build.mouth.map((row) => ({
+              y: toRim(row.at),
+              outer: scaled(row.radius, radius),
+              inner: inner(row.radius),
             })),
           ],
         },
-        color: BRONZE,
+        color: painted.bowl,
       },
       {
         id: "ash",
         shape: {
           type: "tube",
-          stations: ROUND_ASH.map(([up, out]) => ({
-            y: inAsh(up),
-            outer: inner(out),
+          stations: build.body.map((row) => ({
+            y: inAsh(row.at),
+            outer: inner(row.radius),
           })),
         },
-        color: "#b7b2a8",
-        density: ASH_DENSITY,
+        color: painted.ash,
+        density: build.ash,
       },
       foot("footA"),
       foot("footB"),
@@ -174,6 +158,3 @@ export function createIncenseBurner(
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }
-
-/** The authored relative density of loose ash to bronze. */
-const ASH_DENSITY: number = 0.07;

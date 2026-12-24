@@ -162,11 +162,11 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "deskMonitor-gap-on-single": fault({ screenGap: 0.02 }, OTHER_KIND_REASON),
   "deskMonitor-bezel-over-width": fault(
-    { panelWidth: 0.02 },
+    { panelWidth: 0.015 },
     "The bezel leaves a screen across the panel.",
   ),
   "deskMonitor-bezel-over-height": fault(
-    { panelHeight: 0.02 },
+    { panelHeight: 0.015 },
     "The bezel leaves a screen down the panel.",
   ),
   "deskMonitor-panel-on-base": {
@@ -174,7 +174,7 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: true,
   },
   "deskMonitor-column-out-of-sleeve": fault(
-    { columnTravel: 0.15 },
+    { columnTravel: 0.17 },
     "The raised column stays in its sleeve.",
   ),
   "deskMonitor-head-in-sleeve": fault(

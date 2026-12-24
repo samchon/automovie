@@ -9,6 +9,8 @@ import { RITUAL_PROPS_BANDS } from "../../../internal/ritual-props/RITUAL_PROPS_
 import { RITUAL_PROPS_REFERENCE } from "../../../internal/ritual-props/RITUAL_PROPS_REFERENCE";
 import { RITUAL_PROPS_UNITS } from "../../../internal/ritual-props/RITUAL_PROPS_UNITS";
 import { createRitualPropsArchetype } from "../../../internal/ritual-props/createRitualPropsArchetype";
+import { RITUAL_PROPS_BUILDS } from "../../../internal/ritual-props/RITUAL_PROPS_BUILDS";
+import { RITUAL_PROPS_COLORS } from "../../../internal/ritual-props/RITUAL_PROPS_COLORS";
 
 /**
  * Declares props of contemplative practice: a meditation cushion, a prayer
@@ -122,16 +124,121 @@ export namespace AutoMovieArchetypeRitualProps {
     | IncenseStickDimension
     | IncenseBurnerDimension;
 
+  /** What of the props has a colour of its own. */
+  export type Colored = keyof typeof RITUAL_PROPS_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = RITUAL_PROPS_COLORS;
+
+  /** One ring of a round body. */
+  export interface IRing {
+    /** Its place, of the height that its text names. */
+    at: number;
+
+    /** Its radius, of the widest. */
+    radius: number;
+  }
+
+  /** How a cushion is sewn. Places are of its height; the upper half mirrors the lower. */
+  export interface ICushionBuild {
+    /** The panel from its flat face out to the piping. */
+    panel: readonly IRing[];
+
+    /** The piping round the panel. */
+    piping: readonly IRing[];
+
+    /** The side from the lower piping to the upper one. */
+    side: readonly IRing[];
+  }
+
+  /** What is woven into a mat. */
+  export interface IMatBuild {
+    /** Where the border runs, in from every edge, of the mat's width. */
+    border: IBorder;
+
+    /** The arch's outline from the mat's middle, counterclockwise. */
+    arch: readonly IWoven[];
+
+    /** The row of tassels on each end. */
+    tassels: ITassels;
+  }
+
+  /** A border's outer and inner edge. */
+  export interface IBorder {
+    from: number;
+    to: number;
+  }
+
+  /** A corner of the woven arch. */
+  export interface IWoven {
+    /** Toward `+X`, of the mat's width. */
+    across: number;
+
+    /** Toward the far end, of the mat's length. */
+    along: number;
+  }
+
+  /** The tassels of one end. */
+  export interface ITassels {
+    /** How many hang there. */
+    count: number;
+
+    /** The width of each, of the step from one to the next. */
+    width: number;
+
+    /** Their length, of the mat's. */
+    length: number;
+
+    /** The woven edge they hang from, of their length. */
+    root: number;
+  }
+
+  /** How a burner is cast. */
+  export interface IBurnerBuild {
+    /** Its wall round the ash, of the ash's depth. The first ring is the floor's. */
+    body: readonly IRing[];
+
+    /** Its wall above the ash, of the way from there to the rim. */
+    mouth: readonly IRing[];
+
+    /** Diameter of the circle its feet stand on, of the burner's. */
+    feet: number;
+
+    /** Density of the loose ash, of the bronze's. */
+    ash: number;
+  }
+
+  /** The build of each kind that has one. */
+  export interface IBuilds {
+    /** A meditation cushion. */
+    meditationCushion: ICushionBuild;
+
+    /** A prayer mat. */
+    prayerMat: IMatBuild;
+
+    /** An incense burner. */
+    incenseBurner: IBurnerBuild;
+  }
+
+  /** The builds of props whose author states none; all of it is authored. */
+  export const BUILDS: Readonly<IBuilds> = RITUAL_PROPS_BUILDS;
+
   /** Source location, optional scene ID and cushion measurements. */
   export interface IMeditationCushionParams extends Record<
     MeditationCushionDimension,
     number
   > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
     /** Which prop. */
     kind: "meditationCushion";
+
+    /** What the cushion is made to, over {@link BUILDS}. */
+    build?: Partial<ICushionBuild>;
 
     /** Scene object ID, defaulting to `meditationCushion`. */
     id?: string;
@@ -142,11 +249,17 @@ export namespace AutoMovieArchetypeRitualProps {
     extends
       Record<Exclude<PrayerMatDimension, PrayerMatZone>, number>,
       Partial<Record<PrayerMatZone, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
     /** Which prop. */
     kind: "prayerMat";
+
+    /** What the mat is made to, over {@link BUILDS}. */
+    build?: Partial<IMatBuild>;
 
     /** Scene object ID, defaulting to `prayerMat`. */
     id?: string;
@@ -157,6 +270,9 @@ export namespace AutoMovieArchetypeRitualProps {
     IncenseStickDimension,
     number
   > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -172,11 +288,17 @@ export namespace AutoMovieArchetypeRitualProps {
     IncenseBurnerDimension,
     number
   > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
     /** Which prop. */
     kind: "incenseBurner";
+
+    /** What the burner is made to, over {@link BUILDS}. */
+    build?: Partial<IBurnerBuild>;
 
     /** Scene object ID, defaulting to `incenseBurner`. */
     id?: string;

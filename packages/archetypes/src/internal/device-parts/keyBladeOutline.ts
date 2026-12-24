@@ -18,7 +18,10 @@ import { KEY_BLADE_CORNERS } from "./KEY_BLADE_CORNERS";
 export function keyBladeOutline<D extends string>(
   length: Bind<D>,
   width: Bind<D>,
-  corners: typeof KEY_BLADE_CORNERS = KEY_BLADE_CORNERS,
+  corners: readonly {
+    readonly along: number;
+    readonly across: number;
+  }[] = KEY_BLADE_CORNERS,
 ): readonly IAutoMovieModelDeclaration.IBind<
   Pick<IAutoMovieVector3, "x" | "y">,
   D

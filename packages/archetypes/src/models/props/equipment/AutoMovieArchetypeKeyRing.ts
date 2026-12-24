@@ -7,6 +7,7 @@ import type {
 
 import { KEY_RING_UNITS } from "../../../internal/key-ring/KEY_RING_UNITS";
 import { createKeyRingArchetype } from "../../../internal/key-ring/createKeyRingArchetype";
+import { KEY_RING_COLORS } from "../../../internal/key-ring/KEY_RING_COLORS";
 
 /** Declares a split ring of hanging keys. */
 export namespace AutoMovieArchetypeKeyRing {
@@ -34,17 +35,22 @@ export namespace AutoMovieArchetypeKeyRing {
   export type Affordance = "ringLoop" | "keyBow" | "keyBlade" | `key${number}`;
 
   /**
-   * What the author measures, and four sizes of a key that follow its width by
-   * authored shares where they are left out, metres: the bow's length along the
-   * key (`bowLength`), its hole (`holeDiameter`), the metal between the hole and
-   * the bow's end (`holeSetback`) and the blade's width (`bladeWidth`).
+   * What the author measures, and sizes that follow by authored shares where they
+   * are left out, metres. Of a key: the bow's length along the key (`bowLength`),
+   * its round corners (`cornerRadius`), its hole (`holeDiameter`), the metal
+   * between the hole and the bow's end (`holeSetback`), the blade's width
+   * (`bladeWidth`) and how far it runs into the bow (`bladeRoot`). `play` is the
+   * room between a key and the wire it hangs on.
    */
   export type Dimension =
     | AuthoredDimension
     | "bowLength"
     | "holeDiameter"
     | "holeSetback"
-    | "bladeWidth";
+    | "bladeWidth"
+    | "bladeRoot"
+    | "cornerRadius"
+    | "play";
 
   /**
    * Sizes in metres, the turn round the ring from one key to the next and a
@@ -65,6 +71,21 @@ export namespace AutoMovieArchetypeKeyRing {
     | "swingTravel"
     | "mass";
 
+  /** What of a key ring has a colour of its own. */
+  export type Colored = keyof typeof KEY_RING_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = KEY_RING_COLORS;
+
+  /** A corner of a key's blade. */
+  export interface ICut {
+    /** Its place along the blade from the bow, of the blade's length. */
+    along: number;
+
+    /** Its place across the blade from its middle, of the blade's width. */
+    across: number;
+  }
+
   /** Source location, optional scene ID, the key count and every dimension. */
   export interface IParams extends Record<AuthoredDimension, number> {
     location?: IAutoMovieCompilerLocation;
@@ -83,6 +104,21 @@ export namespace AutoMovieArchetypeKeyRing {
     holeSetback?: number;
     /** The blade's width; 0.36 of `keyWidth` when left out. */
     bladeWidth?: number;
+    /** How far the blade runs into the bow; 0.04 of `keyWidth` when left out. */
+    bladeRoot?: number;
+    /** Radius of the bow's corners; 0.35 of `keyWidth` when left out. */
+    cornerRadius?: number;
+    /** Room between key and wire; 0.05 of `wireDiameter` when left out. */
+    play?: number;
+
+    /**
+     * The blade's outline, counterclockwise from the lower corner of its shoulder.
+     * Left out, it is a pin-tumbler blade with five cuts.
+     */
+    blade?: readonly ICut[];
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Units of every dimension. */

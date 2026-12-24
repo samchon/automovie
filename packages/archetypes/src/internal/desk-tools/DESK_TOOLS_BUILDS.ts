@@ -4,9 +4,12 @@ import type { AutoMovieArchetypeDeskTools } from "../../models/props/household/A
 export const DESK_TOOLS_BUILDS: AutoMovieArchetypeDeskTools.IBuilds = {
   stapler: {
     post: 0.08,
+    pedestal: 0.8,
     anvil: 0.08,
-    magazine: { width: 0.42, height: 0.4, wall: 0.05 },
+    anvilDepth: 0.1,
+    magazine: { length: 0.98, width: 0.42, height: 0.4, wall: 0.05 },
     staples: 0.5,
+    strip: { width: 0.9, height: 0.8 },
     opening: 100,
     bodyColor: "#24272c",
     steelColor: "#b9bdc3",

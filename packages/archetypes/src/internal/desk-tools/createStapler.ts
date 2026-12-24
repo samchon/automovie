@@ -98,7 +98,7 @@ export function createStapler(
       },
       constraints: [
         {
-          terms: { length: 1, width: -2 },
+          terms: { length: 1, width: -0.5 },
           minimum: 0,
           reason: "The arm is longer than its round front.",
         },
@@ -110,7 +110,7 @@ export function createStapler(
         id: "pedestal",
         shape: {
           type: "box",
-          width: scaled(0.8, width),
+          width: scaled(build.pedestal, width),
           height: throat,
           depth: post,
         },
@@ -123,7 +123,7 @@ export function createStapler(
           type: "box",
           width: scaled(magazine.width, width),
           height: anvil,
-          depth: scaled(0.1, length),
+          depth: scaled(build.anvilDepth, length),
         },
         color: build.steelColor,
         surface: "steel",
@@ -143,7 +143,7 @@ export function createStapler(
             { x: scaled(-1, inner), y: deep },
             { x: scaled(-1, side), y: deep },
           ],
-          depth: scaled(0.98, length),
+          depth: scaled(magazine.length, length),
         },
         color: build.steelColor,
         surface: "steel",
@@ -153,8 +153,8 @@ export function createStapler(
         id: "staples",
         shape: {
           type: "box",
-          width: scaled(1.8, inner),
-          height: scaled(0.8, difference<Dimension>(deep, wall)),
+          width: scaled(2 * build.strip.width, inner),
+          height: scaled(build.strip.height, difference<Dimension>(deep, wall)),
           depth: scaled(build.staples, length),
         },
         color: build.steelColor,
@@ -178,7 +178,7 @@ export function createStapler(
       {
         parent: {
           part: null,
-          offset: { y: base, z: scaled(0.49, length) },
+          offset: { y: base, z: scaled(magazine.length / 2, length) },
         },
         child: { part: "anvil", align: { y: "min", z: "max" } },
       },
@@ -189,7 +189,7 @@ export function createStapler(
       {
         parent: {
           part: null,
-          offset: { y: sum(open, wall), z: scaled(0.49, length) },
+          offset: { y: sum(open, wall), z: scaled(magazine.length / 2, length) },
         },
         child: { part: "staples", align: { y: "min", z: "max" } },
       },
@@ -239,14 +239,15 @@ export function createStapler(
           offset: { y: sum(open, arm), z: scaled(0.25, length) },
         },
         width,
-        depth: scaled(0.3, length),
+        // The front half of the cap, away from the post.
+        depth: halfLength,
         rides: "capLift",
       },
       {
         id: "magazine",
         at: { part: null, offset: { y: sum(open, wall) } },
         width: scaled(2, inner),
-        depth: scaled(0.98, length),
+        depth: scaled(magazine.length, length),
         height: difference<Dimension>(deep, wall),
         rides: "pressTop",
       },

@@ -127,11 +127,11 @@ export const keyRingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "keyRing-blade-inside-bow": fault(
-    { keyLength: 0.03 },
+    { keyLength: 0.02 },
     "The blade reaches out of the bow.",
   ),
   "keyRing-wire-too-thick": fault(
-    { wireDiameter: 0.007 },
+    { wireDiameter: 0.0075 },
     "The wire passes the hole of each bow.",
   ),
   "keyRing-more-than-one-turn": fault(

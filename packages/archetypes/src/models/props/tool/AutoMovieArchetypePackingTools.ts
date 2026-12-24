@@ -10,6 +10,7 @@ import { PACKING_TOOLS_BANDS } from "../../../internal/packing-tools/PACKING_TOO
 import { PACKING_TOOLS_REFERENCE } from "../../../internal/packing-tools/PACKING_TOOLS_REFERENCE";
 import { PACKING_TOOLS_UNITS } from "../../../internal/packing-tools/PACKING_TOOLS_UNITS";
 import { createPackingToolsArchetype } from "../../../internal/packing-tools/createPackingToolsArchetype";
+import { TAPE_DISPENSER_BUILD } from "../../../internal/packing-tools/TAPE_DISPENSER_BUILD";
 
 /**
  * Declares packing tools: a retractable box cutter and a hand-held packing-tape
@@ -156,6 +157,9 @@ export namespace AutoMovieArchetypePackingTools {
     extends
       Record<PackingTapeDispenserDimension, number>,
       Partial<Record<PackingTapeDispenserOpenDimension, number>> {
+    /** How it is made, over {@link DISPENSER_BUILD}. */
+    build?: Partial<ITapeDispenserBuild>;
+
     /**
      * Points of the cutter across the tape.
      *
@@ -242,4 +246,62 @@ export namespace AutoMovieArchetypePackingTools {
 
   /** The making of a box cutter whose author states none. All of it is authored: none was measured. */
   export const CUTTER_BUILD: Readonly<IBoxCutterBuild> = BOX_CUTTER_BUILD;
+
+  /** How a tape dispenser is made. */
+  export interface ITapeDispenserBuild {
+    /** Depth of the bar that holds the cutter, of the cutter's. */
+    bar: number;
+
+    /** Height of the cutter's points, of its depth. */
+    tooth: number;
+
+    /** How far below the roller's axis the plate holds its pin, of its radius. */
+    gusset: number;
+
+    /** The densities, of the plastic frame's. */
+    density: IDispenserDensity;
+
+    /** The colours. */
+    paint: IDispenserPaint;
+  }
+
+  /** What each matter of a dispenser weighs, of the plastic frame's density. */
+  export interface IDispenserDensity {
+    /** The wound film. */
+    roll: number;
+
+    /** The hub, as hollow as it is. */
+    hub: number;
+
+    /** The axle, the pin and the cutter. */
+    steel: number;
+
+    /** The roller. */
+    rubber: number;
+  }
+
+  /** The colours of a dispenser, as `#rrggbb`. */
+  export interface IDispenserPaint {
+    /** Of the handle and the hub. */
+    handle: string;
+
+    /** Of the frame. */
+    frame: string;
+
+    /** Of the axle, the pin and the cutter. */
+    steel: string;
+
+    /** Of the wound tape. */
+    roll: string;
+
+    /** Of the tape that runs to the cutter. */
+    tape: string;
+
+    /** Of the roller. */
+    roller: string;
+  }
+
+  /** The making of a dispenser whose author states none; all of it is authored. */
+  export const DISPENSER_BUILD: Readonly<ITapeDispenserBuild> =
+    TAPE_DISPENSER_BUILD;
 }

@@ -15,14 +15,13 @@ import { sum } from "../authored-measures/sum";
 import { bentByShare } from "../bending-parts/bentByShare";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { HEADPHONES_BUILD } from "./HEADPHONES_BUILD";
+import { HEADPHONES_COLORS } from "./HEADPHONES_COLORS";
 import { HEADPHONES_UNITS } from "./HEADPHONES_UNITS";
 
 type Dimension = AutoMovieArchetypeHeadphones.Dimension;
 type Affordance = AutoMovieArchetypeHeadphones.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** Colours of the frame, the cup shells and the padding. */
-const COLORS = { band: "#1d1f22", cup: "#2c2f36", pad: "#14161a" } as const;
 
 /** The two sides, the wearer's left toward `+X`. */
 const SIDES = [
@@ -42,7 +41,15 @@ export function createHeadphonesArchetype(
   params: AutoMovieArchetypeHeadphones.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { spread, ...sizes } = params;
+  const {
+    spread,
+    build: made,
+    colors,
+    pads = params.kind === "overEar" ? "ring" : "flat",
+    ...sizes
+  } = params;
+  const build = { ...HEADPHONES_BUILD, ...made };
+  const painted = { ...HEADPHONES_COLORS, ...colors };
   const springy: boolean = spread !== undefined;
   const width = quantity("width");
   const cupDiameter = quantity("cupDiameter");
@@ -71,19 +78,18 @@ export function createHeadphonesArchetype(
     {
       id: "band",
       shape: { type: "path", radius: band, points: [arch(0, 180, 24)] },
-      color: COLORS.band,
+      color: painted.band,
     },
     {
       id: "crownPad",
       shape: {
         type: "path",
         radius: crownPad,
-        points: [arch(60, 120, 8)],
+        points: [arch(90 - build.crown / 2, 90 + build.crown / 2, 8)],
       },
-      color: COLORS.pad,
+      color: painted.pad,
       surface: "fabric",
-      // Authored, against the other parts: foam pads.
-      density: 0.2,
+      density: build.foam,
     },
     ...SIDES.flatMap(({ side, sign }): Node<IAutoMovieModelElement>[] => [
       {
@@ -95,18 +101,18 @@ export function createHeadphonesArchetype(
             part: null,
             offset: {
               x: scaled(sign, armX),
-              y: difference(archY, scaled(1.25, stretch)),
+              y: difference(archY, scaled(build.sleeve, stretch)),
             },
           },
           to: { part: null, offset: { x: scaled(sign, armX), y: archY } },
         },
-        color: COLORS.band,
+        color: painted.band,
       },
       {
         id: `arm${side}`,
         shape: {
           type: "strut",
-          radius: scaled(0.6, band),
+          radius: scaled(build.arm, band),
           from: {
             part: null,
             offset: {
@@ -116,35 +122,33 @@ export function createHeadphonesArchetype(
           },
           to: { part: null, offset: { x: scaled(sign, armX), y: archY } },
         },
-        color: "#8a8d91",
+        color: painted.arm,
         surface: "steel",
       },
       {
         id: `cup${side}`,
         shape: {
           type: "tube",
-          stations: [
-            { y: 0, outer: scaled(0.8, cupRadius) },
-            { y: scaled(0.3, cupDepth), outer: cupRadius },
-            { y: cupDepth, outer: cupRadius },
-          ],
+          stations: build.shell.map((row) => ({
+            y: scaled(row.at, cupDepth),
+            outer: scaled(row.radius, cupRadius),
+          })),
         },
-        color: COLORS.cup,
+        color: painted.cup,
       },
       {
         id: `cushion${side}`,
         shape:
-          params.kind === "overEar"
+          pads === "ring"
             ? { type: "torus", radius: difference(cupRadius, pad), tube: pad }
             : {
                 type: "cylinder",
                 radius: difference(cupRadius, pad),
                 height: padThickness,
               },
-        color: COLORS.pad,
+        color: painted.pad,
         surface: "fabric",
-        // Authored, against the other parts: foam pads.
-        density: 0.2,
+        density: build.foam,
       },
     ]),
   ];
@@ -328,7 +332,7 @@ export function createHeadphonesArchetype(
         {
           terms: {
             cupDiameter: 1,
-            padThickness: params.kind === "overEar" ? -2 : -1,
+            padThickness: pads === "ring" ? -2 : -1,
           },
           minimum: 0,
           reason: "A pad lies round within its cup's edge.",

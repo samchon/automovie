@@ -97,6 +97,12 @@ export namespace AutoMovieArchetypeDeskMonitor {
     /** The crossbar of two panels. */
     bar: IBar;
 
+    /** The panel in depth. */
+    panel: IPanel;
+
+    /** How far the edges of the stand are cut. */
+    edge: IEdges;
+
     /** The power button's place from the middle, of the panel's width. */
     button: number;
 
@@ -132,6 +138,27 @@ export namespace AutoMovieArchetypeDeskMonitor {
   export interface IBar {
     height: number;
     depth: number;
+  }
+
+  /** A panel in depth, of its thickness. */
+  export interface IPanel {
+    /** The closed housing behind the screen; the bezel stands before it. */
+    back: number;
+
+    /** The screen's glass on the housing. */
+    glass: number;
+  }
+
+  /** The bevels of a stand. */
+  export interface IEdges {
+    /** Of the base, of its thickness. */
+    base: number;
+
+    /** Of the tilt head, of the column's width. */
+    head: number;
+
+    /** Of the crossbar, of the column's width. */
+    bar: number;
   }
 
   /** The build of a monitor whose author states none; all of it is authored. */

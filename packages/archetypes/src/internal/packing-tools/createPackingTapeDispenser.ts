@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { TAPE_DISPENSER_BUILD } from "./TAPE_DISPENSER_BUILD";
 import { PACKING_TOOLS_OPTIONS } from "./PACKING_TOOLS_OPTIONS";
 import { PACKING_TOOLS_UNITS } from "./PACKING_TOOLS_UNITS";
 
@@ -31,7 +32,16 @@ export function createPackingTapeDispenser(
   AutoMovieArchetypePackingTools.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, teeth: points = 12, ...fixed } = params;
+  const {
+    kind: _kind,
+    location,
+    id,
+    teeth: points = TEETH,
+    build: made,
+    ...fixed
+  } = params;
+  const build = { ...TAPE_DISPENSER_BUILD, ...made };
+  const { density, paint } = build;
   const handleLength = { dimension: "handleLength" } as const;
   const handleWidth = { dimension: "handleWidth" } as const;
   const handleDepth = { dimension: "handleDepth" } as const;
@@ -68,7 +78,7 @@ export function createPackingTapeDispenser(
   const front = sum(rollerZ, wrap);
   const leadTop = sum(rollerY, leadLength);
   const barBack = difference(front, cutterDepth);
-  const barDepth = scaled(0.6, cutterDepth);
+  const barDepth = scaled(build.bar, cutterDepth);
   // The roller, not the plate, meets the box first.
   const plateFront = sum(rollerZ, half(roller));
 
@@ -112,7 +122,7 @@ export function createPackingTapeDispenser(
     { length: 2 * points + 1 },
     (_, i): Corner => ({
       x: scaled(0.5 - i / (2 * points), rollWidth),
-      y: i % 2 === 1 ? cutterDepth : scaled(0.8, cutterDepth),
+      y: i % 2 === 1 ? cutterDepth : scaled(1 - build.tooth, cutterDepth),
     }),
   );
   /** Turns a profile drawn with X forward and Y up into the frame's side view. */
@@ -216,7 +226,7 @@ export function createPackingTapeDispenser(
             },
           ],
         },
-        color: "#26292d",
+        color: paint.handle,
       },
       {
         id: "saddle",
@@ -230,7 +240,7 @@ export function createPackingTapeDispenser(
           ],
           depth: handleDepth,
         },
-        color: FRAME,
+        color: paint.frame,
       },
       {
         id: "plate",
@@ -239,7 +249,7 @@ export function createPackingTapeDispenser(
           outer: [
             { x: negative(halfDepth), y: saddleTop },
             { x: halfDepth, y: saddleTop },
-            { x: rollerZ, y: difference(rollerY, scaled(0.7, roller)) },
+            { x: rollerZ, y: difference(rollerY, scaled(build.gusset, roller)) },
             { x: plateFront, y: rollerY },
             { x: plateFront, y: sum(leadTop, frame) },
             { x: scaled(2, axle), y: sum(hubY, scaled(3, axle)) },
@@ -247,7 +257,7 @@ export function createPackingTapeDispenser(
           ],
           depth: frame,
         },
-        color: FRAME,
+        color: paint.frame,
       },
       {
         id: "axle",
@@ -257,13 +267,12 @@ export function createPackingTapeDispenser(
           from: shaft(negative(plateInner), hubY, 0),
           to: shaft(halfRoll, hubY, 0),
         },
-        color: STEEL,
-        density: STEEL_DENSITY,
+        color: paint.steel,
+        density: density.steel,
         surface: "steel",
       },
-      // Authored, against the frame: wound film, then a hollow hub.
-      ring("roll", roll, core, "#c9a25e", { density: 0.8 }),
-      ring("hub", core, axle, "#26292d", { density: 0.35 }),
+      ring("roll", roll, core, paint.roll, { density: density.roll }),
+      ring("hub", core, axle, paint.handle, { density: density.hub }),
       {
         id: "pin",
         shape: {
@@ -272,12 +281,12 @@ export function createPackingTapeDispenser(
           from: shaft(negative(plateInner), rollerY, rollerZ),
           to: shaft(halfRoll, rollerY, rollerZ),
         },
-        color: STEEL,
-        density: STEEL_DENSITY,
+        color: paint.steel,
+        density: density.steel,
         surface: "steel",
       },
-      ring("roller", roller, pin, "#3a3d41", {
-        density: RUBBER_DENSITY,
+      ring("roller", roller, pin, paint.roller, {
+        density: density.rubber,
         surface: "rubber",
       }),
       {
@@ -306,7 +315,7 @@ export function createPackingTapeDispenser(
           ],
           depth: rollWidth,
         },
-        color: "#d8b877",
+        color: paint.tape,
       },
       {
         id: "cutterBar",
@@ -320,7 +329,7 @@ export function createPackingTapeDispenser(
           ],
           depth: sum(plateOuter, halfRoll),
         },
-        color: FRAME,
+        color: paint.frame,
       },
       {
         id: "cutter",
@@ -333,8 +342,8 @@ export function createPackingTapeDispenser(
           ],
           depth: cutterThickness,
         },
-        color: STEEL,
-        density: STEEL_DENSITY,
+        color: paint.steel,
+        density: density.steel,
         surface: "steel",
       },
     ],
@@ -430,13 +439,9 @@ type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Corner = Readonly<{ x: Value; y: Value }>;
 
 type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
-const FRAME: string = "#b3261e";
 
-const STEEL: string = "#aeb4bb";
+/** Points of the cutter where the author states no number; authored. */
+const TEETH: number = 12;
 
 /** Straight edges of the tape's half turn round the roller. */
 const WRAP: number = 24;
-/** The authored relative densities of steel and rubber to the plastic frame. */
-const STEEL_DENSITY: number = 7;
-
-const RUBBER_DENSITY: number = 1.2;

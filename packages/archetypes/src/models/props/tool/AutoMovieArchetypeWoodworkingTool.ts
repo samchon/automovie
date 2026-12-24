@@ -9,6 +9,8 @@ import { WOODWORKING_TOOLS_BANDS } from "../../../internal/woodworking-tools/WOO
 import { WOODWORKING_TOOLS_REFERENCE } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_REFERENCE";
 import { WOODWORKING_TOOLS_UNITS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_UNITS";
 import { createWoodworkingToolArchetype } from "../../../internal/woodworking-tools/createWoodworkingToolArchetype";
+import { WOODWORKING_TOOLS_BUILDS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_BUILDS";
+import { WOODWORKING_TOOLS_COLORS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_COLORS";
 
 /**
  * Declares woodworking tools: a sanding block, a retractable measuring tape
@@ -129,11 +131,77 @@ export namespace AutoMovieArchetypeWoodworkingTool {
     | MeasuringTapeDimension
     | ChiselDimension;
 
+  /** What of the tools has a colour of its own. */
+  export type Colored = keyof typeof WOODWORKING_TOOLS_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = WOODWORKING_TOOLS_COLORS;
+
+  /** How a measuring tape is made. */
+  export interface ITapeBuild {
+    /** The round back of its case, from the flat bottom to the flat top. */
+    back: readonly ICaseCorner[];
+
+    /** Its lock button. */
+    button: ILockButton;
+  }
+
+  /** A corner of the case's side view. */
+  export interface ICaseCorner {
+    /** Its place from the back, of the case's length. */
+    along: number;
+
+    /** Its height, of the case's. */
+    up: number;
+  }
+
+  /** A lock button in its slot. */
+  export interface ILockButton {
+    /** Length of the slot, of the button's. */
+    slot: number;
+
+    /** Width of the button, of the case's inside. */
+    width: number;
+
+    /** Width of its top, of its own. */
+    topWidth: number;
+
+    /** Length of its top, of its own. */
+    topLength: number;
+
+    /** Its cut corners, of its length. */
+    edge: number;
+  }
+
+  /** The turned handle of a chisel, in lengths of the handle from the butt. */
+  export interface IChiselBuild {
+    /** Where it has its whole width. */
+    butt: number;
+
+    /** Where its waist lies. */
+    waist: number;
+  }
+
+  /** The build of each kind that has one. */
+  export interface IBuilds {
+    /** A measuring tape. */
+    measuringTape: ITapeBuild;
+
+    /** A chisel. */
+    chisel: IChiselBuild;
+  }
+
+  /** The builds of tools whose author states none; all of it is authored. */
+  export const BUILDS: Readonly<IBuilds> = WOODWORKING_TOOLS_BUILDS;
+
   /** Source location, optional scene ID and sanding-block measurements. */
   export interface ISandingBlockParams extends Record<
     SandingBlockDimension,
     number
   > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -149,11 +217,17 @@ export namespace AutoMovieArchetypeWoodworkingTool {
     MeasuringTapeDimension,
     number
   > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
     /** Which woodworking tool. */
     kind: "measuringTape";
+
+    /** What the tape is made to, over {@link BUILDS}. */
+    build?: Partial<ITapeBuild>;
 
     /** How many leaves the blade is drawn as. */
     leaves: number;
@@ -164,11 +238,17 @@ export namespace AutoMovieArchetypeWoodworkingTool {
 
   /** Source location, optional scene ID and chisel measurements. */
   export interface IChiselParams extends Record<ChiselDimension, number> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
     /** Which woodworking tool. */
     kind: "chisel";
+
+    /** What the chisel is made to, over {@link BUILDS}. */
+    build?: Partial<IChiselBuild>;
 
     /** Scene object ID, defaulting to `chisel`. */
     id?: string;

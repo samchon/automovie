@@ -175,14 +175,23 @@ export namespace AutoMovieArchetypeDeskTools {
     /** Depth of the post the arm turns on, of the length. */
     post: number;
 
+    /** Width of that post, of the stapler's. */
+    pedestal: number;
+
     /** Height of the anvil, of the throat's. */
     anvil: number;
+
+    /** Depth of the anvil, of the stapler's length. */
+    anvilDepth: number;
 
     /** The channel that holds the staples. */
     magazine: IMagazine;
 
     /** Length of the strip of staples in it, of the stapler's. */
     staples: number;
+
+    /** How the strip fills the channel. */
+    strip: IStrip;
 
     /** How far the cap lifts off the magazine, degrees. */
     opening: number;
@@ -197,8 +206,20 @@ export namespace AutoMovieArchetypeDeskTools {
     capColor: string;
   }
 
+  /** A strip of staples in its channel. */
+  export interface IStrip {
+    /** Its width, of the channel's inside. */
+    width: number;
+
+    /** Its height, of the channel's inside. */
+    height: number;
+  }
+
   /** A stapler's magazine. */
   export interface IMagazine {
+    /** Its length, of the stapler's. */
+    length: number;
+
     /** Its width, of the stapler's. */
     width: number;
 
