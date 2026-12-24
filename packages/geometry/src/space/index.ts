@@ -1,5 +1,6 @@
 export * from "./AutoMovieGeometryGroundImprint";
 export * from "./AutoMovieGeometryLayoutCheck";
+export * from "./AutoMovieGeometryRest";
 export * from "./AutoMovieGeometryRoutePlan";
 export * from "./AutoMovieGeometrySpace";
 export * from "./AutoMovieGeometrySurfaceMarks";
