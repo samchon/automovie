@@ -12,10 +12,8 @@ import type {
 
 import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 } from "../../../math/algebra/AutoMovieGeometryVector3";
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
 import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
-
-const prepareResolvePose = SharedKinematics.prepareResolvePose;
+import { prepareResolvePose } from "../../pose-resolution/prepareResolvePose";
 
 const multiply = AutoMovieGeometryQuaternion.multiply;
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;

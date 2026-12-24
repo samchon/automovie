@@ -8,7 +8,6 @@ import type { ISampleClipSequence as internalISampleClipSequence } from "../inte
 import { prepareClipSequence as internalPrepareClipSequence } from "../internal/keyframes/clip-playback/prepareClipSequence";
 import { prepareSampleClip as internalPrepareSampleClip } from "../internal/keyframes/clip-playback/prepareSampleClip";
 import { prepareSampleClipSequence as internalPrepareSampleClipSequence } from "../internal/keyframes/clip-playback/prepareSampleClipSequence";
-import { prepareTracks as internalPrepareTracks } from "../internal/keyframes/clip-playback/prepareTracks";
 import { prepareLerp as internalPrepareLerp } from "../internal/keyframes/envelopes/prepareLerp";
 import { prepareEase as internalPrepareEase } from "../internal/keyframes/motion-sampling/prepareEase";
 import { prepareNativePlaybackTime as internalPrepareNativePlaybackTime } from "../internal/keyframes/motion-sampling/prepareNativePlaybackTime";
@@ -32,5 +31,4 @@ export namespace AutoMovieGeometryKeyframesOperations {
   export const preparePlaybackTime = internalPreparePlaybackTime;
   export const prepareSampleClip = internalPrepareSampleClip;
   export const prepareSampleClipSequence = internalPrepareSampleClipSequence;
-  export const prepareTracks = internalPrepareTracks;
 }

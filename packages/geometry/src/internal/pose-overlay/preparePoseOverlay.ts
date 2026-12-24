@@ -7,18 +7,16 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import { AutoMovieGeometrySkeletonBonesOperations } from "../../operations/AutoMovieGeometrySkeletonBonesOperations";
 import type { IPoseFrameReaders } from "../kinematics/forward-kinematics/IPoseFrameReaders";
-type IPoseFrames = SharedKinematics.IPoseFrames;
+import type { IPoseFrames } from "../kinematics/forward-kinematics/IPoseFrames";
 import type { IPreparedPoseDemand } from "../kinematics/forward-kinematics/IPreparedPoseDemand";
-type IPreparedRigJoint = SharedKinematics.IPreparedRigJoint;
+import type { IPreparedRigJoint } from "../kinematics/forward-kinematics/IPreparedRigJoint";
 import type { IPreparedSkeletonRig } from "../kinematics/forward-kinematics/IPreparedSkeletonRig";
-const createIdentityArticulations = SharedKinematics.createIdentityArticulations;
+import { createIdentityArticulations } from "../kinematics/forward-kinematics/createIdentityArticulations";
 import { prepareComposePreparedPose } from "../kinematics/forward-kinematics/prepareComposePreparedPose";
 import { preparePoseDemand } from "../kinematics/forward-kinematics/preparePoseDemand";
 import { prepareReadPoseFrameBones } from "../kinematics/forward-kinematics/prepareReadPoseFrameBones";
-
 import type { IEditBinding } from "./IEditBinding";
 import type { IEditSchedule } from "./IEditSchedule";
 import type { IEditWrite } from "./IEditWrite";

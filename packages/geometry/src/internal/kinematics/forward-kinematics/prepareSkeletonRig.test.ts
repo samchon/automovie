@@ -1,5 +1,3 @@
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
-import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -8,8 +6,9 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
+import { indexSkeletonTopology } from "./indexSkeletonTopology";
 import { prepareSkeletonRig } from "./prepareSkeletonRig";
 
 const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;

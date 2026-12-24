@@ -1,4 +1,5 @@
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
+import type { IPreparedRigJoint } from "./IPreparedRigJoint";
+
 /** A tuple joint's admission and its flat offset into the composed slots. */
 export interface IPoseTupleJoint {
   /**
@@ -12,4 +13,3 @@ export interface IPoseTupleJoint {
   readonly offset: number;
 }
 
-type IPreparedRigJoint = SharedKinematics.IPreparedRigJoint;

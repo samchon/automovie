@@ -7,10 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
-const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
-import { prepareSkeletonRig } from "./prepareSkeletonRig";
+import { indexSkeletonTopology } from "./indexSkeletonTopology";
 import { preparePoseBoneDemand } from "./preparePoseBoneDemand";
+import { prepareSkeletonRig } from "./prepareSkeletonRig";
 
 function link(
   bone: AutoMovieHumanoidBone,

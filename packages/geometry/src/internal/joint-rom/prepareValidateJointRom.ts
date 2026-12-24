@@ -8,14 +8,11 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
+import { prepareSwingTwistRange } from "../kinematics/swing-twist/prepareSwingTwistRange";
 import { ANGLE_PAST_RANGE } from "./ANGLE_PAST_RANGE";
-
-const prepareSwingTwistRange = AutoMovieGeometryKinematicsOperations.prepareSwingTwistRange;
-type IRomReport = AutoMovieGeometryJointRomOperations.IRomReport;
-const prepareFlexedRange = AutoMovieGeometryJointRomOperations.prepareFlexedRange;
-const prepareScanJointRom = AutoMovieGeometryJointRomOperations.prepareScanJointRom;
+import type { IRomReport } from "./IRomReport";
+import { prepareFlexedRange } from "./prepareFlexedRange";
+import { prepareScanJointRom } from "./prepareScanJointRom";
 
 /**
  * Prepare the check of a joint's angles against its range, reporting each that passes it by more

@@ -3,7 +3,9 @@ import type {
   IAutoMovieJointAxes,
 } from "@automovie/interface";
 
-import type { AutoMovieGeometryKinematicsOperations } from "../../../operations/AutoMovieGeometryKinematicsOperations";
+import type { IPoseFrameTables } from "./IPoseFrameTables";
+import type { IPreparedJointConvention } from "./IPreparedJointConvention";
+import type { IPreparedRigJoint } from "./IPreparedRigJoint";
 
 /** Snapshot the static rig independently of later skeleton edits. */
 export interface IPreparedSkeletonRig {
@@ -51,8 +53,3 @@ export interface IPreparedSkeletonRig {
   >;
 }
 
-type IPoseFrameTables = AutoMovieGeometryKinematicsOperations.IPoseFrameTables;
-
-type IPreparedRigJoint = AutoMovieGeometryKinematicsOperations.IPreparedRigJoint;
-
-type IPreparedJointConvention = AutoMovieGeometryKinematicsOperations.IPreparedJointConvention;

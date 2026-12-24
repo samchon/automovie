@@ -7,14 +7,12 @@ import type {
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
+import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
 import { validateAngleRange } from "./validateAngleRange";
 import { validateHelperClosures } from "./validateHelperClosures";
 import { validateHelperDrivers } from "./validateHelperDrivers";
 import { validateHelperFloors } from "./validateHelperFloors";
 import { validateTransformScalars } from "./validateTransformScalars";
-
-const validateClinicalJointAxesBasis = AutoMovieGeometryKinematicsOperations.validateClinicalJointAxesBasis;
 
 /**
  * Admit a skeleton's helpers against its bones.

@@ -6,7 +6,6 @@ import { smootherstepAcceleration as internalSmootherstepAcceleration } from "..
 import { smootherstepRate as internalSmootherstepRate } from "../internal/unit-step/smootherstepRate";
 import { smoothstep as internalSmoothstep } from "../internal/unit-step/smoothstep";
 import { smoothstepAcceleration as internalSmoothstepAcceleration } from "../internal/unit-step/smoothstepAcceleration";
-import { smoothstepRate as internalSmoothstepRate } from "../internal/unit-step/smoothstepRate";
 
 /** Shared unit step and smooth easing operations. */
 export namespace AutoMovieGeometryUnitStepOperations {
@@ -22,6 +21,4 @@ export namespace AutoMovieGeometryUnitStepOperations {
   export const smoothstep = internalSmoothstep;
   /** Second derivative `6 - 12 u` of cubic {@link smoothstep} on `[0, 1]`. */
   export const smoothstepAcceleration = internalSmoothstepAcceleration;
-  /** First derivative `6 u (1 - u)` of cubic {@link smoothstep} on `[0, 1]`. */
-  export const smoothstepRate = internalSmoothstepRate;
 }

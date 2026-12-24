@@ -7,20 +7,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
 import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
-
-type IPoseCompositionTables = SharedKinematics.IPoseCompositionTables;
+import type { IPoseCompositionTables } from "./IPoseCompositionTables";
 import type { IPoseFrameReaders } from "./IPoseFrameReaders";
 import type { IPoseFrameSelection } from "./IPoseFrameSelection";
-type IPoseFrames = SharedKinematics.IPoseFrames;
+import type { IPoseFrames } from "./IPoseFrames";
 import type { IPoseTupleJoint as ITupleJoint } from "./IPoseTupleJoint";
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
-type IPreparedRigJoint = SharedKinematics.IPreparedRigJoint;
+import type { IPreparedRigJoint } from "./IPreparedRigJoint";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-const createIdentityArticulations = SharedKinematics.createIdentityArticulations;
-const createPoseFrames = SharedKinematics.createPoseFrames;
-const prepareComposePoseFrames = SharedKinematics.prepareComposePoseFrames;
+import { createIdentityArticulations } from "./createIdentityArticulations";
+import { createPoseFrames } from "./createPoseFrames";
+import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
 import { preparePoseDemand } from "./preparePoseDemand";
 import { prepareReadPoseFrameBones } from "./prepareReadPoseFrameBones";
 import { selectPoseFrameTables } from "./selectPoseFrameTables";

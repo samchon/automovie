@@ -1,8 +1,3 @@
-import { AutoMovieGeometryChainFitOperations as Fit } from "../../../motion/chain/AutoMovieGeometryChainFitOperations";
-import { AutoMovieGeometryHumanoidRomOperations } from "../../../operations/AutoMovieGeometryHumanoidRomOperations";
-import { AutoMovieGeometryKinematicsOperations } from "../../../operations/AutoMovieGeometryKinematicsOperations";
-import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -17,17 +12,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-const indexSkeletonTopology = AutoMovieGeometryKinematicsOperations.indexSkeletonTopology;
-const preparePoseResolution = AutoMovieGeometryKinematicsOperations.preparePoseResolution;
-import { prepareRigNeutralChildDirection } from "./prepareRigNeutralChildDirection";
+import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryHumanoidRomOperations } from "../../../operations/AutoMovieGeometryHumanoidRomOperations";
+import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
+import { DEFAULT_JOINT_AXES } from "../joint-axes/DEFAULT_JOINT_AXES";
+import { HUMANOID_JOINT_AXES } from "../joint-axes/HUMANOID_JOINT_AXES";
+import { indexSkeletonTopology } from "./indexSkeletonTopology";
+import { preparePoseResolution } from "./preparePoseResolution";
 import { prepareSkeletonPoseResolution } from "./prepareSkeletonPoseResolution";
-import { preparedSkeletonRest } from "./preparedSkeletonRest";
 
 const HUMANOID_REST_FRAMES = AutoMovieGeometryHumanoidRomOperations.HUMANOID_REST_FRAMES;
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
-const DEFAULT_JOINT_AXES = AutoMovieGeometryKinematicsOperations.DEFAULT_JOINT_AXES;
-const HUMANOID_JOINT_AXES = AutoMovieGeometryKinematicsOperations.HUMANOID_JOINT_AXES;
 
 // The canonical-index reader the public `prepareResolvePoseMap` returns.
 function prepareResolvePoseMap(
@@ -45,12 +41,6 @@ function prepareResolvePoseMap(
 }
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-const YAW: IAutoMovieQuaternion = {
-  x: 0,
-  y: Math.SQRT1_2,
-  z: 0,
-  w: Math.SQRT1_2,
-};
 
 function transform(
   x = 0,
@@ -118,33 +108,6 @@ function backbone(): IAutoMovieSkeleton {
 }
 
 describe("prepareSkeletonPoseResolution", () => {
-  test("binds an exact neutral child direction only on the original reader", () => {
-    const skeleton = backbone();
-    skeleton.bones[1]!.rest.rotation = { ...YAW };
-    const rig = prepareSkeletonPoseResolution(skeleton);
-    const bones = rig.prepareBones(["spine", "head"]);
-    // Direction binding must use the captured table even when the caller edits the source.
-    skeleton.bones[0]!.rest.translation.x += 2;
-    const bind = prepareRigNeutralChildDirection;
-    const direction = bind(rig, "spine", "head");
-    assert.ok(direction);
-    for (const angles of [joint("spine", { flexion: 18, abduction: -13, twist: 7 }), joint("spine", {})]) {
-      const placed = bones.map(pose(skeleton, [angles]));
-      const parent = placed[BONE_INDEX.spine]!.worldPosition;
-      const child = placed[BONE_INDEX.head]!.worldPosition;
-      assert.deepEqual(direction(angles), {
-        x: child.x - parent.x,
-        y: child.y - parent.y,
-        z: child.z - parent.z,
-      });
-    }
-    assert.equal(bind(rig, "hips", "head"), undefined);
-    assert.equal(bind({ ...rig }, "spine", "head"), undefined);
-    const prepareBones = rig.prepareBones;
-    rig.prepareBones = (names) => prepareBones(names);
-    assert.equal(bind(rig, "spine", "head"), undefined);
-  });
-
   test("applies parent rotation before the actor's root placement", () => {
     const skeleton = backbone();
     const rig =
@@ -265,22 +228,6 @@ describe("prepareSkeletonPoseResolution", () => {
       prepareSkeletonPoseResolution(skeleton);
     assert.throws(() => demand.read(otherRig.read(source)), /own rig reading/);
     assert.throws(() => demand.read({ ...reading }), /own rig reading/);
-    assert.equal(
-      Fit.prepareAdmitPreparedSkeletonPoseSource(rig)(
-        source,
-      ),
-      true,
-    );
-    assert.equal(
-      Fit.prepareAdmitPreparedSkeletonPoseSource({
-        ...rig,
-      })(source),
-      false,
-    );
-    assert.throws(
-      () => preparedSkeletonRest({ ...rig }),
-      /engine-prepared skeleton rig/,
-    );
   });
 
   /**

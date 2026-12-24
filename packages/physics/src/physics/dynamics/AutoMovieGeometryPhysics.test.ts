@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryArticulationOperations as Articulation,
   AutoMovieGeometryPhysicalHull,
   AutoMovieGeometryPhysicalHullFaces,
   AutoMovieGeometryPhysicalShapeOperations,
@@ -8,11 +7,8 @@ import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { nclose } from "@automovie/config";
 import type {
   IAutoMoviePhysicalHullFaces,
-  IAutoMoviePhysicalProfile as P,
-  IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBox,
   IAutoMoviePhysicalShapeCapsule,
@@ -20,17 +16,12 @@ import type {
   IAutoMoviePhysicalShapeNearest,
   IAutoMoviePhysicalShapeSphere,
   IAutoMovieRigidTransform,
-  IAutoMovieSolvePhysicalArticulationTargets,
   IAutoMovieVector3,
-  IAutoMovieVector3 as V,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it, test } from "vitest";
 
-import { PhysicalFixtures } from "../../internal/test/engine/PhysicalFixtures";
-import { PhysicalPointFixtures } from "../../internal/test/engine/PhysicalPointFixtures";
 import { PhysicalTolerance } from "../../internal/test/engine/PhysicalTolerance";
-import { requirePhysicalSimulationFixture } from "../../internal/test/engine/requirePhysicalSimulationFixture";
 
 const preparePhysicalShapeNormal = AutoMovieGeometryPhysicalShapeOperations.preparePhysicalShapeNormal;
 const IDENTITY: IAutoMovieRigidTransform = pose(point());
@@ -571,206 +562,6 @@ describe("AutoMovieGeometryPhysics.preparePhysicalShapeNearest", (): void => {
     assert.ok(
       off <= PhysicalTolerance.ROUNDING,
       `hull points match brute force (${off})`,
-    );
-  });
-});
-
-describe("Articulation.prepareSolvePhysicalArticulationTargets", (): void => {
-  /** A rotating carrier must preserve both fixed branches and every published candidate. */
-  test("rotates the carrier to place the source on the unit arc", (): void => {
-    const SOLVE: number = 1e-8;
-    const TURN: number = 10 * SOLVE;
-    type Poses = Readonly<Record<string, IAutoMovieRigidTransform>>;
-    const profile: P = PhysicalPointFixtures.profile();
-    const targets: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
-      profile.segments.map(
-        (
-          segment: IAutoMoviePhysicalSegment,
-        ): [string, IAutoMovieRigidTransform] => [
-          segment.bone,
-          structuredClone(segment.neutral),
-        ],
-      ),
-    );
-    const original: string = JSON.stringify(targets);
-    const published: { poses: Poses; before: string }[] = [];
-    const result = requirePhysicalSimulationFixture(Articulation.prepareSolvePhysicalArticulationTargets(
-      {
-        profile,
-        bones: ["carrier"],
-      },
-    )({
-      targets,
-      iterations: 24,
-      tolerance: SOLVE,
-      measure: (poses: Poses): number[] => {
-        published.push({ poses, before: JSON.stringify(poses) });
-        return [poses.source!.position.y - 1.5];
-      },
-    }));
-    assert.ok(
-      nclose(result.residual, 0, SOLVE),
-      "endpoint reaches its original goal",
-    );
-    assert.ok(
-      nclose(
-        Math.atan2(
-          result.targets.source!.position.y - 1,
-          result.targets.source!.position.x,
-        ),
-        Math.PI / 6,
-        TURN,
-      ),
-      "independent unit link requires exactly a thirty-degree turn",
-    );
-    assert.equal(JSON.stringify(targets), original);
-    for (const observation of published)
-      assert.equal(
-        JSON.stringify(observation.poses),
-        observation.before,
-        "later probes and rejected backtracks cannot mutate earlier published poses",
-      );
-    for (const joint of profile.joints) {
-      const first: IAutoMovieRigidTransform["position"] =
-        AutoMovieGeometryVector3.add(
-          result.targets[joint.parent]!.position,
-          AutoMovieGeometryQuaternion.rotateVector(
-            result.targets[joint.parent]!.rotation,
-            joint.parentFrame.position,
-          ),
-        );
-      const second: IAutoMovieRigidTransform["position"] =
-        AutoMovieGeometryVector3.add(
-          result.targets[joint.child]!.position,
-          AutoMovieGeometryQuaternion.rotateVector(
-            result.targets[joint.child]!.rotation,
-            joint.childFrame.position,
-          ),
-        );
-      assert.ok(
-        nclose(
-          AutoMovieGeometryVector3.length(
-            AutoMovieGeometryVector3.subtract(first, second),
-          ),
-          0,
-          PhysicalTolerance.ROUNDING,
-        ),
-        "fixed joint anchor " + joint.id,
-      );
-    }
-  });
-
-  /**
-   * A small geometric lever must continue improving until residual tolerance,
-   * independently of the size of one improvement.
-   *
-   * Scenarios:
-   *
-   * 1. A quarter-millimetre hinge endpoint reaches its admissible target within 0.1
-   *    mm.
-   * 2. The original goals, fixed pivot and locked rotation axes remain unchanged.
-   */
-  test("reaches an admissible hinge target and keeps its goals", (): void => {
-    const sphere: P = PhysicalFixtures.sphere();
-    const segment: IAutoMoviePhysicalSegment = sphere.segments[0]!;
-    const profile: P = {
-      id: "small-lever",
-      mass: 2,
-      centerOfMass: { x: 0, y: 1, z: 0 },
-      provenance:
-        "Two equal rigid bodies joined at their common origin; an observed local point is 0.25 mm from the hinge.",
-      materials: sphere.materials,
-      segments: [
-        { ...structuredClone(segment), bone: "root" },
-        { ...structuredClone(segment), bone: "child" },
-      ],
-      joints: [
-        {
-          id: "hinge",
-          parent: "root",
-          child: "child",
-          parentFrame: {
-            position: { x: 0, y: 0, z: 0 },
-            rotation: { x: 0, y: 0, z: 0, w: 1 },
-          },
-          childFrame: {
-            position: { x: 0, y: 0, z: 0 },
-            rotation: { x: 0, y: 0, z: 0, w: 1 },
-          },
-          axes: [
-            {
-              axis: "z",
-              channel: "hinge.angle",
-              minimum: -Math.PI / 2,
-              maximum: Math.PI / 2,
-              stiffness: 1,
-              damping: 1,
-              maximumTorque: 1,
-            },
-          ],
-        },
-      ],
-    };
-    const solve = Articulation.prepareSolvePhysicalArticulationTargets({
-      profile,
-      bones: ["child"],
-    });
-    const targets: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
-      profile.segments.map(
-        (item: IAutoMoviePhysicalSegment): [string, IAutoMovieRigidTransform] => [
-          item.bone,
-          structuredClone(item.neutral),
-        ],
-      ),
-    );
-    const initial: string = JSON.stringify(targets);
-    const point: V = { x: 0.00025, y: 0, z: 0 };
-    const supportPoint = AutoMovieGeometryPhysics.preparePhysicalSupportPoint(
-      point,
-    );
-    const goal: V = {
-      x: point.x * Math.cos(0.8),
-      y: 1 + point.x * Math.sin(0.8),
-      z: 0,
-    };
-    const result: IAutoMovieSolvePhysicalArticulationTargets.IResult = requirePhysicalSimulationFixture(solve({
-      targets,
-      iterations: 64,
-      tolerance: 0.0001,
-      measure: (
-        poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-      ): number[] => {
-        const difference: V = AutoMovieGeometryVector3.subtract(
-          supportPoint(poses.child!),
-          goal,
-        );
-        return [difference.x, difference.y, difference.z];
-      },
-    }));
-    assert.ok(
-      AutoMovieGeometryVector3.length(
-        AutoMovieGeometryVector3.subtract(
-          supportPoint(result.targets.child!),
-          goal,
-        ),
-      ) <= 0.0001 && result.residual <= 0.0001,
-      "actual residual reaches declared tolerance",
-    );
-    assert.deepEqual(
-      JSON.stringify(targets),
-      initial,
-      "borrowed goals stay intact",
-    );
-    assert.ok(
-      AutoMovieGeometryVector3.length(
-          AutoMovieGeometryVector3.subtract(
-            result.targets.root!.position,
-            result.targets.child!.position,
-          ),
-        ) < PhysicalTolerance.ROUNDING &&
-          Math.abs(result.targets.child!.rotation.x) < PhysicalTolerance.ROUNDING &&
-          Math.abs(result.targets.child!.rotation.y) < PhysicalTolerance.ROUNDING,
-      "fixed pivot and locked axes stay intact",
     );
   });
 });

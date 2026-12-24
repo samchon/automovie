@@ -6,11 +6,9 @@ import type {
 
 import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 } from "../../../math/algebra/AutoMovieGeometryVector3";
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
-
-type IPoseFrames = SharedKinematics.IPoseFrames;
+import type { IPoseFrames } from "./IPoseFrames";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-const prepareComposePoseFrames = SharedKinematics.prepareComposePoseFrames;
+import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
 
 const identity = AutoMovieGeometryQuaternion.identity;
 const create = AutoMovieGeometryVector3.create;

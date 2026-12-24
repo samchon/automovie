@@ -6,13 +6,12 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-type IPoseFrames = SharedKinematics.IPoseFrames;
-const createIdentityArticulations = SharedKinematics.createIdentityArticulations;
+import type { IPoseFrames } from "./IPoseFrames";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
-const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
-import { prepareSkeletonRig } from "./prepareSkeletonRig";
+import { createIdentityArticulations } from "./createIdentityArticulations";
+import { indexSkeletonTopology } from "./indexSkeletonTopology";
 import { prepareComposePreparedPose } from "./prepareComposePreparedPose";
+import { prepareSkeletonRig } from "./prepareSkeletonRig";
 
 function link(
   bone: AutoMovieHumanoidBone,

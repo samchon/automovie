@@ -4,22 +4,17 @@ import type {
   IAutoMovieJointPose,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import type { AutoMovieGeometryChainFitOperations as Fit } from "../../../motion/chain/AutoMovieGeometryChainFitOperations";
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
 import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
 import { preparePoseOverlay } from "../../pose-overlay/preparePoseOverlay";
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
-import { prepareNeutralChildDirection } from "./prepareNeutralChildDirection";
+import { indexSkeletonTopology } from "./indexSkeletonTopology";
 import { preparePoseBones } from "./preparePoseBones";
 import { preparePoseDemand } from "./preparePoseDemand";
 import { preparePoseTuples } from "./preparePoseTuples";
@@ -47,20 +42,7 @@ export function prepareSkeletonPoseResolution(
     IAutoMovieSkeletonPoseResolution.IBoneDemand,
     "resolve" | "map"
   > = prepareResolvePoseBoneDemand(rig, complete);
-  const rigRows: Int32Array = rig.rows;
-  const resolve: (pose: IAutoMoviePose) => IAutoMovieResolvedBone[] =
-    wholeDemand.resolve;
-  const resolveMap: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =
-    wholeDemand.map;
-  function prepareBones(
-    requested: readonly AutoMovieHumanoidBone[],
-  ): IAutoMovieSkeletonPoseResolution.IBoneDemand {
-    return preparePoseBones(rig, requested);
-  }
-  const readers: Fit.IPreparedRigReaders = {
-    get owner(): Fit.IPreparedRigReaders {
-      return readers;
-    },
+  return {
     jointAxes: rig.axes,
     // The joint names its bone, whose admission the rig prepared.
     joint: (joint: IAutoMovieJointPose): IAutoMovieQuaternion =>
@@ -78,29 +60,12 @@ export function prepareSkeletonPoseResolution(
       requested?: readonly AutoMovieHumanoidBone[],
     ): IAutoMovieSkeletonPoseResolution.IOverlayReader =>
       preparePoseOverlay(rig, source, requested),
-    prepareBones,
+    prepareBones: (
+      requested: readonly AutoMovieHumanoidBone[],
+    ): IAutoMovieSkeletonPoseResolution.IBoneDemand =>
+      preparePoseBones(rig, requested),
     read: prepareReadPoseChannels(rig),
-    resolve,
-    resolveMap,
-    admits: resolveMap,
-    // The rig has validated its axes. Admission alone reads and coerces every
-    // authored rig joint angle in order without converting unrequested frames.
-    admit: (pose: IAutoMoviePose): void => {
-      const joints: readonly IAutoMovieJointPose[] = pose.joints;
-      for (let i: number = 0; i < joints.length; ++i) {
-        const joint: IAutoMovieJointPose = joints[i]!;
-        const bone: number = BONE_INDEX[joint.bone];
-        const { flexion, abduction, twist }: IAutoMovieJointPose = joint;
-        if ((rigRows[bone] ?? -1) >= 0) {
-          if (flexion !== null) Number(flexion);
-          if (abduction !== null) Number(abduction);
-          if (twist !== null) Number(twist);
-        }
-      }
-    },
-    rests: resolve,
-    demand: prepareBones,
-    childDirection: (joint, child) => prepareNeutralChildDirection(rig, joint, child),
+    resolve: wholeDemand.resolve,
+    resolveMap: wholeDemand.map,
   };
-  return readers;
 }

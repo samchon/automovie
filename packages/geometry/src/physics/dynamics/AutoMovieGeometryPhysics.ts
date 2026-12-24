@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { modelSolidCore as core } from "../../internal/model-runtime/modelSolidCore";
 import { preparePhysicalShapeBounds as bounds } from "../../internal/physical-bounds/preparePhysicalShapeBounds";
 import { preparePhysicalShapeBoundsLowest as lowest } from "../../internal/physical-bounds/preparePhysicalShapeBoundsLowest";
 import { capsuleMass as capsule } from "../../internal/physical-mass-properties/capsuleMass";
@@ -9,8 +8,6 @@ import { hullFacesMass as mass } from "../../internal/physical-mass-properties/h
 import { prepareShapePairContact as pairContact } from "../../internal/physical-pair-contact/prepareShapePairContact";
 import { preparePhysicalShapeNearest as nearest } from "../../internal/physical-shape-reads/preparePhysicalShapeNearest";
 import { preparePhysicalShapeSpan as span } from "../../internal/physical-shape-reads/preparePhysicalShapeSpan";
-import { preparePhysicalShapeSupport as support } from "../../internal/physical-shape-reads/preparePhysicalShapeSupport";
-import { preparePhysicalSupportPoint as supportPoint } from "../../internal/physical-shape-reads/preparePhysicalSupportPoint";
 import { preparePhysicalShapeGjk as gjk } from "../../internal/physical-shape/gjk/preparePhysicalShapeGjk";
 import { preparePhysicalShapePairDistance as pairDistance } from "../../internal/physical-shape/pair/preparePhysicalShapePairDistance";
 import { preparePhysicalShapeDistanceRead } from "../../internal/physical-shape/query/preparePhysicalShapeDistanceRead";
@@ -38,9 +35,6 @@ export namespace AutoMovieGeometryPhysics {
 
   /** Bind convex distance bounds at a clearance floor. */
   export const preparePhysicalShapeGjk = gjk;
-
-  /** Apply an optional parent transform and retain the convex core and rounding radius for GJK. */
-  export const modelSolidCore = core;
 
   /** Combine masses, centres and principal tensors in one frame. */
   export const combineMassProperties = combine;
@@ -72,10 +66,4 @@ export namespace AutoMovieGeometryPhysics {
 
   /** Bind the projection interval along a direction. */
   export const preparePhysicalShapeSpan = span;
-
-  /** Bind the extreme point in a supplied direction. */
-  export const preparePhysicalShapeSupport = support;
-
-  /** Bind a local support point for placement in world space. */
-  export const preparePhysicalSupportPoint = supportPoint;
 }

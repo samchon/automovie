@@ -9,12 +9,10 @@ import type {
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import { prepareHelperDriverWeights } from "../helper-joints/prepareHelperDriverWeights";
+import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
+import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
 import { validateHelperDriverExample } from "./validateHelperDriverExample";
-
-const DEFAULT_JOINT_AXES = AutoMovieGeometryKinematicsOperations.DEFAULT_JOINT_AXES;
-const validateClinicalJointAxesBasis = AutoMovieGeometryKinematicsOperations.validateClinicalJointAxesBasis;
 
 /**
  * Admit a skeleton's pose-space helper drivers.

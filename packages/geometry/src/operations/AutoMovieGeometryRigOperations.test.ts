@@ -25,12 +25,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import {
-  AutoMovieGeometryKinematicsOperations as Kinematics,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometryText,
   AutoMovieGeometryViolationCollector,
 } from "../index";
+import { prepareArticulatedRigBinding } from "../internal/articulated-rig/prepareArticulatedRigBinding";
+import { prepareArticulatedRigReader } from "../internal/articulated-rig/prepareArticulatedRigReader";
 import { joint } from "../internal/test/engine/joint";
 import { makePose } from "../internal/test/engine/makePose";
 import { makeRng } from "../internal/test/engine/makeRng";
@@ -39,7 +40,7 @@ describe("prepareArticulatedRig", (): void => {
   function prepareArticulatedRig<Name extends string>(
     source: IAutoMovieArticulatedRig<Name>,
   ): IAutoMovieArticulatedRigReader<Name> {
-    return Kinematics.prepareArticulatedRigReader(Kinematics.prepareArticulatedRigBinding(source));
+    return prepareArticulatedRigReader(prepareArticulatedRigBinding(source));
   }
 
   /** Closed non-humanoid controls for the independent planar fixture. */

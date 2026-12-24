@@ -1,11 +1,9 @@
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
 import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
-
-type IPreparedRigJoint = SharedKinematics.IPreparedRigJoint;
+import type { IPreparedRigJoint } from "./IPreparedRigJoint";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-const createIdentityArticulations = SharedKinematics.createIdentityArticulations;
+import { createIdentityArticulations } from "./createIdentityArticulations";
 
 const BONE_COUNT = AutoMovieGeometrySkeletonBonesOperations.BONE_COUNT;
 const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;

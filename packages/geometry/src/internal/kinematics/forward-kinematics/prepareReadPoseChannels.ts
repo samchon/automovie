@@ -9,16 +9,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
 import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
-
-const ZERO = SharedKinematics.ZERO;
-type IPoseFrames = SharedKinematics.IPoseFrames;
+import { ZERO } from "../../vectors/vector3/ZERO";
+import type { IPoseFrames } from "./IPoseFrames";
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedPoseReading } from "./IPreparedPoseReading";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-const createPoseFrames = SharedKinematics.createPoseFrames;
-const prepareComposePoseFrames = SharedKinematics.prepareComposePoseFrames;
+import { createPoseFrames } from "./createPoseFrames";
+import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
 import { preparePoseBoneDemand } from "./preparePoseBoneDemand";
 import { prepareReadPoseFrameBone } from "./prepareReadPoseFrameBone";
 

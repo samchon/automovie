@@ -8,8 +8,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareMinimumJerk as prepareMinimumJerkImplementation } from "../../internal/keyframes/motion-sampling/prepareMinimumJerk";
-
 /** Clip clock types and normalized rest-to-rest interpolation. */
 export namespace AutoMovieGeometryMotionSampling {
   /** A constraint on the source clock, its placement or its window. */
@@ -72,14 +70,5 @@ export namespace AutoMovieGeometryMotionSampling {
 
     /** First derivative, zero outside the movement. */
     rate: (u: number) => number;
-  }
-
-  /**
-   * Prepare the quintic profile of Flash and Hogan (1985, J. Neurosci. 5:1688).
-   *
-   * @returns Readers of normalized time with zero speed and acceleration at rest.
-   */
-  export function prepareMinimumJerk(): IMinimumJerk {
-    return prepareMinimumJerkImplementation();
   }
 }

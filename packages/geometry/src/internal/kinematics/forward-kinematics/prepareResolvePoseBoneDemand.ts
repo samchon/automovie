@@ -9,17 +9,15 @@ import type {
 
 import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 } from "../../../math/algebra/AutoMovieGeometryVector3";
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
-
-type IPoseCompositionTables = SharedKinematics.IPoseCompositionTables;
+import type { IPoseCompositionTables } from "./IPoseCompositionTables";
 import type { IPoseFrameReaders } from "./IPoseFrameReaders";
 import type { IPoseFrameSelection } from "./IPoseFrameSelection";
-type IPoseFrames = SharedKinematics.IPoseFrames;
+import type { IPoseFrames } from "./IPoseFrames";
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-const createPoseFrames = SharedKinematics.createPoseFrames;
+import { createPoseFrames } from "./createPoseFrames";
 import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
-const prepareComposePoseFrames = SharedKinematics.prepareComposePoseFrames;
+import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
 import { prepareReadPoseFrameBones } from "./prepareReadPoseFrameBones";
 import { selectPoseFrameTables } from "./selectPoseFrameTables";
 

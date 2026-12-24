@@ -12,21 +12,22 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import { AutoMovieGeometryRenderMaterialOperations } from "../../operations/AutoMovieGeometryRenderMaterialOperations";
 import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import { validateAffordance } from "../affordance-admission/validateAffordance";
 import { admitBicubicAtlas } from "../bicubic-atlas/admitBicubicAtlas";
+import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
 import { validateBody } from "../shape-validation/validateBody";
 import { validateMesh } from "../shape-validation/validateMesh";
 import { validateColor } from "../validation-diagnostics/validateColor";
+import { materialTextureSlots } from "./materialTextureSlots";
 import { validateAffordanceArticulation } from "./validateAffordanceArticulation";
 import { validateExpressionJoints } from "./validateExpressionJoints";
 import { validateExtents } from "./validateExtents";
 import { validateJointConstraint } from "./validateJointConstraint";
 import { validateJointFollows } from "./validateJointFollows";
-import { validateJointTurns } from "./validateJointTurns";
 import { validateJointSumLimits } from "./validateJointSumLimits";
+import { validateJointTurns } from "./validateJointTurns";
 import { validateLookAt } from "./validateLookAt";
 import { validateMaterialLobes } from "./validateMaterialLobes";
 import { validateMaterialOverlays } from "./validateMaterialOverlays";
@@ -41,9 +42,7 @@ import { validateTransformScalars } from "./validateTransformScalars";
 import { validateUniqueValues } from "./validateUniqueValues";
 import { validateVisemeJoints } from "./validateVisemeJoints";
 
-const validateClinicalJointAxesBasis = AutoMovieGeometryKinematicsOperations.validateClinicalJointAxesBasis;
 const renderAlphaMode = AutoMovieGeometryRenderMaterialOperations.renderAlphaMode;
-import { materialTextureSlots } from "./materialTextureSlots";
 
 /**
  * Assemble id/reference, primitive/mesh, skeleton (with declared joint axes),
