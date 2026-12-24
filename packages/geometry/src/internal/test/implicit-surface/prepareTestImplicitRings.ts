@@ -30,7 +30,7 @@ export function prepareTestImplicitRings(
       ringsCache[r] = null;
       return null;
     }
-    vToPhys ??= weldImplicitRegionVertices(restPositions, vertexRegions.length)[0];
+    vToPhys ??= weldImplicitRegionVertices(restPositions, vertexRegions.length);
     const weld: Int32Array = vToPhys;
     const slotOfPhys: Map<number, number> = new Map();
     const slots: Int32Array = new Int32Array(vertices.length);

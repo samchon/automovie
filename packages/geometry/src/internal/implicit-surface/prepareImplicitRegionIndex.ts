@@ -188,7 +188,7 @@ export function prepareImplicitRegionIndex(
     const known: IRegionNetwork | undefined = networks[r];
     if (known !== undefined) return known;
     vToPhys ??=
-      weldImplicitRegionVertices(restPositions, vertexRegions.length)[0];
+      weldImplicitRegionVertices(restPositions, vertexRegions.length);
     const weld: Int32Array = vToPhys;
     const nodes: Map<number, number> = new Map();
     for (const v of membersOf(r)) {

@@ -1,5 +1,4 @@
-/** Metres within which two corners stand at one place. */
-const SAME: number = 1e-6;
+import { prepareSeamWeld } from "../mesh-topology/prepareSeamWeld";
 
 /** Give a surface one corner for each place, so that it has no seam, and leave out triangles that lose an edge. */
 export function weldSurface(
@@ -7,17 +6,12 @@ export function weldSurface(
   indices: ArrayLike<number>,
 ): { readonly positions: Float64Array; readonly indices: Uint32Array } {
   const places: number[] = [];
-  const known: Map<string, number> = new Map();
+  const numberOf = prepareSeamWeld(positions.length / 3);
   const numbers: number[] = [];
   for (let first: number = 0; first < positions.length; first += 3) {
-    const at: readonly number[] = [0, 1, 2].map((axis) => positions[first + axis]!);
-    const key: string = at.map((value) => Math.round(value / SAME)).join(" ");
-    let number: number | undefined = known.get(key);
-    if (number === undefined) {
-      number = known.size;
-      known.set(key, number);
-      places.push(...at);
-    }
+    const [x, y, z] = [positions[first]!, positions[first + 1]!, positions[first + 2]!];
+    const number: number = numberOf(x, y, z);
+    if (3 * number === places.length) places.push(x, y, z);
     numbers.push(number);
   }
   const kept: number[] = [];

@@ -1,3 +1,4 @@
+import { prepareSeamWeld } from "../mesh-topology/prepareSeamWeld";
 import { segmentShare } from "../segment-geometry/segmentShare";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
 
@@ -345,72 +346,10 @@ function prepareTriangleSurface(
   const orient: number = outwardVote < 0 ? -1 : 1;
 
   // Detect whether this welded region submesh has any open cut-rim boundary
-  // half-edges using zero-string open-addressed integer hashing (1 um weld).
-  let pCap: number = 16;
-  while (pCap < Math.max(8, triCount) * 2) pCap <<= 1;
-  let pMask: number = pCap - 1;
-  let pSlots: Int32Array = new Int32Array(pCap).fill(-1);
-  let pCapArr: number = Math.max(16, triCount);
-  let physQX: Int32Array = new Int32Array(pCapArr);
-  let physQY: Int32Array = new Int32Array(pCapArr);
-  let physQZ: Int32Array = new Int32Array(pCapArr);
-  let physCount: number = 0;
-
-  function hash3(x: number, y: number, z: number): number {
-    return (
-      Math.imul(x, 73856093) ^
-      Math.imul(y, 19349663) ^
-      Math.imul(z, 83492791)
-    );
-  }
-
-  function growPhysArrays(need: number): void {
-    const next: number = Math.max(need, pCapArr * 2);
-    const nqx: Int32Array = new Int32Array(next);
-    const nqy: Int32Array = new Int32Array(next);
-    const nqz: Int32Array = new Int32Array(next);
-    nqx.set(physQX);
-    nqy.set(physQY);
-    nqz.set(physQZ);
-    physQX = nqx;
-    physQY = nqy;
-    physQZ = nqz;
-    pCapArr = next;
-  }
-
-  function rehashPhys(): void {
-    pCap <<= 1;
-    pMask = pCap - 1;
-    pSlots = new Int32Array(pCap).fill(-1);
-    for (let id: number = 0; id < physCount; ++id) {
-      let slot: number =
-        hash3(physQX[id]!, physQY[id]!, physQZ[id]!) & pMask;
-      while (pSlots[slot] !== -1) slot = (slot + 1) & pMask;
-      pSlots[slot] = id;
-    }
-  }
-
+  // half-edges using zero-string open-addressed integer hashing.
+  const numberOf = prepareSeamWeld(triCount);
   function physOf(v: number): number {
-    const qx: number = Math.round(restPositions[3 * v]! * 1e6);
-    const qy: number = Math.round(restPositions[3 * v + 1]! * 1e6);
-    const qz: number = Math.round(restPositions[3 * v + 2]! * 1e6);
-    if (physCount * 2 >= pCap) rehashPhys();
-    let slot: number = hash3(qx, qy, qz) & pMask;
-    for (;;) {
-      const id: number = pSlots[slot]!;
-      if (id === -1) {
-        const nid: number = physCount++;
-        if (nid >= pCapArr) growPhysArrays(nid + 1);
-        physQX[nid] = qx;
-        physQY[nid] = qy;
-        physQZ[nid] = qz;
-        pSlots[slot] = nid;
-        return nid;
-      }
-      if (physQX[id] === qx && physQY[id] === qy && physQZ[id] === qz)
-        return id;
-      slot = (slot + 1) & pMask;
-    }
+    return numberOf(restPositions[3 * v]!, restPositions[3 * v + 1]!, restPositions[3 * v + 2]!);
   }
 
   let eCap: number = 16;
