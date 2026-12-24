@@ -67,14 +67,14 @@ function main([person, limb, mixtures, file, identity]: string[]): void {
       const restored = instance.restore({
         revision: instance.poseRevision, pose: pose(joints), expressionWeights: {},
       });
-      if (!restored.success) {
+      if (!restored.success || restored.warnings?.length) {
         refused.push(name);
         continue;
       }
       const posed: ArrayLike<number> = instance.positions();
       for (const { read, losses } of readings) losses.push({ name, known, joints, loss: read(posed) });
     }
-  console.log(`${person} ${limb}: ${drawn.length} drawn and ${searched.length} searched poses, refused: ${refused.join(", ") || "none"}`);
+  console.log(`${person} ${limb}: ${drawn.length} drawn and ${searched.length} searched poses, past a limit and left out: ${refused.join(", ") || "none"}`);
   for (const { bone, losses } of readings)
     for (const measure of ["hull", "lost", "turned"] as const) {
       const order: ILoss[] = [...losses].sort((a, b) =>

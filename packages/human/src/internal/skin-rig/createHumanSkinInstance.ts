@@ -2,21 +2,14 @@ import {
   type AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryArkitChannels,
-  AutoMovieGeometryHumanoidJointAxes,
-  AutoMovieGeometryJointRomOperations as JointRom,
   AutoMovieGeometryMath,
   AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
 import type {
   AutoMovieArkitChannel,
-  AutoMovieHumanoidBone,
-  AutoMovieSkinHelperBone,
   AutoMovieViseme,
   IAutoMovieBlendshapeChannel,
-  IAutoMovieBone,
-  IAutoMovieConstraintError,
-  IAutoMovieConstraintValidation,
   IAutoMovieExpression,
   IAutoMovieGeometryError,
   IAutoMovieHelperBone,
@@ -43,6 +36,7 @@ import type {
 import { humanResultFailure } from "../result/humanResultFailure";
 import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
 import { viewPreparedMesh } from "./archive/viewPreparedMesh";
+import { prepareAdmitHumanSkinPose } from "./prepareAdmitHumanSkinPose";
 import { prepareHumanExpression } from "./prepareHumanExpression";
 import { admitsHumanJawMix } from "./admitsHumanJawMix";
 import { supportsHumanJawChannel } from "./supportsHumanJawChannel";
@@ -66,27 +60,14 @@ import { supportsHumanJawChannel } from "./supportsHumanJawChannel";
  * A weight that the skin cannot follow is not drawn, and motions that the jaw
  * does not reach together are drawn at their nearest place. The update then
  * succeeds with a warning for each. The snapshot keeps the weights as asked.
+ * What of a pose is drawn, `prepareAdmitHumanSkinPose` tells.
  */
 export function createHumanSkinInstance(
   prepared: IAutoMovieHumanPreparedSkin,
   body: (() => AutoMovieGeometryImplicitSkinning.IMeshPlacement) | undefined,
   tongue?: () => AutoMovieGeometryImplicitSkinning.IMeshPlacement,
 ): IAutoMovieHumanSkinInstance {
-  const bonesByName: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map(
-    prepared.skeleton.bones.map(
-      (b: IAutoMovieBone): [AutoMovieHumanoidBone, IAutoMovieBone] => [
-        b.bone,
-        b,
-      ],
-    ),
-  );
-  // The gate that motion's poses pass, on the skin's own axes.
-  const scans: Map<AutoMovieHumanoidBone, ReturnType<typeof JointRom.prepareScanJointRom>> = new Map();
-  for (const bone of prepared.skeleton.bones)
-    if (bone.constraint !== null)
-      scans.set(bone.bone, JointRom.prepareScanBoneRom(
-        bone, bone.constraint, prepared.jointAxes[bone.bone] ?? AutoMovieGeometryHumanoidJointAxes[bone.bone],
-      ));
+  const admitPose: ReturnType<typeof prepareAdmitHumanSkinPose> = prepareAdmitHumanSkinPose(prepared);
   const resolvePose: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     prepared.skeleton,
     prepared.jointAxes,
@@ -389,43 +370,16 @@ export function createHumanSkinInstance(
   ): IAutoMovieHumanSkinInstanceUpdateResult {
     if (disposed)
       return refuseUpdate("instance has been disposed", "$instance.disposed", disposed, "an active skin instance");
-    const poseError: string | null = validatePoseAdmission(
-      nextPose,
-      prepared.skeleton.id,
-      bonesByName,
-      scans,
-    );
-    if (poseError !== null)
-      return refuseUpdate(poseError, "$input.pose", nextPose, "a pose admitted by the prepared skeleton");
-    const helperError: string | null = validateHelperAdmission(nextPose);
-    if (helperError !== null)
-      return refuseUpdate(helperError, "$input.pose.helpers", nextPose.helpers, "helper poses admitted by the prepared skeleton");
-    const { drawn, warnings } = admitExpressions(nextExpressions, nextPose);
+    const posed: ReturnType<typeof admitPose> = admitPose(nextPose);
+    const { drawn, warnings: unmoved } = admitExpressions(nextExpressions, posed.drawn);
+    const warnings: IAutoMovieGeometryError[] = [...posed.warnings, ...unmoved];
     // The patch merge and snapshot reader already own the weight record.
-    if (nextPose !== currentPose) currentPose = clonePose(nextPose);
+    if (nextPose !== currentPose) currentPose = clonePose(posed.drawn);
     expressionWeights = nextExpressions;
     drawnWeights = drawn;
     poseRevision += 1;
     poseUpdates += 1;
     return { success: true, value: { revision: poseRevision }, ...(warnings.length && { warnings }) };
-  }
-
-  /** The helper articulation's admission, through the engine's pose check. */
-  function validateHelperAdmission(pose: IAutoMoviePose): string | null {
-    if ((pose.helpers?.length ?? 0) === 0) return null;
-    const result: IAutoMovieConstraintValidation =
-      Rig.validatePose(
-        {
-          skeleton: pose.skeleton,
-          root: null,
-          joints: [],
-          helpers: pose.helpers!,
-        },
-        prepared.skeleton,
-      );
-    if (result.success) return null;
-    const first: IAutoMovieConstraintError = result.errors[0]!;
-    return `${first.path}: expected ${first.expected}`;
   }
 
   return {
@@ -469,41 +423,13 @@ export function createHumanSkinInstance(
       if (patch.compression !== undefined)
         nextPose.compression = patch.compression;
       if (patch.helpers !== undefined) {
-        const merged: Map<AutoMovieSkinHelperBone, IAutoMovieHelperPose> =
-          new Map(
-            (nextPose.helpers ?? []).map(
-              (h: IAutoMovieHelperPose): [
-                AutoMovieSkinHelperBone,
-                IAutoMovieHelperPose,
-              ] => [h.bone, h],
-            ),
-          );
-        const patchSeen: Set<AutoMovieSkinHelperBone> = new Set();
-        for (const h of patch.helpers) {
-          if (patchSeen.has(h.bone))
-            return refuseUpdate(`patch duplicates helper "${h.bone}"`, "$input.helpers", h.bone, "one edit per helper");
-          patchSeen.add(h.bone);
-          merged.set(h.bone, h);
-        }
-        nextPose.helpers = [...merged.values()];
+        // Entries of one name replace the held one. The admission names a name given twice.
+        const given: ReadonlySet<string> = new Set(patch.helpers.map(({ bone }) => bone));
+        nextPose.helpers = [...(nextPose.helpers ?? []).filter(({ bone }) => !given.has(bone)), ...patch.helpers];
       }
       if (patch.joints !== undefined) {
-        const merged: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map(
-          nextPose.joints.map(
-            (j: IAutoMovieJointPose): [
-              AutoMovieHumanoidBone,
-              IAutoMovieJointPose,
-            ] => [j.bone, j],
-          ),
-        );
-        const patchSeen: Set<AutoMovieHumanoidBone> = new Set();
-        for (const j of patch.joints) {
-          if (patchSeen.has(j.bone))
-            return refuseUpdate(`patch duplicates joint "${j.bone}"`, "$input.joints", j.bone, "one edit per joint");
-          patchSeen.add(j.bone);
-          merged.set(j.bone, j);
-        }
-        nextPose.joints = [...merged.values()];
+        const given: ReadonlySet<string> = new Set(patch.joints.map(({ bone }) => bone));
+        nextPose.joints = [...nextPose.joints.filter(({ bone }) => !given.has(bone)), ...patch.joints];
       }
       const nextExpressions: Record<string, number> =
         patch.expressionWeights === undefined
@@ -623,35 +549,6 @@ function cloneHelperPose(pose: IAutoMovieHelperPose): IAutoMovieHelperPose {
             pose.translation === null ? null : { ...pose.translation },
         }),
   };
-}
-
-function validatePoseAdmission(
-  pose: IAutoMoviePose,
-  skeletonId: string,
-  bonesByName: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieBone>,
-  scans: ReadonlyMap<AutoMovieHumanoidBone, ReturnType<typeof JointRom.prepareScanJointRom>>,
-): string | null {
-  if (pose.skeleton !== skeletonId)
-    return `pose targets skeleton "${pose.skeleton}", expected "${skeletonId}"`;
-  if (pose.root !== null) {
-    const r: IAutoMovieQuaternion = pose.root.rotation;
-    const norm: number = Math.hypot(r.x, r.y, r.z, r.w);
-    if (norm < 1e-6) return "pose root rotation has zero norm";
-  }
-  const seen: Set<AutoMovieHumanoidBone> = new Set();
-  for (const joint of pose.joints) {
-    const bone: IAutoMovieBone | undefined = bonesByName.get(joint.bone);
-    if (bone === undefined)
-      return `pose references unknown bone "${joint.bone}"`;
-    if (seen.has(joint.bone)) return `pose duplicates joint "${joint.bone}"`;
-    seen.add(joint.bone);
-    let error: string | null = null;
-    scans.get(joint.bone)?.(joint, (part, actual, overshoot): void => {
-      error ??= `joint "${joint.bone}" ${part} ${actual} is ${overshoot} degrees past its limit`;
-    });
-    if (error !== null) return error;
-  }
-  return null;
 }
 
 function mulQuat(

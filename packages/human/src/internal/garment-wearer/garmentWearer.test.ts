@@ -30,10 +30,13 @@ it("opens the fitting stance with one released skin instance and preserves the r
   assert.ok(posed.value.joints.rightLowerLeg!.z > neutral.value.joints.rightLowerLeg!.z);
   assert.deepEqual(posed.value.indices, neutral.value.indices);
   assert.ok(Array.from(posed.value.positions).some((x, i) => x !== neutral.value.positions[i]));
-  const invalid = poseGarmentWearer(original, [
-    { bone: "leftUpperLeg", abduction: 180, flexion: null, twist: null },
+  // A stance past a limit is worn as asked, and that is told.
+  const past = poseGarmentWearer(original, [
+    { bone: "leftUpperLeg", abduction: 60, flexion: null, twist: null },
   ]);
-  assert.ok(!invalid.success);
+  if (!past.success) assert.fail(JSON.stringify(past.errors));
+  assert.ok(past.warnings?.some(({ severity, reason }) => severity === "warning" && reason.includes("leftUpperLeg")));
+  assert.ok(past.value.joints.leftLowerLeg!.z < posed.value.joints.leftLowerLeg!.z);
   assert.equal(instances.length, 2);
   assert.ok(instances[1]!.disposed);
 });

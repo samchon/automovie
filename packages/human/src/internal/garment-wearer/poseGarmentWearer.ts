@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
+import { withHumanWarnings } from "../model/withHumanWarnings";
 import { garmentWearer } from "./garmentWearer";
 
 /** Freeze the real skin and its landmarks at the requested fitting stance. */
@@ -19,7 +20,7 @@ export function poseGarmentWearer(
   try {
     const result = instance.applyPose({ skeleton: skin.skeleton.id, root: null, joints: [...joints] });
     if (!result.success) return { success: false, value: null, errors: result.errors };
-    return binding.value.pose(instance, result.value.revision);
+    return withHumanWarnings(result.warnings, binding.value.pose(instance, result.value.revision));
   } finally {
     instance.dispose();
   }

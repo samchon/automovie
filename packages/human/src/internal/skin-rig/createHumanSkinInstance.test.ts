@@ -113,13 +113,18 @@ test("reading a mouth part does not project the whole body", (): void => {
   }
 });
 
-test("a pose passes the gate that motion passes", (): void => {
+test("a pose is told past its limit where the gate of motion stops it", (): void => {
   const prepared: IAutoMovieHumanPreparedSkin = prepareFaceSkin();
   const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(prepared, undefined);
-  const admits = (bone: AutoMovieHumanoidBone, flexion: number, abduction: number, twist: number): boolean =>
-    instance.applyPose({
+  const admits = (bone: AutoMovieHumanoidBone, flexion: number, abduction: number, twist: number): boolean => {
+    const update = instance.applyPose({
       skeleton: prepared.skeleton.id, root: null, joints: [{ bone, flexion, abduction, twist }],
-    }).success;
+    });
+    assert.ok(update.success);
+    assert.deepEqual(instance.snapshot().pose.joints, [{ bone, flexion, abduction, twist }]);
+    assert.ok((update.warnings ?? []).every(({ reason }) => reason.includes(bone)));
+    return !update.warnings;
+  };
   try {
     assert.ok(admits("rightLowerLeg", 150, 0, 0));
     // A locked axis stays at zero.

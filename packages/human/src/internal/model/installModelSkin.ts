@@ -270,7 +270,11 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
       const vertices: number[] = [];
       for (let i = 0; i < neutral.positions.length / 3; ++i)
         if (!accepts || accepts(i)) vertices.push(i);
-      return { success: true, value: { neutral, vertices } };
+      return { success: true, value: { neutral, vertices }, ...(result.warnings?.length && {
+        warnings: result.warnings.map(({ expected, reason }) => ({
+          ...humanFinding("human.posedWearer", "range", ["stance"], expected, reason), severity: "warning" as const,
+        })),
+      }) };
     },
   });
   const contact = registry.register<IPreparation, IWearerContact, IAutoMovieModelReader.Finding, "content">({

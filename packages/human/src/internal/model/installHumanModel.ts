@@ -387,7 +387,7 @@ export function installHumanModel(
             }
             const prepared = prepareWearer();
             if (!prepared.success) return prepared;
-            const binding = registered.wearer(context, prepared.value, stance);
+            const binding = hear(registered.wearer(context, prepared.value, stance));
             if (!binding.success) return binding;
             vertices = binding.value.vertices;
             return { success: true, value: binding.value.neutral };
