@@ -7,16 +7,20 @@ import type {
 
 import type { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
 import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
 import { VOLLEYBALL_NET_BUILD } from "./VOLLEYBALL_NET_BUILD";
+import { limpNet } from "./limpNet";
+import { netHem } from "./netHem";
 
 /**
  * A net hung by its top at its class's height under its top band, an antenna over
  * each side line and round posts outside them.
  *
  * The undrawn panel behind the meshes is what a ball meets and what has the
- * net's mass. It does not give.
+ * net's mass. With a measured mesh it hangs limp from the top band, tied back at its
+ * two lower corners, and gives under the ball.
  */
 export function declareVolleyballNet(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,
@@ -86,7 +90,14 @@ export function declareVolleyballNet(
         // Undrawn: it stops the ball and weighs behind the meshes.
         id: "net",
         color: "#1d1d1d",
-        density: params.netDensity,
+        ...(params.mesh === undefined
+          ? { density: params.netDensity }
+          : limpNet(
+              params.mesh,
+              { pitch, twine },
+              ["hemTop", "hemFootLeft", "hemFootRight"],
+              ["net-twine"],
+            )),
         opacity: 0,
         shape: {
           type: "box",
@@ -169,6 +180,27 @@ export function declareVolleyballNet(
           length: post,
         }),
       ),
+      ...(params.mesh === undefined
+        ? []
+        : [
+            netHem<AutoMovieArchetypeVolleyballNet.Hem, AutoMovieArchetypeGoal.Dimension>(
+              "hemTop",
+              { x: end(-1), y: height, z: 0 },
+              { x: end(1), y: height, z: 0 },
+              { x: 0, y: 0, z: 1 },
+              2 * band,
+            ),
+            ...([["hemFootLeft", 1], ["hemFootRight", -1]] as const).map(([id, toward]) =>
+              // The lowest mesh at the end of the net, where a cord draws it to the post.
+              netHem<AutoMovieArchetypeVolleyballNet.Hem, AutoMovieArchetypeGoal.Dimension>(
+                id,
+                { x: end(toward), y: foot, z: 0 },
+                { x: end(toward), y: sum(foot, pitch), z: 0 },
+                { x: 0, y: 0, z: 1 },
+                pitch,
+              ),
+            ),
+          ]),
     ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };

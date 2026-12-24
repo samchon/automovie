@@ -6,18 +6,24 @@ import type {
 
 import type { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoMovieArchetypeBasketballHoop";
 import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
+import { difference } from "../authored-measures/difference";
 import { touching } from "../contact-surfaces/touching";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { BASKETBALL_HOOP_BASKET } from "./BASKETBALL_HOOP_BASKET";
 import { BASKETBALL_HOOP_BOARD_BELOW_RING } from "./BASKETBALL_HOOP_BOARD_BELOW_RING";
 import { BASKETBALL_HOOP_HOLD } from "./BASKETBALL_HOOP_HOLD";
 import { BASKETBALL_HOOP_RING_RODS } from "./BASKETBALL_HOOP_RING_RODS";
 import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
+import { netHem } from "./netHem";
+import { netOpening } from "./netOpening";
 
 /**
  * A backboard facing +Z with a bracket that holds a level ring before it, the
  * net under the ring and, when asked for, the pole behind the board.
  *
- * The net is drawn and gives way to nothing: a ball falls through it.
+ * The net is drawn and gives way to nothing: a ball falls through it. With a measured
+ * mesh it is one limp tube that hangs from the ring, and a ball pushes it out on its
+ * way down.
  */
 export function declareBasketballHoop(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,
@@ -92,6 +98,9 @@ export function declareBasketballHoop(
   const flat = basket === null ? 0 : Math.PI / basket.loops;
   const edge = (radius: number) => radius * Math.sin(flat);
   const near = (radius: number) => radius * Math.cos(flat);
+  const { mesh } = params;
+  /** The net's sides, one below each loop. */
+  const loops: readonly number[] = Array.from({ length: basket?.loops ?? 0 }, (_, loop) => loop);
   const grips = [
     { name: "rim", turn: 0 },
     { name: "rimLeft", turn: -hold },
@@ -152,6 +161,35 @@ export function declareBasketballHoop(
                 depth: basket.twine,
               },
             },
+            ...(mesh === undefined
+              ? []
+              : [
+                  {
+                    // Undrawn: the ball meets it and it has the net's mass.
+                    id: "net-stop",
+                    color: "#f5f5f5",
+                    opacity: 0,
+                    mass: mesh.mass,
+                    shape: {
+                      type: "loft" as const,
+                      closed: true,
+                      outer: [
+                        { y: -basket.length, radius: basket.mouth / 2, segments: basket.loops },
+                        { y: 0, radius: around, segments: basket.loops },
+                      ],
+                      inner: [
+                        { y: -basket.length, radius: basket.mouth / 2 - basket.twine, segments: basket.loops },
+                        { y: 0, radius: difference(around, basket.twine), segments: basket.loops },
+                      ],
+                    },
+                    ...sheetOf(
+                      mesh,
+                      "y",
+                      loops.map((loop) => `loop${loop}`),
+                      { carries: loops.map((loop) => `net-${loop}`), open: netOpening(basket) },
+                    ),
+                  },
+                ]),
           ]),
       ...(pole
         ? [
@@ -184,6 +222,27 @@ export function declareBasketballHoop(
         : [
             {
               parts: ["net"],
+              // Where one side hangs from the ring, by the frame of its copy.
+              sites:
+                mesh === undefined
+                  ? []
+                  : touching([
+                      netHem<string, AutoMovieArchetypeGoal.Dimension>(
+                        "loop",
+                        {
+                          x: ({ operator: "*", left: around, right: -edge(1) } as const),
+                          y: 0,
+                          z: ({ operator: "*", left: around, right: near(1) } as const),
+                        },
+                        {
+                          x: ({ operator: "*", left: around, right: edge(1) } as const),
+                          y: 0,
+                          z: ({ operator: "*", left: around, right: near(1) } as const),
+                        },
+                        { x: 0, y: 0, z: 1 },
+                        4 * basket.twine,
+                      ),
+                    ]),
               at: { part: null, offset: { y: under, z: reach } },
               course: { type: "circle" },
               count: basket.loops,
@@ -196,6 +255,19 @@ export function declareBasketballHoop(
       ...(basket === null
         ? []
         : [
+            ...(mesh === undefined
+              ? []
+              : [
+                  {
+                    // Its corners lie between the panels, the first of which looks to the front.
+                    parent: {
+                      part: null,
+                      offset: { y: under, z: reach },
+                      turn: { y: -90 - 180 / basket.loops },
+                    },
+                    child: { part: "net-stop" },
+                  },
+                ]),
             {
               // From the ring in toward the narrower mouth below.
               parent: {

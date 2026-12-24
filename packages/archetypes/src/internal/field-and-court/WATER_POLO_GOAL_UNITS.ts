@@ -11,4 +11,7 @@ export const WATER_POLO_GOAL_UNITS: Readonly<
   bar: "m",
   depth: "m",
   mass: "kg",
+  drop: "m",
+  run: "m",
+  slope: "m",
 };

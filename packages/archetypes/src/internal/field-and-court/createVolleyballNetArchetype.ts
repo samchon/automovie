@@ -15,7 +15,7 @@ export function createVolleyballNetArchetype(
 > {
   // The competition is a choice, not a dimension.
   const {
-    net, sizes, build: _build, netDensity: _density, postDiameter: _post, meshDepth: _mesh,
+    net, sizes, build: _build, mesh: _sheet, netDensity: _density, postDiameter: _post, meshDepth: _mesh,
     antennaRadius: _antenna, ...fixed
   } = params;
   return declareVolleyballNet(

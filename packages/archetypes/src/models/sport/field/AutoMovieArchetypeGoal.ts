@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -16,7 +17,7 @@ import { AutoMovieArchetypeTennisNet } from "../court/AutoMovieArchetypeTennisNe
 import { AutoMovieArchetypeVolleyballNet } from "../court/AutoMovieArchetypeVolleyballNet";
 import { AutoMovieArchetypeFieldGoal } from "./AutoMovieArchetypeFieldGoal";
 
-/** Constructs the goal archetype from its recipe. */
+/** Any goal, hoop or net of a sport by its `kind`: football, hockey, lacrosse, handball, basketball, volleyball, tennis. */
 export namespace AutoMovieArchetypeGoal {
   /**
    * Reads a saved goal recipe using its canonical producer.
@@ -84,6 +85,7 @@ export namespace AutoMovieArchetypeGoal {
    *   centre.
    * - `top`: a net's top as a ledge along `X`: a volleyball net's whole top, a
    *   tennis net's lowest point at its centre strap.
+   * - The `Hem` of each kind, with a measured `mesh` only: where its net is tied.
    */
   export type Affordance =
     | "crossbar"
@@ -95,7 +97,24 @@ export namespace AutoMovieArchetypeGoal {
     | "rimRight"
     | "rimOpening"
     | "board"
-    | "top";
+    | "top"
+    | AutoMovieArchetypeFieldGoal.Hem
+    | AutoMovieArchetypeBasketballHoop.Hem
+    | AutoMovieArchetypeVolleyballNet.Hem
+    | AutoMovieArchetypeTennisNet.Hem;
+
+  /**
+   * What was measured of a net, which then hangs limp where it is tied and gives under
+   * a ball.
+   */
+  export interface IMesh extends Pick<IAutoMovieModelYieldSheet, "fabric" | "source"> {
+    /**
+     * Mass of the net with its twine, kilograms per square metre of its face.
+     *
+     * @exclusiveMinimum 0
+     */
+    weight: number;
+  }
 
   /**
    * The free dimensions, metres unless stated:

@@ -11,13 +11,16 @@ import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieA
 import { touching } from "../contact-surfaces/touching";
 import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
 import { TENNIS_NET_BUILD } from "./TENNIS_NET_BUILD";
+import { limpNet } from "./limpNet";
+import { netHem } from "./netHem";
 
 /**
  * Square posts outside the court with a cord that falls from them to the centre
  * strap, and the taped net under it.
  *
  * The undrawn panel behind each half is what a ball meets and what has the
- * net's mass. It does not give.
+ * net's mass. With a measured mesh it hangs limp from the cord, its post and the
+ * centre strap, and gives under the ball.
  */
 export function declareTennisNet(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,
@@ -72,8 +75,8 @@ export function declareTennisNet(
     right: fold,
   } as const);
   const sides = [
-    { name: "left", site: "leftPost", x: across(1) },
-    { name: "right", site: "rightPost", x: across(-1) },
+    { name: "left", side: "Left", site: "leftPost", x: across(1) },
+    { name: "right", side: "Right", site: "rightPost", x: across(-1) },
   ] as const;
   function tape(
     part: string,
@@ -123,7 +126,7 @@ export function declareTennisNet(
     draw,
     parts: [
       ...sides.flatMap((
-        { name, x },
+        { name, side, x },
       ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension>[] => [
         {
           id: `post-${name}`,
@@ -145,7 +148,14 @@ export function declareTennisNet(
           // from the court up to the cord.
           id: `net-${name}`,
           color: "#1d1d1d",
-          density: params.netDensity,
+          ...(params.mesh === undefined
+            ? { density: params.netDensity }
+            : limpNet(
+                params.mesh,
+                { pitch, twine },
+                [`hemCord${side}`, `hemPost${side}`, "hemStrap"],
+                [`net-twine-${name}`],
+              )),
           opacity: 0,
           shape: {
             type: "extrusion",
@@ -219,6 +229,33 @@ export function declareTennisNet(
           length: tall,
         }),
       ),
+      ...(params.mesh === undefined
+        ? []
+        : [
+            netHem<AutoMovieArchetypeTennisNet.Hem, AutoMovieArchetypeGoal.Dimension>(
+              "hemStrap",
+              { x: 0, y: 0, z: 0 },
+              { x: 0, y: height, z: 0 },
+              { x: 0, y: 0, z: 1 },
+              strap,
+            ),
+            ...sides.flatMap(({ side, x }) => [
+              netHem<AutoMovieArchetypeTennisNet.Hem, AutoMovieArchetypeGoal.Dimension>(
+                `hemCord${side}`,
+                { x, y: post, z: 0 },
+                { x: 0, y: height, z: 0 },
+                { x: 0, y: 0, z: 1 },
+                2 * band,
+              ),
+              netHem<AutoMovieArchetypeTennisNet.Hem, AutoMovieArchetypeGoal.Dimension>(
+                `hemPost${side}`,
+                { x, y: 0, z: 0 },
+                { x, y: post, z: 0 },
+                { x: 0, y: 0, z: 1 },
+                strap,
+              ),
+            ]),
+          ]),
     ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };

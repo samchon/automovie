@@ -71,8 +71,8 @@ export function declareFieldGoal(
   ] as const;
   const behind =
     pocket === null
-      ? { parts: [], connections: [] }
-      : declareGoalPocket(pocket, x);
+      ? { parts: [], connections: [], sites: [] }
+      : declareGoalPocket(pocket, x, params.mesh);
   const frame: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension>[] = round
     ? [
         ...posts.map(
@@ -182,6 +182,7 @@ export function declareFieldGoal(
         }),
       ),
       { id: "mouth", at: { part: null }, width, height },
+      ...behind.sites,
     ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };

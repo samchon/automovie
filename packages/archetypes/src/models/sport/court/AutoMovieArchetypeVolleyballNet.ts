@@ -7,13 +7,14 @@ import { VOLLEYBALL_NET_BUILD } from "../../../internal/field-and-court/VOLLEYBA
 import { createVolleyballNetArchetype } from "../../../internal/field-and-court/createVolleyballNetArchetype";
 import type { AutoMovieArchetypeGoal } from "../field/AutoMovieArchetypeGoal";
 
-/** Public operations for Auto Movie Archetype Volleyball Net. */
+/** A volleyball net between two posts at the height of its class, with its antennae. */
 export namespace AutoMovieArchetypeVolleyballNet {
   /**
    * A volleyball net with class-specific height, side antennas and post grips.
    *
    * The net extends along X. Top marks its upper edge and its two posts stand
-   * on the floor.
+   * on the floor. With a measured `mesh` the netting hangs limp under its band and
+   * gives under a ball.
    *
    * @param params The identifier, net class and optional dimensions. The class
    *   supplies the top height.
@@ -53,8 +54,12 @@ export namespace AutoMovieArchetypeVolleyballNet {
    * - `top`: the net's top edge at its class's height, a ledge the net's whole
    *   length (`width`). Its frame sits at the middle with `+Y` up and `+X`
    *   along the net.
+   * - `Hem`, with a measured `mesh` only: where the netting is tied.
    */
-  export type Affordance = "leftPost" | "rightPost" | "top";
+  export type Affordance = "leftPost" | "rightPost" | "top" | Hem;
+
+  /** The places at which the netting is tied: along its top and at its two lower corners. */
+  export type Hem = "hemTop" | "hemFootLeft" | "hemFootRight";
 
   /** What the net is made of, metres. */
   export interface IBuild {
@@ -79,11 +84,14 @@ export namespace AutoMovieArchetypeVolleyballNet {
   export interface IOwn {
     /** Sizes in place of those of `BUILD`. */
     build?: Partial<IBuild>;
+
+    /** What was measured of the netting. Absent, it hangs still. */
+    mesh?: AutoMovieArchetypeGoal.IMesh;
   }
 
   /** The identifier and overrides that apply to this profile. */
   export type IParams = IOwn & { location?: IAutoMovieCompilerLocation;
-    /** Density relative to the unweighted parts of this model. */
+    /** Density of the netting and its band relative to the unweighted parts of this model; a `mesh` weighs the netting itself. */
     netDensity: number; mass: number; postDiameter: number; meshDepth: number; antennaRadius: number;
     /**
      * `published`, the rules' net, when absent; a `specimen` is a net of another

@@ -7,14 +7,15 @@ import { FIELD_GOAL_KINDS } from "../../../internal/field-and-court/FIELD_GOAL_K
 import { createFieldGoalArchetype } from "../../../internal/field-and-court/createFieldGoalArchetype";
 import type { AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
 
-/** Public operations for Auto Movie Archetype Field Goal. */
+/** The goal of a field sport or of ice hockey: a mouth of two posts and a crossbar with a net. */
 export namespace AutoMovieArchetypeFieldGoal {
   /**
    * A rectangular field, court or ice goal with a scoring opening.
    *
    * Two posts and a crossbar stand in the XY plane. The field faces +Z, and
    * mouth marks the scoring aperture. Behind it a net hangs on stays, unless
-   * `pocket` is `null`. The net stops a ball and does not give under it.
+   * `pocket` is `null`. The net stops a ball, and with a measured `mesh` it hangs
+   * limp and gives under it.
    *
    * @param params The sport, the goal's mass and any size the author fixes
    *   within the sport's band.
@@ -52,8 +53,21 @@ export namespace AutoMovieArchetypeFieldGoal {
    * - `mouth`: the scoring opening in the goal's plane `Z = 0`, an unrotated
    *   frame at the ground's middle between the posts. The opening is `width`
    *   along `X` and `height` up from the ground.
+   * - `Hem`, with a measured `mesh` only: where the net is tied to the crossbar, the
+   *   posts, the stays and the ground behind.
    */
-  export type Affordance = "crossbar" | "leftPost" | "mouth" | "rightPost";
+  export type Affordance = "crossbar" | "leftPost" | "mouth" | "rightPost" | Hem;
+
+  /**
+   * The edges at which the net is tied: under the crossbar, at the crest behind it and
+   * along the ground at the rear, and on each side at the post, the top, the rear and
+   * the ground.
+   */
+  export type Hem =
+    | "hemCrossbar"
+    | "hemCrest"
+    | "hemFoot"
+    | `hem${"Post" | "Top" | "Rear" | "Side"}${"Left" | "Right"}`;
 
   /** Goals of the same rectangular frame family, in catalogue order. */
   export const KINDS: readonly Kind[] = FIELD_GOAL_KINDS;
@@ -94,6 +108,9 @@ export namespace AutoMovieArchetypeFieldGoal {
   export interface IOwn {
     /** Sizes in place of the sport's authored net, or `null` for no net. */
     pocket?: Partial<IPocket> | null;
+
+    /** What was measured of the net. Absent, it hangs still. */
+    mesh?: AutoMovieArchetypeGoal.IMesh;
   }
 
   /** The author states the mass; the sport's bands hold the sizes left out. */

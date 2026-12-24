@@ -7,13 +7,14 @@ import { TENNIS_NET_BUILD } from "../../../internal/field-and-court/TENNIS_NET_B
 import { createTennisNetArchetype } from "../../../internal/field-and-court/createTennisNetArchetype";
 import type { AutoMovieArchetypeGoal } from "../field/AutoMovieArchetypeGoal";
 
-/** Public operations for Auto Movie Archetype Tennis Net. */
+/** A tennis net between two posts, taped, with its centre strap. */
 export namespace AutoMovieArchetypeTennisNet {
   /**
    * A tennis net with centre strap, sagging cord and post grips.
    *
    * The net spans the XY plane, with the top ledge at the centre strap and the
-   * square posts outside the doubles court.
+   * square posts outside the doubles court. With a measured `mesh` the netting hangs
+   * limp under its cord and gives under a ball.
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
@@ -53,8 +54,12 @@ export namespace AutoMovieArchetypeTennisNet {
    * - `top`: the net's lowest point at the centre strap, `height` above the
    *   court, a ledge as long as the strap is wide. Its `+Y` points up and its
    *   `+X` along the net.
+   * - `Hem`, with a measured `mesh` only: where the netting is tied.
    */
-  export type Affordance = "leftPost" | "rightPost" | "top";
+  export type Affordance = "leftPost" | "rightPost" | "top" | Hem;
+
+  /** The edges at which the netting is tied: the centre strap, and on each side the cord and the post. */
+  export type Hem = "hemStrap" | `hem${"Cord" | "Post"}${"Left" | "Right"}`;
 
   /** What the net is made of, metres. */
   export interface IBuild {
@@ -85,11 +90,14 @@ export namespace AutoMovieArchetypeTennisNet {
   export interface IOwn {
     /** Sizes in place of those of `BUILD`. */
     build?: Partial<IBuild>;
+
+    /** What was measured of the netting. Absent, it hangs still. */
+    mesh?: AutoMovieArchetypeGoal.IMesh;
   }
 
   /** The identifier and overrides that apply to this profile. */
   export type IParams = IOwn & { location?: IAutoMovieCompilerLocation;
-    /** Density relative to the unweighted parts of this model. */
+    /** Density of the netting relative to the unweighted parts of this model, while no `mesh` gives its weight. */
     netDensity: number; mass: number;
     /**
      * `published`, the rules' court and heights, when absent; a `specimen` is a

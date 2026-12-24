@@ -11,12 +11,14 @@ import { touching } from "../contact-surfaces/touching";
 import { WATER_POLO_GOAL_BUILD } from "./WATER_POLO_GOAL_BUILD";
 import { WATER_POLO_GOAL_FRAME } from "./WATER_POLO_GOAL_FRAME";
 import { WATER_POLO_GOAL_NET } from "./WATER_POLO_GOAL_NET";
+import { declareWaterPoloNet } from "./declareWaterPoloNet";
 
 /**
  * A square frame standing at the water's surface between two floats, with stays
  * and a cord net that closes the pocket behind it.
  *
- * The net's cords are stiff struts, which stop a ball and do not give.
+ * The net's cords are stiff struts, which stop a ball and do not give. With a
+ * measured mesh, limp nets between the stays take their place.
  */
 export function declareWaterPoloGoal(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeWaterPoloGoal.Dimension>,
@@ -133,6 +135,9 @@ export function declareWaterPoloGoal(
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeWaterPoloGoal.Dimension> {
     return rod(part, line, WATER_POLO_GOAL_NET, from, to);
   }
+  const net = params.mesh === undefined
+    ? undefined
+    : declareWaterPoloNet({ mesh: params.mesh, twine: 2 * line, rear, deep: 4 * stay.radius, post });
   return {
     type: "model",
     location: params.location,
@@ -173,6 +178,7 @@ export function declareWaterPoloGoal(
         color: WATER_POLO_GOAL_FRAME,
         shape: { type: "box", width: span, height: bar, depth: bar },
       },
+      ...(net === undefined ? [
       // One column of the net, from the crossbar's back to the rear and from
       // the water to the rear.
       cord(
@@ -202,8 +208,19 @@ export function declareWaterPoloGoal(
           },
         }),
       ),
+      ] : [
+        // The netting folds down over it from the top to the rear.
+        rod(
+          "rear-rail",
+          stay.radius,
+          WATER_POLO_GOAL_FRAME,
+          { x: post(-1), y: rear, z: back },
+          { x: post(1), y: rear, z: back },
+        ),
+        ...net.parts,
+      ]),
     ],
-    repeats: [
+    repeats: net !== undefined ? [] : [
       // Each copy takes its own share of the post's height and of the rear
       // column's, the first at the top.
       ...sides.map(({ name }) => ({
@@ -253,9 +270,11 @@ export function declareWaterPoloGoal(
         parent: { part: null, offset: { y: height } },
         child: { part: "crossbar", align: { y: "min", z: "max" } },
       },
+      ...(net?.connections ?? []),
     ],
     sites: touching([
       { id: "mouth", at: { part: null }, width, height },
+      ...(net?.sites ?? []),
     ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };

@@ -6,14 +6,15 @@ import type {
 import { createBasketballHoopArchetype } from "../../../internal/field-and-court/createBasketballHoopArchetype";
 import type { AutoMovieArchetypeGoal } from "../field/AutoMovieArchetypeGoal";
 
-/** Public operations for Auto Movie Archetype Basketball Hoop. */
+/** A basketball hoop: a backboard with its ring and net, on a wall or a pole. */
 export namespace AutoMovieArchetypeBasketballHoop {
   /**
    * A basketball hoop with a rim bar and backboard surface.
    *
    * The backboard faces +Z at the goal plane and the rim projects toward the
    * court, a net hanging under it. Mount the board on a wall in the scene, or ask
-   * for its `pole`. The net hangs still and lets the ball fall through.
+   * for its `pole`. The net hangs still and lets the ball fall through; with a measured
+   * `mesh` it hangs limp from the ring, and the ball pushes it out.
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
@@ -64,13 +65,29 @@ export namespace AutoMovieArchetypeBasketballHoop {
    * - `rimOpening`: the ring's circular opening a ball scores through, its frame
    *   at the ring's centre on the metal's axis with `+Y` up and its radius the
    *   ring's inside radius.
+   * - `Hem`, with a measured `mesh` only: where the net hangs from the ring, `loop0`
+   *   at its front and on round it.
    */
   export type Affordance =
     | "board"
     | "rim"
     | "rimLeft"
     | "rimRight"
-    | "rimOpening";
+    | "rimOpening"
+    | Hem;
+
+  /** Where one loop of the net hangs from the ring. */
+  export type Hem = `loop${number}`;
+
+  /** What was measured of a net that hangs limp from the ring. */
+  export interface IMesh extends Pick<AutoMovieArchetypeGoal.IMesh, "fabric" | "source"> {
+    /**
+     * Mass of the whole net, kilograms.
+     *
+     * @exclusiveMinimum 0
+     */
+    mass: number;
+  }
 
   /** The net under the ring. */
   export interface IBasket {
@@ -109,6 +126,9 @@ export namespace AutoMovieArchetypeBasketballHoop {
 
     /** Sizes in place of the authored net, or `null` for a bare ring. */
     basket?: Partial<IBasket> | null;
+
+    /** What was measured of the net. Absent, it hangs still. */
+    mesh?: IMesh;
 
     /** The pole behind the board; none when absent. */
     pole?: IPole;

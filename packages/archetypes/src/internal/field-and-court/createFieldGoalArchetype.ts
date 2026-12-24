@@ -14,7 +14,7 @@ export function createFieldGoalArchetype(
   AutoMovieArchetypeFieldGoal.Affordance,
   AutoMovieArchetypeGoal.Dimension
 > {
-  const { sizes, pocket: own, ...fixed } = params;
+  const { sizes, pocket: own, mesh: _mesh, ...fixed } = params;
   const pocket =
     own === null ? null : { ...FIELD_GOAL_FRAMES[params.kind].pocket, ...own };
   return declareFieldGoal(
