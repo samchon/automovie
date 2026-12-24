@@ -36,7 +36,14 @@ export function looseMeasure(
     }
     return most;
   }
-  return { bound, speed: (second): number => bound(second, second) };
+  return {
+    bound,
+    speed: (second): number => bound(second, second),
+    change: (start, end): number => {
+      const middle: number = start + (end - start) / 2;
+      return bound(start, end) - bound(middle, middle);
+    },
+  };
 }
 
 /** The bound of each step of a block. A block of one step has the speed that it states. */

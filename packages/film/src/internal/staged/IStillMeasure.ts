@@ -5,4 +5,7 @@ export interface IStillMeasure {
 
   /** A speed that is not exceeded between two seconds, which may be equal. */
   bound(start: number, end: number): number;
+
+  /** How far the speed at the middle of two seconds is exceeded at most between them. */
+  change(start: number, end: number): number;
 }

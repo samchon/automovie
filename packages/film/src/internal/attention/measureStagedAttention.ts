@@ -20,6 +20,7 @@ import { refuse } from "../diagnostics/refuse";
 import type { IStillMeasure } from "../staged/IStillMeasure";
 import { bodySpeed } from "../staged/bodySpeed";
 import { bodySpeedBound } from "../staged/bodySpeedBound";
+import { bodySpeedChange } from "../staged/bodySpeedChange";
 import { looseMeasure } from "../staged/looseMeasure";
 import { stillSpans } from "../staged/stillSpans";
 
@@ -136,6 +137,7 @@ export function measureStagedAttention(
           player.read({ second, rates: true, ...(last ? { side: "left" } : {}) }).bodies[number]!;
         return (state.type === "present" ? bodySpeed(rig, state) : null) ?? bodySpeedBound(rig, boundAt(second, second));
       },
+      change: (from, to): number => bodySpeedChange(rig, boundAt(from, to), (to - from) / 2),
     }];
     const parts: Map<number, IAutoMovieStagedLoose[]> = new Map();
     for (const block of loose)

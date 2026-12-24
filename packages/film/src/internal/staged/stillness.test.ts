@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import { bodySpeed } from "./bodySpeed";
 import { bodySpeedBound } from "./bodySpeedBound";
+import { bodySpeedChange } from "./bodySpeedChange";
 import { compareBodies } from "./compareBodies";
 import type { IStillMeasure } from "./IStillMeasure";
 import { looseMeasure } from "./looseMeasure";
@@ -41,10 +42,20 @@ test("a rod that turns about its end has the energy of its mass", (): void => {
   assert.equal(bodySpeedBound(rig, []), Infinity);
 });
 
+test("a speed changes by no more than what its links gain and what they jump", (): void => {
+  const rig: IAutoMovieResolvedRig = rod(true);
+  // Half a second of 4 m/s2 without a turn, and a jump of 1 m/s.
+  assert.ok(Math.abs(bodySpeedChange(rig, [{ link: 0, turn: 0, acceleration: 4, spin: 0, leap: 1 }], 0.5) - 3) < 1e-12);
+  // From rest to 90 degrees per second about its end within 2 s, the rod gains pi / sqrt(3) m/s.
+  assert.ok(bodySpeedChange(rig, [{ link: 0, turn: 90, acceleration: 0, spin: 45, leap: 0 }], 2) >= Math.PI / Math.sqrt(3));
+  assert.equal(bodySpeedChange(rod(false), [{ link: 0, turn: 0, acceleration: 2, spin: 0, leap: 0 }], 0.5), 1);
+  assert.equal(bodySpeedChange(rig, [], 1), Infinity);
+});
+
 test("an even speed just below the limit is still although its bound is above, and one above it is not", (): void => {
   const interval: IAutoMovieMotionInterval = { start: 2, end: 6 };
   function spans(speed: number): IAutoMovieMotionInterval[] {
-    return stillSpans(interval, 1.5, 1, [{ speed: (): number => speed, bound: (): number => 2 * speed }]);
+    return stillSpans(interval, 1.5, 1, [{ speed: (): number => speed, bound: (): number => 2 * speed, change: (): number => 0 }]);
   }
   assert.deepEqual(spans(0.9), [interval]);
   assert.deepEqual(spans(1.1), []);
@@ -60,10 +71,13 @@ test("a swing that comes to rest at every reading of a grid is no still span", (
     const crest: number = 1 / 16 + Math.ceil((start - 1 / 16) * 8) / 8;
     return crest <= end ? fastest : Math.max(speed(start), speed(end));
   }
-  assert.deepEqual(stillSpans({ start: 0, end: 3 }, 1.5, 2, [{ speed, bound }]), []);
+  function change(start: number, end: number): number {
+    return fastest * 8 * Math.PI * (end - start) / 2;
+  }
+  assert.deepEqual(stillSpans({ start: 0, end: 3 }, 1.5, 2, [{ speed, bound, change }]), []);
   // A second measure that rests does not hide the first.
-  const rest: IStillMeasure = { speed: (): number => 0, bound: (): number => 0 };
-  assert.deepEqual(stillSpans({ start: 0, end: 3 }, 1.5, 2, [rest, { speed, bound }]), []);
+  const rest: IStillMeasure = { speed: (): number => 0, bound: (): number => 0, change: (): number => 0 };
+  assert.deepEqual(stillSpans({ start: 0, end: 3 }, 1.5, 2, [rest, { speed, bound, change }]), []);
 });
 
 test("only a rest of the asked length is given, to an eighth of that length", (): void => {
@@ -71,20 +85,21 @@ test("only a rest of the asked length is given, to an eighth of that length", ()
   function bound(start: number, end: number): number {
     return start >= 1 && end <= 4 ? 0 : 1;
   }
-  const [span, ...others]: IAutoMovieMotionInterval[] = stillSpans({ start: 0, end: 5 }, 1.5, 0.1, [{ speed: (at): number => bound(at, at), bound }]);
+  const measure: IStillMeasure = { speed: (at): number => bound(at, at), bound, change: (): number => 1 };
+  const [span, ...others]: IAutoMovieMotionInterval[] = stillSpans({ start: 0, end: 5 }, 1.5, 0.1, [measure]);
   assert.ok(span && !others.length);
   assert.ok(span.start >= 1 && span.start <= 1 + 1.5 / 8 && span.end <= 4 && span.end >= 4 - 1.5 / 8);
-  assert.deepEqual(stillSpans({ start: 0, end: 5 }, 3.1, 0.1, [{ speed: (at): number => bound(at, at), bound }]), []);
+  assert.deepEqual(stillSpans({ start: 0, end: 5 }, 3.1, 0.1, [measure]), []);
 });
 
 test("a cloth is as fast as its points are in the mean, over every step", (): void => {
   // Of two points one rests and one goes 0.3 m in 0.5 s from rest to rest, then stays.
-  const { speed, bound }: IStillMeasure = looseMeasure([{ interval: { start: 1, end: 2 }, step: 0.5, points: 2,
+  const { speed, bound, change }: IStillMeasure = looseMeasure([{ interval: { start: 1, end: 2 }, step: 0.5, points: 2,
     places: Float32Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0.3, 0, 0, 0, 0, 0, 0.3, 0, 0), speeds: new Float32Array(18) }]);
   // The parabola of its speed has the control values 0, 1.8 and 0 m/s, and half of its square counts.
   const most: number = 1.8 / Math.SQRT2;
   for (const answer of [speed(1.2), bound(1.2, 1.3), bound(0, 3), bound(1.4, 1.6)]) assert.ok(Math.abs(answer - most) < 1e-6);
-  for (const answer of [speed(1.7), bound(1.5, 2), bound(3, 4)]) assert.equal(answer, 0);
+  for (const answer of [speed(1.7), bound(1.5, 2), bound(3, 4), change(1.1, 1.3)]) assert.equal(answer, 0);
   const single: IStillMeasure = looseMeasure([{ interval: { start: 0, end: 1 }, step: 1, points: 1,
     places: Float32Array.of(5, 0, 0), speeds: Float32Array.of(0, 3, 4) }]);
   assert.equal(single.speed(0.5), 5);
