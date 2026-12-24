@@ -4,8 +4,7 @@ import type { IAutoMovieDialogueMouthRange } from "./IAutoMovieDialogueMouthRang
  * One actor's timed visemes for one line, with `sil` filling pauses between
  * phonemes.
  *
- * Before the first range and after the last the mouth is silent; engine's
- * `sampleDialogueVisemeWeights` treats both as `sil` targets.
+ * Before the first range and after the last the mouth is silent.
  */
 export interface IAutoMovieDialogueVisemeTimeline {
   /** Joined dialogue line identity. */

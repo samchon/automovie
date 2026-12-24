@@ -18,7 +18,6 @@ import { prepareResolveAttachment as internalPrepareResolveAttachment } from "..
 import { prepareSkeletonPoseResolution as internalPrepareSkeletonPoseResolution } from "../internal/kinematics/forward-kinematics/prepareSkeletonPoseResolution";
 import { prepareExpression as internalPrepareExpression } from "../internal/rig/prepareExpression";
 import { validatePose as internalValidatePose } from "../internal/rig/validatePose";
-import { visemeChannels as internalVisemeChannels } from "../internal/rig/visemeChannels";
 
 /** Prepare local rig calculations for independent skinning and motion readers. */
 export namespace AutoMovieGeometryRigOperations {
@@ -38,7 +37,6 @@ export namespace AutoMovieGeometryRigOperations {
   export const prepareResolveHelperFollow = internalPrepareResolveHelperFollow;
   export const prepareResolveLookAt = internalPrepareResolveLookAt;
   export const validatePose = internalValidatePose;
-  export const visemeChannels = internalVisemeChannels;
   export const prepareResolveAttachment = internalPrepareResolveAttachment;
   /** Capture joint conventions and topology once for repeated sparse or complete pose reads. */
   export const prepareSkeletonPoseResolution = internalPrepareSkeletonPoseResolution;

@@ -13,7 +13,6 @@ import type { IAutoMovieImportedModel } from "./IAutoMovieImportedModel";
 import type { IAutoMovieLookAt } from "./IAutoMovieLookAt";
 import type { IAutoMovieModelOutput } from "./IAutoMovieModelOutput";
 import type { IAutoMovieModelPart } from "./IAutoMovieModelPart";
-import type { IAutoMovieVisemeJoint } from "./IAutoMovieVisemeJoint";
 
 /**
  * A scene model groups geometry, materials and rig bindings under one id.
@@ -129,22 +128,13 @@ export interface IAutoMovieModel {
   lookAt?: IAutoMovieLookAt;
 
   /**
-   * ARKit channels that move the skeleton's joints, each a channel, a joint
+   * Facial channels that move the skeleton's joints, each a channel, a joint
    * and its motion at weight 1, resolved before `lookAt`. A channel may move
    * several joints and a joint may take several channels; their motions add.
    * A gaze channel `lookAt` type `"bone"` owns is refused. Omitted, no channel
    * moves a joint.
    */
   expressionJoints?: IAutoMovieExpressionJoint[];
-
-  /**
-   * Visemes that move the skeleton's joints while the model speaks, each a
-   * viseme, a joint and its motion at weight 1. During a line the visemes own
-   * every joint they move, in place of `expressionJoints` there. Omitted, no
-   * viseme moves a joint and speech reaches the model through its morph
-   * targets only.
-   */
-  visemeJoints?: IAutoMovieVisemeJoint[];
 }
 
 /** What rides on the links of a model. */

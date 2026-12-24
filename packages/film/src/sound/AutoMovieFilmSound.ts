@@ -6,8 +6,6 @@ import {
   type IAutoMovieDeriveSoundPropagation,
   type IAutoMovieDialogueActivityRange,
   type IAutoMovieDialogueVisemeCompilation,
-  type IAutoMovieDialogueVisemeTimeline,
-  type IAutoMovieHumanVisemeWeights,
   type IAutoMovieJoinDialogueVisemes,
   type IAutoMovieLoudnessMeter,
   type IAutoMovieMasterProductionSound,
@@ -24,7 +22,6 @@ import {
 
 import { joinDialogueVisemes as joinDialogueVisemesInternal } from "../internal/dialogue-visemes/joinDialogueVisemes";
 import { phonemesToVisemes as phonemesToVisemesInternal } from "../internal/dialogue-visemes/phonemesToVisemes";
-import { sampleDialogueVisemeWeights as sampleDialogueVisemeWeightsInternal } from "../internal/dialogue-visemes/sampleDialogueVisemeWeights";
 import { applyInteriorAcousticResponse as applyInteriorAcousticResponseInternal } from "../internal/interior-acoustics/applyInteriorAcousticResponse";
 import { lipSyncWindowFrames as lipSyncWindowFramesInternal } from "../internal/lip-sync/lipSyncWindowFrames";
 import { measureLipSyncLag as measureLipSyncLagInternal } from "../internal/lip-sync/measureLipSyncLag";
@@ -63,15 +60,6 @@ export namespace AutoMovieFilmSound {
     endFrame: number;
   }
 
-  /** Timeline and film frame used to sample viseme weights. */
-  export interface IVisemeFrame {
-    /** Borrowed joined dialogue viseme timeline. */
-    timeline: IAutoMovieDialogueVisemeTimeline;
-    /** Film-global frame, which may be fractional. */
-    frame: number;
-    /** Film frames per second. */
-    fps: number;
-  }
   /** Applies a declared room-path response to interleaved PCM. */
   export function applyInteriorAcousticResponse(
     props: IAutoMovieApplyInteriorAcousticResponse.IProps,
@@ -227,12 +215,6 @@ export namespace AutoMovieFilmSound {
     return renderProductionSoundInternal(props);
   }
 
-  /** Samples the viseme weights active at an arbitrary film second. */
-  export function sampleDialogueVisemeWeights(
-    props: IVisemeFrame,
-  ): IAutoMovieHumanVisemeWeights {
-    return sampleDialogueVisemeWeightsInternal(props);
-  }
   /**
    * Create a streaming ITU-R BS.1770-5 meter for interleaved PCM at a rate in
    * hertz, 48 kHz by default. The loudspeakers of a layout give each channel its

@@ -98,7 +98,6 @@ export * from "./AutoMovieGeometrySolidTraceOperations";
 export * from "./AutoMovieGeometrySortedSearchOperations";
 export * from "./AutoMovieGeometrySpatialSearchOperations";
 export * from "./AutoMovieGeometrySpectralFieldOperations";
-export * from "./AutoMovieGeometrySpeechOperations";
 export * from "./AutoMovieGeometryStationHermiteOperations";
 export * from "./AutoMovieGeometrySubdivisionFittingOperations";
 export * from "./AutoMovieGeometrySubdivisionLimitOperations";

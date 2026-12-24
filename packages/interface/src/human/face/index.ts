@@ -17,4 +17,3 @@ export type * from "./IAutoMovieHumanOralAnatomy";
 export type * from "./IAutoMovieHumanTongueMotion";
 export type * from "./IAutoMovieHumanTongueRest";
 export type * from "./IAutoMovieHumanToothPlacement";
-export type * from "./IAutoMovieHumanVisemeWeights";

@@ -1,6 +1,5 @@
 import { affordanceLeadingTravel as internalAffordanceLeadingTravel } from "../internal/affordance-admission/affordanceLeadingTravel";
 import { validateAffordance as internalValidateAffordance } from "../internal/affordance-admission/validateAffordance";
-import { VISEMES as internalVISEMES } from "../internal/dialogue-visemes/VISEMES";
 import { isMaterialExtension as internalIsMaterialExtension } from "../internal/model-validation/isMaterialExtension";
 import { materialTextureSlots as internalMaterialTextureSlots } from "../internal/model-validation/materialTextureSlots";
 import { readImageFacts as internalReadImageFacts } from "../internal/model-validation/readImageFacts";
@@ -12,7 +11,6 @@ import { validateTextureAssets as internalValidateTextureAssets } from "../inter
 import { validateTextureScale as internalValidateTextureScale } from "../internal/model-validation/validateTextureScale";
 import { validateTransformScalars as internalValidateTransformScalars } from "../internal/model-validation/validateTransformScalars";
 import { validateUniqueValues as internalValidateUniqueValues } from "../internal/model-validation/validateUniqueValues";
-import { validateVisemeJoints as internalValidateVisemeJoints } from "../internal/model-validation/validateVisemeJoints";
 
 /** Shared model validation operations. */
 export namespace AutoMovieGeometryModelValidationOperations {
@@ -22,13 +20,11 @@ export namespace AutoMovieGeometryModelValidationOperations {
   export const isMaterialExtension = internalIsMaterialExtension;
   export const materialTextureSlots = internalMaterialTextureSlots;
   export const validateAffordance = internalValidateAffordance;
-  export const VISEMES = internalVISEMES;
   export const validateExpressionJoints = internalValidateExpressionJoints;
   export const affordanceLeadingTravel = internalAffordanceLeadingTravel;
   export const readImageFacts = internalReadImageFacts;
   export const validateModel = internalValidateModel;
   export const validateSkeletonHelpers = internalValidateSkeletonHelpers;
-  export const validateVisemeJoints = internalValidateVisemeJoints;
   export const validateUniqueValues = internalValidateUniqueValues;
   export const validateTransformScalars = internalValidateTransformScalars;
 }

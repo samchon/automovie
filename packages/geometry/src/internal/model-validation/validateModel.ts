@@ -40,7 +40,6 @@ import { validateSkeletonHelpers } from "./validateSkeletonHelpers";
 import { validateTextureReference } from "./validateTextureReference";
 import { validateTransformScalars } from "./validateTransformScalars";
 import { validateUniqueValues } from "./validateUniqueValues";
-import { validateVisemeJoints } from "./validateVisemeJoints";
 
 const renderAlphaMode = AutoMovieGeometryRenderMaterialOperations.renderAlphaMode;
 
@@ -228,14 +227,6 @@ export function validateModel(
       model.skeleton,
       model.lookAt,
       `${path}.expressionJoints`,
-      collector,
-    );
-
-  if (model.visemeJoints !== undefined)
-    validateVisemeJoints(
-      model.visemeJoints,
-      model.skeleton,
-      `${path}.visemeJoints`,
       collector,
     );
 
