@@ -1,7 +1,11 @@
 import { AutoMovieGeometryTriangleGeometryOperations } from "@automovie/geometry";
 
+import type { IBoxTree } from "../loose-simulation/IBoxTree";
+import { boundPoints } from "../loose-simulation/boundPoints";
+import { buildBoxTree } from "../loose-simulation/buildBoxTree";
+import { findBoxes } from "../loose-simulation/findBoxes";
+import { refitBoxTree } from "../loose-simulation/refitBoxTree";
 import { shareNearest } from "../loose-simulation/shareNearest";
-import { prepareIndexedClothSweptTree } from "../soft-body-contact/prepareIndexedClothSweptTree";
 
 const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
 
@@ -56,13 +60,20 @@ export function untangleGarmentStart(props: {
     const [p, q] = [read(a), read(b)];
     return sum + Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!);
   }, 0) / edges.size;
-  const refit = prepareIndexedClothSweptTree(triangles, 0)();
-  const refitWide = prepareIndexedClothSweptTree(triangles, wide)();
-  const moment = {
-    position: points,
-    predicted: points,
-    inverseMass: new Float64Array(0),
-  };
+  const tree: IBoxTree = buildBoxTree(boundTriangles(0));
+  function boundTriangles(within: number): Float64Array {
+    return boundPoints([points], triangles, triangles.map(() => within));
+  }
+  /** Prepare a reader of the faces whose boxes come as near to that of some particles, where everything lies now. */
+  function searchNear(
+    within: number,
+  ): (particles: readonly number[], visit: (face: number) => void) => void {
+    const boxes: Float64Array = boundTriangles(within);
+    refitBoxTree(tree, boxes);
+    return (particles, visit): void => {
+      for (const face of findBoxes(tree, boxes, boundPoints([points], [particles], [0]), 0)) visit(face);
+    };
+  }
   const moves: Float64Array = new Float64Array(points.length);
   const shares: Float64Array = new Float64Array(count);
   /** Where the last round read the particles. A pair of which none has moved since crosses as it did. */
@@ -100,19 +111,19 @@ export function untangleGarmentStart(props: {
   /** Move an edge and a face that cross toward the end of their crossing. */
   function shorten(): boolean {
     let found: boolean = false;
-    const near = refit(moment);
+    const near = searchNear(0);
     const fresh: boolean[] = Array.from({ length: count }, (_, i) =>
       [0, 1, 2].some((k) => points[3 * i + k] !== seen[3 * i + k]),
     );
     seen.set(points);
     for (const edge of edges.values())
       if (fresh[edge.ends[0]] || fresh[edge.ends[1]])
-        near(edge.ends, 0, (slot) => part(edge, triangles[slot]!));
+        near(edge.ends, (slot) => part(edge, triangles[slot]!));
     // What stood still meets only the faces that moved.
     for (const face of triangles)
       if (face.some((i) => fresh[i])) {
         const met: Set<string> = new Set();
-        near(face, 0, (slot): void => {
+        near(face, (slot): void => {
           for (const key of sides[slot]!) met.add(key);
         });
         for (const key of met) {
@@ -168,10 +179,10 @@ export function untangleGarmentStart(props: {
   /** Move the features of a pair apart that come closer than the cloth is thick. */
   function separate(): boolean {
     let found: boolean = false;
-    const near = refitWide(moment);
+    const near = searchNear(wide);
     const weights: Float64Array = new Float64Array(3);
     for (let i: number = 0; i < count; ++i)
-      near([i], 0, (slot): void => {
+      near([i], (slot): void => {
         const face: readonly number[] = triangles[slot]!;
         if (face.includes(i)) return;
         const [p, a, b, c] = [i, ...face].map(read) as [number[], number[], number[], number[]];
@@ -182,7 +193,7 @@ export function untangleGarmentStart(props: {
       });
     for (const [key, { ends: [a, b] }] of edges) {
       const met: Set<string> = new Set();
-      near([a, b], 0, (slot): void => {
+      near([a, b], (slot): void => {
         // Of two edges the one with the later key asks.
         for (const other of sides[slot]!) if (other < key) met.add(other);
       });

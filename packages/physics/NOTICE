@@ -2,10 +2,8 @@
 (https://github.com/azakhary/humanoit, revision ab8ca9cf), without its models,
 textures, measured data or learned weights.
 
-  Files: internal/garment-wear/clearGarmentStart, lapGarmentFront,
-  layGarmentPatch, outlineGarmentSection, prepareGarmentTube, raiseGarmentCollar,
-  raiseGarmentHood, rollGarmentLegs, rollGarmentPieces, setGarmentSleeve and
-  wrapGarment
+  Files: internal/garment-wear/clearGarmentStart, cutGarmentRing,
+  layGarmentRing, outlineGarmentSection, prepareGarmentRing and wrapGarment
   From: src/clothing/pattern-fit.js, trousers.js, jacket-body.js,
   jacket-collar.js, sweater-body.js, night/checkShirt.js and night/hoodie.js
   Changes: rewritten in TypeScript for the pieces of a sewing pattern, which keep

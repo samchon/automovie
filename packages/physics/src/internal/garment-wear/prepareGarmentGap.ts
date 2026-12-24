@@ -8,7 +8,7 @@ import type {
   IAutoMovieMeshCrossing,
 } from "@automovie/interface";
 
-import { prepareGarmentDistance } from "../garment-wear/prepareGarmentDistance";
+import { prepareGarmentDistance } from "./prepareGarmentDistance";
 
 const { locateMeshGap, prepareMeshGapSurface } = AutoMovieGeometryMeshSeparationOperations;
 

@@ -11,7 +11,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IGarmentObstacle } from "./IGarmentObstacle";
-import { adoptGarmentErrors } from "../garment-cut/adoptGarmentErrors";
 import { createGarmentError } from "../garment-cut/createGarmentError";
 import type { IGarmentLevel } from "./IGarmentLevel";
 import type { IGarmentRing } from "./IGarmentRing";
@@ -25,7 +24,6 @@ import { measureGarmentExtension } from "./measureGarmentExtension";
 import { measureGarmentOpening } from "./measureGarmentOpening";
 import { openGarmentSeams } from "./openGarmentSeams";
 import { placeGarment } from "./placeGarment";
-import { prepareGarmentClearance } from "./prepareGarmentClearance";
 import { prepareGarmentDistance } from "./prepareGarmentDistance";
 import { prepareGarmentRing } from "./prepareGarmentRing";
 import { readGarmentGap } from "./readGarmentGap";
@@ -142,14 +140,6 @@ export function wearGarment(
   if (extension > stretch)
     tell("stretch", support.stretch, `${place} must stretch by ${extension}${yarns} to fit`);
   tellInside(topology, positions);
-  const clear = prepareGarmentClearance({
-    support: { wearer, fabric, clearance },
-    under,
-    indices: topology.indices.map((i) => topology.particles[i]!),
-    count: topology.masses.length,
-  });
-  const close = clear.success ? clear.value(positions) : clear.errors;
-  if (close) errors.push(...adoptGarmentErrors(cut.name, close));
 
   const value: IAutoMovieGarmentSolver.IWorn = { positions, extension };
   const beside = warnings.length ? { warnings } : {};
