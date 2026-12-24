@@ -8,6 +8,7 @@ import type { PlainStatement } from "./PlainStatement";
 import type { ReadingPath } from "./ReadingPath";
 import { addDuration } from "./addDuration";
 import { findMoment } from "./findMoment";
+import { isMoment } from "./isMoment";
 
 /** Write the bounds that one statement puts between its moments. */
 export function boundStatement(reading: IReading, entry: IReadingEntry, statement: PlainStatement, from: number, to: number, { frames }: INamedParts): void {
@@ -21,6 +22,11 @@ export function boundStatement(reading: IReading, entry: IReadingEntry, statemen
   if (single === false && statement.type !== "replace") {
     const least: number = Math.max(time, rampOf(statement));
     if (statement.type !== "keys" || rampOf(statement) > time) bound(from, to, isWhole(from, to) ? 0 : least);
+  }
+  if (statement.type === "base" && isMoment(statement.ramp)) {
+    const over: number = momentOf(statement.ramp, ["ramp"]);
+    bound(from, over, 0);
+    bound(over, to, 0);
   }
   boundRows(statement, []);
   if (statement.type === "goal") boundApproach(statement.approach as IAutoMovieStagingApproach | undefined, to, ["approach"]);
@@ -91,16 +97,10 @@ export function boundStatement(reading: IReading, entry: IReadingEntry, statemen
   }
 }
 
-/** Whether a value names a moment. */
-function isMoment(value: unknown): value is IAutoMovieInstantReference {
-  if (typeof value !== "object" || value === null || "type" in value === false) return false;
-  return value.type === "instant" || value.type === "edge" || (value.type === "between" && "share" in value);
-}
-
 /** Seconds that a statement needs to grow and to fade. */
 function rampOf(statement: PlainStatement): number {
   if (statement.type === "relation") return (statement.begin?.over ?? 0) + (statement.end?.over ?? 0);
   if (statement.type === "addition") return 2 * statement.ramp;
-  const own: number = statement.type === "base" ? statement.ramp ?? 0 : 0;
+  const own: number = statement.type === "base" && typeof statement.ramp === "number" ? statement.ramp : 0;
   return "pace" in statement && statement.pace.type === "even" ? Math.max(own, 2 * statement.pace.ramp) : own;
 }

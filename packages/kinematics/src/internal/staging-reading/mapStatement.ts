@@ -5,6 +5,7 @@ import type { ReadingPath } from "./ReadingPath";
 import { STATEMENT_FIELDS } from "./STATEMENT_FIELDS";
 import type { StatementField } from "./StatementField";
 import type { StatementFields } from "./StatementFields";
+import { isMoment } from "./isMoment";
 
 /** A record whose fields are only known by the table. */
 type Fields = Readonly<Record<string, unknown>>;
@@ -13,8 +14,8 @@ type Fields = Readonly<Record<string, unknown>>;
  * Walk over the fields of a statement in the order of its interface and write a copy with
  * what `read` makes of each.
  *
- * A curve, a reach, the six directions and the parts of a condition are opened here, so
- * `read` never meets one. An absent field is not visited. A field that the table does not
+ * A curve, a reach, the six directions and the parts of a condition are opened here, and
+ * what is over at a moment or after seconds is read as one of both. So `read` never meets one. An absent field is not visited. A field that the table does not
  * know is told to `refuse`.
  */
 export function mapStatement<Statement extends { readonly type: string }>(
@@ -47,6 +48,7 @@ export function mapStatement<Statement extends { readonly type: string }>(
       return read({ field, value: mapRecord({ least: scalar, most: scalar }, value as Fields, place, owners), segments: place, owners });
     }
     if (field.type === "directions") return mapDirections(field, value as Fields, place, owners);
+    if (field.type === "until") return mapField(isMoment(value) ? { type: "moment" } : { type: "number", bounds: field.bounds }, value, place, owners);
     if (field.type === "number" || field.type === "scalar" || field.type === "duration") {
       if (typeof value === "string" || value === null) return value;
       const number: StatementField = { type: "number", bounds: field.bounds };

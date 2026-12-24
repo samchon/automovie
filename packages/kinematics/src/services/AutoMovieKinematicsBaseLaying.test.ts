@@ -7,6 +7,7 @@ import type {
   IAutoMovieRig,
   IAutoMovieStagedCurve,
   IAutoMovieStaging,
+  IAutoMovieStagingBase,
   IAutoMovieStagingStatement,
   IAutoMovieStagingValue,
 } from "@automovie/interface";
@@ -84,7 +85,7 @@ describe("Curves of a base", (): void => {
   });
 
   test("a base that begins away from the start is refused, and with a ramp it takes over", (): void => {
-    const apart = (ramp?: number): IAutoMovieStaging => ({
+    const apart = (ramp?: IAutoMovieStagingBase["ramp"]): IAutoMovieStaging => ({
       ...lift,
       statements: lift.statements.map((statement): IAutoMovieStagingStatement =>
         statement.type === "base"
@@ -102,6 +103,8 @@ describe("Curves of a base", (): void => {
     assert.ok(boom);
     assert.ok(Math.abs(evaluate(boom, 0) + 20) < 1e-9);
     assert.ok(Math.abs(evaluate(boom, 2) + 40) < 1e-9);
+    // Seconds and the moment that comes after them say the same.
+    assert.deepEqual(lay(apart({ type: "instant", id: "turned" }), seconds), lay(apart(4), seconds));
   });
 
   test("a movement that passes its last key runs on until it is over", (): void => {

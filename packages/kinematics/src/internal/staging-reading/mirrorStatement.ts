@@ -104,6 +104,7 @@ export function mirrorStatement(reading: IReading, mirror: IMirror, segments: Re
       case "scalar":
       case "statement":
       case "union":
+      case "until":
       case "window":
         return value;
     }

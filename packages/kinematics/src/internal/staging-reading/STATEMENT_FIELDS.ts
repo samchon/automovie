@@ -73,7 +73,7 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
   base: {
     ...node, body, during: interval, keys,
     root: record({ in: frame, keys: list(record({ at: moment, place: { type: "transform", axes: "in" } })) }),
-    pace, symmetry: value, ramp: number(least0),
+    pace, symmetry: value, ramp: { type: "until", bounds: least0 },
     correction: record({
       by: list(coordinate), root: value, costs: list(record({ coordinate, cost: number(above0) })),
       fade: record({ before: number(least0), after: number(least0) }),

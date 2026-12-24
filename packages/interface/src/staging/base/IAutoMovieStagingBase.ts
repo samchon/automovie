@@ -1,5 +1,7 @@
 import type { IAutoMovieCompilerNode } from "../../compiler/IAutoMovieCompilerNode";
 import type { IAutoMovieStagingKeys } from "../keys/IAutoMovieStagingKeys";
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
+import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
 import type { IAutoMovieStagingInterval } from "../term/IAutoMovieStagingInterval";
 import type { IAutoMovieStagingPace } from "../term/IAutoMovieStagingPace";
 import type { IAutoMovieStagingBaseCorrection } from "./IAutoMovieStagingBaseCorrection";
@@ -61,10 +63,13 @@ export interface IAutoMovieStagingBase extends IAutoMovieCompilerNode {
   readonly symmetry?: string;
 
   /**
-   * Seconds from its begin over which it takes over from the base before it. Values
-   * that the `start` of the body states count as the base before the first one, and so
-   * does the whole state from which a staging goes on. A coordinate that `start` does not
-   * name begins at the first value of the base.
+   * How long it takes over from the base before it: seconds from its begin, or the
+   * moment at which it has done so, such as that of its first key. A moment lies within
+   * `during`. If it never comes, the base takes over until its end.
+   *
+   * Values that the `start` of the body states count as the base before the first one,
+   * and so does the whole state from which a staging goes on. A coordinate that `start`
+   * does not name begins at the first value of the base.
    *
    * Absent, 0. A value that then differs by more than the tolerance is refused, with the
    * coordinate, the second and both values, because a played motion has no jump. A
@@ -72,7 +77,7 @@ export interface IAutoMovieStagingBase extends IAutoMovieCompilerNode {
    *
    * @minimum 0
    */
-  readonly ramp?: number;
+  readonly ramp?: IAutoMovieStagingNumber | IAutoMovieInstantReference;
 
   /** What a correction of this base may do. Absent, the rig alone decides. */
   readonly correction?: IAutoMovieStagingBaseCorrection;

@@ -28,8 +28,8 @@ const UNMOVED: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rota
  * Sort all that the bases of one body state by coordinate, with the seconds of the keys.
  *
  * The moments and coordinates of a statement stand in the order of its fields: both ends
- * of its interval, then its keys, then those of its root. A key whose moment never comes
- * is no key. A value of a share goes to its parts, and so do the limits of its pace.
+ * of its interval, then its keys, then those of its root, then the one at which it has taken
+ * over. A key whose moment never comes is no key. A value of a share goes to its parts, and so do the limits of its pace.
  *
  * @param axes Those in which the root of the body is laid.
  */
@@ -53,10 +53,14 @@ export function readBases(
     const interval: IAutoMovieMotionInterval | null = statementInterval(one, schedule);
     if (interval === null) continue;
     const name: string = one.address.path.join("/");
+    const over: number | undefined = typeof statement.ramp === "object" ? schedule.seconds[one.moments.at(-1)!]! : undefined;
+    // What has not taken over by its end takes over all the time.
+    const ramp: number = typeof statement.ramp === "number" ? statement.ramp
+      : over === undefined ? 0 : (over < interval.end ? over : interval.end) - interval.start;
     const add = (uses: IBaseUse[], keys: readonly IBaseKey[], pace: IPace, frame: IMovingPlace | null): void => {
       if (keys.length === 0) return;
       const ordered: readonly IBaseKey[] | number = orderKeys(keys);
-      if (typeof ordered !== "number") uses.push({ name, interval, ramp: statement.ramp ?? 0, pace, keys: ordered, in: frame });
+      if (typeof ordered !== "number") uses.push({ name, interval, ramp, pace, keys: ordered, in: frame });
       else
         refuse({
           kind: "conflict",

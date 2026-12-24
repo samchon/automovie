@@ -50,6 +50,7 @@ export function readNumbers(reading: IReading, entry: IReadingEntry): PlainState
       case "set":
       case "statement":
       case "union":
+      case "until":
       case "value":
       case "window":
         return value;

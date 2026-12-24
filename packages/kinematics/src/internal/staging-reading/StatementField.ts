@@ -8,6 +8,7 @@ import type { StatementFields } from "./StatementFields";
  *   from right in a way that no symmetry can turn over.
  * - `number`: a number or what it depends on. `scalar` may also be a curve, and `duration`
  *   also a reach. Text and `null` in their place are left alone.
+ * - `until`: the moment at which something is over, or the seconds that it takes.
  * - `vector`: a place, a direction or a turning speed in the axes of the frame that the
  *   field `axes` of an enclosing record names. With `unit` its length is 1.
  * - `rotation` and `transform`: the attitude, or the whole place, of what `of` names in the
@@ -17,7 +18,7 @@ import type { StatementFields } from "./StatementFields";
  */
 export type StatementField =
   | { readonly type: "value"; readonly sided?: boolean }
-  | { readonly type: "number" | "scalar" | "duration"; readonly bounds: INumberBounds }
+  | { readonly type: "number" | "scalar" | "duration" | "until"; readonly bounds: INumberBounds }
   | { readonly type: "vector"; readonly holds: "place" | "direction" | "spin"; readonly axes: string; readonly unit?: boolean }
   | { readonly type: "rotation"; readonly axes: string; readonly of: string }
   | { readonly type: "transform"; readonly axes: string }

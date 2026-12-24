@@ -11,6 +11,7 @@ import type {
   IAutoMovieRigSurface,
   IAutoMovieStaging,
   IAutoMovieStagingApproach,
+  IAutoMovieStagingBase,
   IAutoMovieStagingNumber,
   IAutoMovieStagingPredicate,
   IAutoMovieStagingStatement,
@@ -366,6 +367,24 @@ describe("Reading of a staging", (): void => {
       number({ type: "pendulum", as: "time", length: 0.4, share: 2 }), number({ type: "pendulum", as: "speed", length: 0.4, share: 2 }),
       number(table), number(table, 0.5), number(table, -3), number(table, 9),
     ], [-30, 0.4, 2 * Math.sqrt(0.4 / 9.81), 2 * Math.sqrt(0.4 * 9.81), 7, 15, 10, 30], 1e-12);
+  });
+
+  test("a base takes over in seconds that depend on the body, or until a moment", (): void => {
+    const bend = (ramp: IAutoMovieStagingBase["ramp"]): readonly [IAutoMovieResolvedStaging, IAutoMovieResolvedStatement] => {
+      const read: IAutoMovieResolvedStaging = acceptStaged(readStaged(stageSixLegged([START, {
+        type: "base", id: "bends", location, body: "walker", during: { type: "interval", from: at("start"), to: null }, pace: { type: "keyed" }, ramp,
+        keys: [{ at: at("start"), values: [{ of: "upper-0", axis: "turn", value: 10 }] }],
+      }])));
+      return [read, read.statements.at(-1)!];
+    };
+    const [, { statement: swung, moments: named }] = bend({ type: "pendulum", as: "time", length: 0.4, share: 2 });
+    assert.ok(swung.type === "base" && typeof swung.ramp === "number");
+    near([swung.ramp], [2 * Math.sqrt(0.4 / 9.81)], 1e-12);
+    const [read, { moments, from, to }] = bend(at("start", 0.5));
+    assert.equal(moments.length, named.length + 1);
+    const over: number = moments.at(-1)!;
+    assert.ok(read.durations.some((one) => one.from === from && one.to === over && one.least === 0.5 && one.most === 0.5));
+    assert.ok(read.durations.some((one) => one.from === over && one.to === to && one.least === 0));
   });
 
   test("a coordinate that begins later or moves beside keeps its own bounds", (): void => {
