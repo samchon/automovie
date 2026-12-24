@@ -14,27 +14,19 @@ import * as AutoMovieGeometryRenderMaterialOperations from "../../operations/Aut
 import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import { validateAffordance } from "../affordance-admission/validateAffordance";
 import { admitBicubicAtlas } from "../bicubic-atlas/admitBicubicAtlas";
-import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { validateBody } from "../shape-validation/validateBody";
 import { validateMesh } from "../shape-validation/validateMesh";
 import { validateColor } from "../validation-diagnostics/validateColor";
 import { materialTextureSlots } from "./materialTextureSlots";
 import { validateAffordanceArticulation } from "./validateAffordanceArticulation";
-import { validateExpressionJoints } from "./validateExpressionJoints";
 import { validateExtents } from "./validateExtents";
-import { validateJointConstraint } from "./validateJointConstraint";
-import { validateJointFollows } from "./validateJointFollows";
-import { validateJointSumLimits } from "./validateJointSumLimits";
-import { validateJointTurns } from "./validateJointTurns";
 import { validateMaterialLobes } from "./validateMaterialLobes";
 import { validateMaterialOverlays } from "./validateMaterialOverlays";
 import { validateMaterialProcedural } from "./validateMaterialProcedural";
 import { validateMaterialWear } from "./validateMaterialWear";
 import { validateModelImages } from "./validateModelImages";
 import { validatePartSkin } from "./validatePartSkin";
-import { validateSkeletonGraph } from "./validateSkeletonGraph";
-import { validateSkeletonHelpers } from "./validateSkeletonHelpers";
 import { validateSkinRig } from "./validateSkinRig";
 import { validateTextureReference } from "./validateTextureReference";
 import { validateTransformScalars } from "./validateTransformScalars";
@@ -43,8 +35,8 @@ import { validateUniqueValues } from "./validateUniqueValues";
 const renderAlphaMode = AutoMovieGeometryRenderMaterialOperations.renderAlphaMode;
 
 /**
- * Assemble id/reference, primitive/mesh, rig, skeleton (with declared joint axes),
- * transform, body/profile/affordance and material checks in stable order.
+ * Assemble id/reference, primitive/mesh, transform, rig, body/profile/affordance and material
+ * checks in stable order.
  */
 export function validateModel(
   props: IAutoMovieValidateModel.IProps,
@@ -86,18 +78,6 @@ export function validateModel(
     "part id",
     collector,
   );
-  validateUniqueValues(
-    (model.skeleton?.bones ?? []).map(
-      (b: IAutoMovieBone, i: number): [string, string] => [
-        b.bone,
-        `${path}.skeleton.bones[${i}].bone`,
-      ],
-    ),
-    "skeleton bone",
-    collector,
-  );
-  if (model.skeleton !== null)
-    validateSkeletonGraph(model.skeleton, `${path}.skeleton`, collector);
 
   // An expression weighs the undriven shapes of every part and moves joints by its channels.
   const channels: ReadonlySet<string> = new Set([
@@ -202,39 +182,6 @@ export function validateModel(
   });
 
   validateSkinRig(model, path, collector);
-
-  model.skeleton?.bones.forEach((bone: IAutoMovieBone, i: number): void => {
-    const bp: string = `${path}.skeleton.bones[${i}]`;
-    validateTransformScalars({
-      transform: bone.rest,
-      path: `${bp}.rest`,
-      label: "skeleton bone rest transform",
-      collector,
-    });
-    if (bone.constraint !== null)
-      validateJointConstraint(bone.constraint, `${bp}.constraint`, collector);
-    if (bone.axes !== undefined)
-      for (const issue of validateClinicalJointAxesBasis(
-        bone.axes,
-        `${bp}.axes`,
-      ))
-        collector.push("range", issue.path, issue.expected, issue.value);
-  });
-
-  if (model.skeleton !== null) {
-    validateJointFollows(model.skeleton, `${path}.skeleton`, collector);
-    validateJointTurns(model.skeleton, `${path}.skeleton`, collector);
-    validateJointSumLimits(model.skeleton, `${path}.skeleton`, collector);
-    validateSkeletonHelpers(model.skeleton, `${path}.skeleton`, collector);
-  }
-
-  if (model.expressionJoints !== undefined)
-    validateExpressionJoints(
-      model.expressionJoints,
-      model.skeleton,
-      `${path}.expressionJoints`,
-      collector,
-    );
 
   if (model.body !== null) validateBody(model.body, `${path}.body`, collector);
 

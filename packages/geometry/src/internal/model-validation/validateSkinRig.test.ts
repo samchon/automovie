@@ -2,8 +2,10 @@ import type {
   IAutoMovieModel,
   IAutoMovieRig,
   IAutoMovieRigAxis,
+  IAutoMovieRigCoupling,
   IAutoMovieRigidTransform,
   IAutoMovieRigJoint,
+  IAutoMovieRigJointBall,
   IAutoMovieShapeWeight,
   IAutoMovieSkinFloor,
   IAutoMovieSkinRig,
@@ -170,6 +172,84 @@ describe("the rig of a drawn model", (): void => {
       "rig.readings[2].axes",
       "rig.readings[2].axes[1].id",
       "rig.readings[2].axes[2].motion",
+    ]);
+  });
+
+  test("a twist follows no coupling and spreads within its segment", (): void => {
+    const spin = { of: "to-hook", axis: "spin" };
+    const twist = { follower: spin, segment: "boom", parent: "mast", end: "hook", fraction: 0.5 };
+    const led: IAutoMovieRig = {
+      ...CRANE,
+      couplings: [{ type: "table", id: "led", leader: { of: "to-boom" }, follower: spin, rows: [{ leader: 0, follower: 0 }, { leader: 1, follower: 1 }] }],
+    };
+    assert.deepEqual(told({ twists: [twist, { ...twist, end: null, fraction: 1.5 }] }), []);
+    assert.deepEqual(told({ rig: led, twists: [twist] }), ["rig.twists[0].follower"]);
+    assert.deepEqual(told({ twists: [{ ...twist, fraction: 1.5 }, { ...twist, parent: null, carriesEnd: true }] }), [
+      "rig.twists[0].fraction",
+      "rig.twists[1].parent",
+    ]);
+  });
+
+  test("each axis has a direction and each range its bounds in order", (): void => {
+    const [rise, lift] = CRANE.joints!;
+    const free = { range: { least: -40, most: 60 }, rest: 0 };
+    const ball = (more: Partial<IAutoMovieRigJointBall>): IAutoMovieRig => ({
+      ...CRANE,
+      joints: [rise!, lift!, {
+        ...joint("boom", "hook"),
+        motion: { type: "ball", axis: { x: 0, y: 1, z: 0 }, side: { x: 1, y: 0, z: 0 }, x: free, y: free, twist: free, ...more },
+      }],
+    });
+    const turned = (more: Partial<IAutoMovieRigAxis>): IAutoMovieRig => ({
+      ...CRANE, joints: [rise!, joint("mast", "boom", { ...axis("lift"), ...more }), CRANE.joints![2]!],
+    });
+    const by = (of: string, at: readonly number[]) => ({ coordinate: { of }, rows: at.map((value) => ({ at: value, least: 0, most: 1 })) });
+    const border = { pole: { x: 0, y: 1, z: 0 }, from: { x: 1, y: 0, z: 0 } };
+
+    assert.deepEqual(told({ rig: ball({ border: { ...border, rows: [{ at: 0, most: 90 }] }, twistBySwing: [{ x: 0, y: 0, range: free.range }] }) }), []);
+    assert.deepEqual(told({ rig: turned({ rangeBy: by("to-mast", [0, 1]) }) }), []);
+    assert.deepEqual(told({ rig: turned({ direction: { x: 0, y: 0, z: 0 }, range: { least: 1, most: 0 } }) }), [
+      "rig.rig.joints[1].motion.axes[0].direction",
+      "rig.rig.joints[1].motion.axes[0].range",
+    ]);
+    assert.deepEqual(told({ rig: turned({ rangeBy: by("to-tail", [1, 1]) }) }), [
+      "rig.rig.joints[1].motion.axes[0].rangeBy.coordinate",
+      "rig.rig.joints[1].motion.axes[0].rangeBy.rows[1].at",
+    ]);
+    assert.deepEqual(told({ rig: ball({
+      side: { x: 0, y: 2, z: 0 }, twistBySwing: [{ x: 0, y: 0, range: { least: 1, most: 0 } }],
+      border: { ...border, from: border.pole, rows: [{ at: 0, most: 0 }, { at: 360, most: 90 }] },
+    }) }), [
+      "rig.rig.joints[2].motion.side",
+      "rig.rig.joints[2].motion.twistBySwing[0].range",
+      "rig.rig.joints[2].motion.border.from",
+      "rig.rig.joints[2].motion.border.rows[0].most",
+      "rig.rig.joints[2].motion.border.rows[1].at",
+    ]);
+  });
+
+  test("a coupling names coordinates and has numbers that a pose can read", (): void => {
+    const boom = { of: "to-boom" };
+    const rust = { of: "rust" };
+    const range = { least: 0, most: 0 };
+    const coupled = (...couplings: readonly IAutoMovieRigCoupling[]): readonly string[] =>
+      told({ rig: { ...CRANE, couplings, shares: [{ id: "both", parts: [{ coordinate: boom }, { coordinate: rust }] }] } })
+        .map((path) => path.replace("rig.rig.couplings", ""));
+    const table = { type: "table", id: "t", leader: rust, follower: boom, rows: [{ leader: 0, follower: 0 }, { leader: 1, follower: 9 }] } as const;
+    const rod = { type: "rod", id: "r", leader: boom, follower: { of: "to-mast" }, crank: 1, rod: 3, offset: -1 } as const;
+    assert.deepEqual(coupled(table, rod, { type: "sum", id: "s", terms: [{ coordinate: { of: "both" }, factor: 1 }], range }), []);
+    assert.deepEqual(coupled(
+      { ...table, leader: boom, rows: [{ leader: 1, follower: 0 }, { leader: 0, follower: 0 }] },
+      { ...rod, crank: 0, rod: 1 },
+      { type: "sum", id: "s", terms: [], range: { least: 1, most: 0 } },
+      { type: "sum", id: "u", terms: [{ coordinate: { of: "to-tail" }, factor: 0, times: { of: "to-hook" }, table: { rows: [{ at: 0, value: 0 }] } }], range },
+      { type: "swing", id: "w", ball: "to-boom", from: { x: 0, y: 0, z: 0 }, follower: rust, rows: [{ angle: 0, follower: 0 }, { angle: 181, follower: 0 }] },
+    ), [
+      "[0].follower", "[0].rows[1].leader",
+      "[1].crank", "[1].rod",
+      "[2].terms", "[2].range",
+      "[3].terms[0].coordinate", "[3].terms[0].times", "[3].terms[0].factor", "[3].terms[0].table.rows",
+      "[4].ball", "[4].from", "[4].rows[1].angle",
     ]);
   });
 

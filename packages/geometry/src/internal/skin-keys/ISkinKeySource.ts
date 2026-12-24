@@ -14,8 +14,8 @@ export interface ISkinKeySource {
   /** The rest bones the skin is bound to. */
   readonly rest: readonly IAutoMovieResolvedBone[];
 
-  /** The skeleton's helpers. */
-  readonly helpers: readonly IAutoMovieHelperBone[] | undefined;
+  /** The skeleton's helpers. Absent where `rest` holds every link. */
+  readonly helpers?: readonly IAutoMovieHelperBone[] | undefined;
 
   /** Vertices whose position or normal the correctives can change, increasing. */
   readonly reach: Int32Array;

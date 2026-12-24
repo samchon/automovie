@@ -16,6 +16,9 @@ import type { INumberedRig } from "../rig-pose/INumberedRig";
 import { findRigNumber } from "../rig-pose/findRigNumber";
 import { numberRig } from "../rig-pose/numberRig";
 import { validateDrivenCurve } from "../shape-validation/validateDrivenCurve";
+import { tellRigCoordinate } from "./tellRigCoordinate";
+import { validateRigCouplings } from "./validateRigCouplings";
+import { validateRigFreedoms } from "./validateRigFreedoms";
 import { validateUniqueValues } from "./validateUniqueValues";
 
 /**
@@ -25,8 +28,8 @@ import { validateUniqueValues } from "./validateUniqueValues";
  * and so do the weights of the morph targets. A pose leaves a twist or a floor out that names
  * something else, and such a weight reads zero, so each is told here.
  *
- * What a solve of motion asks of the rig, such as masses and ranges, is checked where a motion
- * takes it.
+ * The axes, ranges and couplings are checked as far as a pose reads them. What a solve of motion
+ * asks besides, such as masses, is checked where a motion takes it.
  */
 export function validateSkinRig(
   { rig: own, parts }: Pick<IAutoMovieModel, "rig" | "parts">,
@@ -40,6 +43,8 @@ export function validateSkinRig(
     own && validateTree(own.rig, `${at}.rig`, collector) ? numberRig(own.rig) : null;
   if (own && !numbered) return;
   if (own && numbered) {
+    validateRigFreedoms(own.rig, numbered.coordinates, `${at}.rig`, collector);
+    validateRigCouplings(own.rig, numbered.coordinates, `${at}.rig`, collector);
     validateReadings(own, at, collector);
     validateTwists(own, numbered, at, collector);
     own.floors?.forEach((floor, index): void =>
@@ -58,7 +63,7 @@ export function validateSkinRig(
       weight.factors.forEach(({ coordinate, curve }, index): void => {
         const fp: string = `${wp}.factors[${index}]`;
         if (findRigNumber(coordinates, coordinate) < 0 && !isRead(readings, coordinate))
-          tellCoordinate(coordinate, `${fp}.coordinate`, collector);
+          tellRigCoordinate(coordinate, `${fp}.coordinate`, collector);
         validateDrivenCurve(curve, `${fp}.curve`, collector);
       });
     });
@@ -153,14 +158,28 @@ function validateReadings(
 }
 
 function validateTwists(
-  { twists = [] }: IAutoMovieSkinRig,
+  { rig, twists = [] }: IAutoMovieSkinRig,
   { links, coordinates }: INumberedRig,
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
+  const given: ReadonlySet<number> = new Set(
+    (rig.couplings ?? []).flatMap((coupling) =>
+      "follower" in coupling ? [findRigNumber(coordinates, coupling.follower)] : [],
+    ),
+  );
   twists.forEach((twist, index): void => {
     const tp: string = `${path}.twists[${index}]`;
-    turnOf(coordinates, twist.follower, `${tp}.follower`, collector);
+    const { parent, end, fraction, carriesEnd } = twist;
+    const follower: number = turnOf(coordinates, twist.follower, `${tp}.follower`, collector);
+    if (follower >= 0 && given.has(follower))
+      collector.push("type", `${tp}.follower`, "a coupling gives this coordinate its value already", twist.follower);
+    if (carriesEnd && parent === null)
+      collector.push("type", `${tp}.parent`, "a segment that carries its end's twist needs the link to measure it from", parent);
+    // Without a far end the fraction is one more than the weight of a roll, which runs from -1 to 1.
+    const most: number = end === null ? 2 : 1;
+    if (!(fraction >= 0 && fraction <= most))
+      collector.push("range", `${tp}.fraction`, `a fraction of this segment lies from 0 to ${most}`, fraction);
     for (const end of ["segment", "parent", "end"] as const) {
       const name: string | null = twist[end];
       if (name !== null && !links.some(({ id }) => id === name))
@@ -258,9 +277,9 @@ function turnOf(
   collector: IAutoMovieViolationAppendSink,
 ): number {
   const number: number = findRigNumber(coordinates, name);
-  if (number < 0) tellCoordinate(name, path, collector);
+  if (number < 0) tellRigCoordinate(name, path, collector);
   else if (coordinates[number]!.motion !== "turn") {
-    collector.push("type", path, `"${textOf(name)}" is not a turning axis of a joint`, name);
+    collector.push("type", path, `a coordinate of "${name.of}" is not a turning axis of a joint`, name);
     return -1;
   }
   return number;
@@ -272,16 +291,4 @@ function isRead(
 ): boolean {
   const axes: readonly IAutoMovieRigAxis[] = readings.find(({ id }) => id === of)?.axes ?? [];
   return axis === undefined ? axes.length === 1 : axes.some(({ id }) => id === axis);
-}
-
-function tellCoordinate(
-  name: IAutoMovieRigCoordinate,
-  path: string,
-  collector: IAutoMovieViolationAppendSink,
-): void {
-  collector.push("type", path, `the rig of this model has no coordinate "${textOf(name)}"`, name);
-}
-
-function textOf({ of, axis }: IAutoMovieRigCoordinate): string {
-  return axis === undefined ? of : `${of}.${axis}`;
 }

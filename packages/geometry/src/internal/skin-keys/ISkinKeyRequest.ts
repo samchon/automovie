@@ -8,8 +8,8 @@ export interface ISkinKeyRequest {
   /** The pose's bones. */
   readonly bones: readonly IAutoMovieResolvedBone[];
 
-  /** The pose's helper joints. */
-  readonly helpers: readonly IAutoMovieHelperPose[] | undefined;
+  /** The pose's helper joints. Absent for a pose of links, which holds them all. */
+  readonly helpers?: readonly IAutoMovieHelperPose[] | undefined;
 
   /** The weight that the pose gives each of the mesh's targets. */
   readonly driven: readonly (number | undefined)[];
