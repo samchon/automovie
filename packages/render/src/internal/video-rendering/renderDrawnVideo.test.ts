@@ -689,9 +689,7 @@ describe("renderDrawnVideo", (): void => {
     assert.deepEqual(asked, ["linear:1,9", "linear:1,9"]);
     assert.deepEqual(await render("relative", true), { pass: "depth", kind: "relative-inverse", near: "bright" });
     assert.deepEqual(asked, ["relative", "relative"]);
-    assert.deepEqual(await render(undefined, false), {
-      pass: "depth", kind: "linear", ranges: [{ frame: 0, nearMetres: 0, farMetres: 20 }],
-    });
+    assert.deepEqual(await render(undefined, false), { pass: "depth", kind: "relative-inverse", near: "bright" });
   });
 
   test("records each track beside the channels and ends it at the cut", async (): Promise<void> => {

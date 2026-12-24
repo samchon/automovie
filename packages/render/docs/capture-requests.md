@@ -10,13 +10,14 @@ The inspector URL and the CLI accept the same capture request keys. In a command
 | `at` | One or more exact seconds, separated by commas |
 | `from`, `to`, `rate` | Even samples snapped to source frames, five per second by default |
 | `events`, `window` | Consecutive source frames around each event: a time such as `0.1s`, half of it on each side, or a number of frames on each side; `0.25s` by default, three frames on each side at 24 frames per second |
+| `cue`, `entry` | The exact id of a played source event with its native frames, and which play of it by the sequence entry from 0 when it plays more than once |
 | `threshold` | Video cut score for FFmpeg scene detection, 10 by default |
 | `views` | A semicolon-separated list of delivery, fixed or named cameras |
 | `passes` | Several passes drawn with the same camera |
 
 The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and target, with optional `@ortho=<metres per pixel>`, `@up=x,y,z` or `@clip=<near>,<far>` in metres. A named view such as `front` fits the drawn geometry. `az30-el-15` fits it from any angle, in degrees from `+Z` toward `+X` and above the horizon, and `-roll90` after it turns the camera. Add `@ortho` for an orthographic view, `@focus=<pattern>` for a part or `@flagged` for marked findings. Add `@follow` to fit independently at each second. `scene/<name>` takes only the subject's own view of a name and `viewpoint/<name>` only the built-in one, for a name that both have; a subject's view named `film` is `scene/film`. A subject may also offer views of its own, such as a built set's `station/<space>/<station>` observation stations. Reuse a recorded cell's fixed camera text to repeat its framing.
 
-`side@focus=actor@follow` fits the same right-profile camera as `right` to the selected actor at each sampled second.
+`side@focus=crane@follow` fits the same right-profile camera as `right` to the selected object at each sampled second.
 
 ## Drawn content
 
@@ -44,7 +45,7 @@ In a pattern, `*` matches within one name and `**` across names. `!<path>` selec
 
 `--underlay=plan@pin=120,880,0,0@pin=520,880,5,0` lays the image `plan` with its scale bar's ends, 400 pixels apart, on a 5 m span of the x axis, so the plan's scale is 0.0125 m per pixel. The legend names the resolved scale and turn. A corner rectangle that would stretch the image is refused.
 
-`--section=y:0.88 --layers=woman/**,soft:trousers --views=top` shows in one plane how far the trousers stand off the body and where they pass through it.
+`--section=y:0.88 --layers=horse/**,soft:blanket --views=top` shows in one plane how far a blanket stands off the body and where it passes through it. A cut through a gearbox or a wall is asked for in the same way.
 
 ## Passes
 
@@ -53,7 +54,7 @@ In a pattern, `*` matches within one name and `**` across names. `!<path>` selec
 | Pass | Picture | Settings in order |
 | --- | --- | --- |
 | `beauty` | The film's own picture | None |
-| `depth` | Distance from the camera as grey, near bright | The range `linear` (the default), `inverse` or `relative`; for the first two the metres drawn white and black, 0 and 20 by default |
+| `depth` | Distance from the camera as grey, near bright | The range `relative` (the default), `linear` or `inverse`; for the last two the metres drawn white and black, the clip planes of the camera where they are 0 or left out |
 | `mask` | One flat colour for each object | None |
 | `normal` | The direction each surface faces | None |
 | `position` | World x, y and z as red, green and blue, so a still surface keeps its colours while the camera moves | The metres after which the colours repeat, 1 by default |

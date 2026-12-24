@@ -6,7 +6,6 @@ import type {
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import type { IControlDepth } from "../delivery-verification/IControlDepth";
 import { planControlDepth } from "../delivery-verification/planControlDepth";
-import { DEFAULT_DEPTH_RANGE } from "../render-modes/DEFAULT_DEPTH_RANGE";
 import { readDepthGrey } from "../render-modes/readDepthGrey";
 
 /**
@@ -14,35 +13,27 @@ import { readDepthGrey } from "../render-modes/readDepthGrey";
  * frame alone, the author's range for the whole film, or one measured range
  * for each shot under the named law.
  *
- * A session that cannot measure keeps the range of a single picture under the
- * `linear` law, and is refused under `inverse`, which needs a near end above
- * zero.
+ * A session that cannot measure draws each frame over its own range, which the
+ * convention record then states.
  */
 export async function measureControlDepth(
   session: IAutoMovieRenderDrawnVideoProps["session"],
   asked: IAutoMovieRenderDrawnVideoProps.IControlOutput["depth"],
   times: readonly number[],
 ): Promise<"relative" | IControlDepth> {
-  if (asked === "relative") return asked;
-  const law: IAutoMovieDepthRange["law"] =
-    typeof asked === "object" ? asked.law : (asked ?? "linear");
-  const stated: Readonly<IAutoMovieDepthRange> | undefined =
-    typeof asked === "object"
-      ? asked
-      : session.depth === undefined
-        ? { ...DEFAULT_DEPTH_RANGE, law }
-        : undefined;
-  if (stated !== undefined) {
-    readDepthGrey(stated);
+  if (typeof asked === "object") {
+    readDepthGrey(asked);
     return {
-      law,
-      ranges: [{ frame: 0, nearMetres: stated.near, farMetres: stated.far }],
+      law: asked.law,
+      ranges: [{ frame: 0, nearMetres: asked.near, farMetres: asked.far }],
     };
   }
+  if (asked === "relative" || session.depth === undefined) return "relative";
+  const law: IAutoMovieDepthRange["law"] = asked ?? "linear";
   const frames: IAutoMovieDrawDepthResult[] = [];
   for (const seconds of times)
     frames.push(
-      await session.depth!(
+      await session.depth(
         {
           seconds,
           width: session.subject.width,

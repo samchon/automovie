@@ -15,7 +15,7 @@ import type { IAutoMovieRenderDrawActivity } from "./IAutoMovieRenderDrawActivit
 export interface IAutoMovieRenderDrawnVideoProps {
   /**
    * The opened draw session. One without `depth` cannot measure a shot's
-   * depth, so its depth channel keeps the range of a single picture.
+   * depth, so its depth channel draws each frame over its own range.
    */
   session: Pick<
     AutoMovieRenderDrawSession,

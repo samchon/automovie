@@ -436,7 +436,7 @@ export function buildInstancedInstanceSet(
             throw error;
           }
         },
-        update(camera: THREE.PerspectiveCamera, viewportHeight: number): void {
+        update(camera: THREE.PerspectiveCamera | THREE.OrthographicCamera, viewportHeight: number): void {
           if (disposed)
             throw new Error(
               `Instance set "${input.instanceSet.id}" is disposed.`,
@@ -448,7 +448,6 @@ export function buildInstancedInstanceSet(
           updateWorldPlacement(camera);
           const view: ReturnType<typeof preparePopulationView> =
             preparePopulationView(camera, viewportHeight);
-          camera.updateProjectionMatrix();
           projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
           frustum.setFromProjectionMatrix(projection);
           for (const chunk of chunks) {

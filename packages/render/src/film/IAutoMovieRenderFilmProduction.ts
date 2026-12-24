@@ -53,7 +53,7 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   scene: THREE.Scene;
 
   /** Camera the Viewer renders through; camera entities move it in `seek`. */
-  camera: THREE.PerspectiveCamera;
+  camera: THREE.PerspectiveCamera | THREE.OrthographicCamera;
 
   /**
    * Wait until the film can be placed at an output second as it will always be.

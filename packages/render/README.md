@@ -30,7 +30,7 @@ Each pass a production hands to a control adapter is drawn with the convention b
 
 | Pass | Convention |
 | --- | --- |
-| `depth` | Linear camera-space depth, `clamp(1 - viewZ / 20 m, 0, 1)`: white at the camera, black at 20 m or beyond. With `depth=linear:near,far` or `depth=inverse:near,far` it covers the named metres. With `depth=relative` it is per-frame normalized inverse depth, near bright, the quantity MiDaS and Depth Anything annotators produce |
+| `depth` | Inverse camera-space depth normalized over each frame, near bright, the quantity MiDaS and Depth Anything annotators produce. With `depth=linear:near,far` or `depth=inverse:near,far` it covers the named metres; an end left out is the clip plane of the camera |
 | `normal` | Camera-space normals from three's `MeshNormalMaterial` |
 | `position` | World x, y and z as red, green and blue in 8 bits, each rising from 0 to 1 and starting again every metre; `position=5` repeats every 5 m |
 | `outline` | White lines 2 pixels wide on black: around every object, where an object steps back behind itself and along folds of 30 degrees and more. `outline=3:1,1,0` sets the width in pixels and switches the three kinds on or off in that order |

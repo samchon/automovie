@@ -152,7 +152,7 @@ export function buildScenePlantingObject(
     get levels(): readonly Level[] {
       return levels;
     },
-    update(camera: THREE.PerspectiveCamera, viewportHeight: number): void {
+    update(camera: THREE.PerspectiveCamera | THREE.OrthographicCamera, viewportHeight: number): void {
       if (levels.length === 0) return;
       updateWorldPlacement(group);
       updateWorldPlacement(camera);
