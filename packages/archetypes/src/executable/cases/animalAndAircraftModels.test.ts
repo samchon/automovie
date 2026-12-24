@@ -101,12 +101,12 @@ describe("an aircraft and a helicopter", (): void => {
     near(main.z, 0, "mast z");
     assert.ok(main.y < 3.28 && tail.x > 0, "rotor places");
     near(10.06 / 2 - (tail.z - 1.47 / 2), 11.66, "length", 1e-9);
-    near(archetypeExtent(reader, "x", ["left-rotor-blade"]).size, 10.06 / 2, "main", 1e-9);
-    near(archetypeExtent(reader, "y", ["upper-tail-blade"]).size, 1.47 / 2, "tail", 1e-9);
+    near(archetypeExtent(reader, "x", ["rotor-blade-0"]).size, 10.06 / 2, "main", 1e-9);
+    near(archetypeExtent(reader, "y", ["tail-blade-0"]).size, 1.47 / 2, "tail", 1e-9);
     assert.ok(
       reader.read({
         type: "pose",
-        state: { mainRotor: [7200], tailRotor: [-7200] },
+        state: { mainRotor: [7200] },
       }).success,
     );
   });

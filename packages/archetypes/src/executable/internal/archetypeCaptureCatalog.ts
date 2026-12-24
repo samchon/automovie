@@ -718,7 +718,7 @@ export function archetypeCaptureCatalog(): Readonly<
             },
             1,
           ),
-          state: { mainRotor: [45], tailRotor: [45] },
+          state: { mainRotor: [45] },
         },
       }),
     "balance-beam": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
