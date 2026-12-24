@@ -92,12 +92,11 @@ test("an omitted measurement stays out of the observations and takes an estimate
   assert.equal(empty.measures.stature, 1629.4);
 });
 
-test("reads only the compact measurement fields", (): void => {
+test("reads a measure of the body beside the compact ones", (): void => {
   const anatomy: IAutoMovieHumanBodyAnatomy = { sex: "male", stature: 1756, highHipCircumference: 1100 };
   const value: AutoMovieHumanMeasurements.IConversion = convert(anatomy);
-  assert.deepEqual(value.estimate.observed, { sex: "male", stature: 1756 });
-  assert.equal(value.parameters.body.anatomy.highHipCircumference, undefined);
-  assert.notEqual(value.measures.highHipCircumference, 1100);
+  assert.deepEqual(value.estimate.observed, anatomy);
+  assert.equal(value.measures.highHipCircumference, 1100);
 });
 
 test("keeps every measure a front and side photo can set", (): void => {
@@ -181,12 +180,13 @@ test("keeps the baseline head as a detached copy", (): void => {
   assert.deepEqual(head, createHumanParameterExample().head);
 });
 
-test("reports values beyond their bounds", (): void => {
+test("takes every size of a person and reports only what can be no size", (): void => {
   const head: IAutoMovieHumanHeadIdentity = createHumanParameterExample().head;
-  assert.equal(convert({ sex: "male", stature: 2500 }).measures.stature, 2500);
-  assert.equal(convert({ chestDepth: 30 }).measures.chestDepth, 30);
-  assert.deepEqual(paths({ stature: 2501 }, PRIOR, head), ["$.body.anatomy.stature"]);
-  assert.deepEqual(paths({ chestDepth: 29.5 }, PRIOR, head), ["$.body.anatomy.chestDepth"]);
+  // A premature baby and the tallest man on record.
+  for (const stature of [350, 2720])
+    assert.equal(convert({ sex: "male", stature }).measures.stature, stature);
+  assert.deepEqual(paths({ stature: 0 }, PRIOR, head), ["$.body.anatomy.stature"]);
+  assert.deepEqual(paths({ chestDepth: -30 }, PRIOR, head), ["$.body.anatomy.chestDepth"]);
 });
 
 test("reports contradictory measurements at one level", (): void => {

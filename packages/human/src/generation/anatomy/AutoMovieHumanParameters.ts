@@ -183,11 +183,12 @@ export namespace AutoMovieHumanParameters {
   }
 
   /**
-   * List the smallest and largest value that {@link admit} accepts for each
-   * numeric field, in the unit of the field.
+   * List the smallest and largest value of each numeric field whose meaning
+   * bounds it, such as an angle or a share. A length has no such limit: every
+   * positive one is admitted, and {@link resolve} warns of an unusual one.
    *
    * @param group Path of a group, such as `"head"`. Its fields are then named
-   *   from there, such as `"face.mouth.width"`. Omit it for all fields.
+   *   from there, such as `"face.nose.nostrilAngle"`. Omit it for all fields.
    */
   export function limits(
     group: string = "",

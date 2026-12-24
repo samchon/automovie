@@ -23,16 +23,14 @@ export interface IAutoMovieHumanLegIdentity extends Required<
    * greater trochanter to the upper edge of the medial tibial condyle,
    * millimetres.
    *
-   * @minimum 60
-   * @maximum 800
+   * @exclusiveMinimum 0
    */
   thighLength: number;
 
   /**
    * Shank length: tibiale height minus lateral malleolus height, millimetres.
    *
-   * @minimum 60
-   * @maximum 700
+   * @exclusiveMinimum 0
    */
   shankLength: number;
 
@@ -41,8 +39,7 @@ export interface IAutoMovieHumanLegIdentity extends Required<
    * laterally prominent point of the fibula's lower end, above the standing
    * surface, millimetres (ANSUR II; women 62.7, SD 5.1, men 72.9, SD 5.7).
    *
-   * @minimum 15
-   * @maximum 150
+   * @exclusiveMinimum 0
    */
   ankleHeight: number;
 
@@ -51,8 +48,7 @@ export interface IAutoMovieHumanLegIdentity extends Required<
    * millimetres (ISO 8559-1 5.5.5; ANSUR II women 246.3, SD 12.4, men 271.2, SD
    * 13.1).
    *
-   * @minimum 50
-   * @maximum 400
+   * @exclusiveMinimum 0
    */
   footLength: number;
 
@@ -60,8 +56,7 @@ export interface IAutoMovieHumanLegIdentity extends Required<
    * Foot breadth: the maximum breadth across the metatarsal heads, millimetres
    * (ISO 8559-1 5.5.6; ANSUR II women 92.7, SD 4.8, men 101.9, SD 5.2).
    *
-   * @minimum 20
-   * @maximum 180
+   * @exclusiveMinimum 0
    */
   footBreadth: number;
 
@@ -73,8 +68,7 @@ export interface IAutoMovieHumanLegIdentity extends Required<
    * PLoS ONE 8(2):e57209), and lower in young children, 15.8 mm at 2 years and
    * 27.0 mm at 6 (Chang et al. 2012, Biomed Eng Online 11:76).
    *
-   * @minimum 5
-   * @maximum 100
+   * @exclusiveMinimum 0
    */
   navicularHeight: number;
 
@@ -82,8 +76,7 @@ export interface IAutoMovieHumanLegIdentity extends Required<
    * Thigh circumference at the gluteal furrow, perpendicular to the thigh axis,
    * millimetres.
    *
-   * @minimum 120
-   * @maximum 1300
+   * @exclusiveMinimum 0
    */
   thighCircumference: number;
 

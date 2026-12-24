@@ -9,7 +9,10 @@ import type {
 
 import { humanFootPlacesAnkle } from "../foot/foot-places/humanFootPlacesAnkle";
 import { HUMAN_PARAMETER_FIELDS } from "../parameter-resolution/HUMAN_PARAMETER_FIELDS";
+import type { IHumanParameterMeasure } from "../parameter-resolution/IHumanParameterMeasure";
+import type { IHumanParameterRange } from "../parameter-resolution/IHumanParameterRange";
 import { estimateHumanBody } from "../parameter-resolution/estimateHumanBody";
+import { humanParameterDomain } from "../parameter-resolution/humanParameterDomain";
 import { humanParameterError } from "../parameter-resolution/humanParameterError";
 import { STATIONS } from "./STATIONS";
 import { TAPES } from "./TAPES";
@@ -152,13 +155,13 @@ function standing(
 
 function admit(
   value: number,
-  rule: { min: number; max: number },
+  rule: IHumanParameterRange | IHumanParameterMeasure,
   path: string,
   errors: Errors,
 ): void {
-  if (!(value >= rule.min && value <= rule.max))
-    errors.push(humanParameterError("measurement", path, `a value in [${rule.min}, ${rule.max}] mm`,
-      "Observation outside its declared domain.", value));
+  const { admits, expected }: ReturnType<typeof humanParameterDomain> = humanParameterDomain(rule);
+  if (!admits(value))
+    errors.push(humanParameterError("measurement", path, expected, "Observation outside its declared domain.", value));
 }
 
 /** What a prior says against a stated weight. The weight counts as the mass, and the prior still predicts the body. */

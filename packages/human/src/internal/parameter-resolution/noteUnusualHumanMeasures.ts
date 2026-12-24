@@ -11,7 +11,8 @@ import { humanParameterError } from "./humanParameterError";
 /**
  * Name what lies outside of the adults whose measures the estimates come from: a measure
  * more than three standard deviations from the mean of its sex, and an age beyond the
- * survey's. The estimates still follow, along the same lines.
+ * survey's. The estimates still follow, along the same lines. A measure that would be
+ * usual in another unit is said to be so.
  */
 export function noteUnusualHumanMeasures(
   body: IAutoMovieHumanBodyAnatomy,
@@ -27,10 +28,13 @@ export function noteUnusualHumanMeasures(
     for (const [name, [mean, spread]] of Object.entries(HUMAN_MEASURE_TABLE[sex])) {
       const value: unknown = body[name as keyof IAutoMovieHumanBodyAnatomy];
       if (typeof value !== "number" || Math.abs(value - mean!) <= 3 * spread!) continue;
+      const unit: (typeof UNITS)[number] | undefined = UNITS.find(([, millimetres]) =>
+        Math.abs(value * millimetres - mean!) <= 3 * spread!);
       note(
         `${path}.${name}`,
         `a measure within three standard deviations of the mean ${mean} mm`,
-        "The measure is taken as given. What was not measured is estimated beyond the surveyed adults.",
+        `The measure is taken as given. What was not measured is estimated beyond the surveyed adults.${
+          unit === undefined ? "" : ` It would be usual in ${unit[0]}: ${value * unit[1]} mm.`}`,
         value,
       );
     }
@@ -47,3 +51,10 @@ export function noteUnusualHumanMeasures(
 /** Ages of ANSUR II, whose subjects have the widest range. */
 const YOUNGEST: number = 17;
 const OLDEST: number = 58;
+
+/** Units that a caller may have meant in place of millimetres, and their length in millimetres. */
+const UNITS: readonly (readonly [name: string, millimetres: number])[] = [
+  ["metres", 1000],
+  ["centimetres", 10],
+  ["inches", 25.4],
+];

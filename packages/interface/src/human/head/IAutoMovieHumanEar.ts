@@ -13,8 +13,7 @@ export interface IAutoMovieHumanEar {
    * lowest point of the lobule, millimetres. This line is the auricle's long
    * axis.
    *
-   * @minimum 15
-   * @maximum 110
+   * @exclusiveMinimum 0
    */
   length: number;
 
@@ -22,7 +21,6 @@ export interface IAutoMovieHumanEar {
    * Subaurale to intertragic notch along the ear axis, millimetres.
    *
    * @exclusiveMinimum 0
-   * @maximum 110
    */
   lobuleLength?: number;
 
@@ -30,7 +28,6 @@ export interface IAutoMovieHumanEar {
    * Concha superior to intertragic notch (Cho g-h), millimetres.
    *
    * @exclusiveMinimum 0
-   * @maximum 110
    */
   conchaLength?: number;
 
@@ -38,7 +35,6 @@ export interface IAutoMovieHumanEar {
    * Porion to maximal antihelical curvature (Cho b-k), millimetres.
    *
    * @exclusiveMinimum 0
-   * @maximum 110
    */
   conchaBreadth?: number;
 
@@ -46,7 +42,6 @@ export interface IAutoMovieHumanEar {
    * Floor depth from the conchal rim plane (Zhu P6 to P1-P3-P5), millimetres.
    *
    * @exclusiveMinimum 0
-   * @maximum 110
    */
   conchaDepth?: number;
 
@@ -54,7 +49,6 @@ export interface IAutoMovieHumanEar {
    * Rolled helix width in the auricular plane, millimetres.
    *
    * @exclusiveMinimum 0
-   * @maximum 110
    */
   helixWidth?: number;
 
@@ -62,7 +56,6 @@ export interface IAutoMovieHumanEar {
    * Open scapha between helix and antihelix, millimetres.
    *
    * @exclusiveMinimum 0
-   * @maximum 110
    */
   scaphaWidth?: number;
 
@@ -70,7 +63,6 @@ export interface IAutoMovieHumanEar {
    * Antihelix width in the auricular plane, millimetres.
    *
    * @exclusiveMinimum 0
-   * @maximum 110
    */
   antihelixWidth?: number;
 
@@ -78,7 +70,6 @@ export interface IAutoMovieHumanEar {
    * Distance down the ear axis from superaurale to otobasion superius, millimetres.
    *
    * @exclusiveMinimum 0
-   * @maximum 110
    */
   attachmentDrop?: number;
 
@@ -86,7 +77,6 @@ export interface IAutoMovieHumanEar {
    * Total thickness of the auricular sheet including both skin layers, millimetres.
    *
    * @exclusiveMinimum 0
-   * @maximum 110
    */
   plateThickness?: number;
   /**
@@ -94,8 +84,7 @@ export interface IAutoMovieHumanEar {
    * most posterior point of the helix, perpendicular to the long axis,
    * millimetres.
    *
-   * @minimum 10
-   * @maximum 70
+   * @exclusiveMinimum 0
    */
   breadth: number;
 
@@ -104,7 +93,6 @@ export interface IAutoMovieHumanEar {
    * of the tragus, millimetres.
    *
    * @minimum 0
-   * @maximum 50
    */
   protrusion: number;
 }

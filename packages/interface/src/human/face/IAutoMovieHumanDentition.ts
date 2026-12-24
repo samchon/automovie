@@ -6,35 +6,25 @@
 export interface IAutoMovieHumanDentition {
   /**
    * Edge of the upper central incisors below the contact of the resting lips.
-   *
-   * @minimum -5
-   * @maximum 12
    */
   incisorDisplay?: number;
 
   /**
    * Vertical overlap of the upper incisors over the lower ones. A negative
    * overlap is an open bite.
-   *
-   * @minimum -8
-   * @maximum 8
    */
   overbite?: number;
 
   /**
    * Horizontal overlap of the upper incisors over the lower ones. A negative
    * overlap is an underbite.
-   *
-   * @minimum -6
-   * @maximum 12
    */
   overjet?: number;
 
   /**
    * Distance between the mesiobuccal cusps of the upper first molars.
    *
-   * @minimum 30
-   * @maximum 75
+   * @exclusiveMinimum 0
    */
   intermolarWidth?: number;
 
@@ -42,24 +32,22 @@ export interface IAutoMovieHumanDentition {
    * Height of the palate over the occlusal plane at the first molars, against
    * the distance between them.
    *
-   * @minimum 0.15
-   * @maximum 0.7
+   * @exclusiveMinimum 0
    */
   palatalIndex?: number;
 
   /**
    * Rise of the occlusal plane backward from the Frankfort plane, in degrees.
    *
-   * @minimum -5
-   * @maximum 25
+   * @minimum -90
+   * @maximum 90
    */
   occlusalCant?: number;
 
   /**
    * Soft tissue over the upper incisors at the border of the vermilion.
    *
-   * @minimum 5
-   * @maximum 25
+   * @exclusiveMinimum 0
    */
   upperLipThickness?: number;
 
@@ -93,32 +81,28 @@ export namespace IAutoMovieHumanDentition {
     /**
      * Mesiodistal width, along the arch.
      *
-     * @minimum 2
-     * @maximum 20
+     * @exclusiveMinimum 0
      */
     width?: number;
 
     /**
      * Labiolingual or buccolingual depth, across the arch.
      *
-     * @minimum 2
-     * @maximum 20
+     * @exclusiveMinimum 0
      */
     depth?: number;
 
     /**
      * Height from the cervical line to the edge or the cusps.
      *
-     * @minimum 2
-     * @maximum 20
+     * @exclusiveMinimum 0
      */
     height?: number;
 
     /**
      * Mesiodistal width at the cervical line.
      *
-     * @minimum 1
-     * @maximum 20
+     * @exclusiveMinimum 0
      */
     neck?: number;
   }

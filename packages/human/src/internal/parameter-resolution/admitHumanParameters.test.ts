@@ -53,9 +53,9 @@ test("lists invalid measurements in declaration order and leaves the input alone
     "$.head.face.intercanthalWidth",
   ]);
   assert.equal(input.body.anatomy.stature, 0);
-  // The mended record takes the nearest admitted numbers.
-  assert.equal(result.value?.parameters.body.anatomy.stature, 400);
-  assert.equal(result.value?.parameters.head.face.intercanthalWidth, 10);
+  // A length of 0 is no measure. The optional one is left out and the average stands in for the required one.
+  assert.equal(result.value?.parameters.body.anatomy.stature, undefined);
+  assert.ok(result.value!.parameters.head.face.intercanthalWidth > 20);
 });
 
 test("requires a shared tape to enclose its calipers and a proper subarc", (): void => {
@@ -82,6 +82,21 @@ test("requires a shared tape to enclose its calipers and a proper subarc", (): v
   delete input.body.anatomy.waistDepth;
   input.body.anatomy.waistCircumference = 600;
   assert.equal(AutoMovieHumanParameters.admit(input).success, false);
+});
+
+test("requires every place of the body below those above it", (): void => {
+  const input: IAutoMovieHumanParameters = createHumanParameterExample();
+  for (const [anatomy, paths] of [
+    [{ stature: 1700, inseam: 1800 }, ["inseam"]],
+    [{ stature: 1700, waistHeight: 1000, midpatellaHeight: 1000 }, ["midpatellaHeight"]],
+    [{ stature: 1700, acromialHeight: 1400, waistHeight: 1100, calfHeight: 350 }, []],
+    [{ chestCircumference: 900, chestBreadth: 500 }, ["chestCircumference"]],
+  ] as const) {
+    input.body.anatomy = { ...anatomy };
+    const result: ReturnType<typeof AutoMovieHumanParameters.admit> = AutoMovieHumanParameters.admit(input);
+    const errors: readonly IAutoMovieHumanError[] = result.success ? [] : result.errors;
+    assert.deepEqual(errors.map(({ path }): string => path), paths.map((key): string => `$.body.anatomy.${key}`));
+  }
 });
 
 test("reports every independent relation in field order using a single read", (): void => {

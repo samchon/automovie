@@ -1,6 +1,7 @@
 import type { IHumanParameterChoice } from "./IHumanParameterChoice";
 import type { IHumanParameterColor } from "./IHumanParameterColor";
 import type { IHumanParameterGroup } from "./IHumanParameterGroup";
+import type { IHumanParameterMeasure } from "./IHumanParameterMeasure";
 import type { IHumanParameterRange } from "./IHumanParameterRange";
 import type { IHumanParameterRecord } from "./IHumanParameterRecord";
 import type { IHumanParameterVariant } from "./IHumanParameterVariant";
@@ -15,7 +16,7 @@ export type IHumanParameterLayout<T> = {
     ? { readonly optional: true }
     : { readonly optional?: false }) &
     (NonNullable<T[K]> extends number
-      ? IHumanParameterRange
+      ? IHumanParameterRange | IHumanParameterMeasure
       : string extends T[K]
         ? IHumanParameterColor
         : NonNullable<T[K]> extends string

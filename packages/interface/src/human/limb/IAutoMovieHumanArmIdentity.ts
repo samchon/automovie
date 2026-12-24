@@ -21,8 +21,7 @@ export interface IAutoMovieHumanArmIdentity extends Required<
    * millimetres (ANSUR II hand length; women 181.1, SD 10.1, men 193.3, SD
    * 9.9).
    *
-   * @minimum 40
-   * @maximum 300
+   * @exclusiveMinimum 0
    */
   handLength: number;
 
@@ -30,8 +29,7 @@ export interface IAutoMovieHumanArmIdentity extends Required<
    * Hand breadth across the heads of the second to fifth metacarpals,
    * millimetres (ANSUR II hand breadth; women 78.2, SD 3.8, men 88.3, SD 4.4).
    *
-   * @minimum 20
-   * @maximum 160
+   * @exclusiveMinimum 0
    */
   handBreadth: number;
 
@@ -41,8 +39,7 @@ export interface IAutoMovieHumanArmIdentity extends Required<
    * 6.2). This endpoint is the skin crease; its correspondence to a
    * metacarpophalangeal joint centre is not specified.
    *
-   * @minimum 20
-   * @maximum 200
+   * @exclusiveMinimum 0
    */
   palmLength: number;
 
@@ -51,8 +48,7 @@ export interface IAutoMovieHumanArmIdentity extends Required<
    * metacarpophalangeal joint, to the tip, millimetres, as the 1977 US child
    * survey measures it.
    *
-   * @minimum 10
-   * @maximum 150
+   * @exclusiveMinimum 0
    */
   thumbLength: number;
 
@@ -122,7 +118,6 @@ export interface IAutoMovieHumanArmIdentity extends Required<
    * 2022, Aesthet Surg J 42(10):1119-1126).
    *
    * @minimum 0
-   * @maximum 30
    */
   dorsalHandFat: number;
 }

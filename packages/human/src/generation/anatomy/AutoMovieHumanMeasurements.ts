@@ -42,8 +42,8 @@ export namespace AutoMovieHumanMeasurements {
   /**
    * Build Human parameters from compact measurements and a baseline head.
    *
-   * Reads only the fields of `IAutoMovieHumanMeasurements`. Supplied values
-   * pass unchanged. {@link AutoMovieHumanParameters.estimateBody} predicts the
+   * Supplied values pass unchanged. A measure of `IAutoMovieHumanBodyAnatomy`
+   * beside the compact ones is read as well. {@link AutoMovieHumanParameters.estimateBody} predicts the
    * omitted fields it models from `sex`, `stature` and `prior`, under its
    * survey limits. The head keeps every supplied field.
    *

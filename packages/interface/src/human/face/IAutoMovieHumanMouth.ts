@@ -9,24 +9,21 @@ export interface IAutoMovieHumanMouth {
   /**
    * Cheilion to cheilion.
    *
-   * @minimum 15
-   * @maximum 90
+   * @exclusiveMinimum 0
    */
   width: number;
 
   /**
    * Labiale superius to stomion.
    *
-   * @minimum 1
-   * @maximum 25
+   * @exclusiveMinimum 0
    */
   upperVermilionHeight: number;
 
   /**
    * Stomion to labiale inferius.
    *
-   * @minimum 1
-   * @maximum 25
+   * @exclusiveMinimum 0
    */
   lowerVermilionHeight: number;
 
@@ -35,16 +32,12 @@ export interface IAutoMovieHumanMouth {
    * follows from `upperVermilionHeight` by a share read on one woman.
    *
    * @minimum 0
-   * @maximum 8
    */
   cupidsBowHeight?: number;
 
   /**
    * How far the corners lie below stomion (negative: above). Absent: 0.065 of `width`, read
    * on one woman.
-   *
-   * @minimum -10
-   * @maximum 15
    */
   commissureDrop?: number;
 
@@ -53,7 +46,6 @@ export interface IAutoMovieHumanMouth {
    * woman.
    *
    * @minimum 0
-   * @maximum 5
    */
   tubercleHeight?: number;
 

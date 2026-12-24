@@ -35,7 +35,7 @@ export function deriveRegisteredHumanJaw(
   if (registration.type !== "central-edge-ruler-v2" ||
       !opening.observation.trim() ||
       (opening.source !== "measured" && opening.source !== "estimated") ||
-      !(maximum >= 5 && maximum <= 90 && lateral >= 0 && lateral <= 25) ||
+      !(maximum > 0 && lateral >= 0) ||
       opening.separation !== maximum)
     throw new RangeError("The opening endpoint and head limits must belong to the same observation.");
 

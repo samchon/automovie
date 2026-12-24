@@ -6,20 +6,20 @@
  */
 export interface IAutoMovieHumanFingerLengths {
   /**
-   * @minimum 10
-   * @maximum 160
+   *
+   * @exclusiveMinimum 0
    */
   indexFingerLength?: number;
 
   /**
-   * @minimum 10
-   * @maximum 160
+   *
+   * @exclusiveMinimum 0
    */
   ringFingerLength?: number;
 
   /**
-   * @minimum 10
-   * @maximum 160
+   *
+   * @exclusiveMinimum 0
    */
   littleFingerLength?: number;
 }

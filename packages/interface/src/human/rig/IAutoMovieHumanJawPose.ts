@@ -24,9 +24,7 @@ export interface IAutoMovieHumanJawPose {
 
   /**
    * Lateral excursion from the neutral lower midline, positive toward the person's left.
-   *
-   * @minimum -25
-   * @maximum 25
+   * The registered endpoint or polygon channel determines the limit.
    */
   lateralExcursion?: number;
 }

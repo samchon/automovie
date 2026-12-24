@@ -2,6 +2,7 @@ import type { IAutoMovieHumanError } from "@automovie/interface";
 
 import type { IHumanParameterGroup } from "./IHumanParameterGroup";
 import type { IHumanParameterRule } from "./IHumanParameterRule";
+import { humanParameterDomain } from "./humanParameterDomain";
 import { humanParameterError } from "./humanParameterError";
 import { humanParameterExtraFields } from "./humanParameterExtraFields";
 
@@ -12,7 +13,8 @@ import { humanParameterExtraFields } from "./humanParameterExtraFields";
  * typed observations. Missing optional observations never become zero.
  *
  * Every fault adds an error, and the copy is mended so that it reads again
- * without one. A number outside its range becomes the nearest admitted one. An
+ * without one. A number outside its range becomes the nearest admitted one. A
+ * number that can be no measure, such as a length of 0, cannot be read. An
  * optional field that cannot be read is left out, and a required one takes the
  * average. Where the average has none, the group around it cannot be read. Of
  * optional fields that contradict each other the last in the order of the fields
@@ -146,7 +148,8 @@ function readField(
         rule.check,
         average,
       );
-    case "range": {
+    case "range":
+    case "measure": {
       if (external && typeof value !== "number") {
         errors.push(
           humanParameterError(
@@ -159,27 +162,17 @@ function readField(
         return UNREAD;
       }
       const number: number = value as number;
-      if (
-        number >= rule.min &&
-        number <= rule.max &&
-        (!rule.integer ||
-        Number.isInteger(number))
-      )
-        return alike(number === 0 ? 0 : number);
+      const { admits, expected, nearest }: ReturnType<typeof humanParameterDomain> =
+        humanParameterDomain(rule);
+      if (admits(number)) return alike(number === 0 ? 0 : number);
       errors.push(humanParameterError(
         "measurement",
         field,
-        `${rule.integer ? "an integer" : "a number"} in [${rule.min}, ${rule.max}]`,
+        expected,
         "Observation outside its declared domain.",
         number,
       ));
-      // Neither infinity nor NaN is a measure, so nothing lies near it.
-      if (!Number.isFinite(number)) return UNREAD;
-      const near: number = Math.min(rule.max, Math.max(rule.min, number));
-      return {
-        stated: undefined,
-        mended: rule.integer ? Math.round(near) : near,
-      };
+      return { stated: undefined, mended: nearest(number) };
     }
     case "choice":
     case "variant":

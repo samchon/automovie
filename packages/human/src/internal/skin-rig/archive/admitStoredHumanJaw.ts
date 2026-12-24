@@ -27,14 +27,11 @@ export function admitStoredHumanJaw(jaw: IAutoMovieHumanPreparedSkinJaw): void {
     typeof jaw.observation !== "string" ||
     jaw.observation.trim().length === 0 ||
     (jaw.source !== "measured" && jaw.source !== "estimated") ||
-    jaw.maximum < 5 ||
-    jaw.maximum > 90 ||
+    jaw.maximum === Infinity ||
     jaw.neutral < 0 ||
     jaw.neutral >= jaw.maximum ||
     jaw.left < 0 ||
-    jaw.left > 25 ||
     jaw.right < 0 ||
-    jaw.right > 25 ||
     (jaw.left === 0) !== (jaw.right === 0) ||
     Math.max(jaw.left, jaw.right) !== jaw.lateral ||
     jaw.travel <= 0 ||

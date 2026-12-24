@@ -9,6 +9,7 @@ import { HUMAN_MEASURE_TABLE } from "../measure-estimate/HUMAN_MEASURE_TABLE";
 import type { HumanMeasureName } from "../measure-estimate/HumanMeasureName";
 import { HUMAN_PARAMETER_FIELDS } from "./HUMAN_PARAMETER_FIELDS";
 import type { IHumanParameterRule } from "./IHumanParameterRule";
+import { humanParameterDomain } from "./humanParameterDomain";
 
 /** Read a predicted site without erasing the distinction from observations. */
 function prediction(
@@ -123,10 +124,10 @@ test("reports observations and covariates independently and predicts nothing wit
     "$.body.anatomy.stature", "$.body.anatomy.waistCircumference", "$.prior.ageYears", "$.prior.massKg",
   ]);
   const { observed, prior, inferred, missing }: AutoMovieHumanParameters.IBodyEstimate = result.value!;
-  assert.deepEqual(observed, { stature: 400, waistCircumference: 700, waistBreadth: 300 });
+  assert.deepEqual(observed, { waistCircumference: 700, waistBreadth: 300 });
   assert.equal(prior, null);
   assert.deepEqual(inferred, []);
-  assert.equal(missing.length, Object.keys(HUMAN_PARAMETER_FIELDS.body.fields.anatomy.fields).length - 3);
+  assert.equal(missing.length, Object.keys(HUMAN_PARAMETER_FIELDS.body.fields.anatomy.fields).length - 2);
   assert.ok(missing.every((item: AutoMovieHumanParameters.IUnresolved): boolean => item.reason === "covariates"));
 });
 
@@ -159,13 +160,25 @@ test("distinguishes a measure without a survey from missing observations and con
   }
 });
 
+test("names the unit in which an unusual measure would be usual", (): void => {
+  for (const [stature, unit] of [[1.7, "metres"], [170, "centimetres"], [66, "inches"], [2720, null]] as const) {
+    const result: ReturnType<typeof AutoMovieHumanParameters.estimateBody> =
+      AutoMovieHumanParameters.estimateBody({ sex: "female", stature }, { type: "mass", massKg: 60, ageYears: 30 });
+    assert.ok(result.success);
+    const reason: string = result.warnings!.find(({ path }): boolean => path === "$.body.anatomy.stature")!.reason;
+    assert.equal(reason.includes("It would be usual in"), unit !== null);
+    if (unit !== null) assert.ok(reason.includes(`in ${unit}:`), reason);
+  }
+});
+
 test("three deviations around every mean lie inside the domain of the measure", (): void => {
   for (const sex of ["female", "male"] as const)
     for (const [key, [mean, spread]] of Object.entries(HUMAN_MEASURE_TABLE[sex])) {
       const rule: IHumanParameterRule | undefined =
         HUMAN_PARAMETER_FIELDS.body.fields.anatomy.fields[key as keyof IAutoMovieHumanBodyAnatomy];
       if (rule === undefined) continue;
-      assert.equal(rule.type, "range");
-      assert.ok(mean! - 3 * spread! > rule.min && mean! + 3 * spread! < rule.max, key);
+      assert.ok(rule.type === "range" || rule.type === "measure");
+      const { admits }: ReturnType<typeof humanParameterDomain> = humanParameterDomain(rule);
+      assert.ok(admits(mean! - 3 * spread!) && admits(mean! + 3 * spread!), key);
     }
 });

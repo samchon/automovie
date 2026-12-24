@@ -2,17 +2,17 @@ import type { IAutoMovieHumanError } from "@automovie/interface";
 
 import { HUMAN_PARAMETER_FIELDS } from "../parameter-resolution/HUMAN_PARAMETER_FIELDS";
 import type { IHumanParameterRule } from "../parameter-resolution/IHumanParameterRule";
+import { humanParameterDomain } from "../parameter-resolution/humanParameterDomain";
 import { humanParameterError } from "../parameter-resolution/humanParameterError";
 import type { IHumanMeasureLaw } from "./IHumanMeasureLaw";
 
-/** The first step away from an asked measure, as a share of its field's range, and the growth of the next ones. */
+/** The first step away from an asked measure, as a share of the greatest measure of its law, and the growth of the next ones. */
 const FIRST_STEP: number = 1 / 16384;
 /**
  * Let measures that exclude each other give way until every law can build its
  * part of the person.
  *
- * One measure moves by the smallest share of its field's range that ends the
- * contradiction. A measure that the person could have left out moves before one
+ * One measure moves by the smallest distance that ends the contradiction. A measure that the person could have left out moves before one
  * that every person states. Where no single measure ends it, all measures of the
  * law move together toward what the surveys predict, by the smallest share that
  * does, and those without a prediction are left out.
@@ -20,7 +20,7 @@ const FIRST_STEP: number = 1 / 16384;
  * Measures that agree are returned as they came. A contradiction that even the
  * predicted measures have stays, and the law that builds the part refuses it.
  *
- * @param given Measures within the ranges of their fields.
+ * @param given Measures that their fields admit.
  * @param laws Laws in the order in which one builds on the other.
  * @param predict Measures of a person of whom only the sex and the stature are known.
  * @returns The measures to draw, with a warning for each one that differs.
@@ -86,12 +86,11 @@ const SHARES: number = 32;
 /** One number that the person states. */
 interface IField {
   readonly path: readonly string[];
-  readonly min: number;
-  readonly max: number;
   readonly optional: boolean;
+  readonly admits: (value: number) => boolean;
 }
 
-/** The stated numbers at or under a path that lie within the range of their field. */
+/** The stated numbers at or under a path that their field admits. */
 function fieldsOf(measures: object, path: readonly string[]): IField[] {
   let fields: Readonly<Record<string, IHumanParameterRule>> = HUMAN_PARAMETER_FIELDS;
   let rule: IHumanParameterRule | undefined;
@@ -101,35 +100,33 @@ function fieldsOf(measures: object, path: readonly string[]): IField[] {
   }
   if (rule?.type === "group")
     return Object.keys(fields).flatMap((key) => fieldsOf(measures, [...path, key]));
-  if (rule?.type !== "range") return [];
+  if (rule?.type !== "range" && rule?.type !== "measure") return [];
   const value: number | undefined = read(measures, path);
-  return value !== undefined && value >= rule.min && value <= rule.max
-    ? [{ path, min: rule.min, max: rule.max, optional: rule.optional === true }]
+  const { admits }: ReturnType<typeof humanParameterDomain> = humanParameterDomain(rule);
+  return value !== undefined && admits(value)
+    ? [{ path, optional: rule.optional === true, admits }]
     : [];
 }
 
-/** Move the one measure that ends a contradiction with the smallest share of its range. */
+/** Move the one measure that ends a contradiction by the smallest distance, at most by the greatest measure of the law. */
 function move<Measures extends object>(
   measures: Measures, fields: readonly IField[], accepts: (
     measures: Measures,
   ) => boolean,
 ): Measures | null {
+  const span: number = Math.max(...fields.map(({ path }): number => Math.abs(read(measures, path) ?? 0)));
   for (const optional of [true, false]) {
     let best: Measures | null = null;
-    let nearest: number = Infinity;
+    let nearest: number = 1;
     for (const field of fields) {
       if (field.optional !== optional) continue;
       const asked: number | undefined = read(measures, field.path);
       if (asked === undefined) continue;
-      const span: number = field.max - field.min;
       for (const sign of [-1, 1]) {
         let refused: number = asked;
         for (let share: number = FIRST_STEP; share < nearest; share *= GROWTH) {
-          const value: number = Math.max(
-            field.min,
-            Math.min(field.max, asked + sign * share * span),
-          );
-          if (value === refused) break;
+          const value: number = asked + sign * share * span;
+          if (!field.admits(value)) break;
           if (!accepts(write(measures, field.path, value))) {
             refused = value;
             continue;

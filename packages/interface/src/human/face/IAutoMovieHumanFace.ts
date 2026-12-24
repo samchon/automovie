@@ -16,8 +16,7 @@ export interface IAutoMovieHumanFace {
    * Euclidean three-dimensional distance between the two endocanthia,
    * millimetres.
    *
-   * @minimum 10
-   * @maximum 60
+   * @exclusiveMinimum 0
    */
   intercanthalWidth: number;
 
