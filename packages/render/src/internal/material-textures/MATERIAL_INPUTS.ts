@@ -10,7 +10,6 @@ import { applyDetailNormalShading } from "../surface-shaders/applyDetailNormalSh
 import { applyAnisotropyFrameShading } from "../surface-shaders/applyAnisotropyFrameShading";
 import { applyMaterialOverlayShading } from "../surface-shaders/applyMaterialOverlayShading";
 import { applyProceduralSurfaceShading } from "../surface-shaders/applyProceduralSurfaceShading";
-import { AUTHORED_BLEND } from "./AUTHORED_BLEND";
 import type { IMaterialInput } from "./IMaterialInput";
 import { applyCoverageMipmaps } from "./applyCoverageMipmaps";
 import { applyVolumeAttenuation } from "./applyVolumeAttenuation";
@@ -68,7 +67,6 @@ export const MATERIAL_INPUTS: {
         opacity === 0 &&
         (material.transmission ?? 0) === 0
       );
-      if (blend) target.userData[AUTHORED_BLEND] = true;
       if (alphaMode === "mask")
         // The default cutoff of glTF 2.0, `material.alphaCutoff`.
         target.alphaTest = material.alphaCutoff ?? 0.5;

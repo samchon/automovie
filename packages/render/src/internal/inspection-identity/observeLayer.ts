@@ -341,6 +341,8 @@ export function observeLayer(
                 : { shot: { path: shotPath, time: layer.localSeconds } }),
             },
           },
+          false,
+          outcome.success && outcome.type === "witness" ? outcome.cut : undefined,
         ),
       );
   }

@@ -3,7 +3,7 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
 import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
-import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
+import { explainUnreadMesh } from "../displayed-geometry/explainUnreadMesh";
 import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
@@ -11,8 +11,8 @@ import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import type { IPersistentCollisionBatch } from "./IPersistentCollisionBatch";
-import { admits } from "./admits";
 import { collisionGroupKey } from "./collisionGroupKey";
+import { explainUnreadInstances } from "./explainUnreadInstances";
 import { readBoundCollisionCord } from "./readBoundCollisionCord";
 import { readBoundCollisionInstances } from "./readBoundCollisionInstances";
 import { readCollisionCord } from "./readCollisionCord";
@@ -53,10 +53,10 @@ export function syncCollisionBatch(
     instanced === undefined ? undefined : readBoundCollisionInstances(instanced);
   const cyclic: boolean = mesh.userData.automovieFormationCycle !== undefined;
   const rigid: IRigidGeometry | undefined = readings.readRigid?.(mesh.geometry);
-  const stock: boolean =
+  const unread: string | undefined =
     instanced === undefined
-      ? supportsStockDisplayedMaterial(mesh, "collision")
-      : admits(instanced, cyclic);
+      ? explainUnreadMesh(mesh)
+      : explainUnreadInstances(instanced, cyclic);
   const numbers: number[] = [
     ...mesh.matrixWorld.elements,
     cyclic ? 1 : 0,
@@ -73,11 +73,11 @@ export function syncCollisionBatch(
     cyclic ||
     rigid === undefined ||
     rigid !== before.rigid ||
-    stock !== before.stock ||
+    unread !== before.unread ||
     source !== before.source ||
     numbers.length !== before.numbers.length ||
     numbers.some((value: number, i: number): boolean => value !== before.numbers[i]);
-  batch.shared = { source, rigid, stock, numbers };
+  batch.shared = { source, rigid, unread, numbers };
 
   let expected: number = members.size;
   let moved: Set<number> | undefined;

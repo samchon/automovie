@@ -11,7 +11,7 @@ import { tightInclusionEdgeEdgeCcd } from "./tightInclusionEdgeEdgeCcd";
 import { tightInclusionVertexFaceCcd } from "./tightInclusionVertexFaceCcd";
 
 /**
- * Prove that two deforming, skinned, or non-rigidly moving closed triangle
+ * Prove that two deforming, skinned, or non-rigidly moving triangle
  * surfaces with matching endpoint topologies cannot cross over `[t0, t1]` using
  * Tight-Inclusion continuous collision detection.
  *
@@ -47,13 +47,13 @@ export function isDeformingPairSeparatedOverSpan(
     return false;
 
   const readA0: CollisionSurfaceRead = surfA0.read();
-  if (!readA0.success || !readA0.surface.closed) return false;
+  if (!readA0.success) return false;
   const readA1: CollisionSurfaceRead = surfA1.read();
-  if (!readA1.success || !readA1.surface.closed) return false;
+  if (!readA1.success) return false;
   const readB0: CollisionSurfaceRead = surfB0.read();
-  if (!readB0.success || !readB0.surface.closed) return false;
+  if (!readB0.success) return false;
   const readB1: CollisionSurfaceRead = surfB1.read();
-  if (!readB1.success || !readB1.surface.closed) return false;
+  if (!readB1.success) return false;
 
   const a0: IPosedSurface = readA0.surface;
   const a1: IPosedSurface = readA1.surface;

@@ -41,6 +41,7 @@ export function createVersionedGeometryReadings(): ICollisionGeometryReadings {
   return {
     boxes: new Map(),
     rigid: new Map(),
+    joined: new WeakMap(),
     readRigid,
     readBox: (geometry: THREE.BufferGeometry): THREE.Box3 | null =>
       readRigid(geometry).localBox,

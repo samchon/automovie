@@ -10,7 +10,6 @@ import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { applySparseMorphMaterial } from "../skeletal-pose/applySparseMorphMaterial";
 import { applyWearShading } from "../surface-shaders/applyWearShading";
 import { matchesStockDisplayShader } from "./matchesStockDisplayShader";
-import { supportsStockDisplayedMaterial } from "./supportsStockDisplayedMaterial";
 
 test("admits absorption without trusting a replacement vertex hook or a reused patch key", (): void => {
   const glass: THREE.MeshPhysicalMaterial = new THREE.MeshPhysicalMaterial({ transmission: 1 });
@@ -20,15 +19,15 @@ test("admits absorption without trusting a replacement vertex hook or a reused p
       color: { r: 0, g: 0.5, b: 1, a: null, hex: null },
       distance: 1,
     });
-    assert.equal(supportsStockDisplayedMaterial(mesh, "collision"), true);
+    assert.equal(matchesStockDisplayShader(mesh, glass), true);
     const key: string = glass.customProgramCacheKey();
     glass.onBeforeCompile = (shader): void => { shader.vertexShader = ""; };
-    assert.equal(supportsStockDisplayedMaterial(mesh, "collision"), false);
+    assert.equal(matchesStockDisplayShader(mesh, glass), false);
     addRenderShaderPatch(glass, {
       key,
       apply(shader): void { shader.vertexShader = ""; },
     });
-    assert.equal(supportsStockDisplayedMaterial(mesh, "collision"), false);
+    assert.equal(matchesStockDisplayShader(mesh, glass), false);
   } finally {
     mesh.geometry.dispose();
     glass.dispose();

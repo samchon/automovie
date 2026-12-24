@@ -4,7 +4,6 @@ import * as THREE from "three";
 import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
 import { segmentOf } from "../inspection-identity/segmentOf";
 import { isMorphRegionMesh } from "../scene-assembly/isMorphRegionMesh";
-import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import { ASSEMBLY } from "./ASSEMBLY";
@@ -231,7 +230,7 @@ export function createPersistentCollisionWorld(
       index: proxies.length,
       mesh,
       id,
-      isSkinned: batch === undefined && isAutoMovieSkinnedMesh(mesh),
+      isPosed: false,
       skinKey: [],
       batch,
       group,
@@ -240,7 +239,7 @@ export function createPersistentCollisionWorld(
       excludedIndices: new Set(),
       geometry: mesh.geometry,
       material: mesh.material,
-      stock: false,
+      unread: undefined,
       rigid: undefined,
       worldElements: new Float64Array(16),
       part: { id, geometry: null },

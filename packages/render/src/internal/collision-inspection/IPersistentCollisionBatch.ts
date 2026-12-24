@@ -38,8 +38,8 @@ export namespace IPersistentCollisionBatch {
     /** Reading of the mesh's geometry at its version. */
     readonly rigid: IRigidGeometry | undefined;
 
-    /** Whether the material and the vertex program can be checked. */
-    readonly stock: boolean;
+    /** Why the drawn surface cannot be read, or undefined when it can. */
+    readonly unread: string | undefined;
 
     /** World matrix, then the instance count and slots or the cord's shape. */
     readonly numbers: readonly number[];

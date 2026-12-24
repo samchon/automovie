@@ -547,6 +547,8 @@ function readPersistentLayerCollisions(
                 : { shot: { path: shotPath, time: layer.localSeconds } }),
             },
           },
+          false,
+          outcome.success && outcome.type === "witness" ? outcome.cut : undefined,
         ),
       );
   }
@@ -589,8 +591,7 @@ function countUnposedVertices(
   if (exact) return 0;
   let count: number = 0;
   for (const proxy of [pair.first, pair.second])
-    if (proxy.isSkinned && !posed.has(proxy))
-      count += proxy.mesh.geometry.getAttribute("position").count;
+    if (proxy.isPosed && !posed.has(proxy)) count += proxy.surface?.vertices ?? 0;
   return count;
 }
 

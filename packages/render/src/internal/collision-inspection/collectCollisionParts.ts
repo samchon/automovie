@@ -33,11 +33,12 @@ import { readCollisionMesh } from "./readCollisionMesh";
 /**
  * Read every visible drawn object of one placed layer as collision parts.
  *
- * Plain stock boxes become exact displayed solids. A closed stock mesh, a stock
- * skin and every drawn member of an instanced batch become conservative world
- * envelopes with a lazily posed surface. A cord becomes enclosing capsules
- * around its solver segments, with its drawn tube as the surface. Open surfaces
- * and custom vertex programs remain unsupported with a reason. A subtree
+ * Plain boxes become exact displayed solids. Any other mesh, open or closed, a
+ * skin or one with morph targets, and every drawn member of an instanced batch
+ * become conservative world envelopes with a posed surface. A cord becomes
+ * enclosing capsules around its solver segments, with its drawn tube as the
+ * surface. A surface that only the GPU knows, bent by a bound deformation or cut
+ * out by a picture, remains unsupported with a reason. A subtree
  * recorded as no solid, such as a film's effects and water, is not read. Each
  * mesh is
  * named by its unique entity path, so identities stay the same from frame to

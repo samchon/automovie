@@ -16,6 +16,7 @@ import type {
  * @param point World witness point, when measured.
  * @param time The witness clock and, for a motion cell, its interval.
  * @param permitted The displayed contact is inside its authored allowance.
+ * @param cut Metres of line along which the surfaces cross, when one is open.
  * @returns A finding with its measured depth and release category.
  */
 export function createCollisionFinding(
@@ -28,6 +29,7 @@ export function createCollisionFinding(
   point: IAutoMovieVector3 | null,
   time: Pick<IAutoMovieInspectionDiagnostics.IWitness, "time" | "interval">,
   permitted: boolean = false,
+  cut?: number,
 ): IAutoMovieInspectionDiagnostics.IFinding {
   return {
     check: "collision",
@@ -57,6 +59,9 @@ export function createCollisionFinding(
                 unit: "m",
                 limit: -tolerance,
               },
+              ...(cut === undefined
+                ? []
+                : [{ name: "cut-length", value: cut, unit: "m" }]),
             ],
           }),
     },

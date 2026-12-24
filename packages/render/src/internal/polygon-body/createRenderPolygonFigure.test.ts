@@ -243,7 +243,7 @@ describe("createRenderPolygonFigure", (): void => {
             limits: SETTLED_COLLISION_LIMITS,
           });
         assert.ok(!report.coverage.some((row) =>
-          !row.success && row.reason === "open-surface" &&
+          !row.success && row.type === "unsupported" &&
           row.paths?.some((path) => markPaths.has(path) || path === headPath),
         ));
         assert.ok(!report.findings.some(({ code, paths }) =>
