@@ -1,0 +1,31 @@
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedStaging,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
+
+import { sameAddress } from "./sameAddress";
+
+/**
+ * See the curves of a motion as the pieces of its bodies, one entry for each placement.
+ *
+ * The arrays are those of the motion. A holder is named by the number of its relation in
+ * the staging, and by -1 where the staging has none, which no motion of it does.
+ */
+export function viewPieces(staging: IAutoMovieResolvedStaging, motion: IAutoMovieStagedMotion): readonly IAutoMovieResolvedPieces[] {
+  const holders: readonly number[] = motion.relations.map((relation) =>
+    staging.statements.findIndex((one) => one.statement.type === "relation" && sameAddress(one.address, relation.statement)),
+  );
+  return motion.bodies.flatMap((body, number) => {
+    const coordinates = Array.from(body.coordinates, (curve) => (curve < 0 ? null : motion.curves[curve]!));
+    return body.placements.map((placement) => ({
+      body: number,
+      interval: placement.interval,
+      holder: placement.type === "held" ? holders[placement.relation]! : -1,
+      place: motion.curves[placement.place]!,
+      attitude: motion.curves[placement.attitude]!,
+      coordinates,
+      still: body.still,
+    }));
+  });
+}

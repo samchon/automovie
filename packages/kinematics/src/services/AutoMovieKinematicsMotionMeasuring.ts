@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieDirections,
@@ -11,6 +10,8 @@ import type {
   IAutoMovieStagingBound,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { measureMotion } from "../internal/motion-measuring/measureMotion";
 
 /** Read one measure from a motion, with what lies between two looks. */
 export namespace AutoMovieKinematicsMotionMeasuring {
@@ -89,9 +90,6 @@ export namespace AutoMovieKinematicsMotionMeasuring {
    * curves that move the measure and with the logarithm of the resolution.
    */
   export function measure(props: IProps): IAutoMovieStagingResult<IAutoMovieMeasured> {
-    // @todo Write each measure as a function of the pose with a bound of its change
-    // over a span, and halve until the question or the resolution is met. Judges,
-    // events, the check of a base and the report all read it.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsMotionMeasuring.measure", props);
+    return measureMotion(props);
   }
 }

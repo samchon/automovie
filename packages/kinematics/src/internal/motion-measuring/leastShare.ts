@@ -1,0 +1,133 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type { IAutoMovieQuadraticRow, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+
+import type { ICoordinateStrength } from "./ICoordinateStrength";
+import type { IForceContact } from "./IForceContact";
+import type { IForceSystem } from "./IForceSystem";
+import type { IWeighedBody } from "./IWeighedBody";
+import { loadCoordinates } from "./loadCoordinates";
+
+const WAYS: readonly IAutoMovieVector3[] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
+
+/** Sides of the pyramid that stands for a cone of friction. */
+const SIDES: number = 16;
+
+/** Three unknown numbers: a force at a point, or a moment. */
+interface IColumn {
+  readonly at: number;
+  readonly point: IAutoMovieVector3;
+  readonly turns: boolean;
+  readonly sides: IForceContact["sides"];
+}
+
+/** Products of the unknowns with factors. */
+interface ITerms {
+  readonly indices: number[];
+  readonly weights: number[];
+}
+
+/**
+ * Find the least share of their strength with which all coordinates of a body can bear a
+ * motion, whatever its contacts then do.
+ *
+ * The unknowns are that share and the force of each corner. Every body of the system is in
+ * balance, no coordinate gives more than the share of its strength, and each force stays
+ * within its friction and its limits.
+ *
+ * @param round Whether the pyramid of friction encloses the cone. The share is then never
+ * too great, and else never too small.
+ * @returns `null` when no forces of the contacts bear the motion.
+ */
+export function leastShare({ members, fixed, contacts }: IForceSystem, strengths: readonly ICoordinateStrength[], round: boolean): number | null {
+  const { cross, dot, length, subtract } = AutoMovieGeometryVector3;
+  const columns: IColumn[] = [];
+  const owned: readonly (readonly IColumn[])[] = contacts.map(({ contact, sides, turns }) => {
+    const add = (point: IAutoMovieVector3, asMoment: boolean): IColumn => {
+      const column: IColumn = { at: 1 + 3 * columns.length, point, turns: asMoment, sides };
+      columns.push(column);
+      return column;
+    };
+    const forces: readonly IColumn[] = contact.corners.map((corner) => add(corner, false));
+    if (turns) add(contact.corners[0]!, true);
+    return forces;
+  });
+  if (columns.length === 0) return null;
+  const needs = members.map((member) => loadCoordinates(member, member.wrenches));
+  const size: number = Math.max(...members.map(({ wrenches }) => wrenches.reduce((sum, { force }) => sum + length(force), 0))) || 1;
+  const rows: IAutoMovieQuadraticRow[] = [{ indices: [0], weights: [1], lower: 0, upper: null }];
+
+  /** What the unknowns give to some links of a body along a way, or about it through a point. */
+  const sum = (member: number, first: number, last: number, way: IAutoMovieVector3, about: IAutoMovieVector3 | null): ITerms => {
+    const terms: ITerms = { indices: [], weights: [] };
+    for (const { at, point, turns, sides } of columns)
+      for (const { member: owner, link, factor } of sides) {
+        if (owner !== member || link < first || link > last || (turns && !about)) continue;
+        const { x, y, z } = about && !turns ? cross(way, subtract(point, about)) : way;
+        terms.indices.push(at, at + 1, at + 2);
+        terms.weights.push(factor * x, factor * y, factor * z);
+      }
+    return terms;
+  };
+  const bindForce = (column: IColumn, { x, y, z }: IAutoMovieVector3, upper: number): void => {
+    rows.push({ indices: [column.at, column.at + 1, column.at + 2], weights: [x, y, z], lower: null, upper });
+  };
+
+  for (const [number, { centre, rig }] of members.entries()) {
+    if (fixed[number]) continue;
+    const { force, moment } = needs[number]!.root;
+    for (const way of WAYS)
+      for (const [need, about] of [[force, null], [moment, centre]] as const) {
+        const value: number = dot(need, way) / size;
+        rows.push({ ...sum(number, 0, rig.links.length - 1, way, about), lower: value, upper: value });
+      }
+  }
+
+  const [own]: readonly IWeighedBody[] = members;
+  for (const { coordinate, raising, lowering } of strengths) {
+    const { axis, point, slides } = own!.moved.freedoms[coordinate]!;
+    const { link } = own!.rig.coordinates[coordinate]!;
+    const { indices, weights } = sum(0, link, own!.rig.links[link]!.last, axis, slides ? null : point);
+    const load: number = needs[0]!.loads[coordinate]! / size;
+    // The joint gives what its branch needs less what the contacts give there.
+    rows.push(
+      { indices: [0, ...indices], weights: [-raising / size, ...weights.map((one) => -one)], lower: null, upper: -load },
+      { indices: [0, ...indices], weights: [-lowering / size, ...weights], lower: null, upper: load },
+    );
+  }
+
+  for (const [index, { contact: { force, friction, most, normal, pull } }] of contacts.entries()) {
+    if (!normal) continue;
+    const corners: readonly IColumn[] = owned[index]!;
+    const held: number = (pull ?? 0) / size;
+    if (force !== null || most !== null)
+      rows.push({
+        indices: corners.flatMap(({ at }) => [at, at + 1, at + 2]),
+        weights: corners.flatMap(() => [normal.x, normal.y, normal.z]),
+        lower: force === null ? null : force / size,
+        upper: (force ?? most)! / size,
+      });
+    const turned: IAutoMovieQuaternion = AutoMovieGeometryRotationOperations.shortestArcBetween({ x: 0, y: 1, z: 0 }, normal);
+    const slope: number = (friction ?? 0) * (round ? 1 : AutoMovieGeometryMath.cos(Math.PI / SIDES));
+    for (const column of corners) {
+      bindForce(column, { x: -normal.x, y: -normal.y, z: -normal.z }, held);
+      if (slope === Infinity) continue;
+      for (let side: number = 0; side < SIDES; ++side) {
+        const angle: number = (2 * Math.PI * side) / SIDES;
+        const way: IAutoMovieVector3 = { x: AutoMovieGeometryMath.cos(angle), y: -slope, z: AutoMovieGeometryMath.sin(angle) };
+        bindForce(column, AutoMovieGeometryQuaternion.rotateVector(turned, way), slope * held);
+      }
+    }
+  }
+  const count: number = 1 + 3 * columns.length;
+  const { primal, status } = AutoMovieGeometryMath.solveQuadraticProgram({
+    diagonal: Array.from({ length: count }, (_, index) => (index === 0 ? 2 : 0)),
+    linear: new Array<number>(count).fill(0),
+    rows,
+  });
+  return status === 1 ? Math.max(0, primal[0]!) : null;
+}

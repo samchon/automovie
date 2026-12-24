@@ -23,7 +23,7 @@ describe("A measure of a motion", (): void => {
 
   test("the highest value between two knots is inside the bounds", (): void => {
     const { unit, spans } = measure(angle, { start: 0, end: 6 });
-    assert.equal(unit, "degree");
+    assert.equal(unit, "deg");
     const known = spans.filter((span) => span.type === "known");
     assert.equal(known.length, spans.length);
     const most: number = Math.max(...known.map((span) => span.most));
