@@ -1,6 +1,7 @@
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 import * as THREE from "three";
 
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { stagedLinkFrames } from "./stagedLinkFrames";
 
 /** A node with what turns the frames of its link and of the link above it into its transform. */
@@ -12,8 +13,8 @@ interface INode {
   /** Applied before and after the frame of its link in that of the link above. */
   readonly before: IPlace;
   readonly after: IPlace;
-  /** What a metre of the motion is in the axes of its parent. */
-  readonly scale: number;
+  /** What a metre of the motion is along each axis of its parent. */
+  readonly scale: THREE.Vector3;
 }
 
 interface IPlace {
@@ -34,8 +35,9 @@ const EVEN: number = 1e-6;
  * object of the model, and with it everything that no other link carries. Place and
  * attitude are both written, so a drawer slides as a door turns.
  *
- * A node keeps its own scale. A scale above it is allowed as long as it is the same
- * along all three axes, because a turned part would be sheared by any other one.
+ * A node keeps its own scale. A scale above it that is not the same along all three
+ * axes shears what turns below it. The model is drawn so, and the scaled node carries
+ * the fault `scale-sheared`.
  *
  * @param nodes The nodes that ride each link, by the id of the link.
  */
@@ -73,7 +75,7 @@ export function prepareStagedNodes(
     for (const { node, link, above, before, after, scale } of bound) {
       const { position, rotation }: IPlace =
         compose(compose(before, compose(inverse(place(frames, above)), place(frames, link))), after);
-      put(node, position.divideScalar(scale), rotation);
+      put(node, position.divide(scale), rotation);
     }
     const { position, rotation }: IPlace = compose(place(frames, 0), lift);
     put(object, position, rotation);
@@ -81,21 +83,24 @@ export function prepareStagedNodes(
 }
 
 /** Where a node stands in the object of its model, in the metres of that object, and the scale of its axes. */
-function restOf(object: THREE.Object3D, node: THREE.Object3D): { readonly place: IPlace; readonly scale: number } {
+function restOf(object: THREE.Object3D, node: THREE.Object3D): { readonly place: IPlace; readonly scale: THREE.Vector3 } {
   const chain: THREE.Object3D[] = [];
   for (let at: THREE.Object3D = node; at !== object; at = at.parent!) {
     if (!at.parent) throw new Error(`The node "${node.name}" does not belong to the drawn model "${object.name}".`);
     chain.unshift(at);
   }
   const held: IPlace = { position: new THREE.Vector3(), rotation: new THREE.Quaternion() };
-  let scale: number = 1;
-  for (const [i, { name, position, quaternion, scale: { x, y, z } }] of chain.entries()) {
-    held.position.add(position.clone().multiplyScalar(scale).applyQuaternion(held.rotation));
+  const scale: THREE.Vector3 = new THREE.Vector3(1, 1, 1);
+  for (const [i, link] of chain.entries()) {
+    const { name, position, quaternion, scale: { x, y, z } }: THREE.Object3D = link;
+    held.position.add(position.clone().multiply(scale).applyQuaternion(held.rotation));
     held.rotation.multiply(quaternion).normalize();
     const uneven: boolean = Math.max(Math.abs(y - x), Math.abs(z - x)) > EVEN * Math.abs(x);
-    if (uneven && i < chain.length - 1)
-      throw new Error(`The node "${name}" is scaled by ${x}, ${y} and ${z}, which would shear what turns below it. Scale it evenly, or scale the geometry.`);
-    scale *= x;
+    if (uneven && i < chain.length - 1) setDrawFault(link, {
+      code: "scale-sheared",
+      message: `The node "${name}" is scaled by ${x}, ${y} and ${z}, which shears what turns below it. Scale it evenly, or scale the geometry.`,
+    });
+    scale.multiply(link.scale);
   }
   return { place: held, scale };
 }

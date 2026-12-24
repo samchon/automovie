@@ -17,6 +17,9 @@ export interface IAutoMovieRenderBody {
    */
   readonly rests?: Readonly<Record<string, IAutoMovieRestFrame | undefined>>;
 
-  /** The skeleton of its skin. A skin with contacts or correctives needs it. */
+  /**
+   * The skeleton of its skin. Absent, a skin is drawn without its contacts and
+   * correctives, and the object of the model carries the fault `skeleton-missing`.
+   */
   readonly skeleton?: Pick<IAutoMovieSkeleton, "id" | "bones" | "helpers">;
 }

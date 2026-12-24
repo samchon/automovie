@@ -88,8 +88,8 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf }: {
       function valuesOf(pose: number): Float64Array {
         const side: AutoMovieCompilerSide = pose === count && end > start ? "left" : "right";
         const sample: IAutoMovieStagedSampleBody = read(secondOf(pose), side);
-        if (sample.type === "absent") throw new Error(`The body ${motion.bodies[body]!.id} does not exist at ${secondOf(pose)} s, which its motion says it does.`);
-        return sample.values;
+        // A body is hidden while it does not exist, so any pose may stand there.
+        return sample.type === "absent" ? motion.bodies[body]!.still : sample.values;
       }
       const requests: Map<number, AutoMovieGeometrySkinKeys.IRequest> = new Map();
       return {
@@ -183,7 +183,10 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf }: {
       },
       draw: (values, second, side = "right"): void => {
         if (!contacts.length) return;
-        if (second < start || second > end) throw new Error(`The skin was prepared from ${start} to ${end} s and is asked for ${second} s.`);
+        if (second < start || second > end) {
+          draw(values);
+          return;
+        }
         const { pose, bones }: IStagedPose = poseOf(values);
         for (const [i, contact] of contacts.entries()) {
           const track: ITrack = tracks[i]!;

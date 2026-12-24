@@ -12,6 +12,8 @@ import { PerspectiveCamera, Scene } from "three";
 
 import { nclose } from "@automovie/config";
 
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
+
 /** All tested entries and seeks have exactly representable binary seconds. */
 const CLOCK_TOLERANCE: number = 0;
 
@@ -31,9 +33,10 @@ const CUT: IAutoMoviePlaybackTimeline = {
  *
  * 1. A live layer seeks by output time, including at its in-point. At the cut the
  *    previous layer is placed at its shot time 2 + 1 times 2 = 4.
- * 2. Without shot-local seeking both non-live placements refuse before seeking.
- * 3. An absent entry refuses rather than placing a different shot.
- * 4. Inspection reuses the picture's selected outgoing entry at the cut.
+ * 2. A shot that cannot be placed is replaced by the second of the film and named
+ *    on the scene: without shot-local seeking, without a production, and for an
+ *    entry that the edit does not have.
+ * 3. Inspection reuses the picture's selected outgoing entry at the cut.
  *
  */
 test("places each layer on its own entry's clock before delegating", async (): Promise<void> => {
@@ -61,10 +64,7 @@ test("places each layer on its own entry's clock before delegating", async (): P
   };
   const previous: { entry: number; shot: string } = { entry: 0, shot: "old" };
   const next: { entry: number; shot: string } = { entry: 1, shot: "next" };
-  await assert.rejects(
-    AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", { seek: film.seek }, previous, 0.5),
-    /without a production reader/,
-  );
+
   await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
     "layer",
     byShot,
@@ -84,8 +84,7 @@ test("places each layer on its own entry's clock before delegating", async (): P
     previous,
     1,
   );
-  await assert.rejects(AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", film, previous, 1), /requires seekShot/);
-  await assert.rejects(AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", film, next, 0.5), /requires seekShot/);
+
   assert.ok(
       seeks.length === 3 &&
       nclose(seeks[0]!, 0.25, CLOCK_TOLERANCE) &&
@@ -98,15 +97,17 @@ test("places each layer on its own entry's clock before delegating", async (): P
       nclose(shotSeeks[0]![1], 4, CLOCK_TOLERANCE) &&
       nclose(shotSeeks[0]![2], 1, CLOCK_TOLERANCE),
   );
-  await assert.rejects(
-    AutoMovieRenderDraw.placeAutoMovieDrawLayer(
-      "layer",
-      byShot,
-      { entry: 2, shot: "missing" },
-      1,
-    ),
-    /no sequence entry 2/,
-  );
+  const missing: { entry: number; shot: string } = { entry: 2, shot: "missing" };
+  for (const [supplied, layer, second] of [
+    [{ seek: film.seek }, previous, 0.5], [film, previous, 1], [film, next, 0.5], [byShot, missing, 1],
+  ] as const) {
+    const scene: Scene = new Scene();
+    seeks.length = 0;
+    await AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", { ...supplied, scene }, layer, second);
+    assert.deepEqual(seeks, [second]);
+    assert.deepEqual(readDrawFaults(scene).map(({ code, about }) => [code, about]), [["shot-unplaced", layer.shot]]);
+  }
+  assert.equal(shotSeeks.length, 1);
 
   const subject: IAutoMovieRenderDrawScene = {
     ...byShot,

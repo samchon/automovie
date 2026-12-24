@@ -9,6 +9,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { IAutoMovieRenderFluidSprayObject } from "../../scene/geometry/IAutoMovieRenderFluidSprayObject";
 import type { IAutoMovieRenderFluidSurfaceObject } from "../../scene/geometry/IAutoMovieRenderFluidSurfaceObject";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { buildFluidSpray } from "../soft-surface/buildFluidSpray";
 import { buildFluidSurface } from "../soft-surface/buildFluidSurface";
 import type { IMountedWaterFeature } from "./IMountedWaterFeature";
@@ -17,6 +18,10 @@ import type { IMountedWaterFeature } from "./IMountedWaterFeature";
  * Bind one water feature to its declared domain and material, then build its
  * surface and spray hidden under `group` from step zero. Each built object's
  * release joins `retirements` as soon as it exists.
+ *
+ * @returns Null for water that has no domain or cannot be prepared. The group
+ *   names it then by the fault `water-undrawn`. Water whose material nobody
+ *   supplies is drawn in the default one, by `material-missing`.
  */
 export function mountWaterFeature(
   physics: Pick<IAutoMovieCompilerMotion["physics"], "water">,
@@ -25,29 +30,31 @@ export function mountWaterFeature(
   declared: IAutoMovieRenderFilmProduction.IShotEffects,
   group: THREE.Group,
   retirements: (() => void)[],
-): IMountedWaterFeature {
+): IMountedWaterFeature | null {
+  function leaveOut(reason: string): null {
+    setDrawFault(group, {
+      code: "water-undrawn",
+      about: `${shot}/${feature.id}`,
+      message: `The water "${feature.id}" of the shot "${shot}" is left out: ${reason}`,
+    });
+    return null;
+  }
   const domain: IAutoMovieFluidDomain | undefined = declared.fluidDomains?.find(
     (candidate: IAutoMovieFluidDomain): boolean =>
       candidate.id === feature.domain,
   );
   if (domain === undefined)
-    throw new Error(
-      `Water feature "${feature.id}" of shot "${shot}" binds fluid domain "${feature.domain}", which the shot does not declare.`,
-    );
-  if (feature.material !== null && declared.materials === undefined)
-    throw new Error(
-      `Water feature "${feature.id}" of shot "${shot}" names material "${feature.material}", but the shot supplies no material library.`,
-    );
+    return leaveOut(`the shot declares no fluid domain "${feature.domain}".`);
   const material: THREE.Material | undefined = declared.materials?.resolve(
     feature.material,
   );
   const prepared: ReturnType<typeof physics.water> = physics.water({ feature, domain });
   if (!prepared.success)
-    throw new Error(`Cannot prepare water "${feature.id}" in shot "${shot}"`, { cause: prepared.errors });
+    return leaveOut(prepared.errors.map(({ reason }): string => reason).join(" "));
   const reader = prepared.value;
   const opening: ReturnType<typeof reader.read> = reader.read({ time: 0 });
   if (!opening.success)
-    throw new Error(`Cannot open water "${feature.id}" in shot "${shot}"`, { cause: opening.errors });
+    return leaveOut(opening.errors.map(({ reason }): string => reason).join(" "));
   const frame: IAutoMovieWaterFeatureFrame = opening.value;
   const surface: IAutoMovieRenderFluidSurfaceObject = buildFluidSurface({
     surface: frame.surface,
@@ -55,6 +62,10 @@ export function mountWaterFeature(
     ...(material === undefined ? {} : { material }),
   });
   retirements.push(surface.dispose);
+  if (feature.material !== null && material === undefined) setDrawFault(surface.object, {
+    code: "material-missing",
+    message: `The water "${feature.id}" of the shot "${shot}" is drawn in the default material, because the shot supplies no material "${feature.material}".`,
+  });
   surface.object.visible = false;
   group.add(surface.object);
   const spray: IAutoMovieRenderFluidSprayObject = buildFluidSpray({

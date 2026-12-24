@@ -17,8 +17,11 @@ export namespace AutoMovieRenderBody {
    * The model has to be at rest. An instance of a prepared model comes to rest by
    * itself, so use {@link IAutoMovieRenderModelInstance.bindBody} there.
    *
-   * @throws If a node that turns lies below an uneven scale, which would shear it, or
-   *   if a skin with contacts or correctives comes without its skeleton.
+   * What is drawn otherwise than it should be is a fault on its object: a node whose
+   * uneven scale shears what turns below it, or a skin with contacts or correctives
+   * that comes without its skeleton.
+   *
+   * @throws If a joint is a node that does not belong to the model.
    */
   export function bind(target: IAutoMovieRenderModelObject, body: IAutoMovieRenderBody): IAutoMovieRenderBodyBinding {
     return bindStagedBody(target, body);

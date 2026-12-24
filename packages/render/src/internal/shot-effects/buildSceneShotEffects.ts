@@ -5,6 +5,8 @@ import * as THREE from "three";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { IAutoMovieRenderEffectViewerObject } from "../../scene/viewer/IAutoMovieRenderEffectViewerObject";
 import { bindCollisionIntangible } from "../collision-inspection/bindCollisionIntangible";
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { buildInstancedEffect } from "../formation-instancing/buildInstancedEffect";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
@@ -16,8 +18,8 @@ import { mountWaterFeature } from "./mountWaterFeature";
 
 /**
  * Build every declared shot's effects and water features once, hidden, under
- * one group of `scene` that the collision check reads as no solid. A refusal
- * releases what was already built.
+ * one group of `scene` that the collision check reads as no solid. What cannot
+ * be prepared or sampled is left out and named by a fault, and the rest is drawn.
  */
 export function buildSceneShotEffects(
   scene: THREE.Scene,
@@ -44,9 +46,9 @@ export function buildSceneShotEffects(
       const water: IMountedWaterFeature[] = [];
       for (const feature of declared.waterFeatures ?? []) {
         compiler ??= new AutoMovieCompiler();
-        water.push(
-          mountWaterFeature(compiler.motion.physics, shot, feature, declared, group, retirements),
-        );
+        const drawn: IMountedWaterFeature | null =
+          mountWaterFeature(compiler.motion.physics, shot, feature, declared, group, retirements);
+        if (drawn !== null) water.push(drawn);
       }
       mounted.set(shot, { effects, water });
     }
@@ -68,10 +70,14 @@ export function buildSceneShotEffects(
           (candidate: IShotEffectPlacement): boolean => candidate.shot === shot,
         );
         if (placement === undefined) {
-          for (const effect of effects) effect.object.visible = false;
+          for (const effect of effects) {
+            effect.object.visible = false;
+            clearDrawFaults(effect.object, "effect-unsampled");
+          }
           for (const feature of water) {
             feature.surface.object.visible = false;
             feature.spray.object.visible = false;
+            clearDrawFaults(feature.surface.object, "water-unsampled");
           }
           continue;
         }
@@ -81,8 +87,16 @@ export function buildSceneShotEffects(
             time: placement.time,
             cameraDistance: eye.distanceTo(feature.centre),
           });
-          if (!sample.success)
-            throw new Error(`Cannot sample water in shot "${shot}"`, { cause: sample.errors });
+          clearDrawFaults(feature.surface.object, "water-unsampled");
+          if (!sample.success) {
+            setDrawFault(feature.surface.object, {
+              code: "water-unsampled",
+              message: `The water "${feature.surface.object.name}" of the shot "${shot}" is left out, because it could not be sampled: ${sample.errors.map(({ reason }): string => reason).join(" ")}`,
+            });
+            feature.surface.object.visible = false;
+            feature.spray.object.visible = false;
+            continue;
+          }
           const frame: IAutoMovieWaterFeatureFrame = sample.value;
           // Reads of one solver step share its surface, already uploaded.
           if (frame.surface === feature.uploaded)

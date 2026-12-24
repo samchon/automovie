@@ -4,6 +4,7 @@ import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { bindStagedBody } from "./bindStagedBody";
 
 /** Half of the square root of 2: both numbers of a quarter turn. */
@@ -104,15 +105,24 @@ describe("bindStagedBody", (): void => {
     near(object, [5, 0, 0], [0, 0, 0, 1], 1e-9);
   });
 
-  test("refuses a node that turns below an uneven scale", (): void => {
+  test("draws a node that turns below an uneven scale, and names the shear", (): void => {
     const object: THREE.Group = new THREE.Group();
     const stretched: THREE.Group = new THREE.Group();
     const jib: THREE.Group = new THREE.Group();
     stretched.name = "stretched";
     stretched.scale.set(1, 2, 1);
     object.add(stretched.add(jib));
-    assert.throws((): unknown => bindStagedBody({ object, bones: new Map(), parts: new Map([["arm", jib]]) },
-      { rig: crane(1), joints: [{ id: "jib", parts: ["arm"], axes: [] }] }), /The node "stretched" is scaled by 1, 2 and 1/);
+    // It is drawn 1 m high, half a unit of the stretched node.
+    jib.position.set(0, 0.5, 0);
+    const { write }: ReturnType<typeof bindStagedBody> = bindStagedBody({ object, bones: new Map(), parts: new Map([["arm", jib]]) },
+      { rig: crane(1), joints: [{ id: "jib", parts: ["arm"], axes: [] }] });
+    const [fault, ...others] = readDrawFaults(stretched);
+    assert.deepEqual([fault?.code, others.length], ["scale-sheared", 0]);
+    assert.match(fault!.message, /"stretched" is scaled by 1, 2 and 1/);
+    // The mast moves 3 m, and the jib turns by a quarter about y.
+    write(sample([3, 0, 0, 0, 0, 0, 1, 3, 2, 0, 0, Q, 0, Q, 3, 2, -1, 0, Q, 0, Q], [90, 0]));
+    near(jib, [3, 1, 0], [0, Q, 0, Q], 1e-6);
+    assert.ok(Math.abs(jib.position.y - 0.5) <= 1e-9);
   });
 
   test("gives each target the sum of its channels, a sink every one and a target without any 0", (): void => {

@@ -9,6 +9,8 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderEffectViewerObject } from "../../scene/viewer/IAutoMovieRenderEffectViewerObject";
 import type { IAutoMovieRenderEffectViewerStats } from "../../scene/viewer/IAutoMovieRenderEffectViewerStats";
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { createParticleCoverage } from "../particle-shape/createParticleCoverage";
 import { writeParticleCover } from "../particle-shape/writeParticleCover";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
@@ -21,22 +23,26 @@ import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformat
  * film host builds one for every effect a film's `shotEffects` declares and
  * updates it at each placement of its shot. The caller removes the mesh from
  * its scene and then releases it with `dispose`.
+ *
+ * An effect that cannot be prepared, or not sampled at a second, shows nothing,
+ * and its mesh carries the fault `effect-undrawn` or `effect-unsampled`. A profile
+ * that cannot be read gives way to the default one, by `particle-profile`.
  */
 export function buildInstancedEffect(
   physics: Pick<IAutoMovieCompilerMotion["physics"], "effect">,
   effect: IAutoMovieCompiledEffect,
 ): IAutoMovieRenderEffectViewerObject {
   const prepared: ReturnType<typeof physics.effect> = physics.effect(effect);
-  if (!prepared.success)
-    throw new Error(`Cannot prepare effect "${effect.id}"`, { cause: prepared.errors });
   const reader = prepared.value;
-  const profile = effect.recipe.particle.profile ?? AutoMovieFilmParticleProfile.DEFAULT;
-  const fault: string | null = AutoMovieFilmParticleProfile.fault(profile);
-  if (fault !== null) throw new Error(`Cannot draw effect "${effect.id}". ${fault}`);
+  // The number of an effect that was not prepared may be the wrong one.
+  const capacity: number = reader === null ? 0 : effect.recipe.budget.maxParticles;
+  const stated = effect.recipe.particle.profile ?? AutoMovieFilmParticleProfile.DEFAULT;
+  const fault: string | null = AutoMovieFilmParticleProfile.fault(stated);
+  const profile = fault === null ? stated : AutoMovieFilmParticleProfile.DEFAULT;
   const geometry: THREE.PlaneGeometry = new THREE.PlaneGeometry(1, 1);
   const opacity: THREE.InstancedBufferAttribute =
     new THREE.InstancedBufferAttribute(
-      new Float32Array(effect.recipe.budget.maxParticles),
+      new Float32Array(capacity),
       1,
     );
   geometry.setAttribute("automovieOpacity", opacity);
@@ -79,11 +85,19 @@ export function buildInstancedEffect(
   > = new THREE.InstancedMesh(
     geometry,
     material,
-    effect.recipe.budget.maxParticles,
+    capacity,
   );
   mesh.name = AutoMovieFilmRenderNode.autoMovieEffectNodeName(effect.zone, effect.id);
   bindVertexDeformations(mesh, [createParticleCoverage(profile)]);
   mesh.count = 0;
+  if (!prepared.success) setDrawFault(mesh, {
+    code: "effect-undrawn",
+    message: `The effect "${effect.id}" is left out, because it could not be prepared: ${prepared.errors.map(({ reason }): string => reason).join(" ")}`,
+  });
+  if (fault !== null) setDrawFault(mesh, {
+    code: "particle-profile",
+    message: `The particles of the effect "${effect.id}" have the default profile, because their own cannot be read. ${fault}`,
+  });
   mesh.frustumCulled = false;
   // The place of the particles in the order of transparent things.
   const reach: THREE.Box3 = new THREE.Box3();
@@ -96,7 +110,7 @@ export function buildInstancedEffect(
   const stats: IAutoMovieRenderEffectViewerStats = {
     active: false,
     particles: 0,
-    cap: effect.recipe.budget.maxParticles,
+    cap: capacity,
     intensity: 0,
   };
   const center: THREE.Vector3 = new THREE.Vector3(
@@ -116,14 +130,26 @@ export function buildInstancedEffect(
     object: mesh,
     stats,
     update(camera: THREE.Camera, time: number): void {
+      if (reader === null) {
+        mesh.visible = false;
+        return;
+      }
       camera.getWorldPosition(cameraPosition);
       camera.getWorldQuaternion(cameraQuaternion);
       const result: ReturnType<typeof reader.read> = reader.read({
         time,
         cameraDistance: cameraPosition.distanceTo(center),
       });
-      if (!result.success)
-        throw new Error(`Cannot sample effect "${effect.id}"`, { cause: result.errors });
+      clearDrawFaults(mesh, "effect-unsampled");
+      if (!result.success) {
+        setDrawFault(mesh, {
+          code: "effect-unsampled",
+          message: `The effect "${effect.id}" is left out, because it could not be sampled: ${result.errors.map(({ reason }): string => reason).join(" ")}`,
+        });
+        mesh.visible = false;
+        Object.assign(stats, { active: false, particles: 0, intensity: 0 });
+        return;
+      }
       const sample: IAutoMovieEffectSample = result.value;
       const particles: readonly IAutoMovieEffectParticle[] = sample.particles;
       const particleCount: number = particles.length;

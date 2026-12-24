@@ -5,6 +5,8 @@ import type { IAutoMovieRenderBody } from "../../scene/mesh/IAutoMovieRenderBody
 import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRenderBodyBinding";
 import type { IAutoMovieRenderBodyPlayer } from "../../scene/mesh/IAutoMovieRenderBodyPlayer";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { CONTACT_BINDING } from "./CONTACT_BINDING";
 import type { IContactMesh } from "./IContactMesh";
 import type { IContactPoser } from "./IContactPoser";
@@ -25,7 +27,8 @@ import { prepareStagedSkin } from "./prepareStagedSkin";
  *
  * A joint of a skeleton and a helper are the node of the link with their id. A joint
  * without a node of its own moves the parts that it carries. The model has to be at
- * rest now, and nothing of it is measured again.
+ * rest now, and nothing of it is measured again. A skin with contacts or correctives
+ * that comes without its skeleton is drawn without them and says so by a fault.
  *
  * @todo Write the points of loose parts and the pieces of a cut into the drawn cloth,
  *   once a model names the part that shows each of them.
@@ -53,8 +56,15 @@ export function bindStagedBody(
       const contact: IContactPoser | undefined = node[CONTACT_BINDING]?.();
       if (contact) contacts.push(contact);
     });
+    clearDrawFaults(target.object, "skeleton-missing");
     if (!contacts.length) return null;
-    if (!skeleton) throw new Error(`The skin of "${target.object.name}" has contacts or correctives, which need its skeleton.`);
+    if (!skeleton) {
+      setDrawFault(target.object, {
+        code: "skeleton-missing",
+        message: `The skin of "${target.object.name}" is drawn without its contacts and correctives, because its body came without the skeleton that they need.`,
+      });
+      return null;
+    }
     const linkOf: (bone: string) => number = prepareStagedCarrier(rig, skeleton);
     return prepareStagedSkin({
       contacts, rig, outputs, linkOf,

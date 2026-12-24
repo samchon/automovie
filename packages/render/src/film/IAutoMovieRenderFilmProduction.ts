@@ -230,7 +230,8 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
    * Supply the cut, layout and motion breaks.
    *
    * Keep the reader alive through disposal. Without playback, the film
-   * is one continuous shot. Transitions require `seekShot`.
+   * is one continuous shot. Without `seekShot` a transition shows the live shot
+   * alone.
    */
   playback?: Pick<
     IAutoMovieRenderSelectPlacedChecksContinuity,

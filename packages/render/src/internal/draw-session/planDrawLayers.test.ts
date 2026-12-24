@@ -2,7 +2,9 @@ import { createTestProduction } from "../test/engine/createTestProduction";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieFilmLayer, IAutoMovieFilmStack, IAutoMoviePlaybackLayer, IAutoMovieProductionReader } from "@automovie/interface";
+import * as THREE from "three";
 
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import type { IPlanDrawPictureResult } from "./IPlanDrawPictureResult";
 import { planDrawLayers } from "./planDrawLayers";
 import { planDrawPicture } from "./planDrawPicture";
@@ -89,10 +91,23 @@ test("plans both layers of a dissolve, halfway through", () => {
   ]);
 });
 
-test("refuses a dissolve whose outgoing shot the subject cannot place", () => {
-  assert.throws(() => planDrawLayers("film", { production: edit() }, 1.25), {
-    message: 'Subject "film" draws a crossDissolve into sequence entry 1 at 1.25 s, but supplies no seekShot to place the outgoing shot "a"',
+test("shows the live shot alone where the subject cannot place the outgoing one, and names that shot", () => {
+  const scene = new THREE.Scene();
+  const film = { scene, production: edit() };
+  planDrawPicture("film", film, 0.5);
+  assert.deepEqual(readDrawFaults(scene), []);
+  assert.deepEqual(planDrawPicture("film", film, 1.25), {
+    layers: null, shown: null, placed: { entry: 1, shot: "b", time: 0.25, weight: 1, live: true },
   });
+  assert.equal(planDrawLayers("film", film, 1.25), null);
+  assert.deepEqual(readDrawFaults(scene).map(({ code, about }) => [code, about]), [["shot-unplaced", "a"]]);
+});
+
+test("draws a cut without its production on the clock of the film, and names it", () => {
+  const scene = new THREE.Scene();
+  assert.deepEqual(planDrawPicture("film", { scene, cut: { entries: [], runtime: 2 } }, 1),
+    { layers: null, shown: null, placed: null });
+  assert.deepEqual(readDrawFaults(scene).map(({ code, about }) => [code, about]), [["shot-unplaced", "cut"]]);
 });
 
 test("gives the colour of a gap under a clip the weight that the clip leaves", () => {

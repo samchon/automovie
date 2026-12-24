@@ -9,11 +9,10 @@ import type { AutoMovieCompilerSide, IAutoMovieStagedSampleBody } from "@automov
  */
 export interface IAutoMovieRenderBodyPlayer {
   /**
-   * Draw the sample of a second of the motion. Until its keys are there, the skin is
-   * solved for it.
+   * Draw the sample of a second of the motion. Until its keys are there, and outside
+   * the prepared seconds, the skin is solved for it.
    *
    * @param side The side that is read where a value jumps. Absent, the right one.
-   * @throws If the second lies outside the prepared ones.
    */
   write(sample: IAutoMovieStagedSampleBody, second: number, side?: AutoMovieCompilerSide): void;
 
