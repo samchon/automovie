@@ -12,6 +12,7 @@ import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBo
 import { humanBodyPlacesCervicale } from "../../body-anatomy/body-places/humanBodyPlacesCervicale";
 import { createHumanParameterExample } from "../../test/people/createHumanParameterExample";
 import { humanHeadAnatomyResolve } from "../head-anatomy/humanHeadAnatomyResolve";
+import { humanHeadLandmarksOf } from "../head-landmarks/humanHeadLandmarksOf";
 import { humanHeadMidlineOf } from "../head-landmarks/humanHeadMidlineOf";
 import { humanHeadJointsOf } from "./humanHeadJointsOf";
 
@@ -101,6 +102,21 @@ describe("humanHeadJointsOf", () => {
     const own: IPlaced = place((params): void => { params.head!.exocanthionBelowNasion = 3; });
     near(n - own.joints.eyes.left.centre[1], 3, "own drop");
     assert.deepEqual(own.joints.tragion, joints.tragion);
+  });
+
+  test("seats the cornea behind the person's own nasion and leaves the ear and the skull", () => {
+    const deep: IPlaced = place((params): void => { params.head!.corneaBehindNasion = 14; });
+    const long: IPlaced = place((params): void => {
+      Object.assign(params.head!, { tragionNasionDepth: 135, bitragionBreadth: 140, corneaBehindNasion: 8.5 });
+    });
+    for (const [person, behind] of [[deep, 14], [long, 8.5]] as const) {
+      const [nasion] = humanHeadLandmarksOf(person.measures, person.head, person.joints).landmarks.nasion;
+      for (const { front } of [person.joints.eyes.left, person.joints.eyes.right])
+        near(nasion - front[0], behind, "cornea");
+      assert.deepEqual(person.joints.tragion, joints.tragion);
+      assert.deepEqual(person.joints.skull, joints.skull);
+      assert.deepEqual(person.joints.jaw, joints.jaw);
+    }
   });
 
   test("moves only the joints that read a changed measure", () => {

@@ -1,8 +1,10 @@
 import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
+import type { HumanBoneBreadth } from "./HumanBoneBreadth";
 import type { HumanLimbTape } from "./HumanLimbTape";
 
-/** Girths of one person in millimetres. Only the skin of the head reads the head's own. */
-export interface IHumanGirths extends Readonly<Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape>> {
+/** Measures of one person that the skin reads, in millimetres. Only the skin of the head reads the head's own girth. */
+export interface IHumanGirths extends Readonly<Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape>>, Readonly<Partial<Pick<IAutoMovieHumanBodyMeasures,
+  HumanBoneBreadth | "sex" | "bodyFatPercentage" | "bustPointWidth" | "waistBreadth" | "waistDepth" | "chestBreadth" | "chestDepth">>> {
   readonly headCircumference?: number;
 }

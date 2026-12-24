@@ -20,11 +20,18 @@ function sealed(off: number, behind: number = 0, side: number = 0): number {
 
 describe("sealHumanLips", () => {
   test("brings both walls of the slit together and leaves a hair between them", () => {
-    for (const side of [-15, 0, 15]) for (const behind of [-5, 0, 3]) {
+    for (const side of [-15, 0, 15]) for (const behind of [-5, 0, 3.6]) {
       const [upper, lower]: [number, number] = [sealed(0.9, behind, side), sealed(-0.9, behind, side)];
       assert.ok(upper > 0 && upper < 0.1, `upper ${upper}`);
       assert.ok(Math.abs(upper + lower) < 1e-9);
     }
+  });
+
+  test("hangs the upper lip before the lower one, so that no look passes between them", () => {
+    // Halfway back the lower wall stands higher than the upper one does in front and behind.
+    const [upper, lower]: [number, number] = [sealed(0.9, 1.8), sealed(-0.9, 1.8)];
+    assert.ok(upper > lower && upper - lower < 0.2, `${lower} to ${upper}`);
+    for (const behind of [0, 3.6]) assert.ok(lower > sealed(0.9, behind), `${lower}`);
   });
 
   test("keeps the hair between points that stood within the slit", () => {

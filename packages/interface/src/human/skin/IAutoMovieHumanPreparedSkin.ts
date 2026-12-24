@@ -70,16 +70,6 @@ export interface IAutoMovieHumanPreparedSkin {
    */
   readonly coordinates: Float64Array;
 
-  /**
-   * Stations on each continuous eyelid chart, keyed by its owner name.
-   * The anterior lash line and posterior contact line use the same normalized
-   * station as coordinates. Separate band and pocket charts omit this field.
-   */
-  readonly lidMargins?: Readonly<Record<string, {
-    readonly anterior: number;
-    readonly posterior: number;
-  }>>;
-
   /** Surface owner names by owner index, as the realization emits them. */
   readonly owners: readonly string[];
 

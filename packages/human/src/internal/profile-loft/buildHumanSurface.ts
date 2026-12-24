@@ -9,7 +9,7 @@ import { keepOuterSkin } from "./keepOuterSkin";
 /**
  * Build the skin of one person: loft every part through its sketches, join and
  * cut the parts, and mesh the result once. The notes name each part that the
- * assembly leaves out.
+ * assembly leaves out, and faces of the mesh that lie turned over.
  *
  * @param sketches Every part that the assembly names, on the person, in millimetres: left, up and forward.
  */
@@ -56,7 +56,7 @@ export function buildHumanSurface(
     };
   };
   // The left side stands for both.
-  const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(
+  const { turned, ...mesh }: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(
     compose(assembly, false),
     true,
   );
@@ -69,6 +69,12 @@ export function buildHumanSurface(
       detail: "The part was sketched, and the assembly of the skin does not name it.",
     }),
   );
+  if (turned.at)
+    notes.push({
+      node: "skin",
+      contract: "every face of the skin looks outwards",
+      detail: `${turned.count} faces of the skin lie turned over, one of them ${turned.at.map((v) => v.toFixed(1)).join(", ")} mm left, up and forward.`,
+    });
   // Millimetres left, up, forward become metres forward, up, right.
   const turn = (source: Float64Array, scale: number): Float64Array => {
     const out: Float64Array = new Float64Array(source.length);

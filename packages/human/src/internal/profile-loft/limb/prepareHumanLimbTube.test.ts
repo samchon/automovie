@@ -76,7 +76,9 @@ describe.each(Object.entries(LIMBS))("the %s", (_, [form, joints]): void => {
 
   test("keeps its shape when every girth grows alike", (): void => {
     const body: IBody = PEOPLE.F1!;
-    const wide: IBody = Object.fromEntries(Object.entries(body).map(([name, size]) => [name, 1.2 * size])) as unknown as IBody;
+    // The sex and the share of fat are no lengths.
+    const wide: IBody = Object.fromEntries(Object.entries(body).map(([name, size]) =>
+      [name, typeof size === "number" && name !== "bodyFatPercentage" ? 1.2 * size : size])) as unknown as IBody;
     const [one, other]: [IHumanLimbTube, IHumanLimbTube] = [lay(body), lay(wide)];
     for (const { place } of form.stations)
       for (let direction: number = 0; direction < 360; direction += 30) {

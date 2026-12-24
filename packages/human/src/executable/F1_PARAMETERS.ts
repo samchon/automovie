@@ -4,9 +4,12 @@ import { F_AVERAGE_PARAMETERS } from "./F_AVERAGE_PARAMETERS";
 
 /**
  * The woman of the `f1` capture subjects. The girths, the height of the notch, the stature, the inseam, the length of the foot
- * and the measures of the head were taken on her skin. The other lengths are those
+ * and the measures of the head were taken on her skin. So were the breadths and depths, each at the level of its girth, the breadth
+ * of the chest just under the arms and the bust points where the breast stands farthest off the rib cage. Her share of fat follows
+ * from her girths by the Navy's formula. The other lengths are those
  * that give the package's skeleton the lengths of her bones. The average woman
- * gives the measures that were not taken.
+ * gives the measures that were not taken. The breadths of the bones cannot be read on a skin. Her form was fitted with those
+ * that the girths of the same joints make likely.
  */
 export const F1_PARAMETERS: IAutoMovieHumanParameters = {
   ...F_AVERAGE_PARAMETERS,
@@ -37,8 +40,13 @@ export const F1_PARAMETERS: IAutoMovieHumanParameters = {
       lowerThighCircumference: 380.8,
       kneeCircumference: 347.5,
       calfCircumference: 346.1,
+      craniovertebralAngle: 51.6,
       ankleCircumference: 207.4,
       ballOfFootCircumference: 222.4,
+      chestBreadth: 276.6, chestDepth: 211.6, bustPointWidth: 197,
+      waistBreadth: 240.7, waistDepth: 177.3, hipBreadth: 360, buttockDepth: 233.5,
+      bicristalBreadth: 276.89, elbowBreadth: 61.46, wristBreadth: 46.48, kneeBreadth: 89.61, bimalleolarBreadth: 66.15,
+      bodyFatPercentage: 22.5,
     },
   },
   head: {
@@ -48,7 +56,7 @@ export const F1_PARAMETERS: IAutoMovieHumanParameters = {
     glabellaAheadOfNasion: 2.4, glabellaAboveNasion: 19, subnasaleAheadOfGlabella: 7.7,
     pogonionAheadOfGlabella: -7.4, pogonionAboveMenton: 18.4,
     bitragionBreadth: 145, tragionNasionDepth: 120.94, tragionTopOfHead: 132.25,
-    nasalBridgeLength: 47.55, exocanthionBelowNasion: 3.1, interpupillaryDistance: 62.2,
+    nasalBridgeLength: 47.55, exocanthionBelowNasion: 3.1, interpupillaryDistance: 62.2, corneaBehindNasion: 8.5,
     upperFacialHeight: 75.8, upperLipHeight: 22.6, upperLipProtrusion: -0.41, lowerLipProtrusion: 3,
     face: {
       eyePair: {

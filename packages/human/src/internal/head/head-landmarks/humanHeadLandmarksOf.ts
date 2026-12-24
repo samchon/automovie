@@ -13,6 +13,7 @@ import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
 import { HUMAN_HEAD_PROPORTIONS } from "../head-prior/HUMAN_HEAD_PROPORTIONS";
 import type { IHumanHeadMidline } from "./IHumanHeadMidline";
 import { humanHeadMidlineOf } from "./humanHeadMidlineOf";
+import { humanHeadNasionDepth } from "./humanHeadNasionDepth";
 
 /** Drop of a circular chin's 45-degree point under its foremost one, per radius. */
 const SAGITTA: number = 1 - Math.SQRT1_2;
@@ -51,10 +52,7 @@ export function humanHeadLandmarksOf(
   }
 
   const vertex: number = measures.stature;
-  const { gx, snx, pgx, noseRise, menton, turn, pg, sto, sn, n, g, measured }: IHumanHeadMidline = humanHeadMidlineOf(
-    measures,
-    head,
-  );
+  const { gx, snx, pgx, noseRise, menton, turn, pg, sto, sn, n, g, measured }: IHumanHeadMidline = humanHeadMidlineOf(measures, head);
   if (g <= n || vertex <= g || pg < menton || sto <= pg || sn <= sto)
     throw new Error("The sagittal profile requires ordered facial stations");
   const face: number = head.faceHeight;
@@ -101,8 +99,7 @@ export function humanHeadLandmarksOf(
     const normal: number = observed - stoOffset;
     if (Math.abs(normal) >= height)
       throw new Error("Lip protrusion cannot span the vermilion chord");
-    const along: number = sign *
-      Math.sqrt((height - normal) * (height + normal));
+    const along: number = sign * Math.sqrt((height - normal) * (height + normal));
     return [
       stomion[0] + along * tangent[0] + normal * tangent[1],
       sto + along * tangent[1] - normal * tangent[0],
@@ -117,25 +114,9 @@ export function humanHeadLandmarksOf(
 
   // The nasion's place ahead of the tragion, by the upper facial depth.
   const [tragionX, tragionY] = joints.tragion;
-  const half: number = (head.bitragionBreadth ??
-    (proportion(HUMAN_HEAD_PROPORTIONS.bitragion) *
-      head.length *
-      head.cephalicIndex) / 100) / 2;
-  const chord: number = head.tragionNasionDepth ??
-    proportion(HUMAN_HEAD_PROPORTIONS.tragionNasion) * head.length;
-  const depthSquared: number = (chord -
-    half) * (chord +
-    half) -
-    (n -
-    tragionY) ** 2;
-  if (
-    half <= 0 ||
-    depthSquared <= 0 ||
-    tragionY >= vertex ||
-    tragionY <= menton
-  )
+  if (tragionY >= vertex || tragionY <= menton)
     throw new Error("Tragion measurements do not fit the head frame");
-  const depth: number = Math.sqrt(depthSquared);
+  const depth: number = humanHeadNasionDepth(measures.sex, head, n - tragionY);
   const nx: number = tragionX + depth;
   function placed(point: P2): P2 {
     return [nx + point[0], point[1]];
@@ -198,8 +179,7 @@ export function humanHeadLandmarksOf(
     const inner: number = head.face.intercanthalWidth / 2;
     const pupilHeight: number = joints.eyes[side].centre[1];
     const upper: number = pupilHeight +
-      palpebralFissureHeight / (1 +
-        proportion(HUMAN_HEAD_PROPORTIONS.lidMargins));
+      palpebralFissureHeight / (1 + proportion(HUMAN_HEAD_PROPORTIONS.lidMargins));
     return {
       inner,
       outer: inner + palpebralFissureLength,

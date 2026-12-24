@@ -4,31 +4,12 @@ import { HUMAN_TOE_FORMS } from "./limb/HUMAN_TOE_FORMS";
 
 type IRadius = IHumanSkinNode.IBlend["radius"];
 
-const pair = (child: IHumanSkinNode, radius: IRadius = 0): IHumanSkinNode => ({
-  type: "pair",
-  radius,
-  child,
-});
-const union = (
-  radius: IRadius,
-  ...children: IHumanSkinNode[]
-): IHumanSkinNode => ({
-  type: "union",
-  radius,
-  children,
-});
-const cut = (radius: IRadius, ...children: IHumanSkinNode[]): IHumanSkinNode => ({
-  type: "difference",
-  radius,
-  children,
-});
+const pair = (child: IHumanSkinNode, radius: IRadius = 0): IHumanSkinNode => ({ type: "pair", radius, child });
+const union = (radius: IRadius, ...children: IHumanSkinNode[]): IHumanSkinNode => ({ type: "union", radius, children });
+const cut = (radius: IRadius, ...children: IHumanSkinNode[]): IHumanSkinNode => ({ type: "difference", radius, children });
 const share = (part: number, ...of: string[]): IRadius => ({ share: part, of });
 /** A digit with its nail. */
-const digit = (name: string): IHumanSkinNode => union(
-  share(0.5, `${name}Nail`),
-  name,
-  `${name}Nail`,
-);
+const digit = (name: string): IHumanSkinNode => union(share(0.5, `${name}Nail`), name, `${name}Nail`);
 
 const [THUMB, ...FINGERS]: string[] = Object.keys(HUMAN_FINGER_FORMS);
 const TOES: readonly string[] = Object.keys(HUMAN_TOE_FORMS);
@@ -47,7 +28,9 @@ const SEAM = { lay: 1, cut: 0.4 } as const;
  * shares were read on one woman. The fingers join the hand one by one, since an
  * edge between two of them would run on into the web. The toes lie so close that
  * they would pass into each other by that width, so they join by a small one
- * first. The ear rises steeply from the head, and its root is a groove. The lids
+ * first. The root of the helix runs into the head almost flat, so the join of the
+ * ear is several cells wide. A share is the greatest width of a join: beside the
+ * folds of the ear the loft makes it narrower by itself. The lids
  * and the lips lie on the skin of the head, so their join only closes the seam. A
  * steep join narrower than the cells of the coarser part would break into teeth.
  */

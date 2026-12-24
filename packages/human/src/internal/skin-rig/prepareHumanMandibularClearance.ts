@@ -99,6 +99,9 @@ export function prepareHumanMandibularClearance(
   const surfaceQuery: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
     vertices,
     faces,
+    false,
+    // Only distances are read. The triangles below the bite are no whole sheet.
+    true,
   );
   const depthReady: Uint8Array = new Uint8Array(vertexCount);
   const gapCache: Float64Array = new Float64Array(vertexCount);

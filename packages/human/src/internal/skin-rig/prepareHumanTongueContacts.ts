@@ -1,12 +1,13 @@
 import {
-  AutoMovieGeometryKinematicsOperations,
-  AutoMovieGeometrySkinning,
-  AutoMovieGeometryRigOperations as Rig,
   type AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryRigOperations as Rig,
+  AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
 import type {
   AutoMovieViseme,
   IAutoMovieConstructionDiagnostic,
+  IAutoMovieGeometryError,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinMouthPart,
@@ -26,6 +27,7 @@ import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 import { fitHumanTongueContact } from "./fitHumanTongueContact";
 import { humanSpeechLining } from "./humanSpeechLining";
 import { humanVisemeTongueLandmarks } from "./humanVisemeTongueLandmarks";
+import { nameHumanSkinMiss } from "./nameHumanSkinMiss";
 import { prepareHumanExpression } from "./prepareHumanExpression";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 import { prepareHumanTongueLiningQuery } from "./prepareHumanTongueLiningQuery";
@@ -71,17 +73,14 @@ export function prepareHumanTongueContacts(
     "coordinate" | "locate" | "instantiate"
   > = prepared;
   const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
-    AutoMovieGeometryKinematicsOperations.prepareResolvePose(
+    AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, jointAxes, restFrames);
+  const express: ReturnType<typeof prepareHumanExpression> = prepareHumanExpression(skeleton, model);
+  const follow: ReturnType<typeof Rig.prepareResolveHelperFollow> =
+    Rig.prepareResolveHelperFollow(
       skeleton,
       jointAxes,
       restFrames,
     );
-  const express: ReturnType<typeof prepareHumanExpression> = prepareHumanExpression(
-    skeleton,
-    model,
-  );
-  const follow: ReturnType<typeof Rig.prepareResolveHelperFollow> =
-    Rig.prepareResolveHelperFollow(skeleton, jointAxes, restFrames);
   const neutral: IAutoMovieMotionSample = {
     pose: { skeleton: skeleton.id, root: null, joints: [] },
     expression: null,
@@ -89,6 +88,7 @@ export function prepareHumanTongueContacts(
   function reader(mesh: IAutoMovieMesh): (
     pose: IAutoMoviePose, bones: readonly IAutoMovieResolvedBone[], target: string | number,
     reconstruct?: AutoMovieGeometryImplicitSkinning.IMeshPlacement,
+    tell?: (missed: AutoMovieGeometryImplicitSkinning.IMiss) => void,
   ) => Float64Array {
     const meshPositions: ArrayLike<number> =
       readPreparedMeshBuffers(mesh)?.positions ?? mesh.positions;
@@ -114,6 +114,7 @@ export function prepareHumanTongueContacts(
     return (
       pose: IAutoMoviePose, bones: readonly IAutoMovieResolvedBone[], target: string | number,
       reconstruct?: AutoMovieGeometryImplicitSkinning.IMeshPlacement,
+      tell?: (missed: AutoMovieGeometryImplicitSkinning.IMiss) => void,
     ): Float64Array => {
       const driven: (number | undefined)[] = morph(pose);
       const index: number = typeof target === "number"
@@ -123,9 +124,11 @@ export function prepareHumanTongueContacts(
         ? driven.slice()
         : driven;
       if (index >= 0) weights[index] = 1;
-      if (reconstruct)
-        reconstruct.project(bones, output, driven, pose.helpers, weights, matrices);
-      else skin(bones, output, weights, pose.helpers);
+      if (reconstruct) {
+        const missed: AutoMovieGeometryImplicitSkinning.IMiss | undefined =
+          reconstruct.project(bones, output, driven, pose.helpers, weights, matrices);
+        if (missed) tell?.(missed);
+      } else skin(bones, output, weights, pose.helpers);
       return output;
     };
   }
@@ -173,9 +176,7 @@ export function prepareHumanTongueContacts(
     AutoMovieViseme, IHumanVisemeTongueContact,
   ][]) {
     const name: string = `viseme_${viseme}`;
-    const pose: IAutoMoviePose = follow(
-      express(neutral, { [viseme]: 1 }).sample.pose,
-    );
+    const pose: IAutoMoviePose = follow(express(neutral, { [viseme]: 1 }).sample.pose);
     const bones: readonly IAutoMovieResolvedBone[] = resolve(pose);
     const posed: Float64Array = surface(pose, bones, name);
     liningQuery.refit(posed);
@@ -184,33 +185,33 @@ export function prepareHumanTongueContacts(
     );
     // The reader borrows one output buffer. Retain the rigid jaw sample
     // before reading the same mesh with the articulated helper chain.
-    const base = (pose.helpers ?? []).filter(
-      ({ bone }) => bone === "tongueBase",
-    );
+    const base = (pose.helpers ?? []).filter(({ bone }) => bone === "tongueBase");
     carried.set(articulate({ ...pose, helpers: base }, bones, index));
     const teethPosed: Float64Array | undefined =
       contact.place === "edge" ? incisors?.(pose, bones, name) : undefined;
-    const tonguePosed: Float64Array = articulate(pose, bones, index, project);
-    const fitted: IAutoMovieMeshMorphTarget = fitHumanTongueContact(
-      {
-        tongue,
-        name,
-        shape,
-        vertices,
-        original: targets[index],
-        carried,
-        tip: contact.point === "tip",
-        teeth: teethPosed,
-        posed: tonguePosed,
-        matrices,
-        point: points[contact.point],
-        target: places[contact.place],
-        radius,
-        query: liningQuery.query,
-        isAdmissible: liningQuery.isAdmissible,
-      },
-      notes,
-    );
+    const tonguePosed: Float64Array = articulate(pose, bones, index, project, (missed) => {
+      const finding: IAutoMovieGeometryError = nameHumanSkinMiss("mouth.tongue", missed);
+      notes.push({
+        node: "mouth.tongue", contract: "the skin follows its strain", detail: `In ${name}: ${finding.reason}`, findings: [finding],
+      });
+    });
+    const fitted: IAutoMovieMeshMorphTarget = fitHumanTongueContact({
+      tongue,
+      name,
+      shape,
+      vertices,
+      original: targets[index],
+      carried,
+      tip: contact.point === "tip",
+      teeth: teethPosed,
+      posed: tonguePosed,
+      matrices,
+      point: points[contact.point],
+      target: places[contact.place],
+      radius,
+      query: liningQuery.query,
+      isAdmissible: liningQuery.isAdmissible,
+    }, notes);
     if (index < 0) targets.push(fitted);
     else targets[index] = fitted;
   }
