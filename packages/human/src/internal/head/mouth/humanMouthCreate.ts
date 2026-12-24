@@ -26,6 +26,9 @@ import { resolveHumanDentition } from "../mouth-prior/resolveHumanDentition";
 import { HUMAN_MOUTH_PITCH } from "./HUMAN_MOUTH_PITCH";
 import { HUMAN_MOUTH_SAMPLES } from "./HUMAN_MOUTH_SAMPLES";
 
+/** The smallest way that two decimals of a millimetre show. */
+const SHOWN: number = 0.005;
+
 /**
  * Place the mouth's teeth, lining and tongue from the head.
  *
@@ -114,6 +117,11 @@ export function humanMouthCreate(
   const drop: number = humanBiteClearance(teeth);
   for (const tooth of teeth) if (tooth.jaw === "lower") tooth.neck[1] -= drop;
   const overlap: number = dentition.overbite - drop;
+  if (inputs.dentition?.overbite !== undefined && drop >= SHOWN) notes.push({
+    node: "mouth.teeth",
+    contract: "the overbite that was asked for",
+    detail: `The crowns would run into each other, so the lower teeth stand ${drop.toFixed(2)} mm lower and overlap the upper ones by ${overlap.toFixed(2)} mm and not ${dentition.overbite.toFixed(2)} mm.`,
+  });
 
   // The wall wraps the canines, the central crowns and the attached gum.
   function at(

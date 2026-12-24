@@ -30,6 +30,16 @@ test("the upper incisors stand below the resting lip by the person's own display
     assert.ok(Math.abs(1508 - incisorDisplay - edge(tooth(mouth({ incisorDisplay }), "upper.right.centralIncisor"))) < 0.05);
 });
 
+test("an overbite that the crowns cannot take is named with the one they show", (): void => {
+  const told = (overbite: number): readonly string[] => {
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    mouth({ overbite, overjet: 0 }, 0, notes);
+    return notes.map(({ contract }) => contract);
+  };
+  // Without a way between them, edges that overlap by 6 mm run into each other.
+  assert.deepEqual(told(6), ["the overbite that was asked for"]);
+});
+
 test("a jaw whose angle lies ahead of the molars shortens the tongue and says so", (): void => {
   const notes: IAutoMovieConstructionDiagnostic[] = [];
   const crowded: IAutoMovieHumanOralAnatomy = mouth(undefined, 95, notes);
