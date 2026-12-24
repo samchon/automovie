@@ -53,14 +53,20 @@ export function findBodyReadings({ staging, schedule, reads, open: contacts }: A
     });
   }
 
-  /** A push is read once, and changes all that comes behind it. */
+  /**
+   * A push is read once, and changes all that comes behind it.
+   *
+   * It asks nothing of a pose, so it reads no unknown. The links at which its frames end tell
+   * whose movement it takes.
+   */
   function addInfluences(): void {
     statements.forEach((one: IAutoMovieResolvedStatement, statement: number): void => {
       const interval: IAutoMovieMotionInterval | null = intervals[statement]!;
       if (one.statement.type !== "influence" || interval === null || isHanging(one)) return;
       const { start, end } = interval;
       const pushed: ReadonlySet<number> = new Set<number>(pushedBodies(one));
-      for (const reader of pushed) for (const { body } of reads.statements[statement]!.unknowns) {
+      const read: ReadonlySet<number> = new Set<number>(reads.statements[statement]!.ends.map(({ body }): number => body));
+      for (const reader of pushed) for (const body of read) {
         if (body === reader) continue;
         const last: number = start < end ? end : seconds[bodies[reader]!.to]!;
         readings.push({ reader, body, from: start, to: last, closed: false, at: start < end ? null : start, mutual: start < end && pushed.has(body) });
