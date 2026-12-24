@@ -173,8 +173,11 @@ test("a pose is told past its limit where the gate of motion stops it", (): void
   };
   try {
     assert.ok(admits("rightLowerLeg", 150, 0, 0));
+    // A bent knee turns its shin, a straight one does not turn it outward.
+    assert.ok(admits("rightLowerLeg", 90, 0, 5));
+    assert.ok(!admits("rightLowerLeg", 0, 0, 5));
     // A locked axis stays at zero.
-    assert.ok(!admits("rightLowerLeg", 90, 0, 5));
+    assert.ok(!admits("rightLowerLeg", 90, 5, 0));
     assert.ok(!admits("rightLowerArm", 90, 5, 0));
     // The raised humerus may not turn half a revolution about itself.
     assert.ok(!admits("rightUpperArm", 180, 0, 0));

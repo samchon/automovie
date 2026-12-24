@@ -188,6 +188,10 @@ test("a turned arm or thigh winds up from its root to its far end", (): void => 
     assertShares(segment, bones, (fraction: number): number => fraction);
 });
 
+test("a shin that turns at the knee leaves the thigh as it is", (): void => {
+  assertShares(UPPER_LEG, ["LowerLeg", "Foot"], (): number => 0);
+});
+
 test("pronation held by the forearm bone or by the hand winds the forearm alike", (): void => {
   for (const bones of [["LowerArm", "Hand"], ["Hand"]])
     assertShares(LOWER_ARM, bones, (fraction: number): number => fraction);

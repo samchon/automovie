@@ -57,6 +57,18 @@ describe("prepareFlexedRange", (): void => {
     assert.deepEqual(prepareFlexedRange(constraint, "abduction")(45), { min: -30, max: 52.5 });
   });
 
+  test("opens both ways with flexion where the coupling states a least value", (): void => {
+    const range = prepareFlexedRange({
+      flexion: { min: 0, max: 150 },
+      abduction: null,
+      twist: { min: 0, max: 0 },
+      twistFlexed: { flexion: 90, min: -40, max: 20 },
+    }, "twist");
+    assert.deepEqual(range(0), { min: 0, max: 0 });
+    assert.deepEqual(range(45), { min: -20, max: 10 });
+    assert.deepEqual(range(150), { min: -40, max: 20 });
+  });
+
   test("reads each axis only from its own coupling", (): void => {
     const constraint: IAutoMovieJointConstraint = {
       flexion: { min: -30, max: 120 },

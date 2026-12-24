@@ -9,6 +9,7 @@ import { HIP_FLEXED_ABDUCTION } from "./HIP_FLEXED_ABDUCTION";
 import { HIP_FLEXED_EXTERNAL_ROTATION } from "./HIP_FLEXED_EXTERNAL_ROTATION";
 import { KNUCKLE } from "./KNUCKLE";
 import { MIDDLE_JOINT } from "./MIDDLE_JOINT";
+import { SHIN } from "./SHIN";
 import { THUMB_BASE } from "./THUMB_BASE";
 import { THUMB_END } from "./THUMB_END";
 import { THUMB_MIDDLE } from "./THUMB_MIDDLE";
@@ -155,16 +156,8 @@ export const DEFAULT_HUMANOID_ROM: Partial<
     abductionFlexed: HIP_FLEXED_ABDUCTION,
     twistFlexed: HIP_FLEXED_EXTERNAL_ROTATION,
   },
-  leftLowerLeg: constraint(
-    range(0, 150),
-    null,
-    null,
-  ),
-  rightLowerLeg: constraint(
-    range(0, 150),
-    null,
-    null,
-  ),
+  leftLowerLeg: SHIN,
+  rightLowerLeg: SHIN,
   // A foot's dorsiflexion reaches its loaded limit: a bearing foot is taken
   // that far by the body's weight (`AutoMovieHumanAnkleDorsiflexion`).
   leftFoot: constraint(

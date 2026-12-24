@@ -48,6 +48,7 @@ describe("validateJointConstraint", (): void => {
       { twistFlexed: { flexion: 90, max: 60 } },
       { twist: range(-45, 45), twistFlexed: { flexion: 0, max: 60 } },
       { twist: range(-45, 45), twistFlexed: { flexion: 90, max: 30 } },
+      { twist: range(-45, 45), twistFlexed: { flexion: 90, min: -30, max: 60 } },
     ])
       assert.deepEqual(check(over).map((item) => item[0]), ["$c.twistFlexed"]);
   });

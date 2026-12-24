@@ -61,14 +61,17 @@ describe("stateHumanoid", (): void => {
       bones: [{ ...bare.bones[0]!, constraint, axes }, bare.bones[1]!],
       sumLimits: [],
       follows: [],
+      turns: [],
     });
     assert.equal(stated.bones[0]!.constraint, constraint);
     assert.equal(stated.bones[0]!.axes, axes);
-    assert.deepEqual([stated.sumLimits, stated.follows], [[], []]);
+    assert.deepEqual([stated.sumLimits, stated.follows, stated.turns], [[], [], []]);
   });
 
   test("states no shared limit and no follow for bones that carry none", (): void => {
-    const { sumLimits, follows } = stateHumanoid(chain("leftUpperLeg", "leftLowerLeg"));
+    const { sumLimits, follows, turns } = stateHumanoid(chain("leftUpperLeg", "leftLowerLeg"));
     assert.deepEqual([sumLimits, follows], [[], []]);
+    // The turn of a shin needs its own joint alone.
+    assert.deepEqual(turns!.map(({ bone }) => bone), ["leftLowerLeg"]);
   });
 });

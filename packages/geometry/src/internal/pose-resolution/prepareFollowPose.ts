@@ -18,12 +18,14 @@ import { jointFollowTurn } from "./jointFollowTurn";
 import { listJointFollows } from "./listJointFollows";
 import { prepareDecomposeJointRotation } from "./prepareDecomposeJointRotation";
 import { prepareJointToQuaternion } from "./prepareJointToQuaternion";
+import { prepareJointTurns } from "./prepareJointTurns";
 import { prepareResolvePose } from "./prepareResolvePose";
 import { segmentRaise } from "./segmentRaise";
 
 /**
  * Prepare to complete a pose with the joints that turn along with a raised
- * segment ({@link IAutoMovieJointFollow}).
+ * segment ({@link IAutoMovieJointFollow}), after those that turn along with an
+ * angle of their own.
  *
  * The carried joint gives back what the following one adds, so its segment
  * stands as the pose says. Where that would take a joint in range past its
@@ -62,6 +64,10 @@ export function prepareFollowPose(
     root: null,
     joints: [],
   });
+  const turned: ReturnType<typeof prepareJointTurns> = prepareJointTurns(
+    skeleton,
+    restFrames,
+  );
   const steps = listJointFollows(skeleton).map((follow) => {
     const joint: IAutoMovieBone = bones.get(follow.bone)!;
     const carried: IAutoMovieBone = bones.get(follow.of)!;
@@ -88,7 +94,7 @@ export function prepareFollowPose(
   });
 
   return (pose: IAutoMoviePose): IAutoMoviePose => {
-    let joints: IAutoMovieJointPose[] = pose.joints;
+    let joints: IAutoMovieJointPose[] = turned(pose.joints);
     for (const step of steps) {
       const { bone, axis, of }: IAutoMovieJointFollow = step.follow;
       const stated: IAutoMovieJointPose = [...joints].reverse().find(

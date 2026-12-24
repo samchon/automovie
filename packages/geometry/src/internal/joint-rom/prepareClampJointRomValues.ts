@@ -20,6 +20,7 @@ import { SWING_TWIST_EDGE } from "./SWING_TWIST_EDGE";
 import { gatedRange } from "./gatedRange";
 import { nearestNeutral } from "./nearestNeutral";
 import { prepareFlexedCeiling } from "./prepareFlexedCeiling";
+import { prepareFlexedFloor } from "./prepareFlexedFloor";
 import { prepareRecord } from "./prepareRecord";
 import { prepareSwingConeBlend } from "./prepareSwingConeBlend";
 import { swingConeAngle } from "./swingConeAngle";
@@ -125,6 +126,11 @@ export function prepareClampJointRomValues(
     prepareFlexedCeiling(constraint, "abduction");
   const tCeiling: ((flexion: number | null) => number) | null =
     prepareFlexedCeiling(constraint, "twist");
+  // A knee also turns its shin further inward as it bends.
+  const aFloor: ((flexion: number | null) => number) | null =
+    prepareFlexedFloor(constraint, "abduction");
+  const tFloor: ((flexion: number | null) => number) | null =
+    prepareFlexedFloor(constraint, "twist");
   const anchorFlexion: number = nearestNeutral(fAllowed);
   const anchorAbduction: number = nearestNeutral(aAllowed);
   const swingDeg: number | null | undefined = constraint.swingDeg;
@@ -163,14 +169,16 @@ export function prepareClampJointRomValues(
     else if (aAllowed === null) a = 0;
     else {
       const maxA: number = aCeiling === null ? aMax : aCeiling(f);
-      a = abduction < aMin ? aMin : abduction > maxA ? maxA : abduction;
+      const minA: number = aFloor === null ? aMin : aFloor(f);
+      a = abduction < minA ? minA : abduction > maxA ? maxA : abduction;
     }
     let t: number | null;
     if (twist === null) t = null;
     else if (tAllowed === null) t = 0;
     else {
       const maxT: number = tCeiling === null ? tMax : tCeiling(f);
-      t = twist < tMin ? tMin : twist > maxT ? maxT : twist;
+      const minT: number = tFloor === null ? tMin : tFloor(f);
+      t = twist < minT ? minT : twist > maxT ? maxT : twist;
     }
     // Ball-joint swing cone: pull a corner pose back onto the cone. The cone is a
     // COUPLING between the two axes, not a per-axis check, so a resting (`null`)

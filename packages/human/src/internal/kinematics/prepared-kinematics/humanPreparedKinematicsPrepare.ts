@@ -174,6 +174,13 @@ export function humanPreparedKinematicsPrepare(
         rig.set(bone, record);
       }
 
+      // A bent knee turns its shin inward, and `knee.rotation` is what a person adds to that.
+      for (const { bone, axis, by, rows } of AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_TURNS) {
+        const joint: Record<string, number> | undefined = rig.get(bone);
+        if (joint?.[by] !== undefined)
+          joint[axis] = (joint[axis] ?? 0) + AutoMovieGeometryPoseResolutionOperations.readJointTurn(rows, joint[by]);
+      }
+
       // Arm elevation drives its ancestor girdle even when only the hand is requested.
       const lifts: Map<string, number> = new Map();
       for (

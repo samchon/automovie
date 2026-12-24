@@ -11,10 +11,11 @@ import { listJointFollows } from "../pose-resolution/listJointFollows";
 import { DEFAULT_HUMANOID_FOLLOWS } from "./DEFAULT_HUMANOID_FOLLOWS";
 import { DEFAULT_HUMANOID_ROM } from "./DEFAULT_HUMANOID_ROM";
 import { DEFAULT_HUMANOID_SUM_LIMITS } from "./DEFAULT_HUMANOID_SUM_LIMITS";
+import { DEFAULT_HUMANOID_TURNS } from "./DEFAULT_HUMANOID_TURNS";
 
 /**
  * State on a person's skeleton all that its joints need: ranges, axes, shared
- * limits and follows.
+ * limits, follows and turns.
  *
  * General readers take nothing from the name of a bone. So whoever makes a
  * skeleton of a person writes the tables of a person onto it, once, by this.
@@ -58,5 +59,8 @@ export function stateHumanoid(
         bones: skeleton.bones,
         follows: [...DEFAULT_HUMANOID_FOLLOWS],
       }),
+    turns:
+      skeleton.turns ??
+      DEFAULT_HUMANOID_TURNS.filter(({ bone }): boolean => present.has(bone)),
   };
 }

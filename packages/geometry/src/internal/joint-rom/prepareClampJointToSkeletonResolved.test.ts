@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieBone } from "@automovie/interface";
 
+import { DEFAULT_HUMANOID_TURNS } from "../humanoid-rom/DEFAULT_HUMANOID_TURNS";
 import { prepareClampJointToSkeletonResolved } from "./prepareClampJointToSkeletonResolved";
 
 describe("prepareClampJointToSkeletonResolved", (): void => {
@@ -52,11 +53,19 @@ describe("prepareClampJointToSkeletonResolved", (): void => {
     });
     assert.equal(gatedReads, 1);
 
-    // When found is undefined, readJointRomConstraint supplies the humanoid knee flexion table (no abduction/twist).
+    // When found is undefined, readJointRomConstraint supplies the humanoid table: a knee has no abduction, and its shin turns outward only once it is bent.
     const clampDefaultKnee = prepareClampJointToSkeletonResolved("leftLowerLeg", undefined, () => undefined);
     const clampedKnee = clampDefaultKnee({ bone: "leftLowerLeg", flexion: 500, abduction: 30, twist: 30 });
     assert.ok(clampedKnee.flexion! < 200 && clampedKnee.flexion! > 0);
     assert.equal(clampedKnee.abduction, 0);
-    assert.equal(clampedKnee.twist, 0);
+    assert.equal(clampedKnee.twist, 20);
+    for (const [flexion, outward] of [[0, 0], [45, 10], [90, 20]])
+      assert.ok(Math.abs(clampDefaultKnee({ bone: "leftLowerLeg", flexion: flexion!, abduction: 0, twist: 30 }).twist! - outward!) < 1e-9);
+    assert.equal(clampDefaultKnee({ bone: "leftLowerLeg", flexion: 45, abduction: 0, twist: -30 }).twist, -20);
+    assert.equal(clampDefaultKnee({ bone: "leftLowerLeg", flexion: 0, abduction: 0, twist: -30 }).twist, 0);
+    // What comes with the bend is inside of the range at every bend.
+    for (const { rows } of DEFAULT_HUMANOID_TURNS)
+      for (const { at, turn } of rows)
+        assert.equal(clampDefaultKnee({ bone: "leftLowerLeg", flexion: at, abduction: 0, twist: turn }).twist, turn);
   });
 });

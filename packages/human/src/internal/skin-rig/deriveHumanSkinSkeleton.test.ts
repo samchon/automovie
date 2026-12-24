@@ -88,6 +88,8 @@ test("the skin's body moves within the limits that motion reads", (): void => {
   // The turn that the joints of the trunk share, and the girdles that rise with the arms.
   assert.equal(rig.skeleton.sumLimits?.length, 1);
   assert.deepEqual(rig.skeleton.follows?.map(({ bone }) => bone), ["leftShoulder", "rightShoulder"]);
+  // The shins that turn with their knees.
+  assert.deepEqual(rig.skeleton.turns?.map(({ bone }) => bone), ["leftLowerLeg", "rightLowerLeg"]);
 });
 
 test("an oblique right wrist keeps its side and reflects its axial rotation", (): void => {

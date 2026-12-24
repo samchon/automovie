@@ -53,11 +53,11 @@ export function validateJointConstraint(
     const flexed: IAutoMovieFlexedCeiling | null | undefined = constraint[key];
     if (flexed === undefined || flexed === null) continue;
     const allowed: IAutoMovieAngleRange | null = constraint[axis];
-    if (allowed === null || flexed.flexion <= 0 || flexed.max < allowed.max)
+    if (allowed === null || flexed.flexion <= 0 || flexed.max < allowed.max || (flexed.min ?? allowed.min) > allowed.min)
       collector.push(
         "range",
         `${path}.${key}`,
-        `a flexed ${axis} ceiling needs a moving ${axis}, a flexion above 0 and a ceiling at least the ${axis}'s own max, but was flexion ${flexed.flexion}, max ${flexed.max}`,
+        `a flexed ${axis} ceiling needs a moving ${axis}, a flexion above 0, a ceiling at least the ${axis}'s own max and a floor at most its own min, but was flexion ${flexed.flexion}, max ${flexed.max}${flexed.min === undefined ? "" : `, min ${flexed.min}`}`,
         flexed.max,
       );
   }
