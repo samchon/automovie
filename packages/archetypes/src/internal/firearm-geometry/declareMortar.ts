@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArc
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { CANNON_PIECES_SIZES } from "../stage-mechanisms/CANNON_PIECES_SIZES";
 import { CANNON_PIECES_MORTAR_ELEVATION } from "../stage-mechanisms/CANNON_PIECES_MORTAR_ELEVATION";
 import { declareBoredTube } from "./declareBoredTube";
@@ -70,7 +71,7 @@ export function declareMortar(
       { parent: { part: null }, child: { part: "bed", align: { y: "min" } } },
       { parent: trunnions, child: { part: "tube", align: { y: "center" } } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "muzzle",
         kind: "socket",
@@ -89,7 +90,7 @@ export function declareMortar(
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
       },
-    ],
+    ]),
     physics: { mass: dim("mass"), material: "composite", acoustic: "metal" },
   };
 }

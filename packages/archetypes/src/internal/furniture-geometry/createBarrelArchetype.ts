@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
 import { difference } from "../authored-measures/difference";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { touching } from "../contact-surfaces/touching";
 import { BARREL_BANDS } from "./BARREL_BANDS";
 import { BARREL_DRUMS } from "./BARREL_DRUMS";
 import { BARREL_LOOKS } from "./BARREL_LOOKS";
@@ -101,7 +102,7 @@ export function createBarrelArchetype(
             },
           ]),
     ],
-    sites: [
+    sites: touching([
       ...(
         [
           ["left", "max", 1],
@@ -129,7 +130,7 @@ export function createBarrelArchetype(
         kind: "stack-top",
         at: { part: kind, align: { y: "max" } },
       },
-    ],
+    ]),
     physics: {
       mass: contents === undefined ? mass : { operator: "+", left: mass, right: { dimension: "load" } },
       material: "steel", rests: "steel",

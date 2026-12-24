@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageAtlatl } from "../../models/props/equipment/AutoMovieArchetypeStageAtlatl";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A flat shaft along `+Y` with its handle at the butt. Near the far end a spur
@@ -68,7 +69,7 @@ export function declareStageAtlatl(
         child: { part: "spur" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -94,7 +95,7 @@ export function declareStageAtlatl(
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "wood" },
   };
 }

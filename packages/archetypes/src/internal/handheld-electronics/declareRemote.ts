@@ -5,6 +5,7 @@ import type { AutoMovieArchetypeRemote } from "../../models/props/instrument/Aut
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
@@ -107,7 +108,7 @@ export function declareRemote(
       carries: [`${id}Cap`],
       rides: null,
     })),
-    sites: declareDeviceGrips(build.hold),
+    sites: touching(declareDeviceGrips(build.hold)),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

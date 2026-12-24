@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { sectionBar } from "../device-parts/sectionBar";
 import { SLEDGEHAMMER_HANDLE_DENSITY } from "./SLEDGEHAMMER_HANDLE_DENSITY";
 import { SLEDGEHAMMER_HANDLE_RADIUS } from "./SLEDGEHAMMER_HANDLE_RADIUS";
@@ -181,7 +182,7 @@ export function createSledgehammerArchetype(
         child: { part: "head" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "face",
         kind: "surface",
@@ -216,7 +217,7 @@ export function createSledgehammerArchetype(
           ],
         },
       },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "steel" },
   };
 }

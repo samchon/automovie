@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { boxPart } from "../device-parts/boxPart";
@@ -417,7 +418,7 @@ export function createDjDeckArchetype(
         rides: null,
       })),
     ],
-    sites: [
+    sites: touching([
       {
         id: "eqKnobs",
         kind: "surface",
@@ -438,7 +439,7 @@ export function createDjDeckArchetype(
         width: sum(scaled(2 * layout.platter.x, width), buttonSize),
         depth: buttonSize,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

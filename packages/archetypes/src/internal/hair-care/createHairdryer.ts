@@ -8,6 +8,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { HAIR_CARE_UNITS } from "./HAIR_CARE_UNITS";
 
 type Dimension = AutoMovieArchetypeHairCare.Dimension;
@@ -263,7 +264,7 @@ export function createHairdryer(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "powerSwitchPad",
         kind: "surface",
@@ -307,7 +308,7 @@ export function createHairdryer(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       shares: [{ parts: ["motor"], mass: quantity<Dimension>("motorMass") }],

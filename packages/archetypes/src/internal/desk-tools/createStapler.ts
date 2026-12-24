@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { DESK_TOOLS_BUILDS } from "./DESK_TOOLS_BUILDS";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
 
@@ -235,7 +236,7 @@ export function createStapler(
         rides: "pressTop",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "pressPad",
         kind: "surface",
@@ -279,7 +280,7 @@ export function createStapler(
         depth: length,
         rides: null,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "steel",

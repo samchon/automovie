@@ -13,6 +13,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
 import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
 
@@ -218,7 +219,7 @@ export function createClawClip(
         rides: null,
       }),
     ),
-    sites: [
+    sites: touching([
       ...JAWS.map(
         ({ side, sign, pinch, outer }): Node<
           IAutoMovieModelSite<Affordance>
@@ -246,7 +247,7 @@ export function createClawClip(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "plastic" },
   };
 }

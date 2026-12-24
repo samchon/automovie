@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { touching } from "../contact-surfaces/touching";
 import { WORN_PROP_DRAW_BANDS } from "../wearable-geometry/WORN_PROP_DRAW_BANDS";
 import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS";
 import { HAT_BUILD } from "./HAT_BUILD";
@@ -138,7 +139,7 @@ export function createBrimHat(
         ...look,
       },
     ],
-    sites: [
+    sites: touching([
       hatPinch(
         "hold",
         {
@@ -167,7 +168,7 @@ export function createBrimHat(
         thickness,
       ),
       ...hatSeat(inside),
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "felt",

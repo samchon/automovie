@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeInfant } from "../../models/props/equipment/AutoMovieArchetypeInfant";
+import { touching } from "../contact-surfaces/touching";
 import { INFANT_UNITS } from "./INFANT_UNITS";
 
 
@@ -97,7 +98,7 @@ export function createInfantArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "seat",
         kind: "handle",
@@ -144,7 +145,7 @@ export function createInfantArchetype(
         },
       },
       { id: "head", kind: "socket", at: { part: "head" } },
-    ],
+    ]),
     physics: { mass, material: "fabric" },
   };
 }

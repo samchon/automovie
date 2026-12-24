@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLungeWhip } from "../../models/animals/equine/AutoMovieArchetypeLungeWhip";
+import { touching } from "../contact-surfaces/touching";
 import { EQUINE_LUNGE_WHIP_BUILD } from "./EQUINE_LUNGE_WHIP_BUILD";
 
 /**
@@ -112,7 +113,7 @@ export function declareLungeWhip(
       turn("lashEnd", fold, first - lashRadius, -1, ["lashEnd"], "lash"),
       turn("popper", shaft, second - lashRadius, 1, ["popper"], "lashEnd"),
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -126,7 +127,7 @@ export function declareLungeWhip(
         grip: "power",
         aperture: 2 * handleRadius,
       },
-    ],
+    ]),
     physics: { mass, material: "wood" },
   };
 }

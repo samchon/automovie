@@ -10,6 +10,7 @@ import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { sum } from "../authored-measures/sum";
 import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
+import { touching } from "../contact-surfaces/touching";
 import { LONG_GUN_NAMES } from "../stage-mechanisms/LONG_GUN_NAMES";
 import { LONG_GUN_TRIGGER } from "../stage-mechanisms/LONG_GUN_TRIGGER";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
@@ -225,7 +226,7 @@ export function declareLongGun(
       },
       ...action.joints,
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -282,7 +283,7 @@ export function declareLongGun(
       },
       ...port,
       ...action.sites,
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

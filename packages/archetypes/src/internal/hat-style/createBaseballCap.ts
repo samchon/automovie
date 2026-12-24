@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS";
 import { HAT_BUILD } from "./HAT_BUILD";
 import { hatPinch } from "./hatPinch";
@@ -138,7 +139,7 @@ export function createBaseballCap(
     connections: [
       { parent: { part: null, offset: { y: wall } }, child: { part: "crown" } },
     ],
-    sites: [
+    sites: touching([
       ...([
         ["hold", { ...pinched, turn: -pinched.turn }],
         ["leftBrim", pinched],
@@ -157,7 +158,7 @@ export function createBaseballCap(
         ),
       ),
       ...hatSeat(inside),
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "fabric",

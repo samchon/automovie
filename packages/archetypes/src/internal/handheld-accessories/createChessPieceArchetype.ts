@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { roundPart } from "../device-parts/roundPart";
 import { CHESS_PIECE_BASE } from "./CHESS_PIECE_BASE";
@@ -173,7 +174,7 @@ export function createChessPieceArchetype(
       },
       ...head.connections,
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -188,7 +189,7 @@ export function createChessPieceArchetype(
         length: scaled<Dimension>(0.38, body),
       },
       { id: "base", kind: "socket", at: { part: null } },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "wood" },
   };
 }

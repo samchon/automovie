@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
@@ -217,7 +218,7 @@ export function createHarpArchetype(
       { type: "apart", things: ids, from: ids },
       { type: "apart", things: ids, from: ["neck", "neckBlock", "pillar"] },
     ],
-    sites: [
+    sites: touching([
       ...strings.map(
         (string) =>
           ({
@@ -247,7 +248,7 @@ export function createHarpArchetype(
         width: boxWidth,
         depth: boxThickness,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }

@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { CANNON_PIECES_SIZES } from "../stage-mechanisms/CANNON_PIECES_SIZES";
 import { declareBoredTube } from "./declareBoredTube";
 
@@ -237,7 +238,7 @@ export function declareNavalGun(
     ],
     // It clears both cheeks and the floor from its lowest to its highest.
     relations: [{ type: "apart", things: ["tube"], from: ["carriage"] }],
-    sites: [
+    sites: touching([
       {
         id: "muzzle",
         kind: "socket",
@@ -262,7 +263,7 @@ export function declareNavalGun(
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: { mass: dim("mass"), material: "composite", acoustic: "metal" },
   };
 }

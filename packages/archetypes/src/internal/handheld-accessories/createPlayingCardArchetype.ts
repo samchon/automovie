@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { paintedMark } from "../device-parts/paintedMark";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
@@ -103,7 +104,7 @@ export function createPlayingCardArchetype(
       },
       ...marks.map((mark) => mark.connection),
     ],
-    sites: declareTabletopSites<Dimension>("card", thickness),
+    sites: touching(declareTabletopSites<Dimension>("card", thickness)),
     physics: { mass: quantity("mass"), material: "paper" },
   };
 }

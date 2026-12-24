@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { HAND_TOOL_TEETH } from "./HAND_TOOL_TEETH";
 import { drawHandTool } from "./drawHandTool";
@@ -128,7 +129,7 @@ export function createHandSawArchetype(
         child: { part: "handle" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -152,7 +153,7 @@ export function createHandSawArchetype(
         },
         length: blade,
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
 import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
+import { touching } from "../contact-surfaces/touching";
 import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
 import { VOLLEYBALL_NET_BUILD } from "./VOLLEYBALL_NET_BUILD";
 
@@ -133,7 +134,7 @@ export function declareVolleyballNet(
         child: { part: "net-band", align: { y: "max" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "top",
         kind: "ledge",
@@ -157,7 +158,7 @@ export function declareVolleyballNet(
           length: post,
         }),
       ),
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }

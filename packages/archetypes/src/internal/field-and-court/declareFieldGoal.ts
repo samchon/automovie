@@ -8,6 +8,7 @@ import type {
 
 import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
 import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
+import { touching } from "../contact-surfaces/touching";
 import { FIELD_GOAL_FRAMES } from "./FIELD_GOAL_FRAMES";
 import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
 import { declareGoalPocket } from "./declareGoalPocket";
@@ -117,7 +118,7 @@ export function declareFieldGoal(
     draw,
     parts: [...frame, ...behind.parts],
     connections: [...joined, ...behind.connections],
-    sites: [
+    sites: touching([
       {
         id: "crossbar",
         kind: "bar",
@@ -149,7 +150,7 @@ export function declareFieldGoal(
         }),
       ),
       { id: "mouth", kind: "aperture", at: { part: null }, width, height },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }

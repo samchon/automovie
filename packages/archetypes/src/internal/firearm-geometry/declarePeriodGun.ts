@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { chamferedSection } from "../authored-measures/chamferedSection";
+import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { LONG_GUN_TRIGGER } from "../stage-mechanisms/LONG_GUN_TRIGGER";
@@ -174,7 +175,7 @@ export function declarePeriodGun<Id extends string>(
       },
       ...lock.joints,
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -245,7 +246,7 @@ export function declarePeriodGun<Id extends string>(
         },
       },
       ...lock.sites,
-    ],
+    ]),
     physics: { mass, material: "wood" },
   };
 }

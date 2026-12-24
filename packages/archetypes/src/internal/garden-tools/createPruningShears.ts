@@ -10,6 +10,7 @@ import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { GARDEN_TOOLS_BANDS } from "./GARDEN_TOOLS_BANDS";
 import { GARDEN_TOOLS_COLORS } from "./GARDEN_TOOLS_COLORS";
 import { GARDEN_TOOLS_FORMS } from "./GARDEN_TOOLS_FORMS";
@@ -230,7 +231,7 @@ export function createPruningShears(
         carries: ["upperBlade", "upperHandle"],
       },
     ],
-    sites: [
+    sites: touching([
       hold("lowerHandle", 1),
       hold("upperHandle", -1),
       {
@@ -251,7 +252,7 @@ export function createPruningShears(
           offset: { y: middle, z: scaled(form.throat, bladeLength) },
         },
       },
-    ],
+    ]),
     physics: { mass, material: "steel" },
   };
 }

@@ -8,6 +8,7 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { CRAFT_TOOL_CONSTRAINTS } from "./CRAFT_TOOL_CONSTRAINTS";
 import { CRAFT_TOOL_KINDS } from "./CRAFT_TOOL_KINDS";
 import { craftToolEnds } from "./craftToolEnds";
@@ -109,7 +110,7 @@ export function createCraftTool(
       ...ends.parts,
     ],
     connections: ends.connections,
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -160,7 +161,7 @@ export function createCraftTool(
             } as const,
           ]
         : []),
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: steel ? "steel" : "wood",

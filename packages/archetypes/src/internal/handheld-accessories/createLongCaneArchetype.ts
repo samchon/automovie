@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeLongCane } from "../../models/props/equipment/AutoMovieArchetypeLongCane";
+import { touching } from "../contact-surfaces/touching";
 import { LONG_CANE_BANDS } from "./LONG_CANE_BANDS";
 import { LONG_CANE_UNITS } from "./LONG_CANE_UNITS";
 
@@ -80,7 +81,7 @@ export function createLongCaneArchetype(
         child: { part: "handle", align: { y: "max" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -98,7 +99,7 @@ export function createLongCaneArchetype(
         kind: "surface",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }

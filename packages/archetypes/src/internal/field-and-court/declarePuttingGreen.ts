@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePuttingGreen } from "../../models/sport/field/AutoMovieArchetypePuttingGreen";
+import { touching } from "../contact-surfaces/touching";
 import { PUTTING_GREEN_HOLE } from "./PUTTING_GREEN_HOLE";
 import { PUTTING_GREEN_SECTORS } from "./PUTTING_GREEN_SECTORS";
 
@@ -72,7 +73,7 @@ export function declarePuttingGreen(
         child: { part: "cupBottom", align: { y: "max" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "green",
         kind: "surface",
@@ -81,7 +82,7 @@ export function declarePuttingGreen(
         depth: side,
       },
       { id: "cup", kind: "socket", at: { part: null } },
-    ],
+    ]),
     physics: { mass: params.mass, material: "fabric" },
   };
 }

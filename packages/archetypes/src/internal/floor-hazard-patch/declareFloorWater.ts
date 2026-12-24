@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFloorHazardPatch } from "../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { touching } from "../contact-surfaces/touching";
 import { FLOOR_HAZARD_UNITS } from "./FLOOR_HAZARD_UNITS";
 import { FLOOR_WATER_LOOKS } from "./FLOOR_WATER_LOOKS";
 
@@ -63,7 +64,7 @@ export function declareFloorWater(
         },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "perimeter",
         kind: "surface",
@@ -79,7 +80,7 @@ export function declareFloorWater(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: {
       density: WATER_DENSITY,
       material: "composite",

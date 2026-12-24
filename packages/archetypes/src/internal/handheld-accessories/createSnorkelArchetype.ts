@@ -5,6 +5,7 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { roundPart } from "../device-parts/roundPart";
 import { SNORKEL_UNITS } from "./SNORKEL_UNITS";
 
@@ -117,7 +118,7 @@ export function createSnorkelArchetype(
         child: { part: "mouthpiece" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "wear",
         kind: "socket",
@@ -128,7 +129,7 @@ export function createSnorkelArchetype(
         kind: "socket",
         at: { part: "barrel", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "rubber" },
   };
 }

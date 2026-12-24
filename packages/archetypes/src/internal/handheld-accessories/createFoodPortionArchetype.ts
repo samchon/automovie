@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeFoodPortion } from "../../models/props/household/AutoMovieArchetypeFoodPortion";
 import { quantity } from "../authored-measures/quantity";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { FOOD_PORTION_SIZES } from "./FOOD_PORTION_SIZES";
 
@@ -56,7 +57,7 @@ export function createFoodPortionArchetype(
         child: { part: "portion", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       { id: "top", kind: "surface", at: top, width, depth },
       {
         id: "base",
@@ -64,7 +65,7 @@ export function createFoodPortionArchetype(
         at: { part: "portion", align: { y: "min" } },
       },
       { id: "pick", kind: "socket", at: top },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "food" },
   };
 }

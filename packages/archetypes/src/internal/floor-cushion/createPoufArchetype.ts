@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { FLOOR_CUSHION_COLORS } from "./FLOOR_CUSHION_COLORS";
 import { carryHandle } from "./carryHandle";
 import { drawFloorCushion } from "./drawFloorCushion";
@@ -47,7 +48,7 @@ export function createPoufArchetype(
       handle.part,
     ],
     stands: true,
-    sites: [
+    sites: touching([
       {
         id: "seat",
         kind: "seat",
@@ -61,7 +62,7 @@ export function createPoufArchetype(
         depth: mul(2, flat),
       },
       handle.site,
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "fabric" },
   };
 }

@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStylus } from "../../models/props/instrument/AutoMovieArchetypeStylus";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { touching } from "../contact-surfaces/touching";
 import { STYLUS_BANDS } from "./STYLUS_BANDS";
 import { STYLUS_COLORS } from "./STYLUS_COLORS";
 import { STYLUS_MODELS } from "./STYLUS_MODELS";
@@ -179,7 +180,7 @@ export function createStylusArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "sideButtonPad",
         kind: "surface",
@@ -219,7 +220,7 @@ export function createStylusArchetype(
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
       },
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

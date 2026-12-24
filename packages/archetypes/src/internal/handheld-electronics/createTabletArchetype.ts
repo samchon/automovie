@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeTablet } from "../../models/props/instrument/Aut
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { paintedMark } from "../device-parts/paintedMark";
@@ -107,7 +108,7 @@ export function createTabletArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -155,7 +156,7 @@ export function createTabletArchetype(
         width: scaled(topButton.length, width),
         depth: scaled(topButton.breadth, thickness),
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

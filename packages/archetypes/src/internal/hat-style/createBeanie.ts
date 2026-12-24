@@ -5,6 +5,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS";
 import { HAT_BUILD } from "./HAT_BUILD";
 import { hatPinch } from "./hatPinch";
@@ -111,7 +112,7 @@ export function createBeanie(
     connections: [
       { parent: { part: null, offset: { y: cuff } }, child: { part: "crown" } },
     ],
-    sites: [
+    sites: touching([
       hatPinch(
         "hold",
         {
@@ -140,7 +141,7 @@ export function createBeanie(
         layers,
       ),
       ...hatSeat(inside),
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "fabric",

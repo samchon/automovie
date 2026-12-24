@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCrutch } from "../../models/props/equipment/AutoMovieArchetypeCrutch";
+import { touching } from "../contact-surfaces/touching";
 import { CRUTCH_BANDS } from "./CRUTCH_BANDS";
 
 /**
@@ -136,7 +137,7 @@ export function createCrutchArchetype(
         child: { part: "cuff", station: { arc: 0, angle: 270 } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -165,7 +166,7 @@ export function createCrutchArchetype(
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "composite", acoustic: "metal" },
   };
 }

@@ -11,6 +11,7 @@ import type { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArc
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { LOAD_UNITS } from "./LOAD_UNITS";
 
 type Dimension = AutoMovieArchetypeLoad.Dimension;
@@ -76,7 +77,7 @@ export function declareLoad(
     },
     parts: form.parts,
     connections: form.connections,
-    sites: [
+    sites: touching([
       ...ends.map(({ id, out }): Node<IAutoMovieModelSite<AutoMovieArchetypeLoad.Affordance>> => ({
         id,
         kind: "handle",
@@ -99,7 +100,7 @@ export function declareLoad(
           z: scaled(z, quantity<Dimension>("depth")),
         })),
       },
-    ],
+    ]),
     physics: { mass: form.mass, material: "composite", acoustic: form.acoustic },
   };
 }

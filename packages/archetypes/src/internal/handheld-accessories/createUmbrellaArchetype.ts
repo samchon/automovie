@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { touching } from "../contact-surfaces/touching";
 import { UMBRELLA_BUILD } from "./UMBRELLA_BUILD";
 import { UMBRELLA_MODELS } from "./UMBRELLA_MODELS";
 import { UMBRELLA_UNITS } from "./UMBRELLA_UNITS";
@@ -318,7 +319,7 @@ export function createUmbrellaArchetype(
       })),
     ],
     relations: [{ type: "apart", things: ["runner"], from: ["handle"] }],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -342,7 +343,7 @@ export function createUmbrellaArchetype(
             },
           ]
         : []),
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

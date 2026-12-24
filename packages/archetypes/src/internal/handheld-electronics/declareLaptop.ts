@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { paintedMark } from "../device-parts/paintedMark";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
@@ -152,7 +153,7 @@ export function declareLaptop(
       },
       ...deck.joints!,
     ],
-    sites: [
+    sites: touching([
       ...deck.sites!,
       {
         id: "screen",
@@ -192,7 +193,7 @@ export function declareLaptop(
         length: third,
       },
       ...(strip ? strip.sites : []),
-    ],
+    ]),
   };
 }
 

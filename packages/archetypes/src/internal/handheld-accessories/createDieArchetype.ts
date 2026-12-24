@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeDie } from "../../models/props/equipment/AutoMov
 import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { circleOutline } from "../device-parts/circleOutline";
@@ -106,7 +107,7 @@ export function createDieArchetype(
       },
       ...pips.map((pip) => pip.connection),
     ],
-    sites: declareTabletopSites<Dimension>("cube", side),
+    sites: touching(declareTabletopSites<Dimension>("cube", side)),
     physics: { mass: quantity("mass"), material: "plastic" },
   };
 }

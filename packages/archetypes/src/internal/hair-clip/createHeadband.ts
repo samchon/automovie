@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/Au
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
 import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
 
@@ -70,7 +71,7 @@ export function createHeadband(
       },
     ],
     stands: true,
-    sites: [
+    sites: touching([
       ...TIPS.map(
         ({ id, sign, angle }): Node<IAutoMovieModelSite<Affordance>> => ({
           id,
@@ -100,7 +101,7 @@ export function createHeadband(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "plastic" },
   };
 }

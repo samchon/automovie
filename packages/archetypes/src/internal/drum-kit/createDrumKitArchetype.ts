@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
@@ -584,7 +585,7 @@ export function createDrumKitArchetype(
         rides: null,
       })),
     ],
-    sites: [
+    sites: touching([
       {
         id: "seat",
         kind: "surface",
@@ -637,7 +638,7 @@ export function createDrumKitArchetype(
         width: scaled(0.36, cymbalDiameter),
         depth: scaled(0.36, cymbalDiameter),
       })),
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

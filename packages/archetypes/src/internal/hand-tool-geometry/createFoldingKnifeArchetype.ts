@@ -10,6 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
@@ -225,7 +226,7 @@ export function createFoldingKnifeArchetype(
         carries: [],
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -244,7 +245,7 @@ export function createFoldingKnifeArchetype(
         kind: "socket",
         at: { part: "blade", align: { y: "max" }, ...upright },
       },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "steel" },
   };
 }

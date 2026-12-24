@@ -7,6 +7,7 @@ import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
@@ -340,7 +341,7 @@ export function createGamepadArchetype(
         rides: null,
       })),
     ],
-    sites: [
+    sites: touching([
       ...SIDES.flatMap(({ side, sign }) => [
         {
           id: `${side}Grip` as const,
@@ -415,7 +416,7 @@ export function createGamepadArchetype(
         width: scaled(3.2, buttonDiameter),
         depth: scaled(3.2, buttonDiameter),
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

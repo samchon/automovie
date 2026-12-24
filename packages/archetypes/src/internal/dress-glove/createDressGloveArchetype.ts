@@ -13,6 +13,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { DRESS_GLOVE_BUILD } from "./DRESS_GLOVE_BUILD";
 import { DRESS_GLOVE_COLORS } from "./DRESS_GLOVE_COLORS";
 import { DRESS_GLOVE_UNITS } from "./DRESS_GLOVE_UNITS";
@@ -359,7 +360,7 @@ export function createDressGloveArchetype(
       })),
     ),
     stands: true,
-    sites,
+    sites: touching(sites),
     physics: { mass: quantity("mass"), material: surface, acoustic: "soft" },
   };
 }

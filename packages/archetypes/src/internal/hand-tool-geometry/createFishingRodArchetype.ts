@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { drawLongImplement } from "./drawLongImplement";
 
 /**
@@ -67,7 +68,7 @@ export function createFishingRodArchetype(
         halvings: params.bend?.halvings ?? 5,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -92,7 +93,7 @@ export function createFishingRodArchetype(
           axes: "model",
         },
       },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "composite", acoustic: "wood" },
   };
 }

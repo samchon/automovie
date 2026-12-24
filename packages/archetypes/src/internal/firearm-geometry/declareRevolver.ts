@@ -9,6 +9,7 @@ import type {
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { HANDGUN_ACTIONS_CHAMBERS } from "../stage-mechanisms/HANDGUN_ACTIONS_CHAMBERS";
 import { HANDGUN_ACTIONS_HAMMER } from "../stage-mechanisms/HANDGUN_ACTIONS_HAMMER";
@@ -265,7 +266,7 @@ export function declareRevolver(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       ...hold.sites,
       ...declareHandgunSights({ dimension: "sightRadius" }, e.cylinder, e.bore),
       ...(
@@ -296,7 +297,7 @@ export function declareRevolver(
           depth: e.cylinder,
         }),
       ),
-    ],
+    ]),
     physics: {
       mass: { operator: "+", left: { dimension: "mass" }, right: rounds },
       material: "composite",

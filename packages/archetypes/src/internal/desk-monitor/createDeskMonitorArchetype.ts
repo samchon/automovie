@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { extrudedPart } from "../device-parts/extrudedPart";
@@ -297,7 +298,7 @@ export function createDeskMonitorArchetype(
         rides: "tilt" as const,
       })),
     ],
-    sites: [
+    sites: touching([
       {
         id: "baseSupport",
         kind: "surface",
@@ -351,7 +352,7 @@ export function createDeskMonitorArchetype(
           rides: "tilt" as const,
         },
       ]),
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
 import { scaled as mul } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { createCushionSections } from "../soft-cushion/createCushionSections";
 import { thicknessAt } from "../soft-cushion/thicknessAt";
 import { FLOOR_CUSHION_COLORS } from "./FLOOR_CUSHION_COLORS";
@@ -48,7 +49,7 @@ export function createZabutonArchetype(
     connections: [
       { parent: { part: null }, child: { part: "body", align: { y: "min" } } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "seat",
         kind: "seat",
@@ -76,7 +77,7 @@ export function createZabutonArchetype(
         aperture: thicknessAt<Dimension>("body", edgeX, 0),
         length: mul(0.5, length),
       },
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "fabric" },
   };
 }

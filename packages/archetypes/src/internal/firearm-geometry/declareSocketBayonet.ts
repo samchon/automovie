@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A socket bayonet for a musket whose barrel has a given radius: the blade up
@@ -110,7 +111,7 @@ export function declareSocketBayonet(
         child: { part: "crank", align: { y: "max", z: "max" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "socket",
         kind: "socket",
@@ -135,7 +136,7 @@ export function declareSocketBayonet(
         direction: "along",
         at: { part: "blade", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: { mass: build.mass, material: "foam" },
   };
 }

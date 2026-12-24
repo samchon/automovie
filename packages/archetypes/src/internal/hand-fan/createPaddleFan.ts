@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeHandFan } from "../../models/props/equipment/Aut
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { HAND_FAN_LIMITS } from "./HAND_FAN_LIMITS";
 import { HAND_FAN_UNITS } from "./HAND_FAN_UNITS";
 
@@ -76,7 +77,7 @@ export function createPaddleFan(
         child: { part: "blade" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -115,7 +116,7 @@ export function createPaddleFan(
         width: scaled(2, bladeRadius),
         depth: scaled(2, bladeRadius),
       },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "wood" },
   };
 }

@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeEquinePackLoad } from "../../models/animals/equine/AutoMovieArchetypeEquinePackLoad";
+import { touching } from "../contact-surfaces/touching";
 
 /** Declare one asset for both sides, bounded by the same pad measurements. */
 export function prepareEquinePackLoadArchetype(
@@ -41,7 +42,7 @@ export function prepareEquinePackLoadArchetype(
       },
     ],
     connections: [{ parent: { part: null }, child: { part: "load", align: { y: "min" } } }],
-    sites: [{ id: "base", kind: "surface", at: { part: null } }],
+    sites: touching([{ id: "base", kind: "surface", at: { part: null } }]),
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
   return { models: { leftLoad: box, rightLoad: box } };

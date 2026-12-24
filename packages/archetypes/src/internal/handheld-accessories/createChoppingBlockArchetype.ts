@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeChoppingBlock } from "../../models/props/equipment/AutoMovieArchetypeChoppingBlock";
+import { touching } from "../contact-surfaces/touching";
 import { CHOPPING_BLOCK_UNITS } from "./CHOPPING_BLOCK_UNITS";
 
 /** A chopping block: a sawn round standing on its end, on which logs are split. */
@@ -67,7 +68,7 @@ export function createChoppingBlockArchetype(
     connections: [
       { parent: { part: null }, child: { part: "round", align: { y: "min" } } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "top",
         kind: "surface",
@@ -75,7 +76,7 @@ export function createChoppingBlockArchetype(
         width: across,
         depth: across,
       },
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }

@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
 import { FOLDER_COLOR } from "./FOLDER_COLOR";
 
@@ -157,7 +158,7 @@ export function createFileFolder(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "spine",
         kind: "bar",
@@ -202,7 +203,7 @@ export function createFileFolder(
         length: tabLength,
         rides: null,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "paper",

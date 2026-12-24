@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import type { AutoMovieArchetypeTissue } from "../../models/props/household/AutoMovieArchetypeTissue";
+import { touching } from "../contact-surfaces/touching";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { drawCareItem } from "./drawCareItem";
@@ -33,7 +34,7 @@ export function createTissueArchetype(
     connections: [
       { parent: { part: null }, child: { part: "sheet", align: { y: "min" } } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -50,7 +51,7 @@ export function createTissueArchetype(
         width,
         depth: length,
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "soft" },
   };
 }

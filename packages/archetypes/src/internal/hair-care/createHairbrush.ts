@@ -6,6 +6,7 @@ import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
+import { touching } from "../contact-surfaces/touching";
 import { HAIRBRUSH_PIN } from "./HAIRBRUSH_PIN";
 import { HAIR_CARE_UNITS } from "./HAIR_CARE_UNITS";
 import { declarePaddleHead } from "./declarePaddleHead";
@@ -120,7 +121,7 @@ export function createHairbrush(
     ],
     repeats: form.repeats,
     connections: form.connections,
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -137,7 +138,7 @@ export function createHairbrush(
         length: handleLength,
       },
       form.face,
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

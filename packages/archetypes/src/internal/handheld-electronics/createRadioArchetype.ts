@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeRadio } from "../../models/props/instrument/Auto
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { paintedMark } from "../device-parts/paintedMark";
 import { placeAt } from "../device-parts/placeAt";
@@ -147,7 +148,7 @@ export function createRadioArchetype(
         rides: null,
       })),
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -181,7 +182,7 @@ export function createRadioArchetype(
         width: scaled(talk.length, height),
         depth: scaled(talk.breadth, thickness),
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

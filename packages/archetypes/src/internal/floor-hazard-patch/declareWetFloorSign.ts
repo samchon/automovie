@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { FLOOR_HAZARD_UNITS } from "./FLOOR_HAZARD_UNITS";
 import { WET_FLOOR_SIGN_BUILD } from "./WET_FLOOR_SIGN_BUILD";
 
@@ -193,7 +194,7 @@ export function declareWetFloorSign(
         }),
       ),
     ],
-    sites: [
+    sites: touching([
       {
         id: "signGrip",
         kind: "handle",
@@ -208,7 +209,7 @@ export function declareWetFloorSign(
         aperture: 2 * rod,
         length: bar - 2 * rod,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "plastic",

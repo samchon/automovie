@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBook } from "../../models/props/household/AutoMovieArchetypeBook";
+import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
@@ -93,7 +94,7 @@ export function createBookArchetype(
         carries: ["leaf"],
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "page-edge",
         kind: "handle",
@@ -152,7 +153,7 @@ export function createBookArchetype(
         aperture: cover,
         length,
       },
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" }, material: "composite", acoustic: "plastic",
     },

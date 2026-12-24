@@ -13,6 +13,7 @@ import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
+import { touching } from "../contact-surfaces/touching";
 import { HAIR_TIE_UNITS } from "./HAIR_TIE_UNITS";
 
 type Dimension = AutoMovieArchetypeHairTie.Dimension;
@@ -157,7 +158,7 @@ export function createHairTieArchetype(
         rides: null,
       }),
     ),
-    sites: [
+    sites: touching([
       centre("wristWear", 1),
       centre("hairWear", -1),
       ...BENDS.map(
@@ -190,7 +191,7 @@ export function createHairTieArchetype(
         grip: "precision",
         aperture: thickness,
       },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "fabric", acoustic: "soft" },
   };
 }

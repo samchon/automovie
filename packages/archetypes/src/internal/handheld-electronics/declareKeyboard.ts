@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
@@ -136,7 +137,7 @@ export function declareKeyboard(
       carries: [`${name}Cap`],
       rides: null,
     })),
-    sites: [
+    sites: touching([
       {
         id: "keys",
         kind: "surface",
@@ -161,7 +162,7 @@ export function declareKeyboard(
         width: (key.site === key.name && key.width > 1 ? key.width : 1) * pitch,
         depth: pitch,
       })),
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

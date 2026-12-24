@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArc
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { SWIVEL_GUN_BUILD } from "../stage-mechanisms/SWIVEL_GUN_BUILD";
 import { declareBoredTube } from "./declareBoredTube";
 
@@ -142,7 +143,7 @@ export function declareSwivelGun(
         rides: "traverse",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "muzzle",
         kind: "socket",
@@ -180,7 +181,7 @@ export function declareSwivelGun(
         aperture: scaled(2 / 3, outer),
         length: swivel.tiller,
       },
-    ],
+    ]),
     physics: { mass: dim("mass"), material: "composite", acoustic: "metal" },
   };
 }

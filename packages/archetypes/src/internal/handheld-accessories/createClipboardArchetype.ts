@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeClipboard } from "../../models/props/equipment/AutoMovieArchetypeClipboard";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { touching } from "../contact-surfaces/touching";
 import { CLIPBOARD_CLIP } from "./CLIPBOARD_CLIP";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
@@ -49,7 +50,7 @@ export function createClipboardArchetype(
       ...clip.connections,
     ],
     joints: clip.joints,
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -68,7 +69,7 @@ export function createClipboardArchetype(
         depth: length,
       },
       ...clip.sites,
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

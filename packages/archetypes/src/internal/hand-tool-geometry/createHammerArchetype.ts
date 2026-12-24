@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovie
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { sectionBar } from "../device-parts/sectionBar";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
@@ -132,7 +133,7 @@ export function createHammerArchetype(
       },
       ...connections,
     ],
-    sites: [
+    sites: touching([
       handle.site,
       {
         id: "face",
@@ -144,7 +145,7 @@ export function createHammerArchetype(
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

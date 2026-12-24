@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
+import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { CLEANING_BANDS } from "./CLEANING_BANDS";
 import { CLEANING_UNITS } from "./CLEANING_UNITS";
@@ -78,7 +79,7 @@ export function createCleaningArchetype(
     connections: [
       { parent: { part: null }, child: { part: kind, align: { y: "min" } } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -99,7 +100,7 @@ export function createCleaningArchetype(
         width,
         depth: length,
       },
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: folded ? "fabric" : "foam",

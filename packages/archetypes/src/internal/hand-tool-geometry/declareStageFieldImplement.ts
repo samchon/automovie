@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IStageImplementRod } from "./IStageImplementRod";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A field gun's implement: round rods stacked along `+Y` from its working end at
@@ -56,7 +57,7 @@ export function declareStageFieldImplement(props: {
           : { part: rods[index - 1]!.id, align: { y: "max" } },
       child: { part: id, align: { y: "min" } },
     })),
-    sites: [
+    sites: touching([
       {
         id: "face",
         kind: "surface",
@@ -82,7 +83,7 @@ export function declareStageFieldImplement(props: {
         aperture: { operator: "+", left: held.radius, right: held.top ?? held.radius },
         length: held.height,
       },
-    ],
+    ]),
     physics: {
       mass: props.mass,
       shares: props.shares,

@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { GARDEN_TOOLS_BANDS } from "./GARDEN_TOOLS_BANDS";
 import { GARDEN_TOOLS_COLORS } from "./GARDEN_TOOLS_COLORS";
 import { GARDEN_TOOLS_FORMS } from "./GARDEN_TOOLS_FORMS";
@@ -44,7 +45,7 @@ export function createNurseryPot(
       constraints: pot.constraints,
     },
     parts: pot.parts,
-    sites: [
+    sites: touching([
       pot.grip,
       {
         id: "potInside",
@@ -55,7 +56,7 @@ export function createNurseryPot(
         height: difference({ dimension: "potHeight" }, pot.inside.floor),
         retention: "open",
       },
-    ],
+    ]),
     stands: true,
     physics: { mass: { dimension: "mass" }, material: "plastic" },
   };

@@ -13,6 +13,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { FACE_MASK_BUILD } from "./FACE_MASK_BUILD";
 import { FACE_MASK_COLORS } from "./FACE_MASK_COLORS";
@@ -308,7 +309,7 @@ export function createFaceMaskArchetype(
     },
     parts,
     connections,
-    sites,
+    sites: touching(sites),
     physics: { mass: quantity("mass"), material: "fabric", acoustic: "soft" },
   };
 }

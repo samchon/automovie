@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { sectionBar } from "../device-parts/sectionBar";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
@@ -95,7 +96,7 @@ export function createScrewdriverArchetype(
       },
       ...blades.map(({ connection }) => connection),
     ],
-    sites: [
+    sites: touching([
       handle.site,
       {
         id: "face",
@@ -104,7 +105,7 @@ export function createScrewdriverArchetype(
         symmetry: "round",
         at: { part: "shank", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { DESK_TOOLS_BUILDS } from "./DESK_TOOLS_BUILDS";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
 
@@ -177,7 +178,7 @@ export function createInkPad(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "padFace",
         kind: "surface",
@@ -200,7 +201,7 @@ export function createInkPad(
         length: scaled(0.6, width),
         rides: "lid",
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "plastic",

@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelLimit } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
+import { touching } from "../contact-surfaces/touching";
 import { EQUINE_JOINT_ANGLES } from "../equine-body-placement/EQUINE_JOINT_ANGLES";
 import { declareQuadrupedBody } from "../quadruped-anatomy/declareQuadrupedBody";
 import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
@@ -131,7 +132,7 @@ export function createEquidArchetype(
     parts: [...animal.parts, ...forms.flatMap(({ parts }) => parts ?? [])],
     connections: [...animal.connections, ...forms.flatMap(({ connections }) => connections ?? [])],
     joints: [...animal.joints, ...forms.flatMap(({ joints }) => joints ?? [])],
-    sites: forms.flatMap(({ sites }) => sites ?? []),
+    sites: touching(forms.flatMap(({ sites }) => sites ?? [])),
     lines: forms.flatMap(({ lines }) => lines ?? []),
     entity: animal.entity,
     physics: {

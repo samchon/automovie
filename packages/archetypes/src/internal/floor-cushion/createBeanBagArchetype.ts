@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/Auto
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { BEAN_BAG_SLUMP } from "./BEAN_BAG_SLUMP";
 import { FLOOR_CUSHION_COLORS } from "./FLOOR_CUSHION_COLORS";
 import { carryHandle } from "./carryHandle";
@@ -80,7 +81,7 @@ export function createBeanBagArchetype(
       },
     ],
     stands: true,
-    sites: [
+    sites: touching([
       {
         id: "seat",
         kind: "seat",
@@ -116,7 +117,7 @@ export function createBeanBagArchetype(
         depth: mul(BACK, bolsterHeight),
       },
       handle.site,
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "fabric" },
   };
 }

@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import { touching } from "../contact-surfaces/touching";
 import { FIELD_GUN_CARRIAGE } from "./FIELD_GUN_CARRIAGE";
 import { FIELD_GUN_SHARES } from "./FIELD_GUN_SHARES";
 import { FIELD_GUN_SCREW } from "./FIELD_GUN_SCREW";
@@ -339,7 +340,7 @@ export function declareFieldGun(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "muzzle",
         kind: "socket",
@@ -422,7 +423,7 @@ export function declareFieldGun(
           length: FIELD_GUN_CARRIAGE.tyre,
         }),
       ),
-    ],
+    ]),
     physics: {
       mass: FIELD_GUN_CARRIAGE.mass,
       material: "composite",

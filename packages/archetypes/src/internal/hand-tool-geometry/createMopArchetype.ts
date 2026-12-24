@@ -6,6 +6,7 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareGroundTool } from "./declareGroundTool";
 import { drawLongImplement } from "./drawLongImplement";
 import { sweptGrips } from "./sweptGrips";
@@ -104,7 +105,7 @@ export function createMopArchetype(
         carries: ["head", "foot"],
       },
     ],
-    sites: [...tool.sites, ...sweptGrips()],
+    sites: touching([...tool.sites, ...sweptGrips()]),
     physics: { mass: quantity("mass"), material: "composite", acoustic: "wood" },
   };
 }

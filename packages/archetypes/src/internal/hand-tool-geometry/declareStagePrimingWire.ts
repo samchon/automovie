@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
+import { touching } from "../contact-surfaces/touching";
 
 /** Flat sides of the wire, round its ring as round its stem. */
 const SIDES: number = 12;
@@ -70,7 +71,7 @@ export function declareStagePrimingWire(
         child: { part: "stem", align: { y: "max" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -90,7 +91,7 @@ export function declareStagePrimingWire(
         direction: "along",
         at: { part: "stem", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

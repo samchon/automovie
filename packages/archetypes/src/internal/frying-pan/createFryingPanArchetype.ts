@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { FRYING_PAN_BANDS } from "./FRYING_PAN_BANDS";
 import { FRYING_PAN_BUILD } from "./FRYING_PAN_BUILD";
 import { FRYING_PAN_UNITS } from "./FRYING_PAN_UNITS";
@@ -335,7 +336,7 @@ export function createFryingPanArchetype(
     },
     parts,
     connections,
-    sites,
+    sites: touching(sites),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "aluminium",

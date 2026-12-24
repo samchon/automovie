@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
+import { touching } from "../contact-surfaces/touching";
 import { POOL_EDGE_SLAB } from "./POOL_EDGE_SLAB";
 
 /**
@@ -64,7 +65,7 @@ export function declarePoolEdge(
         child: { part: "rest-ledge", align: { y: "max", z: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       { id: "deck", kind: "surface", at: { part: null }, width },
       {
         id: "deckFace",
@@ -102,7 +103,7 @@ export function declarePoolEdge(
         at: { part: "rest-ledge", align: { y: "max", z: "max" } },
         length: width,
       },
-    ] satisfies IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypePoolEdge.Affordance>, AutoMovieArchetypePoolEdge.Dimension>[],
+    ] satisfies IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypePoolEdge.Affordance>, AutoMovieArchetypePoolEdge.Dimension>[]),
     physics: { mass, material: "composite", acoustic: "stone" },
   };
   if ((params.kind) === "deckEdge") return edge;
@@ -179,7 +180,7 @@ export function declarePoolEdge(
       },
     ],
     relations: [{ type: "apart", things: ["backstroke-grip"], from: ["top"] }],
-    sites: [
+    sites: touching([
       ...(edge.sites ?? []),
       {
         id: "platform",
@@ -206,6 +207,6 @@ export function declarePoolEdge(
         at: { part: "top", align: { y: "max", z: "max" } },
         length: platformSize,
       },
-    ],
+    ]),
   };
 }

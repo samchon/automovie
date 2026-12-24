@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieAr
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
 import { declareBoredTube } from "./declareBoredTube";
@@ -128,11 +129,11 @@ export function declareFlintlockPistol(
       ...lock.connections,
     ],
     joints: [...hold.joints, ...lock.joints],
-    sites: [
+    sites: touching([
       ...hold.sites,
       ...lock.sites,
       ...declareHandgunSights({ dimension: "sightRadius" }, 0, outer, difference(barrel, e.plug)),
-    ],
+    ]),
     physics: {
       mass: { operator: "+", left: { dimension: "mass" }, right: rounds },
       material: "composite",

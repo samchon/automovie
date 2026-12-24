@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 
@@ -172,7 +173,7 @@ export function createEaselArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "canvas",
         kind: "surface",
@@ -184,7 +185,7 @@ export function createEaselArchetype(
         width,
         depth: height,
       },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "wood" },
   };
 }
