@@ -9,10 +9,12 @@ import { readGapAlong } from "./readGapAlong";
  * polygons around them.
  *
  * Apart there is one greatest gap, and the climb from the direction of the search finds it.
- * Inside there may be several. The polygons stand out of the discs by a known margin, so
- * the shortest way out begins within that margin of theirs, and the climb goes from each of
- * these. The gap has a corner along the axis of a disc, which a climb does not cross, so
- * both ways along it are compared by themselves.
+ * Inside there may be several. The polygons stand out of the discs by a known margin, and
+ * the climb goes from each way out of theirs that is within that margin of the shortest. Each
+ * climb ends at a way that is the shortest around it. It is no longer than the shortest of the
+ * polygons, and the shortest of all is shorter than that by at most the margin. So this bounds
+ * the error, and nothing proves that there is none. The gap has a corner along the axis of a
+ * disc, which a climb does not cross, so both ways along it are compared by themselves.
  *
  * Reads `work.relative` and `work.ways`. Writes the normal, the gap without the radii and a
  * point on A's supporting plane to `work.found`.

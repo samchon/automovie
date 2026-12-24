@@ -16,10 +16,12 @@ const STILL: number = 1e-14;
  * Each vertex of the difference allows a gap that is linear in the direction, and the
  * least of them counts. The discs take off their radius times a sine, which bends. So a
  * step maximises the least of a few planes less one common bend, over the turns along two
- * directions, and that maximum lies where one, two or three of the planes meet. This is a
- * bundle method (Lemarechal 1978) with the exact second derivative, so it ends as
- * Newton's does. Each step that is taken raises the gap, and one that raises nothing gives
- * a plane that was not known or is halved.
+ * directions that are no greater than its bound. That maximum lies at the top of one plane,
+ * at the top of the line where two meet, where three meet, or on the bound, where one plane
+ * has its greatest place by a trust region's secular equation (More and Sorensen 1983) and a
+ * line has its two ends. This is a bundle method (Lemarechal 1978) with the exact second
+ * derivative, so it ends as Newton's does. Each step that is taken raises the gap, and one
+ * that raises nothing gives a plane that was not known or is halved.
  *
  * Near the axis of a disc it stops. The gap along the axis itself has to be compared.
  *
@@ -81,11 +83,18 @@ export function climbSeparation(a: ISeparationCore, b: ISeparationCore, work: IS
 
     let bestU: number = 0, bestV: number = 0, best: number = value;
     const determinant: number = huu * hvv - huv * huv;
+    const topped: boolean = huu > 0 && determinant > 0;
+    // The direction of the lower bend is (mu, mv), and the greater one stands that far above it.
+    const half: number = (huu - hvv) / 2, spread: number = Math.sqrt(half * half + huv * huv), apart: number = 2 * spread;
+    let mu: number = half >= 0 ? huv : half - spread, mv: number = half >= 0 ? -half - spread : huv;
+    const long: number = Math.sqrt(mu * mu + mv * mv);
+    [mu, mv] = long > 0 ? [mu / long, mv / long] : [1, 0];
     for (let i: number = 0; i < 3 * count; i += 3) {
       const pu: number = model[i + 1]!, pv: number = model[i + 2]!;
-      if (huu > 0 && determinant > 0) consider((hvv * pu - huv * pv) / determinant, (huu * pv - huv * pu) / determinant);
-      const steepness: number = Math.sqrt(pu * pu + pv * pv);
-      if (steepness > 0) consider(turn * pu / steepness, turn * pv / steepness);
+      const topU: number = topped ? (hvv * pu - huv * pv) / determinant : Infinity;
+      const topV: number = topped ? (huu * pv - huv * pu) / determinant : Infinity;
+      if (topU * topU + topV * topV <= turn * turn) consider(topU, topV);
+      else reachBound(pu * mu + pv * mv, pv * mu - pu * mv);
       for (let j: number = i + 3; j < 3 * count; j += 3) {
         // Where two planes meet, and the greatest gap along that line.
         const du: number = pu - model[j + 1]!, dv: number = pv - model[j + 2]!;
@@ -95,12 +104,15 @@ export function climbSeparation(a: ISeparationCore, b: ISeparationCore, work: IS
         const su: number = du * rise / square, sv: number = dv * rise / square;
         const width: number = Math.sqrt(square);
         const lu: number = -dv / width, lv: number = du / width;
+        // Half the length of the line within the bound.
+        const room: number = turn * turn - su * su - sv * sv;
         const bend: number = lu * (huu * lu + huv * lv) + lv * (huv * lu + hvv * lv);
         const way: number = pu * lu + pv * lv - lu * (huu * su + huv * sv) - lv * (huv * su + hvv * sv);
-        if (bend > 0) consider(su + way / bend * lu, sv + way / bend * lv);
-        else {
-          consider(su + turn * lu, sv + turn * lv);
-          consider(su - turn * lu, sv - turn * lv);
+        if (bend > 0 && (way / bend) ** 2 <= room) consider(su + way / bend * lu, sv + way / bend * lv);
+        else if (room >= 0) {
+          const end: number = Math.sqrt(room);
+          consider(su + end * lu, sv + end * lv);
+          consider(su - end * lu, sv - end * lv);
         }
         for (let k: number = j + 3; k < 3 * count; k += 3) {
           const eu: number = pu - model[k + 1]!, ev: number = pv - model[k + 2]!;
@@ -133,13 +145,47 @@ export function climbSeparation(a: ISeparationCore, b: ISeparationCore, work: IS
     } else if (full) turn /= 2;
     return turn > STILL;
 
-    /** Compare what the planes and the bend say of one turn. */
-    function consider(u: number, v: number): void {
-      const way: number = Math.sqrt(u * u + v * v);
-      if (way > turn) {
-        u *= turn / way;
-        v *= turn / way;
+    /**
+     * Compare the greatest place of one plane on the bound, and its mirror image across the
+     * direction of the greater bend, where the plane can have a second top.
+     *
+     * @param one Slope of the plane along the direction of the lower bend.
+     * @param two Slope along the other one.
+     */
+    function reachBound(one: number, two: number): void {
+      // The place is the slope over the bends raised by the same amount, and its length falls as that grows.
+      // One over the length is concave in it, so Newton's steps rise to the bound without passing it.
+      let raised: number = Math.max(Math.abs(one) / turn, Math.abs(two) / turn - apart);
+      if (!(raised > 0)) {
+        // No slope along the lower bend. The place goes along it as far as the bound lets it.
+        const across: number = apart > 0 ? two / apart : 0;
+        const along: number = Math.sqrt(Math.max(0, turn * turn - across * across));
+        place(along, across);
+        place(-along, across);
+        return;
       }
+      for (;;) {
+        const along: number = one / raised, across: number = two / (raised + apart);
+        const size: number = Math.sqrt(along * along + across * across);
+        const next: number = raised + size * size * (size - turn) / (turn * (along * along / raised + across * across / (raised + apart)));
+        if (size > turn && next > raised) {
+          raised = next;
+          continue;
+        }
+        const share: number = turn / size;
+        place(share * along, share * across);
+        place(-share * along, share * across);
+        return;
+      }
+    }
+
+    function place(along: number, across: number): void {
+      consider(along * mu - across * mv, along * mv + across * mu);
+    }
+
+    /** Compare what the planes and the bend say of one turn, where the step may go that far. */
+    function consider(u: number, v: number): void {
+      if (u * u + v * v > turn * turn * (1 + 1e-12)) return;
       let gap: number = Infinity;
       for (let i: number = 0; i < 3 * count; i += 3) gap = Math.min(gap, model[i]! + model[i + 1]! * u + model[i + 2]! * v);
       gap -= (huu * u * u + 2 * huv * u * v + hvv * v * v) / 2;
