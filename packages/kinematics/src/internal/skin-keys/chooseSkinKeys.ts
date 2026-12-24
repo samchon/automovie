@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsSkinKeys } from "../../services/AutoMovieKinematicsSkinKeys";
+import { FRAME_STEP } from "../motion-measuring/FRAME_STEP";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import { pointsAt } from "../staged-motion/pointsAt";
@@ -34,12 +35,6 @@ import { prepareDrawnRig } from "./prepareDrawnRig";
 import { probeDeepest } from "./probeDeepest";
 
 const PRODUCER: string = "AutoMovieKinematicsSkinKeys.choose";
-
-/**
- * Greatest seconds between the poses that choose the keys: a frame of film. The curves
- * decide a shorter step where they are quick.
- */
-const LONGEST_STEP: number = 1 / 24;
 
 /** The share of its lever that a small fold may miss at most, so that a lid is as exact as a hip. */
 const LEVER_SHARE: number = 1 / 50;
@@ -108,7 +103,9 @@ export function chooseSkinKeys(
       new Set(reads),
     );
     const keys: IAutoMovieSkinTrack.IKey[] = cutSkinSteps({
-      motion, body: 0, interval, folds, reaches: listReaches(skin), tolerance, longest: LONGEST_STEP,
+      motion, body: 0, interval, folds, reaches: listReaches(skin), tolerance,
+      // The curves decide a shorter step where they are quick.
+      longest: FRAME_STEP,
     }).flatMap((steps) => {
       const part: ISkinPart = partOf(steps);
       let [solved, off]: ReturnType<typeof choose> = choose(part);

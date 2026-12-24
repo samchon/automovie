@@ -1,5 +1,7 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
+import { FRAME_STEP } from "../motion-measuring/FRAME_STEP";
+
 /**
  * Take a short step beside a second, within a smooth part, over which a rate is read from two values.
  *
@@ -19,5 +21,5 @@ export function stepBeside(
     : { start: before, end: second };
 }
 
-/** Seconds of the step, a quarter of a picture of a film with 30 in a second. */
-const STEP: number = 1 / 120;
+/** Seconds of the step, a quarter of a picture. */
+const STEP: number = FRAME_STEP / 4;
