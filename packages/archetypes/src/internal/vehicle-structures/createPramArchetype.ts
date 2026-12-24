@@ -102,7 +102,7 @@ export function createPramArchetype(
     sum(build.beside, gripRadius),
   );
   const pin: Bind<number> = sum(ahead, quantity<Dim>("castorTrail"));
-  const head: Bind<number> = sum(crown, scaled(3, gripRadius));
+  const head: Bind<number> = sum(crown, scaled(build.head, gripRadius));
   const cloth = { color: colors.cloth, density: MATERIAL_DENSITIES.foamRubber };
   const walls = declareTrayWalls<Dim>({
     floor: "bassinet",

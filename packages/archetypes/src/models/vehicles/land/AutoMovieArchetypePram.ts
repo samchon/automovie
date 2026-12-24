@@ -230,6 +230,9 @@ export namespace AutoMovieArchetypePram {
 
     /** Wall of a wheel's hub round its axle. */
     hub: number;
+
+    /** How far a turning front wheel's pin stands over its arm, in radii of the tubes. */
+    head: number;
   }
 
   /** The build of a pram whose author states none. All of it is authored. */

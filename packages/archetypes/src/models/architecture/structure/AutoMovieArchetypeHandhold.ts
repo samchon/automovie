@@ -108,6 +108,9 @@ export namespace AutoMovieArchetypeHandhold {
     /** The thickness of the clamp round the rail. */
     clamp: number;
 
+    /** The clamp's width along the rail, in widths of the tape that it holds. */
+    clampWidth: number;
+
     /** Degrees it swings either way. */
     swing: number;
 

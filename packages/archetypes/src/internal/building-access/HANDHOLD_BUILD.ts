@@ -7,6 +7,7 @@ export const HANDHOLD_BUILD: AutoMovieArchetypeHandhold.IBuild = {
   loop: 200 * AutoMovieArchetypeUnits.MILLIMETRE,
   opening: 0.13,
   clamp: 0.004,
+  clampWidth: 1.5,
   swing: 80,
   give: 90,
 };

@@ -104,14 +104,13 @@ export function declareHandhold(
         },
       },
       {
-        // Half again as wide as the tape it holds.
         id: "clamp",
         color: colors.strap,
         shape: {
           type: "strut",
           radius: sum(radius, build.clamp),
-          from: place(scaled(-0.75, tape)),
-          to: place(scaled(0.75, tape)),
+          from: place(scaled(-0.5 * build.clampWidth, tape)),
+          to: place(scaled(0.5 * build.clampWidth, tape)),
         },
       },
       {

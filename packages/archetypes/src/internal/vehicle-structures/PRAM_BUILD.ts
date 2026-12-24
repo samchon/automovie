@@ -6,4 +6,5 @@ export const PRAM_BUILD: Readonly<AutoMovieArchetypePram.IBuild> = {
   pedal: 0.012,
   beside: 0.005,
   hub: 0.008,
+  head: 3,
 };
