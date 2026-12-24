@@ -100,19 +100,10 @@ export namespace AutoMovieHostProductionPage {
     optimizeDeps: IDependencyScan;
   }
 
-  /** How Vite bundles the CommonJS modules a page imports. */
-  export interface ICommonjsOptions {
-    /** Wrap every CommonJS module, so a require cycle initializes lazily. */
-    strictRequires: true;
-  }
-
   /** Bundling options every AutoMovie page build takes. */
   export interface IBuildOptions {
     /** The JavaScript the bundle is written for. */
     target: "es2022";
-
-    /** The CommonJS handling `@automovie/human`'s require cycle needs. */
-    commonjsOptions: ICommonjsOptions;
   }
 
   /**
