@@ -165,6 +165,7 @@ describe("Trial of the core", (): void => {
   test("every contact, way and demand is met, and no field stays unread", (): void => {
     for (const staging of ALL) {
       const reader = open(staging);
+      assert.deepEqual(reader.findings, [], staging.id);
       for (const [id, statement] of reader.statements)
         if (statement.type === "relation" || statement.type === "path" || (statement.type === "goal" && statement.rank === 100))
           assert.ok(answersOf(reader, id).every((outcome) => outcome === "met"), `${id} of ${staging.id}`);
