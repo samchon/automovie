@@ -99,18 +99,16 @@ describe("readRenderOptions", () => {
     );
   });
 
-  test("keeps the pose preset for the renderer to admit, and the landmark file", () => {
+  test("keeps the pose preset for the renderer to admit", () => {
     const options: IRenderCommandOptions = readRenderOptions(
       new Map([
         ["module", "scene.ts"],
         ["passes", "pose"],
         ["pose", "bone-segments"],
-        ["landmarks", "feet.json"],
       ]),
       AutoMovieRenderInspectionKeys,
     );
     assert.equal(options.request.get("pose"), "bone-segments");
-    assert.equal(options.landmarks, "feet.json");
   });
 
   test("leaves the identity of a checkpoint to the host when none is given", () => {
@@ -245,10 +243,6 @@ describe("readRenderOptions", () => {
         [[draft, ["rate", "5"]], /^Render --draft takes no --rate$/u],
         [[draft, ["track", "a@0:0:0"]], /^Render --draft takes no --track$/u],
         [[draft, ["flow", ""]], /^Render --draft takes no --flow$/u],
-        [
-          [draft, ["landmarks", "feet.json"]],
-          /^Render --draft takes no --landmarks$/u,
-        ],
         [[draft, ["size", "479x270"]], /positive even pixel dimensions/u],
         [[draft, ["size", "480x271"]], /positive even pixel dimensions/u],
         [[draft, ["size", "480"]], /needs an even/u],

@@ -143,7 +143,6 @@ export async function renderProduction(
                   passes,
                   tracks ?? [],
                   options.pose ?? null,
-                  options.landmarks ?? [],
                   flow,
                 ]),
               ).slice(0, 16),
@@ -199,9 +198,6 @@ export async function renderProduction(
       passes,
       ...(tracks === undefined ? {} : { tracks }),
       ...(options.pose === undefined ? {} : { pose: options.pose }),
-      ...(options.landmarks === undefined
-        ? {}
-        : { landmarks: options.landmarks }),
       ...(flow ? { flow: true } : {}),
       delivery,
       ...(checkpoint === undefined ? {} : { checkpoint }),

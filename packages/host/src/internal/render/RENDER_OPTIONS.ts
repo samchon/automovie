@@ -48,12 +48,6 @@ export const RENDER_OPTIONS: readonly IHostOption[] = [
     text: "With --passes, points to follow, each named and placed at an output frame by fractions of the picture from its top-left corner. The controls record gives each point's position, depth and visibility at every frame. A cut or changed topology ends a track.",
   },
   {
-    name: "landmarks",
-    modes: [RENDER_MODES.film],
-    value: "<json>",
-    text: "With --passes pose --pose coco-wholebody, a JSON file with the list of surface points drawn as its foot and face keypoints, each an index and a site.",
-  },
-  {
     name: "flow",
     modes: [RENDER_MODES.film],
     value: null,
