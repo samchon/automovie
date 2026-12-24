@@ -22,7 +22,7 @@ Count entry state, contacts, cuts, subscribed events and mandatory checks among 
 
 ## Preserve outcomes
 
-A [valid miss](../../../../interface/.agents/skills/findings/SKILL.md#verdicts) skips the reads that only a hit needs. An action that is left out takes along only what depends on it under [refusal](../../../../../.agents/skills/project/SKILL.md#refusal). Recheck a shortened prefix against its own supports and clock.
+A [valid miss](../../../../interface/.agents/skills/findings/SKILL.md#verdicts) skips the reads that only a hit needs. A failure belongs to the action that fails. Another action fails with it only through a declared hard dependency on it. Recheck a shortened prefix against its own supports and clock.
 
 Keep planned events distinct from performed ones. Dispatch no event when seeking a pose.
 

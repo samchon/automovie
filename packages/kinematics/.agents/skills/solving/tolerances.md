@@ -1,6 +1,6 @@
 # Pose tolerances
 
-Use the tolerance that the staging states. Where it states none, use these accuracies for every rig. The solver and the verdict read the same value.
+Use the tolerance that the staging states. Where it states none, use these accuracies for every rig. The solver, the verdict and the tests read the same value, and an error within it starts no further work.
 
 | Quantity | Value | Applies to | Source |
 | --- | --- | --- | --- |
