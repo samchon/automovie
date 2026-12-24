@@ -4,7 +4,7 @@ import type { prepareGarmentDistance } from "./prepareGarmentDistance";
 /**
  * Move the points that lie in a body, or too close to it, straight out of it.
  *
- * A wrap by level sections misses hollows such as the armhole, so each vertex takes
+ * A start by convex sections misses hollows such as the armhole, so each vertex takes
  * up to six such moves before the cloth is held or solved. The points inside a face
  * are moved off as well, and a corner takes its share of the move by its weight at
  * the point.
@@ -31,7 +31,7 @@ export function clearGarmentStart(
       point: GarmentPoint,
     ): { out: GarmentPoint; by: number } | null => {
       const { gap: found, out } = nearest(point);
-      return found >= gap || found < -REACH
+      return found >= gap
         ? null
         : { out, by: gap + gap / 80 - found };
     };
@@ -66,7 +66,7 @@ export function clearGarmentStart(
           continue;
         let deepest: { out: GarmentPoint; by: number; weights: number[] } | undefined;
         const split: number = Math.ceil(
-          Math.max(span(a, b), span(b, c), span(c, a)) / SPLIT,
+          Math.max(span(a, b), span(b, c), span(c, a)) / (SPLIT * gap),
         );
         for (let u: number = 0; u <= split; ++u)
           for (let v: number = 0; v <= split - u; ++v) {
@@ -95,14 +95,13 @@ export function clearGarmentStart(
     }
   }
 }
-/** Metres from which a point is drawn to a surface, and the most moves of one point. */
-const REACH: number = 0.075;
+/** Most moves of one point. */
 const PASSES: number = 6;
 /** Most rounds over the faces. Each moves a face by the one point that lies deepest. */
 const ROUNDS: number = 40;
 
-/** Most metres between the points that are checked on a face, near the gap that they keep. */
-const SPLIT: number = 0.0075;
+/** Distance between the points that are checked on a face, in gaps that they keep. A guess. */
+const SPLIT: number = 4;
 
 function span(a: GarmentPoint, b: GarmentPoint): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);

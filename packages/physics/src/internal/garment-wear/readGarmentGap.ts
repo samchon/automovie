@@ -1,16 +1,16 @@
 import type { IGarmentObstacle } from "./IGarmentObstacle";
-import { GARMENT_ACTIVATION } from "./GARMENT_ACTIVATION";
 
 /**
  * Read how far from the body and the garments below a cloth starts, metres.
  *
- * It is the `gap` that `checkShirt.js` of Humanoit settles at, or more where something keeps the cloth farther off.
+ * It is what the widest clearance asks and one thickness more, so that nothing presses at the begin.
  */
 export function readGarmentGap(
   obstacles: readonly Pick<IGarmentObstacle, "clearance">[],
+  thickness: number,
 ): number {
   return obstacles.reduce(
-    (most, { clearance }) => Math.max(most, clearance + GARMENT_ACTIVATION),
-    0.006,
+    (most, { clearance }) => Math.max(most, clearance + thickness),
+    thickness,
   );
 }

@@ -2,7 +2,6 @@ import { AutoMovieGeometryTriangleGeometryOperations } from "@automovie/geometry
 
 import { shareNearest } from "../loose-simulation/shareNearest";
 import { prepareIndexedClothSweptTree } from "../soft-body-contact/prepareIndexedClothSweptTree";
-import { GARMENT_ACTIVATION } from "./GARMENT_ACTIVATION";
 
 const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
 
@@ -51,7 +50,12 @@ export function untangleGarmentStart(props: {
     }
   }
   /** Distance at which two features no longer ask for more. */
-  const wide: number = thickness + GARMENT_ACTIVATION;
+  const wide: number = 2 * thickness;
+  /** Metres that a crossing edge and face move apart in one round. */
+  const travel: number = TRAVEL * [...edges.values()].reduce((sum, { ends: [a, b] }) => {
+    const [p, q] = [read(a), read(b)];
+    return sum + Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!);
+  }, 0) / edges.size;
   const refit = prepareIndexedClothSweptTree(triangles, 0)();
   const refitWide = prepareIndexedClothSweptTree(triangles, wide)();
   const moment = {
@@ -158,7 +162,7 @@ export function untangleGarmentStart(props: {
       const all: number[] = [1 - t, t, ...weights.map((w) => -w)];
       const square: number = all.reduce((sum, w) => sum + w * w, 0);
       for (const [k, i] of [a, b, ...face].entries())
-        move(i, CROSSING, all[k]! * TRAVEL / square, out);
+        move(i, CROSSING, all[k]! * travel / square, out);
     }
   }
   /** Move the features of a pair apart that come closer than the cloth is thick. */
@@ -203,7 +207,7 @@ export function untangleGarmentStart(props: {
       const gap: number = Math.hypot(apart[0]!, apart[1]!, apart[2]!);
       if (!gap || gap >= wide) return;
       // Half of the reach is left over, so that the cloth starts with a weak contact.
-      if (gap < thickness + GARMENT_ACTIVATION / 2) found = true;
+      if (gap < (thickness + wide) / 2) found = true;
       const square: number = shares.reduce((sum, share) => sum + share * share, 0);
       const out: number[] = apart.map((value) => value / gap);
       for (const [corner, i] of corners.entries())
@@ -215,8 +219,8 @@ export function untangleGarmentStart(props: {
     return [points[3 * i]!, points[3 * i + 1]!, points[3 * i + 2]!];
   }
 }
-/** Metres that a crossing edge and face move apart in one round, twice the source's contact thickness of 6 mm. */
-const TRAVEL: number = 0.012;
+/** Share of a mean edge that a crossing edge and face move apart in one round, twice the source's contact thickness at its mesh. */
+const TRAVEL: number = 1 / 2;
 /** Least share of a face's corner at a crossing, as the source leaves out a hit on its border. */
 const BORDER: number = 1e-2;
 /** How much a crossing counts in a vertex's mean, and features that come too close, the source's `stiff_ef`, `stiff_vf` and `stiff_ee`. */

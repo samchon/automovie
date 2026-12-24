@@ -566,28 +566,28 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly turn?: { readonly x?: Coordinate; readonly y?: Coordinate; readonly z?: Coordinate };
 
     /**
-     * The part of the body the piece is wrapped around, seams against seams, at
-     * the level and on the side that the placement states. On the trunk, the neck
-     * and the head the garment's `Y` axis is the middle of the piece. On an arm it
-     * is the line of the chart through the pivot, which lies on top of the arm with
-     * the chart's `-Y` toward the hand. A quarter of trousers goes around its leg
-     * below the pivot at the point of its fork, and around the hips above it. A hood
-     * goes around the head, or hangs folded from the nape. The strings on it name the
-     * same part with a `layer`. Absent: the piece stands flat.
+     * The part of the wearer that the piece goes round, by its name in `IAutoMovieGarmentWearer.rings`.
+     *
+     * The flat piece tells where it lies there. The side of the part on which its plane stands is
+     * the side that it covers, its height is its level along the part, and its place across is how far round it
+     * begins. So a front stands before a trunk, a half of a sleeve beside its arm, and a blanket above a horse. Pieces round
+     * one part come together at their seams, and the part need not be of a person. Seams between two parts are drawn
+     * together as those of flat pieces are. A piece that lies across the part, such as the crown of a cap, and
+     * one without this name start flat.
+     *
+     * @minLength 1
      */
-    readonly around?: Around;
+    readonly around?: string;
 
     /**
      * Cloths of this garment that lie between the wrapped piece and the body.
+     * Where two pieces of one layer cover the same place, the one stated first lies outside.
      * Defaults to zero.
      *
      * @type uint32
      */
     readonly layer?: number;
   }
-
-  /** A part of the body that cloth goes round. */
-  export type Around = "trunk" | "neck" | "head" | "nape" | "leftArm" | "rightArm" | "leftLeg" | "rightLeg";
 
   /** Two places that meet at one button or zipper tooth. */
   export interface IClosure {

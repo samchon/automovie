@@ -13,8 +13,8 @@ import type {
 import type { IGarmentObstacle } from "./IGarmentObstacle";
 import { adoptGarmentErrors } from "../garment-cut/adoptGarmentErrors";
 import { createGarmentError } from "../garment-cut/createGarmentError";
-import { GARMENT_TUBE_JOINTS } from "./GARMENT_TUBE_JOINTS";
 import type { IGarmentLevel } from "./IGarmentLevel";
+import type { IGarmentRing } from "./IGarmentRing";
 import type { IOpenGarment } from "./IOpenGarment";
 import { closeGarmentSeams } from "./closeGarmentSeams";
 import { findMisplacedOverlays } from "./findMisplacedOverlays";
@@ -27,20 +27,19 @@ import { openGarmentSeams } from "./openGarmentSeams";
 import { placeGarment } from "./placeGarment";
 import { prepareGarmentClearance } from "./prepareGarmentClearance";
 import { prepareGarmentDistance } from "./prepareGarmentDistance";
+import { prepareGarmentRing } from "./prepareGarmentRing";
 import { readGarmentGap } from "./readGarmentGap";
 import { readGarmentNear } from "./readGarmentNear";
 import { settleGarment } from "./settleGarment";
 import { suspendGarment } from "./suspendGarment";
-import { wearerContainsAnyPoint } from "./wearerContainsAnyPoint";
 import { wrapGarment } from "./wrapGarment";
 
 /**
  * Sew a cut garment around its support and let it come to rest there.
  *
- * A cloth whose pieces all name the part of the body they go around starts wrapped,
- * with its seams joined. Any other stands flat about the body, stitches draw its
- * seams together before the weight acts, and the vertices join once the cloth rests
- * so. Then the whole cloth settles under its weight.
+ * A piece that names a part of its wearer starts round it, and any other flat where it stands. Where the seams do not
+ * meet so, stitches draw them together before the weight acts, and the vertices join once the cloth rests so. Then the
+ * whole cloth settles under its weight.
  *
  * What is stated wrongly, does not fit or does not come to rest is told, and the garment is worn as well as it can be.
  *
@@ -87,6 +86,10 @@ export function wearGarment(
     if (!cut.closures.some((closure) => closure.id === id))
       tell("fastened", id, "a shut closure is one of the cut's");
 
+  const rings: ReadonlyMap<string, IGarmentRing> = new Map(Object.entries(wearer.rings ?? {}).flatMap(([name, ring]) => {
+    const prepared: IGarmentRing | null = prepareGarmentRing(ring);
+    return prepared ? [[name, prepared]] : [];
+  }));
   const placements: IAutoMovieGarmentCut["placements"] = placeAll();
   const placed: Float64Array = placeGarment(topology, placements, at, left);
   for (
@@ -97,15 +100,28 @@ export function wearGarment(
       `overlay ${id} lies on the ${side} face of ${topology.panels[below[0]!]!}, and the piece does not start on that side`);
 
   const obstacles: readonly IGarmentObstacle[] = [{ positions: wearer.positions, indices: wearer.indices, clearance }, ...under];
-  const gap: number = readGarmentGap(obstacles);
-  const surfaces = obstacles.flatMap((obstacle, i) =>
-    (obstacle.indices.length === 0 ? [] : [prepareGarmentDistance(obstacle, i > 0)]));
+  const gap: number = readGarmentGap(obstacles, fabric.thickness);
+  const skin: ReturnType<typeof prepareGarmentDistance> | null = wearer.indices.length
+    ? prepareGarmentDistance(wearer, false)
+    : null;
+  const surfaces = [
+    ...(skin ? [skin] : []),
+    ...under.flatMap((obstacle) => (obstacle.indices.length ? [prepareGarmentDistance(obstacle, true)] : [])),
+  ];
   const levels: readonly IGarmentLevel[] = levelGarment(cut, topology, at.y);
-  const wrapped: boolean = pattern.panels.every(({ id }) => placements[id]!.around);
-  wrapGarment({ topology, cut: { placements, folds: cut.folds }, wearer, under, at, left, placed, thickness: fabric.thickness, clearance });
-  // Pieces that are all wrapped already meet at their seams, so they are sewn from the first step.
-  const start: Float64Array = closeGarmentSeams(topology, wrapped ? placed : draw(topology));
-  if (!wrapped) freeGarmentStart(topology, start, surfaces, fabric.thickness, gap);
+  const wrapped: boolean = Object.values(placements).some(({ around }) => around !== undefined);
+  wrapGarment({
+    topology,
+    placements,
+    rings,
+    surfaces: obstacles,
+    places: placed,
+    shut: (topology.closures ?? []).filter(({ id }) => fastened?.includes(id)).map(({ left: a, right: b }) => [a, b]),
+    gap,
+    apart: 2 * fabric.thickness,
+  });
+  const start: Float64Array = closeGarmentSeams(topology, draw(topology));
+  freeGarmentStart(topology, start, surfaces, fabric.thickness, gap);
   const settled: IAutoMovieStagingResult<Float64Array, Float64Array> = settleGarment(
     cut,
     topology,
@@ -139,7 +155,7 @@ export function wearGarment(
   const beside = warnings.length ? { warnings } : {};
   return errors.length ? { success: false, value, errors, ...beside } : { success: true, value, ...beside };
 
-  /** Give each piece a start. A garment of which not every part can be wrapped stands flat about the wearer. */
+  /** Give each piece a start. One whose part the wearer does not state stands flat about it. */
   function placeAll(): IAutoMovieGarmentCut["placements"] {
     const all: Record<string, IAutoMovieGarmentCut.IPlacement> = { ...cut.placements };
     for (const { id } of pattern.panels) {
@@ -147,21 +163,25 @@ export function wearGarment(
       tell(`pieces[${id}].placement`, null, "a worn piece states where it stands. This one begins at the middle of its wearer");
       all[id] = { pivot: { x: 0, y: 0 }, translation: { x: 0, y: 0, z: 0 }, turn: { y: 0, z: 0 } };
     }
-    let whole: boolean = true;
-    for (const [id, { around }] of Object.entries(all))
-      for (const joint of around ? GARMENT_TUBE_JOINTS[around] : [])
-        if (!wearer.joints[joint]) {
-          whole = false;
-          tell(`pieces[${id}].placement.around`, around, `the wearer has no joint ${joint}`);
-        }
-    return whole
-      ? all
-      : Object.fromEntries(Object.entries(all).map(([id, { around: _around, ...flat }]) => [id, flat]));
+    for (const [id, { around, ...flat }] of Object.entries(all))
+      if (around !== undefined && !rings.has(around)) {
+        tell(
+          `pieces[${id}].placement.around`,
+          around,
+          wearer.rings?.[around]
+            ? `the wearer's ring "${around}" goes round no line. The piece begins flat`
+            : `the wearer states no ring "${around}", only ${[...rings.keys()].join(", ") || "none at all"}. The piece begins flat`,
+          "Name one of the wearer's rings, or state that ring on the wearer.",
+        );
+        all[id] = flat;
+      }
+    return all;
   }
 
-  /** Draw the seams of the flat pieces together, before the weight acts. */
+  /** Draw the seams together before the weight acts, unless they meet already. */
   function draw(sewn: IAutoMovieGarmentTopology): Float64Array {
     const open: IOpenGarment = openGarmentSeams(sewn, cut.density ?? fabric.density);
+    if ((measureGarmentOpening(open.topology, open.stitches, placed)?.gap ?? 0) <= gap) return placed;
     freeGarmentStart(open.topology, placed, surfaces, fabric.thickness, gap);
     const drawn: Float64Array = settleGarment(
       cut,
@@ -172,7 +192,9 @@ export function wearGarment(
       levels.length
         ? levels.flatMap(({ particle, height }) =>
             open.copies[particle]!.map((copy): IGarmentLevel => ({ particle: copy, height })))
-        : suspendGarment(sewn, placed),
+        : wrapped
+          ? []
+          : suspendGarment(sewn, placed),
       open.stitches,
       { x: 0, y: 0, z: 0 },
     ).value;
@@ -189,11 +211,11 @@ export function wearGarment(
 
   /** Tell which pieces lie in the wearer. */
   function tellInside(sewn: IAutoMovieGarmentTopology, places: Float64Array): void {
-    if (!wearerContainsAnyPoint(wearer, places)) return;
+    if (!skin) return;
     for (const { id } of pattern.panels) {
       const inside: number = sewn.panels.filter((panel, i) => {
         const first: number = 3 * sewn.particles[i]!;
-        return panel === id && wearerContainsAnyPoint(wearer, places.subarray(first, first + 3));
+        return panel === id && skin([places[first]!, places[first + 1]!, places[first + 2]!]).gap < 0;
       }).length;
       if (inside) tell(`pieces[${id}].placement`, placements[id], `the piece lies inside the body with ${inside} of its vertices`);
     }

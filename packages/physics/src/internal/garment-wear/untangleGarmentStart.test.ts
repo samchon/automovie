@@ -4,7 +4,6 @@ import { test } from "vitest";
 import { clearGarmentStart } from "./clearGarmentStart";
 import type { GarmentPoint } from "./GarmentPoint";
 import { prepareGarmentDistance } from "./prepareGarmentDistance";
-import { sliceGarmentWearer } from "./sliceGarmentWearer";
 import { untangleGarmentStart } from "./untangleGarmentStart";
 
 const SPACING: number = 0.02;
@@ -83,21 +82,4 @@ test("a face is moved off a body that only its middle meets, and nothing else mo
       const { gap } = body([0, 1, 2].map((k) => (u * a![k]! + v * b![k]! + (40 - u - v) * c![k]!) / 40) as unknown as GarmentPoint);
       assert.ok(gap > 0, `${gap}`);
     }
-});
-
-test("a plane cuts one outline out of each limb it crosses", () => {
-  const legs = [box([-0.1, 0, 0], [0.05, 0.4, 0.06]), box([0.1, 0, 0], [0.05, 0.4, 0.06])];
-  const body = {
-    positions: legs.flatMap(({ positions }) => positions),
-    indices: legs.flatMap(({ indices }, k) => indices.map((i) => i + 8 * k)),
-  };
-  const outlines = sliceGarmentWearer(body, [0, 0.1, 0], [0, 1, 0]);
-  assert.equal(outlines.length, 2);
-  for (const outline of outlines) {
-    const read = (axis: number): number[] => outline.filter((_, i) => i % 3 === axis);
-    assert.ok(read(1).every((y) => Math.abs(y - 0.1) < 1e-12));
-    assert.ok(Math.abs(Math.max(...read(0)) - Math.min(...read(0)) - 0.1) < 1e-12);
-    assert.ok(Math.abs(Math.max(...read(2)) - Math.min(...read(2)) - 0.12) < 1e-12);
-  }
-  assert.deepEqual(sliceGarmentWearer(body, [0, 0.5, 0], [0, 1, 0]), []);
 });

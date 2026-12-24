@@ -1,10 +1,10 @@
 import { GARMENT_LANES } from "./GARMENT_LANES";
 import type { IGarmentOutline } from "./IGarmentOutline";
-import type { IGarmentTube } from "./IGarmentTube";
+import type { IGarmentSection } from "./IGarmentSection";
 
 /** Take the outline of a section that is moved out from the body. */
 export function outlineGarmentSection(
-  { centre, radii }: Pick<IGarmentTube.IRow, "centre" | "radii">,
+  { centre, radii }: IGarmentSection,
   offset: number,
 ): IGarmentOutline {
   const corners = Array.from(

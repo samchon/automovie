@@ -8,7 +8,7 @@ import type {
   IAutoMovieMeshCrossing,
 } from "@automovie/interface";
 
-import { wearerContainsAnyPoint } from "../garment-wear/wearerContainsAnyPoint";
+import { prepareGarmentDistance } from "../garment-wear/prepareGarmentDistance";
 
 const { locateMeshGap, prepareMeshGapSurface } = AutoMovieGeometryMeshSeparationOperations;
 
@@ -36,6 +36,14 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
     beneath,
   );
   let surface: ReturnType<typeof surfaceOf> | undefined;
+  let nearest: ReturnType<typeof prepareGarmentDistance> | undefined;
+  /** Whether some vertex of a cloth lies in the body. */
+  function reachesInto({ positions }: IAutoMovieMesh): boolean {
+    nearest ??= prepareGarmentDistance(inner, false);
+    for (let i: number = 0; i < positions.length; i += 3)
+      if (nearest([positions[i]!, positions[i + 1]!, positions[i + 2]!]).gap < 0) return true;
+    return false;
+  }
   return (outer) => {
     const cloth: IAutoMovieMesh = meshOf(outer);
     let touched: readonly number[] = [];
@@ -50,8 +58,7 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
       .filter(({ coplanar }) => !coplanar);
     if (
       !crossings.length &&
-      !(solid &&
-      wearerContainsAnyPoint(inner, cloth.positions))
+      !(solid && reachesInto(cloth))
     ) {
       const { distance, first } = locateMeshGap(
         surfaceOf(cloth),

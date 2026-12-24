@@ -5,10 +5,8 @@ import type { IAutoMovieGarmentFabric } from "./IAutoMovieGarmentFabric";
 /**
  * What a cut garment is worn on, in metres with `+Y` up. The pieces stand about
  * the wearer as its hip joints face, or with the front along `+Z` and the left
- * along `+X` for a stand without joints.
- *
- * @todo Waits for the engine to place cloth around a closed curve that any
- *   wearer declares. Then that curve replaces the named parts here.
+ * along `+X` for a stand without joints. A piece goes round a part that the wearer states
+ * in `rings`.
  */
 export interface IAutoMovieGarmentSupport {
   /** The body or stand that bears the cloth, without moving. */

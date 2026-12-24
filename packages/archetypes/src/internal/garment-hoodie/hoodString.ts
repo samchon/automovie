@@ -31,11 +31,11 @@ export function hoodString(
           pivot: { x: width, y: 0 },
           translation: {
             x: (side === "left" ? 1 : -1) * GARMENT_STAND.middle,
-            y: GARMENT_STAND.hood,
+            y: up ? GARMENT_STAND.hood : 0,
             z: GARMENT_STAND.lapel,
           },
           turn: { y: 180 },
-          around: up ? "head" : "nape",
+          around: "trunk",
           layer: 1,
         },
         runs: [

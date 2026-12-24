@@ -101,11 +101,10 @@ test("a piece that starts deep inside the body is told by its own name", (): voi
   assert.ok(result.errors.some(({ axis, reason }) => axis === "pieces[patch].placement" && /inside the body/u.test(reason)));
 });
 
-test("a wrapped piece asks its wearer for the joints of the part it goes round, and stands flat without them", (): void => {
-  const sleeve: IAutoMovieGarmentCut = { ...patch, placements: { patch: { ...patch.placements["patch"]!, around: "leftArm" } } };
-  const lower = { x: 0.5, y: 0, z: 0 };
-  const result = wearGarment(sleeve, { ...support, wearer: { ...block, joints: { leftUpperArm: { x: 0.2, y: 0, z: 0 }, leftLowerArm: lower } } }, left);
+test("a piece asks its wearer for the ring that it goes round, and begins flat without it", (): void => {
+  const blanket: IAutoMovieGarmentCut = { ...patch, placements: { patch: { ...patch.placements["patch"]!, around: "barrel" } } };
+  const result = wearGarment(blanket, support, left);
   assert.ok(!result.success);
   assert.ok(result.value);
-  assert.ok(result.errors.some(({ axis, reason }) => axis === "pieces[patch].placement.around" && reason.endsWith("no joint leftHand")));
+  assert.ok(result.errors.some(({ axis, reason }) => axis === "pieces[patch].placement.around" && reason.includes("no ring \"barrel\"")));
 });

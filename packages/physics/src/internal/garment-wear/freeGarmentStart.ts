@@ -9,8 +9,6 @@ import { untangleGarmentStart } from "./untangleGarmentStart";
  * Move a cloth off what lies below it and out of itself, so that everything is on its own side when it begins to
  * move.
  *
- * What lies too deep to tell the way out stays.
- *
  * @param topology The cloth, sewn or in pieces.
  * @param points World `XYZ` triples per particle, moved in place.
  * @param surfaces The body, then the garments worn on it, the innermost first.

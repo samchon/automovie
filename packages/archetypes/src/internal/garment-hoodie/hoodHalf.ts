@@ -36,16 +36,25 @@ export function hoodHalf(props: {
     id: `${side}.hood`,
     grain: { x: 0, y: 1 },
     mirror: side === "right",
-    // A quarter of its girth is more than half the width of any head.
-    placement: {
-      translation: {
-        x: head(out / 4),
-        y: GARMENT_STAND.hood,
-        z: { at: 0, plus: { [base]: 1 / 2 } },
-      },
-      turn: { y: out * 90 },
-      around: up ? "head" : "nape",
-    },
+    placement: up
+      ? {
+          // A quarter of its girth is more than half the width of any head.
+          translation: {
+            x: head(out / 4),
+            y: GARMENT_STAND.hood,
+            z: { at: 0, plus: { [base]: 1 / 2 } },
+          },
+          turn: { y: out * 90 },
+          around: "head",
+        }
+      : {
+          // Turned over behind, it hangs down the back with its outer side to the wearer.
+          pivot: "nape",
+          translation: { x: out * GARMENT_STAND.middle, y: 0, z: GARMENT_STAND.bodice.back - GARMENT_STAND.hood },
+          turn: { z: 180 },
+          around: "trunk",
+          layer: 1,
+        },
     points: [
       {
         type: "shift",
