@@ -6,7 +6,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 // its exterior half-space by convexity, including between the joints.
 export function externalRun(
   points: IAutoMovieVector3[], path: readonly IAutoMovieVector3[],
-  ring: readonly IAutoMovieVector3[], sign: number, loose: boolean,
+  ring: readonly IAutoMovieVector3[], sign: number, loose: boolean, missed: (reason: string) => void,
 ): void {
   const count: number = points.length - 1;
   const ringCount: number = ring.length;
@@ -69,14 +69,15 @@ export function externalRun(
   }
   if (count === 1) {
     // A single straight piece has no shared joint. Keep its direction
-    // and length on the supporting line, or refuse a lost free-run end.
+    // and length on the supporting line, and tell a lost free-run end.
     const nx: number = nxArr[0]!;
     const nz: number = nzArr[0]!;
     const p0: IAutoMovieVector3 = points[0]!;
     const p1: IAutoMovieVector3 = points[1]!;
     const rawLift: number = bounds[0]! - (nx * p0.x + nz * p0.z);
     const lift: number = rawLift > 0 ? rawLift : 0;
-    if (loose && lift > 0) throw new RangeError("Add strap segments to preserve the last contact");
+    if (loose && lift > 0)
+      missed(`One straight bar that clears the part ends ${lift} m from the last contact. More segments end there.`);
     points[0] = { x: p0.x + nx * lift, y: p0.y, z: p0.z + nz * lift };
     points[1] = { x: p1.x + nx * lift, y: p1.y, z: p1.z + nz * lift };
     return;
@@ -95,7 +96,10 @@ export function externalRun(
     // CPP/Tests/TestOffsets.cpp:378-395. Each unit normal projects their
     // sum to 1 + a.b. Use the larger of the two required offsets.
     const divisor: number = 1 + (ax * bx + az * bz);
-    if (divisor <= 0) throw new RangeError("Add strap segments to separate opposing supports");
+    if (divisor <= 0) {
+      missed(`Two bars that meet run back on each other and pass through the part by up to ${shift} m. More segments go round it.`);
+      continue;
+    }
     const scale: number = shift / divisor;
     points[i] = { x: p.x + (ax + bx) * scale, y: p.y, z: p.z + (az + bz) * scale };
   }

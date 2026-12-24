@@ -63,7 +63,8 @@ test("renames a part and a contact whatever field names them", (): void => {
     }],
   }, none());
   const straps = model.parts.filter(({ id }) => id.startsWith("strap"));
-  assert.deepEqual(straps.map(({ shape }) => shape.type === "strap" && [shape.round, shape.plane.part, shape.to.part]),
+  assert.deepEqual(straps.map(({ shape }) =>
+    shape.type === "strap" && "round" in shape && [shape.round, shape.plane.part, shape.to.part]),
     [["post-0", "post-0", "post-0"], ["post-1", "post-1", "post-1"]]);
   assert.deepEqual(model.sites.filter(({ footrests }) => footrests).map(({ id, footrests }) => [id, footrests]),
     [["seat0", { left: "rest0", right: "floor" }], ["seat1", { left: "rest1", right: "floor" }]]);

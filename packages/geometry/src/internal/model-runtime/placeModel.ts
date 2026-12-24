@@ -10,7 +10,9 @@ import { extrusionRings } from "../model-form/extrusionRings";
 import { torusPlan } from "../model-form/torusPlan";
 import { scatteredForm } from "../model-pattern/scatteredForm";
 import { foliageForm } from "../model-vegetation/foliageForm";
+import type { TellWrap } from "../model-wrapping/TellWrap";
 import { drapeForms } from "../model-wrapping/drapeForms";
+import { overForms } from "../model-wrapping/overForms";
 import { strapForms } from "../model-wrapping/strapForms";
 import { movedSkin } from "../model-skin/movedSkin";
 import { skinForm } from "../model-skin/skinForm";
@@ -241,7 +243,20 @@ export function placeModel(
     if (shape.type === "strap" || shape.type === "drape") {
       if (link) issues.tell("model.assembly", "unsupported", path(link),
         `Wrapped part ${name} already determines its placement`, name);
-      const forms = shape.type === "strap" ? strapForms(shape, place, anchor) : drapeForms(shape, place, anchor);
+      const own: Path = ["parts", index, "shape"];
+      const tell: TellWrap = (kind, field, reason, value = null) =>
+        issues.tell("model.assembly", kind, [...own, field], reason, value);
+      let forms: readonly IModelForm[];
+      if (shape.type === "drape") forms = drapeForms(shape, place, anchor, tell);
+      else if ("over" in shape) {
+        if ("round" in shape)
+          tell("conflict", "round", "A strap states one way: round a part in a plane, or over parts. It is drawn over them.", name);
+        // What a strap cannot lie on is left out, and it lies on the rest.
+        forms = overForms(shape,
+          (id, i) => issues.attempt("model.assembly", [...own, "over", "parts", i], () => place(id)),
+          (at, i) => issues.attempt("model.assembly", [...own, "over", "anchors", i], () => anchor(at)), tell);
+        if (issues.blocked.has(name)) throw issues.lost(name);
+      } else forms = strapForms(shape, place, anchor, tell);
       const item: IModelPlacement = { element, forms, frame: identity() };
       placed.set(name, item);
       return item;

@@ -74,8 +74,18 @@ export namespace IAutoMovieModelReader {
     >;
   };
 
-  /** Unsupported services and exhausted proofs remain distinguishable. */
-  export type Finding = AutoMovieCompilerFindingKind | "service" | "uncertain" | "closure" | "contact" | "stretch";
+  /**
+   * Unsupported services and exhausted proofs remain distinguishable.
+   *
+   * `missed` is a value that comes as near to the declaration as it can and tells
+   * by how much it differs. `undecided` is a declaration that leaves two ways open,
+   * of which one is taken, and `conflict` one that states two things that
+   * cannot both hold.
+   */
+  export type Finding =
+    | AutoMovieCompilerFindingKind
+    | "service" | "uncertain" | "closure" | "contact" | "stretch"
+    | "missed" | "undecided" | "conflict";
 
   /** Name exactly the tables and sites needed across the caller's reads. */
   export interface IPreparation {

@@ -97,7 +97,17 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
       toward: modelAxesField(null),
       from: MODEL_ANCHOR_FIELD,
       to: MODEL_ANCHOR_FIELD,
+      over: {
+        fields: {
+          parts: MODEL_PLACE.parts,
+          anchors: { list: MODEL_ANCHOR_FIELD },
+          closed: MODEL_PLACE.fixed,
+          taut: MODEL_PLACE.fixed,
+        },
+      },
       radius: MODEL_PLACE.metres,
+      width: MODEL_PLACE.metres,
+      thickness: MODEL_PLACE.metres,
       gap: MODEL_PLACE.metres,
       segments: MODEL_PLACE.ratio,
       loose: MODEL_PLACE.fixed,

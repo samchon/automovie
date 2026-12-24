@@ -3,6 +3,7 @@ import type {
   IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IModelForm } from "../model-form/IModelForm";
 import { preparePhysicalShapeSupport } from "../physical-shape-reads/preparePhysicalShapeSupport";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
@@ -59,11 +60,14 @@ export function modelAnchor(
   if (anchor.align) {
     const { min, max } = bounds();
     const shape = placed?.element.shape;
-    if (shape && (shape.type === "strut" || shape.type === "oval" || (shape.type === "strap" && forms.length === 1))) {
+    if (shape && (shape.type === "strut" || shape.type === "oval" ||
+      (shape.type === "strap" && "radius" in shape && forms.length === 1))) {
       const geometry = forms[0]!.geometry;
       const height = geometry.type === "primitive" && "height" in geometry.shape ? geometry.shape.height
-        : Math.hypot(...(["x", "y", "z"] as const).map((key) =>
-          (shape.to.offset?.[key] ?? 0) - (shape.from.offset?.[key] ?? 0)));
+        : shape.type === "strap" ? max.y - min.y
+        : hypotBinary64((shape.to.offset?.x ?? 0) - (shape.from.offset?.x ?? 0),
+          (shape.to.offset?.y ?? 0) - (shape.from.offset?.y ?? 0),
+          (shape.to.offset?.z ?? 0) - (shape.from.offset?.z ?? 0));
       min.y = -height / 2;
       max.y = height / 2;
     }
