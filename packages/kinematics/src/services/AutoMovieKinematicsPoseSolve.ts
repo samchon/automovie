@@ -110,6 +110,15 @@ export namespace AutoMovieKinematicsPoseSolve {
      */
     readonly rates: IRates | null;
 
+    /**
+     * Numbers of the bodies that pass this second with one rate for both of its sides. A
+     * coordinate of theirs that stands at an end of its range has the rate 0 there, since any
+     * other one would lead beyond the end on one side. A body that is absent may leave the end
+     * with a speed, as one that begins or ends here or has another rate on each side. Absent,
+     * no body passes.
+     */
+    readonly passing?: Int32Array;
+
     /** Greatest number of rounds. */
     readonly rounds: number;
   }

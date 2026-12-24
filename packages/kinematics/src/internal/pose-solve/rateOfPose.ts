@@ -82,10 +82,22 @@ export function rateOfPose(problem: IPoseProblem, state: IPoseState, hold: IPose
   const base: Float64Array = near.map((rate: number, unknown: number): number => (freedoms[unknown]!.cost * rate) / bends[unknown]!);
   const speeds = speedRows(problem, state.pose);
 
-  const { rows, pressed, atLeast, atMost } = hold;
+  // A curve that passes the end of a range with one rate only touches it, so it has the rate 0 there.
+  // What the greatest speed leaves from a neighbour is no end of a range and does not count.
+  const { rows, atLeast, atMost } = hold;
+  const touched = (unknown: number, most: boolean): boolean => {
+    const { body, coordinate } = freedoms[unknown]!;
+    return (most ? atMost : atLeast)[unknown] === 1 && coordinate >= 0 && props.passing?.includes(bodies[body]!.body) === true
+      && state.box.limits[most ? freedoms.length + unknown : unknown]?.field !== "speed";
+  };
+  const pressed: Int8Array = hold.pressed.map((side: number, unknown: number): number =>
+    (side !== 0 ? side : touched(unknown, true) ? 1 : touched(unknown, false) ? -1 : 0));
   const kept = rows.filter(({ presses, row }) => presses && row?.drift !== null);
-  const asked: readonly (readonly IRateRow[])[] = rateRows(problem, state, hold, speeds);
-  let plain: boolean = rests && speeds.length === 0 && props.rates === null;
+  const asked: readonly (readonly IRateRow[])[] = rateRows(problem, state, { ...hold, pressed }, speeds);
+  // Rows of the ranges and of the limits of several coordinates that a passing body only touches.
+  const touches: boolean = pressed.some((side: number, unknown: number): boolean => side !== hold.pressed[unknown])
+    || asked[0]!.slice(freedoms.length).some(({ least }) => least === 0);
+  let plain: boolean = rests && !touches && speeds.length === 0 && props.rates === null;
   const free: Uint8Array = Uint8Array.from(pressed, (side: number): number => (side === 0 ? 1 : 0));
   const changes: readonly Float64Array[] = kept.map(({ change }) => change);
   const balance = plain ? prepareBalance(changes, bends, free) : null;

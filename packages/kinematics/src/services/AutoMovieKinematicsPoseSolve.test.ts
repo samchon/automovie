@@ -446,6 +446,34 @@ describe("The pose of one moment", (): void => {
     }
   });
 
+  test("a coordinate that touches the end of its range rests there while its body passes with one rate", (): void => {
+    let inward: number = 0;
+    for (const [joint, field, sign] of [[0, "most", 1], [2, "least", -1]] as const)
+      for (const [vy, vz] of [[0.3, 0.2], [-0.3, -0.2], [0.1, -0.4], [-0.1, 0.4]] as const) {
+        const rig: IAutoMovieRig = plane(LENGTHS, { [joint]: { range: { least: -170, most: 170, [field]: BASE[joint]! } } });
+        const stated = stateBodies({
+          bodies: [{ rig, fixed: true, values: joints(BASE) }, { rig: GROUND_RIG, id: "mark", fixed: true, place: place(0, ...endOf(BASE)) }],
+          statements: [wishFrame({ id: "asked", around: frame("mark"), of: frame("plane", "tip"), hold: { y: 0, z: 0 } })],
+        });
+        const near: IAutoMovieResolvedPose = { bodies: stated.pose.bodies.map((one) => ({
+          ...one, velocity: { linear: one.body === 1 ? { x: 0, y: vy, z: vz } : { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } }, rates: new Float64Array(one.values.length),
+        })) };
+        const [ends, passes] = [ask(stated, { near }), ask(stated, { near, passing: Int32Array.of(0) })].map((solved) => {
+          const rates: Float64Array | null = solved.pose.bodies[0]!.rates;
+          assert.ok(rates !== null);
+          const [then, later] = [-1e-4, 1e-4].map((seconds) => endOf(valuesOf(solved).map((value, index) => value + seconds * rates[index]!)));
+          close((later![0] - then![0]) / 2e-4, vy, 1e-4);
+          close((later![1] - then![1]) / 2e-4, vz, 1e-4);
+          return rates[joint]! * sign;
+        });
+        // One that begins or ends here may leave the end inward, and one that passes may not.
+        assert.ok(ends! <= 1e-9);
+        if (ends! < -1) ++inward;
+        close(passes!, 0, 1e-9, `joint ${joint}, ${vy} ${vz}`);
+      }
+    assert.ok(inward >= 2, "no rate that leads inward was tried");
+  });
+
   test("a pose stays the easiest with its rates, also where it is not firm and where a speed is wanted", (): void => {
     /** A chain, the turns that it departs from, the cost of each and the places of its end. */
     interface IBent {

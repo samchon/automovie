@@ -22,14 +22,15 @@ const DIRECTIONS: Readonly<Record<string, readonly string[]>> = {
 /**
  * State what the rates have to keep at a finished pose, by the ranks.
  *
- * An unknown or a wish at its bound may go inward, and one that presses there stays. A wanted
+ * An unknown or a wish at its bound may go inward, and one that presses there stays. So does a
+ * limit of several coordinates that is reached by a body that passes with one rate. A wanted
  * speed counts at the rank of its statement, after all places of that rank. Where a goal wants
  * a speed, that speed says how its frame goes on and not the rate of its held place, so the
  * same directions of the same goal ask nothing beside it. The bounds that the caller has for
  * the rates come after every wish.
  */
 export function rateRows(
-  { props, ranks, freedoms }: IPoseProblem,
+  { props, ranks, freedoms, bodies }: IPoseProblem,
   { rows, box }: IPoseState,
   { rows: held, pressed, atLeast, atMost }: IPoseHold,
   speeds: readonly ISpeedRow[],
@@ -53,9 +54,10 @@ export function rateRows(
       };
     }),
     ...box.lines.filter(({ room }) => room <= REACHED).map(({ terms, limit }): IRateRow => {
+      const passes: boolean = limit?.field !== "speed" && terms.every(([unknown]) => props.passing?.includes(bodies[freedoms[unknown]!.body]!.body) === true);
       const change: Float64Array = new Float64Array(count);
       for (const [unknown, share] of terms) change[unknown] = change[unknown]! + share;
-      return { change, least: -Infinity, most: 0, weight: 1, speed: null, behind: [null, limit] };
+      return { change, least: passes ? 0 : -Infinity, most: 0, weight: 1, speed: null, behind: [null, limit] };
     }),
   ]];
   for (const [index, { phase, rank }] of ranks.entries()) {
