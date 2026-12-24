@@ -35,11 +35,7 @@ For intermediate iterations, capture only the affected regions and unaffected ne
 
 Record the public reference's asset revision, frame, pose and scale with each comparison.
 
-## Shared connections
-
-Before full-figure captures, inspect profiles, blends, clearances and compiler findings on both sides of the [connection](../construction/connections.md).
-
-Compare matched views at nominal inputs and at perturbations near each boundary of the supported range.
+Before full-figure captures, inspect both sides of each changed [connection](../construction/connections.md#check-a-connection), at nominal inputs and near each boundary of the supported range.
 
 ## Profile skin preparation
 
