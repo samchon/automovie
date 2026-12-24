@@ -11,7 +11,7 @@ import { cutGarment } from "./cutGarment";
 
 /** Standalone cuts and dressing requests share the same registered definition. */
 export const CUT_QUERY: IAutoMovieCompilerRegistry.IDefinition<
-  ICutInput, IAutoMovieGarmentCut, IAutoMovieModelReader.Finding
+  ICutInput, IAutoMovieGarmentCut, IAutoMovieModelReader.Finding, IAutoMovieGarmentCut | null
 > = {
   name: "garment.cut",
   execute(

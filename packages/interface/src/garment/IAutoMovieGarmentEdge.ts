@@ -33,7 +33,7 @@ export interface IAutoMovieGarmentEdge {
   /** @minLength 1 */
   readonly opening?: string;
   readonly notches?: readonly IAutoMovieGarmentNotch[];
-  /** Stretches that nothing is sewn to any more, since the cut left out the opening there. Absent: none. */
+  /** Stretches that nothing is sewn to, such as where the cut left out an opening or a seam. Absent: none. */
   readonly loose?: readonly IAutoMovieGarmentEdge.ILoose[];
 }
 export namespace IAutoMovieGarmentEdge {
@@ -43,7 +43,10 @@ export namespace IAutoMovieGarmentEdge {
     readonly from: number;
     /** Share of the arc length at which it ends, after `from`. */
     readonly to: number;
-    /** Piece and opening that were left out, as `piece.opening`. The rim bears this name here. */
+    /**
+     * The name that the rim bears here: that of an opening that was left out, as
+     * `piece.opening`, that of a seam or an overlay, or `piece.edge` where nothing was stated.
+     */
     readonly opening: string;
   }
 }

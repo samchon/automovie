@@ -10,10 +10,10 @@ import { familyFinding } from "../family/familyFinding";
 import type { ICutInput } from "./ICutInput";
 
 // GarmentCode d44962997902 pygarment/garmentcode/params.py:11–54.
-// Dependents see earlier figures only. An unresolved figure invalidates
-// its readers without hiding failures in other branches of the draft.
+// Dependents see earlier figures only. An unresolved figure has no value, so
+// what reads it has none either. The figures that do not read it keep theirs.
 export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieResult<
-  Map<string, number>, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null
+  Map<string, number>, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>
 > {
   const values: Map<string, number> = new Map();
   const failed: Set<string> = new Set();
@@ -42,7 +42,7 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
     else values.set(figure.id, value);
   }
   return errors.length
-    ? { success: false, value: null, errors }
+    ? { success: false, value: values, errors }
     : { success: true, value: values };
 
   function evaluate(
@@ -145,7 +145,10 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
             tied = true;
           }
         }
-        return ok && !tied ? answer : null;
+        if (ok && tied)
+          errors.push(familyFinding("garment.figures", "conflict", [...path, "values"], least,
+            "Several values share the least key. The first of them is taken.", "Give each value a key of its own."));
+        return ok ? answer : null;
       }
       case "least":
       case "most":

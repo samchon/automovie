@@ -118,7 +118,10 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly value: IAutoMovieGarmentDeclaration.Formula;
   }
 
-  /** Resolve references to earlier figures. Refuse a missing value or nonfinite result. */
+  /**
+   * Resolve references to earlier figures. A finding tells a missing value or a result that
+   * is not finite. That figure has no value then, and what reads it is left out of the cut.
+   */
   export type Formula =
     | number
     | string

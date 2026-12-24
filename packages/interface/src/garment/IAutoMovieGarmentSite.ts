@@ -113,7 +113,7 @@ export namespace IAutoMovieGarmentSite {
    * An opening that is only part of a rim, such as the hem of an open coat, is
    * closed by a straight line between its ends, and its first run is the one at
    * the end that has the cloth to its left. An opening in separate parts has no
-   * one frame and is refused.
+   * one frame, so the site is left out and a finding tells it.
    */
   export interface IOpening {
     readonly type: "opening";

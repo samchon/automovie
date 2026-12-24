@@ -14,6 +14,7 @@ import { labelDisjointSet } from "../disjoint-set/labelDisjointSet";
 import { planarCross } from "../planar-intersection/planarCross";
 import type { ICutRun } from "./ICutRun";
 import type { ICutStitch } from "./ICutStitch";
+import { CutFault } from "./CutFault";
 import { cutEdges } from "./cutEdges";
 import { cutInnerDarts } from "./cutInnerDarts";
 import { cutLay } from "./cutLay";
@@ -31,6 +32,11 @@ import { cutStitch } from "./cutStitch";
 import { cutTriangles } from "./cutTriangles";
 import { splitSharedChords } from "./splitSharedChords";
 
+/**
+ * Sew the drawn pieces together and divide their cloth into faces.
+ *
+ * @throws {CutFault} Names the fold, overlay, seam or closure that the cloth cannot have.
+ */
 export function sewPanels(
   pieces: readonly IAutoMovieGarmentPanel[],
   seams: readonly IAutoMovieGarmentSeam[],
@@ -52,7 +58,7 @@ export function sewPanels(
   for (const piece of pieces) {
     const edges: Map<string, ICutRun> = new Map();
     const drawn = folds.filter((fold) => fold.panel === piece.id && !fold.runs)
-      .map((fold) => ({ fold, ...cutMarks(`Fold ${fold.id}`, fold.points, piece, near) }));
+      .map((fold) => ({ fold, ...CutFault.of(fold, () => cutMarks(`Fold ${fold.id}`, fold.points, piece, near)) }));
     lines.set(piece.id, drawn);
     for (const edge of piece.edges)
       edges.set(edge.id, cutRun(piece, edge, near, piece.spacing ?? spacing, drawn.flatMap((
@@ -76,10 +82,10 @@ export function sewPanels(
     const next: number = waiting.findIndex(({ runs: sewn }) =>
       !waiting.some(({ panel }) => sewn.some((span) => span.panel === panel)));
     if (next < 0)
-      throw new RangeError(`Overlays ${waiting.map(({ id }) => id).join(", ")} lie on each other in a circle`);
+      throw new CutFault(waiting.at(-1)!, `Overlays ${waiting.map(({ id }) => id).join(", ")} lie on each other in a circle`);
     const [overlay] = waiting.splice(next, 1);
     const piece = pieces.find(({ id }) => id === overlay!.panel)!;
-    const { pairs, lines: drawn } = cutLay(overlay!, piece, runs, near);
+    const { pairs, lines: drawn } = CutFault.of(overlay!, () => cutLay(overlay!, piece, runs, near));
     for (const { points } of drawn)
       cutLips(piece, points, runs.get(piece.id)!, near);
     laid.set(overlay!.id, pairs);
@@ -95,7 +101,7 @@ export function sewPanels(
         cutMark(runs.get(panel)!.get(run)!, share);
     }
   const pairs: ICutStitch[] = seams.map(
-    (seam: IAutoMovieGarmentSeam): ICutStitch => cutStitch(seam, runs),
+    (seam: IAutoMovieGarmentSeam): ICutStitch => CutFault.of(seam, () => cutStitch(seam, runs)),
   );
   for (const piece of runs.values())
     for (const run of piece.values()) cutOpening(run);
@@ -162,15 +168,15 @@ export function sewPanels(
       [...open, ...edging].flatMap(([a, b]) => [`${a}:${b}`, `${b}:${a}`]),
     );
     const fold = (
-      { id: name }: IAutoMovieGarmentCut.IFold,
+      one: IAutoMovieGarmentCut.IFold,
       line: readonly [number, number][],
     ): void => {
       const crease: [number, number][] = line.filter(
         ([a, b]) => !loose.has(`${a}:${b}`),
       );
       if (!crease.length)
-        throw new RangeError(`Fold ${name} has no cloth on both sides`);
-      creases.set(name, crease);
+        throw new CutFault(one, `Fold ${one.id} has no cloth on both sides`);
+      creases.set(one.id, crease);
     };
     for (const [i, line] of drawn.entries()) {
       if (line.stations)
@@ -200,7 +206,7 @@ export function sewPanels(
       const index: number = flat.findIndex((p, i) =>
         panels[i] === site.panel && Math.hypot(p.x - site.point.x, p.y - site.point.y) <= 2 * near);
       if (index < 0)
-        throw new RangeError(`Missing material site for closure ${closure.id}`);
+        throw new CutFault(closure, `Missing material site for closure ${closure.id}`);
       return index;
     };
     return { id: closure.id, left: find(closure.left), right: find(closure.right) };
@@ -208,16 +214,19 @@ export function sewPanels(
   const links: [number, number][] = [];
   const stitches: IAutoMovieGarmentStitch[] = [];
   const names: Set<string> = new Set();
-  for (const pair of pairs) {
+  for (const [i, pair] of pairs.entries()) {
+    // The stitches after the seams are those of the darts.
+    const fault = (message: string): RangeError =>
+      seams[i] ? new CutFault(seams[i], message) : new RangeError(message);
     if (!pair.id || names.has(pair.id))
-      throw new RangeError(`Repeated stitch ${pair.id}`);
+      throw fault(`Repeated stitch ${pair.id}`);
     names.add(pair.id);
     const a: number[] = pair.a.map((v: { index: number }): number => v.index);
     const b: number[] = pair.b.map((v: { index: number }): number => v.index);
-    for (const [i, v] of a.entries()) {
-      if (v < 0 || b[i]! < 0)
-        throw new RangeError(`A stitch crosses a dart on ${pair.id}`);
-      links.push([v, b[i]!]);
+    for (const [k, v] of a.entries()) {
+      if (v < 0 || b[k]! < 0)
+        throw fault(`A stitch crosses a dart on ${pair.id}`);
+      links.push([v, b[k]!]);
     }
     stitches.push({ id: pair.id, a, b, notches: pair.notches });
   }
@@ -227,12 +236,11 @@ export function sewPanels(
     if (!ids.has(label)) ids.set(label, ids.size);
     return ids.get(label)!;
   });
-  const sewn: IAutoMovieGarmentTopology.IOverlay[] = overlays.map((
-    { id, side },
-  ) => {
+  const sewn: IAutoMovieGarmentTopology.IOverlay[] = overlays.map((overlay) => {
+    const { id, side } = overlay;
     const { a, b } = laid.get(id)!;
     if ([...a, ...b].some(({ index }) => index < 0))
-      throw new RangeError(`Overlay ${id} crosses a dart of its own piece`);
+      throw new CutFault(overlay, `Overlay ${id} crosses a dart of its own piece`);
     // Where a seam joins the two places already, as at the end of a lip from which a bag
     // hangs, they are one particle and nothing is left to hold.
     const pairs: [number, number][] = a.map(({ index }, i): [number, number] => [index, b[i]!.index])

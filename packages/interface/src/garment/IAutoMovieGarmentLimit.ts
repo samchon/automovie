@@ -1,6 +1,9 @@
 import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaration";
 
-/** One figure of a garment with the range its family admits. */
+/**
+ * One figure of a garment with the range its family admits. A figure outside it is cut as
+ * it is stated, and a finding names it.
+ */
 export interface IAutoMovieGarmentLimit {
   /** The parameter that a finding names. */
   readonly path: string;

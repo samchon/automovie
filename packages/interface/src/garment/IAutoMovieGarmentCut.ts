@@ -21,7 +21,7 @@ export interface IAutoMovieGarmentCut {
   /** Value of each figure and each unknown. */
   readonly solution: Readonly<Record<string, number>>;
 
-  /** The declared seams. The sewn surface also lists a stitch for each dart. */
+  /** The declared seams that this cut sews. The sewn surface also lists a stitch for each dart. */
   readonly seams: readonly IAutoMovieGarmentSeam[];
 
   readonly closures: readonly IAutoMovieGarmentClosure[];
@@ -38,10 +38,10 @@ export interface IAutoMovieGarmentCut {
   /** What the garment states of its cloth beside its density. Absent: nothing was measured. */
   readonly fabric?: IAutoMovieGarmentDeclaration["fabric"];
 
-  /** The sewn mid-surface, or `null` without a density. */
+  /** The sewn mid-surface, or `null` without a density or where the pieces cannot be sewn, which a finding tells. */
   readonly topology: IAutoMovieGarmentTopology | null;
 
-  /** The declared supports, in declared order. */
+  /** The declared supports that this cut has, in declared order. */
   readonly holds: readonly IAutoMovieGarmentCut.IHold[];
 
   /** The declared sites this cut has, in declared order. */
