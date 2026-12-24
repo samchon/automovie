@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { GARDEN_TOOLS_BANDS } from "../../../internal/garden-tools/GARDEN_TOOLS_BANDS";
+import { GARDEN_TOOLS_COLORS } from "../../../internal/garden-tools/GARDEN_TOOLS_COLORS";
+import { GARDEN_TOOLS_FORMS } from "../../../internal/garden-tools/GARDEN_TOOLS_FORMS";
 import { GARDEN_TOOLS_REFERENCE } from "../../../internal/garden-tools/GARDEN_TOOLS_REFERENCE";
 import { GARDEN_TOOLS_UNITS } from "../../../internal/garden-tools/GARDEN_TOOLS_UNITS";
 import { createGardenToolArchetype } from "../../../internal/garden-tools/createGardenToolArchetype";
@@ -25,8 +27,9 @@ export namespace AutoMovieArchetypeGardenTool {
    * the same plant on its bare root ball, and a `nurseryPot` the pot without
    * it, so a shot that lifts a plant out takes one of each.
    *
-   * @param params Source location, the required kind, optional scene ID and
-   *   that kind's measurements, metres, kilograms and degrees.
+   * @param params Source location, the required kind, optional scene ID, that
+   *   kind's measurements in metres, kilograms and degrees, and what differs
+   *   from its {@link FORMS} and {@link COLORS}.
    * @param seed Compiler seed for any optional measurement.
    * @returns A model declaration for the compiler.
    */
@@ -146,9 +149,184 @@ export namespace AutoMovieArchetypeGardenTool {
     | SeedlingPlugDimension
     | NurseryPotDimension;
 
+  /** A place along a lengthwise part and its size there. */
+  export interface IStation {
+    /** Share of the part's length, from its rear end. */
+    along: number;
+
+    /** Share of the part's full cross size there. */
+    size: number;
+  }
+
+  /** A point of a trowel's cross section. */
+  export interface ITroughPoint {
+    /** Share of the blade's width to the side of its middle. */
+    across: number;
+
+    /** Share of the blade's depth above its lowest line. */
+    up: number;
+  }
+
+  /** A point of a shears' blade or of a leaf's edge. */
+  export interface IBladePoint {
+    /** Share of the length forward of the pivot or of the leaf's foot. */
+    along: number;
+
+    /** Share of the width toward `+X`, or away from the leaf's middle. */
+    across: number;
+  }
+
+  /** One section of a shears' grip. */
+  export interface IGripStation {
+    /** Share of the grip's length behind its front end. */
+    back: number;
+
+    /** Share of the grip's full width and thickness. */
+    size: number;
+
+    /** The section's middle beside the pivot, as a share of `handleSpread`. */
+    out: number;
+  }
+
+  /** Leaves at one height of a stem, evenly round it. */
+  export interface IWhorl {
+    /** Share of the stem's height. */
+    up: number;
+
+    /** Share of the full leaf length and width. */
+    size: number;
+
+    /** Number of leaves. */
+    count: number;
+
+    /** Bearing of the first leaf from `+Z` toward `+X`, degrees. */
+    turn: number;
+  }
+
+  /** Proportions of a hand trowel. */
+  export interface IHandTrowelForm {
+    /** The handle's sections from its rear end, two or more. */
+    handle: readonly IStation[];
+
+    /** The scoop's sections from the neck to the tip, two or more. */
+    scoop: readonly IStation[];
+
+    /** The scoop's cross section from `-X` to `+X`, its lowest point at `up` 0. */
+    trough: readonly ITroughPoint[];
+
+    /** Density of the steel relative to the handle. */
+    steelDensity: number;
+  }
+
+  /** Proportions of pruning shears. */
+  export interface IPruningShearsForm {
+    /** The grips' sections from their rear end to their front, two or more. */
+    grip: readonly IGripStation[];
+
+    /** A grip's cut corners as a share of its thickness, below one half. */
+    gripCut: number;
+
+    /** The held line beside the pivot, as a share of `handleSpread`. */
+    gripHold: number;
+
+    /** Half of a tang's width as a share of the grip's. */
+    tang: number;
+
+    /** Where a tang's outer side meets the blade, as a share of its length. */
+    tangOuter: number;
+
+    /** Where a tang's inner side meets the blade, as a share of its length. */
+    tangInner: number;
+
+    /** The turning blade's cutting edge from the pivot to before its tip. */
+    edge: readonly IBladePoint[];
+
+    /** The turning blade's tip beside the pivot, as a share of its width. */
+    tip: number;
+
+    /** The turning blade's back from behind its tip to the pivot. */
+    spine: readonly IBladePoint[];
+
+    /** The fixed blade's outline from the pivot round its tip and back. */
+    hook: readonly IBladePoint[];
+
+    /** Where a stem is cut, as a share of the blades' length. */
+    throat: number;
+
+    /** Diameter of the bolt's head as a share of the blades' width. */
+    bolt: number;
+
+    /** Height of the bolt's head as a share of a blade's thickness. */
+    boltHead: number;
+
+    /** Density of the steel relative to the padded grips. */
+    steelDensity: number;
+  }
+
+  /** Proportions of a nursery pot. */
+  export interface INurseryPotForm {
+    /** Height of the rim band's foot as a share of the pot's. */
+    rim: number;
+  }
+
+  /** Proportions of a seedling out of its pot. */
+  export interface ISeedlingPlugForm {
+    /** The leaves from the lowest whorl to the highest; none leaves it bare. */
+    whorls: readonly IWhorl[];
+
+    /** One side of a leaf from its foot to before its tip at the full length. */
+    leaf: readonly IBladePoint[];
+
+    /** A leaf's rise for each unit it reaches out. */
+    leafRise: number;
+
+    /** A leaf's thickness as a share of its width. */
+    leafThickness: number;
+
+    /** The held length of the stem above the soil, as a share of its height. */
+    hold: number;
+  }
+
+  /** Proportions of a seedling in its pot. */
+  export interface ISeedlingForm extends INurseryPotForm, ISeedlingPlugForm {
+    /** Density of the thin pot relative to the moist soil and the plant. */
+    potDensity: number;
+  }
+
+  /** The proportions of each kind. */
+  export interface IForms {
+    readonly handTrowel: Readonly<IHandTrowelForm>;
+    readonly pruningShears: Readonly<IPruningShearsForm>;
+    readonly seedling: Readonly<ISeedlingForm>;
+    readonly seedlingPlug: Readonly<ISeedlingPlugForm>;
+    readonly nurseryPot: Readonly<INurseryPotForm>;
+  }
+
+  /** The colored parts of each kind, as `#rrggbb`. */
+  export interface IColors {
+    readonly handTrowel: Readonly<Record<"handle" | "neck" | "blade", string>>;
+    readonly pruningShears: Readonly<
+      Record<"grip" | "fixedBlade" | "turningBlade" | "bolt", string>
+    >;
+    readonly seedling: Readonly<
+      Record<"pot" | "soil" | "stem" | "leaf", string>
+    >;
+    readonly seedlingPlug: Readonly<Record<"soil" | "stem" | "leaf", string>>;
+    readonly nurseryPot: Readonly<Record<"pot", string>>;
+  }
+
+  /** What an author may change of one kind's look. */
+  export interface ILook<K extends Kind> {
+    /** What differs from this kind's {@link FORMS}. */
+    form?: Partial<IForms[K]>;
+
+    /** What differs from this kind's {@link COLORS}, as `#rrggbb`. */
+    colors?: Partial<IColors[K]>;
+  }
+
   /** Source location, optional scene ID and trowel measurements. */
   export interface IHandTrowelParams
-    extends Record<HandTrowelDimension, number> {
+    extends Record<HandTrowelDimension, number>, ILook<"handTrowel"> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -161,7 +339,7 @@ export namespace AutoMovieArchetypeGardenTool {
 
   /** Source location, optional scene ID and pruning-shears measurements. */
   export interface IPruningShearsParams
-    extends Record<PruningShearsDimension, number> {
+    extends Record<PruningShearsDimension, number>, ILook<"pruningShears"> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -173,7 +351,8 @@ export namespace AutoMovieArchetypeGardenTool {
   }
 
   /** Source location, optional scene ID and potted-seedling measurements. */
-  export interface ISeedlingParams extends Record<SeedlingDimension, number> {
+  export interface ISeedlingParams
+    extends Record<SeedlingDimension, number>, ILook<"seedling"> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -186,7 +365,7 @@ export namespace AutoMovieArchetypeGardenTool {
 
   /** Source location, optional scene ID and bare-seedling measurements. */
   export interface ISeedlingPlugParams
-    extends Record<SeedlingPlugDimension, number> {
+    extends Record<SeedlingPlugDimension, number>, ILook<"seedlingPlug"> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -199,7 +378,7 @@ export namespace AutoMovieArchetypeGardenTool {
 
   /** Source location, optional scene ID and nursery-pot measurements. */
   export interface INurseryPotParams
-    extends Record<NurseryPotDimension, number> {
+    extends Record<NurseryPotDimension, number>, ILook<"nurseryPot"> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -238,4 +417,10 @@ export namespace AutoMovieArchetypeGardenTool {
     seedlingPlug: Readonly<Record<SeedlingPlugDimension, number>>;
     nurseryPot: Readonly<Record<NurseryPotDimension, number>>;
   }> = GARDEN_TOOLS_REFERENCE;
+
+  /** Each kind's authored proportions. */
+  export const FORMS: IForms = GARDEN_TOOLS_FORMS;
+
+  /** Each kind's authored colors. */
+  export const COLORS: IColors = GARDEN_TOOLS_COLORS;
 }

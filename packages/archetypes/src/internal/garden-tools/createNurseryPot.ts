@@ -4,6 +4,8 @@ import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoM
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { GARDEN_TOOLS_BANDS } from "./GARDEN_TOOLS_BANDS";
+import { GARDEN_TOOLS_COLORS } from "./GARDEN_TOOLS_COLORS";
+import { GARDEN_TOOLS_FORMS } from "./GARDEN_TOOLS_FORMS";
 import { GARDEN_TOOLS_OPTIONS } from "./GARDEN_TOOLS_OPTIONS";
 import { GARDEN_TOOLS_UNITS } from "./GARDEN_TOOLS_UNITS";
 import { declareNurseryPot } from "./declareNurseryPot";
@@ -16,8 +18,10 @@ export function createNurseryPot(
   AutoMovieArchetypeGardenTool.Affordance,
   AutoMovieArchetypeGardenTool.Dimension
 > {
-  const { kind: _kind, location, id, ...fixed } = params;
-  const pot = declareNurseryPot();
+  const { kind: _kind, location, id, form: given, colors, ...fixed } = params;
+  const form = { ...GARDEN_TOOLS_FORMS.nurseryPot, ...given };
+  const color = { ...GARDEN_TOOLS_COLORS.nurseryPot, ...colors };
+  const pot = declareNurseryPot(form.rim, color.pot);
   const clear = { dimension: "potClear" } as const;
   return {
     type: "model",
