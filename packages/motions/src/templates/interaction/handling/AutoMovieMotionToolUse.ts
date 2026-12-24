@@ -31,6 +31,9 @@ export namespace AutoMovieMotionToolUse {
   /**
    * Come to the work, repeat a stroke and go back: hammer, saw, stir, wipe, screw.
    *
+   * To sweep, mop, vacuum, scrub, iron, chop, slice, peel, grate, knead, whisk, brush, comb,
+   * shave, towel, rake, hoe and dig are other tools, places and strokes.
+   *
    * @returns The act with the moments `begin`, `ready`, `done` and `end`. Its strokes are
    *   the cycle `way/works/way/pass`.
    */

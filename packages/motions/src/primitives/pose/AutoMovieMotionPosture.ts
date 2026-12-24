@@ -100,6 +100,9 @@ export namespace AutoMovieMotionPosture {
   /**
    * Go through stated postures, such as those of a sign, of speech or of a face.
    *
+   * A smile, a frown, a blink, a wince, a yawn, a sob, eyes that roll and shoulders that slump
+   * are values of the channels and joints of the rig.
+   *
    * @returns The act with the moments `begin` and `end`, and `key0` and so on for each
    *   posture.
    */
@@ -185,7 +188,8 @@ export namespace AutoMovieMotionPosture {
    * Repeat a movement of joints that no end leads, as a base below everything else.
    *
    * Contacts and targets win over it, so feet stay where they stand while the body moves
-   * above them.
+   * above them. Dancing on the spot, a head that bobs to music, arms that swing in a walk and a
+   * neck that is rolled are such movements.
    *
    * @returns The act with the moments `begin` and `end`.
    */
@@ -216,7 +220,8 @@ export namespace AutoMovieMotionPosture {
   }
 
   /**
-   * Lay a movement over another one, such as breathing, trembling, swaying or a shake.
+   * Lay a movement over another one, such as breathing, panting, shivering, trembling, swaying
+   * or a shake.
    *
    * It breaks no contact and no wish.
    *

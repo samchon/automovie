@@ -176,7 +176,14 @@ export namespace AutoMovieMotionPassage {
    * Go on ends that take turns: walk, run, crawl, climb, dance a figure.
    *
    * Order, times and places of the contacts make the gait. Any number of ends and any
-   * phases do. In a contact both sites face each other.
+   * phases do. In a contact both sites face each other. How a foot or a hoof tilts while it
+   * bears is stated in the `hold` of its contact.
+   *
+   * A stroll, a march, a jog, a sprint, a tiptoe, a limp, a stagger, a skip and a sidestep
+   * are other shares, places and periods, and so are a trot and a gallop. A bear crawl, a crab
+   * walk and an inchworm go on hands and feet, a ladder, a tree and stairs have rungs, branches
+   * and treads as places, and a shimmy goes on hands alone. A crutch or a cane is one more end.
+   * To follow, lead or escort someone, the places are stated in that one's frame.
    *
    * @returns The act with the moments `begin` and `end`. Its passes are the cycle `pass`.
    */
@@ -276,6 +283,8 @@ export namespace AutoMovieMotionPassage {
   /**
    * Go through stated stances again and again: down and up, out and back, side by side.
    *
+   * A foot that taps keeps its heel in contact, and its other frames come back in every pass.
+   *
    * @returns The act with the moments `begin` and `end`. Its passes are the cycle `pass`. A
    *   position `low` comes at the moments `way/low0`, `way/low1` and so on, one for each pass.
    */
@@ -351,6 +360,9 @@ export namespace AutoMovieMotionPassage {
 
   /**
    * Leave the ground, fly and land.
+   *
+   * A hop, a leap over a puddle, a salto and a jump down from a wall are other places, times
+   * and turns.
    *
    * Where the body lands follows from `lands`. Its speed at the start follows from that
    * place, the time in the air and the weight.
@@ -452,6 +464,10 @@ export namespace AutoMovieMotionPassage {
    * start out of the blocks, a dive for a ball, a slide on the ground, a swing on a bar with its
    * release, and a form of a martial art are other contacts and beats. A roll gives each region of the
    * back its contact, and the next one begins before the last one ends.
+   *
+   * To sit, kneel or lie down, get up, turn over, climb over an edge, curtsy, duck, dodge, slip,
+   * stagger, catch the balance and fall are also this act. How many steps a body takes to catch
+   * itself, and where they land, is stated by the author.
    *
    * @returns The act with the moments `begin` and `end`, which comes with the last beat, and a
    *   moment for each beat under its name.

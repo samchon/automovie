@@ -116,7 +116,9 @@ export namespace AutoMovieMotionTouch {
    * An end may come to the face of its own body: a finger on the nose, a palm over the mouth,
    * a tissue drawn over the lips, a brush at the teeth, a comb in the hair, the rim of a cup at
    * the lips, a phone at the ear, a cigarette that is smoked. The end is then a site of the hand
-   * or of the thing. The grip of the thing is an act of its own and lasts on.
+   * or of the thing. The grip of the thing is an act of its own and lasts on. A chin that is
+   * stroked, temples that are rubbed, a face in the hands, an ear that is cupped and palms that
+   * are joined, rubbed or clapped are such touches too.
    *
    * @returns The act with the moments `begin`, `contact`, `leaves` and `end`, which comes
    *   when the last end has returned.

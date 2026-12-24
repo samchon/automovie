@@ -239,7 +239,7 @@ export namespace AutoMovieMotionReach {
 
   /**
    * Lead ends through places in every pass of a rhythm: hammering, sawing, stirring,
-   * wiping, pecking.
+   * wiping, pecking, drumming, conducting, fanning.
    *
    * @returns The act with the moments `begin` and `end`. Its passes are the cycle `pass`.
    */
@@ -308,7 +308,8 @@ export namespace AutoMovieMotionReach {
   /**
    * Point an axis at a frame and follow it.
    *
-   * Eyes and head are two acts, each with its own time and spread.
+   * Eyes and head are two acts, each with its own time and spread. To look around, to look back
+   * and to glance at a clock are one or more such acts.
    *
    * @returns The act with the moments `begin`, `arrival` and `end`.
    */

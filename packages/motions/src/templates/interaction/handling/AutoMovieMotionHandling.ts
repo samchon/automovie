@@ -164,7 +164,8 @@ export namespace AutoMovieMotionHandling {
    * Put a held thing on a place, let go and come back.
    *
    * The place may be a table, a socket or a link of a body, so it lays down, mounts and
-   * dresses alike.
+   * dresses alike. To hang up a coat, to put on a hat or a ring, to shelve a book, to stack and
+   * to move a piece on a board are this act.
    *
    * @returns The act with the moments `begin`, `contact`, `leaves` and `end`.
    */
@@ -184,7 +185,8 @@ export namespace AutoMovieMotionHandling {
   }
 
   /**
-   * Lead a held thing through an opening to its place, as a key, a plug or a blade.
+   * Lead a held thing through an opening to its place, as a key, a plug or a blade, a letter
+   * into a box, a coin into a slot or bread into an oven.
    *
    * @returns The act with the moments `begin`, `contact`, `leaves` and `end`. The places on
    *   the way are `way/passes/arrival0` and so on.

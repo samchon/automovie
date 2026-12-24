@@ -115,7 +115,7 @@ export namespace AutoMovieMotionContact {
   }
 
   /**
-   * Stand, sit, lie, kneel or lean on stated places.
+   * Stand, sit, lie, kneel, lean, perch or hang on stated places.
    *
    * To change from one posture to another, let the next act begin before this one ends.
    *
@@ -199,6 +199,9 @@ export namespace AutoMovieMotionContact {
 
   /**
    * Draw one frame along another one while both keep touching.
+   *
+   * A palm along a rail or a wall, a bow over a string, hands that shape clay and a foot that
+   * slips are this act.
    *
    * @returns The act with the moments `begin`, `contact` and `end`.
    */
@@ -342,6 +345,9 @@ export namespace AutoMovieMotionContact {
 
   /**
    * Move a joint of a thing with an end that holds it.
+   *
+   * A door, a drawer, a lid, a tap, a switch, a lever, a wheel, a zip, a pedal, a fader, a
+   * clapperboard and a fan of cards are things with such a joint.
    *
    * The joint has the stated values and the end goes with it. Nothing is said about the
    * force. A thing that shall answer to the force is held by {@link hold} alone, and a
