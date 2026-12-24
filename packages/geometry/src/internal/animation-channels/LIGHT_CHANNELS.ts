@@ -1,41 +1,44 @@
 import type { IAutoMovieLight, IAutoMovieLightBase } from "@automovie/interface";
 
 import type { ChannelFields } from "./ChannelFields";
-import { ABOVE_ZERO, COLOR, FRAME, FROM_ZERO, ID, POSITION, ROTATION, held, number } from "./channelRows";
+import { CHANNEL_BOUNDS } from "./CHANNEL_BOUNDS";
+import { CHANNEL_VALUES } from "./CHANNEL_VALUES";
+import { heldChannel } from "./heldChannel";
+import { numberChannel } from "./numberChannel";
 
 /** What of a light changes while it plays, by the kind of the light. */
 export const LIGHT_CHANNELS: {
   readonly [Kind in IAutoMovieLight["type"]]: ChannelFields<Extract<IAutoMovieLight, { readonly type: Kind }>>;
 } = {
-  directional: { ...common("lx"), type: held("a kind"), rotation: ROTATION },
-  point: { ...common("cd"), type: held("a kind"), range: number("m", FROM_ZERO), position: POSITION },
+  directional: { ...common("lx"), type: heldChannel("a kind"), rotation: CHANNEL_VALUES.rotation },
+  point: { ...common("cd"), type: heldChannel("a kind"), range: numberChannel("m", CHANNEL_BOUNDS.fromZero), position: CHANNEL_VALUES.position },
   spot: {
     ...common("cd"),
-    type: held("a kind"),
-    range: number("m", FROM_ZERO),
-    coneAngle: number("degrees", { min: 0, max: 90, inclusiveMin: false }),
-    innerConeAngle: number("degrees", { min: 0, max: 90, inclusiveMin: true }),
-    position: POSITION,
-    rotation: ROTATION,
+    type: heldChannel("a kind"),
+    range: numberChannel("m", CHANNEL_BOUNDS.fromZero),
+    coneAngle: numberChannel("degrees", { min: 0, max: 90, inclusiveMin: false }),
+    innerConeAngle: numberChannel("degrees", { min: 0, max: 90, inclusiveMin: true }),
+    position: CHANNEL_VALUES.position,
+    rotation: CHANNEL_VALUES.rotation,
   },
   // The falloff of a panel follows from its size, so it has no range.
   area: {
     ...common("cd/m2"),
-    type: held("a kind"),
-    width: number("m", ABOVE_ZERO),
-    height: number("m", ABOVE_ZERO),
-    position: POSITION,
-    rotation: ROTATION,
+    type: heldChannel("a kind"),
+    width: numberChannel("m", CHANNEL_BOUNDS.aboveZero),
+    height: numberChannel("m", CHANNEL_BOUNDS.aboveZero),
+    position: CHANNEL_VALUES.position,
+    rotation: CHANNEL_VALUES.rotation,
   },
 };
 
 function common(unit: string): ChannelFields<IAutoMovieLightBase> {
   return {
-    id: ID,
-    transform: FRAME,
-    color: COLOR,
-    intensity: number(unit, FROM_ZERO),
-    castShadow: held("a choice that is made before it plays"),
-    shadow: held("a shadow map, which is built before it plays"),
+    id: CHANNEL_VALUES.id,
+    transform: CHANNEL_VALUES.frame,
+    color: CHANNEL_VALUES.color,
+    intensity: numberChannel(unit, CHANNEL_BOUNDS.fromZero),
+    castShadow: heldChannel("a choice that is made before it plays"),
+    shadow: heldChannel("a shadow map, which is built before it plays"),
   };
 }

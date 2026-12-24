@@ -5,7 +5,8 @@ import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/Cre
 import { OX_COLORS } from "./OX_COLORS";
 import { OX_EARS } from "./OX_EARS";
 import { OX_HORNS } from "./OX_HORNS";
-import { OX_DIGIT, OX_PROFILE } from "./OX_PROFILE";
+import { OX_DIGIT } from "./OX_DIGIT";
+import { OX_PROFILE } from "./OX_PROFILE";
 import { OX_SPECIES } from "./OX_SPECIES";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
 import { declareOxHead } from "./declareOxHead";

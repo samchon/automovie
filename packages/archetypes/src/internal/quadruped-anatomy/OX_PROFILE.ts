@@ -1,10 +1,8 @@
 import { OX_COLORS } from "./OX_COLORS";
 import type { IQuadrupedBodyProfileProps } from "./IQuadrupedBodyProfileProps";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
+import { OX_DIGIT } from "./OX_DIGIT";
 import { OX_LIMB_SEGMENTS } from "./OX_LIMB_SEGMENTS";
-
-/** The digit that no study measured, authored, metres. */
-export const OX_DIGIT: number = 0.1 * OX_BODY_MEASURES.withers;
 
 /**
  * A coarse Kathani working bullock.
