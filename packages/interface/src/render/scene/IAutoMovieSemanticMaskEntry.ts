@@ -5,8 +5,8 @@ import type { IAutoMovieSemanticMaskSlot } from "./IAutoMovieSemanticMaskSlot";
  * hierarchy owner.
  *
  * An entry is addressed in one of two ways: by the scene nodes that draw it
- * ({@link nodes}), or as one member of an instance set ({@link slot}). What the
- * thing is changes neither, so any thing can have an entry.
+ * ({@link nodes}), or as one member of an instance set or a formation
+ * ({@link slot}). What the thing is changes neither, so any thing can have an entry.
  */
 export interface IAutoMovieSemanticMaskEntry {
   /**
@@ -52,9 +52,9 @@ export interface IAutoMovieSemanticMaskEntry {
   nodes: string[];
 
   /**
-   * Instance set and zero-based slot this entry is one member of, or `null` for
-   * an entry its own nodes draw. A member's {@link owner} is the entry of its
-   * set.
+   * Instance set or formation and zero-based slot this entry is one member of, or
+   * `null` for an entry its own nodes draw. A member's {@link owner} is the entry
+   * of its set.
    */
   slot: IAutoMovieSemanticMaskSlot | null;
 }

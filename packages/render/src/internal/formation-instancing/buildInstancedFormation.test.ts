@@ -42,6 +42,8 @@ describe("buildInstancedFormation sparse matrices", (): void => {
         (part: string): string => "formation:sparse-matrices/slot/1/part/" + part,
       );
       assert.deepEqual(paths(2.5, 10), expected);
+      // The mask reads the member behind each instance, without the hero in slot 3.
+      assert.deepEqual([near.userData.automovieSlots, far.userData.automovieSlots], [[0, 1, 2], [0, 1, 2]]);
       assert.ok(Array.isArray(near.material));
       near.material[2]!.visible = false;
       assert.deepEqual(paths(2.5, 10), expected.slice(0, 2));

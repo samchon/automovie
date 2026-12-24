@@ -82,11 +82,17 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
     assert.equal(error.semanticId, `node:${duplicate.id}`);
   });
 
-  test("a formation has a colour of its own beside the nodes of the scene", (): void => {
-    const formations = [{ id: "guard" }, { id: "crowd" }] as unknown as IAutoMovieRenderSubject["formations"];
+  test("a formation has a colour of its own beside the nodes of the scene, and so has each member but its heroes", (): void => {
+    const formations = [
+      { id: "guard", count: 3, heroes: [{ slot: 1, actor: "captain" }] }, { id: "crowd", count: 0, heroes: [] },
+    ] as unknown as IAutoMovieRenderSubject["formations"];
     const entries = maskOf({ ...subject(), formations }).entries;
     assert.deepEqual(entries.filter(({ kind }) => kind === "formation").map(({ nodes }) => nodes), [["formation:crowd"], ["formation:guard"]]);
-    assert.equal(new Set(entries.map(({ color }) => JSON.stringify(color))).size, 7);
+    assert.deepEqual(entries.filter(({ kind }) => kind === "formation-slot").map(({ id, owner, nodes, slot }) => ({ id, owner, nodes, slot })), [
+      { id: "formation-slot:guard#0", owner: "formation:guard", nodes: [], slot: { instanceSet: "guard", index: 0 } },
+      { id: "formation-slot:guard#2", owner: "formation:guard", nodes: [], slot: { instanceSet: "guard", index: 2 } },
+    ]);
+    assert.equal(new Set(entries.map(({ color }) => JSON.stringify(color))).size, 9);
   });
 
   test("the particles of an effect have a colour of their own", (): void => {

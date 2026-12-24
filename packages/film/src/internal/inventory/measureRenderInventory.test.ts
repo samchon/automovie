@@ -31,6 +31,31 @@ test("measures one full-resolution linear film pass and distinguishes an unknown
   assert.deepEqual(unsized.value.gaps.map((gap) => gap.metric), ["textures", "textureBytes"]);
 });
 
+test("leaves a total open when one drawable does not state its cost", (): void => {
+  const cost = { triangles: 900, vertices: 1200, drawCalls: 1, instanceSlots: 300, geometryBytes: 48_000 };
+  const totals = (cost_: typeof cost | null) => {
+    const measured = measureRenderInventory({ ...input, subject: { ...input.subject, drawables: [
+      { id: "hair:mane", kind: "hair", label: null, owner: null, nodes: ["mane"], materials: [], cost: cost_ },
+    ] } });
+    assert.ok(measured.success);
+    const { triangles, vertices, drawCalls, instanceSlots, geometryBytes, nodes } = measured.value.totals;
+    return [triangles, vertices, drawCalls, instanceSlots, geometryBytes, nodes];
+  };
+  // The film pass adds two triangles and one draw.
+  assert.deepEqual(totals(cost), [902, 1200, 2, 300, 48_000, 1]);
+  assert.deepEqual(totals(null), [null, null, null, null, null, 1]);
+});
+
+test("counts the mesh that a flame draws", (): void => {
+  const measured = measureRenderInventory({ ...input, subject: { ...input.subject, flames: [
+    { id: "coal", node: "brazier", emitter: "bed", seed: 1, size: { kind: "ember", radius: 0.01 } },
+  ] } });
+  assert.ok(measured.success);
+  const { triangles, vertices, drawCalls } = measured.value.totals;
+  // A disc of 32 corners, beside the film pass.
+  assert.deepEqual([triangles, vertices, drawCalls], [34, 33, 2]);
+});
+
 test("refuses a filter only when the stated backend cannot draw it", (): void => {
   const scene = {
     ...input.subject.scene,

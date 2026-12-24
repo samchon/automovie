@@ -189,13 +189,16 @@ export function buildInstancedFormation(
                 ),
               );
               mesh.name = `${input.formation.id}:${chunk.index}:${lod.tier}`;
+              const members: number[] = li === 0 ? slotIndices : slotIndices.slice();
+              // The mask paints each instance as the member that it shows.
+              mesh.userData.automovieSlots = members;
               // Placed collision checks read each drawn instance by its slot, and
               // leave member spacing inside the formation to its own owner.
               bindCollisionInstances(mesh, {
                 id: root.name,
                 group: { id: input.formation.id, kind: "managed-formation" },
                 region: String(chunk.index),
-                slots: li === 0 ? slotIndices : slotIndices.slice(),
+                slots: members,
               });
               if (
                 representation.cycle === null && representation.parts !== undefined
