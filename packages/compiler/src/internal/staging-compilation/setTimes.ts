@@ -30,6 +30,9 @@ import { playWay } from "./playWay";
  * It is asked again when a round has found that some movement needs longer. The declared
  * durations stand first in the list, so their numbers are the same in every round.
  *
+ * A stated speed at the end of a way gives way before a stated second does. Only a way whose
+ * latest end contradicts the rest loses it, and every other one keeps its speed.
+ *
  * @param props.state What earlier rounds have found.
  */
 export function setTimes(props: {
@@ -43,26 +46,38 @@ export function setTimes(props: {
   const keyed: IAutoMovieStagingResult<readonly IAskedDuration[]> = boundKeys(passes, staging);
   if (!keyed.success) return keyed;
   // The bounds that no author wrote. Their order is the same whether the speeds count or not.
-  const asked = (latest: boolean): readonly IAskedDuration[] => [
-    ...boundWays(staging, ways, latest),
+  const asked = (keeps: (way: IWay) => boolean): readonly IAskedDuration[] => [
+    ...boundWays(staging, ways, keeps),
     ...keyed.value,
     ...state.durations,
   ];
-  const solve = (latest: boolean): IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> =>
+  const solve = (keeps: (way: IWay) => boolean): IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> =>
     passes.solveTimes(staging.staging.id, {
       moments: staging.moments,
-      durations: [...staging.durations, ...asked(latest).map(({ bound }): IAutoMovieResolvedDuration => bound)],
+      durations: [...staging.durations, ...asked(keeps).map(({ bound }): IAutoMovieResolvedDuration => bound)],
       tolerance: staging.staging.tolerance.time,
       events: [],
       wanted: state.wanted,
       cuts: [],
     });
-  const askers: readonly number[] = asked(true).map(({ statement }) => statement);
-  let times: IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> = solve(true);
-  if (!times.success && ways.some((way) => (way.shortest?.most ?? null) !== null)) {
-    // A stated speed at the end of a way gives way before a stated second does.
-    const later: IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> = solve(false);
-    if (later.success) times = later;
+  const askers: readonly number[] = asked(() => true).map(({ statement }) => statement);
+  let times: IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> = solve(() => true);
+  const bounded: readonly IWay[] = ways.filter((way) => (way.shortest?.most ?? null) !== null);
+  if (!times.success && bounded.length > 0) {
+    const without: IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> = solve(() => false);
+    if (without.success) {
+      times = without;
+      const kept: Set<IWay> = new Set();
+      // Alone, the only way has just been refused.
+      for (const way of bounded.length === 1 ? [] : bounded) {
+        const one: IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> = solve(
+          (other) => other === way || kept.has(other),
+        );
+        if (!one.success) continue;
+        times = one;
+        kept.add(way);
+      }
+    }
   }
   if (!times.success) return times;
 

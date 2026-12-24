@@ -14,12 +14,12 @@ import type { IWay } from "./IWay";
  * A limit of a rig is named as the one that asks for it, so a contradiction with a
  * declared second names both.
  *
- * @param latest Whether the speeds stated at the ends of a way bound its time from above.
+ * @param keeps Whether the speed stated at the end of a way bounds its time from above.
  */
 export function boundWays(
   staging: IAutoMovieResolvedStaging,
   ways: readonly IWay[],
-  latest: boolean,
+  keeps: (way: IWay) => boolean,
 ): readonly IAskedDuration[] {
   return ways.flatMap((way): readonly IAskedDuration[] => {
     if (way.shortest === null) return [];
@@ -34,7 +34,7 @@ export function boundWays(
           from,
           to,
           least: shortest.least,
-          most: latest ? (shortest.most ?? Infinity) : Infinity,
+          most: keeps(way) ? (shortest.most ?? Infinity) : Infinity,
           prefers: null,
           statement: limit === null ? address : null,
           limit,
