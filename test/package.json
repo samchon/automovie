@@ -17,9 +17,7 @@
   "dependencies": {
     "@automovie/archetypes": "workspace:^",
     "@automovie/compiler": "workspace:^",
-    "@automovie/evidence": "workspace:^",
     "@automovie/exchange": "workspace:^",
-    "@automovie/film": "workspace:^",
     "@automovie/geometry": "workspace:^",
     "@automovie/human": "workspace:^",
     "@automovie/interface": "workspace:^",
@@ -28,7 +26,6 @@
     "@automovie/physics": "workspace:^",
     "@automovie/recovery": "workspace:^",
     "@automovie/render": "workspace:^",
-    "@automovie/viewer": "workspace:^",
     "@nestia/e2e": "catalog:samchon",
     "automovie": "workspace:^",
     "three": "catalog:three"
@@ -36,7 +33,6 @@
   "devDependencies": {
     "@automovie/host": "workspace:^",
     "@automovie/config": "workspace:^",
-    "@ttsc/evidence": "catalog:samchon",
     "@ttsc/lint": "catalog:samchon",
     "@types/node": "catalog:utils",
     "@types/three": "catalog:three",

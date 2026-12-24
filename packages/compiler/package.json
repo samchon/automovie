@@ -24,8 +24,7 @@
     "!src/internal/test",
     "!lib/internal/test",
     "package.json",
-    "LICENSE",
-    "README.md"
+    "LICENSE"
   ],
   "publishConfig": {
     "access": "public",

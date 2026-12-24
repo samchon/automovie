@@ -56,8 +56,6 @@
     "@automovie/archetypes": "workspace:^",
     "@automovie/host": "workspace:^",
     "@automovie/config": "workspace:^",
-    "@automovie/recovery": "workspace:^",
-    "@napi-rs/canvas": "1.0.1",
     "@automovie/render": "workspace:^",
     "@automovie/viewer": "workspace:^",
     "automovie": "workspace:^",
@@ -77,7 +75,6 @@
   "dependencies": {
     "@automovie/geometry": "workspace:^",
     "@automovie/interface": "workspace:^",
-    "fflate": "catalog:media",
-    "tstl": "catalog:samchon"
+    "fflate": "catalog:media"
   }
 }
