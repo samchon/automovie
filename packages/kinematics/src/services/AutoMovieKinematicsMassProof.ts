@@ -82,9 +82,9 @@ export namespace AutoMovieKinematicsMassProof {
    * refused, because a flight has no reserve.
    *
    * With `enough`, a part that fails is named as soon as one second of it is shown to
-   * fail, so more may be missing than is stated. A `border` finds the seconds at which the
-   * reserve passes it, to the part of the phase below which nothing is cut. Where friction also has to hold a turn
-   * about the upright, the reserve is stated smaller than it is, by the part that this
+   * fail, so more may be missing than is stated. With a `border` the phase is also cut at the
+   * seconds at which the reserve passes it, down to the least part that is still divided.
+   * Where friction also has to hold a turn about the upright, the reserve is stated smaller than it is, by the part that this
    * turn takes of what friction can hold. Contacts that all go one way without a turn are
    * proved as those at rest. Contacts that turn or part from each other are read at the
    * ends of parts in which the load runs straight, which is told as `samples`. A link

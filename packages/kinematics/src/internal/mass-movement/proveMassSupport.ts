@@ -57,7 +57,9 @@ interface IStretch {
  * of its ends and by bounds of their rates between. A stretch that this does not settle is
  * halved, which divides what the ends leave out by sixteen and by four. It is settled when
  * its bound is `enough`, when an end alone shows that it is not, or when the bound lies
- * within `tolerance` of the reserve at an end.
+ * within `tolerance` of the reserve at an end. A load that moves its place by no more than
+ * that settles it too, unless its ends hold and the bound does not: friction that is nearly
+ * used up loses much more of the reserve to a small turn than the place of the load moves.
  *
  * With a `border` a stretch also has to lie on one side of it. One whose ends lie on both
  * sides is halved, one above ends as soon as its bound is, and one below ends when what the
@@ -160,11 +162,13 @@ export function proveMassSupport(
         });
         if (loss < Infinity && divided(ends) === false && (border === undefined || least >= border || below(border))) {
           const near: boolean = loss + leave(() => first) <= tolerance;
+          const holds: boolean = least >= enough;
           // With less than this the stretch is halved, so the search ends at the first load that has less.
-          const needed: number = border !== undefined && least >= border ? border : near ? -Infinity : Math.min(border === undefined ? enough : Infinity, least - tolerance);
+          const needed: number = border !== undefined && least >= border ? border
+            : near && !holds ? -Infinity : Math.min(border === undefined || holds ? enough : Infinity, least - tolerance);
           const proved: IAutoMovieStagingResult<number> = proveMassLoads(bearing, opens.value <= closes.value ? controls : controls.slice().reverse(), about, force, moment, needed);
           if (!proved.success) return proved;
-          const known: boolean = proved.value === least || least - proved.value <= tolerance || near;
+          const known: boolean = proved.value === least || least - proved.value <= tolerance || (near && !holds && proved.value > -Infinity);
           if (border === undefined ? proved.value >= enough || known : least < border ? known : proved.value >= border) {
             answer(at, proved.value, ends, "proof");
             continue;
