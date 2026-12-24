@@ -558,14 +558,15 @@ export const SCENES_DAILY: readonly IScene[] = [
         }),
         act("rise", SCENE_GESTURES.rise),
         act("approach", {
-          target: { kind: "prop", subject: "switch", point: "press" },
+          target: { kind: "prop", subject: "switch", point: "upper" },
           at: 0.15,
         }),
         act("operate", {
           type: "drive",
-          target: { type: "site", entity: "switch", site: "press" },
+          target: { type: "site", entity: "switch", site: "upper" },
           effector: { type: "hand", side: "right", surface: "indexTip" },
-          mechanism: { type: "press", travel: 0.003 },
+          // The rocker tips about its middle until its upper end is all the way in.
+          mechanism: { type: "swing", angle: "forwardStop" },
           reach: 0.35,
           stroke: 0.15,
           relax: 0.35,
@@ -590,7 +591,9 @@ export const SCENES_DAILY: readonly IScene[] = [
       ),
       { ...object("deskE", "createTable", "desk", 1, 0.75, 0, 0, { length: 1.4, mass: 30 }), fixed: true },
       { ...object("chairE", "createSeat", "office", 1, -0.15, 0, 0, { mass: 14, seatWidth: 0.48 }), fixed: true },
-      object("switch", "createSwitch", "rocker", 2.2, 0, 270, 0, { size: 0.105, width: 0.04, travel: 0.003, mass: 0.075 }),
+      object("switch", "createSwitch", "rocker", 2.2, 0, 270, 0, {
+        size: 0.105, width: 0.04, tilt: 4, faceDepth: 0.006, plateDepth: 0.004, margin: 0.015, mass: 0.075,
+      }),
       object("lamp", "createLight", "tableLamp", -1.45, 0.92, 0, DESK_TOP, { mass: 0.81 }),
     ],
   ),

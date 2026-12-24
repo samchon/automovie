@@ -28,15 +28,18 @@ function pressButton(entity: string, side: AutoMovieHumanSide = "right") {
 /** The lower end of the call button's travel band, in metres. */
 const BUTTON_TRAVEL: number = 0.001;
 
-/** Mount the wall controls at the lower end of the switch mounting band. */
-const CONTROL_HEIGHT: number = 1.065;
-
-/**
- * A control's own travel, metres: the upper end of the call button's band. The
- * button stays where a press leaves it, so a control pressed twice by
- * `BUTTON_TRAVEL` needs room for both presses.
- */
-const CONTROL_TRAVEL: number = 0.003;
+/** A round call button on its wall plate, in metres and kilograms. */
+const CONTROL = {
+  // The lower end of the mounting band.
+  height: 1.065,
+  // The button stays where a press leaves it, so one that is pressed twice by
+  // `BUTTON_TRAVEL` needs room for both presses.
+  travel: 0.003,
+  size: 0.025, width: 0.025,
+  // Neither the face nor the plate is pressed through.
+  faceDepth: 0.006, plateDepth: 0.004, margin: 0.015,
+  mass: 0.075,
+} as const;
 
 /**
  * A standing reception desk's top, metres: the bar counter's 42 in, which
@@ -225,13 +228,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
       ]),
     ],
     [
-      object("control", "createSwitch", "button", 0, 0.35, 180, 0, {
-        height: CONTROL_HEIGHT,
-        travel: CONTROL_TRAVEL,
-        size: 0.025,
-        width: 0.025,
-        mass: 0.075,
-      }),
+      object("control", "createSwitch", "button", 0, 0.35, 180, 0, CONTROL),
       object("turnstile", "createGate", "turnstile", 1, 0.35, 0, 0, { mass: 60 }),
     ],
   ),
@@ -308,13 +305,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
     ],
     [
       ...counter("camera-counter", "camera", "createCamera", undefined, 0, 0),
-      object("shutter", "createSwitch", "button", 0, 0.35, 180, 0, {
-        height: CONTROL_HEIGHT,
-        travel: CONTROL_TRAVEL,
-        size: 0.025,
-        width: 0.025,
-        mass: 0.075,
-      }),
+      object("shutter", "createSwitch", "button", 0, 0.35, 180, 0, CONTROL),
       ...counter("sample-counter", "sample", "createRemote", undefined, 0, 2),
     ],
   ),

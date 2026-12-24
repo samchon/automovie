@@ -177,7 +177,7 @@ export const SCENES_UPPER: readonly IScene[] = [
         0.3,
         0,
         SceneBuild.COUNTER_TOP,
-        { thickness: 0.004, mass: 0.12 },
+        { style: "brimHat", width: 0.333, depth: 0.188, height: 0.105, thickness: 0.004, mass: 0.12 },
       ),
     ],
   ),
