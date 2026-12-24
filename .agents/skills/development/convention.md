@@ -16,7 +16,7 @@ Prefix top-level public names with `AutoMovie` and the owning package's name as 
 ## Declarations
 
 - Annotate variable, parameter and return types. A curried arrow may infer its function type.
-- Declare named functions with `function`.
+- Declare named functions with `function` and write each signature once.
 - Name object types. Give each object variant in a union a named interface with a literal discriminant, in its own file for a public union.
 - Discriminate a success or failure result by a `success` boolean and any other union by `type`. When several variants share one `success` value, also tag each of them with `type`.
 - Refer to an exported type by its own declaration, and write a string-literal union plainly, never derived from a tuple.
