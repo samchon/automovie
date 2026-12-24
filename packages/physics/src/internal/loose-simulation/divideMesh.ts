@@ -15,6 +15,9 @@ const SNAP: number = 1 / 1_073_741_824;
  * one inside a triangle divides it in three. Then a side joins both, and it is noted with its
  * second. A place that is a point already makes no new one.
  *
+ * @todo Divide the cells of a volume by the surface that an edge sweeps. Only cords and triangles are
+ *   divided here. Volumes are not moved yet, and a cut of one is told where the changes are kept.
+ *
  * @param rest Rest places of the points of the rig.
  * @param cuts Their cells are those of the given mesh.
  * @param spots Further places that become points.
