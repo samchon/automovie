@@ -9,7 +9,7 @@ description: Publishes production command results atomically and releases leases
 
 Stage every file in a private sibling of the destination and commit with one rename. Refuse a destination that changed since staging and a linked parent, and compare names after NFC normalization and case folding. On failure remove only this invocation's stage.
 
-Claim an output shared between runs with a ticket that names the owning process, and reclaim it only when that process has exited. Keep an earlier result until the new result and its report are both installed.
+Claim an output shared between runs with a ticket that names the owning process, and reclaim it only when that process has exited. Release the ticket only after the last change to that output. Keep an earlier result until the new result and its report are both installed.
 
 ## Interrupt and release
 
@@ -19,7 +19,7 @@ Release each lease on every exit path, a browser before the server of its page, 
 
 ## Drive a child process
 
-When a consumer of the child's output fails, stop the child and reject with that failure after it closes. On abort, destroy its output pipes too if it can start processes: a descendant that inherited a pipe delays the close event. Report the exit status with a bounded tail of the log.
+Serialize the input before spawning, so that a failure there leaves no child. When a consumer of the child's output fails, stop the child and reject with that failure after it closes. On abort, destroy its output pipes too if it can start processes: a descendant that inherited a pipe delays the close event. Report the exit status with a bounded tail of the log.
 
 ## Verify
 
