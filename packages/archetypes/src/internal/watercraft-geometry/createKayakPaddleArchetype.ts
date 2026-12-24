@@ -125,6 +125,7 @@ export function createKayakPaddleArchetype(
         reverse: own("featherTurn"),
         travel: own("featherTurn"),
         carries: ["right-shaft", "right-blade-left", "right-blade-right"],
+        rides: null,
       },
     ],
     sites: sides.flatMap(

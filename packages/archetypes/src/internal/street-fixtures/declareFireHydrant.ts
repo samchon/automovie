@@ -116,6 +116,7 @@ export function declareFireHydrant(
         kind: "knob",
         at: { part: "nut", align: { y: "max" } },
         carries: ["nut"],
+        rides: null,
         travel:
           params.nutTurn === undefined
             ? undefined
