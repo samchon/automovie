@@ -3,7 +3,14 @@ import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie
 import type { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
 import { CORD_UNITS } from "./CORD_UNITS";
 
-/** A rope or a lace straight on the floor along X, held at either end. */
+/**
+ * A rope or a lace straight on the floor along X, held at either end: its form at
+ * rest, which a textile motion bends.
+ *
+ * @todo The line itself is a stiff bar. When a part can yield as a limp round
+ *   line of a measured bending stiffness, as a sheet does, `line` states it and
+ *   sags wherever no motion lays it.
+ */
 export function createCord(
   params: AutoMovieArchetypeCord.IParams,
   seed?: number,

@@ -113,6 +113,19 @@ function line(model: "rope" | "lace"): IArchetypeCase {
   };
 }
 
+/** A thick mooring rope of an author's sizes. */
+function ownRope(change: Partial<AutoMovieArchetypeCord.IParams>) {
+  return AutoMovieArchetypeCord.create({
+    location: { file: "src/executable/cases/textileCases.ts", line: 118, column: 10 },
+    id: "mooring-rope",
+    model: "rope",
+    length: 12,
+    diameter: 0.048,
+    linearMass: 1.4,
+    ...change,
+  });
+}
+
 /** A carried standard: a staff from the ground with its head ahead of it. */
 function standard(
   kind: AutoMovieArchetypeScenicStandard.Kind,
@@ -441,6 +454,24 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "textile-rope": line("rope"),
   "textile-lace": line("lace"),
+  "textile-mooring-rope": {
+    create: () => ownRope({}),
+    promises: [
+      RESTING,
+      measures("x", "length"),
+      measures("y", "diameter"),
+      {
+        name: "the rope weighs its mass per metre times its length",
+        read: { type: "mass" },
+        equals: 16.8,
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(ownRope, {
+    "textile-rope-without-a-thickness": [{ diameter: 0 }, "Measured line diameter."],
+    "textile-rope-without-a-weight": [{ linearMass: 0 }, "Mass of one metre of line."],
+  }),
   "textile-standard-banner": standard("banner"),
   "textile-standard-roundel": standard("roundel"),
   "textile-standard-of-an-authors-sizes": standard("banner", () => ownStandard({})),
