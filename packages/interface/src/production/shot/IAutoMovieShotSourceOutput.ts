@@ -14,7 +14,6 @@ import type { IAutoMovieSoftBodyDomain } from "../../soft/IAutoMovieSoftBodyDoma
 import type { IAutoMovieSoftFurnishing } from "../../soft/IAutoMovieSoftFurnishing";
 import type { IAutoMovieFormationMotion } from "../formation/IAutoMovieFormationMotion";
 import type { IAutoMovieFormationSlotMotion } from "../formation/IAutoMovieFormationSlotMotion";
-import type { IAutoMovieProvenanceRecord } from "../subject/IAutoMovieProvenanceRecord";
 import type { IAutoMovieShotEffectCue } from "./IAutoMovieShotEffectCue";
 
 /**
@@ -32,9 +31,6 @@ export interface IAutoMovieShotSourceOutput {
 
   /** Structured buildings retained for spatial queries and evidence. */
   builtEnvironments?: IAutoMovieBuiltEnvironment[];
-
-  /** Where the things of this shot came from. */
-  provenance?: IAutoMovieProvenanceRecord[];
 
   /** Independent deterministic fluid domains this shot's source declares. */
   fluidDomains?: IAutoMovieFluidDomain[];

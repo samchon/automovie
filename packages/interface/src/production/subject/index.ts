@@ -1,4 +1,3 @@
-export type * from "./IAutoMovieAssertWorldPlacements";
 export type * from "./IAutoMovieAssetConsumer";
 export type * from "./IAutoMovieAssetConsumerDesignReference";
 export type * from "./IAutoMovieAssetConsumerFont";
@@ -48,7 +47,6 @@ export type * from "./IAutoMovieMotionTake";
 export type * from "./IAutoMovieMotionTakeAnchor";
 export type * from "./IAutoMovieMotionTakeProvenance";
 export type * from "./IAutoMoviePlacementSummary";
-export type * from "./IAutoMovieProvenanceRecord";
 export type * from "./IAutoMovieSelectInstancePrototype";
 export type * from "./IAutoMovieSubjectBox";
 export type * from "./IAutoMovieSubjectContribution";

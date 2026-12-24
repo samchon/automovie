@@ -63,7 +63,6 @@ export type * from "./IAutoMovieSceneEvidence";
 export type * from "./IAutoMovieSourceOracle";
 export type * from "./IAutoMovieSummarizeCompiledSlotChunks";
 export type * from "./IAutoMovieTimedOccupancy";
-export type * from "./IAutoMovieWorldBlock";
 export type * from "./IAutoMovieWorldBounds";
 export type * from "./IAutoMovieWorldDesign";
 export type * from "./IAutoMovieWorldEffectZone";

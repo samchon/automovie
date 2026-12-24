@@ -20,7 +20,6 @@ import type { IAutoMovieWorldLandmark } from "../scene/IAutoMovieWorldLandmark";
 import type { IAutoMovieWorldRoute } from "../scene/IAutoMovieWorldRoute";
 import type { IAutoMovieShotEffectCue } from "../shot/IAutoMovieShotEffectCue";
 import type { IAutoMovieInstanceSetDesign } from "./IAutoMovieInstanceSetDesign";
-import type { IAutoMovieProvenanceRecord } from "./IAutoMovieProvenanceRecord";
 
 /**
  * What one subject puts into the shot it appears in.
@@ -47,12 +46,6 @@ export interface IAutoMovieSubjectContribution {
 
   /** Structured buildings retained for spatial queries and evidence. */
   builtEnvironments?: readonly IAutoMovieBuiltEnvironment[];
-
-  /**
-   * Where the things this subject contributes came from: the documents its
-   * source read, the alternatives it rejected and what was made from what.
-   */
-  provenance?: readonly IAutoMovieProvenanceRecord[];
 
   /** Independent deterministic fluid domains this subject declares. */
   fluidDomains?: readonly IAutoMovieFluidDomain[];

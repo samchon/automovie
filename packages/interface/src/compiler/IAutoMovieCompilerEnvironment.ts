@@ -36,13 +36,7 @@ import type {
   IAutoMovieWorldBounds,
 } from "..";
 
-/**
- * Request independent spatial products from one stage.
- *
- * @todo Waits for the engine's one declaration of a model by a registered
- *   generator, and its contacts that begin. Then those replace the human fields
- *   here.
- */
+/** Request independent spatial products from one stage. */
 export interface IAutoMovieCompilerEnvironment {
   /**
    * First impassable footprint along a floor segment. Null means that nothing which could be read is in

@@ -1,16 +1,11 @@
 import type { IAutoMovieCompilerLocation } from "../../compiler";
 
-/**
- * A camera target independent of visible regions. Blender constraint.cc:1310–1348.
- *
- * @todo Waits for the engine's one declaration of a model by a registered
- *   generator, and its contacts that begin. Then those replace the human fields
- *   here.
- */
+/** A joint of any body as a camera target, independent of visible regions. */
 export interface IAutoMovieShotJoint {
   readonly type: "joint";
   readonly location: IAutoMovieCompilerLocation;
+  /** Id of the body in the scene. */
   readonly performer: string;
-  /** Model joint id or shared Human joint name. */
+  /** Id of the joint in the body's rig. */
   readonly joint: string;
 }

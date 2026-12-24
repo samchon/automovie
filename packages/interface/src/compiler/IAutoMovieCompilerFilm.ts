@@ -27,7 +27,6 @@ import type {
   IAutoMovieInspectionCamera,
   IAutoMovieMeasureRenderInventory,
   IAutoMovieMixFilmSound,
-  IAutoMovieMotionHumanVerdicts,
   IAutoMovieMotionInterval,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
@@ -66,13 +65,7 @@ import type { IAutoMovieCompilerFilmTerminal } from "./IAutoMovieCompilerFilmTer
 import type { IAutoMovieCompilerFilmUncertain } from "./IAutoMovieCompilerFilmUncertain";
 import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 
-/**
- * Each operation requests only its dependencies from the current source.
- *
- * @todo Waits for the engine's one declaration of a model by a registered
- *   generator, and its contacts that begin. Then those replace the human fields
- *   here.
- */
+/** Each operation requests only its dependencies from the current source. */
 export interface IAutoMovieCompilerFilm {
   /**
    * Find the spans in which a body of any kind stays still outside its declared
@@ -283,6 +276,16 @@ export interface IAutoMovieCompilerFilm {
 }
 
 export declare namespace IAutoMovieCompilerFilm {
+  /** One body and seconds of the film. */
+  export interface ISpan {
+    /** Id of the body. */
+    readonly subject: string;
+    /** Film seconds. */
+    readonly start: number;
+    /** Film seconds, at or after the start. */
+    readonly end: number;
+  }
+
   /** A retained performance with the requested performers' keypoints. */
   export interface IAttention {
     readonly performance: IAutoMoviePerformanceReader;
@@ -290,7 +293,7 @@ export declare namespace IAutoMovieCompilerFilm {
     /** Film seconds to judge. Nothing in one shorter than `shortest` can be judged. */
     readonly interval: IAutoMovieMotionInterval;
     /** Intentional holds in the same film seconds. */
-    readonly holds?: readonly IAutoMovieMotionHumanVerdicts.IActingSpan[];
+    readonly holds?: readonly IAutoMovieCompilerFilm.ISpan[];
 
     /**
      * Seconds between two observations, above zero. A motion that repeats
@@ -319,8 +322,8 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly motion: IAutoMovieStagedMotion;
   }
 
-  /** Nonblocking editorial observation for a single performer. */
-  export interface IAttentionSpan extends Readonly<IAutoMovieMotionHumanVerdicts.IActingSpan> {
+  /** A still span of one body, which blocks nothing. */
+  export interface IAttentionSpan extends IAutoMovieCompilerFilm.ISpan {
     /** World position in metres for the inspection marker. */
     readonly point: Readonly<IAutoMovieVector3>;
     /** Observed seconds. */

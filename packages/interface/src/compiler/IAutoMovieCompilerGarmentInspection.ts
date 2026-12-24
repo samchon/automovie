@@ -2,15 +2,10 @@ import type { IAutoMovieCompilerFinding } from "../errors/IAutoMovieCompilerFind
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieGarmentSlice } from "../garment/IAutoMovieGarmentSlice";
 import type { IAutoMovieGarmentTopology } from "../garment/IAutoMovieGarmentTopology";
-import type { IAutoMovieMotionHumanColliders } from "../motion/human/templates/interaction/IAutoMovieMotionHumanColliders";
+import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
+import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
 
-/**
- * Garment topology inspection prepared once for repeated posed measurements.
- *
- * @todo Waits for the engine's one declaration of a model by a registered
- *   generator, and its contacts that begin. Then those replace the human fields
- *   here.
- */
+/** Garment topology inspection prepared once for repeated posed measurements. */
 export interface IAutoMovieCompilerGarmentInspection {
   /** Prepare a garment topology reader measuring extension, body clearance, drop, rise and fold. */
   prepareGarmentInspection(
@@ -30,12 +25,20 @@ export namespace IAutoMovieCompilerGarmentInspection {
     "flat" | "panels" | "particles" | "indices" | "rims"
   >;
 
+  /** Shapes of the wearer that move together. */
+  export interface ISolid {
+    /** Their frame to world, metres. */
+    readonly pose: IAutoMovieRigidTransform;
+    /** The shapes in that frame. */
+    readonly shapes: readonly IAutoMoviePhysicalShape[];
+  }
+
   export interface IReader {
     readonly topology: ITopology;
     extension(positions: ArrayLike<number>): number;
     clearance(
       positions: ArrayLike<number>,
-      body: readonly Pick<IAutoMovieMotionHumanColliders.IPlaced, "pose" | "shapes">[],
+      body: readonly IAutoMovieCompilerGarmentInspection.ISolid[],
     ): number;
     drop(positions: ArrayLike<number>, from: string, to: string): number;
     rise(positions: ArrayLike<number>, opening: string): number;

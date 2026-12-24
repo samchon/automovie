@@ -10,7 +10,6 @@ export const CONTRIBUTION_FIELDS: Record<keyof IAutoMovieSubjectContribution, tr
   models: true,
   set: true,
   builtEnvironments: true,
-  provenance: true,
   fluidDomains: true,
   softBodyDomains: true,
   softFurnishings: true,
