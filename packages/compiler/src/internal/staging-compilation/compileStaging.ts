@@ -22,7 +22,6 @@ import { failedStatements } from "./failedStatements";
 import { findingsOf } from "./findingsOf";
 import { locateFindings } from "./locateFindings";
 import { muteStatement } from "./muteStatement";
-import { omitMissing } from "./omitMissing";
 import { playStaging } from "./playStaging";
 import { readDeclaration } from "./readDeclaration";
 import { silenceStatements } from "./silenceStatements";
@@ -69,7 +68,7 @@ export function compileStaging(props: {
     more.forEach((name) => failed.add(name));
     if (more.length > 0) continue;
     const drawn: IDrawn = standStaging(passes, staging);
-    return answer([...told, ...declare(staging, [...omitMissing(staging), ...drawn.findings])], drawn.compilation);
+    return answer([...told, ...declare(staging, drawn.findings)], drawn.compilation);
   }
 
   /** Read the staging with what is decided, without what is left out. */
@@ -85,7 +84,7 @@ export function compileStaging(props: {
       staging === declared.value!.staging
         ? { success: true, value: all }
         : locateFindings(staging, staging.statements, passes.findReads(`${id}/${decided.length}/played`, { staging }));
-    const errors: readonly IPasses.IFinding[] = [...findingsOf(again), ...declare(staging, [...omitMissing(staging), ...findingsOf(reads)])];
+    const errors: readonly IPasses.IFinding[] = [...findingsOf(again), ...declare(staging, findingsOf(reads))];
     if (!reads.success) {
       unread = failedStatements(staging, reads.errors);
       return { success: false, value: null, errors };

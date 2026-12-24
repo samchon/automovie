@@ -11,6 +11,7 @@ import type { AutoMovieKinematicsMassMovement } from "@automovie/kinematics";
 import type { IMassAsked } from "./IMassAsked";
 import type { IMassGroup } from "./IMassGroup";
 import type { IMovement } from "./IMovement";
+import type { IOutside } from "./IOutside";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { IRootCurves } from "./IRootCurves";
 import type { ITimed } from "./ITimed";
@@ -20,6 +21,7 @@ import { endMass } from "./endMass";
 import { findMassGroups } from "./findMassGroups";
 import { findingsOf } from "./findingsOf";
 import { joinHold } from "./joinHold";
+import { meetOutside } from "./meetOutside";
 import { overlapInTime } from "./overlapInTime";
 import { overwriteCurve } from "./overwriteCurve";
 import { playMovement } from "./playMovement";
@@ -83,8 +85,11 @@ export function moveMasses(
     ...askLed(timed, step),
     ...tipped.filter(({ interval: { start, end } }) => start < end),
   ];
+  // What the declared impacts give follows from the speeds of now, so each call finds it anew. What is
+  // wrong with one is told also where no mass moves.
+  const outside: IOutside = meetOutside(timed, pieces, movement.outside, step);
   if (asked.length === 0) return { success: true, value: { movement, held: [] } };
-  const found: ReturnType<typeof findMassGroups> = findMassGroups(timed, pieces, step, asked, movement.outside);
+  const found: ReturnType<typeof findMassGroups> = findMassGroups(timed, pieces, step, asked, outside);
   if (!found.success) return found;
   const { groups, holds } = found.value;
 
@@ -179,7 +184,7 @@ export function moveMasses(
   function prepare(told: ITimed, group: IMassGroup, isHeldAt: (second: number) => boolean): IAutoMovieStagingResult<IGroup> {
     const phases: AutoMovieKinematicsMassMovement.IPhase[] = [];
     for (const index of group.phases.keys()) {
-      const phase: IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IPhase> = weighPhase(told, pieces, group, index, movement.outside);
+      const phase: IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IPhase> = weighPhase(told, pieces, group, index, outside);
       if (!phase.success) return phase;
       phases.push(phase.value);
     }

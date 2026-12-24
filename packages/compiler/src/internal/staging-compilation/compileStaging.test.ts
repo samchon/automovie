@@ -76,11 +76,13 @@ describe("What no written part of the engine calculates", (): void => {
 
   test("a distance that pairs shall keep is calculated and not told", (): void => {
     assert.deepEqual(uncalculated(stage({ clearance: { margin: 0.01 } })), []);
-    const meeting = (law: "clear" | "pass"): IAutoMovieStagingStatement => ({
+    const meeting = (law: "clear" | "pass" | "solid" | "stick"): IAutoMovieStagingStatement => ({
       type: "meeting", id: "pair", location: TRIAL_LOCATION, during: whole, a: { bodies: ["stand"] }, b: { bodies: ["block"] }, law: { type: law },
     });
     assert.deepEqual(uncalculated(stage({ more: [meeting("clear")] })), []);
     assert.deepEqual(uncalculated(stage({ more: [meeting("pass")] })), []);
+    assert.deepEqual(uncalculated(stage({ more: [meeting("solid")] })), []);
+    assert.deepEqual(uncalculated(stage({ more: [meeting("stick")] })), []);
   });
 
   test("a way that keeps clear of a surface is calculated and not told", (): void => {

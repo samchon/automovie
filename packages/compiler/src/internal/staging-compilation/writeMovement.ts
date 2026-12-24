@@ -4,6 +4,7 @@ import type { AutoMovieKinematicsMotionWriting } from "@automovie/kinematics";
 import type { ILooseRun } from "./ILooseRun";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
+import { eventsOfImpacts } from "./eventsOfImpacts";
 import { impactsOfRuns } from "./impactsOfRuns";
 import { locateFindings } from "./locateFindings";
 import { stiffLoose } from "./stiffLoose";
@@ -19,10 +20,11 @@ import { stiffLoose } from "./stiffLoose";
  * @param props.end Second at which it ends. Absent, the end of the staging.
  */
 export function writeMovement(
-  { passes, staging, schedule }: Pick<ITimed, "passes" | "staging" | "schedule">,
+  timed: ITimed,
   { pieces, masses }: Pick<IMovement, "pieces" | "masses">,
   props: { readonly part: string; readonly loose: readonly Pick<ILooseRun, "loose" | "events">[]; readonly end?: number },
 ): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null> {
+  const { passes, staging, schedule } = timed;
   const stored: Map<number, IAutoMovieStagedLoose[]> = new Map();
   for (const { body, parts } of props.loose.flatMap(({ loose }) => loose)) stored.set(body, [...(stored.get(body) ?? []), ...parts]);
   for (const { body, parts } of stiffLoose(staging, schedule)) {
@@ -41,7 +43,7 @@ export function writeMovement(
       pieces,
       masses,
       loose,
-      events: impactsOfRuns(staging, props.loose),
+      events: [...impactsOfRuns(staging, props.loose), ...eventsOfImpacts(timed, pieces, props.end ?? Infinity)],
       ...(props.end === undefined ? {} : { end: props.end }),
     }),
   );

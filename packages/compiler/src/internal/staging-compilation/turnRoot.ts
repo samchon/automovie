@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
@@ -20,6 +20,7 @@ import { readPose } from "./readPose";
 import { secondsWithin } from "./secondsWithin";
 import { shapeOver } from "./shapeOver";
 import { standCurve } from "./standCurve";
+import { struckTurnings } from "./struckTurnings";
 import { turnsOfFlight } from "./turnsOfFlight";
 
 /** How a root is turned at one second. */
@@ -54,8 +55,8 @@ interface ITurned {
  * leaves in the way that brings it to where it is turned when the next contact begins, with as
  * many whole turns as a goal in the air states, or else as the movement so far makes on the way there. When it is let go, its
  * momentum is given, and it goes on from the attitude at which it arrives. A flight that misses
- * something is taken as it is, with what it misses told. Without any flight it turns as in the
- * movement so far.
+ * something is taken as it is, with what it misses told. An impact ends a flight, and what it gives
+ * begins the next one. Without any flight it turns as in the movement so far.
  *
  * @param isHeld Whether another group holds this one at a second.
  */
@@ -77,6 +78,7 @@ export function turnRoot(
   const isFree = ({ contacts, burdens, interval: { start, end } }: IMassGroup.IPhase): boolean =>
     contacts.length === 0 && burdens.length === 0 && !isHeld((start + end) / 2);
 
+  const struck: ReturnType<typeof struckTurnings> = struckTurnings(timed, pieces, body);
   const parts: IPart[] = [];
   let by: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity();
   let flying: IAutoMovieVector3 | null = null;
@@ -87,8 +89,11 @@ export function turnRoot(
       flying = null;
       continue;
     }
-    // One flight lasts as long as the same bodies are in the air.
-    while (index + 1 < phases.length && isFree(phases[index + 1]!) && isSameList(phases[index + 1]!.bodies, first.bodies)) ++index;
+    // One flight lasts as long as the same bodies are in the air and nothing strikes them.
+    while (
+      index + 1 < phases.length && isFree(phases[index + 1]!) && isSameList(phases[index + 1]!.bodies, first.bodies) &&
+      !struck.has(phases[index + 1]!.interval.start)
+    ) ++index;
     const interval: IAutoMovieMotionInterval = { start: first.interval.start, end: phases[index]!.interval.end };
     const isBegun: boolean = interval.start === schedule.seconds[from]!;
     const leaves: IAutoMovieStagingResult<ITurn> = readOwn(interval.start, isBegun ? "right" : "left");
@@ -103,6 +108,11 @@ export function turnRoot(
       turning = isBegun
         ? (starts.value.bodies.find((one) => one.body === body)?.velocity?.angular ?? { x: 0, y: 0, z: 0 })
         : leaves.value.angular;
+    }
+    const hit = struck.get(interval.start);
+    if (hit !== undefined) {
+      const before: IAutoMovieVector3 = turning ?? AutoMovieGeometryQuaternion.rotateVector(by, leaves.value.angular);
+      turning = hit.angular ?? AutoMovieGeometryVector3.add(before, AutoMovieGeometryQuaternion.rotateVector(by, hit.change));
     }
     // Without an attitude to arrive in it keeps the turning with which it leaves.
     if (turning === null && next === undefined && interval.end === schedule.seconds[to]!)
