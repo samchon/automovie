@@ -20,6 +20,7 @@ import { muteFailed } from "./muteFailed";
 import { omitMissing } from "./omitMissing";
 import { playStaging } from "./playStaging";
 import { readDeclaration } from "./readDeclaration";
+import { silenceStatements } from "./silenceStatements";
 import { stagingFinding } from "./stagingFinding";
 import { standStaging } from "./standStaging";
 
@@ -44,7 +45,8 @@ export function compileStaging(props: {
   const read: ReturnType<typeof readDeclaration> = readDeclaration(props);
   if (read.value === null) return answer(findingsOf(read), null);
   const { staging, reads } = read.value;
-  const { staging: calculated, findings: omitted } = omitMissing(staging);
+  // A frame that leaves out no statement is one of the movement that is played.
+  const { staging: calculated, findings: omitted } = omitMissing(silenceStatements(staging, new Set()));
   const later: IPasses.IFinding[] = [...omitted];
   if (continues !== null)
     later.unshift(

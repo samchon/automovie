@@ -52,6 +52,8 @@ export function playStaging(
     const one: ReturnType<typeof playSteps> = playSteps(timed, state, solve);
     if (!one.success) return one;
     if (one.value.type === "played") {
+      // What is written and judged is the staging that was played.
+      timed = one.value.timed;
       played = one.value;
       break;
     }
@@ -63,7 +65,7 @@ export function playStaging(
   const faults: readonly IPasses.IFinding[] = written.success ? [] : written.errors;
   if (motion === null) return { success: false, value: null, errors: [...faults] };
   findings.push(...faults);
-  const bare: ReturnType<typeof writeLaid> = writeLaid({ ...timed, tracks: played.tracks }, played.movement);
+  const bare: ReturnType<typeof writeLaid> = writeLaid(timed, played.movement);
   if (!bare.success) findings.push(...bare.errors);
   const report: IAutoMovieStagingResult<IAutoMovieStagingReport> = passes.reportStaging(staging.staging.id, {
     // What was left out for its times has no entry, only its finding.

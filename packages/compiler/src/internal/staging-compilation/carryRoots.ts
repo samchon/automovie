@@ -68,14 +68,11 @@ const WORLD: IAutoMovieResolvedFrameFixed = {
  * @param laid One entry for each body over its whole time, whose root curves are those of
  *   its bases in the world or `null`.
  * @param led Times in which the root curves in `laid` count although no base states them.
- * @param below Bodies whose ways are asked without their bases, or `null` for the whole
- *   movement of all bodies.
  */
 export function carryRoots(
   timed: ITimed,
   laid: readonly IAutoMovieResolvedPieces[],
   led: readonly IMovement.ILed[],
-  below: ReadonlySet<number> | null = null,
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
   const { passes, staging } = timed;
   const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts({ passes, staging });
@@ -94,11 +91,8 @@ export function carryRoots(
     return { success: true, value: { bodies: [...read.value.bodies, ...missing] } };
   };
 
-  // What stands still is asked with the bases also where the ways are asked without them.
   const givers: readonly IRootSection[] = rootSections(timed, true);
-  const sections: readonly IRootSection[] = ledSections(below === null ? givers : rootSections(timed, false), led);
-  for (const section of divideSections(staging, sections)) {
-    if (below !== null && !below.has(section.body)) continue;
+  for (const section of divideSections(staging, ledSections(givers, led))) {
     const entry: IAutoMovieResolvedPieces | undefined = laid.find((one) => one.body === section.body);
     if (entry === undefined) continue;
     const root: IAutoMovieStagingResult<IRootCurves> = layRoot(timed, givers, section, entry, done, before);

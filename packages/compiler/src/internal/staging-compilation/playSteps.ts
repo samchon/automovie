@@ -9,12 +9,12 @@ import type { IRetimed } from "./IRetimed";
 import type { IRetiming } from "./IRetiming";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ITimed } from "./ITimed";
+import type { IWorlds } from "./IWorlds";
 import { boundApproaches } from "./boundApproaches";
 import { checkMovement } from "./checkMovement";
 import { collectHeld } from "./collectHeld";
 import { findingsOf } from "./findingsOf";
 import { firstWay } from "./firstWay";
-import { groundTracks } from "./groundTracks";
 import { layBase } from "./layBase";
 import { leadTargets } from "./leadTargets";
 import { liftOverEdges } from "./liftOverEdges";
@@ -24,15 +24,28 @@ import { placeRests } from "./placeRests";
 import { playMovement } from "./playMovement";
 import { settleSeconds } from "./settleSeconds";
 import { settleStep } from "./settleStep";
+import { stagingFinding } from "./stagingFinding";
 import { stretchTimes } from "./stretchTimes";
 import { tellFree } from "./tellFree";
 import { tellUnplaced } from "./tellUnplaced";
+import { trackWorlds } from "./trackWorlds";
+
+/** What the steps give at their seconds, with the staging that they have played. */
+interface IPlayedSteps extends IPlayed {
+  /**
+   * The staging at its seconds, before any contact has got its place. It is another one than was
+   * handed over only where a frame is read from the played movement, because the one that it asks for
+   * cannot be played.
+   */
+  readonly timed: ITimed;
+}
 
 /**
  * Work out the movement of all bodies at the seconds that are known.
  *
- * What is stated is laid once for all, and before it the frames that it alone decides. Then each step finishes its bodies on what the
- * steps before it have finished, so nothing is repeated until two bodies agree.
+ * What is stated is laid once for all, and before it the frames that hang on the seconds alone. Then
+ * each step finishes its bodies on what the steps before it have finished, so nothing is repeated
+ * until two bodies agree.
  *
  * Within a step the first way of each root that its mass will carry says where the touches
  * rest, and from then on they are held there. The poses at the targets come next. What leaves a
@@ -48,13 +61,21 @@ import { tellUnplaced } from "./tellUnplaced";
  *
  * @param solve Sets the times for a state, or `null` when the seconds stay as they are, whatever a
  *   movement asks for.
+ * @param inside The movements without some statements that this one belongs to, or `null` for the
+ *   declared one, which asks for its own.
  */
 export function playSteps(
   declared: ITimed,
   state: IPassState,
   solve: ((state: IPassState) => IAutoMovieStagingResult<ITimed>) | null,
-): IAutoMovieStagingResult<IPlayed | IRetimed> {
-  let timed: ITimed = { ...declared, tracks: groundTracks(declared) };
+  inside: IWorlds | null = null,
+): IAutoMovieStagingResult<IPlayedSteps | IRetimed> {
+  const tracked: IAutoMovieStagingResult<ITimed> = trackWorlds(
+    declared,
+    inside ?? { passes: declared.passes, silent: new Set(), played: new Map(), play: playInside },
+  );
+  if (!tracked.success) return tracked;
+  let timed: ITimed = tracked.value;
   const base: ReturnType<typeof layBase> = layBase(timed);
   if (!base.success) return base;
   let movement: IMovement = { ...base.value, led: [], corrections: [], masses: [] };
@@ -134,5 +155,28 @@ export function playSteps(
   movement.slips.forEach(timed.passes.tell);
   held.push(...collectHeld(knots));
   held.sort((a, b) => a.second - b.second || a.statement - b.statement);
-  return { success: true, value: { type: "played", movement, tracks: timed.tracks, checked: look.checked, held, rounds, assumed } };
+  return {
+    success: true,
+    value: { type: "played", timed: tracked.value, movement, tracks: timed.tracks, checked: look.checked, held, rounds, assumed },
+  };
+}
+
+/** Play a movement that only frames are read from, at the seconds that it has. */
+function playInside(own: ITimed, worlds: IWorlds): IAutoMovieStagingResult<IPlayed> {
+  const played: ReturnType<typeof playSteps> = playSteps(own, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null, worlds);
+  if (!played.success) return played;
+  const { value } = played;
+  if (value.type === "played") return { success: true, value };
+  return {
+    success: false,
+    value: null,
+    errors: [stagingFinding({
+      kind: "uncalculated",
+      segments: [],
+      value: null,
+      expected: "A movement at the seconds that stand",
+      reason: "It asked for other seconds although they stand.",
+      fix: "Report this staging. The engine is at fault and not the statement.",
+    })],
+  };
 }
