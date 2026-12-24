@@ -1,7 +1,9 @@
-import type { IAutoMovieStagingBody, IAutoMovieStagingMeetingLaw, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieRigLink, IAutoMovieStagingBody, IAutoMovieStagingMeetingLaw, IAutoMovieStagingNumber, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { UNSTATED } from "../../internal/statement/UNSTATED";
+import { during } from "../../internal/statement/during";
 import type { IPlacedModel } from "../../internal/test/staging/IPlacedModel";
 import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
 import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
@@ -10,6 +12,7 @@ import { assertInRange } from "../../internal/test/staging/assertInRange";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { compileActs } from "../../internal/test/staging/compileActs";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
+import { drawActs } from "../../internal/test/staging/drawActs";
 import { excavatorPose } from "../../internal/test/staging/excavatorPose";
 import { onPart } from "../../internal/test/staging/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
@@ -21,6 +24,8 @@ import { playActs } from "../../internal/test/staging/playActs";
 import { reacherTip } from "../../internal/test/staging/reacherTip";
 import { turnedBy } from "../../internal/test/staging/turnedBy";
 import { worldAt } from "../../internal/test/staging/worldAt";
+import type { IAutoMovieMotionWindupJoints } from "../act/IAutoMovieMotionWindupJoints";
+import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionStrike } from "./AutoMovieMotionStrike";
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -49,13 +54,15 @@ function blow(props: {
   readonly struck: IAutoMovieStagingBody;
   readonly law: IAutoMovieStagingMeetingLaw;
   readonly beside?: readonly IAutoMovieStagingStatement[];
+  readonly joints?: IAutoMovieMotionWindupJoints["joints"];
+  readonly place?: IAutoMovieVector3;
 } & Partial<Pick<AutoMovieMotionStrike.IStrike, "speed" | "until" | "free">>): Parameters<typeof playActs>[0] {
-  const { struck, law, beside = [], speed = null, free = [], until } = props;
+  const { struck, law, beside = [], joints = JOINTS, place = PLACE, speed = null, free = [], until } = props;
   return {
     seconds: 2.5, gravity: 0, bodies: [placeReacher({ id: "arm", length: LENGTH, at: ORIGIN }), struck],
     statements: [
       AutoMovieMotionStrike.strike({
-        id: "blow", location, from: STAGE_START, end: onPart("arm", "tip"), target: worldAt(PLACE), speed, windup: { type: "joints", joints: JOINTS },
+        id: "blow", location, from: STAGE_START, end: onPart("arm", "tip"), target: worldAt(place), speed, windup: { type: "joints", joints },
         between: { a: { bodies: ["arm"], only: [{ body: "arm", part: "far" }] }, b: { bodies: ["pad"] } }, law,
         preparation: 0.5, delivery: 0.4, finish: 0.4, ...alone, free, ...(until === undefined ? {} : { until }),
       }),
@@ -137,6 +144,113 @@ describe("One blow on bodies of every kind", (): void => {
     assertInRange(played, "person", 0.6, 1.4);
   });
 
+  test("a person keeps its movement at the speed that this gives, and one that asks for more is told", (): void => {
+    const placed: IPlacedModel = placePerson({ id: "person", person: "m-average", at: ORIGIN });
+    const ways = [
+      { of: "rightUpperArm", axis: "x", begins: 0.3, turn: -20, at: 65, share: 0.7 },
+      { of: "rightLowerArm", axis: "flexion", begins: 0.2, turn: 110, at: 40, share: 0.7 },
+    ] as const;
+    const rest: IPlayedActs = playActs({ seconds: 0.1, gravity: 0, bodies: [placed.body], declarations: [placed.declaration], statements: [] });
+    const [first, second] = (["leftSole", "rightSole"] as const).map((end) =>
+      ({ type: "on" as const, end: onPart("person", end), on: worldAt({ ...rest.frame("person", end, 0).position, y: 0 }), since: STAGE_START, until: null }));
+    assert.ok(first !== undefined && second !== undefined);
+    const scene = { seconds: 1.6, bodies: [ground, placed.body, pad], declarations: [placed.declaration] };
+    // The movement of the joints by itself: where it brings the palm, and how fast.
+    const base = playActs({
+      ...scene,
+      statements: [
+        AutoMovieMotionContact.bear({
+          id: "stands", location, from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED,
+          ends: [{ a: first.on, b: first.end }, { a: second.on, b: second.end }],
+        }),
+        ...ways.map(({ of, axis, begins, turn, at, share }): IAutoMovieStagingStatement => ({
+          type: "base", id: of, location, body: "person", during: during(STAGE_START, { ...STAGE_START, offset: 1.4 }),
+          keys: [{ at: { ...STAGE_START, offset: 1 - begins }, values: [{ of, axis, value: turn }] }, { at: { ...STAGE_START, offset: 1 }, values: [{ of, axis, value: at }] }],
+          pace: { type: "eased", passes: share }, ramp: { ...STAGE_START, offset: 1 - begins },
+        })),
+      ],
+    });
+    const palm = (played: IPlayedActs, second: number): IAutoMovieVector3 => played.frame("person", "rightPalm", second).position;
+    const target: IAutoMovieVector3 = palm(base, 1);
+    const velocity = (played: IPlayedActs): IAutoMovieVector3 => {
+      const [from, to] = [palm(played, 0.9995), palm(played, 1.0005)];
+      return { x: (to.x - from.x) / 0.001, y: (to.y - from.y) / 0.001, z: (to.z - from.z) / 0.001 };
+    };
+    const own: IAutoMovieVector3 = velocity(base);
+    const natural: number = Math.hypot(own.x, own.y, own.z);
+    const along: IAutoMovieVector3 = { x: own.x / natural, y: own.y / natural, z: own.z / natural };
+    const speedOf = (played: IPlayedActs): number => {
+      const { x, y, z } = velocity(played);
+      return x * along.x + y * along.y + z * along.z;
+    };
+    const punch = (value: number): IPlayedActs => playActs({
+      ...scene,
+      statements: [AutoMovieMotionStrike.strike({
+        id: "blow", location, from: STAGE_START, end: onPart("person", "rightPalm"), target: worldAt(target), speed: { along, value, tolerance: 0.3 },
+        windup: { type: "joints", joints: ways.map(({ of, axis, ...way }) => ({ coordinate: { body: "person", of, axis }, ...way })) as unknown as IAutoMovieMotionWindupJoints["joints"] },
+        between: { a: { bodies: ["person"] }, b: { bodies: ["pad"] } }, law: { type: "pass" }, preparation: 0.6, delivery: 0.4, finish: 0.4, ...alone, bearings: [first, second],
+      })],
+    });
+
+    const even: IPlayedActs = punch(natural);
+    assertNear(distanceOf(palm(even, 1), target), 0, "target at its own speed", MET);
+    assertNear(speedOf(even), natural, "its own speed", 0.31);
+    // Nothing speaks against the movement, so nothing corrects it.
+    for (const { of, axis } of even.motion.bodies.find(({ id }) => id === "person")?.rig.coordinates ?? []) {
+      assertNear(even.value("person", of, 1, axis), base.value("person", of, 1, axis), `${of} ${axis}`, 3);
+    }
+
+    // Peak speed of the fist of boxers.
+    const wanted: number = 6.18;
+    const quick: IPlayedActs = punch(wanted);
+    assertNear(distanceOf(palm(quick, 1), target), 0, "target at 6.18 m/s", MET);
+    const missing: number = wanted - speedOf(quick);
+    if (Math.abs(missing) > 0.31) {
+      const answers = quick.report.statements.find(({ statement }) => statement.path.at(-1) === "speed")?.answers ?? [];
+      const told = answers.find(({ outcome }) => outcome.type === "nearest" || outcome.type === "impossible")?.outcome;
+      assert.ok(told?.type === "nearest" || told?.type === "impossible", JSON.stringify(answers));
+      assertNear(Math.abs(told.remains.value), missing, "metres per second that are told", 0.05);
+    }
+    if (Math.abs(speedOf(quick) - natural) > 0.31) {
+      assert.ok(quick.report.corrections.some(({ body, coordinate }) => body === "person" && coordinate !== null), "how far the joints left their movement is not told");
+    }
+  });
+
+  test("a point is as fast as its time and its way let it be, and the rest is told", (): void => {
+    const level = { x: 0, y: 0, z: 0, w: 1 };
+    const link = (id: string): IAutoMovieRigLink => ({ id, mass: null, solids: [{ kind: "box", id: `${id}Hull`, material: "steel", halfExtents: { x: 0.02, y: 0.02, z: 0.02 }, transform: { position: ORIGIN, rotation: level } }] });
+    const [start, target] = [0.9, 1];
+    const slider: IAutoMovieStagingBody = {
+      id: "slider", location, fixed: true,
+      start: { in: { type: "world" }, place: { position: { x: 0, y: 1, z: 0 }, rotation: level }, values: [{ of: "way", value: start }] },
+      rig: {
+        type: "rig", id: "slider", location, materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+        links: [link("rail"), link("head")],
+        joints: [{ id: "way", parent: "rail", child: "head", frame: { position: ORIGIN, rotation: level }, motion: { type: "axes", axes: [{ id: "along", motion: "slide", direction: { x: 0, y: 0, z: 1 }, range: { least: 0.1, most: 3 }, rest: 1 }] } }],
+        sites: [{ id: "tip", material: "steel", surface: { type: "point" }, on: { type: "link", id: "head", frame: { position: ORIGIN, rotation: level } } }],
+      },
+    };
+    const played = playActs({
+      seconds: 1.5, gravity: 0, bodies: [slider, pad],
+      statements: [AutoMovieMotionStrike.strike({
+        id: "blow", location, from: STAGE_START, end: onPart("slider", "tip"), target: worldAt({ x: 0, y: 1, z: target }), speed: { along: { x: 0, y: 0, z: 1 }, value: 6.18, tolerance: 0.05 },
+        windup: { type: "place", turn: { x: 0, y: 0, z: -0.3 } }, between: { a: { bodies: ["slider"] }, b: { bodies: ["pad"] } }, law: { type: "pass" },
+        preparation: 0.5, delivery: 0.15, finish: 0.5, ...alone,
+      })],
+    });
+    for (const [name, second] of [["turn", 0.5], ["contact", 0.65]] as const) assertNear(played.second(`blow/${name}`), second, name);
+    assertNear(played.value("slider", "way", 0.5), target - 0.3, "it turns where it was told");
+    assertNear(played.value("slider", "way", 0.65), target, "it meets the place");
+    const speed: number = (played.value("slider", "way", 0.6505) - played.value("slider", "way", 0.6495)) / 0.001;
+    // A movement from rest that only goes forward stays below three times its mean speed.
+    const most: number = (3 * 0.3) / 0.15;
+    assert.ok(speed > 0.3 / 0.15 && speed < most + 0.01, `${speed} m/s`);
+    const answers = played.report.statements.find(({ statement }) => statement.path.at(-1) === "speed")?.answers ?? [];
+    const told = answers.find(({ outcome }) => outcome.type === "nearest" || outcome.type === "impossible")?.outcome;
+    assert.ok(told?.type === "nearest" || told?.type === "impossible", JSON.stringify(answers));
+    assertNear(Math.abs(told.remains.value), 6.18 - speed, "metres per second that are told", 0.05);
+  });
+
   test("a horse kicks behind it while three hooves stand", (): void => {
     const placed: IPlacedModel = placeHorse({ id: "horse", horse: "horse", at: ORIGIN });
     const hoof: IAutoMovieVector3 = playActs({ seconds: 0.1, gravity: 0, bodies: [placed.body], declarations: [placed.declaration], statements: [] }).frame("horse", "leftHind", 0).position;
@@ -158,10 +272,10 @@ describe("One blow on bodies of every kind", (): void => {
   });
 
   test("what the touch does is the author's choice, and nothing before it changes", (): void => {
-    const [pass, dead, lively, stick] = ([{ type: "pass" }, { type: "solid", rebound: 0 }, { type: "solid", rebound: 1 }, { type: "stick" }] as const)
+    const [pass, dead, soft, lively, stick] = ([{ type: "pass" }, { type: "solid", rebound: 0 }, { type: "solid", rebound: 0.3 }, { type: "solid", rebound: 1 }, { type: "stick" }] as const)
       .map((law) => playActs(blow({ struck: ball(), law })));
-    assert.ok(pass && dead && lively && stick);
-    for (const played of [dead, lively, stick]) {
+    assert.ok(pass && dead && soft && lively && stick);
+    for (const played of [dead, soft, lively, stick]) {
       for (const second of [0.2, 0.5, 0.7, 0.85]) {
         for (const [body, part] of [["arm", "tip"], ["pad", null]] as const) {
           assert.deepEqual(played.frame(body, part, second), pass.frame(body, part, second), `${body} at ${second}`);
@@ -175,6 +289,7 @@ describe("One blow on bodies of every kind", (): void => {
     assert.ok(slow > 0, `it leaves at ${slow}`);
     // The push of an impact grows with one and the share of the speed that returns.
     assertNear(fast / slow, 2, "the push with a whole rebound against that without one", 0.05);
+    assertNear(leaving(soft, 0.905) / slow, 1.3, "the push with a rebound of 0.3 against that without one", 0.05);
     const held = (second: number): number => distanceOf(stick.frame("arm", "tip", second).position, stick.frame("pad", null, second).position);
     for (const second of [1.2, 2, 2.5]) assertNear(held(second), held(1), `it sticks at ${second}`, MET);
   });
@@ -206,6 +321,36 @@ describe("One blow on bodies of every kind", (): void => {
       }
     }
     assertInRange(played, "arm", 0.6, 1.3);
+  });
+
+  test("a base that begins at its turn is drawn with its jump, and the jump is told", (): void => {
+    const [lift, bend] = JOINTS;
+    // It begins with the act, so no time is left to come from 40 degrees to its turn.
+    const { played, errors } = drawActs(blow({ struck: pad, law: { type: "pass" }, joints: [{ ...lift, begins: 0.9 }, bend] }));
+    assertNear(played.value("arm", "lift", 0), lift.turn, "the joint is at its turn at once", 0.5);
+    assertNear(played.value("arm", "lift", 0.9), lift.at, "the joint at the contact", 0.5);
+    const jump = errors.find(({ kind, reason }) => kind === "conflict" && reason.includes("lift"));
+    assert.ok(jump !== undefined, JSON.stringify(errors));
+    for (const value of ["40", "45", "0 s"]) assert.ok(`${jump.reason} ${jump.expected}`.includes(value), `${value} is not named: ${jump.reason}`);
+  });
+
+  test("a table of measured bases gives each base at its own value and an even mix between them", (): void => {
+    const other = [{ ...JOINTS[0], turn: 60, at: 30 }, { ...JOINTS[1], turn: -120, at: -60 }] as const;
+    const table = (first: number, second: number): IAutoMovieStagingNumber => ({ type: "table", by: "far", rows: [{ at: 0, value: first }, { at: 1, value: second }] });
+    const tabled = JOINTS.map((joint, index) => ({ ...joint, turn: table(joint.turn, other[index]!.turn), at: table(joint.at, other[index]!.at) })) as unknown as IAutoMovieMotionWindupJoints["joints"];
+    const law = { type: "pass" } as const;
+    for (const far of [0, 0.5, 1]) {
+      const mixed = JOINTS.map((joint, index) => ({ ...joint, turn: joint.turn + far * (other[index]!.turn - joint.turn), at: joint.at + far * (other[index]!.at - joint.at) }));
+      const place: IAutoMovieVector3 = reacherTip(LENGTH, { turn: 0, lift: mixed[0]!.at, bend: mixed[1]!.at });
+      const plain = playActs(blow({ struck: pad, law, place, joints: mixed as unknown as IAutoMovieMotionWindupJoints["joints"] }));
+      const read = playActs(blow({
+        struck: pad, law, place, joints: tabled,
+        beside: [{ type: "manner", id: "reaches", location, body: "arm", during: during(STAGE_START, null), values: [{ name: "far", value: far }] }],
+      }));
+      for (const second of [0.3, 0.6, 0.7, 0.8, 0.9, 1.2]) {
+        for (const joint of ["turn", "lift", "bend"]) assertNear(read.value("arm", joint, second), plain.value("arm", joint, second), `${joint} at ${second} with ${far}`, 1e-6);
+      }
+    }
   });
 
   test("a wish for speed takes no joint out of its spread", (): void => {
