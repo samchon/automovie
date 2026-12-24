@@ -1,5 +1,6 @@
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
 import type { IHumanHairBody } from "./IHumanHairBody";
+import { roundHumanHair } from "./roundHumanHair";
 
 /**
  * Let a hair fall by its weight from a point on, outside the head and the body.
@@ -37,6 +38,7 @@ export function dropHumanHair(
   const bent: number = Math.max(1, Math.min(last - from + 1, Math.round(last / 3)));
   const way: Float64Array = new Float64Array(3);
   let side: number = 0;
+  let rests: boolean = false;
   for (let k: number = from; k <= last; ++k) {
     const at: number = 3 * k;
     const x: number = path[at - 3]!;
@@ -68,7 +70,7 @@ export function dropHumanHair(
     for (let pass: number = 0; pass < 3; ++pass) {
       shell.clear(path, at, margin);
       if (side !== 0 && body.clear(path, at, margin, side)) {
-        met = true;
+        met = rests = true;
         // On the shoulder the hair slides to its side.
         path[at]! += 0.5 * step * side;
       }
@@ -93,6 +95,7 @@ export function dropHumanHair(
       }
     }
   }
+  if (rests) roundHumanHair(path, from, step, shell, body, margin, side);
   return side;
 }
 

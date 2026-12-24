@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
+import type { IHumanHairBody } from "./IHumanHairBody";
+import { dropHumanHair } from "./dropHumanHair";
+
+/** A head that is out of the way. */
+const shell: IHumanHairShell = { radius: (): number => 0.05, clear: (): void => {} };
+
+/** A shoulder with square edges, 12 cm deep, whose top lies 18 cm under the middle of the head. */
+const TOP: number = -0.18;
+const EDGE: number = 0.06;
+const body: IHumanHairBody = {
+  roof: TOP,
+  side: (x: number): 1 | -1 => x >= 0 ? 1 : -1,
+  clear(points: Float64Array, at: number, margin: number, side: number): boolean {
+    if (points[at + 1]! >= TOP + margin || Math.abs(points[at]!) >= EDGE + margin) return false;
+    if (TOP + margin - points[at + 1]! < 0.02) points[at + 1] = TOP + margin;
+    else points[at] = side * (EDGE + margin);
+    return true;
+  },
+};
+
+test("hair that lands on a shoulder goes over it without a corner", (): void => {
+  const count: number = 60;
+  const step: number = 0.005;
+  const margin: number = 0.003;
+  for (const x of [-0.05, -0.03, -0.01, 0.01, 0.03, 0.05]) {
+    const path: Float64Array = new Float64Array(3 * count);
+    for (let k: number = 0; k < 2; ++k) path.set([x, -0.09 - k * step, 0.08], 3 * k);
+    const side: number = dropHumanHair(path, 2, step, Float64Array.of(0, -1, 0), shell, body, margin, 0, 0);
+    assert.equal(side, Math.sign(x));
+    const way = (from: number, to: number): number[] =>
+      [0, 1, 2].map((axis: number): number => path[3 * to + axis]! - path[3 * from + axis]!);
+    for (let k: number = 1; k < count; ++k) {
+      assert.ok(Math.abs(Math.hypot(...way(k - 1, k)) - step) < 1e-9, `${x} keeps its length at ${k}`);
+      const inside: number = Math.min(TOP - path[3 * k + 1]!, EDGE - Math.abs(path[3 * k]!));
+      assert.ok(inside < 1e-3, `${x} goes ${inside} into the shoulder at ${k}`);
+    }
+    // It hangs before the shoulder at its end.
+    assert.ok(path[3 * count - 2]! < TOP - 0.05 && side * path[3 * count - 3]! > EDGE, `${x} ends at ${path.slice(-3)}`);
+    for (let k: number = 2; k < count - 2; ++k) {
+      const [before, after]: number[][] = [way(k - 2, k), way(k, k + 2)];
+      const turn: number = Math.acos(Math.min(1, before!.reduce(
+        (sum: number, value: number, axis: number): number => sum + value * after![axis]!, 0,
+      ) / Math.hypot(...before!) / Math.hypot(...after!))) * 180 / Math.PI;
+      assert.ok(turn < 45, `${x} turns by ${turn} within a centimetre at ${k}`);
+    }
+  }
+});

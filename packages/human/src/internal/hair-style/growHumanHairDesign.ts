@@ -22,6 +22,7 @@ import type { IHumanHairLead } from "./IHumanHairLead";
 import { aimHumanScalpPoint } from "./aimHumanScalpPoint";
 import { blendHumanHairGuides } from "./blendHumanHairGuides";
 import { curlHumanHair } from "./curlHumanHair";
+import { fitHumanHairShell } from "./fitHumanHairShell";
 import { frameHumanHair } from "./frameHumanHair";
 import { layHumanHairLock } from "./layHumanHairLock";
 import { layHumanHairTail } from "./layHumanHairTail";
@@ -140,7 +141,7 @@ export function growHumanHairDesign(
     // A gathered lock is laid on until its tie, however short it was asked for.
     const span: number = Math.max(1e-4, lead.tie === -1 ? reach : TIED);
     const { path, held, side: down }: ReturnType<typeof layHumanHairLock> = layHumanHairLock(
-      lead, start, normal, span, shell, body, LINE,
+      lead, start, normal, span, free ? fitHumanHairShell(shell, start, span) : shell, body, LINE,
     );
     return {
       lead, sides: side, path, held, span, down,
@@ -219,6 +220,7 @@ export function growHumanHairDesign(
       ? cut * Math.max(0.01, lock.reach - joined)
       : lock.held + (tie!.bun === null ? cut : 1) * Math.max(0.03, tail.length * lead.length / length - lock.held);
     const width: number = rope === null ? 0 : Math.max(0.012, lead.width);
+    const skin: IHumanHairShell = free ? fitHumanHairShell(shell, starts.subarray(3 * i, 3 * i + 3), whole) : shell;
 
     for (let k: number = 0; k < points; ++k) {
       const t: number = k / (points - 1);
@@ -288,7 +290,7 @@ export function growHumanHairDesign(
 
     if (helix !== null && rope === null && (tie === null || tie.rope === null && tie.bun === null)) {
       const from: number = tail === null ? 0 : Math.min(points - 2, Math.ceil(lock.held / whole * (points - 1)));
-      curlHumanHair(path, from, helix, lock.phase + (tail !== null ? 3 : helix.pitch > WAVE ? 0.25 : 3 - 2.1 * Math.min(1, 2 * lead.gather)) * drawHumanHairNormal(own), shell);
+      curlHumanHair(path, from, helix, lock.phase + (tail !== null ? 3 : helix.pitch > WAVE ? 0.25 : 3 - 2.1 * Math.min(1, 2 * lead.gather)) * drawHumanHairNormal(own), skin);
     }
     if (design.hem !== null && tail === null)
       trimHumanHair(path, levelOf(design.hem, at) + 0.003 * Math.abs(drawHumanHairNormal(own)));
@@ -300,7 +302,7 @@ export function growHumanHairDesign(
     for (let k: number = 0; k < points; ++k) {
       const t: number = k / (points - 1);
       if (k > 0) {
-        shell.clear(path, 3 * k, 0.0005 + (margin - 0.0005) * ease(0, 0.17, t));
+        skin.clear(path, 3 * k, 0.0005 + (margin - 0.0005) * ease(0, 0.17, t));
         if (lock.down !== 0) body.clear(path, 3 * k, margin + 0.001, lock.down);
       }
       // One hair stands for many behind its tie, and on the head those that end there lie beside it.
@@ -308,7 +310,7 @@ export function growHumanHairDesign(
       radii[points * i + k] = seen * (k === 0 ? 0.4 + 0.6 * inside : 1) * (1 - (rope === null ? 0.95 : 0.6) * ease(0.69, 1, t));
     }
     // The turn of a coil about the skin's normal would throw a long one off the head.
-    if (free && singles[i] === 1 && (whole < SINGLE || lead.hold >= STANDS)) split(i, whole, own);
+    if (free && singles[i] === 1 && (whole < SINGLE || lead.hold >= STANDS)) split(i, whole, skin, own);
     for (let at3: number = 0; at3 < path.length; ++at3) path[at3]! += centre[at3 % 3]!;
   }
 
@@ -317,7 +319,7 @@ export function growHumanHairDesign(
    * without width. It has the points of the longest hair of the style, and one
    * that stands for many would show as a thick stub on bare skin.
    */
-  function split(i: number, whole: number, own: IHumanHairRandom): void {
+  function split(i: number, whole: number, skin: IHumanHairShell, own: IHumanHairRandom): void {
     const steps: number = 2 + Math.max(whole < 0.0085 ? 2 : whole < 0.018 ? 4 : 6, helix === null
       ? whole / 0.014
       : Math.ceil(7 * whole / Math.hypot(helix.pitch, 2 * Math.PI * helix.radius)));
@@ -348,7 +350,7 @@ export function growHumanHairDesign(
         ];
         for (let axis: number = 0; axis < 3; ++axis)
           point[axis] = line[axis]! + step[axis]! - out * normal[axis]! + moved[axis]!;
-        if (hair > 0 || k > 0) shell.clear(point, 0, k < 2 ? 0 : 0.0005);
+        if (hair > 0 || k > 0) skin.clear(point, 0, k < 2 ? 0 : 0.0005);
         for (let axis: number = 0; axis < 3; ++axis) path[3 * (size * hair + k) + axis] = point[axis]!;
         radii[points * i + size * hair + k] = k === size - 1 || hair > 0 && k === 0 ? 0 : read(widths, 1, t, 0) / each;
       }
