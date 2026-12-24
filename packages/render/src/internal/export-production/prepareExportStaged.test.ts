@@ -1,0 +1,86 @@
+import type { IAutoMovieExportSource, IAutoMovieModel, IAutoMovieModelPart, IAutoMovieStagedMotion, IAutoMovieStagedSampleBody } from "@automovie/interface";
+import assert from "node:assert/strict";
+import * as THREE from "three";
+import { describe, test } from "vitest";
+
+import { AutoMovieRenderExport } from "../../delivery";
+import { stageOne } from "../test/render/stageOne";
+import { stagedSeconds } from "./stagedSeconds";
+
+/** A press whose ram slides 1 m down in the seconds 2 to 4 and is taken away at 5. */
+const MOTION: IAutoMovieStagedMotion = stageOne(
+  { links: ["frame", "ram"], joints: [{
+    id: "ram", parent: "frame", child: "ram", frame: { position: { x: 0, y: 3, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    motion: { type: "axes", axes: [{ id: "travel", motion: "slide", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0 }] },
+  }] },
+  [{ times: [2, 4, 6], coefficients: [0, -0.5, 0, 0, -1, 0, 0, 0] }],
+  { start: 2, end: 5 },
+);
+
+function read(second: number, side: "left" | "right"): IAutoMovieStagedSampleBody {
+  const isGone: boolean = second > 5 || (second === 5 && side === "right");
+  const down: number = Math.min(1, (second - 2) / 2);
+  return isGone ? { type: "absent" } : {
+    type: "present", frames: Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 3 - down, 0, 0, 0, 0, 1), values: Float64Array.of(-down),
+    velocities: null, rates: null, loose: [], looseSpeeds: null, cells: [],
+  };
+}
+
+function press(): AutoMovieRenderExport.IStaged {
+  const object: THREE.Group = new THREE.Group();
+  const parts: Map<string, THREE.Object3D> = new Map([["stand", 0], ["ram", 3]].map(([id, y]): [string, THREE.Object3D] => {
+    const part: THREE.Mesh = new THREE.Mesh();
+    part.position.y = y as number;
+    object.add(part);
+    return [id as string, part];
+  }));
+  const model = {
+    id: "press", origin: "generated", skeleton: null,
+    parts: [...parts.keys()].map((id) => ({ id, attachedBone: null, transform: null, geometry: { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } } }) as unknown as IAutoMovieModelPart),
+  } as unknown as IAutoMovieModel;
+  return {
+    id: "stroke", source: ["model", "press"], model, target: { object, bones: new Map(), parts },
+    body: { rig: MOTION.bodies[0]!.rig, joints: [{ id: "ram", parts: ["ram"], axes: [] }] },
+    motion: { motion: MOTION, body: 0, interval: { start: 2, end: 6 }, read },
+  };
+}
+
+describe("prepareExportStaged", (): void => {
+  test("exports a body without a skeleton on the clock of its interval, and hides it while it does not exist", (): void => {
+    const result: ReturnType<typeof AutoMovieRenderExport.prepareStaged> = AutoMovieRenderExport.prepareStaged(press());
+    assert.ok(result.success, JSON.stringify(result));
+    const { bare, channels, duration, loose, sample, silent }: AutoMovieRenderExport.IStagedClip = result.value;
+    assert.deepEqual([duration, bare, silent, loose], [4, [], [], []]);
+    const names: readonly string[] = channels!.map((channel: IAutoMovieExportSource.IChannel): string => `${channel.source.join("/")}/${channel.path}`);
+    assert.deepEqual(names, ["stand", "ram"].flatMap((part) => ["translation", "rotation", "scale"].map((path) => `model/press/part/${part}/${path}`)));
+    // The knots at 2, 4 and 6, and the second at which the press goes.
+    assert.ok(channels!.every(({ times }): boolean => String(times) === "0,2,3,4"));
+    assert.deepEqual(channels!.map(({ interpolation }) => interpolation), ["sampled", "sampled", "STEP", "sampled", "sampled", "STEP"]);
+
+    const ram = (time: number, side: "before" | "at"): unknown[] => {
+      const rows: ReturnType<NonNullable<typeof sample>> = sample!(time, side);
+      assert.ok(!("domain" in rows));
+      return [rows[names.indexOf("model/press/part/ram/translation")], rows[names.indexOf("model/press/part/ram/scale")]].map((row) => [...Array.from(row!)]);
+    };
+    assert.deepEqual(ram(1, "at"), [[0, 2.5, 0], [1, 1, 1]]);
+    assert.deepEqual(ram(3, "before"), [[0, 2, 0], [1, 1, 1]]);
+    assert.deepEqual(ram(3, "at"), [[0, 2, 0], [0, 0, 0]]);
+    assert.deepEqual(ram(0, "at"), [[0, 3, 0], [1, 1, 1]]);
+  });
+
+  test("gives no scale to a body that is there all the time", (): void => {
+    const props: AutoMovieRenderExport.IStaged = press();
+    const result: ReturnType<typeof AutoMovieRenderExport.prepareStaged> =
+      AutoMovieRenderExport.prepareStaged({ ...props, motion: { ...props.motion, interval: { start: 2, end: 5 } }, times: [2.5] });
+    assert.ok(result.success);
+    assert.ok(result.value.channels!.every(({ path, times }): boolean => path !== "scale" && String(times) === "0,0.5,2,3"));
+  });
+
+  test("lists the knots of every pass of a curve that repeats", (): void => {
+    const [curve, ...others] = MOTION.curves;
+    const motion: IAutoMovieStagedMotion = {
+      ...MOTION, bodies: [], curves: [{ ...curve!, times: Float64Array.of(2, 2.5, 3), repeats: { count: 3, rise: Float64Array.of(0) } }, ...others.slice(2)],
+    };
+    assert.deepEqual(stagedSeconds(motion, { start: 2, end: 4.75 }), [2, 2.5, 3, 3.5, 4, 4.5, 4.75]);
+  });
+});
