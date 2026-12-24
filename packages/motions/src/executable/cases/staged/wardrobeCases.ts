@@ -100,7 +100,7 @@ function shoe(way: "on" | "off"): IStagedCase {
   const worn = { hips: {}, chest: limbs.legs({ z: 0.33 }), arms: HANGING, hands: { left: {}, right: {} } } as const;
   const [raised, low] = [footRaised("left", limbs.legs({ y: 0.22, z: 0.13 })), footRaised("left", limbs.legs({ y: way === "on" ? 0.013 : 0.054, z: 0 }))];
   const works: number = way === "on" ? 1.9 : 1.6;
-  const grip = barGrip.join("right", { on: onPart("shoe", "hold"), radius: 0.013 });
+  const grip = barGrip.join("right", { on: onPart("shoe", "grip"), radius: 0.013 });
   // Ahead of the foot, with the toe lower than the heel.
   const before = facing(shifted(heel, { y: 0.04, z: 0.24 }));
   const declared = AutoMovieArchetypeStageFootwear.create({ location: here(), id: "shoe", kind: "shoe", length: 0.29, width: 0.11, height: 0.07, mass: 0.35 });
