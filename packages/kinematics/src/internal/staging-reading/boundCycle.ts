@@ -1,6 +1,9 @@
 import type {
+  IAutoMovieFrameReference,
   IAutoMovieResolvedDuration,
+  IAutoMovieResolvedFrame,
   IAutoMovieStagingCycle,
+  IAutoMovieStagingCyclePeriod,
   IAutoMovieStagingScalar,
 } from "@automovie/interface";
 
@@ -9,9 +12,12 @@ import type { IReadingEntry } from "./IReadingEntry";
 import type { ReadingPath } from "./ReadingPath";
 import { addDuration } from "./addDuration";
 import { checkRange } from "./checkRange";
+import { entryFrameNames } from "./entryFrameNames";
 import { findMirror } from "./findMirror";
 import { findMoment } from "./findMoment";
+import { readFrame } from "./readFrame";
 import { readNumber } from "./readNumber";
+import { resolveFrame } from "./resolveFrame";
 
 /** Bound the passes of a cycle, and test what it states beside its members. */
 export function boundCycle(
@@ -43,6 +49,8 @@ export function boundCycle(
     checkRange(reading.report, place, { least: low, most: high });
   const wish: IAutoMovieResolvedDuration["prefers"] = prefers === undefined
     ? null
+    : typeof prefers === "object" && "metres" in prefers
+    ? wayOf(prefers)
     : plain(prefers);
   const from: number = findMoment(reading, entry, node.from, [
     ...segments,
@@ -57,6 +65,34 @@ export function boundCycle(
     if (pass > 0)
       addDuration(reading, { path: address.path, passes: [...address.passes, pass] }, begins[pass - 1]!, begin, low, high, wish);
   });
+
+  function wayOf(
+    way: IAutoMovieStagingCyclePeriod.IWay,
+  ): IAutoMovieResolvedDuration.IWay | null {
+    const frame: IAutoMovieResolvedFrame | null = frameOf("frame", way.frame);
+    const within: IAutoMovieResolvedFrame | null = frameOf("in", way.in);
+    const metres: number = readNumber(
+      reading,
+      entry,
+      [...place, "prefers", "metres"],
+      way.metres,
+      { above: 0, unit: "m" },
+    );
+    return frame && within && { type: "way", frame, in: within, metres };
+  }
+
+  function frameOf(
+    field: "frame" | "in",
+    frame: IAutoMovieFrameReference,
+  ): IAutoMovieResolvedFrame | null {
+    const at: ReadingPath = [...place, "prefers", field];
+    return resolveFrame(
+      entryFrameNames(reading, entry),
+      reading.report,
+      at,
+      readFrame(reading, entry, at, frame),
+    );
+  }
 
   function plain(
     scalar: IAutoMovieStagingScalar,

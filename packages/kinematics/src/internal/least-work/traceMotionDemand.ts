@@ -309,6 +309,11 @@ export function traceMotionDemand(
         prefers.keys.forEach(({ moment: key }): void => use(key));
         continue;
       }
+      if (prefers.type === "way") {
+        need(frameUnknowns(staging, prefers.frame), { from, to });
+        need(frameUnknowns(staging, prefers.in), { from, to });
+        continue;
+      }
       need(frameUnknowns(staging, prefers.frame), { from, to: from });
       need(frameUnknowns(staging, prefers.to), { from: to, to });
     }
