@@ -1,13 +1,7 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieStagingResult,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import type { AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
@@ -18,6 +12,7 @@ import type { ITimed } from "./ITimed";
 import { handedState } from "./handedState";
 import { looseLinks } from "./looseLinks";
 import { poseBegun } from "./poseBegun";
+import { restOnRoot } from "./restOnRoot";
 import { stateOfRoot } from "./stateOfRoot";
 import { tellAt } from "./tellAt";
 
@@ -76,22 +71,7 @@ export function beginStates(props: {
         },
       ];
     }
-    const { position, rotation } = pose.value.root;
-    const [vx, vy, vz, wx, wy, wz] = root.speeds as unknown as readonly [number, number, number, number, number, number];
-    const places: Float64Array = new Float64Array(loose.rest.length);
-    const speeds: Float64Array = new Float64Array(loose.rest.length);
-    for (let at: number = 0; at < places.length; at += 3) {
-      const arm: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: loose.rest[at]!, y: loose.rest[at + 1]!, z: loose.rest[at + 2]! });
-      const place: IAutoMovieVector3 = AutoMovieGeometryVector3.add(position, arm);
-      const speed: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
-        { x: vx, y: vy, z: vz },
-        AutoMovieGeometryVector3.cross({ x: wx, y: wy, z: wz }, arm),
-        AutoMovieGeometryMath.radians(1),
-      );
-      places.set([place.x, place.y, place.z], at);
-      speeds.set([speed.x, speed.y, speed.z], at);
-    }
-    return [{ ...root, part, places, speeds }];
+    return [{ ...root, part, ...restOnRoot(loose.rest, pose.value) }];
   });
 
   function partedOf(

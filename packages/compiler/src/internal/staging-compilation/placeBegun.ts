@@ -16,6 +16,7 @@ import type { IMoving } from "./IMoving";
 import type { ITimed } from "./ITimed";
 import { WORLD } from "./WORLD";
 import { frameMotion } from "./frameMotion";
+import { frameOfLink } from "./frameOfLink";
 import { linkFrame } from "./linkFrame";
 import { looseLinks } from "./looseLinks";
 import { readPose } from "./readPose";
@@ -58,13 +59,13 @@ export function placeBegun(
     const free: IState | undefined = link === 0
       ? stateOf(body, null)
       : undefined;
-    if (free !== undefined) return readFrame(free.places, 0);
+    if (free !== undefined) return frameOfLink(free.places, 0);
     for (const loose of (rig.rig.loose ?? []).keys()) {
       const at: number = looseLinks(rig, loose).indexOf(link);
       const state: IState | undefined = at === -1
         ? undefined
         : stateOf(body, loose);
-      if (state !== undefined) return readFrame(state.places, 7 * at);
+      if (state !== undefined) return frameOfLink(state.places, at);
     }
     return null;
   };
@@ -104,7 +105,7 @@ export function placeBegun(
       if (!swept.success) return null;
       const { frames } = swept.value;
       return AutoMovieGeometryRigidTransform.prepareCompose(placed)(
-        relativeTo(readFrame(frames, 7 * above), readFrame(frames, 7 * link)),
+        relativeTo(frameOfLink(frames, above), frameOfLink(frames, link)),
       );
     }
     return null;
@@ -157,7 +158,7 @@ export function placeBegun(
     const free: IState | undefined = stateOf(frame.body, null);
     const root: IMoving | null = free === undefined
       ? ledAt(linkFrame(frame.body, 0))
-      : { at: readFrame(free.places, 0), velocity: WORLD.velocity };
+      : { at: frameOfLink(free.places, 0), velocity: WORLD.velocity };
     if (root === null) return null;
     const placed = AutoMovieGeometryLooseSiteOperations.placeLooseSite(
       site,
@@ -177,16 +178,3 @@ export function placeBegun(
 }
 
 type IState = AutoMoviePhysicsLooseSimulation.IState;
-
-/** Read a place and an attitude out of a row of numbers. */
-function readFrame(values: Float64Array, at: number): IAutoMovieRigidTransform {
-  return {
-    position: { x: values[at]!, y: values[at + 1]!, z: values[at + 2]! },
-    rotation: {
-      x: values[at + 3]!,
-      y: values[at + 4]!,
-      z: values[at + 5]!,
-      w: values[at + 6]!,
-    },
-  };
-}

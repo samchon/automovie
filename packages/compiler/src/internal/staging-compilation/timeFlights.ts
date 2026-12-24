@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedFrame,
@@ -38,6 +35,7 @@ import { massAt } from "./massAt";
 import { ownersOfFrame } from "./ownersOfFrame";
 import { readPose } from "./readPose";
 import { rootSections } from "./rootSections";
+import { speedOfPoint } from "./speedOfPoint";
 import { statementInterval } from "./statementInterval";
 import { stiffShape } from "./stiffShape";
 import { tellAt } from "./tellAt";
@@ -321,17 +319,12 @@ export function timeFlights(
       side,
     );
     if (!read.success) return read;
-    const { at, velocity: { linear, angular } }: IMoving = read.value[0]!;
-    const swing: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(
-      angular,
-      AutoMovieGeometryVector3.subtract(point, at.position),
-    );
+    const { at, velocity }: IMoving = read.value[0]!;
     return {
       success: true,
-      value: AutoMovieGeometryVector3.addScaled(
-        linear,
-        swing,
-        AutoMovieGeometryMath.radians(1),
+      value: speedOfPoint(
+        velocity,
+        AutoMovieGeometryVector3.subtract(point, at.position),
       ),
     };
   }

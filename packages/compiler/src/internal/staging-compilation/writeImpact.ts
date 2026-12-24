@@ -24,7 +24,9 @@ import { WORLD } from "./WORLD";
 import { holdLocks } from "./holdLocks";
 import { holdOf } from "./holdOf";
 import { impactBody } from "./impactBody";
+import { linkFrame } from "./linkFrame";
 import { rigidFrame } from "./rigidFrame";
+import { speedOfPoint } from "./speedOfPoint";
 import { statementInterval } from "./statementInterval";
 
 /**
@@ -128,7 +130,7 @@ export function writeImpact(
   for (const [index, strike] of strikes.entries()) {
     const { statement, a, b, kind, response, answers, holds } = strike;
     const on: IAutoMovieResolvedFrameFixed = b.frame ??
-      { type: "fixed", body: b.body, link: b.link, site: -1, transform: WORLD.at };
+      linkFrame(b.body, b.link);
     if (kind === "end") {
       touched.push(-1);
       parts.push(joins.push(joinOf(statement, a, on, ["y"], strike.parts)) - 1);
@@ -248,15 +250,10 @@ export function writeImpact(
     )]?.links[link];
     if (own === undefined) return WORLD.velocity;
     const { origin, linear, angular } = own;
-    const swing: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(
-      angular,
-      AutoMovieGeometryVector3.subtract(point, origin),
-    );
     return {
-      linear: AutoMovieGeometryVector3.addScaled(
-        linear,
-        swing,
-        AutoMovieGeometryMath.radians(1),
+      linear: speedOfPoint(
+        { linear, angular },
+        AutoMovieGeometryVector3.subtract(point, origin),
       ),
       angular,
     };

@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
 } from "@automovie/geometry";
 import type {
@@ -10,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IMoving } from "./IMoving";
+import { turningOf } from "./turningOf";
 
 /**
  * Read a frame from the curves of its place and attitude, in the axes in which they are
@@ -40,31 +40,19 @@ export function readFrameCurves(
     z: values[5]!,
     w: values[6]!,
   };
-  const length: number = Math.sqrt(AutoMovieGeometryQuaternion.dot(raw, raw));
-  const rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(
-    raw,
-  );
-  // The part of the rate along the four numbers changes their length alone, and the
-  // vector part of the product leaves it out by itself.
-  const turning: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
-    {
-      x: rates[3]! / length,
-      y: rates[4]! / length,
-      z: rates[5]! / length,
-      w: rates[6]! / length,
-    },
-    AutoMovieGeometryQuaternion.inverse(rotation),
-  );
-  const twice: number = AutoMovieGeometryMath.degrees(2);
   return {
-    at: { position: { x: values[0]!, y: values[1]!, z: values[2]! }, rotation },
+    at: {
+      position: { x: values[0]!, y: values[1]!, z: values[2]! },
+      rotation: AutoMovieGeometryQuaternion.normalize(raw),
+    },
     velocity: {
       linear: { x: rates[0]!, y: rates[1]!, z: rates[2]! },
-      angular: {
-        x: twice * turning.x,
-        y: twice * turning.y,
-        z: twice * turning.z,
-      },
+      angular: turningOf(raw, {
+        x: rates[3]!,
+        y: rates[4]!,
+        z: rates[5]!,
+        w: rates[6]!,
+      }),
     },
   };
 }

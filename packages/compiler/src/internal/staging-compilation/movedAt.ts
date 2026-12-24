@@ -6,6 +6,7 @@ import type { AutoMovieKinematicsStatementMeasuring } from "@automovie/kinematic
 
 import type { IMovedFrame } from "./IMovedFrame";
 import { readFrameCurves } from "./readFrameCurves";
+import { sideWithin } from "./sideWithin";
 
 /**
  * Tell where additions want their frames at one second, for the solve of a pose there.
@@ -25,9 +26,7 @@ export function movedAt(
   ): readonly AutoMovieKinematicsStatementMeasuring.IMoved[] => {
     const first: IMovedFrame.ITarget | undefined = targets.find((one) => holds(one.interval));
     if (first === undefined || !holds(interval)) return [];
-    // At its first and at its last second it has a velocity on one side alone.
-    const inside: AutoMovieCompilerSide = second <= interval.start ? "right" : second >= interval.end ? "left" : side;
-    const { at, velocity } = readFrameCurves(curves.place, curves.attitude, second, inside);
+    const { at, velocity } = readFrameCurves(curves.place, curves.attitude, second, sideWithin(interval, second, side));
     return [{ statement: first.statement, target: first.target, at, velocity, shift, turn }];
   });
 }

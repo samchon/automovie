@@ -1,8 +1,3 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
@@ -12,7 +7,6 @@ import type {
   IAutoMovieStagedSampleBody,
   IAutoMovieStagedState,
   IAutoMovieStagingResult,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import type { AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 
@@ -23,6 +17,7 @@ import type { ITimed } from "./ITimed";
 import { frameMotion } from "./frameMotion";
 import { placeFinding } from "./placeFinding";
 import { readPose } from "./readPose";
+import { restOnRoot } from "./restOnRoot";
 import { stagingFinding } from "./stagingFinding";
 import { standAtOrigin } from "./standAtOrigin";
 import { tellReplaced } from "./tellReplaced";
@@ -171,33 +166,19 @@ function sampleOf(
   { root, velocity, values, rates }: IAutoMovieResolvedPose.IBody,
   swept: AutoMovieKinematicsTreeSweep.ISweep,
 ): IAutoMovieStagedSampleBody {
-  const loose: readonly { readonly places: Float32Array; readonly speeds: Float32Array }[] = (rig.rig.loose ?? []).map((
-    part,
-  ) => {
+  const loose: readonly ReturnType<typeof restOnRoot>[] = (rig.rig.loose ?? []).map(
     // Loose joints have no points of their own. Their places are those of the links.
-    const rest: Float64Array = part.type === "joints" ? new Float64Array(0) : part.rest;
-    const [places, speeds]: readonly [Float32Array, Float32Array] = [new Float32Array(rest.length), new Float32Array(rest.length)];
-    const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (let at: number = 0; at < rest.length; at += 3) {
-      const arm: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(root.rotation, { x: rest[at]!, y: rest[at + 1]!, z: rest[at + 2]! });
-      const place: IAutoMovieVector3 = AutoMovieGeometryVector3.add(root.position, arm);
-      // Each point turns with the body about its root, so a part that turns is not torn.
-      const speed: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
-        velocity?.linear ?? zero, AutoMovieGeometryVector3.cross(velocity?.angular ?? zero, arm), AutoMovieGeometryMath.radians(1),
-      );
-      places.set([place.x, place.y, place.z], at);
-      speeds.set([speed.x, speed.y, speed.z], at);
-    }
-    return { places, speeds };
-  });
+    (part) =>
+      restOnRoot(part.type === "joints" ? [] : part.rest, { root, velocity }),
+  );
   return {
     type: "present",
     frames: swept.frames,
     velocities: swept.velocities,
     values,
     rates,
-    loose: loose.map(({ places }) => places),
-    looseSpeeds: loose.map(({ speeds }) => speeds),
+    loose: loose.map(({ places }) => Float32Array.from(places)),
+    looseSpeeds: loose.map(({ speeds }) => Float32Array.from(speeds)),
     cells: loose.map(() => null),
   };
 }

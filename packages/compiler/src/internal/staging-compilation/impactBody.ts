@@ -19,6 +19,8 @@ import {
 import type { IImpactBody } from "./IImpactBody";
 import type { ITimed } from "./ITimed";
 import { WORLD } from "./WORLD";
+import { frameOfLink } from "./frameOfLink";
+import { velocityOfLink } from "./velocityOfLink";
 
 const AXES: readonly IAutoMovieVector3[] = [
   { x: 1, y: 0, z: 0 },
@@ -87,15 +89,13 @@ export function impactBody(
     read: (coordinate) => pose.values[coordinate]!,
   });
   const links: readonly IImpactBody.ILink[] = masses.map((own, link) => {
-    const rotation: IAutoMovieQuaternion = { x: frames[7 * link + 3]!, y: frames[7 * link + 4]!, z: frames[7 * link + 5]!, w: frames[7 * link + 6]! };
-    const origin: IAutoMovieVector3 = vectorAt(frames, 7 * link);
+    const { position: origin, rotation } = frameOfLink(frames, link);
     return {
       rotation, origin,
       mass: own.mass,
       centre: AutoMovieGeometryVector3.add(origin, AutoMovieGeometryQuaternion.rotateVector(rotation, own.centre)),
       inertia: turnInertia(own, rotation),
-      linear: vectorAt(velocities!, 6 * link),
-      angular: vectorAt(velocities!, 6 * link + 3),
+      ...velocityOfLink(velocities!, link),
     };
   });
 

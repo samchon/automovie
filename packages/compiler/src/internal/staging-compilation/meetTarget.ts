@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -31,6 +30,7 @@ import { limitGoer } from "./limitGoer";
 import { ownersOfFrame } from "./ownersOfFrame";
 import { placeFinding } from "./placeFinding";
 import { relativeTo } from "./relativeTo";
+import { speedOfPoint } from "./speedOfPoint";
 import { wantedReach } from "./wantedReach";
 
 /**
@@ -248,10 +248,6 @@ function pointOf({ at, velocity }: IMoving, point: IAutoMovieVector3): IPoint {
   );
   return {
     at: AutoMovieGeometryVector3.add(at.position, arm),
-    velocity: AutoMovieGeometryVector3.addScaled(
-      velocity.linear,
-      AutoMovieGeometryVector3.cross(velocity.angular, arm),
-      AutoMovieGeometryMath.radians(1),
-    ),
+    velocity: speedOfPoint(velocity, arm),
   };
 }

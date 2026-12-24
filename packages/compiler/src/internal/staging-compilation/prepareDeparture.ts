@@ -20,6 +20,7 @@ import type { IPasses } from "./IPasses";
 import type { ITimed } from "./ITimed";
 import { findPieces } from "./findPieces";
 import { findingsOf } from "./findingsOf";
+import { frameOfLink } from "./frameOfLink";
 import { holderLink } from "./holderLink";
 import { readPose } from "./readPose";
 import { roomFollowers } from "./roomFollowers";
@@ -129,13 +130,13 @@ export function prepareDeparture(
       };
     const here: Float64Array | null = beside.places[count]!;
     const within: IAutoMovieVector3 | null = here &&
-      prepareLocalPoint(frameOf(here, link))(point);
+      prepareLocalPoint(frameOfLink(here, link))(point);
     for (let at: number = 0; at < count; ++at) {
       const there: Float64Array | null = beside.places[at]!;
       // A freedom whose next step has no pose moves nothing.
       const next: IAutoMovieVector3 = there === null || within === null
         ? point
-        : preparePoint(frameOf(there, link))(within);
+        : preparePoint(frameOfLink(there, link))(within);
       out.set(
         [
           (next.x - point.x) / STEP,
@@ -205,7 +206,7 @@ export function prepareDeparture(
       : holderLink(staging, body, holder);
     return link === null || link.body === -1
       ? { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }
-      : frameOf(places, first[link.body]! + link.link);
+      : frameOfLink(places, first[link.body]! + link.link);
   }
 
   /** Give each follower its value. One may lead the next, so they are read until none changes. */
@@ -242,8 +243,8 @@ export function prepareDeparture(
       if (swept === null) return null;
       const missing: readonly number[] = tied.flatMap((link) =>
         between(
-          frameOf(swept.frames, link),
-          frameOf(places, first[body]! + link),
+          frameOfLink(swept.frames, link),
+          frameOfLink(places, first[body]! + link),
         ),
       );
       const isBack = (metres: number, radians: number): boolean => missing.every(
@@ -299,11 +300,11 @@ export function prepareDeparture(
         if (link === null || !done.has(link.body)) continue;
         const at: number = first[link.body]! + link.link;
         const shift = prepareCompose(
-          prepareCompose(frameOf(out, at))(inverse(frameOf(places, at))),
+          prepareCompose(frameOfLink(out, at))(inverse(frameOfLink(places, at))),
         );
         for (const number of staging.bodies[other]!.rig.links.keys()) {
           const { position, rotation }: IAutoMovieRigidTransform = shift(
-            frameOf(places, first[other]! + number),
+            frameOfLink(places, first[other]! + number),
           );
           out.set(
             [
@@ -352,19 +353,6 @@ interface IDeparture extends Pick<
 > {
   /** What stood against reading the movement. The list grows while the search asks. */
   readonly findings: readonly IPasses.IFinding[];
-}
-
-function frameOf(places: Float64Array, link: number): IAutoMovieRigidTransform {
-  const at: number = 7 * link;
-  return {
-    position: { x: places[at]!, y: places[at + 1]!, z: places[at + 2]! },
-    rotation: {
-      x: places[at + 3]!,
-      y: places[at + 4]!,
-      z: places[at + 5]!,
-      w: places[at + 6]!,
-    },
-  };
 }
 
 /** Shift in metres and turn in radians that lead one frame to another one. The turn is that of small angles, so it ends exactly. */

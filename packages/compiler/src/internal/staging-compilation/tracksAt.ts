@@ -6,6 +6,7 @@ import type { AutoMovieKinematicsFrameReading } from "@automovie/kinematics";
 
 import { isSameFrame } from "./isSameFrame";
 import { readFrameCurves } from "./readFrameCurves";
+import { sideWithin } from "./sideWithin";
 
 /**
  * Read at one second every frame that belongs to another movement, among some frames and those of
@@ -36,14 +37,16 @@ export function tracksAt(
       (one) => one.interval.start <= second && second <= one.interval.end && isSameFrame(one.frame, frame),
     );
     if (track === undefined) return;
-    const { interval: { start, end }, place, attitude } = track;
-    // At its first and at its last second it has a velocity on one side alone.
-    const inside: AutoMovieCompilerSide = second <= start
-      ? "right"
-      : second >= end
-        ? "left"
-        : side;
-    kept.push({ frame, ...readFrameCurves(place, attitude, second, inside) });
+    const { interval, place, attitude } = track;
+    kept.push({
+      frame,
+      ...readFrameCurves(
+        place,
+        attitude,
+        second,
+        sideWithin(interval, second, side),
+      ),
+    });
   };
   frames.forEach(walk);
   return kept;

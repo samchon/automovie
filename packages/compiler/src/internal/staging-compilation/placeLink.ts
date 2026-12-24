@@ -7,12 +7,9 @@ import type {
 import type { AutoMovieKinematicsFrameReading } from "@automovie/kinematics";
 
 import type { IPasses } from "./IPasses";
+import { WORLD } from "./WORLD";
+import { linkFrame } from "./linkFrame";
 import { placeFramesIn } from "./placeFramesIn";
-
-const ORIGIN: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};
 
 /** Place a link in the world while the bodies stand in one pose. A body of -1 is the world. */
 export function placeLink(props: {
@@ -22,19 +19,11 @@ export function placeLink(props: {
   readonly body: number;
   readonly link: number;
 }): IAutoMovieStagingResult<IAutoMovieRigidTransform> {
-  if (props.body === -1) return { success: true, value: ORIGIN };
+  if (props.body === -1) return { success: true, value: WORLD.at };
   const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = placeFramesIn(
     {
       ...props,
-      frames: [
-        {
-          type: "fixed",
-          body: props.body,
-          link: props.link,
-          site: -1,
-          transform: ORIGIN,
-        },
-      ],
+      frames: [linkFrame(props.body, props.link)],
       relations: [],
     },
   );

@@ -8,6 +8,7 @@ import type {
 import type { IAddedLayer } from "./IAddedLayer";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ITimed } from "./ITimed";
+import { WORLD_FRAME } from "./WORLD_FRAME";
 import { findingsOf } from "./findingsOf";
 import { listKeys } from "./listKeys";
 import { locateStatement } from "./locateStatement";
@@ -125,7 +126,7 @@ export function layKeys(
             // What follows through a coupling was solved with the keys and is laid by itself.
             rig: { ...body.rig, couplings: [] },
             start: {
-              in: { type: "fixed", body: -1, link: -1, site: -1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+              in: WORLD_FRAME,
               place: now.root,
               values: now.values,
               rates,

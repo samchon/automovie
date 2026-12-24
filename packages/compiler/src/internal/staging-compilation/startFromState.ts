@@ -4,27 +4,20 @@ import type {
 } from "@automovie/interface";
 
 import { WORLD_FRAME } from "./WORLD_FRAME";
+import { frameOfLink } from "./frameOfLink";
+import { velocityOfLink } from "./velocityOfLink";
 
 /** Write the state of a body as a start in the world, or `null` when it does not exist then. */
 export function startFromState(
   { rig, sample }: Pick<IAutoMovieStagedState["bodies"][number], "rig" | "sample">,
 ): IAutoMovieResolvedBody.IStart | null {
   if (sample.type !== "present") return null;
-  const [x, y, z, qx, qy, qz, qw] = sample.frames;
-  const [linearX, linearY, linearZ, angularX, angularY, angularZ] = sample.velocities ??
-    new Float64Array(6);
   return {
     in: WORLD_FRAME,
-    place: {
-      position: { x: x!, y: y!, z: z! },
-      rotation: { x: qx!, y: qy!, z: qz!, w: qw! },
-    },
+    place: frameOfLink(sample.frames, 0),
     values: sample.values,
     rates: sample.rates ?? new Float64Array(rig.coordinates.length),
-    velocity: {
-      linear: { x: linearX!, y: linearY!, z: linearZ! },
-      angular: { x: angularX!, y: angularY!, z: angularZ! },
-    },
+    velocity: velocityOfLink(sample.velocities ?? new Float64Array(6), 0),
   };
 }
 export namespace startFromState {

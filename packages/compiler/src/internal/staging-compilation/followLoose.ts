@@ -1,9 +1,7 @@
 import {
   AutoMovieGeometryLooseSiteOperations,
-  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
-  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
@@ -21,6 +19,9 @@ import {
 import type { ILooseFollowed } from "./ILooseFollowed";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
+import { frameOfLink } from "./frameOfLink";
+import { speedOfPoint } from "./speedOfPoint";
+import { velocityOfLink } from "./velocityOfLink";
 import { writeMovement } from "./writeMovement";
 
 /**
@@ -98,19 +99,17 @@ export function followLoose(
                   values[3 * point + 2]!,
                 ]),
               );
-            const [, , , x, y, z, w] = sample.frames;
-            const [, , , turnX, turnY, turnZ] = sample.velocities!;
             const placed = AutoMovieGeometryLooseSiteOperations.placeLooseSite(
               site,
               gather(sample.loose[part]!),
               gather(sample.looseSpeeds![part]!),
               {
-                rotation: { x: x!, y: y!, z: z!, w: w! },
-                angular: { x: turnX!, y: turnY!, z: turnZ! },
+                rotation: frameOfLink(sample.frames, 0).rotation,
+                angular: velocityOfLink(sample.velocities!, 0).angular,
               },
             );
             if (placed === null) return [];
-            const { at, velocity: { linear, angular } } = placed;
+            const { at, velocity } = placed;
             const arm = AutoMovieGeometryQuaternion.rotateVector(
               at.rotation,
               frame.transform.position,
@@ -122,12 +121,8 @@ export function followLoose(
                   frame.transform,
                 ),
                 velocity: {
-                  linear: AutoMovieGeometryVector3.addScaled(
-                    linear,
-                    AutoMovieGeometryVector3.cross(angular, arm),
-                    AutoMovieGeometryMath.radians(1),
-                  ),
-                  angular,
+                  linear: speedOfPoint(velocity, arm),
+                  angular: velocity.angular,
                 },
               },
             ];

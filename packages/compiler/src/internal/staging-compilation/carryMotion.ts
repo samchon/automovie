@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -9,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IMoving } from "./IMoving";
+import { speedOfPoint } from "./speedOfPoint";
 
 /** Tell how a frame moves that moves itself in the axes of a moving bearer. */
 export function carryMotion(bearer: IMoving, own: IMoving): IMoving {
@@ -16,10 +16,6 @@ export function carryMotion(bearer: IMoving, own: IMoving): IMoving {
   const arm: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     rotation,
     own.at.position,
-  );
-  const swing: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
-    AutoMovieGeometryVector3.cross(bearer.velocity.angular, arm),
-    AutoMovieGeometryMath.radians(1),
   );
   return {
     at: {
@@ -30,7 +26,7 @@ export function carryMotion(bearer: IMoving, own: IMoving): IMoving {
     },
     velocity: {
       linear: AutoMovieGeometryVector3.add(
-        AutoMovieGeometryVector3.add(bearer.velocity.linear, swing),
+        speedOfPoint(bearer.velocity, arm),
         AutoMovieGeometryQuaternion.rotateVector(rotation, own.velocity.linear),
       ),
       angular: AutoMovieGeometryVector3.add(

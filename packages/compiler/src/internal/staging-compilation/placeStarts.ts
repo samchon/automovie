@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -13,9 +12,12 @@ import type {
 } from "@automovie/interface";
 import type { AutoMovieKinematicsFrameReading } from "@automovie/kinematics";
 
+import type { IMoving } from "./IMoving";
 import type { IPasses } from "./IPasses";
+import { WORLD } from "./WORLD";
 import { bodiesOfFrame } from "./bodiesOfFrame";
 import { placeFramesIn } from "./placeFramesIn";
+import { speedOfPoint } from "./speedOfPoint";
 import { startParted } from "./startParted";
 
 /**
@@ -73,18 +75,12 @@ function startIn(
   start: IAutoMovieResolvedBody.IStart,
   frame: AutoMovieKinematicsFrameReading.IPlaced,
 ): IAutoMovieResolvedPose.IBody {
-  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const arm: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     frame.at.rotation,
     start.place.position,
   );
-  const turning: IAutoMovieVector3 = frame.velocity?.angular ?? zero;
   // What is not stated moves with the frame in which the body is placed.
-  const carried: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
-    frame.velocity?.linear ?? zero,
-    AutoMovieGeometryVector3.cross(turning, arm),
-    AutoMovieGeometryMath.radians(1),
-  );
+  const carrier: IMoving["velocity"] = frame.velocity ?? WORLD.velocity;
   const parted: readonly IAutoMovieResolvedParted[] = startParted(start);
   return {
     body,
@@ -99,8 +95,8 @@ function startIn(
     },
     values: start.values,
     velocity: {
-      linear: start.velocity?.linear ?? carried,
-      angular: start.velocity?.angular ?? turning,
+      linear: start.velocity?.linear ?? speedOfPoint(carrier, arm),
+      angular: start.velocity?.angular ?? carrier.angular,
     },
     rates: start.rates,
     ...(parted.length === 0 ? {} : { parted }),

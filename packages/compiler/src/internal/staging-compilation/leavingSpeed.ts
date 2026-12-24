@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -17,6 +16,7 @@ import type { ITimed } from "./ITimed";
 import { frameMotion } from "./frameMotion";
 import { placeStarts } from "./placeStarts";
 import { rigidFrame } from "./rigidFrame";
+import { speedOfPoint } from "./speedOfPoint";
 
 /**
  * Tell which speed is stated of a body that begins to fly.
@@ -126,10 +126,8 @@ function shift(
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  const arm: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(to, from);
-  return AutoMovieGeometryVector3.addScaled(
-    linear,
-    AutoMovieGeometryVector3.cross(angular, arm),
-    AutoMovieGeometryMath.radians(1),
+  return speedOfPoint(
+    { linear, angular },
+    AutoMovieGeometryVector3.subtract(to, from),
   );
 }

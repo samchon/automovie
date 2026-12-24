@@ -1,10 +1,11 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedSet,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
+
+import { linkFrame } from "./linkFrame";
 
 /**
  * The frames of both sides that a relation or a goal brings together, or nothing when it has no
@@ -30,12 +31,6 @@ function framesOfSet(
   ): readonly IAutoMovieResolvedFrame[] => {
     // The numbers of single solids name no link, so all links of their body count.
     const named: readonly number[] = solids.length > 0 ? [...bodies[body]!.rig.links.keys()] : [...links];
-    return named.map((link) => ({
-      type: "fixed",
-      body,
-      link,
-      site: -1,
-      transform: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
-    }));
+    return named.map((link) => linkFrame(body, link));
   });
 }

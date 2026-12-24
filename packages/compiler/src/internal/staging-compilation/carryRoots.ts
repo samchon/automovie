@@ -37,6 +37,7 @@ import { isSameSection } from "./isSameSection";
 import { isStanding } from "./isStanding";
 import { keptDirections } from "./keptDirections";
 import { ledSections } from "./ledSections";
+import { linkFrame } from "./linkFrame";
 import { locateStatement } from "./locateStatement";
 import { moveCurve } from "./moveCurve";
 import { nextSection } from "./nextSection";
@@ -431,12 +432,10 @@ function layRoot(
     return { success: true, value: stand(relativeTo(bearer.value, root)) };
   }
 
-  const bearing: IAutoMovieResolvedFrameFixed = {
-    type: "fixed",
-    ...link,
-    site: -1,
-    transform: WORLD_FRAME.transform,
-  };
+  const bearing: IAutoMovieResolvedFrameFixed = linkFrame(
+    link.body,
+    link.link,
+  );
   if (by === "base") {
     const { place, attitude } = entry;
     if (place === null || attitude === null)

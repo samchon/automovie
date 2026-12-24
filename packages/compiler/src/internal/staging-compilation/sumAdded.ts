@@ -1,11 +1,11 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
 } from "@automovie/interface";
 
 import type { IAddedLayer } from "./IAddedLayer";
+import { sideWithin } from "./sideWithin";
 
 /**
  * Sum up what all additions and draws add to the coordinates of a body at a second, or answer
@@ -25,12 +25,7 @@ export function sumAdded(
     (one) => one.body === body,
   );
   if (own === undefined) return null;
-  const { start, end }: IAutoMovieMotionInterval = own.interval;
-  const seen: AutoMovieCompilerSide = second <= start
-    ? "right"
-    : second >= end
-      ? "left"
-      : side;
+  const seen: AutoMovieCompilerSide = sideWithin(own.interval, second, side);
   const values: Float64Array = new Float64Array(own.still.length);
   const rates: Float64Array = new Float64Array(own.still.length);
   const [value, rate]: readonly [Float64Array, Float64Array] = [

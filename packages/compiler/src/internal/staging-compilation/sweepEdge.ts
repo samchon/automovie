@@ -13,6 +13,7 @@ import type { ITimed } from "./ITimed";
 import { carryMotion } from "./carryMotion";
 import { frameMotion } from "./frameMotion";
 import { invertMotion } from "./invertMotion";
+import { linkFrame } from "./linkFrame";
 
 /** Stretches into which the time of the cut is divided. A quarter of a circle leaves its chord by 3 in 1,000 then. */
 const STRETCHES: number = 10;
@@ -35,16 +36,7 @@ export function sweepEdge(
   { start, end }: IAutoMovieMotionInterval,
 ): IAutoMovieStagingResult<ISweptEdge | null> {
   const near: number = timed.staging.staging.tolerance.distance;
-  const root: IAutoMovieResolvedFrame = {
-    type: "fixed",
-    body,
-    link: 0,
-    site: -1,
-    transform: {
-      position: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    },
-  };
+  const root: IAutoMovieResolvedFrame = linkFrame(body, 0);
   const seconds: readonly number[] = Array.from(
     { length: STRETCHES + 1 },
     (_, k) => (k === STRETCHES ? end : start + ((end - start) * k) / STRETCHES),

@@ -1,7 +1,6 @@
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
-  IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
@@ -16,6 +15,7 @@ import { bodiesBelow } from "./bodiesBelow";
 import { carryRoots } from "./carryRoots";
 import { fitMotion } from "./fitMotion";
 import { frameMotion } from "./frameMotion";
+import { linkFrame } from "./linkFrame";
 import { relativeMotion } from "./relativeMotion";
 import { tellAt } from "./tellAt";
 
@@ -72,13 +72,6 @@ export function wayBelowBases(
   const [first] = entries;
   if (entries.length === 1 && first!.holder === -1)
     return { success: true, value: { ...whole, place: first!.place, attitude: first!.attitude } };
-  const root: IAutoMovieResolvedFrameFixed = {
-    type: "fixed",
-    body,
-    link: 0,
-    site: -1,
-    transform: WORLD.at,
-  };
   const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval: whole.interval,
     bends: bendsOf(own.staging, pieces, [body]),
@@ -86,7 +79,7 @@ export function wayBelowBases(
       const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
         own,
         pieces,
-        [root],
+        [linkFrame(body, 0)],
         second,
         side,
       );

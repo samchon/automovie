@@ -13,8 +13,10 @@ import type { IPasses } from "./IPasses";
 import { WORLD } from "./WORLD";
 import { carryMotion } from "./carryMotion";
 import { findPieces } from "./findPieces";
+import { frameOfLink } from "./frameOfLink";
 import { holderLink } from "./holderLink";
 import { readFrameCurves } from "./readFrameCurves";
+import { velocityOfLink } from "./velocityOfLink";
 
 /**
  * Read the state of some bodies from their curves, as every solve takes it.
@@ -68,7 +70,10 @@ export function readPose(props: {
           want: { links: Int32Array.of(link.link), velocities: true },
         });
         if (!swept.success) return swept;
-        holder = linkOf(swept.value.frames, swept.value.velocities!, link.link);
+        holder = {
+          at: frameOfLink(swept.value.frames, link.link),
+          velocity: velocityOfLink(swept.value.velocities!, link.link),
+        };
       }
     }
     const { at: root, velocity }: IMoving = carryMotion(
@@ -95,38 +100,6 @@ export function readPose(props: {
     if (one.value !== null) bodies.push(one.value);
   }
   return { success: true, value: { bodies } };
-}
-
-function linkOf(
-  frames: Float64Array,
-  velocities: Float64Array,
-  link: number,
-): IMoving {
-  const at: number = 7 * link;
-  const speed: number = 6 * link;
-  return {
-    at: {
-      position: { x: frames[at]!, y: frames[at + 1]!, z: frames[at + 2]! },
-      rotation: {
-        x: frames[at + 3]!,
-        y: frames[at + 4]!,
-        z: frames[at + 5]!,
-        w: frames[at + 6]!,
-      },
-    },
-    velocity: {
-      linear: {
-        x: velocities[speed]!,
-        y: velocities[speed + 1]!,
-        z: velocities[speed + 2]!,
-      },
-      angular: {
-        x: velocities[speed + 3]!,
-        y: velocities[speed + 4]!,
-        z: velocities[speed + 5]!,
-      },
-    },
-  };
 }
 
 /** The links that are off then. Seen from the left, one that comes off at the second itself still holds. */
