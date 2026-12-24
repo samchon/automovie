@@ -81,10 +81,7 @@ export function readMassGroup(
     const second: number = Math.min(Math.max(wish.second, initial.interval.start), final.interval.end);
     if (second !== wish.second)
       findings.push(tellMass("range", wish.second, "A second inside the phases", `Statement ${wish.statement} wants a place at ${wish.second} s, outside the phases. It is asked at ${second} s.`, "Ask for the phases that contain the second."));
-    const entered: ILevelWish | undefined = enterMassWish({ ...wish, second }, turn, set);
-    if (!entered)
-      findings.push(tellMass("uncalculated", wish.statement, "A place in all three directions, or a weight along a world axis", `Statement ${wish.statement} leaves a direction free that is neither level nor upright. The mass moves without this wish.`, "State the place in all three directions."));
-    return entered ?? { second, rank: wish.rank, weight: wish.weight, place: { x: null, y: null, z: null } };
+    return enterMassWish({ ...wish, second }, turn, set);
   });
 
   const near: number = ROUNDING * Math.max(1, Math.abs(initial.interval.start), Math.abs(final.interval.end));

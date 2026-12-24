@@ -8,6 +8,8 @@ import { boundMassPress } from "./boundMassPress";
 import { isConstantPolynomial } from "./isConstantPolynomial";
 import { jumpMassState } from "./jumpMassState";
 import { measureRegionReserve } from "./measureRegionReserve";
+import { missLevelWish } from "./missLevelWish";
+import { readPolynomial } from "./readPolynomial";
 
 /** Rounding of a place that comes from a few products. */
 const ROUNDING: number = 64 * Number.EPSILON;
@@ -49,11 +51,12 @@ export function restMassLevel(group: ILevelGroup, pieces: readonly IMassPiece[],
   }
   states.push([x, 0, z, 0]);
   if (end && Math.hypot(end.centre.x - x, end.centre.z - z) > ROUNDING * (1 + Math.hypot(x, z))) return undefined;
-  for (const { second, place } of wishes) {
+  const last: IMassPiece = pieces[pieces.length - 1]!;
+  for (const { second, lines } of wishes) {
     const index: number = pieces.findIndex(({ begin, length }) => second < begin + length);
     const state = states[index < 0 ? pieces.length : index]!;
-    const [a, b]: readonly [number, number] = [state[0]!, state[2]!];
-    if (Math.abs((place.x ?? a) - a) > tolerance || Math.abs((place.z ?? b) - b) > tolerance) return undefined;
+    const y: number = index < 0 ? readPolynomial(last.height, last.length) : readPolynomial(pieces[index]!.height, Math.max(0, second - pieces[index]!.begin));
+    if (missLevelWish({ height: null, lines }, { x: state[0]!, y, z: state[2]! }, tolerance).missed > tolerance) return undefined;
   }
   return { pieces, states, presses, bounds, steps: pieces.map(() => () => STILL) };
 }

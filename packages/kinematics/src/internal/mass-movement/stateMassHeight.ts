@@ -125,7 +125,9 @@ export function stateMassHeight(group: ILevelGroup, spans: readonly IMassSpan[],
       if (final && calmed !== undefined) rows.push({ on: [[final[1], 1]], lower: calmed, upper: calmed, unit: fall });
     }
   }
-  const wishes: IMassWishRow[] = wanted.flatMap(({ second, place: { y }, rank, weight }) =>
-    y === null ? [] : [{ unknown: 2 * findMassKnot(spans, second), value: y, rank, weight }]);
+  const wishes: IMassWishRow[] = wanted.flatMap(({ second, height: told, lead, rank, weight }) => {
+    const value: number | null = told ?? lead;
+    return value === null ? [] : [{ on: [[2 * findMassKnot(spans, second), 1]], value, slack: 0, unit: length, rank, weight }];
+  });
   return { units, size: fall, rows, squares, wishes, pushes };
 }

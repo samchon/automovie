@@ -44,7 +44,8 @@ export function keepMassHeight(
   }
   if (end && !repeats && !(near(end.centre.y - height, lever) && near(end.velocity.y, lever / time) && near(end.acceleration?.y ?? 0, gravity)))
     return undefined;
-  for (const { second, place: { y } } of wishes) {
+  for (const { second, height: wanted, lead } of wishes) {
+    const y: number | null = wanted ?? lead;
     const phase: number = phases.findIndex(({ source: { interval } }) => second < interval.end);
     if (y !== null && Math.abs(y - heights[phase < 0 ? phases.length - 1 : phase]!) > tolerance) return undefined;
   }

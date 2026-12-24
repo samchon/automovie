@@ -63,6 +63,10 @@ const beyond = (answer: ReturnType<typeof move>): { readonly value: number; read
   return { value: Number(error?.value), drawn };
 };
 
+/** A wish for places along directions of the world. */
+const wish = (second: number, ...along: readonly (readonly [x: number, y: number, z: number, place: number])[]): AutoMovieKinematicsMassMovement.IWish =>
+  ({ second, along: along.map(([x, y, z, place]) => ({ direction: { x, y, z }, place })), statement: 7, rank: 1000, weight: 1 });
+
 const rest = (x: number, y: number): AutoMovieKinematicsMassMovement.IState => ({ centre: { x, y, z: 0 }, velocity: still, turning: null, acceleration: null });
 
 /** A mass of 0 that moves along changes no law, and asks for the form with whole forces. */
@@ -352,7 +356,7 @@ describe("Movement of a common mass", (): void => {
     const ask = (x: number): AutoMovieKinematicsMassMovement.IMovement => alone({
       bodies: Int32Array.of(0), end: null, phases: [phase(0, 0, 3, 72, [{ ...own, at: { ...own.at, habit } }])],
       start: { centre: { x: 0, y: 1, z: 0 }, velocity: still, turning: null, acceleration: null },
-      wishes: [{ second: 3, centre: [x, null, null], statement: 7, rank: 1000, weight: 1 }],
+      wishes: [wish(3, [1, 0, 0, x])],
     });
     const [near, far] = [ask(0.015), ask(0.08)];
     assert.ok((near.reserves[0] ?? 0) > 0.0799 && (far.reserves[0] ?? 1) < 0.05);
@@ -601,11 +605,44 @@ describe("Movement of a common mass", (): void => {
     const { missed, held, reserves } = alone({
       bodies: Int32Array.of(0), phases: [phase(0, 0, 4, 72, [region(0, 0, 0.1)])], end: null,
       start: { centre: { x: 0, y: 1, z: 0 }, velocity: still, turning: still, acceleration: null },
-      wishes: [{ second: 4, centre: [0.5, null, null], statement: 7, rank: 1000, weight: 1 }],
+      wishes: [wish(4, [1, 0, 0, 0.5])],
     });
     assert.ok((missed[0] ?? 0) > 0.1);
     assert.deepEqual([...(held[0] ?? [])], [0]);
     assert.ok((reserves[0] ?? -1) >= -1e-3);
+  });
+
+  test("a wish aslant is met by height and level movement together, and leaves the rest free", (): void => {
+    const [ahead, up]: readonly [number, number] = [0.6, 0.8];
+    for (const change of [(one: AutoMovieKinematicsMassMovement.IPhase): AutoMovieKinematicsMassMovement.IPhase => one, general]) {
+      const { masses, missed, held: against } = alone({
+        bodies: Int32Array.of(0), phases: [change(phase(0, 0, 3, 72, [region(0, 0, 0.3)]))], end: null, start: rest(0, 1),
+        wishes: [wish(3, [ahead, up, 0, up + 0.05])],
+      });
+      const [x, y] = [place(masses, 0, 3), place(masses, 1, 3)];
+      assert.ok((missed[0] ?? 1) <= 1e-3 && against[0]?.length === 0);
+      assert.ok(Math.abs(ahead * x + up * y - up - 0.05) <= 1e-3);
+      // The shortest way from the place at rest goes along the direction itself.
+      assert.ok(Math.abs(x - 0.05 * ahead) < 2e-3 && Math.abs(y - 1 - 0.05 * up) < 2e-3);
+    }
+  });
+
+  test("the height brings what the contacts keep from going aside", (): void => {
+    const { masses, missed } = alone({
+      bodies: Int32Array.of(0), phases: [phase(0, 0, 3, 72, [region(0, 0, 0.02)])], end: null, start: rest(0, 1),
+      wishes: [wish(3, [0.6, 0.8, 0, 0.8 + 0.1])],
+    });
+    assert.ok((missed[0] ?? 1) <= 1e-3);
+    assert.ok(place(masses, 0, 3) < 0.03 && place(masses, 1, 3) > 1 + (0.1 - 0.6 * 0.03) / 0.8 - 2e-3);
+  });
+
+  test("a level wish aslant to the axes of the world leaves the other level direction free", (): void => {
+    const { masses, missed } = alone({
+      bodies: Int32Array.of(0), phases: [phase(0, 0, 3, 72, [region(0, 0, 0.3)])], end: null, start: rest(0, 1),
+      wishes: [wish(3, [0.6, 0, 0.8, 0.1])],
+    });
+    assert.ok((missed[0] ?? 1) <= 1e-3);
+    assert.ok(Math.abs(place(masses, 0, 3) - 0.06) < 1e-3 && Math.abs(place(masses, 2, 3) - 0.08) < 1e-3 && Math.abs(place(masses, 1, 3) - 1) < 1e-9);
   });
 
   test("a flight that cannot arrive falls as it does, and is told with what is missing", (): void => {
@@ -715,7 +752,7 @@ describe("Movement of a common mass", (): void => {
 
   test("a group without a mass has no movement, and the others have theirs", (): void => {
     const stand = (relation: number, mass: number): AutoMovieKinematicsMassMovement.IGroup =>
-      ({ bodies: Int32Array.of(relation), wishes: [{ second: 1, centre: [0, null, null], statement: 7, rank: 1000, weight: 1 }], start: rest(0, 1), end: null, phases: [phase(0, 0, 1, mass, [region(relation, 0, 0.1)])] });
+      ({ bodies: Int32Array.of(relation), wishes: [wish(1, [1, 0, 0, 0])], start: rest(0, 1), end: null, phases: [phase(0, 0, 1, mass, [region(relation, 0, 0.1)])] });
     const answer = move(stand(0, 0), stand(1, 72));
     const [error] = refuseStaged(answer);
     assert.equal(error?.kind, "range");
@@ -751,7 +788,7 @@ describe("Movement of a common mass", (): void => {
   test("a wish outside the time of its group is named and counts at the nearest second", (): void => {
     const answer = move({
       bodies: Int32Array.of(0), phases: [phase(0, 0, 1, 72, [region(0, 0, 0.3)])], end: null, start: rest(0, 1),
-      wishes: [{ second: 5, centre: [0.1, null, null], statement: 7, rank: 1000, weight: 1 }],
+      wishes: [wish(5, [1, 0, 0, 0.1])],
     });
     assert.equal(refuseStaged(answer)[0]?.kind, "range");
     const [only] = answer.value.groups;
@@ -930,8 +967,7 @@ describe("Movement of a common mass", (): void => {
       const second: number = 0.2 + 1.7 * next();
       const [x, z] = [place(least, 0, second) + 0.06 * (next() - 0.5), 0.06 * (next() - 0.5)];
       // A wish adds a knot, and with it freedom. One that leaves every direction free gives the same pieces.
-      const [free, other] = ([[null, null, null], [x, null, z]] as const).map((centre) =>
-        effort(ask([{ second, centre, statement: 7, rank: 1000, weight: 1 }])));
+      const [free, other] = [wish(second), wish(second, [1, 0, 0, x], [0, 0, 1, z])].map((one) => effort(ask([one])));
       assert.ok(free !== undefined && other !== undefined && other >= 0.99 * free);
       if (other > 1.01 * free) ++harder;
     }

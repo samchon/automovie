@@ -19,6 +19,7 @@ import { listHeldRests } from "./listHeldRests";
 import { listHeldUntested } from "./listHeldUntested";
 import { measureHeldError } from "./measureHeldError";
 import { measureHeldReserves } from "./measureHeldReserves";
+import { missLevelWish } from "./missLevelWish";
 import { prepareHeldCones } from "./prepareHeldCones";
 import { readPolynomial } from "./readPolynomial";
 import { sizeMassGroup } from "./sizeMassGroup";
@@ -116,15 +117,15 @@ function writeHeldMasses(
 
     const real = pieces.filter(({ rest }) => !rest);
     const missed: Float64Array = new Float64Array(level.wishes.length);
-    const against: Int32Array[] = level.wishes.map(({ second, place }, index) => {
-      const knot: number = findMassKnot(real, second);
+    const against: Int32Array[] = level.wishes.map((wish, index) => {
+      const knot: number = findMassKnot(real, wish.second);
       const { height, begin, end, phase } = real[Math.min(knot, real.length - 1)]!;
       const [x, z]: readonly [number, number] = [values[knots[knot]!]!, values[knots[knot]! + 2]!];
       const y: number = readPolynomial(height, knot < real.length ? 0 : end - begin);
-      const rise: number = place.y === null ? 0 : place.y - y;
-      missed[index] = Math.hypot(place.x === null ? 0 : place.x - x, rise, place.z === null ? 0 : place.z - z);
-      if (missed[index]! <= tolerance) return new Int32Array();
-      if (held.length && Math.abs(rise) <= tolerance) return held;
+      const miss = missLevelWish(wish, { x, y, z }, tolerance);
+      missed[index] = miss.missed;
+      if (miss.missed <= tolerance) return new Int32Array();
+      if (held.length && !miss.rises) return held;
       // A height, and a place without a border, is held by all that bears the mass at that second.
       const { contacts, holds } = level.phases[phase]!;
       return Int32Array.from(new Set([...held, ...[...contacts, ...holds].map(({ relation }) => relation)]));

@@ -15,6 +15,7 @@ import { flyMass } from "./flyMass";
 import { jumpMassState } from "./jumpMassState";
 import { readPolynomial } from "./readPolynomial";
 import { stateLimitedRows } from "./stateLimitedRows";
+import { stateWishRows } from "./stateWishRows";
 
 const AXES = [["x", 0], ["z", 1]] as const;
 
@@ -83,9 +84,10 @@ export function stateHeldRows(model: IHeldModel, tolerance: number): Omit<IMassP
     }
     rows.push(...bindHeldEnds(group, model.size, tolerance));
     const real = pieces.filter(({ rest }) => !rest);
-    for (const { second, place, rank, weight } of wanted) for (const [axis, number] of AXES) {
-      const value: number | null = place[axis];
-      if (value !== null) wishes.push({ unknown: knots[findMassKnot(real, second)]! + 2 * number, value, rank, weight });
+    const final = real[real.length - 1]!;
+    for (const wish of wanted) {
+      const knot: number = findMassKnot(real, wish.second);
+      wishes.push(...stateWishRows(wish, knots[knot]!, real[knot]?.height[0] ?? readPolynomial(final.height, final.end - final.begin), length, tolerance));
     }
   }
 

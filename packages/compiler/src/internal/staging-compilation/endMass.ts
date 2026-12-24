@@ -6,6 +6,7 @@ import type { IMassState } from "./IMassState";
 import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
 import { findLed } from "./findLed";
+import { massAlong } from "./massAlong";
 import { massOver } from "./massOver";
 import { rootSections } from "./rootSections";
 
@@ -60,7 +61,6 @@ export function endMass(
   if (!state.success) return state;
   if (contacts.length > 0 || burdens.length > 0 || isHeld)
     return { success: true, value: { state: state.value, wishes: [] } };
-  const { x, y, z } = state.value.centre;
   const statement: number = typeof next.by === "object" ? next.by.way.statement : next.by === "base" ? -1 : next.by;
   return {
     success: true,
@@ -69,7 +69,7 @@ export function endMass(
       wishes: [
         {
           second: end,
-          centre: [x, y, z],
+          along: massAlong(state.value.centre),
           statement,
           rank: statement === -1 ? null : staging.statements[statement]!.rank,
           weight: 1,

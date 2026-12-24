@@ -280,8 +280,13 @@ export namespace AutoMovieKinematicsMassMovement {
     /** Second. */
     readonly second: number;
 
-    /** Wanted place, metres. A direction with `null` is free. */
-    readonly centre: readonly [x: number | null, y: number | null, z: number | null];
+    /**
+     * What is wanted of the centre, along directions at right angles to each other. It is free
+     * along all others.
+     *
+     * @maxItems 3
+     */
+    readonly along: readonly IAlong[];
 
     /** Number of the statement that asks for it, or -1 for a base. */
     readonly statement: number;
@@ -291,6 +296,15 @@ export namespace AutoMovieKinematicsMassMovement {
 
     /** Its weight among equals. */
     readonly weight: number;
+  }
+
+  /** A place along one direction. */
+  export interface IAlong {
+    /** Unit direction in the world, level, upright or aslant. */
+    readonly direction: IAutoMovieVector3;
+
+    /** Distance from the origin of the world along it, metres. */
+    readonly place: number;
   }
 
   /** The movements that were found. */
@@ -346,6 +360,10 @@ export namespace AutoMovieKinematicsMassMovement {
    * hold what the contacts cannot give as a force and a moment beside their own. What is below
    * a hundredth of `tolerance` counts as none. A wish that is missed is no finding, because
    * the answer states it.
+   *
+   * A wish along a direction that leans is met by the height and by the level movement
+   * together, by the shortest way from where the mass would be without it. What the contacts
+   * keep from going aside is left to the height.
    *
    * Where a contact states the corners that are pressed by habit, the force stays
    * within them as far as the wishes allow.

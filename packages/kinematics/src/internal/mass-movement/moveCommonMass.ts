@@ -16,6 +16,7 @@ import { findMassKnot } from "./findMassKnot";
 import { jumpMassState } from "./jumpMassState";
 import { listMassUntested } from "./listMassUntested";
 import { measureMassReserves } from "./measureMassReserves";
+import { missLevelWish } from "./missLevelWish";
 import { readPolynomial } from "./readPolynomial";
 import { sizeMassGroup } from "./sizeMassGroup";
 import { solveMassHeight } from "./solveMassHeight";
@@ -79,15 +80,15 @@ export function moveCommonMass(
   const { reserves, held }: IMassReserves = measureMassReserves(group, { ...level, bounds: whole }, tolerance);
   const spans = pieces.map(({ phase, begin, length, height }): IMassSpan => ({ phase, begin, end: begin + length, height }));
   const missed: Float64Array = new Float64Array(wishes.length);
-  const against: Int32Array[] = wishes.map(({ second, place }, index) => {
-    const knot: number = findMassKnot(spans, second);
+  const against: Int32Array[] = wishes.map((wish, index) => {
+    const knot: number = findMassKnot(spans, wish.second);
     const [x, , z]: readonly number[] = states[knot]!;
     const last: IMassPiece = pieces[pieces.length - 1]!;
     const y: number = pieces[knot]?.height[0] ?? readPolynomial(last.height, last.length);
-    const rise: number = place.y === null ? 0 : place.y - y;
-    missed[index] = Math.hypot(place.x === null ? 0 : place.x - x!, rise, place.z === null ? 0 : place.z - z!);
-    if (missed[index]! <= tolerance) return new Int32Array();
-    if (Math.abs(rise) <= tolerance) return held;
+    const miss = missLevelWish(wish, { x: x!, y, z: z! }, tolerance);
+    missed[index] = miss.missed;
+    if (miss.missed <= tolerance) return new Int32Array();
+    if (!miss.rises) return held;
     const reached = phases.flatMap(({ source, contacts }, phase) => {
       const [least, most]: readonly [number, number] = source.heights ?? [-Infinity, Infinity];
       const met: boolean = pieces.some((piece) => piece.phase === phase && [0, piece.length].some((at) => {

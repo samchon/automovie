@@ -14,6 +14,7 @@ import { equalMassRow as equal } from "./equalMassRow";
 import { findMassKnot } from "./findMassKnot";
 import { jumpMassState } from "./jumpMassState";
 import { readPolynomial } from "./readPolynomial";
+import { stateWishRows } from "./stateWishRows";
 
 const AXES = [["x", 0], ["z", 1]] as const;
 
@@ -132,7 +133,10 @@ export function statePressRows(
 
   rows.push(...bindMassEnds(group, pieces, bounds, presses, size, tolerance));
   const spans = pieces.map(({ begin, length: long }) => ({ phase: 0, begin, end: begin + long, height: [] }));
-  const wishes: IMassWishRow[] = wanted.flatMap(({ second, place, rank, weight }) => AXES.flatMap(([axis, number]) =>
-    place[axis] === null ? [] : [{ unknown: 4 * findMassKnot(spans, second) + 2 * number, value: place[axis], rank, weight }]));
+  const last: IMassPiece = pieces[pieces.length - 1]!;
+  const wishes: IMassWishRow[] = wanted.flatMap((wish) => {
+    const knot: number = findMassKnot(spans, wish.second);
+    return stateWishRows(wish, 4 * knot, pieces[knot]?.height[0] ?? readPolynomial(last.height, last.length), length, tolerance);
+  });
   return { units, size: fall, rows, squares, wishes, presses, steps };
 }

@@ -7,7 +7,7 @@ import { answerWith } from "../staged-answers/answerWith";
 import type { IGroupHold } from "./IGroupHold";
 import type { ILevelGroup } from "./ILevelGroup";
 import type { IMovedMass } from "./IMovedMass";
-import { missMassWish } from "./missMassWish";
+import { leadMassWishes } from "./leadMassWishes";
 import { moveCommonMass } from "./moveCommonMass";
 import { moveHeldMasses } from "./moveHeldMasses";
 import { readMassGroup } from "./readMassGroup";
@@ -46,16 +46,16 @@ export function moveCommonMasses(
 
   const bodies: readonly Int32Array[] = moving.map((index) => asked[index]!.bodies);
   const moved: readonly IMovedMass[] = holds.length
-    ? moveHeldMasses(read, bodies, tolerance)
-    : read.flatMap((group, index) => {
-      const pressed: IMovedMass | null = group.pressed ? moveCommonMass(group, bodies[index]!, tolerance) : null;
-      return pressed ? [pressed] : moveHeldMasses([group], [bodies[index]!], tolerance);
-    });
+    ? leadMassWishes(read, tolerance, (groups) => moveHeldMasses(groups, bodies, tolerance))
+    : read.flatMap((level, index) => leadMassWishes([level], tolerance, ([group]) => {
+      const pressed: IMovedMass | null = group!.pressed ? moveCommonMass(group!, bodies[index]!, tolerance) : null;
+      return pressed ? [pressed] : moveHeldMasses([group!], [bodies[index]!], tolerance);
+    }));
   const fall: number = AutoMovieGeometryVector3.length(gravity);
   for (const [index, one] of moved.entries()) findings.push(...one.findings, ...tellUnknownAxles(asked[moving[index]!]!, one.movement, fall));
   return answerWith({ groups: asked.map((group, index): Movement => {
     const own: number = moving.indexOf(index);
-    return own < 0 ? stay(group) : complete(group, read[own]!, moved[own]!.movement);
+    return own < 0 ? stay(group) : complete(group, moved[own]!.movement);
   }) }, findings);
 }
 
@@ -67,14 +67,7 @@ function stay({ phases, wishes }: AutoMovieKinematicsMassMovement.IGroup): Movem
   };
 }
 
-/** Tell a movement by the phases and the wishes that were asked, those that were left out too. */
-function complete({ phases, wishes }: AutoMovieKinematicsMassMovement.IGroup, level: ILevelGroup, movement: Movement): Movement {
-  const { masses, missed, held, reserves } = movement;
-  const open = (index: number): boolean => Object.values(level.wishes[index]!.place).every((one) => one === null) && wishes[index]!.centre.some((one) => one !== null);
-  return {
-    ...movement,
-    reserves: Float64Array.from(phases, (_, phase) => reserves[phase] ?? Infinity),
-    missed: missed.map((one, index) => (open(index) ? missMassWish(masses, wishes[index]!) : one)),
-    held,
-  };
+/** Tell a movement by the phases that were asked, those that were left out too. */
+function complete({ phases }: AutoMovieKinematicsMassMovement.IGroup, movement: Movement): Movement {
+  return { ...movement, reserves: Float64Array.from(phases, (_, phase) => movement.reserves[phase] ?? Infinity) };
 }
