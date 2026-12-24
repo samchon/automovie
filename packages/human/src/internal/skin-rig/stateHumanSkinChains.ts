@@ -40,20 +40,33 @@ export function stateHumanSkinChains({ mouth, gains, chains = [], jaw, bones, no
       weigh: ({ positions }) => (v) =>
         weigh([positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]),
     }],
-    ...chains.map((chain): [string, IHumanSkinChainRig] => [chain.name, stateChain(chain, bones, notes)]),
+    ...chains.flatMap((chain): [string, IHumanSkinChainRig][] => {
+      const stated: IHumanSkinChainRig | undefined = stateChain(chain, bones, notes);
+      return stated ? [[chain.name, stated]] : [];
+    }),
   ]);
 }
 
-/** A chain weighs its part by the heat of its links. */
+/**
+ * A chain weighs its part by the heat of its links.
+ *
+ * @returns `undefined` where a link hangs from nothing, since its place at rest is then unknown.
+ */
 function stateChain(
   { name, links, ends, motions, floor, thickness }: IHumanSkinChain,
   bones: readonly Pick<IHumanBone, "bone" | "parent" | "rest">[],
   notes: IAutoMovieConstructionDiagnostic[],
-): IHumanSkinChainRig {
+): IHumanSkinChainRig | undefined {
   const known: Set<string> = new Set(bones.map(({ bone }) => bone));
   for (const { bone, parent } of links) {
-    if (!known.has(parent))
-      throw new Error(`The link ${bone} of the chain ${name} hangs from ${parent}, which stands neither in the skeleton nor before it in the chain.`);
+    if (!known.has(parent)) {
+      notes.push({
+        node: name,
+        contract: "a link of a chain hangs from one that stands before it",
+        detail: `The link ${bone} of the chain ${name} hangs from ${parent}, which stands neither in the skeleton nor before it in the chain. The chain is left out.`,
+      });
+      return undefined;
+    }
     known.add(bone);
   }
   const own: ReadonlySet<string> = new Set(links.map(({ bone }) => bone));

@@ -205,4 +205,40 @@ describe("a part of a chain, a surface and its actions", (): void => {
     assert.deepEqual(skin.mouthMeshes[0]!.mesh.skin!.joints, ["head"]);
     assert.ok(skin.constructionDiagnostics.some(({ node }) => node === "crest"));
   });
+
+  test("a chain that hangs from nothing is left out and told, and its piece is rigid", (): void => {
+    const skin: IAutoMovieHumanPreparedSkin = Skin.prepare(createHumanTubeConstruction(1, {
+      contact: false,
+      chains: [{
+        name: "fin", motions: [], thickness: 0.02,
+        links: [{ bone: "finRoot", parent: "keel", rest: onward({ x: 0, y: 0, z: 0 }), constraint: FIXED }],
+      }],
+      pieces: [{
+        name: "fin", joint: "chest", material: "human.skin", chain: "fin",
+        ...tubes(0.01, [{ x: -0.2, y: 1.25, z: 0 }, { x: -0.1, y: 0, z: 0 }]),
+      }],
+    }));
+    assert.deepEqual(skin.mouthMeshes[0]!.mesh.skin!.joints, ["chest"]);
+    assert.ok(skin.constructionDiagnostics.some(({ detail }) => detail.includes("keel")));
+    assert.ok(!skin.model.rig!.rig.links.some(({ id }) => id === "finRoot"));
+  });
+
+  test("a piece on a link that is not there is left out and told, a globe as any other", (): void => {
+    const patch = { positions: [0.1, 1.6, 0, 0.1, 1.61, 0, 0.1, 1.6, 0.01], indices: [0, 1, 2] };
+    const skin: IAutoMovieHumanPreparedSkin = Skin.prepare(createHumanTubeConstruction(1, {
+      contact: false,
+      // Data from outside may name an eye that the skin does not have.
+      eyePieces: [{ name: "globe", joint: "thirdEye" as "leftEye", ...patch }],
+      pieces: [
+        { name: "keel", joint: "keel", material: "human.skin", ...patch },
+        { name: "crest", joint: "head", material: "human.skin", ...patch },
+      ],
+    }));
+    assert.deepEqual(skin.eyeMeshes, []);
+    assert.deepEqual(skin.mouthMeshes.map(({ name, bone }) => [name, bone]), [["crest", "head"]]);
+    for (const [name, joint] of [["globe", "thirdEye"], ["keel", "keel"]] as const)
+      assert.equal(skin.constructionDiagnostics.filter(({ node, detail }) => node === name && detail.includes(joint)).length, 1);
+    const validation = Validation.validateModel({ model: skin.model });
+    assert.ok(validation.success, JSON.stringify(validation));
+  });
 });
