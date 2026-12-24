@@ -25,6 +25,10 @@ export interface IAutoMovieRigMaterial {
    * Share of the closing speed with which it parts again. A pair without a row in
    * `pairs` has the mean of both.
    *
+   * Where one of the two gives way, a `restitution` in the row of the pair counts
+   * first, then `damping`, and this one last. A meeting for which none of them is
+   * stated is refused as missing.
+   *
    * @minimum 0
    * @maximum 1
    */
@@ -55,6 +59,9 @@ export interface IAutoMovieRigMaterial {
 
   /**
    * Seconds in which a compression runs out.
+   *
+   * It decides how a body parts from matter that gives way, before the
+   * `restitution` of the materials and after that in the row of the pair.
    *
    * @minimum 0
    */
