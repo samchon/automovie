@@ -4,9 +4,9 @@ import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand
 import type { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
 import { KAYAK_SOURCE } from "./KAYAK_SOURCE";
 
-/** Fixed Pungo 120 envelope, cockpit opening and bare hull mass. */
+/** The Pungo 120's envelope, cockpit opening and bare hull mass. */
 export const KAYAK_BANDS: Readonly<
-  Record<AutoMovieArchetypeKayak.Dimension, IAutoMovieModelBand>
+  Partial<Record<AutoMovieArchetypeKayak.Dimension, IAutoMovieModelBand>>
 > = {
   length: AutoMovieArchetypeBand.metres(3.66, 3.66, KAYAK_SOURCE),
   beam: AutoMovieArchetypeBand.metres(0.74, 0.74, KAYAK_SOURCE),

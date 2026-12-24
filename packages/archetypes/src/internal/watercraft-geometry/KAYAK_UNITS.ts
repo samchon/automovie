@@ -2,7 +2,7 @@ import type { AutoMovieModelUnit } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
 
-/** Units of the fixed hull, cockpit and mass figures. */
+/** Units of the kayak's dimensions. */
 export const KAYAK_UNITS: Readonly<
   Record<AutoMovieArchetypeKayak.Dimension, AutoMovieModelUnit>
 > = {
@@ -12,4 +12,19 @@ export const KAYAK_UNITS: Readonly<
   cockpitLength: "m",
   cockpitWidth: "m",
   mass: "kg",
+  draft: "m",
+  wall: "m",
+  coaming: "m",
+  seatWidth: "m",
+  seatDepth: "m",
+  seatHeight: "m",
+  seatAstern: "m",
+  backHeight: "m",
+  footAhead: "m",
+  footHeight: "m",
+  footSpacing: "m",
+  footTravel: "m",
+  plateWidth: "m",
+  plateHeight: "m",
+  plateTilt: "degrees",
 };

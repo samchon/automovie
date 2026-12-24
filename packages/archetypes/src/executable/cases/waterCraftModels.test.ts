@@ -35,8 +35,8 @@ describe("hulls of one published size", (): void => {
       near(kayak.dimensions.beam!, 0.74, "kayak beam", 1e-12);
       near(kayak.dimensions.cockpitWidth!, 0.56, "cockpit", 1e-12);
       assert.deepEqual(
-        kayak.affordances.map(({ id }) => id),
-        ["seat", "leftFoot", "rightFoot"],
+        new Set(kayak.affordances.map(({ id }) => id)),
+        new Set(["seat", "leftFoot", "rightFoot", "leftFootSlide", "rightFootSlide"]),
       );
       assert.deepEqual(kayak.affordances.find(({ id }) => id === "seat")!.footrests, {
         left: "leftFoot",
