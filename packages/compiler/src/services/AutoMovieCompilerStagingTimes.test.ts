@@ -2,7 +2,7 @@ import type { IAutoMovieRig, IAutoMovieStaging, IAutoMovieVector3 } from "@autom
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { createDatabase } from "../internal/database";
+import { createDatabase } from "../internal/records/createDatabase";
 import { read } from "../internal/test/read";
 import { atMoment } from "../internal/test/trial/atMoment";
 import { createBarLink } from "../internal/test/trial/createBarLink";
