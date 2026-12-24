@@ -28,7 +28,6 @@ export type * from "./IAutoMovieSweptCollision";
 export type * from "./IAutoMovieTextureClosureInput";
 export type * from "./IAutoMovieTextureImageFacts";
 export type * from "./IAutoMovieUnavailableCollisionPair";
-export type * from "./IAutoMovieValidateExpression";
 export type * from "./IAutoMovieValidateMaterialLobes";
 export type * from "./IAutoMovieValidateMaterialProcedural";
 export type * from "./IAutoMovieValidateModel";

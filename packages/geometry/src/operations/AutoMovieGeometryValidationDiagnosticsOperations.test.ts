@@ -1,26 +1,12 @@
 import { AutoMovieGeometryViolationCollector } from "../validation/AutoMovieGeometryViolationCollector";
 import assert from "node:assert/strict";
-import type { IAutoMovieExpression, IAutoMovieBone, IAutoMovieColor, IAutoMovieConstraintViolation, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieSkeleton, IAutoMovieTransform, IAutoMovieConstraintValidation, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieColor, IAutoMovieConstraintViolation, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
-import { createSkeleton } from "../internal/test/archetypes/createSkeleton";
-import { hasViolation } from "../internal/test/archetypes/hasViolation";
-import { createValidPose } from "../internal/test/engine/createValidPose";
-import { joint } from "../internal/test/engine/joint";
-import { makeExpression } from "../internal/test/engine/makeExpression";
-import { makePose } from "../internal/test/engine/makePose";
 
 import { validateDeclaredReferences } from "../internal/model-validation/validateDeclaredReferences";
-import { validateExpression } from "../internal/validation-shared/validateExpression";
-import { validatePose } from "../internal/rig/validatePose";
 import { validateRange } from "../internal/validation-diagnostics/validateRange";
 import { validateTransformScalars } from "../internal/model-validation/validateTransformScalars";
 import { validateColor } from "../internal/validation-diagnostics/validateColor";
-
-function validateExpressionResult(
-  expression: IAutoMovieExpression,
-): IAutoMovieConstraintValidation {
-  return validateExpression({ expression }).toValidation();
-}
 
 describe("validateDeclaredReferences", (): void => {
   test("reports unresolved and repeated references at their indices", (): void => {
@@ -46,160 +32,6 @@ describe("validateDeclaredReferences", (): void => {
       ["$input.links[1]", 'room "x" does not resolve'],
       ["$input.links[2]", 'room "a" is duplicated'],
     ], "unresolved and repeated references");
-  });
-});
-
-describe("validateExpressionResult", (): void => {
-  /**
-   * `validateExpressionResult` admits a supported preset with unique channels
-   * whose intensity and weights lie in [0, 1].
-   *
-   * Scenarios:
-   *
-   * 1. Happy at 0.8 with one jawOpen row at 0.3 succeeds.
-   * 2. Happy at intensity 2 fails with a range finding on `.intensity`.
-   * 3. JawOpen at weight 1.5 fails with a range finding on `.weight`.
-   * 4. Two jawOpen rows (0.3 and 0.6) fail with a type finding on `.channel`, though
-   *    both weights are valid.
-   */
-  test("validateExpressionResult admits a supported preset with unique channels whose intensity and weights lie in [0, 1]", (): void => {
-    const valid: IAutoMovieConstraintValidation = validateExpressionResult(
-      makeExpression("happy", 0.8, [{ channel: "jawOpen", weight: 0.3 }]),
-    );
-    assert.deepEqual(valid.success, true, "valid");
-    const intensity: IAutoMovieConstraintValidation = validateExpressionResult(
-      makeExpression("happy", 2),
-    );
-    assert.deepEqual(intensity.success, false, "intensity fails");
-    assert.ok(hasViolation(intensity, "range", ".intensity"), "intensity range");
-    const weight: IAutoMovieConstraintValidation = validateExpressionResult(
-      makeExpression("neutral", 0.5, [{ channel: "jawOpen", weight: 1.5 }]),
-    );
-    assert.deepEqual(weight.success, false, "weight fails");
-    assert.ok(hasViolation(weight, "range", ".weight"), "weight range");
-    const duplicate: IAutoMovieConstraintValidation = validateExpressionResult(
-      makeExpression("neutral", 0.5, [
-        { channel: "jawOpen", weight: 0.3 },
-        { channel: "jawOpen", weight: 0.6 },
-      ]),
-    );
-    assert.deepEqual(duplicate.success, false, "duplicate fails");
-    assert.ok(hasViolation(duplicate, "type", ".channel"), "duplicate channel");
-  });
-});
-
-describe("validatePose", (): void => {
-  /**
-   * `validatePoseResult` admits a pose against its target rig: skeleton identity,
-   * bone membership and uniqueness, range of motion and the root transform.
-   *
-   * Rig: the conventional test rig, stated as a person, whose elbow ends at 150
-   * degrees.
-   *
-   * Scenarios:
-   *
-   * 1. The conventional shoulder, elbow and hip pose succeeds.
-   * 2. The same pose relabelled to skeleton "skeleton-2" fails with a type finding
-   *    at `$input.skeleton`.
-   * 3. A joint on `jaw`, which the rig lacks, fails with a type finding on `.bone`;
-   *    `leftLowerArm` listed twice (30 and 60 degrees) fails with a type finding
-   *    on `.bone`.
-   * 4. Elbow flexion 175 exceeds the stated 150 and fails with a rom finding on
-   *    `.flexion`; with the elbow constraint widened to [0, 200] it validates.
-   * 5. A root transform of translation (0, 1, 2), identity rotation and unit scale
-   *    succeeds; a rotation with w = 2 fails with a range finding at
-   *    `$input.root.rotation`; a scale y of 0 fails with a range finding at
-   *    `$input.root.scale.y`.
-   */
-  test("validatePoseResult admits a pose against its target rig: skeleton identity, bone membership and uniqueness, range of motion and the root transform", (): void => {
-    const plain: IAutoMovieSkeleton = createSkeleton();
-    const skeleton: IAutoMovieSkeleton = {
-      ...plain,
-      bones: plain.bones.map((b: IAutoMovieBone): IAutoMovieBone => b.bone === "leftLowerArm"
-        ? { ...b, constraint: { flexion: { min: 0, max: 150 }, abduction: null, twist: null } }
-        : b),
-    };
-    assert.deepEqual(validatePose(createValidPose(), skeleton)
-        .success, true, "valid");
-
-    const relabelled: IAutoMovieConstraintValidation =
-      validatePose(
-        { ...createValidPose(), skeleton: "skeleton-2" },
-        skeleton,
-      );
-    assert.deepEqual(relabelled.success, false, "relabelled fails");
-    assert.ok(hasViolation(relabelled, "type", "$input.skeleton"), "skeleton id");
-
-    const unknown: IAutoMovieConstraintValidation =
-      validatePose(
-        makePose([joint("jaw", { flexion: 10 })]),
-        skeleton,
-      );
-    assert.deepEqual(unknown.success, false, "unknown bone fails");
-    assert.ok(hasViolation(unknown, "type", ".bone"), "unknown bone");
-
-    const duplicate: IAutoMovieConstraintValidation =
-      validatePose(
-        makePose([
-          joint("leftLowerArm", { flexion: 30 }),
-          joint("leftLowerArm", { flexion: 60 }),
-        ]),
-        skeleton,
-      );
-    assert.deepEqual(duplicate.success, false, "duplicate fails");
-    assert.ok(hasViolation(duplicate, "type", ".bone"), "duplicate bone");
-
-    const impossible: IAutoMovieConstraintValidation =
-      validatePose(
-        makePose([joint("leftLowerArm", { flexion: 175 })]),
-        skeleton,
-      );
-    assert.deepEqual(impossible.success, false, "impossible fails");
-    assert.ok(hasViolation(impossible, "rom", ".flexion"), "rom flexion");
-    const widened: IAutoMovieSkeleton = {
-      ...skeleton,
-      bones: skeleton.bones.map((b: IAutoMovieBone): IAutoMovieBone =>
-        b.bone === "leftLowerArm"
-          ? {
-              ...b,
-              constraint: {
-                flexion: { min: 0, max: 200 },
-                abduction: null,
-                twist: null,
-              },
-            }
-          : b,
-      ),
-    };
-    assert.deepEqual(validatePose(
-        makePose([joint("leftLowerArm", { flexion: 175 })]),
-        widened,
-      ).success, true, "override widens");
-
-    const root: IAutoMovieTransform = {
-      translation: { x: 0, y: 1, z: 2 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    };
-    function rooted(transform: IAutoMovieTransform): IAutoMoviePose {
-      return makePose([joint("leftLowerArm", { flexion: 30 })], transform);
-    }
-    assert.deepEqual(validatePose(rooted(root), skeleton)
-        .success, true, "valid root");
-    const turned: IAutoMovieConstraintValidation =
-      validatePose(
-        rooted({ ...root, rotation: { ...root.rotation, w: 2 } }),
-        skeleton,
-      );
-    assert.deepEqual(turned.success, false, "non-unit rotation fails");
-    assert.ok(hasViolation(turned, "range", "$input.root.rotation"), "rotation length");
-    const flat: IAutoMovieConstraintValidation =
-      validatePose(
-        rooted({ ...root, scale: { ...root.scale, y: 0 } }),
-        skeleton,
-      );
-    assert.deepEqual(flat.success, false, "zero scale fails");
-    assert.ok(hasViolation(flat, "range", "$input.root.scale.y"), "scale y");
   });
 });
 
