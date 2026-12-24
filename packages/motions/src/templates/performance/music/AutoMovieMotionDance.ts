@@ -17,6 +17,8 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { roundOf as turnedPlace } from "../../../internal/whole-body/roundOf";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -194,9 +196,8 @@ export namespace AutoMovieMotionDance {
   }
 
   /** A place turned to the left about the upright through the origin. */
-  export function roundOf({ x = 0, z = 0 }: Omit<IPlace, "turn">, degrees: number): { readonly x: number; readonly z: number } {
-    const [cosine, sine] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
-    return { x: x * cosine + z * sine, z: z * cosine - x * sine };
+  export function roundOf(place: Omit<IPlace, "turn">, degrees: number): { readonly x: number; readonly z: number } {
+    return turnedPlace(place, degrees);
   }
 }
 
@@ -209,7 +210,7 @@ function floorOf(body: IAutoMovieMotionBody, by: AutoMovieMotionDance.ISteps["by
 
     /** The hips a little over one foot, or over neither. */
     over: (side: AutoMovieBodySide | null, { x = 0, z = 0, turn = 0, rises }: AutoMovieMotionDance.IPlace & { readonly rises: number }): IAutoMovieMotionPlacing => {
-      const beside = AutoMovieMotionDance.roundOf({ x: side === null ? 0 : side === "left" ? 0.054 : -0.054 }, turn);
+      const beside = turnedPlace({ x: side === null ? 0 : 0.054 * outOf(side) }, turn);
       return { frame: onPart(body), in: wayFrom(held(onPart(body), stood), { x, z }), place: { x: leg(beside.x), y: leg(rises), z: leg(beside.z) }, facing: turn, spread: SPREADS.going };
     },
 

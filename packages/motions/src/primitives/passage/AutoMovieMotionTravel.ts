@@ -20,6 +20,9 @@ import { leaning } from "../../internal/statement/leaning";
 import { shifted } from "../../internal/statement/shifted";
 import { stated } from "../../internal/statement/stated";
 import type { sized } from "../../internal/whole-body/sized";
+import { AHEAD } from "../../internal/statement/AHEAD";
+import { ORIGIN } from "../../internal/statement/ORIGIN";
+import { UP } from "../../internal/statement/UP";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
 import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
@@ -159,7 +162,7 @@ export namespace AutoMovieMotionTravel {
             type: "path" as const, id: "goes", during: during(at("begin"), second(last)), pace: { type: "keyed" as const }, tolerance,
             course: {
               type: "points" as const, frame, in: held(frame, at("begin")),
-              points: marks.map(({ at: seconds, x = 0, y = 0, z = 0, velocity }: IMark) => stated({ place: NOWHERE, shift: { x, y, z }, at: second(seconds), velocity })),
+              points: marks.map(({ at: seconds, x = 0, y = 0, z = 0, velocity }: IMark) => stated({ place: ORIGIN, shift: { x, y, z }, at: second(seconds), velocity })),
               attitude: faces === "keyed"
                 ? { type: "keyed" as const, keys: marks.map((mark: IMark) => ({ at: second(mark.at), rotation: leaning(mark) })) }
                 : { type: "along" as const, axis: AHEAD, upright: UP, ...(faces === "leans" ? { balanced: true as const } : {}) },
@@ -289,6 +292,3 @@ function rolling(location: IAutoMovieMotionStart["location"], { on, treads }: Au
   return treads.map((tread, index) => AutoMovieMotionContact.roll({ id: `rolls${member}-${index}`, location, from: at("begin"), a: on, b: tread, way: null, lasts: null }));
 }
 
-const NOWHERE = { x: 0, y: 0, z: 0 } as const;
-const AHEAD = { x: 0, y: 0, z: 1 } as const;
-const UP = { x: 0, y: 1, z: 0 } as const;

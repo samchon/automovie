@@ -30,6 +30,8 @@ import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMov
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { AHEAD } from "../../../internal/statement/AHEAD";
+import { UP } from "../../../internal/statement/UP";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -103,7 +105,7 @@ export namespace AutoMovieMotionGrip {
   }
 
   /** A hand on something thin as two frames that agree. `a` belongs to the hand and `b` to the thing. */
-  export function thin({ body, side, on, out = Y, fingers = Z, at = ORIGIN, before = pads({ body, side }), hold = {} }: IThin): IAutoMovieMotionJoin {
+  export function thin({ body, side, on, out = UP, fingers = AHEAD, at = ORIGIN, before = pads({ body, side }), hold = {} }: IThin): IAutoMovieMotionJoin {
     return {
       a: shifted(onPart(body, `${side}Palm`), before), hold,
       // The palm looks against the normal of the place that it holds.
@@ -236,8 +238,6 @@ function closedOn({ body, side, radius }: AutoMovieMotionGrip.IBar): IAutoMovieF
 }
 
 const DIGITS = ["Thumb", "Index", "Middle", "Ring", "Little"] as const;
-const Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 
 const FREE: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: { type: "open" }, turnY: bounded(20), turnZ: bounded(15) };
 const HOLDS = { free: FREE, firm: { ...FREE, turnX: bounded(15), turnY: bounded(15) } } as const satisfies Record<string, IAutoMovieDirections>;

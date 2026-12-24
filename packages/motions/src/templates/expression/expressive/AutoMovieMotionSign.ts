@@ -6,6 +6,9 @@ import { valuesOf } from "../../../internal/expression/valuesOf";
 import { ISign as Sign } from "../../../internal/sign/ISign";
 import { SIGNS } from "../../../internal/sign/SIGNS";
 import { OPEN } from "../../../internal/statement/OPEN";
+import { AHEAD } from "../../../internal/statement/AHEAD";
+import { UP } from "../../../internal/statement/UP";
+import { bounded } from "../../../internal/statement/bounded";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { act } from "../../../internal/statement/act";
@@ -26,6 +29,7 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { sideOfPart } from "../../../internal/whole-body/sideOfPart";
 import { AutoMovieMotionGrip } from "../../interaction/handling/AutoMovieMotionGrip";
 import { AutoMovieMotionAttention } from "../../interaction/social/AutoMovieMotionAttention";
 import { AutoMovieMotionGesture } from "./AutoMovieMotionGesture";
@@ -287,7 +291,7 @@ function placed(body: IAutoMovieMotionBody, side: AutoMovieBodySide, role: Role,
 
 /** The place of a temple with the axes of the head. Its normal looks out and its `+Z` up, so its `+X` goes ahead on the left and back on the right. */
 function besideTemple(body: IAutoMovieMotionBody, site: string): IAutoMovieFrameReference {
-  const half: number = site.startsWith("left") ? 0.5 : -0.5;
+  const half: number = outOf(sideOfPart(site)) / 2;
   return shifted(onPart(body, site), undefined, { x: 0.5, y: half, z: half, w: 0.5 });
 }
 
@@ -339,9 +343,6 @@ function bends(shows: IShown, side: AutoMovieBodySide, share: number): IShown {
   }));
 }
 
-const UP = { x: 0, y: 1, z: 0 };
-const AHEAD = { x: 0, y: 0, z: 1 };
-
 /** So far over everything that a palm which looks there looks up. */
 const HIGH: IAutoMovieFrameReference = shifted({ type: "world" }, { y: 1000 });
 
@@ -349,7 +350,7 @@ const HIGH: IAutoMovieFrameReference = shifted({ type: "world" }, { y: 1000 });
 const POINTED = { index: "one", palm: "five", gun: "gun", thumb: "thumbUp" } as const;
 
 /** A hand in the air says the same within ten degrees. */
-const TEN = { type: "bounded", least: -10, most: 10 } as const;
+const TEN = bounded(10);
 const NEARLY: IAutoMovieDirections = { turnX: TEN, turnY: TEN, turnZ: TEN };
 
 /** A tip points that way and may turn about itself. */

@@ -1,3 +1,5 @@
+import { AHEAD } from "../statement/AHEAD";
+import { UP } from "../statement/UP";
 import { bounded } from "../statement/bounded";
 import { FACES } from "../expression/FACES";
 import { pair } from "../expression/pair";
@@ -7,9 +9,7 @@ import type { IFingers } from "../whole-body/IFingers";
 import { tilted } from "../whole-body/tilted";
 import type { ISign } from "./ISign";
 
-const UP = { x: 0, y: 1, z: 0 } as const;
 const DOWN = { x: 0, y: -1, z: 0 } as const;
-const AHEAD = { x: 0, y: 0, z: 1 } as const;
 const BACK = { x: 0, y: 0, z: -1 } as const;
 
 /** Palms lie on each other within ten degrees, and in a clap the striking fingers may cross the others by forty. */

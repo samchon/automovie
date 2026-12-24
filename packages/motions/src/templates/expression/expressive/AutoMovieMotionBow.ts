@@ -1,11 +1,11 @@
 import type { AutoMovieBodySide, IAutoMovieFrameMass, IAutoMovieStagingGoal, IAutoMovieStagingGroup } from "@automovie/interface";
 
-import { OPEN } from "../../../internal/statement/OPEN";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
-import { ZERO } from "../../../internal/statement/ZERO";
+import { UP } from "../../../internal/statement/UP";
 import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
-import { bounded } from "../../../internal/statement/bounded";
+import { foothold } from "../../../internal/whole-body/foothold";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
@@ -114,16 +114,14 @@ export namespace AutoMovieMotionBow {
         ...FOOT_PARTS.map((part) => footing(`${behind}${part}`, {}, { from: "begin", to: "still", sets: null })),
         // Behind it stands on its toes alone, and its heel may rise.
         {
-          a: facing(shifted(held(toes, stood), legs({ x: behind === "right" ? -across : across, z: -back }))), b: toes,
-          hold: { x: ZERO, y: ZERO, z: ZERO, turnX: OPEN, turnY: bounded(15), turnZ: bounded(15) }, from: "placed", to: "risen", sets: "still",
+          a: facing(shifted(held(toes, stood), legs({ x: across * outOf(behind), z: -back }))), b: toes,
+          hold: foothold.TUCKED, from: "placed", to: "risen", sets: "still",
         },
         ...FOOT_PARTS.map((part) => footing(`${behind}${part}`, {}, { from: "home", to: null, sets: "risen" })),
       ],
     });
   }
 }
-
-const UP = { x: 0, y: 1, z: 0 } as const;
 
 /** Degrees by which the trunk may miss its lean and still counts as there. Chosen. */
 const LEANS: number = 4;

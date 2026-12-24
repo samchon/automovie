@@ -79,7 +79,7 @@ export namespace AutoMovieMotionAnimal {
     return act(props, ({ trunk: rides, ground, feet = FEET, what, mirrored = false }) => {
       const { over = 0, beats, stands, rests = [] } = mirrored ? mirrorAct(rowOf(what)) : rowOf(what);
       const trunk: IAutoMovieFrameReference = over === 0 ? rides : shifted(rides, { z: over * size });
-      const near = { distance: 0.02 * size, angle: 4 } as const;
+      const near = { distance: NEAR * size, angle: 4 } as const;
       const foothold = (foot: string, goes?: IAnimalAct.IPlace): IAutoMovieFrameReference => AutoMovieMotionLegs.foothold({ body, foot, stood: at("begin"), ...(goes === undefined ? {} : { goes: scaled(goes, size) }) });
       const [first, ...others] = beats.map(({ name, arrives, raised = {}, sets = null }) => beat(name, arrives, {
         sets, named: Object.entries(raised).map(([foot, place]) => ({ frame: onPart(body, foot), in: foothold(foot), place: scaled(place, size), spread: { distance: 0.03 * size, angle: 40 } })),
@@ -129,9 +129,9 @@ export namespace AutoMovieMotionAnimal {
    * @param gait Its name or a row.
    * @param size Metres of a share of 1, such as the height of a trunk or the length of an insect.
    */
-  export function gait(gait: IGaitName | IGait, size: number): Pick<AutoMovieMotionLegs.IGo, "feet" | "period" | "duty" | "lift"> & { readonly stride: { readonly x: number; readonly z: number }; readonly sinks: number } {
+  export function gait(gait: IGaitName | IGait, size: number): Pick<AutoMovieMotionLegs.IGo, "feet" | "period" | "duty" | "lift"> & Required<Pick<AutoMovieMotionLegs.IGo, "near">> & { readonly stride: { readonly x: number; readonly z: number }; readonly sinks: number } {
     const { feet, stride: { x = 0, z = 0 }, period, swings, duty, lift, sinks = 0 }: IAnimalGait = typeof gait === "string" ? ANIMAL_GAITS[gait] : gait;
-    return { feet, stride: { x: x * size, z: z * size }, period: swings === undefined ? period : { type: "pendulum", as: "time", length: size, share: period }, duty, lift: lift * size, sinks: sinks * size };
+    return { feet, stride: { x: x * size, z: z * size }, period: swings === undefined ? period : { type: "pendulum", as: "time", length: size, share: period }, duty, lift: lift * size, sinks: sinks * size, near: NEAR * size };
   }
 
   /** The row of every named act, to go through them all or to begin a row of one's own from. */
@@ -161,5 +161,8 @@ function valuesOf(bends: Readonly<Record<string, number>>): [IAutoMovieStagingVa
 }
 
 /** On what bears it, wherever it comes to lie. */
+/** Lengths of the body by which its trunk may lie off its way. */
+const NEAR: number = 0.02;
+
 const LYING: IAutoMovieDirections = { x: OPEN, y: { type: "held", value: 0 }, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN };
 const SLIDING: IAutoMovieDirections = { ...AutoMovieMotionLegs.STANDS, x: OPEN, z: OPEN };

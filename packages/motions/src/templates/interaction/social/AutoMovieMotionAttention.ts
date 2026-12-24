@@ -1,6 +1,7 @@
 import type { IAutoMovieCoordinateReference, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { act } from "../../../internal/statement/act";
+import { AHEAD } from "../../../internal/statement/AHEAD";
 import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { comes } from "../../../internal/statement/comes";
@@ -85,7 +86,7 @@ const EYES = ["leftEye", "rightEye"] as const;
 function look(body: IAutoMovieMotionBody, part: Part, toward: IAutoMovieFrameReference): Required<Pick<AutoMovieMotionReach.ILook, "id" | "frame" | "axis" | "toward" | "within" | "by">> {
   const by = (joints: readonly string[]): readonly IAutoMovieCoordinateReference[] => joints.flatMap((joint) => ["twist", "flexion"].map((axis) => bodyOf.joint(body, joint, axis)));
   const [within, joints] = part === "head" ? [15, ["neck", "head"]] as const : [1, [part]] as const;
-  return { id: part, frame: onPart(body, part), axis: { x: 0, y: 0, z: 1 }, toward, within, by: by(joints) };
+  return { id: part, frame: onPart(body, part), axis: AHEAD, toward, within, by: by(joints) };
 }
 
 /** How long a look of the act stays: to the end of the act, or as long as the staging, or not at all. */

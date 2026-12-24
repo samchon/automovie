@@ -1,6 +1,7 @@
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference } from "@automovie/interface";
 
 import { ZERO } from "../statement/ZERO";
+import { OPEN } from "../statement/OPEN";
 import { bounded } from "../statement/bounded";
 import type { IAutoMovieMotionBody } from "../../primitives/act/IAutoMovieMotionBody";
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
@@ -10,6 +11,9 @@ import { onPart } from "../statement/onPart";
 import { shifted } from "../statement/shifted";
 import { turnedBy } from "../statement/turnedBy";
 import { limbsOf } from "./limbsOf";
+import { outOf } from "./outOf";
+import { roundOf } from "./roundOf";
+import { sideOfPart } from "./sideOfPart";
 import { sized } from "./sized";
 
 /**
@@ -19,7 +23,7 @@ import { sized } from "./sized";
  */
 export function foothold({ body, stood, part, goes: { x = 0, y = 0, z = 0, turn = 0 } = {}, about = "foot", rolls = false, span }: foothold.IFoothold): AutoMovieMotionPassage.ICourse.IContact {
   const site = onPart(body, part);
-  const side: AutoMovieBodySide = part.startsWith("left") ? "left" : "right";
+  const side: AutoMovieBodySide = sideOfPart(part);
   const end = part.slice(side.length) as foothold.End;
   // The outward normal of a sole looks down, so its axes run and turn the other way round.
   const gone: IAutoMovieFrameReference = shifted(held(site, stood), { x: sized.times(x, -1), y: sized.times(y, -1), z });
@@ -28,6 +32,9 @@ export function foothold({ body, stood, part, goes: { x = 0, y = 0, z = 0, turn 
 export namespace foothold {
   /** What a sole holds that is walked over: the heel strikes first and leaves first. */
   export const WALKED: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(15), turnY: bounded(5), turnZ: bounded(5) };
+
+  /** What the pads of the toes hold while the foot stands up over them. */
+  export const TUCKED: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: OPEN, turnY: bounded(15), turnZ: bounded(15) };
 
   /** The parts of a foot that bear. */
   export type End = "Sole" | "Heel" | "ToePads";
@@ -63,12 +70,13 @@ export namespace foothold {
 
 /** The frame gone round the point that the foot turns about. */
 function turned(gone: IAutoMovieFrameReference, { body, side, end, turn, about }: { readonly body: IAutoMovieMotionBody; readonly side: AutoMovieBodySide; readonly end: foothold.End; readonly turn: number; readonly about: "foot" | "body" }): IAutoMovieFrameReference {
-  const [cosine, sine] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+  const { x: sine, z: cosine } = roundOf({ z: 1 }, turn);
   /** So many times the way ahead from the middle of the sole to the part. */
   const ahead = (share: number): sized.ILength => (end === "Sole" ? 0 : sized.of({ body, from: `${side}Sole`, to: `${side}${end}` }, end === "Heel" ? -share : share));
-  const beside: number = side === "left" ? 0.5 : -0.5;
+  const beside: number = outOf(side) / 2;
+  const round = roundOf({ x: beside }, turn);
   const { stance } = limbsOf(body);
-  const carried: IAutoMovieFrameReference = about === "foot" ? gone : shifted(gone, { x: stance(beside * (1 - cosine)), z: stance(-beside * sine) });
+  const carried: IAutoMovieFrameReference = about === "foot" ? gone : shifted(gone, { x: stance(beside - round.x), z: stance(round.z) });
   return shifted(carried, { x: ahead(-sine), z: ahead(cosine - 1) }, turnedBy("y", -turn));
 }
 
@@ -81,7 +89,7 @@ const HOLDS: Readonly<Record<foothold.End, IAutoMovieDirections>> = {
   Sole: FLAT,
 
   /** The foot tips over its heel as the toes come up. */
-  Heel: { ...END, turnX: { type: "open" } },
+  Heel: { ...END, turnX: OPEN },
 
   /**
    * The joint of the toes bends by up to 80 degrees, so it takes all of a heel that comes up, in a

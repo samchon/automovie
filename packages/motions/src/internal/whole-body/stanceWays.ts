@@ -10,6 +10,7 @@ import { standsOn } from "./standsOn";
 import { SIDES } from "./SIDES";
 import { FOOT_PARTS } from "./FOOT_PARTS";
 import { otherOf } from "./otherOf";
+import { outOf } from "./outOf";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type ISpan = Pick<IContact, "from" | "to" | "sets">;
@@ -30,7 +31,7 @@ export function stanceWays({ body, stood }: standsOn.IStanding) {
     /** The hips over a foot, which stands where it did or where it went. */
     const over = (side: AutoMovieBodySide, went: boolean) => {
       const { x = 0, z = 0 }: foothold.IGoes = went ? stance[side] ?? {} : {};
-      return { over: { x, z }, hips: legs({ x: side === "left" ? 0.075 : -0.075, y: -0.022 }) };
+      return { over: { x, z }, hips: legs({ x: 0.075 * outOf(side), y: -0.022 }) };
     };
     const arrival = (index: number): string => (index === moving.length - 1 ? "stance" : `set${index}`);
     const leaving = (index: number): string => (index === 0 ? "loads" : arrival(index - 1));
@@ -58,10 +59,10 @@ export function stanceWays({ body, stood }: standsOn.IStanding) {
    * `passes`, `plants` and `over`, where the weight has come onto that foot.
    */
   const step = ({ side, to, still = 0.3, loads = 0.4, swings = 0.4, bears = 0.35, sinks = leg(0.065), share = 0.7 }: stanceWays.IStep): Pick<floorWays.IWay, "contacts" | "balanced"> & { readonly still: number; readonly positions: readonly Omit<floorWays.IPosition, "arms">[] } => {
-    const [other, out] = side === "left" ? (["right", -1] as const) : (["left", 1] as const);
+    const other: AutoMovieBodySide = otherOf(side);
     const { x = 0, z = 0 } = to;
     /** The hips on their way from the foot that stays to the middle and on, after a share of the step. */
-    const hips = (part: number, y: sized.ILength) => ({ over: { x: sized.times(x, part), z: sized.times(z, part) }, hips: { x: leg(0.065 * out * (1 - 2 * part)), y }, chest: null });
+    const hips = (part: number, y: sized.ILength) => ({ over: { x: sized.times(x, part), z: sized.times(z, part) }, hips: { x: leg(0.065 * outOf(other) * (1 - 2 * part)), y }, chest: null });
     return {
       still, positions: [
         { name: "loads", arrives: loads, ...hips(0, leg(-0.022)) }, { name: "passes", arrives: swings / 2, ...hips(0.2, leg(-0.032)), feet: [footRaised(side, { x: sized.times(x, 0.5), y: leg(0.086), z: sized.times(z, 0.5) })], sets: "loads" },

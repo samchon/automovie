@@ -8,6 +8,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionTouch } from "../../../templates/interaction/touch/AutoMovieMotionTouch";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { sideOfPart } from "../../../internal/whole-body/sideOfPart";
 import type { IStagedCase } from "./IStagedCase";
 import { fingerBends } from "./fingerBends";
 import { playRows } from "./playRows";
@@ -27,9 +28,9 @@ export function touchCase(name: string, { touches, wears, back = 0.5, also = [],
   const shown: number = touches.reduce((sum, { arrives, lasts }) => sum + arrives + lasts, 0);
   const acts = (): readonly IAutoMovieStagingStatement[] => touches.map(({ arrives, lasts, ends, fingers = {} }, index) => {
     const [first, ...others] = ends.map(([end, on, tilt = 35], order): AutoMovieMotionTouch.IEnd => {
-      const side: AutoMovieBodySide = sideOf(end);
+      const side: AutoMovieBodySide = sideOfPart(end);
       // One end of a hand brings its fingers along and takes the hand back.
-      const leads: boolean = ends.findIndex(([other]) => sideOf(other) === side) === order;
+      const leads: boolean = ends.findIndex(([other]) => sideOfPart(other) === side) === order;
       const [bend, ...bends] = leads ? fingerBends(side, fingers[side] ?? {}) : [];
       const palm: IAutoMovieFrameReference = onPart("a", `${side}Palm`);
       return {
@@ -44,7 +45,7 @@ export function touchCase(name: string, { touches, wears, back = 0.5, also = [],
       ends: [first!, ...others], arrives, lasts, stance: UNSTATED,
     });
   });
-  const rests: readonly AutoMovieBodySide[] = SIDES.filter((side) => stands === undefined && !touches.some(({ ends }) => ends.some(([end]) => sideOf(end) === side)));
+  const rests: readonly AutoMovieBodySide[] = SIDES.filter((side) => stands === undefined && !touches.some(({ ends }) => ends.some(([end]) => sideOfPart(end) === side)));
   return standingCase(name, BEGIN + shown + back + 0.3, () => [
     ...acts(),
     ...(wears === undefined ? [] : [playRows("wears", BEGIN, [[0, still(wears)], [comes, wears], [shown - comes, wears], [back, still(wears)]])]),
@@ -97,10 +98,6 @@ export namespace touchCase {
   }
 
   export type IEnd = readonly [end: `${AutoMovieBodySide}${string}`, on: string | IAutoMovieFrameReference, tilt?: number];
-}
-
-function sideOf(end: string): AutoMovieBodySide {
-  return end.startsWith("left") ? "left" : "right";
 }
 
 /** Seconds of standing before the first touch sets out. */

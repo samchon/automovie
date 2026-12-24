@@ -182,5 +182,5 @@ const HALTS = { slows: 0.2, closes: 0.25, stands: 0.55 } as const;
 
 /** Both hands beside the hips. */
 function hang(person: IAutoMovieMotionBody): readonly IAutoMovieMotionPlacing[] {
-  return SIDES.map((side) => ({ frame: onPart(person, `${side}Palm`), in: onPart(person, "chest"), place: limbsOf(person).arms({ x: side === "left" ? 0.41 : -0.41, y: -0.67, z: 0.07 }), spread: SPREADS.hand }));
+  return SIDES.map((side) => ({ frame: onPart(person, `${side}Palm`), in: onPart(person, "chest"), place: limbsOf(person).arms({ x: 0.41 * outOf(side), y: -0.67, z: 0.07 }), spread: SPREADS.hand }));
 }

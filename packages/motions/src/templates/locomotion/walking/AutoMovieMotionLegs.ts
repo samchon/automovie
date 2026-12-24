@@ -1,6 +1,8 @@
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingCoursePoints, IAutoMovieStagingGroup, IAutoMovieStagingNumber } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
+import { LEVEL } from "../../../internal/statement/LEVEL";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -51,6 +53,9 @@ export namespace AutoMovieMotionLegs {
 
     /** How much lower the trunk is on the way, so that a leg reaches ahead and back. 0 when absent. */
     readonly sinks?: sized.ILength;
+
+    /** Metres by which the trunk may lie off its way: 0.02, as for a body of a metre, when absent. */
+    readonly near?: number;
   }
 
   /**
@@ -60,13 +65,13 @@ export namespace AutoMovieMotionLegs {
    */
   export function go(props: IGo): IAutoMovieStagingGroup {
     const { location, body } = props;
-    return act(props, ({ trunk, feet, stride: { x = 0, z = 0 }, period, passes, duty, lift, sinks = 0 }) => {
+    return act(props, ({ trunk, feet, stride: { x = 0, z = 0 }, period, passes, duty, lift, sinks = 0, near = 0.02 }) => {
       const far: number = passed({ feet, passes });
       const start: IAutoMovieInstantReference = at("begin");
       /** So many passes after the begin. */
       const passesOn = (share: number): IAutoMovieInstantReference => ({ type: "between", from: start, to: at("end"), share: share / far });
       const point = (share: number, down: sized.ILength, when: IAutoMovieInstantReference): IAutoMovieStagingCoursePoints.IPoint =>
-        ({ place: NOWHERE, shift: { x: sized.times(x, share), y: sized.times(down, -1), z: sized.times(z, share) }, at: when });
+        ({ place: ORIGIN, shift: { x: sized.times(x, share), y: sized.times(down, -1), z: sized.times(z, share) }, at: when });
       const stands = Object.entries(feet).map(([foot, phase]) => ({ foot, phase, leaves: Math.min(phase, duty / 2) }));
       const [first, ...others] = stands.map(({ foot, phase, leaves }): AutoMovieMotionPassage.ISteps.IEnd => ({
         id: foot, phase, hangs: leaves === 0, limb: null,
@@ -79,7 +84,7 @@ export namespace AutoMovieMotionLegs {
         moments: [after("end", at("way/steps/end"), 0)],
         way: [
           {
-            type: "path" as const, id: "goes", during: during(start, at("end")), pace: { type: "keyed" as const }, tolerance: { distance: 0.02, angle: 4 },
+            type: "path" as const, id: "goes", during: during(start, at("end")), pace: { type: "keyed" as const }, tolerance: { distance: near, angle: 4 },
             course: {
               type: "points" as const, frame: trunk, in: held(trunk, start), points: [point(0, 0, start), point(0.25, sinks, passesOn(0.25)), point(far, sinks, at("end"))],
               attitude: { type: "keyed" as const, keys: [{ at: start, rotation: LEVEL }] },
@@ -87,7 +92,7 @@ export namespace AutoMovieMotionLegs {
           },
           AutoMovieMotionPassage.steps({
             id: "steps", location, from: start, period: { least: period, most: period }, count: passes, carrier: null, balanced: [], ends: [first!, ...others],
-            shift: { in: { type: "world" }, by: { position: NOWHERE, rotation: LEVEL }, shift: { x, z } },
+            shift: { in: { type: "world" }, by: { position: ORIGIN, rotation: LEVEL }, shift: { x, z } },
             beside: stands.filter(({ leaves }) => leaves > 0).map(({ foot, leaves }) => ({
               a: foothold({ body, foot, stood: start }), b: onPart(body, foot), hold: STANDS, from: start, to: passesOn(leaves),
             })),
@@ -111,5 +116,3 @@ export namespace AutoMovieMotionLegs {
   export const STANDS: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(45), turnY: bounded(20), turnZ: bounded(20) };
 }
 
-const NOWHERE = { x: 0, y: 0, z: 0 } as const;
-const LEVEL = { x: 0, y: 0, z: 0, w: 1 } as const;

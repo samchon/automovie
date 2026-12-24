@@ -1,16 +1,14 @@
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference } from "@automovie/interface";
 
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
-import { OPEN } from "../statement/OPEN";
-import { ZERO } from "../statement/ZERO";
 import { bodyOf } from "../statement/bodyOf";
-import { bounded } from "../statement/bounded";
 import { facing } from "../statement/facing";
 import { onPart } from "../statement/onPart";
 import { shifted } from "../statement/shifted";
 import { FINGERS } from "./FINGERS";
 import type { IFingers } from "./IFingers";
 import type { floorWays } from "./floorWays";
+import { foothold } from "./foothold";
 import { limbsOf } from "./limbsOf";
 import { standsOn } from "./standsOn";
 import { tilted } from "./tilted";
@@ -78,7 +76,7 @@ export function kneelWays({ body, stood, ground }: kneelWays.IWho) {
     const { step, lower, settle, hold } = seconds;
     const ends: string = hold === 0 ? "settled" : "kept";
     const knelt = (one: AutoMovieBodySide, from: string, sets: string, toes: string): readonly IContact[] => [
-      { ...footing(`${one}ToePads`, legs({ z: -BACK }), { from: toes, to: rises ? "up" : null, sets: null }), hold: TUCKED },
+      { ...footing(`${one}ToePads`, legs({ z: -BACK }), { from: toes, to: rises ? "up" : null, sets: null }), hold: foothold.TUCKED },
       { a: shifted(ground, legs({ x: 0.1 * outOf(one), z: KNEE })), b: onPart(body, `${one}Knee`), hold: tilted(35), from, to: rises ? ends : null, sets },
     ];
     return {
@@ -183,6 +181,3 @@ const FOLLOWS: number = 0.2;
 /** Legs by which a foot steps back, and where the knees come to the ground. */
 const BACK: number = 0.95;
 const KNEE: number = -0.4;
-
-/** The pads of the toes stay while the foot stands up over them. */
-const TUCKED: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: OPEN, turnY: bounded(15), turnZ: bounded(10) };

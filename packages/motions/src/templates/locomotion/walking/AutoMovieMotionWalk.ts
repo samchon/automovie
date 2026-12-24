@@ -22,6 +22,8 @@ import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMo
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { roundOf } from "../../../internal/whole-body/roundOf";
 
 type IBeat = AutoMovieMotionPassage.ICourse.IBeat;
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
@@ -151,14 +153,14 @@ export namespace AutoMovieMotionWalk {
       frame: onPart(person), in: wayFrom(held(onPart(person), stoodAt), { ...place, y: place.y - sunk * sinks }), place: { x: leg(aside), ...(lower === undefined ? {} : { y: leg(lower) }), z: 0 }, facing: normal(place.turn), spread: SPREADS.hips,
     });
     const trunk = (place: Required<IPlace>): readonly IAutoMovieMotionPlacing[] => (leans === 0 ? [] : [{
-      frame: onPart(person, "chest"), in: wayFrom(held(onPart(person, "chest"), stoodAt), place), place: { x: leg(leans * Math.sin(place.turn * RADIANS)), z: leg(leans * Math.cos(place.turn * RADIANS)) }, spread: SPREADS.chest,
+      frame: onPart(person, "chest"), in: wayFrom(held(onPart(person, "chest"), stoodAt), place), place: limbs.legs(roundOf({ z: leans }, place.turn)), spread: SPREADS.chest,
     }]);
     const middle = (after: number): Required<IPlace> => between(stood("left", after)[0], stood("right", after)[0], 0.5);
     const hands = (landed: AutoMovieBodySide, last: boolean): readonly IAutoMovieMotionPlacing[] => (arms === null ? [] : SIDES.map((side) => {
       const { swings, out = 0.41 } = arms;
       const z: number = 0.07 + (last ? 0 : side === landed ? -0.8 * swings : swings);
       // The arm hangs as low as it likes.
-      return { frame: onPart(person, `${side}Palm`), in: onPart(person), place: limbs.arms({ x: side === "left" ? out : -out, z }), spread: SPREADS.hand };
+      return { frame: onPart(person, `${side}Palm`), in: onPart(person), place: limbs.arms({ x: out * outOf(side), z }), spread: SPREADS.hand };
     }));
     const raised = (side: AutoMovieBodySide, leaves: Required<IPlace>, to: Required<IPlace>, up: number): IAutoMovieMotionPlacing => {
       const [sole, half] = [onPart(person, `${side}${on}`), between(leaves, to, 0.5)];
@@ -177,7 +179,7 @@ export namespace AutoMovieMotionWalk {
       const bearing: Required<IPlace> = stood(otherOf(side), before)[0];
       return [
         // From standing the weight goes over the foot that stays before the other one leaves.
-        beat(`off${index}`, (index === 1 ? loads : shared * own) + waits, index === 1 ? { root: root(left, half, 0.5, side === "left" ? -0.04 : 0.04), sets: "still" } : waits > 0 ? { root: root(between(left, bearing, 0.4), lowers, 1), named: hands(side, true) } : {}),
+        beat(`off${index}`, (index === 1 ? loads : shared * own) + waits, index === 1 ? { root: root(left, half, 0.5, -0.04 * outOf(side)), sets: "still" } : waits > 0 ? { root: root(between(left, bearing, 0.4), lowers, 1), named: hands(side, true) } : {}),
         beat(`mid${index}`, swings, { root: root(between(left, comes, 0.5), higher, 1), named: [raised(side, leaves, to, up), ...trunk(between(left, comes, 0.5))] }),
         beat(`land${index}`, swings, { root: last && on === "Sole" ? root(comes, 0, 0) : root(comes, lowers, 1), named: [...trunk(comes), ...hands(side, last)] }),
       ];
@@ -207,8 +209,9 @@ export namespace AutoMovieMotionWalk {
 
   /** A foot in the air is beside the middle too, so it goes round with a turn: shares of the distance between both feet. */
   function round(side: AutoMovieBodySide, turn: number): Record<"x" | "z", number> {
-    const own: number = side === "left" ? 0.5 : -0.5;
-    return { x: own * (Math.cos(turn * RADIANS) - 1), z: -own * Math.sin(turn * RADIANS) };
+    const own: number = outOf(side) / 2;
+    const { x, z } = roundOf({ x: own }, turn);
+    return { x: x - own, z };
   }
 
   /**

@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
+import { OPEN_PLACE } from "../../internal/statement/OPEN_PLACE";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
@@ -412,12 +413,7 @@ export namespace AutoMovieMotionStrike {
         velocity,
         speedTolerance,
         turnTolerance,
-        hold: {
-          x: { type: "open" as const },
-          y: { type: "open" as const },
-          z: { type: "open" as const },
-          ...OPEN_TURNS,
-        },
+        hold: { ...OPEN_PLACE, ...OPEN_TURNS },
       }),
     };
   }
