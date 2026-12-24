@@ -103,7 +103,7 @@ function legOf(
       ],
       [Infinity, -Infinity, Infinity, -Infinity],
     );
-    if (!(x1! > x0! && z1! > z0!)) return [];
+    if (x1! <= x0! || z1! <= z0!) return [];
     measured.push([
       (x0! + x1!) / 2,
       (z0! + z1!) / 2,
@@ -175,7 +175,7 @@ function legOf(
       whole += share * point.balance;
     }
   }
-  if (!(whole > 0)) return [];
+  if (whole <= 0) return [];
 
   const shape: ReturnType<typeof prepareHumanSkinTargetShape> =
     prepareHumanSkinTargetShape(skin, points.keys());

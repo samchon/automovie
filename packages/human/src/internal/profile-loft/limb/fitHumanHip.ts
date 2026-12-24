@@ -24,7 +24,8 @@ export function fitHumanHip(
     const slope: number = (now - error) / (girth - last);
     [last, error] = [girth, now];
     if (Math.abs(error) < Math.abs(least)) [best, least] = [last, error];
-    if (!(slope > 0)) break;
+    // Two rounds at one girth leave no slope.
+    if (slope <= 0 || Number.isNaN(slope)) break;
     girth -= now / slope;
   }
   if (Math.abs(least) > TOLERANCE) miss?.(hip + least);

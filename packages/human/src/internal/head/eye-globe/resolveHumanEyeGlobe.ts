@@ -24,10 +24,7 @@ export function resolveHumanEyeGlobe(
     limbusRadius: half(irisDiameter, HUMAN_EYE_GLOBE_MEAN.limbusRadius),
     pupilRadius: half(pupilDiameter, HUMAN_EYE_GLOBE_MEAN.pupilRadius),
   };
-  if (
-    !(globe.limbusRadius < Math.min(globe.cornealRadius, globe.radial) &&
-    globe.pupilRadius < globe.limbusRadius)
-  )
+  if (globe.limbusRadius >= Math.min(globe.cornealRadius, globe.radial) || globe.pupilRadius >= globe.limbusRadius)
     throw new RangeError("The pupil, the iris and the cornea of an eye do not fit into each other.");
   return globe;
 }

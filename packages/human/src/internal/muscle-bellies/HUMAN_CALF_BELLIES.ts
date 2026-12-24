@@ -8,8 +8,9 @@ import type { IHumanMuscleBelly } from "./IHumanMuscleBelly";
  *
  * @reference Humanoit ab8ca9cfab (MIT), `src/extremities/lower-leg.js`,
  *   `lowerLegDrive`: `lift`, on a leg that carries the body's weight.
- * @todo A pose declares no effort, so a hanging foot that points down shows the
- *   calf of a raised heel. Waits for a declared load or effort.
+ *
+ * The angle stands for the effort, since a pose declares none: a foot that hangs
+ * and points down shows the calf of a raised heel.
  */
 const RAISE: IAutoMovieDrivenCurve = {
   points: [
