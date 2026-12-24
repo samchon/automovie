@@ -14,7 +14,6 @@ export function renderSubjectOfShot(
     formations: props.compiled.formations,
     effects: props.compiled.effects,
     waterBodies: props.waterBodies ?? [],
-    softBodies: props.softBodies ?? [],
     drawables: props.drawables ?? [],
     textures: props.textures ?? [],
     surfaceGraphics: props.compiled.shot.surfaceGraphics ?? [],

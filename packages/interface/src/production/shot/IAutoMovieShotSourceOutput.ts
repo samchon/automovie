@@ -10,8 +10,6 @@ import type { IAutoMovieServiceNetwork } from "../../service/IAutoMovieServiceNe
 import type { IAutoMoviePlantingCluster } from "../../soft/IAutoMoviePlantingCluster";
 import type { IAutoMoviePlantingDomain } from "../../soft/IAutoMoviePlantingDomain";
 import type { IAutoMoviePlantingInstallation } from "../../soft/IAutoMoviePlantingInstallation";
-import type { IAutoMovieSoftBodyDomain } from "../../soft/IAutoMovieSoftBodyDomain";
-import type { IAutoMovieSoftFurnishing } from "../../soft/IAutoMovieSoftFurnishing";
 import type { IAutoMovieFormationMotion } from "../formation/IAutoMovieFormationMotion";
 import type { IAutoMovieFormationSlotMotion } from "../formation/IAutoMovieFormationSlotMotion";
 import type { IAutoMovieShotEffectCue } from "./IAutoMovieShotEffectCue";
@@ -37,12 +35,6 @@ export interface IAutoMovieShotSourceOutput {
 
   /** Bindings that make those domains a building's own water features. */
   waterFeatures?: IAutoMovieWaterFeature[];
-
-  /** Cloth and cushion domains this shot's source declares. */
-  softBodyDomains?: IAutoMovieSoftBodyDomain[];
-
-  /** Bindings that hang those domains on a building's own elements. */
-  softFurnishings?: IAutoMovieSoftFurnishing[];
 
   /** Growth recipes for the planting this shot's source declares. */
   plantingDomains?: IAutoMoviePlantingDomain[];

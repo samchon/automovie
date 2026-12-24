@@ -3,8 +3,6 @@ import {
   IAutoMovieFluidDomain,
   IAutoMoviePlantingCluster,
   IAutoMoviePlantingInstallation,
-  IAutoMovieSoftBodyDomain,
-  IAutoMovieSoftFurnishing,
   IAutoMovieWaterFeature,
   type IAutoMovieRenderDrawable,
   type IAutoMovieRenderSubject,
@@ -31,10 +29,6 @@ export function renderSubjectOfCompiledShot(
   const waterOwner: Map<string, IAutoMovieWaterFeature> = bindingOf(
     compiled.waterFeatures ?? [],
     (feature: IAutoMovieWaterFeature): string => feature.domain,
-  );
-  const softOwner: Map<string, IAutoMovieSoftFurnishing> = bindingOf(
-    compiled.softFurnishings ?? [],
-    (furnishing: IAutoMovieSoftFurnishing): string => furnishing.domain,
   );
   const plantingOwner: Map<string, IAutoMoviePlantingInstallation> = bindingOf(
     compiled.plantingInstallations ?? [],
@@ -71,24 +65,6 @@ export function renderSubjectOfCompiledShot(
           cells: null,
           particles: null,
           material: feature?.material ?? null,
-        };
-      },
-    ),
-    softBodies: (compiled.softBodyDomains ?? []).map(
-      (
-        domain: IAutoMovieSoftBodyDomain,
-      ): {
-        domain: IAutoMovieSoftBodyDomain;
-        owner: string | null;
-        material: string | null;
-      } => {
-        const furnishing: IAutoMovieSoftFurnishing | undefined = softOwner.get(
-          domain.id,
-        );
-        return {
-          domain,
-          owner: spaceOwner(furnishing?.environment, furnishing?.space),
-          material: furnishing?.material ?? null,
         };
       },
     ),

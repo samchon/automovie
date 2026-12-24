@@ -11,7 +11,6 @@ import type { IAutoMovieRenderTextureResidency } from "../material/IAutoMovieRen
 import type { IAutoMovieRenderTextureSource } from "../material/IAutoMovieRenderTextureSource";
 import type { IAutoMovieRenderDrawable } from "./IAutoMovieRenderDrawable";
 import type { IAutoMovieRenderFilm } from "./IAutoMovieRenderFilm";
-import type { IAutoMovieRenderSoftPanel } from "./IAutoMovieRenderSoftPanel";
 import type { IAutoMovieRenderWaterBody } from "./IAutoMovieRenderWaterBody";
 
 /**
@@ -60,17 +59,6 @@ export interface IAutoMovieRenderSubject {
    * rather than zero.
    */
   waterBodies?: readonly IAutoMovieRenderWaterBody[];
-
-  /**
-   * Cloth panels the production hangs.
-   *
-   * A soft-body panel is drawn geometry that no scene node holds, so a subject
-   * that omitted it would report a triangle count for a room the curtain is
-   * missing from. The panel's cost is a property of the domain's lattice alone
-   * and needs no solve: the drawn mesh is one vertex per particle and two
-   * triangles per lattice quad at every step.
-   */
-  softBodies?: readonly IAutoMovieRenderSoftPanel[];
 
   /**
    * Pictures the shot shows on `surface` affordances of placed props.

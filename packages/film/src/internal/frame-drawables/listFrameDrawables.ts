@@ -5,7 +5,6 @@ import type { IFrameDrawable } from "./IFrameDrawable";
 import { measureDrawable } from "./measureDrawable";
 import { measureEffect } from "./measureEffect";
 import { measureFlame } from "./measureFlame";
-import { measureSoftPanel } from "./measureSoftPanel";
 import { measureWaterBody } from "./measureWaterBody";
 
 /**
@@ -69,17 +68,6 @@ export function listFrameDrawables(
       [AutoMovieFilmRenderNode.autoMovieEffectNodeName(effect.zone, effect.id)],
       (): IFrameDrawable.IMeasure => measureEffect(id, effect),
       { label: effect.kind },
-    );
-  }
-  for (const panel of subject.softBodies ?? []) {
-    const id: string = `soft-body:${panel.domain.id}`;
-    add(
-      id,
-      "soft-body",
-      `softBodies["${panel.domain.id}"]`,
-      [AutoMovieFilmRenderNode.autoMovieSoftBodyNodeName(panel.domain.id)],
-      (): IFrameDrawable.IMeasure => measureSoftPanel(id, panel),
-      { owner: panel.owner },
     );
   }
   // The free surface of a bound domain is named after the domain, not the body.

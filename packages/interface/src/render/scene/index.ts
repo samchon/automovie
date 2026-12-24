@@ -53,7 +53,6 @@ export type * from "./IAutoMovieRenderObservationBreach";
 export type * from "./IAutoMovieRenderOwnerCost";
 export type * from "./IAutoMovieRenderReassembly";
 export type * from "./IAutoMovieRenderReport";
-export type * from "./IAutoMovieRenderSoftPanel";
 export type * from "./IAutoMovieRenderSubject";
 export type * from "./IAutoMovieRenderSubjectOfCompiledShot";
 export type * from "./IAutoMovieRenderSubjectOfShot";
