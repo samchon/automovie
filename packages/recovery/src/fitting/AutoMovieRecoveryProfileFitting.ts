@@ -1,0 +1,66 @@
+import type {
+  IAutoMovieRecoveryImageProfilesFitting,
+  IAutoMovieRecoveryScalarIntervalsSelection,
+  IAutoMovieRecoveryScalarProfilesFitting,
+  IAutoMovieRecoveryScalarWindow,
+} from "@automovie/interface";
+
+import {
+  fitRecoveryImageProfiles,
+} from "../internal/profile-fitting/fitRecoveryImageProfiles";
+import {
+  fitRecoveryScalarProfiles,
+} from "../internal/profile-fitting/fitRecoveryScalarProfiles";
+import {
+  selectRecoveryScalarIntervals,
+} from "../internal/profile-fitting/selectRecoveryScalarIntervals";
+
+/** Fits physical scalar fields and selects saved physical intervals. */
+export namespace AutoMovieRecoveryProfileFitting {
+  /**
+   * Fits aligned ellipse centres and radii in one cubic spline chart.
+   *
+   * Each millimetre sample lists two radii followed by two centres. The first
+   * and last stations set the chart. The minimum QR diagonal ratio is in (0,
+   * 1). Returns metre controls. Invalid input, insufficient rank or nonpositive
+   * radii throw.
+   */
+  export function fitImageProfiles(
+    samples: IAutoMovieRecoveryImageProfilesFitting.ISamples,
+    spans: number,
+    minimumRankRatio: number,
+  ): IAutoMovieRecoveryImageProfilesFitting.IResult {
+    return fitRecoveryImageProfiles(samples, spans, minimumRankRatio);
+  }
+
+  /**
+   * Fits scalar profiles in a clamped uniform cubic spline.
+   *
+   * Use equal-width millimetre rows in increasing station order, with at least
+   * three more rows than spans. The minimum QR diagonal ratio is in (0, 1).
+   * Returns metre intervals and controls. Invalid input or an undecided fit
+   * throws.
+   */
+  export function fitScalarProfiles(
+    samples: IAutoMovieRecoveryScalarProfilesFitting.ISamples,
+    spans: number,
+    minimumRankRatio: number,
+  ): IAutoMovieRecoveryScalarProfilesFitting.IResult {
+    return fitRecoveryScalarProfiles(samples, spans, minimumRankRatio);
+  }
+
+  /**
+   * Selects whole slabs with positive overlap in a physical window.
+   *
+   * Supply increasing millimetre levels and a full permutation of slab indices.
+   * With no window, retains all slabs in that order. Whole slabs may extend
+   * past the window. Invalid input throws.
+   */
+  export function selectScalarIntervals(
+    levelsMm: readonly number[],
+    order: readonly number[],
+    windowMm?: Readonly<IAutoMovieRecoveryScalarWindow> | undefined,
+  ): IAutoMovieRecoveryScalarIntervalsSelection.IResult {
+    return selectRecoveryScalarIntervals(levelsMm, order, windowMm);
+  }
+}
