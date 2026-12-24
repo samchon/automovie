@@ -86,6 +86,13 @@ describe("AutoMovieArchetypeExerciseBike", (): void => {
       );
   });
 
+  test("slides the saddle on a pin of the author's own thickness", (): void => {
+    for (const [stated, radius] of [[{}, 0.8 * GYM_INPUTS.bike.tube], [{ pin: 0.015 }, 0.015]] as const) {
+      const { reader } = prepareArchetype(AutoMovieArchetypeExerciseBike.create({ location, ...GYM_INPUTS.bike, ...stated }));
+      for (const part of ["saddlePin", "barPin"]) assertNear(archetypeExtent(reader, "z", [part]).size, 2 * radius, part);
+    }
+  });
+
   test("refuses what would strike, fall off or weigh more than the bike", (): void => {
     const refuse = (params: Partial<AutoMovieArchetypeExerciseBike.IParams>, reason: RegExp) =>
       assertArchetypeRefused(AutoMovieArchetypeExerciseBike.create({ location, ...bare, ...params }), reason);
@@ -96,7 +103,9 @@ describe("AutoMovieArchetypeExerciseBike", (): void => {
     refuse({ flywheel: { ...flywheel, thickness: 0.1 } }, /crank-\w+ enters .* into stay-/);
     refuse({ flywheel: { ...flywheel, mass: 70 } }, /part of the bike's weight/);
     refuse({ saddleSlide: { rise: 0.9 } }, /saddle's pin stays in its post/);
-    refuse({ saddleSlide: { shift: 0.14 } }, /saddle stays on its post/);
+    refuse({ saddleSlide: { shift: 0.14 } }, /end of seatPost .* saddle/);
+    refuse({ saddleSlide: { rise: 0.1, shift: 0.14 } }, /end of saddlePin .* saddle/);
+    refuse({ saddleSlide: { rise: 0.1 }, pin: 0.03 }, /pin slides inside its post/);
     refuse({ barSlide: { rise: 1.1 } }, /handlebar's pin stays in its post/);
   });
 });

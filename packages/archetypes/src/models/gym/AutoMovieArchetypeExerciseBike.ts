@@ -84,6 +84,7 @@ export namespace AutoMovieArchetypeExerciseBike {
    * - `reach`, `setback`: the handlebar ahead of the crank and the saddle behind it.
    * - `stance`: between the two crank arms.
    * - `tube`, `crankRadius`: radii of the frame's tubes and of a crank arm.
+   * - `pin`: radius of the bars that slide in the posts and under the handlebar.
    * - `mass`: the whole bike's, kilograms.
    * - `length`, `width`: the floor base's.
    * - `flywheelDiameter`, `flywheelThickness`, `flywheelAhead`, `flywheelRatio`,
@@ -113,7 +114,7 @@ export namespace AutoMovieArchetypeExerciseBike {
     | "mass"
     | "length" | "width"
     | "flywheelDiameter" | "flywheelThickness" | "flywheelAhead" | "flywheelRatio" | "flywheelMass" | "stay"
-    | "saddleRise" | "saddleShift" | "barRise" | "barShift";
+    | "saddleRise" | "saddleShift" | "barRise" | "barShift" | "pin";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -124,7 +125,7 @@ export namespace AutoMovieArchetypeExerciseBike {
   export interface IParams
     extends Record<
         Exclude<Dimension, "mass" | "length" | "width" | "stay" | "flywheelDiameter" | "flywheelThickness" | "flywheelAhead"
-          | "flywheelRatio" | "flywheelMass" | "saddleRise" | "saddleShift" | "barRise" | "barShift">,
+          | "flywheelRatio" | "flywheelMass" | "saddleRise" | "saddleShift" | "barRise" | "barShift" | "pin">,
         number
       >,
       Partial<Record<"mass" | "length" | "width", number>> {
@@ -138,6 +139,10 @@ export namespace AutoMovieArchetypeExerciseBike {
 
     /** How the handlebar is set to the rider; it stays where it is when absent. */
     barSlide?: ISlide;
+
+    /** Radius of the bars that slide, metres; four fifths of `tube` when absent. */
+    pin?: number;
+
     /** The model's id, unique in a scene; `exerciseBike` when absent. */
     id?: string;
   }

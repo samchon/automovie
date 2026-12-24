@@ -12,9 +12,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 
-/** A sliding post's bore over its outer radius: the pin inside fills it. */
-const BORE: number = 0.8;
-
 /**
  * A frame on a floor base with a saddle, a handlebar and a crank that carries
  * two opposite pedals.
@@ -59,6 +56,8 @@ export function declareExerciseBike(
   const { flywheel, saddleSlide, barSlide } = params;
   const ahead = quantity<Dimension>("flywheelAhead");
   const stay = quantity<Dimension>("stay");
+  // The pin fills the bore of its post.
+  const pin = quantity<Dimension>("pin");
   // The stays run past whichever stands farther ahead, the stem or the flywheel.
   const front = { operator: "max", left: reach, right: ahead } as const;
   const apart = sum(scaled(0.5, quantity<Dimension>("flywheelThickness")), scaled(2, stay));
@@ -101,7 +100,7 @@ export function declareExerciseBike(
     const foot = { part: "base", align: { y: "max" }, offset: { z } } as const;
     if (!rises)
       return [{ id: names[0], color: steel, shape: { type: "strut", radius: tube, from: foot, to: end } }];
-    const wall = { outer: tube, inner: scaled(BORE, tube) };
+    const wall = { outer: tube, inner: pin };
     return [
       {
         id: names[0], color: steel,
@@ -110,7 +109,7 @@ export function declareExerciseBike(
           stations: [{ y: 0, ...wall }, { y: { operator: "-", left: top, right: baseHeight }, ...wall }],
         },
       },
-      { id: names[1], color: "#8a8d91", shape: { type: "strut", radius: wall.inner, from: foot, to: end } },
+      { id: names[1], color: "#8a8d91", shape: { type: "strut", radius: pin, from: foot, to: end } },
     ];
   };
   const bars = { y: handlebarHeight, z: reach };
@@ -150,7 +149,7 @@ export function declareExerciseBike(
       ...(barSlide?.shift === undefined ? [] : [{
         id: "barSlide", color: "#8a8d91",
         shape: {
-          type: "strut", radius: scaled(BORE, tube),
+          type: "strut", radius: pin,
           from: { part: "handlebar", axes: "model", offset: { z: scaled(-1, quantity<Dimension>("barShift")) } },
           to: { part: "handlebar", axes: "model", offset: { z: quantity<Dimension>("barShift") } },
         },
@@ -369,6 +368,8 @@ export function declareExerciseBike(
     ],
     relations: [
       { type: "on", things: ["seatPost", "stem"], of: "base" },
+      // The saddle keeps the whole head of what carries it, wherever it is set.
+      { type: "on", things: [{ part: saddleSlide?.rise === undefined ? "seatPost" : "saddlePin", end: "y-max" }], of: "saddle" },
       // The right pedal rests at the bottom of its circle.
       { type: "apart", things: ["pedal-left", "pedal-right", "saddle"], from: ["base"] },
       ...(flywheel === undefined ? [] : [

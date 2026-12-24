@@ -38,4 +38,5 @@ export const EXERCISE_BIKE_UNITS: Readonly<
   saddleShift: "m",
   barRise: "m",
   barShift: "m",
+  pin: "m",
 };
