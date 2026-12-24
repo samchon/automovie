@@ -39,10 +39,11 @@ import type { IAutoMovieModelUnknown } from "./IAutoMovieModelUnknown";
  * Author literal values or dimension references. S0a alone resolves choices
  * and measured relationships, as in GarmentCode garmentcode/params.py:11–54.
  *
+ * Motion reads the rig that the compiler makes from it: a link of the parts that
+ * one joint carries, a contact of each site, and what `rig` adds, such as couplings.
+ *
  * @template Id The model's joint and site ids.
  * @template Dimension The family's dimensions.
- * @todo Waits for the engine to roll bodies on contacts and to couple their
- *   joints. Then bodies, joints, contacts and couplings replace this type.
  */
 export interface IAutoMovieModelDeclaration<
   Id extends string = string,
