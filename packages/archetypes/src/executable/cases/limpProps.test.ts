@@ -8,19 +8,24 @@ import { AutoMovieArchetypeZipperPouch } from "../../models/props/container/Auto
 import { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
 import { AutoMovieArchetypeBanknote } from "../../models/props/equipment/AutoMovieArchetypeBanknote";
 import { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
+import { AutoMovieArchetypeMedal } from "../../models/props/equipment/AutoMovieArchetypeMedal";
 import { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
 import { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
 import { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
 import { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/AutoMovieArchetypePlayingCard";
 import { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
 import { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
+import { AutoMovieArchetypeSelfieStick } from "../../models/props/equipment/AutoMovieArchetypeSelfieStick";
+import { AutoMovieArchetypeSwimFin } from "../../models/props/equipment/AutoMovieArchetypeSwimFin";
 import { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
 import { AutoMovieArchetypeTissue } from "../../models/props/household/AutoMovieArchetypeTissue";
+import { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { CONTAINER_INPUTS } from "./internal/CONTAINER_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { TEXTILE_INPUTS } from "./internal/TEXTILE_INPUTS";
+import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { publishedParts } from "./internal/publishedParts";
 
@@ -31,6 +36,9 @@ const SHEET = {
   fabric: { bending: 2e-5, warp: 4000, weft: 3000 },
   source: "Authored for this test.",
 } as const;
+
+/** A watch lying with its strap straight. */
+const WATCH = { depth: 0.22, thickness: 0.002, strapWidth: 0.018 } as const;
 
 type Sheet = typeof SHEET | undefined;
 
@@ -102,11 +110,14 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   },
   "cleaning cloth": {
     create: (sheet) =>
-      AutoMovieArchetypeCleaning.create({
-        location: { file: FILE, line: 95, column: 7 },
-        kind: "cloth",
-        sheet,
-      }),
+      AutoMovieArchetypeCleaning.create(
+        {
+          location: { file: FILE, line: 95, column: 7 },
+          kind: "cloth",
+          sheet,
+        },
+        1,
+      ),
     parts: ["cloth"],
     along: "z",
     held: ["grip"],
@@ -182,6 +193,49 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
     parts: ["panel"],
     along: "y",
     held: ["seam"],
+  },
+  "watch strap": {
+    create: (sheet) =>
+      AutoMovieArchetypeWatch.create({
+        location: { file: FILE, line: 191, column: 7 },
+        ...WATCH,
+        sheet,
+      }),
+    parts: ["strap"],
+    along: "z",
+    held: ["wear", "clasp"],
+  },
+  "medal ribbon": {
+    create: (sheet) =>
+      AutoMovieArchetypeMedal.create(
+        { location: { file: FILE, line: 208, column: 7 }, sheet },
+        1,
+      ),
+    parts: ["ribbon"],
+    along: "x",
+    held: ["seam"],
+  },
+  "selfie stick's strap": {
+    create: (sheet) =>
+      AutoMovieArchetypeSelfieStick.create({
+        location: { file: FILE, line: 220, column: 7 },
+        ...AutoMovieArchetypeSelfieStick.REFERENCE,
+        sheet,
+      }),
+    parts: ["wristStrap"],
+    along: "x",
+    held: ["strapSeam"],
+  },
+  "swim fin": {
+    create: (sheet) =>
+      AutoMovieArchetypeSwimFin.create({
+        location: { file: FILE, line: 202, column: 7 },
+        ...WEARABLE_INPUTS.swimFin,
+        sheet,
+      }),
+    parts: ["blade"],
+    along: "z",
+    held: ["root"],
   },
   banknote: {
     create: (sheet) =>
