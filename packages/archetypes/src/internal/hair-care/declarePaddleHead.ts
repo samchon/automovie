@@ -8,23 +8,23 @@ import { declareHairbrushPin } from "./declareHairbrushPin";
 
 type Dimension = AutoMovieArchetypeHairCare.Dimension;
 
-/** The outer columns' distance from the cushion's middle, a share of `headWidth`. */
-const OUTER: number = 0.28;
 /**
  * A flat oval paddle whose bristles stand on a domed rubber cushion.
  *
  * @param counts The number of bristles in each column across the cushion, from
  *   `-X` to `+X`; the columns share the cushion's width evenly.
+ * @param form How the head is made.
  */
 export function declarePaddleHead(
   counts: readonly number[],
+  form: AutoMovieArchetypeHairCare.IPaddleBuild,
 ): IHairbrushHead {
   const columns = counts.map((count, index) => ({
     id: `bristle${index + 1}`,
     share:
       counts.length === 1
         ? 0
-        : OUTER * ((2 * index) / (counts.length - 1) - 1),
+        : (form.field / 2) * ((2 * index) / (counts.length - 1) - 1),
     count,
   }));
   const handleLength = quantity<Dimension>("handleLength");
@@ -47,7 +47,7 @@ export function declarePaddleHead(
     butt: { part: null, offset: { y: axis } },
     neck: {
       part: null,
-      offset: { y: axis, z: sum(handleLength, scaled(0.14, headLength)) },
+      offset: { y: axis, z: sum(handleLength, scaled(form.neck, headLength)) },
     },
     parts: [
       {
@@ -64,7 +64,7 @@ export function declarePaddleHead(
           ],
           depth: headThickness,
         },
-        color: "#5a2a3a",
+        color: form.headColor,
         surface: "plastic",
       },
       {
@@ -72,12 +72,12 @@ export function declarePaddleHead(
         shape: {
           type: "ellipsoid",
           radii: {
-            x: scaled(0.42, headWidth),
+            x: scaled(form.cushion / 2, headWidth),
             y: scaled(0.5, headThickness),
-            z: scaled(0.42, headLength),
+            z: scaled(form.cushion / 2, headLength),
           },
         },
-        color: "#c9899b",
+        color: form.cushionColor,
         surface: "rubber",
       },
       ...columns.map((column) =>
@@ -116,8 +116,8 @@ export function declarePaddleHead(
         part: "cushion",
         offset: { y: sum(top, quantity<Dimension>("bristleRadius")) },
       },
-      width: scaled(0.56, headWidth),
-      depth: scaled(0.64, headLength),
+      width: scaled(form.field, headWidth),
+      depth: scaled(form.face, headLength),
     },
   };
 }

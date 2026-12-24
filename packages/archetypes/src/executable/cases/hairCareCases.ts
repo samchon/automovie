@@ -91,6 +91,13 @@ export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
       { name: "the switch stops below the housing", read: { type: "gap", from: ["powerSwitch"], to: ["housing"] }, least: 0.001 },
     ],
   },
+  "hair-care-dryer-own-build": {
+    create: () => AutoMovieArchetypeHairCare.create({ location: { file: FILE, line: 107, column: 19 }, kind: "hairdryer", ...R.hairdryer, build: { tip: 0.6, tipBore: 0.5, switchPlace: 0.5, spokes: 6 } }, 1),
+    promises: [
+      RESTING_PROMISE, MASS_PROMISE,
+      { name: "the tip is as wide as its maker states", read: { type: "size", site: "nozzle", of: "width" }, equals: 0.5 * R.hairdryer.nozzleDiameter, within: 1e-9 },
+    ],
+  },
   "hair-care-bristles-past-cushion": {
     create: () => AutoMovieArchetypeHairCare.create({ location: { file: FILE, line: 108, column: 19 }, kind: "hairbrush", ...R.hairbrush, bristleSpacing: 0.015 }, 1),
     faults: "The longest column of bristles stands on the cushion.",
